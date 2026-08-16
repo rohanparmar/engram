@@ -356,10 +356,18 @@ pub async fn list_manifest_history_in_scoped_transaction(
 ) -> Result<Option<RobotManifestHistory>, RobotRegistryError> {
     let bounds = transaction
         .query_one(
-            "SELECT count(*)::text,
-                    COALESCE(sum(octet_length(version.manifest_wire)), 0)::text
-             FROM engram.robot_manifest_versions AS version
-             WHERE version.robot_id = $1",
+            "WITH candidates AS MATERIALIZED (
+                 SELECT octet_length(version.manifest_wire) AS manifest_bytes
+                   FROM engram.robot_manifest_versions AS version
+                  WHERE version.tenant_id = engram.current_tenant_id()
+                    AND version.site_id = engram.current_site_id()
+                    AND version.robot_id = $1
+                  ORDER BY version.manifest_version
+                  LIMIT 257
+             )
+             SELECT count(*)::text,
+                    COALESCE(sum(candidates.manifest_bytes), 0)::text
+               FROM candidates",
             &[&robot_id],
         )
         .await?;

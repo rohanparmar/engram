@@ -2344,6 +2344,8 @@ fn robot_manifest_history_envelope(
 fn manifest_projection_omissions() -> Vec<&'static str> {
     vec![
         "SOFTWARE_VERSIONS",
+        "SENSOR_LIMITS",
+        "EFFECTOR_LIMITS",
         "PAYLOAD_AND_REACH_LIMITS",
         "SKILL_PROCEDURE_IDS",
         "FRAME_TRANSFORM_VALUES",

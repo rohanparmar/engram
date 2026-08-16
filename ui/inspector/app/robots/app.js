@@ -9,6 +9,8 @@ const DECLARATIONS = "RETAINED_MANIFEST_DECLARATIONS";
 const PROJECTION = "BOUNDED_SAFE_MANIFEST_PROJECTION";
 const PROJECTION_OMISSIONS = [
   "SOFTWARE_VERSIONS",
+  "SENSOR_LIMITS",
+  "EFFECTOR_LIMITS",
   "PAYLOAD_AND_REACH_LIMITS",
   "SKILL_PROCEDURE_IDS",
   "FRAME_TRANSFORM_VALUES",
@@ -18,7 +20,12 @@ const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const UNSIGNED_DECIMAL = /^(?:0|[1-9][0-9]*)$/;
+const SIGNED_DECIMAL = /^(?:0|-?[1-9][0-9]*)$/;
 const UINT64_MAX = 18_446_744_073_709_551_615n;
+const MIN_PROTOBUF_TIMESTAMP_SECONDS = -62_135_596_800n;
+const MAX_PROTOBUF_TIMESTAMP_SECONDS = 253_402_300_799n;
+const PRINTABLE_ASCII = /^[\x20-\x7e]+$/;
+const MAX_CORE_TOKEN_BYTES = 256;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "[::1]", "localhost"]);
 const STATUS = new Set(["AVAILABLE", "DEGRADED", "UNAVAILABLE", "REVOKED"]);
 const PRIVACY = new Set([
@@ -89,9 +96,11 @@ function string(value, label) {
   if (
     typeof value !== "string" ||
     value.length === 0 ||
-    value.trim() !== value
+    value.trim() !== value ||
+    !PRINTABLE_ASCII.test(value) ||
+    new TextEncoder().encode(value).byteLength > MAX_CORE_TOKEN_BYTES
   ) {
-    throw new Error(`${label} must be an exact nonempty string`);
+    throw new Error(`${label} must be 1 to 256 UTF-8 bytes of printable ASCII`);
   }
   return value;
 }
@@ -106,10 +115,34 @@ function strings(value, label) {
 function exactTime(value, label) {
   object(value, label);
   exactKeys(value, ["seconds", "nanos", "rfc3339"], label);
-  if (!/^-?\d+$/.test(value.seconds) || !Number.isInteger(value.nanos)) {
-    throw new Error(`${label} must preserve exact seconds and nanos`);
+  if (
+    typeof value.seconds !== "string" ||
+    value.seconds.length > 12 ||
+    !SIGNED_DECIMAL.test(value.seconds) ||
+    !Number.isInteger(value.nanos) ||
+    value.nanos < 0 ||
+    value.nanos > 999_999_999
+  ) {
+    throw new Error(
+      `${label} must be canonical RFC 3339 UTC matching exact seconds and nanos`,
+    );
   }
-  string(value.rfc3339, `${label}.rfc3339`);
+  const seconds = BigInt(value.seconds);
+  if (
+    seconds < MIN_PROTOBUF_TIMESTAMP_SECONDS ||
+    seconds > MAX_PROTOBUF_TIMESTAMP_SECONDS
+  ) {
+    throw new Error(
+      `${label} must be canonical RFC 3339 UTC matching exact seconds and nanos`,
+    );
+  }
+  const wholeSecond = new Date(Number(seconds * 1000n)).toISOString();
+  const canonical = `${wholeSecond.slice(0, 19)}.${String(value.nanos).padStart(9, "0")}Z`;
+  if (value.rfc3339 !== canonical) {
+    throw new Error(
+      `${label} must be canonical RFC 3339 UTC matching exact seconds and nanos`,
+    );
+  }
 }
 
 function boundedArray(value, label) {
@@ -567,6 +600,12 @@ function validateHistoryEnvelope(value) {
   }
   if (activeMatches !== 1)
     throw new Error("history must identify one active version at read");
+  if (
+    previousActivated.generation !== activeGeneration ||
+    previousActivated.manifestVersion !== value.active_manifest_version_at_read
+  ) {
+    throw new Error("active-at-read token must identify the final activation");
+  }
   return value;
 }
 
@@ -727,7 +766,7 @@ export function renderRobotRegistry(envelope) {
         <span class="status-chip">ACTIVE AT READ · v${escapeHtml(robot.active_manifest_version)}</span>
       </header>
       <p class="quiet">These are retained declarations, not runtime availability, connectivity, or proof that a physical capability works.</p>
-      <p class="source-gap"><strong>Bounded manifest summary</strong><br />Software versions, detailed payload/reach limits, procedure IDs, transform values/evidence, and signature/certificate/evidence bytes are not exposed here.</p>
+      <p class="source-gap"><strong>Bounded manifest summary</strong><br />Software versions, sensor limits, effector limits, detailed payload/reach limits, procedure IDs, transform values/evidence, and signature/certificate/evidence bytes are not exposed here.</p>
       <div class="integrity-warning"><strong>UNVERIFIED DRAFT</strong><span>Declared hashes and signatures are visible, but no canonical manifest signature preimage exists.</span></div>
       <dl class="detail-grid">
         <div><dt>Activation token</dt><dd>activation generation ${robot.activation_generation}</dd></div>
@@ -746,7 +785,7 @@ export function renderRobotRegistry(envelope) {
       <section class="robot-domain"><h3>Network declaration</h3>${tokens(robot.network.supported_transports)}<p class="quiet">Declared site-network capability: ${robot.network.site_network_available}; declared public-cloud capability: ${robot.network.public_cloud_available}. Current connectivity is not available.</p></section>
       <section class="robot-domain source-gap"><h3>Offline capabilities</h3><strong>Offline semantics not defined</strong><p>The Draft manifest records network facts but no offline operation, storage, or synchronization bounds.</p></section>
       <section class="robot-domain"><h3>Safety profile</h3><p><strong>${escapeHtml(robot.safety_profile.profile_id)} · v${escapeHtml(robot.safety_profile.version)}</strong></p>${tokens(robot.safety_profile.hard_stop_conditions)}</section>
-      <section class="robot-domain history-launch"><button class="history-action" type="button" data-robot-id="${escapeHtml(robot.robot_id)}" aria-controls="robot-history-results">Load retained history</button><p class="quiet">Recomputes adjacent compatibility classifications from retained Draft manifests.</p></section>
+      <section class="robot-domain history-launch"><button class="history-action" type="button" data-robot-id="${escapeHtml(robot.robot_id)}" aria-label="Load retained history for robot ${escapeHtml(robot.robot_id)}" aria-controls="robot-history-results">Load retained history</button><p class="quiet">Recomputes adjacent compatibility classifications from retained Draft manifests.</p></section>
     </article>`,
     )
     .join("")}</div>`;
@@ -786,7 +825,7 @@ export function renderRobotManifestHistory(envelope) {
     <header><div><p class="kicker">RETAINED VERSION HISTORY</p><h3>${escapeHtml(envelope.robot_id)}</h3></div><span class="status-chip">ACTIVE AT READ · v${escapeHtml(envelope.active_manifest_version_at_read)}</span></header>
     <div class="integrity-warning"><strong>UNVERIFIED DRAFT</strong><span>History is Scope-filtered. Absence means not visible in the current Scope, not global non-existence.</span></div>
     <p class="quiet">Activated versions are ordered only by server-owned activation generation. Never-activated retained versions follow them. Runtime capability and connectivity are not evaluated.</p>
-    <p class="source-gap"><strong>Bounded manifest summary</strong><br />Software versions, detailed payload/reach limits, procedure IDs, transform values/evidence, and signature/certificate/evidence bytes are not exposed here. A changed domain can therefore name detail that is intentionally omitted.</p>
+    <p class="source-gap"><strong>Bounded manifest summary</strong><br />Software versions, sensor limits, effector limits, detailed payload/reach limits, procedure IDs, transform values/evidence, and signature/certificate/evidence bytes are not exposed here. A changed domain can therefore name detail that is intentionally omitted.</p>
     <div class="manifest-version-list">${envelope.versions
       .map((version) => {
         const activation =

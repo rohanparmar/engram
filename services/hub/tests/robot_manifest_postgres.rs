@@ -11,7 +11,7 @@ use engram_hub::robots::{
     RobotRegistryError,
 };
 use prost_types::{Struct, Timestamp};
-use tokio_postgres::NoTls;
+use tokio_postgres::{NoTls, Transaction};
 use uuid::Uuid;
 
 const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
@@ -83,12 +83,7 @@ fn manifest(version: &str, hash_byte: u8) -> ValidatedRobotManifest {
     .unwrap()
 }
 
-async fn scoped_update_error(database_url: &str, statement: &str) -> String {
-    let (mut client, connection) = tokio_postgres::connect(database_url, NoTls).await.unwrap();
-    tokio::spawn(async move {
-        let _ = connection.await;
-    });
-    let transaction = client.transaction().await.unwrap();
+async fn install_scope(transaction: &Transaction<'_>, purpose: &str) {
     transaction
         .batch_execute("SET LOCAL ROLE engram_app")
         .await
@@ -99,11 +94,20 @@ async fn scoped_update_error(database_url: &str, statement: &str) -> String {
                 set_config('engram.tenant_id', $1, true),
                 set_config('engram.site_id', $2, true),
                 set_config('engram.actor_id', $3, true),
-                set_config('engram.purpose', 'fixture', true)",
-            &[&TENANT_ID, &SITE_ID, &ACTOR_ID],
+                set_config('engram.purpose', $4, true)",
+            &[&TENANT_ID, &SITE_ID, &ACTOR_ID, &purpose],
         )
         .await
         .unwrap();
+}
+
+async fn scoped_update_error(database_url: &str, statement: &str) -> String {
+    let (mut client, connection) = tokio_postgres::connect(database_url, NoTls).await.unwrap();
+    tokio::spawn(async move {
+        let _ = connection.await;
+    });
+    let transaction = client.transaction().await.unwrap();
+    install_scope(&transaction, "fixture").await;
     transaction
         .execute(statement, &[&uuid(ROBOT_ID)])
         .await
@@ -193,21 +197,7 @@ async fn registration_is_idempotent_and_versions_activate_monotonically() {
         let _ = writer_connection.await;
     });
     let writer_transaction = writer.transaction().await.unwrap();
-    writer_transaction
-        .batch_execute("SET LOCAL ROLE engram_app")
-        .await
-        .unwrap();
-    writer_transaction
-        .query_one(
-            "SELECT
-                set_config('engram.tenant_id', $1, true),
-                set_config('engram.site_id', $2, true),
-                set_config('engram.actor_id', $3, true),
-                set_config('engram.purpose', 'fixture', true)",
-            &[&TENANT_ID, &SITE_ID, &ACTOR_ID],
-        )
-        .await
-        .unwrap();
+    install_scope(&writer_transaction, "fixture").await;
     writer_transaction
         .execute(
             "INSERT INTO engram.robot_manifest_versions (
@@ -236,21 +226,7 @@ async fn registration_is_idempotent_and_versions_activate_monotonically() {
         let _ = connection.await;
     });
     let transaction = client.transaction().await.unwrap();
-    transaction
-        .batch_execute("SET LOCAL ROLE engram_app")
-        .await
-        .unwrap();
-    transaction
-        .query_one(
-            "SELECT
-                set_config('engram.tenant_id', $1, true),
-                set_config('engram.site_id', $2, true),
-                set_config('engram.actor_id', $3, true),
-                set_config('engram.purpose', 'fixture', true)",
-            &[&TENANT_ID, &SITE_ID, &ACTOR_ID],
-        )
-        .await
-        .unwrap();
+    install_scope(&transaction, "fixture").await;
     let history = list_manifest_history_in_scoped_transaction(&transaction, uuid(ROBOT_ID))
         .await
         .unwrap()
@@ -304,21 +280,7 @@ async fn registration_is_idempotent_and_versions_activate_monotonically() {
         let _ = hidden_connection.await;
     });
     let hidden_transaction = hidden_client.transaction().await.unwrap();
-    hidden_transaction
-        .batch_execute("SET LOCAL ROLE engram_app")
-        .await
-        .unwrap();
-    hidden_transaction
-        .query_one(
-            "SELECT
-                set_config('engram.tenant_id', $1, true),
-                set_config('engram.site_id', $2, true),
-                set_config('engram.actor_id', $3, true),
-                set_config('engram.purpose', 'other-purpose', true)",
-            &[&TENANT_ID, &SITE_ID, &ACTOR_ID],
-        )
-        .await
-        .unwrap();
+    install_scope(&hidden_transaction, "other-purpose").await;
     assert!(
         list_manifest_history_in_scoped_transaction(&hidden_transaction, uuid(ROBOT_ID))
             .await
@@ -326,4 +288,175 @@ async fn registration_is_idempotent_and_versions_activate_monotonically() {
             .is_none()
     );
     hidden_transaction.commit().await.unwrap();
+
+    let count_boundary_transaction = writer.transaction().await.unwrap();
+    install_scope(&count_boundary_transaction, "fixture").await;
+    for index in 0..253 {
+        let retained = manifest(format!("retained-{index:03}").as_str(), 4);
+        count_boundary_transaction
+            .execute(
+                "INSERT INTO engram.robot_manifest_versions (
+                    tenant_id, site_id, robot_id, manifest_version, manifest_wire,
+                    manifest_storage_sha256, declared_content_hash, issued_at,
+                    registered_by_actor_id, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ARRAY['fixture'])",
+                &[
+                    &uuid(TENANT_ID),
+                    &uuid(SITE_ID),
+                    &uuid(ROBOT_ID),
+                    &retained.identity().manifest_version(),
+                    &retained.storage_bytes(),
+                    &retained.identity().storage_digest().as_slice(),
+                    &retained.identity().declared_content_hash().as_slice(),
+                    &DateTime::<Utc>::from_timestamp(1_700_000_004, 0).unwrap(),
+                    &uuid(ACTOR_ID),
+                ],
+            )
+            .await
+            .unwrap();
+    }
+    count_boundary_transaction.commit().await.unwrap();
+
+    let exact_count_transaction = client.transaction().await.unwrap();
+    install_scope(&exact_count_transaction, "fixture").await;
+    assert_eq!(
+        list_manifest_history_in_scoped_transaction(&exact_count_transaction, uuid(ROBOT_ID))
+            .await
+            .unwrap()
+            .expect("256 retained versions remain readable")
+            .versions
+            .len(),
+        256
+    );
+    exact_count_transaction.commit().await.unwrap();
+
+    let count_overflow_transaction = writer.transaction().await.unwrap();
+    install_scope(&count_overflow_transaction, "fixture").await;
+    let overflow = manifest("retained-253", 4);
+    count_overflow_transaction
+        .execute(
+            "INSERT INTO engram.robot_manifest_versions (
+                tenant_id, site_id, robot_id, manifest_version, manifest_wire,
+                manifest_storage_sha256, declared_content_hash, issued_at,
+                registered_by_actor_id, purpose_scope
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ARRAY['fixture'])",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(ROBOT_ID),
+                &overflow.identity().manifest_version(),
+                &overflow.storage_bytes(),
+                &overflow.identity().storage_digest().as_slice(),
+                &overflow.identity().declared_content_hash().as_slice(),
+                &DateTime::<Utc>::from_timestamp(1_700_000_004, 0).unwrap(),
+                &uuid(ACTOR_ID),
+            ],
+        )
+        .await
+        .unwrap();
+    count_overflow_transaction.commit().await.unwrap();
+
+    let rejected_count_transaction = client.transaction().await.unwrap();
+    install_scope(&rejected_count_transaction, "fixture").await;
+    assert_eq!(
+        list_manifest_history_in_scoped_transaction(&rejected_count_transaction, uuid(ROBOT_ID))
+            .await
+            .err(),
+        Some(RobotRegistryError::ResourceLimit)
+    );
+    rejected_count_transaction.commit().await.unwrap();
+
+    let byte_limit_robot_id = uuid("01989abc-0000-7000-8000-000000000006");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap();
+    let (admin, admin_connection) = tokio_postgres::connect(&admin_url, NoTls).await.unwrap();
+    tokio::spawn(async move {
+        let _ = admin_connection.await;
+    });
+    admin
+        .execute(
+            "INSERT INTO engram.actors (
+                actor_id, tenant_id, site_id, actor_type, display_name, purpose_scope
+             ) VALUES ($1, $2, $3, 'ROBOT', 'Byte-limit fixture robot', ARRAY['fixture'])",
+            &[&byte_limit_robot_id, &uuid(TENANT_ID), &uuid(SITE_ID)],
+        )
+        .await
+        .unwrap();
+
+    let maximum_manifest_wire = vec![0_u8; 4 * 1024 * 1024];
+    let storage_digest = [1_u8; 32];
+    let declared_content_hash = [2_u8; 32];
+    let exact_byte_transaction = writer.transaction().await.unwrap();
+    install_scope(&exact_byte_transaction, "fixture").await;
+    for index in 1..=4 {
+        exact_byte_transaction
+            .execute(
+                "INSERT INTO engram.robot_manifest_versions (
+                    tenant_id, site_id, robot_id, manifest_version, manifest_wire,
+                    manifest_storage_sha256, declared_content_hash, issued_at,
+                    registered_by_actor_id, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ARRAY['fixture'])",
+                &[
+                    &uuid(TENANT_ID),
+                    &uuid(SITE_ID),
+                    &byte_limit_robot_id,
+                    &format!("byte-limit-{index}"),
+                    &maximum_manifest_wire,
+                    &storage_digest.as_slice(),
+                    &declared_content_hash.as_slice(),
+                    &DateTime::<Utc>::from_timestamp(1_700_000_004, 0).unwrap(),
+                    &uuid(ACTOR_ID),
+                ],
+            )
+            .await
+            .unwrap();
+    }
+    exact_byte_transaction.commit().await.unwrap();
+
+    let exact_byte_read = client.transaction().await.unwrap();
+    install_scope(&exact_byte_read, "fixture").await;
+    assert_eq!(
+        list_manifest_history_in_scoped_transaction(&exact_byte_read, byte_limit_robot_id)
+            .await
+            .err(),
+        Some(RobotRegistryError::InvalidStoredState)
+    );
+    exact_byte_read.commit().await.unwrap();
+
+    let byte_overflow_transaction = writer.transaction().await.unwrap();
+    install_scope(&byte_overflow_transaction, "fixture").await;
+    byte_overflow_transaction
+        .execute(
+            "INSERT INTO engram.robot_manifest_versions (
+                tenant_id, site_id, robot_id, manifest_version, manifest_wire,
+                manifest_storage_sha256, declared_content_hash, issued_at,
+                registered_by_actor_id, purpose_scope
+             ) VALUES ($1, $2, $3, 'byte-limit-5', $4, $5, $6, $7, $8,
+                       ARRAY['fixture'])",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &byte_limit_robot_id,
+                &maximum_manifest_wire,
+                &storage_digest.as_slice(),
+                &declared_content_hash.as_slice(),
+                &DateTime::<Utc>::from_timestamp(1_700_000_004, 0).unwrap(),
+                &uuid(ACTOR_ID),
+            ],
+        )
+        .await
+        .unwrap();
+    byte_overflow_transaction.commit().await.unwrap();
+
+    let rejected_byte_transaction = client.transaction().await.unwrap();
+    install_scope(&rejected_byte_transaction, "fixture").await;
+    assert_eq!(
+        list_manifest_history_in_scoped_transaction(
+            &rejected_byte_transaction,
+            byte_limit_robot_id,
+        )
+        .await
+        .err(),
+        Some(RobotRegistryError::ResourceLimit)
+    );
+    rejected_byte_transaction.commit().await.unwrap();
 }

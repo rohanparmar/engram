@@ -25,6 +25,8 @@ function fixture() {
     projection_profile: "BOUNDED_SAFE_MANIFEST_PROJECTION",
     projection_omissions: [
       "SOFTWARE_VERSIONS",
+      "SENSOR_LIMITS",
+      "EFFECTOR_LIMITS",
       "PAYLOAD_AND_REACH_LIMITS",
       "SKILL_PROCEDURE_IDS",
       "FRAME_TRANSFORM_VALUES",
@@ -140,6 +142,8 @@ function historyFixture() {
     projection_profile: "BOUNDED_SAFE_MANIFEST_PROJECTION",
     projection_omissions: [
       "SOFTWARE_VERSIONS",
+      "SENSOR_LIMITS",
+      "EFFECTOR_LIMITS",
       "PAYLOAD_AND_REACH_LIMITS",
       "SKILL_PROCEDURE_IDS",
       "FRAME_TRANSFORM_VALUES",
@@ -196,6 +200,12 @@ test("robot registry renders active capabilities and honest Draft gaps", () => {
   assert.match(html, /UNVERIFIED DRAFT/);
   assert.match(html, /Offline semantics not defined/);
   assert.match(html, /activation generation 2/i);
+  assert.match(html, /sensor limits/i);
+  assert.match(html, /effector limits/i);
+  assert.match(
+    html,
+    new RegExp(`aria-label="Load retained history for robot ${ROBOT_ID}"`),
+  );
 });
 
 test("robot registry rejects fabricated integrity and malformed envelopes", () => {
@@ -358,6 +368,18 @@ test("manifest history rejects fabricated authority, broken chains, and unbounde
   );
 });
 
+test("manifest history requires the active-at-read token to name the final activation", () => {
+  const history = historyFixture();
+  const third = structuredClone(history.versions[1]);
+  third.manifest_version = "3";
+  third.activation_generation = "3";
+  third.active_at_read = false;
+  third.change_from_previous_activation.previous_manifest_version = "2";
+  history.versions.push(third);
+
+  assert.throws(() => renderRobotManifestHistory(history), /final activation/i);
+});
+
 test("manifest history escapes hostile retained declaration text", () => {
   const history = historyFixture();
   history.versions[0].manifest_version = '<img src=x onerror="alert(1)">';
@@ -369,6 +391,72 @@ test("manifest history escapes hostile retained declaration text", () => {
   assert.doesNotMatch(html, /<script>alert/);
   assert.match(html, /&lt;img/);
   assert.match(html, /&lt;script&gt;/);
+});
+
+test("manifest history accepts only bounded printable-ASCII Core tokens", () => {
+  const maximum = historyFixture();
+  maximum.versions[0].manifest_version = "a".repeat(256);
+  maximum.versions[1].change_from_previous_activation.previous_manifest_version =
+    maximum.versions[0].manifest_version;
+  assert.doesNotThrow(() => renderRobotManifestHistory(maximum));
+
+  for (const token of [
+    "a".repeat(257),
+    "camera-\u202Espoofed",
+    "camera\nspoofed",
+  ]) {
+    const invalid = historyFixture();
+    invalid.versions[0].sensors[0].capability_id = token;
+    assert.throws(
+      () => renderRobotManifestHistory(invalid),
+      /1 to 256 UTF-8 bytes of printable ASCII/i,
+    );
+  }
+});
+
+test("manifest history requires canonical UTC text matching exact seconds and nanos", () => {
+  const exact = historyFixture();
+  exact.versions[0].registered_at = {
+    seconds: "1700000001",
+    nanos: 123_456_789,
+    rfc3339: "2023-11-14T22:13:21.123456789Z",
+  };
+  assert.doesNotThrow(() => renderRobotManifestHistory(exact));
+
+  for (const timestamp of [
+    {
+      seconds: "1700000001",
+      nanos: -1,
+      rfc3339: "2023-11-14T22:13:21.000000000Z",
+    },
+    {
+      seconds: "1700000001",
+      nanos: 1_000_000_000,
+      rfc3339: "2023-11-14T22:13:21.000000000Z",
+    },
+    {
+      seconds: "1700000001",
+      nanos: 0,
+      rfc3339: "2023-11-14T23:13:21.000000000+01:00",
+    },
+    {
+      seconds: "1700000001",
+      nanos: 0,
+      rfc3339: "2023-11-14T22:13:22.000000000Z",
+    },
+    {
+      seconds: "253402300800",
+      nanos: 0,
+      rfc3339: "9999-12-31T23:59:59.000000000Z",
+    },
+  ]) {
+    const invalid = historyFixture();
+    invalid.versions[0].registered_at = timestamp;
+    assert.throws(
+      () => renderRobotManifestHistory(invalid),
+      /canonical RFC 3339 UTC/i,
+    );
+  }
 });
 
 test("an older robot history response cannot replace a newer robot selection", async () => {

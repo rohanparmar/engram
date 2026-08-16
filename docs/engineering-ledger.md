@@ -10361,9 +10361,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Decision D-007B-4 — safe summary, not export:** Inspector reuses one safe
   manifest projection and exposes no raw wire, actor/purpose Scope, capability
   secret, signature/certificate/evidence bytes, detailed transform values,
-  procedure IDs, or structured payload/reach values. The envelope and UI name
-  projection omissions because changed domains may refer to intentionally
-  hidden details.
+  procedure IDs, per-sensor or per-effector operating limits, or structured
+  payload/reach values. The envelope and UI name projection omissions because
+  changed domains may refer to intentionally hidden details.
 - **Operator workflow:** The active fleet view lazily loads one selected
   robot's retained history into one shared panel. Native disclosure controls
   show immutable snapshots and adjacent aggregate classifications. There is no
@@ -10377,13 +10377,18 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   mislabeled first activations. Unexpected JSON fields fail closed in the
   browser.
 - **Observed evidence:** Full affected Hub and Inspector API all-target tests
-  pass with no failures; strict affected Clippy and Rust formatting pass.
-  Focused browser contract passes 10/10 and the full Inspector browser suite
-  passes 115/115. The extended accessibility contract, static
-  RobotManifest/OpenAPI source checks, strict docs, targeted Prettier, YAML
-  parsing, and whitespace checks pass. Real disposable PostgreSQL passes both
-  registry/history lifecycle and the registration-to-history HTTP route 1/1
-  after final cross-Scope and never-activated-row changes. Real Chrome desktop
+  pass with no failures after one unrelated localhost connection-reset flake
+  passed four consecutive focused reruns and the complete rerun. Strict
+  affected Clippy and Rust formatting pass. Focused browser contract passes
+  13/13 and the full Inspector browser suite passes 118/118. The extended
+  accessibility contract, representative OpenAPI response-schema validation,
+  static RobotManifest checks, strict docs, targeted Prettier, YAML parsing,
+  and whitespace checks pass. Real disposable PostgreSQL passes both
+  registry/history lifecycle and the registration-to-history HTTP route 1/1;
+  the lifecycle now proves Scope hiding, never-activated rows, exactly 256
+  readable versions, 257 rejection, and exact/overflow byte ceilings. First
+  fixed-head Standards, Spec, and adversarial review found no P0 and its five
+  P1 contract findings were remediated before re-review. Real Chrome desktop
   and Pixel 7 screenshots show the static workflow without clipping. Required
   root gates were attempted: `just fmt` stopped at unavailable
   `clang-format`; `just lint` stopped at unavailable `pnpm` after its preceding

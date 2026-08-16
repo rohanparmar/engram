@@ -6,6 +6,70 @@ info:
     Local-development candidate for the HTTP projection of EMP AppendEvents.
     It is not a released EMP v1 contract.
 paths:
+  /v1/robots:
+    get:
+      operationId: listRobots
+      summary: Read the bounded active RobotManifest registry
+      description: >-
+        Local-development Inspector read. The capability is authorized before
+        query interpretation. Results are Scope-filtered retained declarations,
+        not runtime capability, connectivity, integrity, Authority, or proof of
+        physical behavior. Query parameters are rejected.
+      parameters:
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: At most 256 active manifests totaling at most 16 MiB of retained wire.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RobotIndexEnvelope"
+        "400":
+          description: Query parameters are not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "403":
+          description: Missing, duplicate, or invalid memory capability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "413":
+          description: The bounded robot-count or retained-wire ceiling was exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "500":
+          description: An active retained manifest failed closed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "503":
+          description: Scoped PostgreSQL storage is unavailable or the Inspector is not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
   /v1/robots/{robot_id}/manifest-history:
     get:
       operationId: getRobotManifestHistory
@@ -412,8 +476,8 @@ components:
       type: string
       minLength: 1
       maxLength: 20
-      pattern: "^(?:0|[1-9][0-9]*)$"
-      description: Canonical decimal uint64; implementations additionally enforce the exact uint64 maximum.
+      pattern: "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$"
+      description: Canonical decimal uint64 from zero through 18446744073709551615.
     LowerSha256:
       type: string
       minLength: 64
@@ -550,9 +614,20 @@ components:
           items: { type: string, minLength: 1, maxLength: 256 }
         declared_content_hash:
           $ref: "#/components/schemas/LowerSha256"
+    RobotProjectionOmissions:
+      type: array
+      prefixItems:
+        - { type: string, const: SOFTWARE_VERSIONS }
+        - { type: string, const: SENSOR_LIMITS }
+        - { type: string, const: EFFECTOR_LIMITS }
+        - { type: string, const: PAYLOAD_AND_REACH_LIMITS }
+        - { type: string, const: SKILL_PROCEDURE_IDS }
+        - { type: string, const: FRAME_TRANSFORM_VALUES }
+        - { type: string, const: SIGNATURE_CERTIFICATE_AND_EVIDENCE_BYTES }
+      minItems: 7
+      maxItems: 7
     RobotManifestProjection:
       type: object
-      additionalProperties: false
       required:
         - manifest_storage_sha256
         - declared_content_hash
@@ -613,6 +688,60 @@ components:
         network: { $ref: "#/components/schemas/RobotNetworkProjection" }
         offline_capabilities_defined: { type: boolean, const: false }
         safety_profile: { $ref: "#/components/schemas/RobotSafetyProjection" }
+    RobotIndexEntry:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/RobotManifestProjection"
+        - type: object
+          required:
+            - robot_id
+            - active_manifest_version
+            - activation_generation
+            - registered_at
+          properties:
+            robot_id:
+              type: string
+              format: uuid
+              pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            active_manifest_version:
+              { type: string, minLength: 1, maxLength: 256 }
+            activation_generation:
+              { $ref: "#/components/schemas/UInt64Decimal" }
+            registered_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+      unevaluatedProperties: false
+    RobotIndexEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_version
+        - authority_evaluated
+        - runtime_capability_evaluated
+        - connectivity_status_available
+        - access_profile
+        - declaration_profile
+        - projection_profile
+        - projection_omissions
+        - integrity_profile
+        - robots
+      properties:
+        contract_version:
+          { type: string, const: engram.inspector-robot-index/draft-v1 }
+        authority_evaluated: { type: boolean, const: false }
+        runtime_capability_evaluated: { type: boolean, const: false }
+        connectivity_status_available: { type: boolean, const: false }
+        access_profile:
+          { type: string, const: engram.local-memory-inspector-capability/v1 }
+        declaration_profile:
+          { type: string, const: RETAINED_MANIFEST_DECLARATIONS }
+        projection_profile:
+          { type: string, const: BOUNDED_SAFE_MANIFEST_PROJECTION }
+        projection_omissions:
+          { $ref: "#/components/schemas/RobotProjectionOmissions" }
+        integrity_profile: { type: string, const: UNVERIFIED_DRAFT }
+        robots:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/RobotIndexEntry" }
     RobotCompatibilityDiff:
       type: object
       additionalProperties: false
@@ -657,6 +786,7 @@ components:
         may_require_operator_approval: { type: boolean }
         classification_only: { type: boolean, const: true }
     RobotManifestHistoryVersion:
+      type: object
       allOf:
         - $ref: "#/components/schemas/RobotManifestProjection"
         - type: object
@@ -722,15 +852,7 @@ components:
         projection_profile:
           { type: string, const: BOUNDED_SAFE_MANIFEST_PROJECTION }
         projection_omissions:
-          type: array
-          prefixItems:
-            - { type: string, const: SOFTWARE_VERSIONS }
-            - { type: string, const: PAYLOAD_AND_REACH_LIMITS }
-            - { type: string, const: SKILL_PROCEDURE_IDS }
-            - { type: string, const: FRAME_TRANSFORM_VALUES }
-            - { type: string, const: SIGNATURE_CERTIFICATE_AND_EVIDENCE_BYTES }
-          minItems: 5
-          maxItems: 5
+          { $ref: "#/components/schemas/RobotProjectionOmissions" }
         integrity_profile: { type: string, const: UNVERIFIED_DRAFT }
         scope_interpretation:
           { type: string, const: ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE }

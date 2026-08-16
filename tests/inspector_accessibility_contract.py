@@ -374,6 +374,10 @@ require(
     "robots: dynamic history action must target the shared history region",
 )
 require(
+    'aria-label="Load retained history for robot ${escapeHtml(robot.robot_id)}"' in robot_app,
+    "robots: each dynamic history action must name its target robot",
+)
+require(
     '<details class="manifest-version"' in robot_app and "<summary>" in robot_app,
     "robots: retained versions need native keyboard-operable disclosure controls",
 )

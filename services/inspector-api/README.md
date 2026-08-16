@@ -270,10 +270,10 @@ previous-to-current direction.
 classification is not a persisted historical decision, activation approval,
 Authority, runtime availability, connectivity, verified integrity, or proof a
 physical capability works. The response is a bounded safe summary: software
-versions, detailed payload/reach limits, procedure IDs, transform values and
-evidence, and signature/certificate/evidence bytes are deliberately omitted.
-Raw retained wire, purpose Scope, actor IDs, and capability material are never
-returned.
+versions, per-sensor and per-effector operating limits, detailed payload/reach
+limits, procedure IDs, transform values and evidence, and
+signature/certificate/evidence bytes are deliberately omitted. Raw retained
+wire, purpose Scope, actor IDs, and capability material are never returned.
 
 ### `GET /v1/sync`
 
