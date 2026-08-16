@@ -528,6 +528,25 @@ def runtime_heartbeat_index() -> dict:
 
 heartbeat_index = runtime_heartbeat_index()
 validate_schema(heartbeat_index, schemas["SyncIndexV2Envelope"], document)
+for field in ("active_session_epoch", "session_count"):
+    invalid_positive = copy.deepcopy(heartbeat_index)
+    invalid_positive["robots"][0]["boots"][0][field] = "0"
+    try:
+        validate_schema(invalid_positive, schemas["SyncIndexV2Envelope"], document)
+    except SchemaValidationError:
+        pass
+    else:
+        raise SystemExit(f"sync index schema accepted zero {field}")
+for observation_part in ("lifecycle", "heartbeat"):
+    for field in ("producer_revision", "session_epoch"):
+        invalid_positive = copy.deepcopy(heartbeat_index)
+        invalid_positive["robots"][0]["runtime_observation"][observation_part][field] = "0"
+        try:
+            validate_schema(invalid_positive, schemas["SyncIndexV2Envelope"], document)
+        except SchemaValidationError:
+            pass
+        else:
+            raise SystemExit(f"runtime {observation_part} schema accepted zero {field}")
 for accepted_text in (" ", "~"):
     accepted = copy.deepcopy(heartbeat_index)
     accepted["robots"][0]["runtime_observation"]["heartbeat"]["degraded"]["reasons"][0][

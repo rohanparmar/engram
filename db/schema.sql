@@ -5811,7 +5811,7 @@ CREATE TABLE engram.hub_sync_runtime_observations (
     CONSTRAINT hub_sync_runtime_observations_server_observation_id_check CHECK ((NOT (uuid_extract_version(server_observation_id) IS DISTINCT FROM 7))),
     CONSTRAINT hub_sync_runtime_observations_session_epoch_check CHECK (((session_epoch >= (1)::numeric) AND (session_epoch <= '18446744073709551615'::numeric))),
     CONSTRAINT hub_sync_runtime_observations_session_id_check CHECK ((NOT (uuid_extract_version(session_id) IS DISTINCT FROM 7))),
-    CONSTRAINT hub_sync_runtime_observations_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL))),
+    CONSTRAINT hub_sync_runtime_observations_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL) AND (purpose_scope[1] <> '*'::text))),
     CONSTRAINT hub_sync_runtime_observations_transport_profile_check CHECK ((transport_profile = ANY (ARRAY['LOCAL_DEVELOPMENT_ONLY'::text, 'WORKLOAD_MTLS'::text])))
 );
 

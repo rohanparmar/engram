@@ -301,7 +301,11 @@ a server-stamped `recorded_at`; it does not reconstruct the runtime snapshot
 from nullable projection columns. The server derives transport provenance as
 either `LOCAL_DEVELOPMENT_ONLY` or `WORKLOAD_MTLS` from the authenticated
 stream context. A client field cannot promote that provenance. At stream
-admission, live mTLS authentication remains enforced by the workload-identity
+admission, runtime observations require one concrete purpose; wildcard Sync
+sessions remain valid for other lanes but cannot append runtime rows. The Hub
+rejects that capture before database access, and the unpublished migration's
+singleton-purpose constraint independently rejects a direct wildcard insert.
+Live mTLS authentication at stream admission remains enforced by the workload-identity
 wrapper; this does not make the persisted row independently cryptographically
 attested. The Inspector/API maps the stored `WORKLOAD_MTLS` value to
 `authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED` rather than the stale

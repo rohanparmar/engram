@@ -368,6 +368,10 @@ rule to direct application-role writes. Exhaustion is terminal, non-retryable
 count this additive runtime domain; `/v2/sync` reads only the bounded active
 session. A new boot may resume observation capture without deleting or
 reinterpreting prior rows.
+Runtime observations require one concrete purpose. Wildcard-purpose Sync
+sessions may use the unchanged non-runtime lanes, but Hub runtime capture and
+direct application-role runtime inserts both fail closed. This keeps the
+per-visible-purpose writer bound exact without an unbounded cross-purpose scan.
 
 ## Evidence boundary
 

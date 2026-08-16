@@ -874,6 +874,9 @@ impl<'registry> PostgresSyncStore<'registry> {
         transport_profile: RuntimeTransportProfile,
         observation: ValidatedRuntimeObservation<'_>,
     ) -> Result<StoredRuntimeObservation, PostgresSyncError> {
+        if self.scope.purpose == "*" {
+            return Err(PostgresSyncError::InvalidScope);
+        }
         validate_runtime_observation(&self.scope.trusted, &observation)?;
         validate_runtime_observation_wire(&observation)?;
 

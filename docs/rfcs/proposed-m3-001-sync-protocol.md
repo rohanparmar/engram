@@ -428,6 +428,11 @@ exact replay remains available at the boundary, while a new over-limit write is
 terminal non-retryable `SYNC_BACKPRESSURE`. The preserved `/v1/sync` preflight
 does not depend on this additive runtime domain, and `/v2/sync` selects only the
 bounded active session. A later retention/summary design must be forward-only.
+Runtime observations require one concrete purpose: the Hub rejects wildcard
+capture and the unpublished table constraint rejects direct wildcard inserts.
+This prevents one cross-purpose row from bypassing or forcing an unbounded scan
+of every concrete visible-purpose budget; other Sync domains retain their
+existing wildcard semantics.
 
 This slice records authenticated session lifecycle, not continuous presence or
 a stale/expiry lease. The daemon does not open an idle stream solely to refresh

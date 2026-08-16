@@ -11008,3 +11008,36 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   accepted contract.
 - **Next:** Freeze and push a DCO-signed head; re-review the exact immutable
   range; then publish and merge one ready PR with a tree receipt.
+
+### 2026-08-16 — M3-011D pushed-head review remediation (root gate green; publication pending)
+
+- **Review boundary:** Independent Standards and Spec review of exact pushed
+  range
+  `a0ed716d53f1faf259b52990b213777a402c0a83..d6490a17f310304a6370132eb8ecadef12cfcace`
+  found two unique defects: wildcard runtime rows could bypass a concrete
+  visible-purpose quota, and OpenAPI admitted impossible zero lifecycle
+  epochs/revisions. No P0 was reported.
+- **Decision:** Runtime observations require one concrete purpose. Keeping
+  wildcard capture would require an unbounded all-purpose scan under forced
+  RLS or new aggregate state; no task or RFC requires it. The shared Sync Scope
+  and non-runtime lanes keep their existing wildcard semantics. Hub capture
+  rejects `*` before database access, and unpublished migration `0025`
+  independently rejects direct application-role wildcard inserts.
+- **Contract closure:** OpenAPI now composes `PositiveUInt64Decimal` from the
+  exact bounded uint64 schema and requires it for active session epoch/count
+  and lifecycle/heartbeat producer revision/session epoch. Queue, byte,
+  cursor, watermark, and source-sequence zeroes remain valid.
+- **Observed focused evidence:** Both public seams went red before their
+  respective fixes. The final OpenAPI contract passes; disposable PostgreSQL
+  passes wildcard rejection plus the existing exact row and byte quota cases;
+  migration source/history checks pass; and `db/schema.sql` was regenerated
+  from all 25 migrations in clean PostgreSQL 18.4.
+- **Complete local gate:** Root `just fmt`, `just lint`, and `just test` exit
+  zero. Tests apply all 25 migrations and the complete disposable site-ledger
+  matrix, then pass 140 browser contracts, 57 Edge library tests, 110 Hub
+  library tests, 131 Inspector library tests, 12 version tests, remaining
+  workspace suites, four-language golden Event conformance, and the seeded
+  256-case property smoke. Strict affected-package Clippy and
+  `git diff --check` also pass; hosted Actions remain deliberately disabled.
+- **Next:** DCO-commit and push the immutable head, repeat the fixed-head
+  Standards/Spec review, and merge one ready PR with a fetched-main receipt.

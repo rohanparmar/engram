@@ -244,9 +244,10 @@ async fn insert_runtime_observation_series(
     first_revision: i64,
     last_revision: i64,
     body_bytes: i32,
+    purpose: &str,
 ) -> Result<u64, tokio_postgres::Error> {
     let transaction = client.transaction().await?;
-    configure_app_context(&transaction, PURPOSE).await;
+    configure_app_context(&transaction, purpose).await;
     let session_epoch = lease.session_epoch.to_string();
     let inserted = transaction
         .execute(
@@ -278,7 +279,7 @@ async fn insert_runtime_observation_series(
                 &first_revision,
                 &last_revision,
                 &body_bytes,
-                &PURPOSE,
+                &purpose,
             ],
         )
         .await?;
@@ -1242,6 +1243,7 @@ async fn postgres_runtime_writer_enforces_robot_boot_row_budget() {
             2,
             i64::try_from(MAX_RUNTIME_OBSERVATIONS).expect("row cap fits i64"),
             1,
+            PURPOSE,
         )
         .await
         .expect("rows through the exact cap commit"),
@@ -1286,6 +1288,7 @@ async fn postgres_runtime_writer_enforces_robot_boot_row_budget() {
             i64::try_from(over_limit_revision).expect("over-limit revision fits i64"),
             i64::try_from(over_limit_revision).expect("over-limit revision fits i64"),
             1,
+            PURPOSE,
         )
         .await
         .is_err(),
@@ -1303,6 +1306,49 @@ async fn postgres_runtime_writer_enforces_robot_boot_row_budget() {
     assert_eq!(
         count,
         i64::try_from(MAX_RUNTIME_OBSERVATIONS).expect("row cap fits i64")
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_rejects_wildcard_purpose_rows() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let wildcard_scope =
+        LocalSyncScope::try_new(scope().trusted().clone(), uuid(SOURCE_ACTOR_ID), "*")
+            .expect("the shared sync Scope still permits a wildcard purpose");
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, wildcard_scope, &registry, policy())
+            .await
+            .expect("wildcard sync session store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000086"), VERSION, None)
+        .await
+        .expect("wildcard sync session commits");
+    let raw = runtime_message(
+        b"runtime-wildcard-purpose",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&raw),
+            )
+            .await,
+        Err(PostgresSyncError::InvalidScope),
+        "Hub runtime capture requires one concrete purpose"
+    );
+
+    let mut app = connect(&database_url).await;
+    assert!(
+        insert_runtime_observation_series(&mut app, session.lease, 1, 1, 1, "*")
+            .await
+            .is_err(),
+        "direct application-role inserts cannot create a cross-purpose runtime row"
     );
 }
 
@@ -1875,6 +1921,7 @@ async fn postgres_runtime_writer_enforces_robot_boot_byte_budget() {
             2,
             i64::try_from(full_body_rows + 1).expect("fixture revision fits i64"),
             i32::try_from(maximum_body_bytes).expect("per-row body cap fits i32"),
+            PURPOSE,
         )
         .await
         .expect("full-size bodies through revision sixteen commit"),
@@ -1887,6 +1934,7 @@ async fn postgres_runtime_writer_enforces_robot_boot_byte_budget() {
             17,
             17,
             i32::try_from(final_body_bytes).expect("final body remainder fits i32"),
+            PURPOSE,
         )
         .await
         .expect("the exact aggregate byte boundary commits"),
@@ -1920,7 +1968,7 @@ async fn postgres_runtime_writer_enforces_robot_boot_byte_budget() {
         Err(PostgresSyncError::RuntimeObservationLimit)
     );
     assert!(
-        insert_runtime_observation_series(&mut app, session.lease, 18, 18, 1)
+        insert_runtime_observation_series(&mut app, session.lease, 18, 18, 1, PURPOSE)
             .await
             .is_err(),
         "direct application-role inserts cannot bypass the byte cap"

@@ -284,6 +284,7 @@ ALTER TABLE engram.hub_sync_runtime_observations
         AND array_lower(purpose_scope, 1) = 1
         AND array_upper(purpose_scope, 1) = 1
         AND purpose_scope[1] IS NOT NULL
+        AND purpose_scope[1] <> '*'
     );
 
 CREATE TRIGGER reject_hub_sync_runtime_observation_mutation
