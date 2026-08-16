@@ -8047,7 +8047,7 @@ mod tests {
         )
         .oneshot(
             Request::builder()
-                .uri("/v1/sync")
+                .uri("/v2/sync")
                 .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
                 .body(Body::empty())
                 .unwrap(),
