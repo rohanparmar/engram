@@ -40,7 +40,7 @@ use crate::evidence_queue::{
     EvidenceIdentity, EvidenceQueue, EvidenceQueueUsage, HubDurableEvidenceReceipt, UploadAttempt,
     UploadCandidate, UploadReceipt,
 };
-use crate::outbox::EventOutbox;
+use crate::outbox::{EventOutbox, OutboxError, OutboxUsage};
 
 use super::protocol::LocalSyncScope;
 use super::protocol::{
@@ -1251,20 +1251,9 @@ fn runtime_observation(
     health: Option<&SyncHealthReporter>,
     evidence_usage: Option<EvidenceQueueUsage>,
 ) -> EdgeRuntimeObservation {
-    let event_backlog = EventOutbox::open(ledger_path)
-        .and_then(|outbox| outbox.usage())
-        .map_or_else(
-            |_| EdgeRuntimeBacklog {
-                status: EdgeRuntimeObservationStatus::Unknown as i32,
-                unresolved_count: 0,
-                unresolved_bytes: 0,
-            },
-            |usage| EdgeRuntimeBacklog {
-                status: EdgeRuntimeObservationStatus::Reported as i32,
-                unresolved_count: usage.retained_events,
-                unresolved_bytes: usage.retained_bytes,
-            },
-        );
+    let event_backlog = runtime_event_backlog(
+        EventOutbox::open(ledger_path).and_then(|outbox| outbox.usage(&config.scope())),
+    );
     let evidence_backlog = match (config.evidence_upload(), evidence_usage) {
         (None, _) => EdgeRuntimeBacklog {
             status: EdgeRuntimeObservationStatus::NotReported as i32,
@@ -1300,6 +1289,21 @@ fn runtime_observation(
             })
             .collect(),
     }
+}
+
+fn runtime_event_backlog(usage: Result<OutboxUsage, OutboxError>) -> EdgeRuntimeBacklog {
+    usage.map_or_else(
+        |_| EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Unknown as i32,
+            unresolved_count: 0,
+            unresolved_bytes: 0,
+        },
+        |usage| EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: usage.retained_events,
+            unresolved_bytes: usage.retained_bytes,
+        },
+    )
 }
 
 fn default_degraded_snapshot() -> DegradedSnapshot {
@@ -1721,6 +1725,14 @@ mod tests {
         );
         assert_eq!(evidence.unresolved_count, 0);
         assert_eq!(evidence.unresolved_bytes, 0);
+    }
+
+    #[test]
+    fn runtime_event_backlog_maps_usage_limit_to_unknown() {
+        let backlog = runtime_event_backlog(Err(OutboxError::UsageLimitExceeded));
+        assert_eq!(backlog.status, EdgeRuntimeObservationStatus::Unknown as i32);
+        assert_eq!(backlog.unresolved_count, 0);
+        assert_eq!(backlog.unresolved_bytes, 0);
     }
 }
 

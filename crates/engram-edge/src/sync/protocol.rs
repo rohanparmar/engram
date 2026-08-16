@@ -27,8 +27,8 @@ use engram_core::proto::{
     SyncHello, SyncLane, SyncMessage,
 };
 use engram_core::sync::{
-    operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT,
-    MAX_EVENT_WIRE_BYTES,
+    is_canonical_runtime_text, operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES,
+    MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
 };
 use engram_version::{select_protocol_version, BuildInfo};
 use prost::Message;
@@ -2387,7 +2387,7 @@ fn bounded_text(value: &str) -> bool {
 }
 
 fn bounded_runtime_text(value: &str) -> bool {
-    bounded_text(value) && value.is_ascii()
+    is_canonical_runtime_text(value)
 }
 
 fn fixed_bytes<const N: usize>(value: &[u8]) -> Option<[u8; N]> {

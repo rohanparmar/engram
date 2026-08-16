@@ -317,7 +317,7 @@ test("sync Inspector uses only the in-memory capability and the bounded route", 
   );
   assert.deepEqual(requests, [
     {
-      url: "http://127.0.0.1:8081/v1/sync",
+      url: "http://127.0.0.1:8081/v2/sync",
       options: {
         method: "GET",
         headers: {
@@ -400,6 +400,23 @@ test("sync runtime validation rejects hostile, noncanonical, and contradictory s
     () => validateSyncIndex(badNanos),
     /Goodbye lifecycle cannot precede|persisted heartbeat/i,
   );
+});
+
+test("sync runtime text accepts only printable ASCII and rejects boundary values", () => {
+  for (const value of [" ", "~", " ~"]) {
+    const valid = runtimeHeartbeatFixture();
+    valid.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance = value;
+    assert.doesNotThrow(() => validateSyncIndex(valid));
+  }
+  for (const value of ["\t", "\x1f", "\x7f", "é", "", "a".repeat(1025)]) {
+    const invalid = runtimeHeartbeatFixture();
+    invalid.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance = value;
+    assert.throws(
+      () => validateSyncIndex(invalid),
+      /bounded ASCII runtime text/i,
+      `expected ${JSON.stringify(value)} to be rejected`,
+    );
+  }
 });
 
 test("sync Inspector requires Hub-recorded workload transport provenance", () => {

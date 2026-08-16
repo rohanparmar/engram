@@ -15,6 +15,7 @@ use engram_core::proto::{
     EdgeRuntimeObservationStatus, EdgeRuntimeProtectedActionPosture,
     EdgeRuntimeVerificationPosture, SyncGoodbye, SyncHeartbeat,
 };
+use engram_core::sync::is_canonical_runtime_text;
 use prost::Message as _;
 use tokio_postgres::{Row, Transaction};
 use uuid::{Uuid, Variant};
@@ -608,15 +609,10 @@ fn nonempty_bounded(value: &str) -> Result<(), SyncInspectorReadError> {
 }
 
 fn bounded_runtime_text(value: &str) -> Result<(), SyncInspectorReadError> {
-    if value.is_empty()
-        || value.len() > 1_024
-        || !value.is_ascii()
-        || value.contains('\0')
-        || value.contains(['\r', '\n'])
-    {
-        Err(SyncInspectorReadError::InvalidStoredState)
-    } else {
+    if is_canonical_runtime_text(value) {
         Ok(())
+    } else {
+        Err(SyncInspectorReadError::InvalidStoredState)
     }
 }
 
@@ -2239,6 +2235,18 @@ mod tests {
             },
             SyncGoodbye {
                 safe_reason: "x".repeat(1_025),
+                clean_shutdown: true,
+                producer_revision: 1,
+                observed_at: Some(timestamp),
+            },
+            SyncGoodbye {
+                safe_reason: "tab\tvalue".to_owned(),
+                clean_shutdown: true,
+                producer_revision: 1,
+                observed_at: Some(timestamp),
+            },
+            SyncGoodbye {
+                safe_reason: "delete\u{7f}".to_owned(),
                 clean_shutdown: true,
                 producer_revision: 1,
                 observed_at: Some(timestamp),

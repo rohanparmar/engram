@@ -14,16 +14,12 @@ paths:
         Local-development Inspector read. The memory capability is authorized
         before query interpretation or storage access. This query-free,
         body-free projection is filtered by the current tenant/site Scope and
-        reports one strict persisted Hub runtime projection. Each retained
-        session, Event-batch, Event-result, Evidence-ticket, upload-observation,
-        durability-receipt, and runtime-observation domain is limited to 16,384
-        rows in the exact read snapshot;
-        exceeding any domain returns 413 instead of a partial count. The
-        projection derives ONLINE only from a selected-session persisted
-        heartbeat and OFFLINE only from an explicit persisted Goodbye. It does
-        not infer liveness from elapsed time, head timestamps, session-opened
-        timestamps, or a missing heartbeat. Authority, retry, pause, and
-        control availability remain unavailable.
+        reports persisted Hub facts only. Each retained session, Event-batch,
+        Event-result, Evidence-ticket, upload-observation, and
+        durability-receipt domain is limited to 16,384 rows in the exact read
+        snapshot; exceeding any domain returns 413 instead of a partial count.
+        The projection does not infer liveness, Edge runtime state, Authority,
+        retry, pause, or control availability.
       parameters:
         - name: X-Engram-Memory-Capability
           in: header
@@ -35,7 +31,7 @@ paths:
             pattern: "^[!-~]+$"
       responses:
         "200":
-          description: Bounded synchronization facts for the authorized current Scope.
+          description: Bounded persisted Hub synchronization facts for the authorized current Scope.
           headers:
             Cache-Control:
               schema:
@@ -49,6 +45,80 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SyncIndexEnvelope"
+        "400":
+          description: Query parameters are not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "403":
+          description: Missing, duplicate, or invalid memory capability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "413":
+          description: >-
+            The fleet/head limit or one 16,384-row retained-history domain
+            limit was exceeded before exact aggregation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "500":
+          description: Persisted synchronization state failed closed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "503":
+          description: Scoped PostgreSQL storage is unavailable or the Inspector is not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+  /v2/sync:
+    get:
+      operationId: listSyncV2
+      summary: Read the bounded persisted Hub synchronization and runtime index
+      description: >-
+        Local-development Inspector read. The memory capability is authorized
+        before query interpretation or storage access. This query-free,
+        body-free projection is filtered by the current tenant/site Scope and
+        reports one strict persisted Hub runtime projection. Each retained
+        session, Event-batch, Event-result, Evidence-ticket, upload-observation,
+        durability-receipt, and runtime-observation domain is limited to 16,384
+        rows in the exact read snapshot; exceeding any domain returns 413
+        instead of a partial count. The projection derives ONLINE only from a
+        selected-session persisted heartbeat and OFFLINE only from an explicit
+        persisted Goodbye. It does not infer liveness from elapsed time, head
+        timestamps, session-opened timestamps, or a missing heartbeat.
+        Authority, retry, pause, and control availability remain unavailable.
+      parameters:
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: Bounded synchronization and runtime observations for the authorized current Scope.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncIndexV2Envelope"
         "400":
           description: Query parameters are not accepted.
           content:
@@ -1063,6 +1133,76 @@ components:
     SyncIndexEnvelope:
       type: object
       description: >-
+        A repeatable-read, RLS-scoped projection of persisted Hub facts. This
+        draft-v1 contract does not expose Edge runtime observations or infer
+        liveness from Hub heads, elapsed time, or missing records.
+      additionalProperties: false
+      required:
+        - contract_version
+        - authority_evaluated
+        - access_profile
+        - observation_profile
+        - receipt_authority
+        - connectivity_status_available
+        - edge_runtime_status_available
+        - controls_available
+        - robots
+      properties:
+        contract_version:
+          { type: string, const: engram.inspector-sync-index/draft-v1 }
+        authority_evaluated: { type: boolean, const: false }
+        access_profile:
+          { type: string, const: engram.local-memory-inspector-capability/v1 }
+        observation_profile: { type: string, const: PERSISTED_HUB_FACTS_ONLY }
+        receipt_authority: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
+        connectivity_status_available: { type: boolean, const: false }
+        edge_runtime_status_available: { type: boolean, const: false }
+        controls_available: { type: boolean, const: false }
+        robots:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/SyncIndexRobot" }
+    SyncIndexRobot:
+      type: object
+      additionalProperties: false
+      required:
+        - robot_id
+        - connectivity_status
+        - edge_event_backlog_status
+        - edge_evidence_backlog_status
+        - edge_disk_status
+        - degraded_mode_status
+        - policy_version_status
+        - model_version_status
+        - artifact_update_hint_status
+        - controls_available
+        - active_manifest
+        - boots
+      properties:
+        robot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        connectivity_status: { type: string, const: UNKNOWN }
+        edge_event_backlog_status: { type: string, const: NOT_REPORTED }
+        edge_evidence_backlog_status: { type: string, const: NOT_REPORTED }
+        edge_disk_status: { type: string, const: NOT_REPORTED }
+        degraded_mode_status: { type: string, const: NOT_REPORTED }
+        policy_version_status: { type: string, const: NOT_REPORTED }
+        model_version_status: { type: string, const: NOT_REPORTED }
+        artifact_update_hint_status: { type: string, const: NOT_REPORTED }
+        controls_available: { type: boolean, const: false }
+        active_manifest:
+          oneOf:
+            - $ref: "#/components/schemas/SyncIndexManifest"
+            - type: "null"
+        boots:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/SyncIndexBoot" }
+    SyncIndexV2Envelope:
+      type: object
+      description: >-
         A repeatable-read, RLS-scoped fleet projection. Runtime facts are
         persisted source assertions; this contract never treats a Hub head or
         elapsed time as liveness evidence.
@@ -1092,8 +1232,8 @@ components:
         robots:
           type: array
           maxItems: 256
-          items: { $ref: "#/components/schemas/SyncIndexRobot" }
-    SyncIndexRobot:
+          items: { $ref: "#/components/schemas/SyncIndexV2Robot" }
+    SyncIndexV2Robot:
       type: object
       x-engram-invariants:
         - id: runtime-summary

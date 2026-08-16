@@ -1660,6 +1660,55 @@ fn runtime_observation_requires_canonical_reason_order_and_declared_artifact_sta
 }
 
 #[test]
+fn runtime_observation_text_is_printable_ascii_at_the_protocol_seam() {
+    let scope = scope();
+    for (index, hostile) in ["contains\ttab", "contains\x1fcontrol", "contains\x7fdelete"]
+        .into_iter()
+        .enumerate()
+    {
+        let index = u8::try_from(index).expect("runtime-text fixture index fits u8");
+        let mut observation = runtime_observation();
+        observation.degraded.as_mut().unwrap().reasons[0].guidance = hostile.to_owned();
+        assert_eq!(
+            build_heartbeat_with_runtime_observation(
+                &scope,
+                v7(200 + index),
+                cursor(&scope, 210 + index),
+                0,
+                1,
+                Timestamp {
+                    seconds: 1_700_000_123,
+                    nanos: 0,
+                },
+                observation,
+                v7(220 + index),
+                v7(230 + index),
+            ),
+            Err(ProtocolError::InvalidRuntimeObservation)
+        );
+    }
+
+    let mut boundary = runtime_observation();
+    boundary.degraded.as_mut().unwrap().reasons[0].guidance = " ~".to_owned();
+    boundary.degraded.as_mut().unwrap().reasons[0].recovery_condition = "~ ".to_owned();
+    build_heartbeat_with_runtime_observation(
+        &scope,
+        v7(240),
+        cursor(&scope, 241),
+        0,
+        1,
+        Timestamp {
+            seconds: 1_700_000_123,
+            nanos: 0,
+        },
+        boundary,
+        v7(242),
+        v7(243),
+    )
+    .expect("inclusive printable ASCII endpoints are accepted");
+}
+
+#[test]
 fn goodbye_observation_carries_revision_and_observed_at_without_inferring_liveness() {
     let observed_at = Timestamp {
         seconds: 1_700_000_124,

@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use axum::body::{to_bytes, Body};
 use axum::extract::{OriginalUri, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -59,8 +59,10 @@ const CONTRACT_VERSION: &str = "engram.inspector-lineage/draft-v1";
 const ENTITY_INDEX_CONTRACT_VERSION: &str = "engram.inspector-entity-index/draft-v1";
 const ROBOT_INDEX_CONTRACT_VERSION: &str = "engram.inspector-robot-index/draft-v1";
 const ROBOT_HISTORY_CONTRACT_VERSION: &str = "engram.inspector-robot-manifest-history/draft-v1";
-const SYNC_INDEX_CONTRACT_VERSION: &str = "engram.inspector-sync-index/draft-v2";
-const SYNC_INDEX_OBSERVATION_PROFILE: &str = "PERSISTED_HUB_RUNTIME_OBSERVATIONS";
+const SYNC_INDEX_V1_CONTRACT_VERSION: &str = "engram.inspector-sync-index/draft-v1";
+const SYNC_INDEX_V1_OBSERVATION_PROFILE: &str = "PERSISTED_HUB_FACTS_ONLY";
+const SYNC_INDEX_V2_CONTRACT_VERSION: &str = "engram.inspector-sync-index/draft-v2";
+const SYNC_INDEX_V2_OBSERVATION_PROFILE: &str = "PERSISTED_HUB_RUNTIME_OBSERVATIONS";
 const SYNC_EVENT_ERRORS_CONTRACT_VERSION: &str = "engram.inspector-sync-event-errors/draft-v1";
 const SYNC_EVENT_ERROR_RESULT_WINDOW: u64 = 64;
 const SYNC_EVENT_ERROR_GROUP_LIMIT: usize = 12;
@@ -113,6 +115,12 @@ pub(crate) type RerunOpenFuture<'a> =
     Pin<Box<dyn Future<Output = Result<(), RerunOpenError>> + Send + 'a>>;
 type RerunCapabilityAuthorizer = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SyncIndexProjection {
+    HubFacts,
+    RuntimeObservations,
+}
+
 pub(crate) struct RerunOpenRequest {
     pub(crate) exact_event_wire: Arc<[u8]>,
     pub(crate) reference_ordinal: u8,
@@ -144,7 +152,7 @@ pub(crate) trait InspectorData: Send + Sync {
     fn list_entities(&self) -> EntityListFuture<'_>;
     fn list_robots(&self) -> RobotListFuture<'_>;
     fn get_robot_manifest_history(&self, robot_id: Uuid) -> RobotHistoryFuture<'_>;
-    fn list_sync(&self) -> SyncListFuture<'_>;
+    fn list_sync(&self, projection: SyncIndexProjection) -> SyncListFuture<'_>;
     fn get_sync_event_errors(
         &self,
         robot_id: Uuid,
@@ -303,7 +311,10 @@ impl PostgresInspectorData {
         Ok(history)
     }
 
-    async fn list_sync_inner(&self) -> Result<Vec<SyncRobotIndexEntry>, InspectorReadError> {
+    async fn list_sync_inner(
+        &self,
+        projection: SyncIndexProjection,
+    ) -> Result<Vec<SyncRobotIndexEntry>, InspectorReadError> {
         let mut client = self
             .ownership
             .connect()
@@ -323,12 +334,14 @@ impl PostgresInspectorData {
         let mut robots = list_sync_inspector_snapshots_in_scoped_transaction(&transaction)
             .await
             .map_err(map_sync_index_error)?;
-        let runtime_observations =
-            list_sync_runtime_observations_in_scoped_transaction(&transaction)
-                .await
+        if projection == SyncIndexProjection::RuntimeObservations {
+            let runtime_observations =
+                list_sync_runtime_observations_in_scoped_transaction(&transaction)
+                    .await
+                    .map_err(map_sync_index_error)?;
+            merge_runtime_observations(&mut robots, runtime_observations)
                 .map_err(map_sync_index_error)?;
-        merge_runtime_observations(&mut robots, runtime_observations)
-            .map_err(map_sync_index_error)?;
+        }
         transaction
             .commit()
             .await
@@ -392,8 +405,8 @@ impl InspectorData for PostgresInspectorData {
         Box::pin(async move { self.get_robot_manifest_history_inner(robot_id).await })
     }
 
-    fn list_sync(&self) -> SyncListFuture<'_> {
-        Box::pin(async move { self.list_sync_inner().await })
+    fn list_sync(&self, projection: SyncIndexProjection) -> SyncListFuture<'_> {
+        Box::pin(async move { self.list_sync_inner(projection).await })
     }
 
     fn get_sync_event_errors(
@@ -474,7 +487,8 @@ impl InspectorHttpState {
 
 pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
-        .route("/v1/sync", get(list_sync))
+        .route("/v1/sync", get(list_sync_v1))
+        .route("/v2/sync", get(list_sync_v2))
         .route(
             "/v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors",
             get(get_sync_event_errors),
@@ -492,13 +506,68 @@ pub(crate) fn router(state: InspectorHttpState) -> Router {
         .with_state(state)
 }
 
-async fn list_sync(
+async fn list_sync_v1(
     State(state): State<InspectorHttpState>,
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
     request: axum::extract::Request,
 ) -> Result<Json<SyncIndexEnvelope>, InspectorHttpError> {
-    let capability = one_capability(&headers)?;
+    let entries = load_sync_entries(
+        &state,
+        &headers,
+        &uri,
+        request,
+        SyncIndexProjection::HubFacts,
+    )
+    .await?;
+    Ok(Json(SyncIndexEnvelope {
+        contract_version: SYNC_INDEX_V1_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: ACCESS_PROFILE,
+        observation_profile: SYNC_INDEX_V1_OBSERVATION_PROFILE,
+        receipt_authority: "LOCAL_DEVELOPMENT_ONLY",
+        connectivity_status_available: false,
+        edge_runtime_status_available: false,
+        controls_available: false,
+        robots: entries.iter().map(sync_index_v1_entry).collect(),
+    }))
+}
+
+async fn list_sync_v2(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+    request: axum::extract::Request,
+) -> Result<Json<SyncIndexV2Envelope>, InspectorHttpError> {
+    let robots = load_sync_entries(
+        &state,
+        &headers,
+        &uri,
+        request,
+        SyncIndexProjection::RuntimeObservations,
+    )
+    .await?;
+    Ok(Json(SyncIndexV2Envelope {
+        contract_version: SYNC_INDEX_V2_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: ACCESS_PROFILE,
+        observation_profile: SYNC_INDEX_V2_OBSERVATION_PROFILE,
+        receipt_authority: "LOCAL_DEVELOPMENT_ONLY",
+        connectivity_status_available: true,
+        edge_runtime_status_available: true,
+        controls_available: false,
+        robots,
+    }))
+}
+
+async fn load_sync_entries(
+    state: &InspectorHttpState,
+    headers: &HeaderMap,
+    uri: &Uri,
+    request: axum::extract::Request,
+    projection: SyncIndexProjection,
+) -> Result<Vec<SyncRobotIndexEntry>, InspectorHttpError> {
+    let capability = one_capability(headers)?;
     if !state.authorize(capability) {
         return Err(InspectorHttpError::access_denied());
     }
@@ -512,22 +581,13 @@ async fn list_sync(
     if uri.query().is_some() {
         return Err(InspectorHttpError::invalid());
     }
-    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
-    let robots = data
-        .list_sync()
+    let data = state
+        .data
+        .as_ref()
+        .ok_or_else(InspectorHttpError::not_configured)?;
+    data.list_sync(projection)
         .await
-        .map_err(InspectorHttpError::from_read)?;
-    Ok(Json(SyncIndexEnvelope {
-        contract_version: SYNC_INDEX_CONTRACT_VERSION,
-        authority_evaluated: false,
-        access_profile: ACCESS_PROFILE,
-        observation_profile: SYNC_INDEX_OBSERVATION_PROFILE,
-        receipt_authority: "LOCAL_DEVELOPMENT_ONLY",
-        connectivity_status_available: true,
-        edge_runtime_status_available: true,
-        controls_available: false,
-        robots,
-    }))
+        .map_err(InspectorHttpError::from_read)
 }
 
 async fn get_sync_event_errors(
@@ -1149,7 +1209,40 @@ pub(crate) struct SyncIndexEnvelope {
     connectivity_status_available: bool,
     edge_runtime_status_available: bool,
     controls_available: bool,
+    robots: Vec<SyncIndexV1Robot>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the wire compatibility contract exposes independent handling signals"
+)]
+pub(crate) struct SyncIndexV2Envelope {
+    contract_version: &'static str,
+    authority_evaluated: bool,
+    access_profile: &'static str,
+    observation_profile: &'static str,
+    receipt_authority: &'static str,
+    connectivity_status_available: bool,
+    edge_runtime_status_available: bool,
+    controls_available: bool,
     robots: Vec<SyncRobotIndexEntry>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SyncIndexV1Robot {
+    robot_id: Uuid,
+    connectivity_status: &'static str,
+    edge_event_backlog_status: &'static str,
+    edge_evidence_backlog_status: &'static str,
+    edge_disk_status: &'static str,
+    degraded_mode_status: &'static str,
+    policy_version_status: &'static str,
+    model_version_status: &'static str,
+    artifact_update_hint_status: &'static str,
+    controls_available: bool,
+    active_manifest: Option<SyncManifestDto>,
+    boots: Vec<SyncBootDto>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -2827,6 +2920,23 @@ fn sync_index_entry(robot: &RobotSyncSnapshot) -> Result<SyncRobotIndexEntry, In
         active_manifest,
         boots,
     })
+}
+
+fn sync_index_v1_entry(robot: &SyncRobotIndexEntry) -> SyncIndexV1Robot {
+    SyncIndexV1Robot {
+        robot_id: robot.robot_id,
+        connectivity_status: "UNKNOWN",
+        edge_event_backlog_status: "NOT_REPORTED",
+        edge_evidence_backlog_status: "NOT_REPORTED",
+        edge_disk_status: "NOT_REPORTED",
+        degraded_mode_status: "NOT_REPORTED",
+        policy_version_status: "NOT_REPORTED",
+        model_version_status: "NOT_REPORTED",
+        artifact_update_hint_status: "NOT_REPORTED",
+        controls_available: false,
+        active_manifest: robot.active_manifest.clone(),
+        boots: robot.boots.clone(),
+    }
 }
 
 fn sync_runtime_observation(
@@ -5215,7 +5325,7 @@ impl InspectorData for FixtureInspectorData {
         Box::pin(async move { Ok(history) })
     }
 
-    fn list_sync(&self) -> SyncListFuture<'_> {
+    fn list_sync(&self, _projection: SyncIndexProjection) -> SyncListFuture<'_> {
         self.sync_list_calls.fetch_add(1, Ordering::Relaxed);
         let entries = self.sync_entries.clone();
         Box::pin(async move { Ok(entries) })
@@ -6277,6 +6387,18 @@ mod tests {
             .unwrap();
         assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
 
+        let v2_unauthorized = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v2/sync?unexpected=1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(v2_unauthorized.status(), StatusCode::FORBIDDEN);
+
         let unexpected_query = app
             .clone()
             .oneshot(
@@ -6290,10 +6412,46 @@ mod tests {
             .unwrap();
         assert_eq!(unexpected_query.status(), StatusCode::BAD_REQUEST);
 
-        let response = app
+        let v2_unexpected_query = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v2/sync?unexpected=1")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(v2_unexpected_query.status(), StatusCode::BAD_REQUEST);
+
+        let legacy_response = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/v1/sync")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(legacy_response.status(), StatusCode::OK);
+        let legacy_body = json_body(legacy_response).await;
+        assert_eq!(
+            legacy_body["contract_version"],
+            "engram.inspector-sync-index/draft-v1"
+        );
+        assert_eq!(
+            legacy_body["observation_profile"],
+            "PERSISTED_HUB_FACTS_ONLY"
+        );
+        assert_eq!(legacy_body["connectivity_status_available"], false);
+        assert_eq!(legacy_body["edge_runtime_status_available"], false);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v2/sync")
                     .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
                     .body(Body::empty())
                     .unwrap(),
@@ -6331,6 +6489,7 @@ mod tests {
         assert_eq!(sync_list_calls.load(Ordering::Relaxed), 0);
 
         let nonempty_body = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/v1/sync")
@@ -6341,6 +6500,19 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(nonempty_body.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(sync_list_calls.load(Ordering::Relaxed), 0);
+
+        let v2_nonempty_body = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v2/sync")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::from("not accepted"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(v2_nonempty_body.status(), StatusCode::BAD_REQUEST);
         assert_eq!(sync_list_calls.load(Ordering::Relaxed), 0);
     }
 
@@ -6996,7 +7168,8 @@ mod tests {
             )
             .unwrap(),
         );
-        let response = app
+        let legacy_response = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/v1/sync")
@@ -7006,10 +7179,51 @@ mod tests {
             )
             .await
             .unwrap();
+        assert_eq!(legacy_response.status(), StatusCode::OK);
+        let legacy_body = json_body(legacy_response).await;
+        assert_eq!(
+            legacy_body["contract_version"],
+            "engram.inspector-sync-index/draft-v1"
+        );
+        assert_eq!(
+            legacy_body["observation_profile"],
+            "PERSISTED_HUB_FACTS_ONLY"
+        );
+        assert_eq!(legacy_body["connectivity_status_available"], false);
+        assert_eq!(legacy_body["edge_runtime_status_available"], false);
+        let legacy_robot = legacy_body["robots"][0].as_object().unwrap();
+        assert_eq!(legacy_robot["connectivity_status"], "UNKNOWN");
+        assert!(!legacy_robot.contains_key("runtime_observation"));
+        for field in [
+            "edge_event_backlog_status",
+            "edge_evidence_backlog_status",
+            "edge_disk_status",
+            "degraded_mode_status",
+            "policy_version_status",
+            "model_version_status",
+            "artifact_update_hint_status",
+        ] {
+            assert_eq!(legacy_robot[field], "NOT_REPORTED");
+        }
+        assert_eq!(legacy_robot["controls_available"], false);
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v2/sync")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         let body = json_body(response).await;
-        assert_eq!(body["contract_version"], SYNC_INDEX_CONTRACT_VERSION);
-        assert_eq!(body["observation_profile"], SYNC_INDEX_OBSERVATION_PROFILE);
+        assert_eq!(body["contract_version"], SYNC_INDEX_V2_CONTRACT_VERSION);
+        assert_eq!(
+            body["observation_profile"],
+            SYNC_INDEX_V2_OBSERVATION_PROFILE
+        );
         assert_eq!(body["connectivity_status_available"], true);
         assert_eq!(body["edge_runtime_status_available"], true);
         assert_eq!(body["robots"][0]["connectivity_status"], "ONLINE");

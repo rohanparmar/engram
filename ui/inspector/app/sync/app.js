@@ -154,10 +154,7 @@ function runtimeText(value, label) {
     typeof value !== "string" ||
     value.length === 0 ||
     value.length > 1024 ||
-    !/^[\x00-\x7f]*$/.test(value) ||
-    value.includes("\0") ||
-    value.includes("\r") ||
-    value.includes("\n")
+    !/^[\x20-\x7e]*$/.test(value)
   ) {
     throw new Error(`${label} must be bounded ASCII runtime text`);
   }
@@ -1066,7 +1063,7 @@ export async function loadSyncIndex(
   fetchImpl = fetch,
   signal = null,
 ) {
-  const response = await fetchImpl(`${apiBase(base)}/v1/sync`, {
+  const response = await fetchImpl(`${apiBase(base)}/v2/sync`, {
     method: "GET",
     headers: {
       Accept: "application/json",

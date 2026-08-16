@@ -152,6 +152,17 @@ CREATE INDEX hub_sync_runtime_observations_session_revision_idx
         producer_revision
     );
 
+CREATE UNIQUE INDEX hub_sync_runtime_observations_one_goodbye_idx
+    ON engram.hub_sync_runtime_observations (
+        tenant_id,
+        site_id,
+        robot_id,
+        robot_boot_id,
+        session_id,
+        session_epoch
+    )
+    WHERE observation_kind = 'GOODBYE';
+
 CREATE INDEX hub_sync_runtime_observations_inspector_scope_idx
     ON engram.hub_sync_runtime_observations (
         tenant_id,
@@ -170,6 +181,18 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $function$
 BEGIN
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(
+            format(
+                '%s:%s:%s:%s',
+                NEW.tenant_id,
+                NEW.site_id,
+                NEW.robot_id,
+                NEW.robot_boot_id
+            ),
+            0
+        )
+    );
     IF EXISTS (
         SELECT 1
         FROM engram.hub_sync_runtime_observations AS prior

@@ -26,10 +26,12 @@ def require(condition: bool, message: str) -> None:
 document = parse_openapi(OPENAPI.read_text(encoding="utf-8"))
 paths = document["paths"]
 schemas = document["components"]["schemas"]
-index_path = paths["/v1/sync"]["get"]
+v1_index_path = paths["/v1/sync"]["get"]
+v2_index_path = paths["/v2/sync"]["get"]
 errors_path = paths["/v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors"]["get"]
 
-require(index_path["operationId"] == "listSync", "sync index operation changed")
+require(v1_index_path["operationId"] == "listSync", "sync v1 index operation changed")
+require(v2_index_path["operationId"] == "listSyncV2", "sync v2 index operation changed")
 require(errors_path["operationId"] == "getSyncEventErrors", "event error operation changed")
 for parameter in errors_path["parameters"]:
     if parameter["in"] == "path":
@@ -42,7 +44,21 @@ header = next(
     item for item in errors_path["parameters"] if item["name"] == "X-Engram-Memory-Capability"
 )
 require(header["required"] is True, "memory capability must be required")
-require("body" in index_path["description"], "sync index route must document body-free use")
+for index_path, label in ((v1_index_path, "v1"), (v2_index_path, "v2")):
+    require("body" in index_path["description"], f"sync {label} route must document body-free use")
+    require(
+        "query" in index_path["description"], f"sync {label} route must document query-free use"
+    )
+    require(
+        "16,384 rows" in index_path["description"]
+        and "413 instead of a partial count" in index_path["description"],
+        f"sync {label} index must document its exact fail-closed history boundary",
+    )
+    require(
+        "16,384-row retained-history domain" in index_path["responses"]["413"]["description"],
+        f"sync {label} 413 response must name retained-history overflow",
+    )
+
 for retained_domain in (
     "session",
     "Event-batch",
@@ -50,23 +66,65 @@ for retained_domain in (
     "Evidence-ticket",
     "upload-observation",
     "durability-receipt",
-    "runtime-observation",
 ):
     require(
-        retained_domain in index_path["description"],
-        f"sync index must name the bounded {retained_domain} domain",
+        retained_domain in v1_index_path["description"]
+        and retained_domain in v2_index_path["description"],
+        f"sync indexes must name the bounded {retained_domain} domain",
     )
 require(
-    "16,384 rows" in index_path["description"]
-    and "413 instead of a partial count" in index_path["description"],
-    "sync index must document its exact fail-closed history boundary",
+    "persisted Hub facts only" in v1_index_path["description"]
+    and "runtime-observation" not in v1_index_path["description"],
+    "sync v1 must remain the persisted-Hub-facts-only contract",
 )
 require(
-    "16,384-row retained-history domain" in index_path["responses"]["413"]["description"],
-    "sync index 413 response must name retained-history overflow",
+    "runtime-observation" in v2_index_path["description"]
+    and "persisted Hub runtime projection" in v2_index_path["description"],
+    "sync v2 must document persisted runtime observations",
 )
 require("query" in errors_path["description"], "event error route must document query-free use")
 require("body" in errors_path["description"], "event error route must document body-free use")
+for status in ("400", "403", "413", "500", "503"):
+    require(
+        v1_index_path["responses"][status]["content"]["application/json"]["schema"]
+        == v2_index_path["responses"][status]["content"]["application/json"]["schema"],
+        f"sync v1/v2 {status} response schemas must remain compatible",
+    )
+require(
+    v1_index_path["responses"]["200"]["headers"] == v2_index_path["responses"]["200"]["headers"],
+    "sync v1/v2 cache and capability-vary headers must remain compatible",
+)
+require(
+    v1_index_path["parameters"] == v2_index_path["parameters"],
+    "sync v1/v2 capability parameters must remain compatible",
+)
+require(
+    v1_index_path["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+    == "#/components/schemas/SyncIndexEnvelope",
+    "sync v1 must retain its draft-v1 response type",
+)
+require(
+    v2_index_path["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+    == "#/components/schemas/SyncIndexV2Envelope",
+    "sync v2 must expose its explicit runtime response type",
+)
+require(
+    schemas["SyncIndexEnvelope"]["properties"]["contract_version"]["const"]
+    == "engram.inspector-sync-index/draft-v1"
+    and schemas["SyncIndexEnvelope"]["properties"]["observation_profile"]["const"]
+    == "PERSISTED_HUB_FACTS_ONLY",
+    "sync v1 envelope constants changed",
+)
+require(
+    "runtime_observation" not in schemas["SyncIndexRobot"]["properties"],
+    "sync v1 robot must not expose runtime observations",
+)
+require(
+    schemas["SyncIndexV2Envelope"]["properties"]["contract_version"]["const"]
+    == "engram.inspector-sync-index/draft-v2"
+    and "runtime_observation" in schemas["SyncIndexV2Robot"]["properties"],
+    "sync v2 runtime response type changed",
+)
 
 response_schema = schemas["SyncEventErrorEnvelope"]
 required = response_schema["required"]
@@ -329,6 +387,28 @@ sync_index = {
         }
     ],
 }
+sync_index_v1 = copy.deepcopy(sync_index)
+sync_index_v1.update(
+    {
+        "contract_version": "engram.inspector-sync-index/draft-v1",
+        "observation_profile": "PERSISTED_HUB_FACTS_ONLY",
+        "connectivity_status_available": False,
+        "edge_runtime_status_available": False,
+    }
+)
+for robot in sync_index_v1["robots"]:
+    robot["connectivity_status"] = "UNKNOWN"
+    for field in (
+        "edge_event_backlog_status",
+        "edge_evidence_backlog_status",
+        "edge_disk_status",
+        "degraded_mode_status",
+        "policy_version_status",
+        "model_version_status",
+        "artifact_update_hint_status",
+    ):
+        robot[field] = "NOT_REPORTED"
+    robot.pop("runtime_observation")
 sync_errors = {
     "contract_version": "engram.inspector-sync-event-errors/draft-v1",
     "authority_evaluated": False,
@@ -352,7 +432,8 @@ sync_errors = {
         }
     ],
 }
-validate_schema(sync_index, schemas["SyncIndexEnvelope"], document)
+validate_schema(sync_index_v1, schemas["SyncIndexEnvelope"], document)
+validate_schema(sync_index, schemas["SyncIndexV2Envelope"], document)
 validate_schema(sync_errors, schemas["SyncEventErrorEnvelope"], document)
 
 
@@ -445,7 +526,26 @@ def runtime_heartbeat_index() -> dict:
 
 
 heartbeat_index = runtime_heartbeat_index()
-validate_schema(heartbeat_index, schemas["SyncIndexEnvelope"], document)
+validate_schema(heartbeat_index, schemas["SyncIndexV2Envelope"], document)
+for accepted_text in (" ", "~"):
+    accepted = copy.deepcopy(heartbeat_index)
+    accepted["robots"][0]["runtime_observation"]["heartbeat"]["degraded"]["reasons"][0][
+        "guidance"
+    ] = accepted_text
+    validate_schema(accepted, schemas["SyncIndexV2Envelope"], document)
+for rejected_text in ("\t", "\x1f", "\x7f", "é", "", "a" * 1025):
+    invalid_text = copy.deepcopy(heartbeat_index)
+    invalid_text["robots"][0]["runtime_observation"]["heartbeat"]["degraded"]["reasons"][0][
+        "guidance"
+    ] = rejected_text
+    try:
+        validate_schema(invalid_text, schemas["SyncIndexV2Envelope"], document)
+    except SchemaValidationError:
+        pass
+    else:
+        raise SystemExit(
+            f"runtime text schema accepted a non-printable, empty, or oversized value: {rejected_text!r}"
+        )
 goodbye_index = copy.deepcopy(heartbeat_index)
 goodbye_robot = goodbye_index["robots"][0]
 goodbye_robot["connectivity_status"] = "OFFLINE"
@@ -463,12 +563,12 @@ goodbye_robot["edge_event_backlog_status"] = "REPORTED"
 goodbye_robot["edge_evidence_backlog_status"] = "REPORTED"
 goodbye_robot["edge_disk_status"] = "REPORTED"
 goodbye_robot["degraded_mode_status"] = "VERIFY_ONLY"
-validate_schema(goodbye_index, schemas["SyncIndexEnvelope"], document)
+validate_schema(goodbye_index, schemas["SyncIndexV2Envelope"], document)
 
 invalid_runtime = copy.deepcopy(heartbeat_index)
 invalid_runtime["robots"][0]["runtime_observation"]["heartbeat"] = None
 try:
-    validate_schema(invalid_runtime, schemas["SyncIndexEnvelope"], document)
+    validate_schema(invalid_runtime, schemas["SyncIndexV2Envelope"], document)
 except SchemaValidationError:
     pass
 else:
@@ -481,7 +581,7 @@ invalid_queue["robots"][0]["runtime_observation"]["heartbeat"]["event_queue"] = 
     "status": "REPORTED",
 }
 try:
-    validate_schema(invalid_queue, schemas["SyncIndexEnvelope"], document)
+    validate_schema(invalid_queue, schemas["SyncIndexV2Envelope"], document)
 except SchemaValidationError:
     pass
 else:
@@ -492,7 +592,7 @@ invalid_transport["robots"][0]["runtime_observation"]["heartbeat"]["transport"][
     "authentication"
 ] = "LOCAL_DEVELOPMENT_ONLY"
 try:
-    validate_schema(invalid_transport, schemas["SyncIndexEnvelope"], document)
+    validate_schema(invalid_transport, schemas["SyncIndexV2Envelope"], document)
 except SchemaValidationError:
     pass
 else:
@@ -503,7 +603,7 @@ legacy_transport["robots"][0]["runtime_observation"]["heartbeat"]["transport"]["
     "WORKLOAD_MTLS_AUTHENTICATED"
 )
 try:
-    validate_schema(legacy_transport, schemas["SyncIndexEnvelope"], document)
+    validate_schema(legacy_transport, schemas["SyncIndexV2Envelope"], document)
 except SchemaValidationError:
     pass
 else:

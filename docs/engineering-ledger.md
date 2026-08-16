@@ -10768,3 +10768,65 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Evidence boundary:** This is a documentation decision only. It adds no
   new full-gate, fixed-head re-review, PR, publication, merge, or tree-receipt
   evidence; the pending placeholders above remain pending.
+
+### 2026-08-16 — M3-011D exact-head review/remediation record (pending)
+
+- **Review boundary:** The non-empty diff from fixed point
+  `a0ed716d53f1faf259b52990b213777a402c0a83` to exact candidate head
+  `84b09ebdf6a51846e83195cfe3a08264de7a519a` was reviewed read-only. The
+  review found no P0/P1; six P2 findings remain open across Standards, Spec,
+  and adversarial axes. This record does not claim tests, a final re-review,
+  PR, publication, merge, or tree receipt.
+- **Standards S-011D-2 — v1 compatibility:** Preserve the existing `/v1/sync`
+  response and put runtime facts on an additive `/v2/sync` Draft surface.
+  Existing v1 fields must not become required or change meaning.
+- **Spec P-011D-3 — producer revision:** The first accepted heartbeat is
+  revision `1`; every subsequent new fact is exactly prior maximum plus one,
+  checked for overflow before persistence. Exact scoped message/digest replay
+  takes precedence and does not advance the maximum.
+- **Spec P-011D-4 — runtime text:** Goodbye reasons and degraded
+  guidance/recovery text are printable ASCII bytes `0x20..0x7e`, at most 1,024
+  bytes, and fail closed before persistence or projection when invalid.
+- **Adversarial A-011D-4 — Event usage:** Scope Event usage to exact
+  tenant/site/robot/boot, scan only bounded row/byte metadata, and map an
+  over-limit result to `UNKNOWN` without materializing Event bodies.
+- **Adversarial A-011D-5 — replay state:** Revalidate stored canonical bytes
+  and duplicated columns, compare exact incoming bytes, and return invalid
+  stored state instead of `Replayed` for hostile or inconsistent rows.
+- **Adversarial A-011D-6 — close concurrency:** Add a one-Goodbye partial
+  unique index. Preserve the stronger no-heartbeat-after-close rule with a
+  shared transaction advisory lock and consistent Hub-writer lock order.
+- **Compatibility/rollback:** Before publication, amend migration `0025` and
+  regenerate its manifest/snapshot. After application, use forward-only
+  `0026`; never edit `0025`, delete duplicate retained rows, or reinterpret
+  provenance. Rollback removes only pending readers/transport projections and
+  retains immutable rows.
+- **Pending evidence:** Regression tests for all six findings, migration and
+  schema receipts, formatting/lint/test results, and independent follow-up
+  review remain unobserved. Retry/Pause, continuous liveness cadence, and
+  independent attestation remain future work.
+
+### 2026-08-16 — M3-011D six-finding remediation implemented
+
+- **Completion boundary:** All six P2 findings from the fixed-head review at
+  `84b09ebdf6a51846e83195cfe3a08264de7a519a` are implemented in the shared
+  working tree. A signed remediation commit, final root gates, independent
+  exact-head re-review, ready PR, merge, and tree receipt remain pending.
+- **Compatibility and validation:** `/v1/sync` retains its Hub-facts-only
+  response; `/v2/sync` carries runtime observations. Runtime text is printable
+  ASCII, producer revisions are heartbeat-first and contiguous, Event usage is
+  exact-Scope bounded, retained replay validates canonical bytes and duplicated
+  columns, and close inserts serialize behind one Scope advisory lock plus a
+  one-Goodbye unique index.
+- **Focused evidence:** Hub library 108/108, core sync 5/5, Edge outbox 12/12,
+  browser 27/27, and OpenAPI checks pass. Eight disposable PostgreSQL
+  lifecycle/replay/race/Inspector/local-service cases each pass 1/1. Migration
+  source verification, regenerated schema equality, RLS, concurrency, and
+  atomicity checks pass. `cargo fmt --all -- --check` and `git diff --check`
+  pass. Full root lint/test and final re-review are deliberately not claimed
+  yet.
+- **Edge cases and future guidance:** The 16,384th scoped Event remains
+  reportable; the 16,385th maps to `UNKNOWN`. Exact replay does not advance a
+  revision. Concurrent close/work inserts cannot both commit. Retained
+  observations remain evidence rather than liveness or Authority. Retry/Pause
+  and accepted liveness cadence remain the next M3-011 slices.

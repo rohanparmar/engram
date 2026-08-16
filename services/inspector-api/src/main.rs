@@ -605,7 +605,7 @@ async fn cors(request: Request, next: Next) -> Response {
         && request.uri().path().contains("/evidence/");
     let private_memory = matches!(
         request.uri().path(),
-        "/v1/entities" | "/v1/robots" | "/v1/sync"
+        "/v1/entities" | "/v1/robots" | "/v1/sync" | "/v2/sync"
     ) || [
         "/v1/entities/",
         "/v1/claims/",
@@ -2667,6 +2667,7 @@ mod tests {
                 get(|| async { StatusCode::NO_CONTENT }),
             )
             .route("/v1/sync", get(|| async { StatusCode::NO_CONTENT }))
+            .route("/v2/sync", get(|| async { StatusCode::NO_CONTENT }))
             .route(
                 "/v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors",
                 get(|| async { StatusCode::NO_CONTENT }),
@@ -2681,6 +2682,7 @@ mod tests {
             "/v1/robots",
             "/v1/robots/01950000-0000-7000-8000-000000000601/manifest-history",
             "/v1/sync",
+            "/v2/sync",
             "/v1/sync/01950000-0000-7000-8000-000000000601/boots/01950000-0000-7000-8000-000000000602/event-errors",
             "/v1/entities/01950000-0000-7000-8000-000000000601",
         ] {

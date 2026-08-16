@@ -1590,6 +1590,18 @@ CREATE FUNCTION engram.guard_hub_sync_runtime_observation_close() RETURNS trigge
     SET search_path TO 'pg_catalog'
     AS $$
 BEGIN
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(
+            format(
+                '%s:%s:%s:%s',
+                NEW.tenant_id,
+                NEW.site_id,
+                NEW.robot_id,
+                NEW.robot_boot_id
+            ),
+            0
+        )
+    );
     IF EXISTS (
         SELECT 1
         FROM engram.hub_sync_runtime_observations AS prior
@@ -7995,6 +8007,13 @@ CREATE INDEX hub_sync_runtime_observations_inspector_scope_idx ON engram.hub_syn
 --
 
 CREATE INDEX hub_sync_runtime_observations_latest_idx ON engram.hub_sync_runtime_observations USING btree (tenant_id, site_id, robot_id, robot_boot_id, session_epoch DESC, producer_revision DESC);
+
+
+--
+-- Name: hub_sync_runtime_observations_one_goodbye_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX hub_sync_runtime_observations_one_goodbye_idx ON engram.hub_sync_runtime_observations USING btree (tenant_id, site_id, robot_id, robot_boot_id, session_id, session_epoch) WHERE (observation_kind = 'GOODBYE'::text);
 
 
 --

@@ -143,10 +143,11 @@ clears both reads, and older overlapping registry or history responses cannot
 replace the latest result. Protobuf `uint64` values remain exact decimal
 strings in the browser contract.
 
-The Sync Inspector is a query-free fleet read over `GET /v1/sync`. It renders
+The Sync Inspector is a query-free fleet read over `GET /v2/sync`. It renders
 bounded persisted Hub heads, exact session/cursor facts, durable Event-result
-counts, and the Evidence ticket/observation/durability lifecycle. For the exact
-active session it can also render a persisted Edge heartbeat or explicit clean
+counts, and the Evidence ticket/observation/durability lifecycle. The v1 route
+remains available for clients that require the draft-v1 persisted-Hub-facts
+shape. For the exact active session v2 can also render a persisted Edge heartbeat or explicit clean
 Goodbye with separate source-observed and Hub-recorded times, authenticated
 transport provenance, exact Event/Evidence backlog counts and bytes, available
 disk bytes, the complete Edge-owned degraded mode/reasons/envelope, and bounded

@@ -3,9 +3,13 @@ use std::sync::Arc;
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
-    sync_message, ArtifactVersion, Compression, EventAppendReasonCode, EventAppendStatus,
+    sync_message, ArtifactVersion, Compression, EdgeRuntimeBacklog, EdgeRuntimeDegradedMode,
+    EdgeRuntimeDegradedSnapshot, EdgeRuntimeDisk, EdgeRuntimeDurableCapturePosture,
+    EdgeRuntimeMemoryReadPosture, EdgeRuntimeObservation, EdgeRuntimeObservationStatus,
+    EdgeRuntimeOperationalEnvelope, EdgeRuntimeProtectedActionPosture,
+    EdgeRuntimeVerificationPosture, EventAppendReasonCode, EventAppendStatus,
     HubDurabilityAuthority, ProtocolVersion, RobotManifest, SyncCursor, SyncEventBatch,
-    SyncGoodbye, SyncHello, SyncMessage,
+    SyncGoodbye, SyncHeartbeat, SyncHello, SyncMessage,
 };
 use engram_hub::append::{AppendEvents, AppendFuture, EventBatchSink, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
@@ -324,6 +328,27 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
 
     reconnect_sender
         .send(edge_message(
+            b"heartbeat",
+            [5; 16],
+            &reconnect_session_id,
+            BodyKind::Heartbeat,
+            SyncHeartbeat {
+                sent_at: Some(prost_types::Timestamp {
+                    seconds: 1_700_000_000,
+                    nanos: 123,
+                }),
+                last_local_source_sequence: 7,
+                producer_revision: 1,
+                runtime_observation: Some(runtime_snapshot()),
+                ..SyncHeartbeat::default()
+            },
+            sync_message::Body::Heartbeat,
+        ))
+        .await
+        .unwrap();
+
+    reconnect_sender
+        .send(edge_message(
             b"goodbye",
             [5; 16],
             &reconnect_session_id,
@@ -375,6 +400,38 @@ fn sync_hello(resume_cursor: Option<SyncCursor>) -> SyncHello {
         }],
         resume_cursor,
         ..SyncHello::default()
+    }
+}
+
+fn runtime_snapshot() -> EdgeRuntimeObservation {
+    EdgeRuntimeObservation {
+        event_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: 2,
+            unresolved_bytes: 64,
+        }),
+        evidence_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: 1,
+            unresolved_bytes: 32,
+        }),
+        disk: Some(EdgeRuntimeDisk {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            available_disk_bytes: Some(4096),
+        }),
+        degraded: Some(EdgeRuntimeDegradedSnapshot {
+            mode: EdgeRuntimeDegradedMode::Normal as i32,
+            generation: 1,
+            reasons: Vec::new(),
+            envelope: Some(EdgeRuntimeOperationalEnvelope {
+                durable_capture: EdgeRuntimeDurableCapturePosture::NoAdditionalRestriction as i32,
+                memory_reads: EdgeRuntimeMemoryReadPosture::NoAdditionalRestriction as i32,
+                verification: EdgeRuntimeVerificationPosture::NoAdditionalRestriction as i32,
+                protected_actions: EdgeRuntimeProtectedActionPosture::NoAdditionalRestriction
+                    as i32,
+            }),
+        }),
+        declared_artifacts: Vec::new(),
     }
 }
 

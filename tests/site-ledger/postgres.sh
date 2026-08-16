@@ -29,6 +29,10 @@ test_target_for() {
       |postgres_sync_supersedes_concurrent_streams_before_effects \
       |postgres_sync_failure_rolls_back_event_receipt_and_cursor \
       |postgres_runtime_observations_are_append_only_and_forward_ordered \
+      |postgres_runtime_replay_rejects_malformed_stored_canonical_body \
+      |postgres_runtime_replay_rejects_tampered_stored_indexed_field \
+      |postgres_runtime_goodbye_and_heartbeat_race_is_serialized \
+      |postgres_runtime_direct_goodbye_inserts_serialize_before_close_check \
       |postgres_inspector_rejects_malformed_goodbye_before_offline_projection \
       |postgres_inspector_rejects_runtime_body_byte_budget_before_materialization)
       printf 'sync_postgres\n'
@@ -193,6 +197,10 @@ default_tests=(
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
   postgres_runtime_observations_are_append_only_and_forward_ordered
+  postgres_runtime_replay_rejects_malformed_stored_canonical_body
+  postgres_runtime_replay_rejects_tampered_stored_indexed_field
+  postgres_runtime_goodbye_and_heartbeat_race_is_serialized
+  postgres_runtime_direct_goodbye_inserts_serialize_before_close_check
   postgres_inspector_rejects_malformed_goodbye_before_offline_projection
   postgres_inspector_rejects_runtime_body_byte_budget_before_materialization
   evidence_ticket_requires_exact_parent_and_replays_exact_issue

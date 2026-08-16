@@ -90,6 +90,15 @@ build-metadata-bearing offers fail terminally with
 `ENGRAM_ERROR_CODE_INVALID_ARGUMENT`. The Hub never selects a value outside the
 exact mutual set.
 
+### HTTP compatibility boundary for runtime observations
+
+The existing `/v1/sync` response and its OpenAPI/browser contract remain
+preserved for existing callers. Runtime-observation connectivity, queue, disk,
+degraded, and artifact facts belong on an additive `/v2/sync` Draft surface;
+they must not be added as required fields to v1 or change the meaning of an
+existing v1 field. The additive v2 route, schema, and browser consumer implement
+that boundary without claiming a released EMP compatibility guarantee.
+
 ## Artifact-version handshake profile
 
 `SyncHello.local_artifact_versions` and
@@ -260,22 +269,33 @@ procedure remain unresolved human decisions.
 ## Runtime observations and lifecycle
 
 The M3-011D Draft adds a bounded `EdgeRuntimeObservation` to an Edge-originated
-`SyncHeartbeat`. It reports exact source facts for the Event outbox, optional
+`SyncHeartbeat`. It reports source facts for the Event outbox, optional
 Evidence queue, available bytes on the filesystem containing the Edge ledger,
 the accepted M3-010 degraded-mode snapshot, and the canonical local artifact
-assertions already offered during `HELLO`. Queue counts and bytes and available
-disk bytes are observations only; the Hub does not apply a pressure threshold
-or manufacture a health classification. An unavailable observer is explicitly
-`UNKNOWN`, while a subsystem outside the local configuration is
-`NOT_REPORTED`. Both differ from a reported zero.
+assertions already offered during `HELLO`. Event usage is scoped to the exact
+tenant/site/robot/boot and bounded before any Event body materialization; an
+over-limit or unavailable observer is explicitly `UNKNOWN`. Queue counts and
+bytes and available disk bytes are observations only; the Hub does not apply a
+pressure threshold or manufacture a health classification. A subsystem outside
+the local configuration is `NOT_REPORTED`. Both differ from a reported zero.
+The Edge reads at most the 16,385-row sentinel and reports `UNKNOWN` above the
+exact 16,384-item observation ceiling.
 
-The first heartbeat in a negotiated local sync session uses producer revision
-one. An explicit clean `SyncGoodbye` uses the next producer revision and carries
-its own source timestamp. The Hub rechecks the active session lease and appends
-each validated body before returning a response or closing the stream. Exact
-message/digest replay is idempotent. Reused revisions, decreasing revisions,
-changed content under an existing identity, observations after Goodbye, and a
-superseded lease fail closed. An abrupt connection loss appends no Goodbye.
+The first accepted heartbeat in a negotiated local sync session uses producer
+revision `1`. Every subsequent new fact must use exactly the previous maximum
+revision plus one, with checked arithmetic before persistence; the explicit
+clean `SyncGoodbye` therefore follows the last accepted fact. Exact scoped
+message-identity/digest replay is resolved before new-fact revision checks, and
+an exact replay returns the retained fact without advancing the maximum.
+Revision reuse, gaps, decreases, overflow, changed content under an existing
+identity, observations after Goodbye, and a superseded lease fail closed. An
+abrupt connection loss appends no Goodbye.
+
+Runtime diagnostic text, including `SyncGoodbye.safe_reason` and degraded
+guidance/recovery text, is printable ASCII only: every byte is in `0x20..0x7e`
+and the UTF-8 byte length is at most 1,024. Invalid text is rejected before it
+can be persisted or projected. This bound does not turn transport loss into a
+synthetic lifecycle fact.
 
 Lifecycle words in the Inspector have deliberately narrow evidence bases:
 

@@ -13,7 +13,8 @@ use engram_core::event::EventSchemaRegistration;
 use engram_core::proto::{sync_message, Compression, SyncCursor};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_core::sync::{
-    ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
+    is_canonical_runtime_text, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES,
+    MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
 };
 use prost::Message as _;
 use sha2::{Digest, Sha256};
@@ -163,7 +164,7 @@ impl<'wire> ValidatedRuntimeObservation<'wire> {
                     heartbeat.cursor.as_ref(),
                 ),
                 (BodyKind::Goodbye, Some(sync_message::Body::Goodbye(goodbye))) => {
-                    if !goodbye.clean_shutdown || !bounded_runtime_text(&goodbye.safe_reason) {
+                    if !goodbye.clean_shutdown || !is_canonical_runtime_text(&goodbye.safe_reason) {
                         return Err(PostgresSyncError::InvalidRuntimeObservation);
                     }
                     (
@@ -871,15 +872,15 @@ impl<'registry> PostgresSyncStore<'registry> {
         let scope = self.scope.clone();
         let transaction = self.event_ledger.client.transaction().await?;
         scope_transaction(&transaction, &self.event_ledger.context).await?;
+        lock_scope(&transaction, &scope).await?;
         let _head = require_current_lease(&transaction, &scope, &lease).await?;
 
         if let Some(stored) =
             load_runtime_observation_by_message(&transaction, &scope, observation.message_id)
                 .await?
         {
-            if stored.operation_digest != observation.operation_digest
-                || stored.applied_lease != lease
-                || stored.transport_profile != transport_profile
+            validate_stored_runtime_observation(&scope.trusted, &stored)?;
+            if !stored_runtime_observation_matches(&stored, lease, transport_profile, &observation)
             {
                 return Err(PostgresSyncError::IdempotencyConflict);
             }
@@ -901,15 +902,16 @@ impl<'registry> PostgresSyncStore<'registry> {
         {
             return Err(PostgresSyncError::IdempotencyConflict);
         }
-        if load_runtime_observation_max_revision(&transaction, &scope, lease)
-            .await?
-            .is_some_and(|maximum| observation.producer_revision <= maximum)
-        {
-            return Err(PostgresSyncError::IdempotencyConflict);
-        }
         if load_runtime_observation_closed(&transaction, &scope, lease).await? {
             return Err(PostgresSyncError::IdempotencyConflict);
         }
+
+        let maximum = load_runtime_observation_max_revision(&transaction, &scope, lease).await?;
+        validate_runtime_observation_revision(
+            maximum,
+            observation.kind,
+            observation.producer_revision,
+        )?;
 
         let server_observation_id = allocate_uuidv7(&transaction).await?;
         let session_epoch = lease.session_epoch.to_string();
@@ -1114,7 +1116,7 @@ fn validate_runtime_observation_wire(
                     .map_err(|_| PostgresSyncError::InvalidRuntimeObservation)?;
             if goodbye.encode_to_vec() != observation.canonical_observation_bytes
                 || !goodbye.clean_shutdown
-                || !bounded_runtime_text(&goodbye.safe_reason)
+                || !is_canonical_runtime_text(&goodbye.safe_reason)
                 || goodbye.producer_revision != observation.producer_revision
                 || observation.last_local_source_sequence.is_some()
                 || observation.last_acknowledged_source_sequence.is_some()
@@ -1148,14 +1150,6 @@ fn timestamp_parts(timestamp: &prost_types::Timestamp) -> Result<(i64, i32), Pos
         return Err(PostgresSyncError::InvalidRuntimeObservation);
     }
     Ok((timestamp.seconds, timestamp.nanos))
-}
-
-fn bounded_runtime_text(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 1_024
-        && value.is_ascii()
-        && !value.contains('\0')
-        && !value.contains(['\r', '\n'])
 }
 
 #[allow(
@@ -1238,8 +1232,8 @@ fn validate_runtime_observation_body(
             || minimum_mode == engram_core::proto::EdgeRuntimeDegradedMode::Unspecified
             || reason.code <= previous_code
             || reason.minimum_mode > degraded.mode
-            || !bounded_runtime_text(&reason.guidance)
-            || !bounded_runtime_text(&reason.recovery_condition)
+            || !is_canonical_runtime_text(&reason.guidance)
+            || !is_canonical_runtime_text(&reason.recovery_condition)
         {
             return Err(PostgresSyncError::InvalidRuntimeObservation);
         }
@@ -1407,6 +1401,29 @@ async fn load_runtime_observation_max_revision(
     parse_optional_u64(row.get::<_, Option<String>>(0).as_deref())
 }
 
+fn next_runtime_observation_revision(maximum: Option<u64>) -> Result<u64, PostgresSyncError> {
+    maximum.map_or(Ok(1), |value| {
+        value
+            .checked_add(1)
+            .ok_or(PostgresSyncError::InvalidRuntimeObservation)
+    })
+}
+
+fn validate_runtime_observation_revision(
+    maximum: Option<u64>,
+    kind: RuntimeObservationKind,
+    revision: u64,
+) -> Result<(), PostgresSyncError> {
+    if maximum.is_none() && kind != RuntimeObservationKind::Heartbeat {
+        return Err(PostgresSyncError::InvalidRuntimeObservation);
+    }
+    if revision == next_runtime_observation_revision(maximum)? {
+        Ok(())
+    } else {
+        Err(PostgresSyncError::IdempotencyConflict)
+    }
+}
+
 async fn load_runtime_observation_closed(
     transaction: &Transaction<'_>,
     scope: &LocalSyncScope,
@@ -1531,6 +1548,54 @@ fn runtime_observation_from_row(
         canonical_observation_bytes: row.get(19),
         recorded_at: row.get(20),
     })
+}
+
+fn validate_stored_runtime_observation(
+    scope: &TrustedSyncScope,
+    stored: &StoredRuntimeObservation,
+) -> Result<(), PostgresSyncError> {
+    if !is_uuid_v7(stored.server_observation_id)
+        || !is_uuid_v7(stored.applied_lease.session_id)
+        || stored.applied_lease.session_epoch == 0
+    {
+        return Err(PostgresSyncError::InvalidStoredState);
+    }
+    let observation = ValidatedRuntimeObservation {
+        kind: stored.kind,
+        message_id: &stored.message_id,
+        operation_digest: stored.operation_digest,
+        producer_revision: stored.producer_revision,
+        observed_at_seconds: stored.observed_at_seconds,
+        observed_at_nanos: stored.observed_at_nanos,
+        last_local_source_sequence: stored.last_local_source_sequence,
+        last_acknowledged_source_sequence: stored.last_acknowledged_source_sequence,
+        cursor: stored.cursor.clone(),
+        canonical_observation_bytes: &stored.canonical_observation_bytes,
+    };
+    validate_runtime_observation(scope, &observation)
+        .map_err(|_| PostgresSyncError::InvalidStoredState)?;
+    validate_runtime_observation_wire(&observation)
+        .map_err(|_| PostgresSyncError::InvalidStoredState)
+}
+
+fn stored_runtime_observation_matches(
+    stored: &StoredRuntimeObservation,
+    lease: SessionLease,
+    transport_profile: RuntimeTransportProfile,
+    observation: &ValidatedRuntimeObservation<'_>,
+) -> bool {
+    stored.applied_lease == lease
+        && stored.transport_profile == transport_profile
+        && stored.kind == observation.kind
+        && stored.message_id == observation.message_id
+        && stored.operation_digest == observation.operation_digest
+        && stored.producer_revision == observation.producer_revision
+        && stored.observed_at_seconds == observation.observed_at_seconds
+        && stored.observed_at_nanos == observation.observed_at_nanos
+        && stored.last_local_source_sequence == observation.last_local_source_sequence
+        && stored.last_acknowledged_source_sequence == observation.last_acknowledged_source_sequence
+        && stored.cursor == observation.cursor
+        && stored.canonical_observation_bytes == observation.canonical_observation_bytes
 }
 
 #[derive(Clone)]
@@ -2662,6 +2727,24 @@ mod tests {
     }
 
     #[test]
+    fn runtime_observation_revision_requires_first_one_and_checked_contiguity() {
+        assert_eq!(next_runtime_observation_revision(None), Ok(1));
+        assert_eq!(next_runtime_observation_revision(Some(1)), Ok(2));
+        assert_eq!(
+            validate_runtime_observation_revision(None, RuntimeObservationKind::Goodbye, 1),
+            Err(PostgresSyncError::InvalidRuntimeObservation)
+        );
+        assert_eq!(
+            validate_runtime_observation_revision(None, RuntimeObservationKind::Heartbeat, 2),
+            Err(PostgresSyncError::IdempotencyConflict)
+        );
+        assert_eq!(
+            next_runtime_observation_revision(Some(u64::MAX)),
+            Err(PostgresSyncError::InvalidRuntimeObservation)
+        );
+    }
+
+    #[test]
     fn runtime_observation_validation_requires_exact_trusted_cursor_scope() {
         let id = |suffix: u8| {
             Uuid::parse_str(&format!("01989abc-0000-7000-8000-0000000000{suffix:02x}"))
@@ -2873,6 +2956,28 @@ mod tests {
             ValidatedRuntimeObservation::from_raw(&raw),
             Err(PostgresSyncError::InvalidRuntimeObservation)
         ));
+    }
+
+    #[test]
+    fn raw_runtime_observation_rejects_non_printable_runtime_text() {
+        for text in ["tab\tvalue", "delete\u{7f}"] {
+            let mut observation = runtime_snapshot_fixture();
+            observation
+                .degraded
+                .as_mut()
+                .expect("degraded fixture")
+                .reasons = vec![engram_core::proto::EdgeRuntimeDegradedReason {
+                code: engram_core::proto::EdgeRuntimeDegradedReasonCode::HubDisconnected as i32,
+                minimum_mode: engram_core::proto::EdgeRuntimeDegradedMode::Normal as i32,
+                guidance: text.to_owned(),
+                recovery_condition: "restored".to_owned(),
+            }];
+            let raw = raw_heartbeat(observation, None, 0);
+            assert!(matches!(
+                ValidatedRuntimeObservation::from_raw(&raw),
+                Err(PostgresSyncError::InvalidRuntimeObservation)
+            ));
+        }
     }
 
     #[test]

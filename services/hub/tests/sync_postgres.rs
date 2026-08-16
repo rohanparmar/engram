@@ -21,6 +21,7 @@ use engram_hub::sync::state::{
 };
 use prost::Message as _;
 use sha2::{Digest, Sha256};
+use tokio::time::Duration;
 use tokio_postgres::{Client, IsolationLevel, NoTls, Transaction};
 use uuid::Uuid;
 
@@ -165,6 +166,7 @@ async fn insert_app_runtime_observation(
     client: &mut Client,
     lease: SessionLease,
     message_id: Vec<u8>,
+    operation_digest: Vec<u8>,
     producer_revision: u64,
     observation_kind: &str,
     transport_profile: &str,
@@ -179,7 +181,6 @@ async fn insert_app_runtime_observation(
     configure_app_context(&transaction, PURPOSE).await;
     let session_epoch = lease.session_epoch.to_string();
     let producer_revision = producer_revision.to_string();
-    let operation_digest = vec![producer_revision.as_bytes()[0]; 32];
     let server_observation_id = Uuid::now_v7();
     let purpose = PURPOSE.to_owned();
     transaction
@@ -221,6 +222,81 @@ async fn insert_app_runtime_observation(
         .commit()
         .await
         .expect("app-role observation insert transaction commits");
+}
+
+async fn insert_raw_goodbye_in_transaction(
+    transaction: &Transaction<'_>,
+    lease: SessionLease,
+    raw: &RawSyncMessage,
+    server_observation_id: Uuid,
+) -> Result<u64, tokio_postgres::Error> {
+    let session_epoch = lease.session_epoch.to_string();
+    let producer_revision = raw
+        .message()
+        .body
+        .as_ref()
+        .and_then(|body| match body {
+            sync_message::Body::Goodbye(goodbye) => Some(goodbye.producer_revision),
+            _ => None,
+        })
+        .expect("raw direct-concurrency fixture is a Goodbye")
+        .to_string();
+    let observed_at_seconds = 1_700_000_000_i64;
+    let observed_at_nanos = 123_i32;
+    let purpose = PURPOSE.to_owned();
+    transaction
+        .execute(
+            "INSERT INTO engram.hub_sync_runtime_observations (
+                tenant_id, site_id, robot_id, robot_boot_id,
+                session_id, session_epoch, server_observation_id,
+                message_id, operation_digest, producer_revision,
+                observation_kind, transport_profile,
+                observed_at_seconds, observed_at_nanos,
+                canonical_observation_bytes, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6::text::numeric, $7,
+                $8, $9, $10::text::numeric, 'GOODBYE',
+                'LOCAL_DEVELOPMENT_ONLY', $11, $12, $13,
+                ARRAY[$14::text]
+             )",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(ROBOT_ID),
+                &uuid(ROBOT_BOOT_ID),
+                &lease.session_id,
+                &session_epoch,
+                &server_observation_id,
+                &raw.message().message_id,
+                &raw.operation_digest(),
+                &producer_revision,
+                &observed_at_seconds,
+                &observed_at_nanos,
+                &raw.body_wire(),
+                &purpose,
+            ],
+        )
+        .await
+}
+
+async fn insert_raw_goodbye(
+    database_url: String,
+    lease: SessionLease,
+    raw: RawSyncMessage,
+) -> Result<(), String> {
+    let mut client = connect(&database_url).await;
+    let transaction = client
+        .transaction()
+        .await
+        .map_err(|error| error.to_string())?;
+    configure_app_context(&transaction, PURPOSE).await;
+    insert_raw_goodbye_in_transaction(&transaction, lease, &raw, Uuid::now_v7())
+        .await
+        .map_err(|error| error.to_string())?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| error.to_string())
 }
 
 fn batch_hash(wires: &[&[u8]]) -> [u8; 32] {
@@ -724,6 +800,24 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
         .await
         .expect("runtime observation session commits");
 
+    let first_gap_raw = runtime_message(
+        b"runtime-message-first-gap",
+        session.lease.session_id,
+        2,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&first_gap_raw),
+            )
+            .await
+            .expect_err("the first lifecycle fact must use producer revision one"),
+        PostgresSyncError::IdempotencyConflict
+    );
+
     let first_raw = runtime_message(
         b"runtime-message-1",
         session.lease.session_id,
@@ -812,18 +906,36 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
         3,
         RuntimeObservationKind::Heartbeat,
     );
-    let later = store
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&later_raw),
+            )
+            .await
+            .expect_err("a forward revision gap must fail closed"),
+        PostgresSyncError::IdempotencyConflict
+    );
+
+    let second_raw = runtime_message(
+        b"runtime-message-2",
+        session.lease.session_id,
+        2,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let second = store
         .append_runtime_observation(
             session.lease,
             RuntimeTransportProfile::LocalDevelopmentOnly,
-            validated_runtime_observation(&later_raw),
+            validated_runtime_observation(&second_raw),
         )
         .await
-        .expect("forward revision with a gap is accepted");
-    assert_eq!(later.application, OperationApplication::Applied);
+        .expect("the contiguous second revision commits");
+    assert_eq!(second.application, OperationApplication::Applied);
 
     let stale_raw = runtime_message(
-        b"runtime-message-2",
+        b"runtime-message-2-conflict",
         session.lease.session_id,
         2,
         RuntimeObservationKind::Heartbeat,
@@ -841,9 +953,9 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
     );
 
     let goodbye_raw = runtime_message(
-        b"runtime-message-4",
+        b"runtime-message-3",
         session.lease.session_id,
-        4,
+        3,
         RuntimeObservationKind::Goodbye,
     );
     let goodbye = store
@@ -878,9 +990,9 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
     );
 
     let after_goodbye_raw = runtime_message(
-        b"runtime-message-5",
+        b"runtime-message-4",
         session.lease.session_id,
-        5,
+        4,
         RuntimeObservationKind::Heartbeat,
     );
     assert_eq!(
@@ -945,17 +1057,282 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
                FROM engram.hub_sync_runtime_observations",
             &[
                 &b"runtime-message-1".as_slice(),
-                &b"runtime-message-4".as_slice(),
+                &b"runtime-message-3".as_slice(),
             ],
         )
         .await
         .expect("runtime observation rows are readable by admin");
     assert_eq!(row.get::<_, i64>(0), 3);
     assert_eq!(row.get::<_, String>(1), "1");
-    assert_eq!(row.get::<_, String>(2), "4");
+    assert_eq!(row.get::<_, String>(2), "3");
     assert!(row.get::<_, bool>(3));
     assert_eq!(row.get::<_, Vec<u8>>(4), heartbeat_wire);
     assert_eq!(row.get::<_, String>(5), "GOODBYE");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_replay_rejects_malformed_stored_canonical_body() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000071"), VERSION, None)
+        .await
+        .expect("runtime replay session commits");
+    let raw = runtime_message(
+        b"malformed-stored-runtime",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let mut app = connect(&database_url).await;
+    insert_app_runtime_observation(
+        &mut app,
+        session.lease,
+        raw.message().message_id.clone(),
+        raw.operation_digest().to_vec(),
+        1,
+        "HEARTBEAT",
+        "LOCAL_DEVELOPMENT_ONLY",
+        1_700_000_000,
+        123,
+        vec![0],
+    )
+    .await;
+
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&raw),
+            )
+            .await,
+        Err(PostgresSyncError::InvalidStoredState),
+        "a replay must validate the retained canonical body before returning Replayed"
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_replay_rejects_tampered_stored_indexed_field() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000074"), VERSION, None)
+        .await
+        .expect("tampered replay session commits");
+    let raw = runtime_message(
+        b"tampered-stored-runtime",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let mut app = connect(&database_url).await;
+    insert_app_runtime_observation(
+        &mut app,
+        session.lease,
+        raw.message().message_id.clone(),
+        raw.operation_digest().to_vec(),
+        2,
+        "HEARTBEAT",
+        "LOCAL_DEVELOPMENT_ONLY",
+        1_700_000_000,
+        123,
+        raw.body_wire().to_vec(),
+    )
+    .await;
+
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&raw),
+            )
+            .await,
+        Err(PostgresSyncError::InvalidStoredState),
+        "a canonical body and duplicated producer revision must agree before replay"
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_goodbye_and_heartbeat_race_is_serialized() {
+    let (database_url, admin_url) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut first_store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("first local sync store opens");
+    let session = first_store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000072"), VERSION, None)
+        .await
+        .expect("runtime concurrency session commits");
+    let first_raw = runtime_message(
+        b"runtime-race-first",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    first_store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&first_raw),
+        )
+        .await
+        .expect("first heartbeat commits");
+
+    let mut second_store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("second local sync store opens");
+    let goodbye_raw = runtime_message(
+        b"runtime-race-goodbye",
+        session.lease.session_id,
+        2,
+        RuntimeObservationKind::Goodbye,
+    );
+    let heartbeat_raw = runtime_message(
+        b"runtime-race-heartbeat",
+        session.lease.session_id,
+        2,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let (goodbye, heartbeat) = tokio::join!(
+        first_store.append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::WorkloadMtls,
+            validated_runtime_observation(&goodbye_raw),
+        ),
+        second_store.append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&heartbeat_raw),
+        ),
+    );
+    let applied = [goodbye.as_ref(), heartbeat.as_ref()]
+        .into_iter()
+        .filter(|result| {
+            matches!(
+                result,
+                Ok(observation) if observation.application == OperationApplication::Applied
+            )
+        })
+        .count();
+    assert_eq!(
+        applied, 1,
+        "the close race can create only one revision-two row"
+    );
+    assert!(
+        matches!(
+            (&goodbye, &heartbeat),
+            (Ok(observation), Err(PostgresSyncError::IdempotencyConflict))
+                if observation.kind == RuntimeObservationKind::Goodbye
+        ) || matches!(
+            (&goodbye, &heartbeat),
+            (Err(PostgresSyncError::IdempotencyConflict), Ok(observation))
+                if observation.kind == RuntimeObservationKind::Heartbeat
+        )
+    );
+
+    let admin = connect(&admin_url).await;
+    let row = admin
+        .query_one(
+            "SELECT count(*), max(producer_revision)::text
+               FROM engram.hub_sync_runtime_observations
+              WHERE session_id = $1",
+            &[&session.lease.session_id],
+        )
+        .await
+        .expect("runtime race rows are readable by admin");
+    assert_eq!(row.get::<_, i64>(0), 2);
+    assert_eq!(row.get::<_, String>(1), "2");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_direct_goodbye_inserts_serialize_before_close_check() {
+    let (database_url, admin_url) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000073"), VERSION, None)
+        .await
+        .expect("direct-concurrency session commits");
+    let first_raw = runtime_message(
+        b"runtime-direct-goodbye-1",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Goodbye,
+    );
+    let second_raw = runtime_message(
+        b"runtime-direct-goodbye-2",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Goodbye,
+    );
+
+    let mut first_client = connect(&database_url).await;
+    let first_transaction = first_client
+        .transaction()
+        .await
+        .expect("first direct insert transaction starts");
+    configure_app_context(&first_transaction, PURPOSE).await;
+    insert_raw_goodbye_in_transaction(
+        &first_transaction,
+        session.lease,
+        &first_raw,
+        Uuid::now_v7(),
+    )
+    .await
+    .expect("first direct Goodbye insert reaches the uncommitted trigger lock");
+
+    let second_task = tokio::spawn(insert_raw_goodbye(
+        database_url.clone(),
+        session.lease,
+        second_raw,
+    ));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(
+        !second_task.is_finished(),
+        "the second direct insert must wait on the shared Scope advisory lock"
+    );
+
+    first_transaction
+        .commit()
+        .await
+        .expect("first direct Goodbye commits");
+    let second_result = second_task.await.expect("second direct insert task joins");
+    assert!(
+        second_result.is_err(),
+        "the serialized second Goodbye must fail after the committed close"
+    );
+
+    let admin = connect(&admin_url).await;
+    let row = admin
+        .query_one(
+            "SELECT count(*), count(*) FILTER (WHERE observation_kind = 'GOODBYE')
+               FROM engram.hub_sync_runtime_observations
+              WHERE session_id = $1",
+            &[&session.lease.session_id],
+        )
+        .await
+        .expect("direct Goodbye rows are readable by admin");
+    assert_eq!(row.get::<_, i64>(0), 1);
+    assert_eq!(row.get::<_, i64>(1), 1);
 }
 
 #[tokio::test]
@@ -986,6 +1363,7 @@ async fn postgres_inspector_rejects_malformed_goodbye_before_offline_projection(
         &mut app,
         session.lease,
         b"malformed-goodbye".to_vec(),
+        operation_digest(BodyKind::Goodbye, &malformed.encode_to_vec()).to_vec(),
         1,
         "GOODBYE",
         "WORKLOAD_MTLS",
@@ -1023,6 +1401,7 @@ async fn postgres_inspector_rejects_runtime_body_byte_budget_before_materializat
             &mut app,
             session.lease,
             format!("byte-budget-{revision}").into_bytes(),
+            vec![u8::try_from(revision).expect("byte-budget revision fits a digest byte"); 32],
             revision,
             "HEARTBEAT",
             "LOCAL_DEVELOPMENT_ONLY",
