@@ -7072,7 +7072,7 @@ mod tests {
             recorded_at: recorded_time,
             transport: SyncTransportProvenance {
                 profile: "WORKLOAD_MTLS".to_owned(),
-                authentication: "HUB_RECORDED_WORKLOAD_MTLS".to_owned(),
+                authentication: "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED".to_owned(),
             },
             observation_provenance: "EDGE_HEARTBEAT_RUNTIME_SNAPSHOT".to_owned(),
             event_queue: SyncQueueObservation {
@@ -7237,7 +7237,7 @@ mod tests {
         );
         assert_eq!(
             body["robots"][0]["runtime_observation"]["lifecycle"]["transport"]["authentication"],
-            "HUB_RECORDED_WORKLOAD_MTLS"
+            "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED"
         );
         assert_eq!(
             body["robots"][0]["runtime_observation"]["heartbeat"]["event_queue"]["item_count"],

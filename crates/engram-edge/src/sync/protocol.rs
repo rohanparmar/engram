@@ -30,7 +30,7 @@ use engram_core::sync::{
     is_canonical_runtime_text, operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES,
     MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
 };
-use engram_version::{select_protocol_version, BuildInfo};
+use engram_version::{select_protocol_version, sync_runtime_observations_enabled, BuildInfo};
 use prost::Message;
 use sha2::{Digest as _, Sha256};
 use uuid::{Uuid, Variant};
@@ -598,6 +598,13 @@ impl ValidatedHelloAck {
     #[must_use]
     pub fn selected_version(&self) -> &str {
         &self.selected_version
+    }
+
+    /// Returns whether the exact negotiated Draft version authorizes runtime
+    /// heartbeat and Goodbye fields.
+    #[must_use]
+    pub fn runtime_observations_enabled(&self) -> bool {
+        sync_runtime_observations_enabled(&self.selected_version)
     }
 
     /// Returns the Scope-bound cursor supplied by the Hub.
@@ -1660,6 +1667,35 @@ pub fn build_heartbeat_with_runtime_observation(
     ))
 }
 
+/// Builds the legacy Draft-1 heartbeat without additive runtime fields.
+///
+/// # Errors
+///
+/// Rejects a cursor outside the local Scope.
+pub(crate) fn build_legacy_heartbeat(
+    scope: &LocalSyncScope,
+    session_id: [u8; 16],
+    cursor: SyncCursor,
+    last_local_source_sequence: u64,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    validate_sync_cursor(scope, &cursor)?;
+    let body = SyncHeartbeat {
+        last_local_source_sequence,
+        cursor: Some(cursor),
+        ..SyncHeartbeat::default()
+    };
+    Ok(outbound_message(
+        HEARTBEAT_FIELD,
+        &body,
+        sync_message::Body::Heartbeat(body.clone()),
+        message_id,
+        trace_id,
+        Some(session_id),
+    ))
+}
+
 /// Builds an explicit observed clean shutdown for an active local stream.
 ///
 /// # Errors
@@ -1690,6 +1726,28 @@ pub fn build_goodbye_with_observation(
         trace_id,
         Some(session_id),
     ))
+}
+
+/// Builds the legacy Draft-1 clean close without runtime revision/time fields.
+#[must_use]
+pub(crate) fn build_legacy_goodbye(
+    session_id: [u8; 16],
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> SyncMessage {
+    let body = SyncGoodbye {
+        safe_reason: "edge shutdown".to_owned(),
+        clean_shutdown: true,
+        ..SyncGoodbye::default()
+    };
+    outbound_message(
+        GOODBYE_FIELD,
+        &body,
+        sync_message::Body::Goodbye(body.clone()),
+        message_id,
+        trace_id,
+        Some(session_id),
+    )
 }
 
 /// Validates one Edge-owned runtime observation at the protocol seam.

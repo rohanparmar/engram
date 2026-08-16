@@ -10,7 +10,7 @@ use engram_core::proto::{
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::sync::inspector::{
     list_sync_runtime_observations_in_scoped_transaction, SyncInspectorReadError,
-    MAX_RUNTIME_OBSERVATION_BYTES,
+    MAX_RUNTIME_OBSERVATIONS, MAX_RUNTIME_OBSERVATION_BYTES,
 };
 use engram_hub::sync::postgres::{
     LocalEventStatus, LocalSyncCursor, LocalSyncScope, OperationApplication, PostgresSyncError,
@@ -121,6 +121,19 @@ async fn visible_runtime_count(
     count
 }
 
+async fn runtime_usage(client: &Client) -> (String, String) {
+    let row = client
+        .query_one(
+            "SELECT count(*)::text,
+                    COALESCE(sum(octet_length(canonical_observation_bytes)), 0)::text
+               FROM engram.hub_sync_runtime_observations",
+            &[],
+        )
+        .await
+        .expect("runtime usage is readable");
+    (row.get(0), row.get(1))
+}
+
 async fn configure_app_context(transaction: &Transaction<'_>, purpose: &str) {
     transaction
         .batch_execute("SET LOCAL ROLE engram_app")
@@ -223,6 +236,54 @@ async fn insert_app_runtime_observation(
         .commit()
         .await
         .expect("app-role observation insert transaction commits");
+}
+
+async fn insert_runtime_observation_series(
+    client: &mut Client,
+    lease: SessionLease,
+    first_revision: i64,
+    last_revision: i64,
+    body_bytes: i32,
+) -> Result<u64, tokio_postgres::Error> {
+    let transaction = client.transaction().await?;
+    configure_app_context(&transaction, PURPOSE).await;
+    let session_epoch = lease.session_epoch.to_string();
+    let inserted = transaction
+        .execute(
+            "INSERT INTO engram.hub_sync_runtime_observations (
+                tenant_id, site_id, robot_id, robot_boot_id,
+                session_id, session_epoch, server_observation_id,
+                message_id, operation_digest, producer_revision,
+                observation_kind, transport_profile,
+                observed_at_seconds, observed_at_nanos,
+                canonical_observation_bytes, purpose_scope
+             )
+             SELECT $1, $2, $3, $4, $5, $6::text::numeric, uuidv7(),
+                    int8send(generated.revision),
+                    decode(lpad(to_hex(generated.revision), 64, '0'), 'hex'),
+                    generated.revision::numeric,
+                    'HEARTBEAT', 'LOCAL_DEVELOPMENT_ONLY',
+                    1700000000, 123,
+                    decode(repeat('00', $9::integer), 'hex'),
+                    ARRAY[$10::text]
+               FROM generate_series($7::bigint, $8::bigint) AS generated(revision)
+              ORDER BY generated.revision",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(ROBOT_ID),
+                &uuid(ROBOT_BOOT_ID),
+                &lease.session_id,
+                &session_epoch,
+                &first_revision,
+                &last_revision,
+                &body_bytes,
+                &PURPOSE,
+            ],
+        )
+        .await?;
+    transaction.commit().await?;
+    Ok(inserted)
 }
 
 #[allow(
@@ -1054,7 +1115,8 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
         "Inspector preserves the stored server-owned transport profile"
     );
     assert_eq!(
-        projected_goodbye.lifecycle_transport.authentication, "HUB_RECORDED_WORKLOAD_MTLS",
+        projected_goodbye.lifecycle_transport.authentication,
+        "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
         "Inspector derives authentication only from the stored transport profile"
     );
 
@@ -1137,6 +1199,111 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
     assert!(row.get::<_, bool>(3));
     assert_eq!(row.get::<_, Vec<u8>>(4), heartbeat_wire);
     assert_eq!(row.get::<_, String>(5), "GOODBYE");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_writer_enforces_robot_boot_row_budget() {
+    let (database_url, admin_url) = database_urls();
+    let admin = connect(&admin_url).await;
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("runtime quota store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000085"), VERSION, None)
+        .await
+        .expect("runtime quota session commits");
+    let first_raw = runtime_message(
+        b"runtime-quota-first",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&first_raw),
+        )
+        .await
+        .expect("first canonical heartbeat commits");
+
+    let mut app = connect(&database_url).await;
+    admin
+        .batch_execute("ALTER TABLE engram.hub_sync_runtime_observations DISABLE TRIGGER USER")
+        .await
+        .expect("disposable fixture temporarily disables the per-row guard");
+    assert_eq!(
+        insert_runtime_observation_series(
+            &mut app,
+            session.lease,
+            2,
+            i64::try_from(MAX_RUNTIME_OBSERVATIONS).expect("row cap fits i64"),
+            1,
+        )
+        .await
+        .expect("rows through the exact cap commit"),
+        MAX_RUNTIME_OBSERVATIONS - 1
+    );
+    admin
+        .batch_execute("ALTER TABLE engram.hub_sync_runtime_observations ENABLE TRIGGER USER")
+        .await
+        .expect("disposable fixture restores the per-row guard");
+
+    let replay = store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&first_raw),
+        )
+        .await
+        .expect("exact replay remains available at the cap");
+    assert_eq!(replay.application, OperationApplication::Replayed);
+
+    let over_limit_revision = MAX_RUNTIME_OBSERVATIONS + 1;
+    let over_limit_raw = runtime_message(
+        b"runtime-quota-over-limit",
+        session.lease.session_id,
+        over_limit_revision,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&over_limit_raw),
+            )
+            .await,
+        Err(PostgresSyncError::RuntimeObservationLimit)
+    );
+    assert!(
+        insert_runtime_observation_series(
+            &mut app,
+            session.lease,
+            i64::try_from(over_limit_revision).expect("over-limit revision fits i64"),
+            i64::try_from(over_limit_revision).expect("over-limit revision fits i64"),
+            1,
+        )
+        .await
+        .is_err(),
+        "direct application-role inserts cannot bypass the row cap"
+    );
+
+    let count: i64 = admin
+        .query_one(
+            "SELECT count(*) FROM engram.hub_sync_runtime_observations",
+            &[],
+        )
+        .await
+        .expect("runtime row count is readable")
+        .get(0);
+    assert_eq!(
+        count,
+        i64::try_from(MAX_RUNTIME_OBSERVATIONS).expect("row cap fits i64")
+    );
 }
 
 #[tokio::test]
@@ -1663,39 +1830,105 @@ async fn postgres_inspector_rejects_malformed_goodbye_before_offline_projection(
 
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
-async fn postgres_inspector_rejects_runtime_body_byte_budget_before_materialization() {
-    let (database_url, _) = database_urls();
+async fn postgres_runtime_writer_enforces_robot_boot_byte_budget() {
+    let (database_url, admin_url) = database_urls();
     let registry = [evidence_object_schema_registration()];
     let mut store =
         PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
             .await
-            .expect("local sync store opens");
+            .expect("runtime byte quota store opens");
     let session = store
         .begin_session(uuid("01989abc-0000-7000-8000-000000000062"), VERSION, None)
         .await
-        .expect("Inspector byte-budget session commits");
-    let body = vec![0_u8; engram_hub::sync::postgres::MAX_RUNTIME_OBSERVATION_BYTES];
-    let row_count = MAX_RUNTIME_OBSERVATION_BYTES / body.len() as u64 + 1;
+        .expect("runtime byte quota session commits");
+    let first_raw = runtime_message(
+        b"runtime-byte-quota-first",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let first_body_bytes =
+        u64::try_from(first_raw.body_wire().len()).expect("body length fits u64");
+    store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&first_raw),
+        )
+        .await
+        .expect("first canonical heartbeat commits");
+
+    let maximum_body_bytes =
+        u64::try_from(engram_hub::sync::postgres::MAX_RUNTIME_OBSERVATION_BYTES)
+            .expect("per-row body cap fits u64");
+    let full_body_rows = 15_u64;
+    let final_body_bytes = MAX_RUNTIME_OBSERVATION_BYTES
+        .checked_sub(first_body_bytes + full_body_rows * maximum_body_bytes)
+        .expect("fixture leaves a positive exact-bound remainder");
+    assert!((1..=maximum_body_bytes).contains(&final_body_bytes));
+
     let mut app = connect(&database_url).await;
-    for revision in 1..=row_count {
-        insert_app_runtime_observation(
+    assert_eq!(
+        insert_runtime_observation_series(
             &mut app,
             session.lease,
-            format!("byte-budget-{revision}").into_bytes(),
-            vec![u8::try_from(revision).expect("byte-budget revision fits a digest byte"); 32],
-            revision,
-            "HEARTBEAT",
-            "LOCAL_DEVELOPMENT_ONLY",
-            1_700_000_000,
-            123,
-            body.clone(),
+            2,
+            i64::try_from(full_body_rows + 1).expect("fixture revision fits i64"),
+            i32::try_from(maximum_body_bytes).expect("per-row body cap fits i32"),
         )
-        .await;
-    }
-
+        .await
+        .expect("full-size bodies through revision sixteen commit"),
+        full_body_rows
+    );
     assert_eq!(
-        inspect_runtime(&mut app).await,
-        Err(SyncInspectorReadError::ResourceLimit),
-        "the aggregate byte cap must fail before malformed body decoding"
+        insert_runtime_observation_series(
+            &mut app,
+            session.lease,
+            17,
+            17,
+            i32::try_from(final_body_bytes).expect("final body remainder fits i32"),
+        )
+        .await
+        .expect("the exact aggregate byte boundary commits"),
+        1
+    );
+
+    let replay = store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&first_raw),
+        )
+        .await
+        .expect("exact replay remains available at the byte cap");
+    assert_eq!(replay.application, OperationApplication::Replayed);
+
+    let over_limit_raw = runtime_message(
+        b"runtime-byte-quota-over-limit",
+        session.lease.session_id,
+        18,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&over_limit_raw),
+            )
+            .await,
+        Err(PostgresSyncError::RuntimeObservationLimit)
+    );
+    assert!(
+        insert_runtime_observation_series(&mut app, session.lease, 18, 18, 1)
+            .await
+            .is_err(),
+        "direct application-role inserts cannot bypass the byte cap"
+    );
+
+    let admin = connect(&admin_url).await;
+    assert_eq!(
+        runtime_usage(&admin).await,
+        ("17".to_owned(), MAX_RUNTIME_OBSERVATION_BYTES.to_string())
     );
 }

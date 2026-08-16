@@ -304,12 +304,22 @@ stream context. A client field cannot promote that provenance. At stream
 admission, live mTLS authentication remains enforced by the workload-identity
 wrapper; this does not make the persisted row independently cryptographically
 attested. The Inspector/API maps the stored `WORKLOAD_MTLS` value to
-`authentication: HUB_RECORDED_WORKLOAD_MTLS` rather than the stale
-`WORKLOAD_MTLS_AUTHENTICATED` label. The Hub-recorded label is deliberately
-truthful because `engram_app` is SQL-capable with scoped `SELECT, INSERT`
+`authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED` rather than the stale
+`WORKLOAD_MTLS_AUTHENTICATED` label. The explicitly unattested label is
+deliberately truthful because `engram_app` is SQL-capable with scoped `SELECT, INSERT`
 privileges: RLS, foreign keys, canonical digests, constraints, and immutable
 triggers enforce database consistency, but do not prove row origin with a
 signature or key lifecycle.
+
+The writer serializes capacity checks under the same exact robot-boot advisory
+lock as lifecycle ordering. One visible-purpose boot may retain at most 16,384
+runtime observations and 16 MiB of aggregate canonical bodies across all of its
+sessions. Exact message replay is resolved before the capacity check and remains
+available at the boundary; the next new Hub write returns terminal, non-retryable
+sync backpressure. The database trigger enforces the same bounds for direct
+application-role inserts. A new robot boot starts a new bounded history; future
+retention or summary policy must be forward-only and must not rewrite these
+append-only observations.
 
 The runtime writer validates the retained canonical body and every duplicated
 column before returning an exact replay; a matching digest alone cannot turn

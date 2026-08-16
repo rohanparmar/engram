@@ -36,6 +36,12 @@ const MAX_PURPOSE_BYTES: usize = 256;
 /// Runtime observation bodies are complete snapshots, but remain bounded at
 /// the persistence seam so a liveness message cannot become an unbounded blob.
 pub const MAX_RUNTIME_OBSERVATION_BYTES: usize = 1024 * 1024;
+/// Maximum append-only runtime facts retained for one robot boot and visible
+/// purpose before a new observation is rejected under the Scope lock.
+pub const MAX_RUNTIME_OBSERVATIONS_PER_BOOT: u64 = 16_384;
+/// Maximum aggregate canonical runtime-body bytes retained for one robot boot
+/// and visible purpose before a new observation is rejected.
+pub const MAX_RUNTIME_OBSERVATION_TOTAL_BYTES_PER_BOOT: u64 = 16 * 1024 * 1024;
 const CURSOR_HASH_DOMAIN: &[u8] = b"ENGRAM\0LOCAL_SYNC_CURSOR\0DRAFT1\0";
 
 /// The two runtime observation bodies persisted by the local sync candidate.
@@ -476,6 +482,7 @@ pub enum PostgresSyncError {
     InvalidCursor,
     InvalidBatch,
     InvalidRuntimeObservation,
+    RuntimeObservationLimit,
     SessionNotCurrent,
     SessionSuperseded,
     IdempotencyConflict,
@@ -493,6 +500,7 @@ impl Display for PostgresSyncError {
             Self::InvalidCursor => "sync cursor is invalid for this Scope",
             Self::InvalidBatch => "sync Event batch is invalid",
             Self::InvalidRuntimeObservation => "runtime observation is invalid",
+            Self::RuntimeObservationLimit => "runtime observation retention limit is exhausted",
             Self::SessionNotCurrent => "sync session is not current",
             Self::SessionSuperseded => "sync session was superseded",
             Self::IdempotencyConflict => "sync operation identity conflicts with durable state",
@@ -912,6 +920,12 @@ impl<'registry> PostgresSyncStore<'registry> {
             observation.kind,
             observation.producer_revision,
         )?;
+        enforce_runtime_observation_capacity(
+            &transaction,
+            &scope,
+            observation.canonical_observation_bytes.len(),
+        )
+        .await?;
 
         let server_observation_id = allocate_uuidv7(&transaction).await?;
         let session_epoch = lease.session_epoch.to_string();
@@ -1399,6 +1413,55 @@ async fn load_runtime_observation_max_revision(
         )
         .await?;
     parse_optional_u64(row.get::<_, Option<String>>(0).as_deref())
+}
+
+async fn enforce_runtime_observation_capacity(
+    transaction: &Transaction<'_>,
+    scope: &LocalSyncScope,
+    new_body_bytes: usize,
+) -> Result<(), PostgresSyncError> {
+    let fetch_limit = i64::try_from(MAX_RUNTIME_OBSERVATIONS_PER_BOOT + 1)
+        .map_err(|_| PostgresSyncError::InvalidStoredState)?;
+    let row = transaction
+        .query_one(
+            "WITH candidates AS MATERIALIZED (
+                 SELECT octet_length(observation.canonical_observation_bytes) AS body_bytes
+                   FROM engram.hub_sync_runtime_observations AS observation
+                  WHERE observation.tenant_id = $1
+                    AND observation.site_id = $2
+                    AND observation.robot_id = $3
+                    AND observation.robot_boot_id = $4
+                    AND observation.purpose_scope[1] IN ($5::text, '*')
+                  ORDER BY observation.session_epoch,
+                           observation.producer_revision,
+                           observation.server_observation_id
+                  LIMIT $6::bigint
+             )
+             SELECT count(*)::text,
+                    COALESCE(sum(candidates.body_bytes), 0)::text
+               FROM candidates",
+            &[
+                &scope.trusted.tenant_id(),
+                &scope.trusted.site_id(),
+                &scope.trusted.robot_id(),
+                &scope.trusted.robot_boot_id(),
+                &scope.purpose,
+                &fetch_limit,
+            ],
+        )
+        .await?;
+    let retained_rows = parse_u64(row.get::<_, String>(0).as_str())?;
+    let retained_bytes = parse_u64(row.get::<_, String>(1).as_str())?;
+    let new_body_bytes =
+        u64::try_from(new_body_bytes).map_err(|_| PostgresSyncError::InvalidRuntimeObservation)?;
+    if retained_rows >= MAX_RUNTIME_OBSERVATIONS_PER_BOOT
+        || retained_bytes
+            .checked_add(new_body_bytes)
+            .is_none_or(|bytes| bytes > MAX_RUNTIME_OBSERVATION_TOTAL_BYTES_PER_BOOT)
+    {
+        return Err(PostgresSyncError::RuntimeObservationLimit);
+    }
+    Ok(())
 }
 
 fn next_runtime_observation_revision(maximum: Option<u64>) -> Result<u64, PostgresSyncError> {

@@ -1591,6 +1591,8 @@ CREATE FUNCTION engram.guard_hub_sync_runtime_observation_close() RETURNS trigge
     AS $$
 DECLARE
     maximum_revision numeric;
+    retained_observations bigint;
+    retained_bytes bigint;
 BEGIN
     PERFORM pg_advisory_xact_lock(
         hashtextextended(
@@ -1635,6 +1637,26 @@ BEGIN
         END IF;
     ELSIF NEW.producer_revision <> maximum_revision + 1 THEN
         RAISE EXCEPTION 'runtime observation producer revision is not contiguous'
+            USING ERRCODE = '23514';
+    END IF;
+    SELECT count(*), COALESCE(sum(candidate.body_bytes), 0)
+      INTO retained_observations, retained_bytes
+      FROM (
+          SELECT octet_length(prior.canonical_observation_bytes) AS body_bytes
+            FROM engram.hub_sync_runtime_observations AS prior
+           WHERE prior.tenant_id = NEW.tenant_id
+             AND prior.site_id = NEW.site_id
+             AND prior.robot_id = NEW.robot_id
+             AND prior.robot_boot_id = NEW.robot_boot_id
+             AND prior.purpose_scope[1] IN (NEW.purpose_scope[1], '*')
+           ORDER BY prior.session_epoch,
+                    prior.producer_revision,
+                    prior.server_observation_id
+           LIMIT 16385
+      ) AS candidate;
+    IF retained_observations >= 16384
+       OR retained_bytes + octet_length(NEW.canonical_observation_bytes) > 16777216 THEN
+        RAISE EXCEPTION 'runtime observation retention limit is exhausted'
             USING ERRCODE = '23514';
     END IF;
     RETURN NEW;

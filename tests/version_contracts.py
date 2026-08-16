@@ -151,7 +151,8 @@ class StaticVersionContracts(unittest.TestCase):
         )
         self.assertEqual(entries[-1]["stability"], metadata.emp.stability)
         self.assertFalse(entries[-1]["released"])
-        self.assertTrue(metadata.emp.current.endswith("-draft.1"))
+        self.assertEqual(metadata.emp.current, "1.0.0-draft.2")
+        self.assertEqual(metadata.emp.supported, ("1.0.0-draft.2", "1.0.0-draft.1"))
 
     def test_placeholder_health_and_version_endpoints_match_release(self) -> None:
         release = version_module.load_static_metadata(ROOT).release_version

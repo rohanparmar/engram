@@ -37,8 +37,8 @@ use crate::degraded::{
     MemoryReadPosture, ProtectedActionPosture, StateMachineHealth, VerificationPosture,
 };
 use crate::evidence_queue::{
-    EvidenceIdentity, EvidenceQueue, EvidenceQueueUsage, HubDurableEvidenceReceipt, UploadAttempt,
-    UploadCandidate, UploadReceipt,
+    EvidenceIdentity, EvidenceQueue, HubDurableEvidenceReceipt, UploadAttempt, UploadCandidate,
+    UploadReceipt,
 };
 use crate::outbox::{EventOutbox, OutboxError, OutboxUsage};
 
@@ -46,12 +46,12 @@ use super::protocol::LocalSyncScope;
 use super::protocol::{
     build_evidence_manifest, build_evidence_upload_complete, build_goodbye_with_observation,
     build_heartbeat_with_runtime_observation, build_hello_with_artifact_versions,
-    replay_evidence_upload_complete, restore_evidence_upload_ticket,
-    validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
-    validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
-    validate_hello_ack, BackpressureController, LocalEventResultStatus,
-    LocalEvidenceManifestDisposition, ProtocolError, ValidatedEvidenceUploadTicket,
-    ValidatedHelloAck, ValidatedLocalEventResult,
+    build_legacy_goodbye, build_legacy_heartbeat, replay_evidence_upload_complete,
+    restore_evidence_upload_ticket, validate_event_ack_with_durable_sequences,
+    validate_evidence_durability_ack, validate_evidence_manifest_ack,
+    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, BackpressureController,
+    LocalEventResultStatus, LocalEvidenceManifestDisposition, ProtocolError,
+    ValidatedEvidenceUploadTicket, ValidatedHelloAck, ValidatedLocalEventResult,
 };
 use super::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
 use super::{ArtifactHintState, EvidenceUploadConfig, LocalSyncConfig};
@@ -383,6 +383,19 @@ fn guarded_store_operation<T, E>(
     result.map_err(|_| LocalSyncError::Storage)
 }
 
+fn with_runtime_capture_admission<T>(
+    health: Option<&SyncHealthReporter>,
+    operation: impl FnOnce() -> Result<T, LocalSyncError>,
+) -> Result<T, LocalSyncError> {
+    match health {
+        Some(health) => health
+            .degraded_modes
+            .with_memory_read_admission(operation)
+            .ok_or(LocalSyncError::MemoryStopped)?,
+        None => operation(),
+    }
+}
+
 fn local_work_requires_connection(
     ledger_path: &Path,
     store: &mut EdgeSyncStore,
@@ -421,16 +434,17 @@ async fn synchronize_store_until_idle(
         .evidence_upload()
         .map(|_| guarded_store_operation(health.as_deref(), || EvidenceQueue::open(ledger_path)))
         .transpose()?;
-    let evidence_usage = evidence_queue.as_ref().and_then(|queue| queue.usage().ok());
-    let mut sync = establish_local_sync(
+    let mut sync = establish_local_sync(store, config, &mut health, artifact_hints).await?;
+    let heartbeat_permit =
+        within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, sync.outbound.reserve()).await?;
+    enqueue_initial_heartbeat(
         ledger_path,
-        store,
         config,
-        &mut health,
-        artifact_hints,
-        evidence_usage,
-    )
-    .await?;
+        health.as_deref(),
+        evidence_queue.as_ref(),
+        &sync,
+        heartbeat_permit,
+    )?;
     let mut summary = LocalSyncRunSummary {
         artifact_update_hints: sync.session.artifact_update_hints().to_vec(),
         ..LocalSyncRunSummary::default()
@@ -517,6 +531,46 @@ struct EstablishedLocalSync {
     inbound: tonic::Streaming<SyncMessage>,
     session: ValidatedHelloAck,
     backpressure: BackpressureController,
+    last_local_source_sequence: u64,
+}
+
+fn enqueue_initial_heartbeat(
+    ledger_path: &Path,
+    config: &LocalSyncConfig,
+    health: Option<&SyncHealthReporter>,
+    evidence_queue: Option<&EvidenceQueue>,
+    sync: &EstablishedLocalSync,
+    permit: mpsc::Permit<'_, SyncMessage>,
+) -> Result<(), LocalSyncError> {
+    with_runtime_capture_admission(health, || {
+        let scope = config.scope();
+        let heartbeat = if sync.session.runtime_observations_enabled() {
+            let evidence_usage = evidence_queue.and_then(|queue| queue.usage().ok());
+            build_heartbeat_with_runtime_observation(
+                &scope,
+                sync.session.session_id(),
+                sync.session.cursor().clone(),
+                sync.last_local_source_sequence,
+                1,
+                observed_at_now()?,
+                runtime_observation(ledger_path, config, health, evidence_usage),
+                new_id(),
+                new_id(),
+            )
+        } else {
+            build_legacy_heartbeat(
+                &scope,
+                sync.session.session_id(),
+                sync.session.cursor().clone(),
+                sync.last_local_source_sequence,
+                new_id(),
+                new_id(),
+            )
+        }
+        .map_err(|_| LocalSyncError::LocalInvariant)?;
+        permit.send(heartbeat);
+        Ok(())
+    })
 }
 
 async fn close_established_sync(
@@ -528,6 +582,7 @@ async fn close_established_sync(
         &mut sync.inbound,
         sync.session.session_id(),
         2,
+        sync.session.runtime_observations_enabled(),
         &mut sync.backpressure,
         &mut summary.backpressure_directives_applied,
     )
@@ -535,12 +590,10 @@ async fn close_established_sync(
 }
 
 async fn establish_local_sync(
-    ledger_path: &Path,
     store: &mut EdgeSyncStore,
     config: &LocalSyncConfig,
     health: &mut Option<&mut SyncHealthReporter>,
     artifact_hints: Option<&ArtifactHintState>,
-    evidence_usage: Option<EvidenceQueueUsage>,
 ) -> Result<EstablishedLocalSync, LocalSyncError> {
     let scope = config.scope();
     let offered_versions = BuildInfo::current()
@@ -610,24 +663,12 @@ async fn establish_local_sync(
                 .durably_resolved_through_source_sequence
         })
         .unwrap_or_default();
-    let heartbeat = build_heartbeat_with_runtime_observation(
-        &scope,
-        session.session_id(),
-        session.cursor().clone(),
-        last_local_source_sequence,
-        1,
-        observed_at_now()?,
-        runtime_observation(ledger_path, config, health.as_deref(), evidence_usage),
-        new_id(),
-        new_id(),
-    )
-    .map_err(|_| LocalSyncError::LocalInvariant)?;
-    within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(heartbeat)).await?;
     Ok(EstablishedLocalSync {
         outbound,
         inbound,
         session,
         backpressure,
+        last_local_source_sequence,
     })
 }
 
@@ -1249,7 +1290,7 @@ fn runtime_observation(
     ledger_path: &Path,
     config: &LocalSyncConfig,
     health: Option<&SyncHealthReporter>,
-    evidence_usage: Option<EvidenceQueueUsage>,
+    evidence_usage: Option<crate::evidence_queue::EvidenceQueueUsage>,
 ) -> EdgeRuntimeObservation {
     let event_backlog = runtime_event_backlog(
         EventOutbox::open(ledger_path).and_then(|outbox| outbox.usage(&config.scope())),
@@ -1479,17 +1520,22 @@ async fn close_cleanly(
     inbound: &mut tonic::Streaming<SyncMessage>,
     session_id: [u8; 16],
     producer_revision: u64,
+    runtime_observations_enabled: bool,
     backpressure: &mut BackpressureController,
     applied_directives: &mut u64,
 ) -> Result<(), LocalSyncError> {
-    let goodbye = build_goodbye_with_observation(
-        session_id,
-        producer_revision,
-        observed_at_now()?,
-        new_id(),
-        new_id(),
-    )
-    .map_err(|_| LocalSyncError::LocalInvariant)?;
+    let goodbye = if runtime_observations_enabled {
+        build_goodbye_with_observation(
+            session_id,
+            producer_revision,
+            observed_at_now()?,
+            new_id(),
+            new_id(),
+        )
+        .map_err(|_| LocalSyncError::LocalInvariant)?
+    } else {
+        build_legacy_goodbye(session_id, new_id(), new_id())
+    };
     within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(goodbye.clone())).await?;
     let response = timeout(
         CLEAN_CLOSE_TIMEOUT,
@@ -1622,6 +1668,80 @@ mod tests {
     }
 
     #[test]
+    fn safe_stop_fences_runtime_capture_and_heartbeat_enqueue() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::sync::{mpsc, Arc};
+
+        let modes = healthy_capture_modes();
+        let reporter = SyncHealthReporter::new(modes.clone());
+        let reads = Arc::new(AtomicU64::new(0));
+        let sends = Arc::new(AtomicU64::new(0));
+        let (capture_started_send, capture_started_receive) = mpsc::channel();
+        let (release_capture_send, release_capture_receive) = mpsc::channel();
+        let (stop_started_send, stop_started_receive) = mpsc::channel();
+        let (stop_complete_send, stop_complete_receive) = mpsc::channel();
+
+        std::thread::scope(|scope| {
+            let reads = Arc::clone(&reads);
+            let sends = Arc::clone(&sends);
+            let capture_reporter = &reporter;
+            let capture = scope.spawn(move || {
+                with_runtime_capture_admission(Some(capture_reporter), || {
+                    reads.fetch_add(1, Ordering::SeqCst);
+                    capture_started_send.send(()).expect("capture starts");
+                    release_capture_receive
+                        .recv()
+                        .expect("capture may complete");
+                    sends.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+            });
+            capture_started_receive
+                .recv()
+                .expect("admitted capture begins");
+
+            let stop_modes = modes.clone();
+            scope.spawn(move || {
+                stop_started_send.send(()).expect("stop starts");
+                let transition = stop_modes.update(HealthUpdate::DurableMemory(HealthFact {
+                    revision: NonZeroU64::new(2).expect("non-zero revision"),
+                    state: DurableMemoryHealth::Critical,
+                }));
+                stop_complete_send
+                    .send(transition)
+                    .expect("stop result remains observable");
+            });
+            stop_started_receive.recv().expect("stop update started");
+            assert!(stop_complete_receive
+                .recv_timeout(Duration::from_millis(20))
+                .is_err());
+
+            release_capture_send.send(()).expect("release capture");
+            assert_eq!(
+                capture.join().expect("capture thread does not panic"),
+                Ok(())
+            );
+            let transition = stop_complete_receive
+                .recv_timeout(Duration::from_millis(250))
+                .expect("Safe Stop becomes visible after admitted capture");
+            assert_eq!(transition.current.mode, DegradedMode::SafeStopMemory);
+        });
+
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        assert_eq!(sends.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            with_runtime_capture_admission(Some(&reporter), || {
+                reads.fetch_add(1, Ordering::SeqCst);
+                sends.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            }),
+            Err(LocalSyncError::MemoryStopped)
+        );
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        assert_eq!(sends.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
     fn retryable_item_result_ends_the_session_before_restaging() {
         assert!(retryable_results_require_reconnect(&[result(
             LocalEventResultStatus::Retryable
@@ -1715,8 +1835,8 @@ mod tests {
                 .expect("valid local evidence config"),
             );
 
-        // `None` is the existing projection input for an explicit queue-usage
-        // error, including `EvidenceQueueError::UsageLimitExceeded`.
+        // A configured queue that could not be opened is an explicit unknown,
+        // never a reported zero.
         let observation = runtime_observation(&ledger_path, &config, None, None);
         let evidence = observation.evidence_backlog.expect("evidence backlog");
         assert_eq!(
@@ -1920,6 +2040,32 @@ mod lifecycle_tests {
         assert_eq!(summary.events_resolved, 0);
         assert_eq!(summary.evidence_uploaded, 0);
         assert_eq!(summary.evidence_durable, 0);
+        assert_eq!(
+            scripted.lock().unwrap().order,
+            ["hello", "heartbeat", "goodbye"]
+        );
+
+        sync_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn public_one_shot_uses_legacy_shapes_when_hub_selects_draft_one() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        let scripted = Arc::new(Mutex::new(ScriptState::new(
+            scope,
+            "http://127.0.0.1:1".to_owned(),
+        )));
+        scripted.lock().unwrap().selected_version_override = Some("1.0.0-draft.1".to_owned());
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let config = LocalSyncConfig::try_new(endpoint, uuid_v7(9), scope).unwrap();
+
+        synchronize_local_events_until_idle(&ledger_path, config)
+            .await
+            .expect("new Edge interoperates with legacy-selected Hub");
         assert_eq!(
             scripted.lock().unwrap().order,
             ["hello", "heartbeat", "goodbye"]
@@ -2441,6 +2587,8 @@ mod lifecycle_tests {
         ticket_count: u64,
         next_session: u8,
         next_response: u8,
+        selected_version_override: Option<String>,
+        negotiated_version: Option<String>,
     }
 
     impl ScriptState {
@@ -2457,6 +2605,8 @@ mod lifecycle_tests {
                 ticket_count: 0,
                 next_session: 100,
                 next_response: 150,
+                selected_version_override: None,
+                negotiated_version: None,
             }
         }
     }
@@ -2577,7 +2727,13 @@ mod lifecycle_tests {
                     .resume_cursor
                     .clone()
                     .unwrap_or_else(|| initial_cursor(state.scope));
-                let selected_version = hello.protocol_versions.first().cloned().unwrap();
+                let selected_version = state.selected_version_override.as_ref().map_or_else(
+                    || hello.protocol_versions.first().cloned().unwrap(),
+                    |value| engram_core::proto::ProtocolVersion {
+                        canonical_semver: value.clone(),
+                    },
+                );
+                state.negotiated_version = Some(selected_version.canonical_semver.clone());
                 let body = SyncHelloAck {
                     selected_version: Some(selected_version),
                     session: Some(SyncSession {
@@ -2610,6 +2766,14 @@ mod lifecycle_tests {
             }
             sync_message::Body::Heartbeat(heartbeat) => {
                 state.order.push("heartbeat");
+                if !engram_version::sync_runtime_observations_enabled(
+                    state.negotiated_version.as_deref().unwrap(),
+                ) {
+                    assert_eq!(heartbeat.producer_revision, 0);
+                    assert!(heartbeat.sent_at.is_none());
+                    assert!(heartbeat.runtime_observation.is_none());
+                    return (Vec::new(), false);
+                }
                 assert_eq!(heartbeat.producer_revision, 1);
                 assert!(heartbeat.sent_at.is_some());
                 let observation = heartbeat
@@ -2795,8 +2959,17 @@ mod lifecycle_tests {
                     false,
                 )
             }
-            sync_message::Body::Goodbye(_) => {
+            sync_message::Body::Goodbye(goodbye) => {
                 state.order.push("goodbye");
+                if engram_version::sync_runtime_observations_enabled(
+                    state.negotiated_version.as_deref().unwrap(),
+                ) {
+                    assert_eq!(goodbye.producer_revision, 2);
+                    assert!(goodbye.observed_at.is_some());
+                } else {
+                    assert_eq!(goodbye.producer_revision, 0);
+                    assert!(goodbye.observed_at.is_none());
+                }
                 let body = SyncGoodbye {
                     safe_reason: "test complete".to_owned(),
                     clean_shutdown: true,

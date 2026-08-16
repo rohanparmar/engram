@@ -176,8 +176,12 @@ octets with no build metadata and requires each numeric core component to fit
 an unsigned 64-bit integer. The Hub forms the exact string intersection
 within its configured compatible major, selects the highest SemVer precedence,
 and returns it in `SyncHelloAck.selected_version`. The current repository
-advertises only `1.0.0-draft.1` and remains `DRAFT_NOT_RELEASED`. The deprecated
-top-level string version fields are not candidate negotiation authority.
+advertises `1.0.0-draft.2` followed by legacy `1.0.0-draft.1`; both remain
+`DRAFT_NOT_RELEASED`. Exact selected `.2` requires and persists the additive
+runtime heartbeat/Goodbye fields. Exact selected `.1` requires the legacy
+additive-default shape and creates no runtime-observation row. Same-major
+compatibility alone never enables those fields. The deprecated top-level string
+version fields are not candidate negotiation authority.
 
 Major-version compatibility is a necessary preflight, not negotiation. The
 existing same-major helper does not authorize an arbitrary same-major peer. If
@@ -400,9 +404,11 @@ Inspector lifecycle words have narrow evidence bases:
 Plaintext observations retain `LOCAL_DEVELOPMENT_ONLY`. A live stream accepted
 by the workload-authentication wrapper stores the server-owned
 `transport_profile=WORKLOAD_MTLS`; the M3-011D Inspector/API renders
-`profile: WORKLOAD_MTLS` with `authentication: HUB_RECORDED_WORKLOAD_MTLS`.
+`profile: WORKLOAD_MTLS` with
+`authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`.
 The Draft rendered authentication label changes from
-`WORKLOAD_MTLS_AUTHENTICATED` to `HUB_RECORDED_WORKLOAD_MTLS`; the stored
+`WORKLOAD_MTLS_AUTHENTICATED` to
+`HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`; the stored
 database value and `profile: WORKLOAD_MTLS` remain unchanged. Because this
 surface is `DRAFT_NOT_RELEASED`, callers matching the old literal must update,
 but no released EMP or Protobuf compatibility promise changes. The live
@@ -414,6 +420,14 @@ observation against the SQL-capable application role. RLS, scoped writes,
 immutable triggers, and operation digests provide database consistency, not
 signer-origin proof. Artifact entries remain `DECLARED_ASSERTION`; they do not
 prove installed, verified, staged, or activated state.
+
+The append path bounds visible-purpose history for one exact robot boot across
+sessions to 16,384 observations and 16 MiB of aggregate canonical bodies. The
+Hub and the direct-SQL trigger enforce the same budget under the Scope lock;
+exact replay remains available at the boundary, while a new over-limit write is
+terminal non-retryable `SYNC_BACKPRESSURE`. The preserved `/v1/sync` preflight
+does not depend on this additive runtime domain, and `/v2/sync` selects only the
+bounded active session. A later retention/summary design must be forward-only.
 
 This slice records authenticated session lifecycle, not continuous presence or
 a stale/expiry lease. The daemon does not open an idle stream solely to refresh

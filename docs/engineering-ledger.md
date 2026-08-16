@@ -10733,8 +10733,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   distinct from the provenance of a retained Inspector row.
 - **Selected persisted profile:** M3-011D stores the Hub-derived database
   `transport_profile=WORKLOAD_MTLS`; the Draft Inspector/API renders
-  `profile: WORKLOAD_MTLS` with `authentication: HUB_RECORDED_WORKLOAD_MTLS`.
-  This is a truthful Hub-recorded profile, not independent cryptographic
+  `profile: WORKLOAD_MTLS` with
+  `authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`.
+  This is an explicitly unattested Hub-recorded profile, not independent cryptographic
   attestation against the SQL-capable `engram_app` role. RLS, scoped writes,
   canonical digests, constraints, and immutable triggers establish database
   consistency, not signer-origin proof. Transport provenance never grants
@@ -10754,7 +10755,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   never be reinterpreted as attested.
 - **Compatibility/API value:** Replace the Draft
   `WORKLOAD_MTLS_AUTHENTICATED` authentication literal with
-  `HUB_RECORDED_WORKLOAD_MTLS`. Keep the database `transport_profile` and API
+  `HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`. Keep the database `transport_profile` and API
   `profile: WORKLOAD_MTLS` unchanged; because this is
   `DRAFT_NOT_RELEASED`, draft consumers matching the old literal must update,
   with no released EMP or Protobuf compatibility claim. Plaintext remains
@@ -10962,3 +10963,48 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Standards/Spec/adversarial reviews, remediate all actionable P0-P2 findings,
   then publish and merge one ready PR with a fetched-main receipt. Retry/Pause,
   accepted liveness cadence, typed policy/model heads, and M3-012 remain open.
+
+### 2026-08-16 — M3-011D final-head six-finding remediation (root gate green; publication pending)
+
+- **Review boundary:** Independent Standards, Spec, and duplicate adversarial
+  review of exact range
+  `a0ed716d53f1faf259b52990b213777a402c0a83..359d1d0dd142bf132aa44361b77e270db010a2cb`
+  returned no P0, two P1, and four P2 findings. This entry records working-tree
+  remediation and its exact local root gate; immutable commit, fresh re-review,
+  PR, merge, and fetched-main receipt remain pending.
+- **P1 closure — Safe Stop:** One memory-read admission now covers Event and
+  Evidence usage, disk/degraded/artifact capture, heartbeat construction, and
+  synchronous enqueue. The deterministic barrier test proves an admitted read
+  completes before the stop writer publishes, while all later work returns
+  `MemoryStopped` without another read or send.
+- **P1 closure — bounded writer:** Hub and direct-SQL writes share the exact
+  robot-boot advisory lock and reject the next new fact after 16,384 retained
+  observations or 16 MiB of canonical bodies across sessions and visible
+  purpose. Exact replay precedes quota evaluation. Exhaustion maps to terminal,
+  non-retryable `SYNC_BACKPRESSURE`; v1 no longer counts the additive domain.
+- **P2 closure — compatibility and truth:** Event backlog includes local-only
+  acknowledgements consistently with scheduling. Exact Draft `.2` owns runtime
+  fields, Draft `.1` uses the legacy body without persistence, public workload
+  provenance is `HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`, and browser lifecycle
+  revisions/epochs are positive rather than merely unsigned.
+- **Observed evidence:** Focused Edge and Hub tests pass; the browser sync file
+  passes 28/28; Hub Inspector passes 14/14; OpenAPI passes. Disposable
+  PostgreSQL passes row quota, byte quota, and `.1`/`.2` generated-client cases
+  individually. Migration source/history checks pass, and migration 0025's
+  manifest hash and generated schema snapshot match its canonical source.
+- **Exact root gate:** Root `just fmt`, `just lint`, and `just test` exit zero.
+  Tests apply all 25 migrations and the complete disposable site-ledger matrix,
+  then pass 140 browser contracts, 57 Edge library tests, 110 Hub library tests,
+  131 Inspector library tests with its two disposable-database cases exercised
+  by the harness, 12 version tests, remaining workspace suites, four-language
+  golden Event conformance, and the seeded 256-case property smoke. Strict
+  affected-package Clippy and `git diff --check` pass. Hosted Actions remain
+  deliberately disabled and are not claimed.
+- **Decision and edge cases:** Quota-full sessions do not synthesize a Goodbye;
+  absence remains `UNKNOWN`. A new authenticated boot gets a new bounded
+  history. Existing rows remain append-only. `UNATTESTED` preserves the live
+  mTLS admission fact while refusing durable signer-origin proof. Future
+  retention, liveness, Retry/Pause, and policy/model-head work requires its own
+  accepted contract.
+- **Next:** Freeze and push a DCO-signed head; re-review the exact immutable
+  range; then publish and merge one ready PR with a tree receipt.

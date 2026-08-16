@@ -77,9 +77,14 @@ Each numeric core component is bounded to an unsigned 64-bit integer so every
 implementation orders the same admitted set.
 The Hub forms the exact string intersection within its
 configured compatible major, selects the highest SemVer precedence, and returns
-it as `selected_version`. The current configured value is `1.0.0-draft.1` with
-stability `DRAFT_NOT_RELEASED`. Deprecated top-level string version fields are
-not candidate negotiation authority.
+it as `selected_version`. The current configured value is `1.0.0-draft.2`, with
+`1.0.0-draft.1` retained as the legacy heartbeat/Goodbye shape; both remain
+`DRAFT_NOT_RELEASED`. Runtime observations are emitted, required, and persisted
+only when the exact selected version is `1.0.0-draft.2`. Under selected
+`1.0.0-draft.1`, the Edge emits the legacy additive-default bodies and the Hub
+accepts them without creating runtime-observation rows. Same-major compatibility
+never enables this feature. Deprecated top-level string version fields are not
+candidate negotiation authority.
 
 The repository's same-major compatibility check is only a preflight. It does
 not prove that a peer implements this stream contract. No exact intersection,
@@ -317,8 +322,9 @@ Lifecycle words in the Inspector have deliberately narrow evidence bases:
 Plaintext observations retain `LOCAL_DEVELOPMENT_ONLY`. A live stream accepted
 by the workload-authentication wrapper stores `transport_profile=WORKLOAD_MTLS`.
 The M3-011D Inspector/API renders that stored fact as
-`profile: WORKLOAD_MTLS` with `authentication: HUB_RECORDED_WORKLOAD_MTLS`.
-`HUB_RECORDED_WORKLOAD_MTLS` means that the Hub recorded the observation after
+`profile: WORKLOAD_MTLS` with
+`authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`.
+`HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED` means that the Hub recorded the observation after
 live stream admission; it is not independent cryptographic attestation of the
 canonical observation against the SQL-capable application role. RLS, the
 scoped writer, immutable triggers, and the operation digest provide database
@@ -342,7 +348,7 @@ verification receipt/status; existing rows must not be retroactively upgraded.
 
 The Draft API value change is limited to the rendered authentication label:
 `WORKLOAD_MTLS_AUTHENTICATED` is replaced by
-`HUB_RECORDED_WORKLOAD_MTLS`; the stored database value and
+`HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`; the stored database value and
 `profile: WORKLOAD_MTLS` remain unchanged, as does the plaintext pair. Because this
 surface is `DRAFT_NOT_RELEASED`, callers matching the old literal must update,
 but no released EMP or Protobuf compatibility promise changes. Certificate
@@ -352,6 +358,16 @@ does not become an attestation. Before publication the candidate may be
 reverted as one slice; after publication retain migration `0025` and its rows,
 remove only transport/reader/UI projection if needed, and never rewrite or
 reinterpret retained provenance.
+
+Runtime history is writer-bounded per exact robot boot and visible purpose at
+16,384 observations and 16 MiB of canonical bodies across sessions. The Hub
+checks that budget under the Scope advisory lock before a new insert, while
+preserving exact replay at the boundary; the database trigger applies the same
+rule to direct application-role writes. Exhaustion is terminal, non-retryable
+`SYNC_BACKPRESSURE` for that boot. The preserved `/v1/sync` preflight does not
+count this additive runtime domain; `/v2/sync` reads only the bounded active
+session. A new boot may resume observation capture without deleting or
+reinterpreting prior rows.
 
 ## Evidence boundary
 

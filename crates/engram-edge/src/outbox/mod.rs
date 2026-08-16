@@ -244,12 +244,12 @@ impl EventOutbox {
         Ok(Self { connection })
     }
 
-    /// Counts exact unresolved Event envelopes for one local Sync Scope without
-    /// classifying pressure.
+    /// Counts exact production-eligible Event envelopes for one local Sync
+    /// Scope without classifying pressure.
     ///
-    /// Acknowledged rows are excluded from the backlog even when their
-    /// acknowledgement is explicitly local-development-only; authority is a
-    /// separate provenance fact from queue resolution.
+    /// A local-development-only acknowledgement is not Hub durability
+    /// authority, so the scheduler and this backlog both retain that Event
+    /// until an accepted production receipt exists.
     ///
     /// # Errors
     ///
@@ -265,7 +265,8 @@ impl EventOutbox {
             "SELECT length(event.protobuf)
              FROM edge_event_outbox_v1 AS queued
              JOIN edge_events_v1 AS event ON event.event_id = queued.event_id
-             WHERE queued.ack_receipt_id IS NULL
+             WHERE (queued.ack_receipt_id IS NULL
+                    OR queued.ack_scope = 'LOCAL_DEVELOPMENT_ONLY')
                AND event.tenant_id = ?1
                AND event.site_id = ?2
                AND event.robot_id = ?3
@@ -916,10 +917,10 @@ mod tests {
         assert_eq!(
             outbox
                 .usage(&test_scope(1))
-                .expect("acknowledged usage is readable"),
+                .expect("production-retry usage is readable"),
             OutboxUsage {
-                retained_events: 0,
-                retained_bytes: 0,
+                retained_events: 1,
+                retained_bytes: 1,
             }
         );
         assert_eq!(
@@ -1017,11 +1018,16 @@ mod tests {
 
     #[test]
     fn usage_is_scoped_to_the_exact_local_sync_scope() {
-        let (_temporary, path, outbox) = open_shared_outbox();
+        let (_temporary, path, mut outbox) = open_shared_outbox();
         let first = test_scope(1);
         let second = test_scope(20);
         insert_event_for_scope(&path, 9, 2, &[0x09], &first);
         insert_event_for_scope(&path, 10, 2, &[0x0a, 0x0b], &second);
+        outbox
+            .record_hub_durability_local_development_only(
+                &LocalDevelopmentOnlyHubDurabilityProof::for_tests([10; 16], [0x5a; 16]),
+            )
+            .expect("other-Scope local acknowledgement commits");
 
         assert_eq!(
             outbox.usage(&first).expect("first Scope usage is readable"),

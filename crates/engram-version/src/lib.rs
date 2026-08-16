@@ -9,6 +9,17 @@ const MAX_TIMESTAMP: u64 = 253_402_300_799;
 const MAX_PROTOCOL_VERSION_BYTES: usize = 128;
 const MAX_PROTOCOL_VERSION_OFFERS: usize = 32;
 
+/// Exact unreleased EMP Sync version that authorizes runtime observations.
+pub const SYNC_RUNTIME_OBSERVATION_PROTOCOL_VERSION: &str = "1.0.0-draft.2";
+
+/// Returns whether one exact negotiated version authorizes runtime heartbeat
+/// and Goodbye semantics. Same-major compatibility is deliberately
+/// insufficient for an additive writer effect.
+#[must_use]
+pub fn sync_runtime_observations_enabled(selected_version: &str) -> bool {
+    selected_version == SYNC_RUNTIME_OBSERVATION_PROTOCOL_VERSION
+}
+
 /// Exact metadata for one Engram build.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BuildInfo {
@@ -464,7 +475,10 @@ mod tests {
             info.build_version.strip_suffix(".dirty").is_some(),
             info.git_dirty
         );
-        assert_eq!(info.emp_supported_versions, vec![info.emp_version]);
+        assert_eq!(
+            info.emp_supported_versions,
+            vec![info.emp_version, "1.0.0-draft.1"]
+        );
         assert_eq!(
             Version::parse(info.emp_version).unwrap().major,
             info.emp_compatible_major
@@ -490,6 +504,14 @@ mod tests {
         )
         .unwrap();
         assert_eq!(selected, Version::parse("1.1.0-draft.2").unwrap());
+    }
+
+    #[test]
+    fn runtime_observations_require_the_exact_draft_version() {
+        assert!(sync_runtime_observations_enabled("1.0.0-draft.2"));
+        assert!(!sync_runtime_observations_enabled("1.0.0-draft.1"));
+        assert!(!sync_runtime_observations_enabled("1.0.0"));
+        assert!(!sync_runtime_observations_enabled("1.1.0-draft.2"));
     }
 
     #[test]

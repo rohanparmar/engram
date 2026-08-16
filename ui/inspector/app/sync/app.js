@@ -50,7 +50,7 @@ const DEGRADED_MODE_RANK = new Map(
 const TRANSPORT_PROFILES = new Set(["LOCAL_DEVELOPMENT_ONLY", "WORKLOAD_MTLS"]);
 const TRANSPORT_AUTHENTICATIONS = new Set([
   "LOCAL_DEVELOPMENT_ONLY",
-  "HUB_RECORDED_WORKLOAD_MTLS",
+  "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
 ]);
 const DEGRADED_REASON_CODES = new Set([
   "HUB_DISCONNECTED",
@@ -180,6 +180,13 @@ function uint64(value, label) {
     BigInt(value) > UINT64_MAX
   ) {
     throw new Error(`${label} must be an exact uint64 decimal string`);
+  }
+  return value;
+}
+
+function positiveUint64(value, label) {
+  if (uint64(value, label) === "0") {
+    throw new Error(`${label} must be a positive uint64 decimal string`);
   }
   return value;
 }
@@ -500,10 +507,8 @@ function validateBoot(value, label) {
   uuid(value.robot_boot_id, `${label}.robot_boot_id`);
   uuid(value.active_session_id, `${label}.active_session_id`);
   uuid(value.cursor_receipt_id, `${label}.cursor_receipt_id`);
-  uint64(value.active_session_epoch, `${label}.active_session_epoch`);
-  if (uint64(value.session_count, `${label}.session_count`) === "0") {
-    throw new Error("session_count must be positive");
-  }
+  positiveUint64(value.active_session_epoch, `${label}.active_session_epoch`);
+  positiveUint64(value.session_count, `${label}.session_count`);
   string(value.selected_protocol_version, `${label}.selected_protocol_version`);
   exactTime(
     value.active_session_opened_at,
@@ -558,7 +563,7 @@ function validateTransport(value, label) {
     (value.profile === "LOCAL_DEVELOPMENT_ONLY" &&
       value.authentication !== "LOCAL_DEVELOPMENT_ONLY") ||
     (value.profile === "WORKLOAD_MTLS" &&
-      value.authentication !== "HUB_RECORDED_WORKLOAD_MTLS")
+      value.authentication !== "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED")
   ) {
     throw new Error(`${label} transport and authentication profiles disagree`);
   }
@@ -742,7 +747,7 @@ function validateRuntimeObservation(value, robot, label) {
     lifecycleLabel,
   );
   uuid(value.lifecycle.observation_id, `${lifecycleLabel}.observation_id`);
-  uint64(
+  positiveUint64(
     value.lifecycle.producer_revision,
     `${lifecycleLabel}.producer_revision`,
   );
@@ -753,7 +758,10 @@ function validateRuntimeObservation(value, robot, label) {
   exactTime(value.lifecycle.recorded_at, `${lifecycleLabel}.recorded_at`);
   uuid(value.lifecycle.robot_boot_id, `${lifecycleLabel}.robot_boot_id`);
   uuid(value.lifecycle.session_id, `${lifecycleLabel}.session_id`);
-  uint64(value.lifecycle.session_epoch, `${lifecycleLabel}.session_epoch`);
+  positiveUint64(
+    value.lifecycle.session_epoch,
+    `${lifecycleLabel}.session_epoch`,
+  );
   validateTransport(value.lifecycle.transport, `${lifecycleLabel}.transport`);
   string(value.lifecycle.provenance, `${lifecycleLabel}.provenance`);
 
@@ -800,7 +808,7 @@ function validateRuntimeObservation(value, robot, label) {
     heartbeatLabel,
   );
   uuid(value.heartbeat.observation_id, `${heartbeatLabel}.observation_id`);
-  uint64(
+  positiveUint64(
     value.heartbeat.producer_revision,
     `${heartbeatLabel}.producer_revision`,
   );
@@ -808,7 +816,10 @@ function validateRuntimeObservation(value, robot, label) {
   exactTime(value.heartbeat.recorded_at, `${heartbeatLabel}.recorded_at`);
   uuid(value.heartbeat.robot_boot_id, `${heartbeatLabel}.robot_boot_id`);
   uuid(value.heartbeat.session_id, `${heartbeatLabel}.session_id`);
-  uint64(value.heartbeat.session_epoch, `${heartbeatLabel}.session_epoch`);
+  positiveUint64(
+    value.heartbeat.session_epoch,
+    `${heartbeatLabel}.session_epoch`,
+  );
   validateTransport(value.heartbeat.transport, `${heartbeatLabel}.transport`);
   string(value.heartbeat.provenance, `${heartbeatLabel}.provenance`);
   validateQueue(value.heartbeat.event_queue, `${heartbeatLabel}.event_queue`);

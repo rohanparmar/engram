@@ -119,7 +119,7 @@ function runtimeHeartbeatFixture() {
     session_epoch: String(2n ** 64n - 1n),
     transport: {
       profile: "WORKLOAD_MTLS",
-      authentication: "HUB_RECORDED_WORKLOAD_MTLS",
+      authentication: "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
     },
     provenance: "EDGE_HEARTBEAT_RUNTIME_SNAPSHOT",
     event_queue: { item_count: "0", byte_count: "0", status: "REPORTED" },
@@ -181,7 +181,7 @@ function runtimeHeartbeatFixture() {
             session_epoch: String(2n ** 64n - 1n),
             transport: {
               profile: "WORKLOAD_MTLS",
-              authentication: "HUB_RECORDED_WORKLOAD_MTLS",
+              authentication: "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
             },
             provenance: "PERSISTED_CANONICAL_HEARTBEAT",
           },
@@ -350,7 +350,7 @@ test("sync Inspector validates and renders a persisted heartbeat without losing 
   assert.match(html, /CONNECTIVITY ONLINE/);
   assert.match(html, /Source observed 2023-11-14T22:13:30\.000000000Z/);
   assert.match(html, /Hub recorded 2023-11-14T22:13:20\.000000000Z/);
-  assert.match(html, /WORKLOAD_MTLS · HUB_RECORDED_WORKLOAD_MTLS/);
+  assert.match(html, /WORKLOAD_MTLS · HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED/);
   assert.match(html, /Unresolved items.*0/s);
   assert.match(html, /Free bytes.*0/s);
   assert.match(html, /POLICY_STALE/);
@@ -419,7 +419,7 @@ test("sync runtime text accepts only printable ASCII and rejects boundary values
   }
 });
 
-test("sync Inspector requires Hub-recorded workload transport provenance", () => {
+test("sync Inspector requires explicitly unattested Hub-recorded workload provenance", () => {
   const legacy = runtimeHeartbeatFixture();
   legacy.robots[0].runtime_observation.heartbeat.transport.authentication =
     "WORKLOAD_MTLS_AUTHENTICATED";
@@ -431,12 +431,32 @@ test("sync Inspector requires Hub-recorded workload transport provenance", () =>
   const mismatched = runtimeHeartbeatFixture();
   mismatched.robots[0].runtime_observation.heartbeat.transport = {
     profile: "LOCAL_DEVELOPMENT_ONLY",
-    authentication: "HUB_RECORDED_WORKLOAD_MTLS",
+    authentication: "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
   };
   assert.throws(
     () => validateSyncIndex(mismatched),
     /transport and authentication profiles disagree/i,
   );
+});
+
+test("sync Inspector rejects zero lifecycle revisions and session epochs", () => {
+  for (const mutate of [
+    (value) => {
+      value.robots[0].boots[0].active_session_epoch = "0";
+      value.robots[0].runtime_observation.lifecycle.session_epoch = "0";
+      value.robots[0].runtime_observation.heartbeat.session_epoch = "0";
+    },
+    (value) => {
+      value.robots[0].runtime_observation.lifecycle.producer_revision = "0";
+    },
+    (value) => {
+      value.robots[0].runtime_observation.heartbeat.producer_revision = "0";
+    },
+  ]) {
+    const invalid = runtimeHeartbeatFixture();
+    mutate(invalid);
+    assert.throws(() => validateSyncIndex(invalid), /positive uint64/i);
+  }
 });
 
 test("sync Inspector rejects every partial queue observation from a hostile response", () => {

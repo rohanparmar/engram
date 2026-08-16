@@ -311,7 +311,8 @@ require(
     "workload transport profile changed",
 )
 require(
-    workload_transport["properties"]["authentication"]["const"] == "HUB_RECORDED_WORKLOAD_MTLS",
+    workload_transport["properties"]["authentication"]["const"]
+    == "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
     "workload transport authentication must name Hub-recorded provenance",
 )
 
@@ -455,7 +456,7 @@ def runtime_heartbeat_index() -> dict:
         "session_epoch": "1",
         "transport": {
             "profile": "WORKLOAD_MTLS",
-            "authentication": "HUB_RECORDED_WORKLOAD_MTLS",
+            "authentication": "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
         },
         "provenance": "EDGE_HEARTBEAT_RUNTIME_SNAPSHOT",
         "event_queue": {"item_count": "0", "byte_count": "0", "status": "REPORTED"},
@@ -514,7 +515,7 @@ def runtime_heartbeat_index() -> dict:
                     "session_epoch": "1",
                     "transport": {
                         "profile": "WORKLOAD_MTLS",
-                        "authentication": "HUB_RECORDED_WORKLOAD_MTLS",
+                        "authentication": "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
                     },
                     "provenance": "PERSISTED_CANONICAL_HEARTBEAT",
                 },

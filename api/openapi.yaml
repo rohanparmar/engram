@@ -1586,7 +1586,8 @@ components:
           required: [profile, authentication]
           properties:
             profile: { type: string, const: WORKLOAD_MTLS }
-            authentication: { type: string, const: HUB_RECORDED_WORKLOAD_MTLS }
+            authentication:
+              { type: string, const: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED }
     SyncRuntimeObservationStatus:
       type: string
       enum: [REPORTED, UNKNOWN, NOT_REPORTED]

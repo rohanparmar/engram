@@ -23,7 +23,8 @@ use uuid::{Uuid, Variant};
 use crate::events::EventAppendReason;
 use crate::sync::postgres::{
     runtime_observation_from_row, validate_stored_runtime_observation, OperationApplication,
-    RuntimeObservationKind,
+    RuntimeObservationKind, MAX_RUNTIME_OBSERVATIONS_PER_BOOT,
+    MAX_RUNTIME_OBSERVATION_TOTAL_BYTES_PER_BOOT,
 };
 use crate::sync::state::TrustedSyncScope;
 
@@ -33,11 +34,11 @@ const MAX_RESULT_ROWS: usize = 512;
 const MAX_SYNC_HISTORY_ROWS_PER_DOMAIN: u64 = 16_384;
 /// Maximum number of append-only runtime observations that one Inspector read
 /// may inspect before returning a complete-response resource error.
-pub const MAX_RUNTIME_OBSERVATIONS: u64 = MAX_SYNC_HISTORY_ROWS_PER_DOMAIN;
+pub const MAX_RUNTIME_OBSERVATIONS: u64 = MAX_RUNTIME_OBSERVATIONS_PER_BOOT;
 /// Maximum aggregate canonical-body bytes returned by one runtime observation
 /// Inspector read. The row and byte caps are checked before any body bytes are
 /// materialized across the `PostgreSQL` client boundary.
-pub const MAX_RUNTIME_OBSERVATION_BYTES: u64 = 16 * 1024 * 1024;
+pub const MAX_RUNTIME_OBSERVATION_BYTES: u64 = MAX_RUNTIME_OBSERVATION_TOTAL_BYTES_PER_BOOT;
 const SYNC_HISTORY_ROW_FETCH_LIMIT: i64 = 16_385;
 const MAX_EVENT_ERROR_RESULTS: usize = 64;
 const EVENT_ERROR_RESULT_FETCH_LIMIT: usize = MAX_EVENT_ERROR_RESULTS + 1;
@@ -522,7 +523,7 @@ fn validate_transport(transport: &SyncTransportProvenance) -> Result<(), SyncIns
         transport.authentication.as_str(),
     ) {
         ("LOCAL_DEVELOPMENT_ONLY", "LOCAL_DEVELOPMENT_ONLY")
-        | ("WORKLOAD_MTLS", "HUB_RECORDED_WORKLOAD_MTLS") => Ok(()),
+        | ("WORKLOAD_MTLS", "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED") => Ok(()),
         _ => Err(SyncInspectorReadError::InvalidStoredState),
     }
 }
@@ -652,7 +653,6 @@ pub async fn list_sync_inspector_snapshots_in_scoped_transaction(
         exact_u64(bounds.get(5))?,
         exact_u64(bounds.get(6))?,
         exact_u64(bounds.get(7))?,
-        exact_u64(bounds.get(8))?,
     ];
     if exact_u64(bounds.get(0))? > MAX_FLEET_ROBOTS
         || exact_u64(bounds.get(1))? > MAX_SYNC_HEADS
@@ -934,7 +934,7 @@ fn transport_from_stored_profile(
 ) -> Result<SyncTransportProvenance, SyncInspectorReadError> {
     let authentication = match profile.as_str() {
         "LOCAL_DEVELOPMENT_ONLY" => "LOCAL_DEVELOPMENT_ONLY",
-        "WORKLOAD_MTLS" => "HUB_RECORDED_WORKLOAD_MTLS",
+        "WORKLOAD_MTLS" => "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED",
         _ => return Err(SyncInspectorReadError::InvalidStoredState),
     };
     Ok(SyncTransportProvenance {
@@ -1284,7 +1284,7 @@ fn artifacts_from_proto(
     Ok(projected)
 }
 
-fn sync_history_within_bounds(history_counts: [u64; 7]) -> bool {
+fn sync_history_within_bounds(history_counts: [u64; 6]) -> bool {
     history_counts
         .into_iter()
         .all(|count| count <= MAX_SYNC_HISTORY_ROWS_PER_DOMAIN)
@@ -1504,16 +1504,6 @@ pub const SYNC_INDEX_BOUNDS_QUERY: &str = "WITH heads AS MATERIALIZED (
             AND receipt.robot_boot_id = head.robot_boot_id
           WHERE receipt.purpose_scope[1] IN (engram.current_purpose(), '*')
           LIMIT $1
-     ), runtime_observations AS MATERIALIZED (
-         SELECT 1
-           FROM heads AS head
-           JOIN engram.hub_sync_runtime_observations AS observation
-             ON observation.tenant_id = head.tenant_id
-            AND observation.site_id = head.site_id
-            AND observation.robot_id = head.robot_id
-            AND observation.robot_boot_id = head.robot_boot_id
-          WHERE observation.purpose_scope[1] IN (engram.current_purpose(), '*')
-          LIMIT $1
      )
      SELECT (SELECT count(*)::text FROM fleet),
             (SELECT count(*)::text FROM heads),
@@ -1522,8 +1512,7 @@ pub const SYNC_INDEX_BOUNDS_QUERY: &str = "WITH heads AS MATERIALIZED (
             (SELECT count(*)::text FROM event_results),
             (SELECT count(*)::text FROM tickets),
             (SELECT count(*)::text FROM observations),
-            (SELECT count(*)::text FROM receipts),
-            (SELECT count(*)::text FROM runtime_observations)";
+            (SELECT count(*)::text FROM receipts)";
 
 const SYNC_INDEX_QUERY: &str = "WITH manifest_pointers AS MATERIALIZED (
          SELECT scoped_manifest.tenant_id, scoped_manifest.site_id,
@@ -2033,7 +2022,7 @@ mod tests {
 
     #[test]
     fn every_sync_history_domain_enforces_the_same_exact_boundary() {
-        let at_limit = [MAX_SYNC_HISTORY_ROWS_PER_DOMAIN; 7];
+        let at_limit = [MAX_SYNC_HISTORY_ROWS_PER_DOMAIN; 6];
         assert!(sync_history_within_bounds(at_limit));
 
         for domain in 0..at_limit.len() {
@@ -2054,6 +2043,11 @@ mod tests {
         assert!(SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY.contains("LIMIT $1"));
         assert!(SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY.contains("SELECT count(*)::text"));
         assert!(SYNC_RUNTIME_OBSERVATION_QUERY.contains("LIMIT $1"));
+    }
+
+    #[test]
+    fn preserved_v1_preflight_does_not_depend_on_additive_runtime_history() {
+        assert!(!SYNC_INDEX_BOUNDS_QUERY.contains("hub_sync_runtime_observations"));
     }
 
     #[test]
@@ -2149,7 +2143,7 @@ mod tests {
             session_epoch,
             lifecycle_transport: SyncTransportProvenance {
                 profile: "WORKLOAD_MTLS".to_owned(),
-                authentication: "HUB_RECORDED_WORKLOAD_MTLS".to_owned(),
+                authentication: "HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED".to_owned(),
             },
             lifecycle_provenance: "PERSISTED_CANONICAL_GOODBYE".to_owned(),
             heartbeat: None,

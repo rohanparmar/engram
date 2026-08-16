@@ -48,9 +48,11 @@ baseline.
 
 `0.1.0-dev.0` is a SemVer development identifier. It is not evidence of a tag,
 published artifact, stable protocol, benchmark result, or completed release.
-The current `1.0.0-draft.1` EMP label describes the package-major compatibility
-boundary while retaining `DRAFT_NOT_RELEASED`. M12-001 alone owns stable EMP v1
-publication and the first released compatibility baseline.
+The current `1.0.0-draft.2` EMP label describes the additive runtime-observation
+shape while retaining `DRAFT_NOT_RELEASED`; `1.0.0-draft.1` remains supported
+only for the legacy heartbeat/Goodbye shape. Exact negotiated version, never
+same-major compatibility alone, enables the additive fields. M12-001 alone owns
+stable EMP v1 publication and the first released compatibility baseline.
 
 ## Build metadata and reproducibility
 
