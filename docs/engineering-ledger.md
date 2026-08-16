@@ -11196,3 +11196,28 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   claimed. The next slices remain the authorized Pause API, authenticated Hub
   dispatch/Edge acknowledgement persistence, UI enablement after
   audit-before-effect proof, and later Retry.
+
+### 2026-08-17 — M3-011E ready PR #117 merged with exact-tree receipt
+
+- **Clean review:** Standards, Spec, and adversarial reviewers independently
+  verified exact immutable range
+  `94b72b3727b357ad054295c5ebfbc39270f8c209..5ec318a399f7a608faaa31267795ef222d44f840`.
+  After the final RFC `SUPERSEDED` alignment, all three reported zero
+  actionable P0-P2 findings.
+- **Live GitHub state:** Ready, non-draft
+  [PR #117](https://github.com/rohanparmar/engram/pull/117) was `MERGEABLE` and
+  `CLEAN`, with reviewed head
+  `5ec318a399f7a608faaa31267795ef222d44f840`, base
+  `94b72b3727b357ad054295c5ebfbc39270f8c209`, zero review threads, and an empty
+  hosted check rollup under the accepted Actions budget pause.
+- **Merge receipt:** PR #117 merged at `2026-08-16T22:31:33Z` as DCO-signed
+  squash commit `1fde5627588fc27e349c18c79d8fff645aa8ea44`. Fetched
+  `origin/main` and the reviewed feature head both resolve to exact tree
+  `03b85fdba53e843dd902fc8978c0c803330b8ae2`.
+- **Completion boundary:** The inert audited sync-control database foundation
+  is now on `main`. Formal M3-011 remains `TODO`; dependencies M3-005, M3-007,
+  and M3-010, the authenticated Pause API, Hub dispatch, Edge acknowledgement
+  persistence, enabled UI, Retry, and production Authority remain future work.
+- **Next:** Build and merge those Pause slices sequentially, preserving the
+  audit-before-effect invariant; do not enable Retry until an owning subsystem
+  provides the exact unresolved-work handle, digest, and safe replay operation.
