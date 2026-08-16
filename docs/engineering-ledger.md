@@ -10830,3 +10830,36 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   revision. Concurrent close/work inserts cannot both commit. Retained
   observations remain evidence rather than liveness or Authority. Retry/Pause
   and accepted liveness cadence remain the next M3-011 slices.
+
+### 2026-08-16 — M3-011D exact code-head root gate passed
+
+- **Exact identity:** Clean branch `task/M3-011-runtime-observations` at
+  `a33f3f6bc705e318b605c42cda281f5cb8b0b84b`, six DCO-signed commits ahead of
+  fixed base `a0ed716d53f1faf259b52990b213777a402c0a83`. No PR, merge, or tree receipt
+  is claimed by this entry.
+- **Red-to-green integration receipt:** The first complete gate found one real
+  fixture regression: `postgres_sync_index_preserves_exact_head_and_unknowns`
+  called preserved Hub-facts-only `/v1/sync` while asserting v2 runtime facts.
+  Commit `a33f3f6` changes the fixture request to `/v2/sync`; its focused
+  disposable-PostgreSQL case passes 1/1.
+- **Observed root gate:** `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true
+  ./scripts/mise.sh exec -- just test` completed with exit zero on the exact
+  code head. Contracts, all 25 PostgreSQL migrations, every site-ledger case,
+  workspace tests, Inspector API/browser contracts, four-language golden Event
+  conformance, and the seeded 256-case property smoke passed. Root `just lint`,
+  managed formatting, `cargo fmt --all`, and `git diff --check` also pass for
+  the remediation; direct `just fmt` remains unavailable because the host has
+  no `clang-format`.
+- **Decisions and edge cases:** `/v1/sync` remains backward-compatible and
+  Hub-facts-only; `/v2/sync` owns authenticated runtime facts. The passing
+  complete gate does not reinterpret observations as present-tense liveness,
+  independent attestation, or command Authority.
+- **Evidence-document gate:** The managed formatter and root `just lint` pass
+  on the final report/ledger working tree, including documentation links and
+  the strict MkDocs build. Direct `just fmt` remains host-unavailable as noted
+  above.
+- **Next publication work:** Create a final DCO-signed evidence commit, run
+  fresh independent Standards/Spec fixed-head review, remediate all actionable
+  P0-P2 findings, publish a ready PR, merge sequentially, and append the
+  immutable merge/tree receipt. Retry/Pause, accepted liveness cadence, and
+  M3-012 remain future roadmap work.
