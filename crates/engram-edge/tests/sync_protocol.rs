@@ -322,6 +322,44 @@ fn hello_negotiates_one_exact_local_scope_and_presence_aware_cursor() {
 }
 
 #[test]
+fn hello_ack_rejects_same_major_version_not_supported_by_this_build() {
+    let scope = scope();
+    let offered = vec!["1.999.0".to_owned()];
+    let message_id = v7(40);
+    let trace_id = v7(41);
+    let session_id = v7(42);
+    let resume = cursor(&scope, 43);
+    let hello = build_hello(&scope, &offered, Some(resume.clone()), message_id, trace_id).unwrap();
+    let response = hub_message(
+        v7(44),
+        trace_id,
+        session_id,
+        message_id,
+        sync_message::Body::HelloAck(SyncHelloAck {
+            maximum_event_batch_size: 64,
+            selected_version: Some(ProtocolVersion {
+                canonical_semver: "1.999.0".to_owned(),
+            }),
+            resume_cursor: Some(resume),
+            session: Some(SyncSession {
+                session_id: session_id.to_vec(),
+                session_epoch: 1,
+                tenant_id: scope.tenant_id().to_vec(),
+                site_id: scope.site_id().to_vec(),
+                robot_id: scope.robot_id().to_vec(),
+                robot_boot_id: scope.robot_boot_id().to_vec(),
+            }),
+            ..SyncHelloAck::default()
+        }),
+    );
+
+    assert_eq!(
+        validate_hello_ack(&scope, &offered, None, false, &hello, &response),
+        Err(ProtocolError::InvalidProtocolVersion)
+    );
+}
+
+#[test]
 fn hello_canonicalizes_an_unordered_site_artifact_snapshot() {
     let scope = scope();
     let offered = vec!["1.0.0-draft.1".to_owned()];

@@ -18,7 +18,7 @@ use engram_core::proto::{
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::LocalLocator;
-use engram_version::BuildInfo;
+use engram_version::{sync_runtime_observations_enabled, BuildInfo};
 use prost::Message;
 use sha2::{Digest, Sha256};
 use tonic::Status;
@@ -287,10 +287,19 @@ impl RawSyncHandler for LocalSyncHandler {
     type StreamHandler = LocalSyncStream;
 
     fn open_stream(&self, context: RawSyncStreamContext) -> Self::StreamHandler {
+        let supported_versions = if self.scope.purpose() == "*" {
+            self.supported_versions
+                .iter()
+                .filter(|version| !sync_runtime_observations_enabled(version))
+                .cloned()
+                .collect()
+        } else {
+            self.supported_versions.clone()
+        };
         LocalSyncStream {
             state: HubSyncState::new(
                 self.scope.trusted().clone(),
-                self.supported_versions.clone(),
+                supported_versions,
                 self.compatible_major,
             ),
             database_url: self.database_url.clone(),

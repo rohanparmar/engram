@@ -431,8 +431,12 @@ bounded active session. A later retention/summary design must be forward-only.
 Runtime observations require one concrete purpose: the Hub rejects wildcard
 capture and the unpublished table constraint rejects direct wildcard inserts.
 This prevents one cross-purpose row from bypassing or forcing an unbounded scan
-of every concrete visible-purpose budget; other Sync domains retain their
-existing wildcard semantics.
+of every concrete visible-purpose budget. The direct-SQL trigger additionally
+requires the referenced session to carry the same concrete purpose as the row,
+so a concrete observation cannot be attached to a wildcard or different-purpose
+session. Wildcard sessions select the highest exact mutual version without the
+runtime feature—currently Draft `.1`—and retain their existing Event and
+Evidence behavior.
 
 This slice records authenticated session lifecycle, not continuous presence or
 a stale/expiry lease. The daemon does not open an idle stream solely to refresh
@@ -595,7 +599,10 @@ evidence, not semantic RFC acceptance or production authority.
 Old readers must preserve unknown fields when forwarding exact bytes or reject
 the unsupported capability; decode/re-encode is not lossless forwarding. New
 writers must not send an additive feature until the exact negotiated version
-authorizes it. The first implementation accepts only `COMPRESSION_NONE`.
+authorizes it. An Edge accepts the Hub's selected version only when it appears
+in both the exact Hello offer and the current local supported-version set; an
+arbitrary same-major value is not feature authority. The first implementation
+accepts only `COMPRESSION_NONE`.
 
 Any unavoidable breaking change requires an accepted RFC and a new versioned
 package or the migration required by the accepted compatibility policy. M12-001

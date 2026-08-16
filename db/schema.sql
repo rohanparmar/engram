@@ -1593,6 +1593,7 @@ DECLARE
     maximum_revision numeric;
     retained_observations bigint;
     retained_bytes bigint;
+    session_purpose text;
 BEGIN
     PERFORM pg_advisory_xact_lock(
         hashtextextended(
@@ -1607,6 +1608,21 @@ BEGIN
         )
     );
     NEW.recorded_at := clock_timestamp();
+    SELECT session.purpose_scope[1]
+      INTO session_purpose
+      FROM engram.hub_sync_sessions AS session
+     WHERE session.tenant_id = NEW.tenant_id
+       AND session.site_id = NEW.site_id
+       AND session.robot_id = NEW.robot_id
+       AND session.robot_boot_id = NEW.robot_boot_id
+       AND session.session_id = NEW.session_id
+       AND session.session_epoch = NEW.session_epoch;
+    IF session_purpose IS NULL
+       OR session_purpose = '*'
+       OR session_purpose IS DISTINCT FROM NEW.purpose_scope[1] THEN
+        RAISE EXCEPTION 'runtime observation purpose does not match session purpose'
+            USING ERRCODE = '23514';
+    END IF;
     IF EXISTS (
         SELECT 1
         FROM engram.hub_sync_runtime_observations AS prior

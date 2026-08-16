@@ -36,7 +36,7 @@ use engram_hub::robots::{
 };
 use engram_hub::sync::inspector::{
     list_sync_inspector_snapshots_in_scoped_transaction,
-    list_sync_runtime_observations_in_scoped_transaction, merge_runtime_observations,
+    list_sync_runtime_observation_read_in_scoped_transaction, merge_runtime_observation_read,
     read_sync_event_errors_in_scoped_transaction, RobotSyncSnapshot, SyncArtifactAssertion,
     SyncDegradedObservation, SyncEventErrorDrilldown, SyncHeartbeatObservation,
     SyncInspectorReadError, SyncLifecycleKind, SyncQueueObservation,
@@ -339,11 +339,11 @@ impl PostgresInspectorData {
             .await
             .map_err(map_sync_index_error)?;
         if projection == SyncIndexProjection::RuntimeObservations {
-            let runtime_observations =
-                list_sync_runtime_observations_in_scoped_transaction(&transaction)
+            let runtime_observation_read =
+                list_sync_runtime_observation_read_in_scoped_transaction(&transaction)
                     .await
                     .map_err(map_sync_index_error)?;
-            merge_runtime_observations(&mut robots, runtime_observations)
+            merge_runtime_observation_read(&mut robots, runtime_observation_read)
                 .map_err(map_sync_index_error)?;
         }
         transaction
@@ -8388,6 +8388,70 @@ mod tests {
         assert!(!serialized.contains(&hidden_boot_id.to_string()));
         assert!(!serialized.contains("current_cursor_token"));
         assert!(!serialized.contains(&"aa".repeat(32)));
+
+        let malformed_runtime_transaction = admin.transaction().await.unwrap();
+        malformed_runtime_transaction
+            .batch_execute(
+                "ALTER TABLE engram.hub_sync_runtime_observations
+                 DISABLE TRIGGER USER",
+            )
+            .await
+            .unwrap();
+        let updated_runtime_rows = malformed_runtime_transaction
+            .execute(
+                "UPDATE engram.hub_sync_runtime_observations
+                    SET canonical_observation_bytes = $1
+                  WHERE server_observation_id = $2",
+                &[
+                    &b"malformed-runtime-body".as_slice(),
+                    &Uuid::parse_str("01989abc-0000-7000-8000-000000000014").unwrap(),
+                ],
+            )
+            .await
+            .unwrap();
+        assert_eq!(updated_runtime_rows, 1);
+        malformed_runtime_transaction
+            .batch_execute(
+                "ALTER TABLE engram.hub_sync_runtime_observations
+                 ENABLE TRIGGER USER",
+            )
+            .await
+            .unwrap();
+        malformed_runtime_transaction.commit().await.unwrap();
+
+        let malformed_runtime_response = router(
+            InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(PostgresInspectorData::new(ownership.clone())),
+            )
+            .unwrap(),
+        )
+        .oneshot(
+            Request::builder()
+                .uri("/v2/sync")
+                .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(malformed_runtime_response.status(), StatusCode::OK);
+        let malformed_runtime_body = json_body(malformed_runtime_response).await;
+        assert_eq!(
+            malformed_runtime_body["robots"][0]["connectivity_status"],
+            "UNKNOWN"
+        );
+        assert_eq!(
+            malformed_runtime_body["robots"][0]["runtime_observation"],
+            Value::Null
+        );
+        assert_eq!(
+            malformed_runtime_body["robots"][0]["edge_event_backlog_status"],
+            "NOT_REPORTED"
+        );
+        assert!(!serde_json::to_string(&malformed_runtime_body)
+            .unwrap()
+            .contains("OFFLINE"));
 
         // The Inspector index/query use purpose_scope[1]. Exercise the
         // database contract directly so PostgreSQL's array dimensions,

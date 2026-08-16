@@ -11041,3 +11041,42 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `git diff --check` also pass; hosted Actions remain deliberately disabled.
 - **Next:** DCO-commit and push the immutable head, repeat the fixed-head
   Standards/Spec review, and merge one ready PR with a fetched-main receipt.
+
+### 2026-08-17 — M3-011D final publication review remediation (root gate green; publication pending)
+
+- **Review boundary:** Independent Standards, Spec, and adversarial review of
+  `a0ed716d53f1faf259b52990b213777a402c0a83..233e8aeef9e1eed292a7fdbe6847304840202180`
+  returned no P0/P1 and four P2 findings: unsupported same-major selection,
+  wildcard-session runtime negotiation blocking unchanged lanes, direct-SQL
+  session-purpose substitution, and whole-response failure for one malformed
+  retained runtime row.
+- **Protocol closure:** Edge accepts a selected version only when present in
+  both its exact offer and local supported set. Wildcard streams advertise only
+  non-runtime versions, currently selecting Draft `.1`; the disposable
+  generated client completes Event and MCAP Evidence transfer/replay and stores
+  zero runtime observations.
+- **Database closure:** Migration `0025` now resolves the referenced session
+  under the insert trigger and requires exact concrete purpose equality. Red
+  direct-SQL wildcard-session insertion is now rejected, as is a mismatched
+  concrete session. The canonical manifest and generated schema snapshot match.
+- **Inspector closure:** A decodable robot/boot identity with malformed retained
+  runtime content becomes a source gap for only that boot. The v2 route returns
+  HTTP 200 with `UNKNOWN` and `runtime_observation: null`, never synthetic
+  `OFFLINE`, while valid sibling boots remain projected.
+- **Observed focused evidence:** Edge protocol 22/22, Hub Inspector 15/15,
+  Inspector package 136/136 with two ignored PostgreSQL cases exercised by the
+  disposable harness, browser sync 28/28, both new direct-SQL cases, wildcard
+  Event/Evidence integration, malformed-row route, migration source/history
+  checks, and `git diff --check` pass.
+- **Complete local gate:** Root `just fmt`, `just lint`, and the lockfile-
+  preserving `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true
+  ./scripts/mise.sh exec -- just test` exit zero on the candidate tree. The
+  test gate applies all 25 migrations and the complete disposable PostgreSQL
+  matrix, then passes 140 browser contracts, 57 Edge library tests, 111 Hub
+  library tests, 131 Inspector library tests with its two PostgreSQL cases
+  exercised separately, 12 version tests, all remaining workspace suites,
+  Python/Rust/TypeScript/C++ golden Event conformance, and the seeded 256-case
+  property smoke. Strict affected-package Clippy also passes with warnings
+  denied.
+- **Next:** Freeze and push the DCO-signed head; repeat fixed-head review; then
+  open and merge one ready PR and record the fetched-main tree receipt.

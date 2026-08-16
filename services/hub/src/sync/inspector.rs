@@ -295,6 +295,21 @@ pub struct SyncRuntimeObservationSnapshot {
     pub heartbeat: Option<SyncHeartbeatObservation>,
 }
 
+/// One retained runtime row that could not be projected for its exact boot.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SyncRuntimeObservationFailure {
+    pub robot_id: Uuid,
+    pub robot_boot_id: Uuid,
+    pub error: SyncInspectorReadError,
+}
+
+/// Bounded runtime facts plus per-boot source gaps from one Inspector read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SyncRuntimeObservationRead {
+    pub observations: Vec<SyncRuntimeObservationSnapshot>,
+    pub failures: Vec<SyncRuntimeObservationFailure>,
+}
+
 /// One current Hub synchronization head and its bounded aggregate history.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RobotBootSyncSnapshot {
@@ -367,14 +382,34 @@ impl RobotSyncSnapshot {
 /// # Errors
 ///
 /// Returns [`SyncInspectorReadError::ResourceLimit`] when the source exceeds
-/// the complete-response observation bound, or
-/// [`SyncInspectorReadError::InvalidStoredState`] for invalid/conflicting
-/// persisted facts.
+/// the complete-response observation bound. Invalid or conflicting facts for
+/// an exact visible boot become a runtime source gap; a fact without an exact
+/// visible boot remains a complete-read error.
 pub fn merge_runtime_observations(
     snapshots: &mut [RobotSyncSnapshot],
     observations: impl IntoIterator<Item = SyncRuntimeObservationSnapshot>,
 ) -> Result<(), SyncInspectorReadError> {
-    let observations = observations.into_iter().collect::<Vec<_>>();
+    merge_runtime_observation_read(
+        snapshots,
+        SyncRuntimeObservationRead {
+            observations: observations.into_iter().collect(),
+            failures: Vec::new(),
+        },
+    )
+}
+
+/// Merges valid retained facts while quarantining invalid rows by exact boot.
+///
+/// # Errors
+///
+/// Returns a resource-limit error for an oversized observation set and an
+/// invalid-state error when a retained fact cannot be bound to one visible
+/// robot boot.
+pub fn merge_runtime_observation_read(
+    snapshots: &mut [RobotSyncSnapshot],
+    read: SyncRuntimeObservationRead,
+) -> Result<(), SyncInspectorReadError> {
+    let observations = read.observations;
     if u64::try_from(observations.len()).map_err(|_| SyncInspectorReadError::ResourceLimit)?
         > MAX_RUNTIME_OBSERVATIONS
     {
@@ -392,10 +427,25 @@ pub fn merge_runtime_observations(
             })
         })
         .collect::<BTreeMap<_, _>>();
+    let mut invalid_boots = BTreeMap::<(Uuid, Uuid), SyncInspectorReadError>::new();
+    for failure in read.failures {
+        let key = (failure.robot_id, failure.robot_boot_id);
+        if !active_sessions.contains_key(&key) {
+            return Err(failure.error);
+        }
+        invalid_boots.insert(key, failure.error);
+    }
     let mut selected = BTreeMap::<(Uuid, Uuid), SyncRuntimeObservationSnapshot>::new();
     for observation in observations {
-        validate_runtime_observation(&observation)?;
         let key = (observation.robot_id, observation.robot_boot_id);
+        if invalid_boots.contains_key(&key) {
+            continue;
+        }
+        if let Err(error) = validate_runtime_observation(&observation) {
+            invalid_boots.insert(key, error);
+            selected.remove(&key);
+            continue;
+        }
         let Some((active_session_id, active_session_epoch)) = active_sessions.get(&key) else {
             return Err(SyncInspectorReadError::InvalidStoredState);
         };
@@ -417,7 +467,8 @@ pub fn merge_runtime_observations(
                 }
                 std::cmp::Ordering::Equal if existing == &observation => {}
                 std::cmp::Ordering::Equal => {
-                    return Err(SyncInspectorReadError::InvalidStoredState);
+                    invalid_boots.insert(key, SyncInspectorReadError::InvalidStoredState);
+                    selected.remove(&key);
                 }
                 std::cmp::Ordering::Greater => {}
             },
@@ -426,7 +477,12 @@ pub fn merge_runtime_observations(
 
     for snapshot in snapshots {
         for boot in &mut snapshot.boots {
-            boot.runtime_observation = selected.remove(&(snapshot.robot_id, boot.robot_boot_id));
+            let key = (snapshot.robot_id, boot.robot_boot_id);
+            boot.runtime_observation = if invalid_boots.contains_key(&key) {
+                None
+            } else {
+                selected.remove(&key)
+            };
         }
     }
     if selected.is_empty() {
@@ -684,6 +740,25 @@ pub async fn list_sync_inspector_snapshots_in_scoped_transaction(
 pub async fn list_sync_runtime_observations_in_scoped_transaction(
     transaction: &Transaction<'_>,
 ) -> Result<Vec<SyncRuntimeObservationSnapshot>, SyncInspectorReadError> {
+    let read = list_sync_runtime_observation_read_in_scoped_transaction(transaction).await?;
+    if read.failures.is_empty() {
+        Ok(read.observations)
+    } else {
+        Err(SyncInspectorReadError::InvalidStoredState)
+    }
+}
+
+/// Reads bounded runtime facts and retains malformed-row identity as a boot
+/// source gap so one bad boot cannot abort unrelated valid fleet rows.
+///
+/// # Errors
+///
+/// Returns database and resource-limit failures directly, and invalid stored
+/// state when a row identity or the retained lifecycle cannot be decoded
+/// safely.
+pub async fn list_sync_runtime_observation_read_in_scoped_transaction(
+    transaction: &Transaction<'_>,
+) -> Result<SyncRuntimeObservationRead, SyncInspectorReadError> {
     let bounds = transaction
         .query_one(
             SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY,
@@ -707,11 +782,26 @@ pub async fn list_sync_runtime_observations_in_scoped_transaction(
     if rows.len() > usize::try_from(MAX_RUNTIME_OBSERVATIONS).unwrap_or(usize::MAX) {
         return Err(SyncInspectorReadError::ResourceLimit);
     }
-    let decoded = rows
-        .iter()
-        .map(decode_runtime_observation_row)
-        .collect::<Result<Vec<_>, _>>()?;
-    decoded_runtime_snapshots(&decoded)
+    let mut decoded = Vec::with_capacity(rows.len());
+    let mut failures = Vec::new();
+    for row in &rows {
+        let key = (
+            checked_uuid(row.get("robot_id"))?,
+            checked_uuid(row.get("robot_boot_id"))?,
+        );
+        match decode_runtime_observation_row(row) {
+            Ok(value) => decoded.push(value),
+            Err(error) => failures.push(SyncRuntimeObservationFailure {
+                robot_id: key.0,
+                robot_boot_id: key.1,
+                error,
+            }),
+        }
+    }
+    Ok(SyncRuntimeObservationRead {
+        observations: decoded_runtime_snapshots(&decoded)?,
+        failures,
+    })
 }
 
 const SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY: &str = "WITH heads AS MATERIALIZED (
@@ -2197,10 +2287,37 @@ mod tests {
         let first = test_goodbye(robot_id, boot_id, active_session, 2, 10);
         let mut conflicting = first.clone();
         conflicting.lifecycle_observation_id = Uuid::now_v7();
-        assert_eq!(
-            merge_runtime_observations(std::slice::from_mut(&mut snapshot), [first, conflicting],),
-            Err(SyncInspectorReadError::InvalidStoredState)
-        );
+        merge_runtime_observations(std::slice::from_mut(&mut snapshot), [first, conflicting])
+            .unwrap();
+        assert!(snapshot.boots[0].runtime_observation.is_none());
+    }
+
+    #[test]
+    fn runtime_merge_quarantines_only_the_failed_boot() {
+        let robot_id = Uuid::now_v7();
+        let valid_boot_id = Uuid::now_v7();
+        let invalid_boot_id = Uuid::now_v7();
+        let session_id = Uuid::now_v7();
+        let mut snapshot = RobotSyncSnapshot {
+            robot_id,
+            active_manifest: None,
+            boots: vec![
+                test_boot(valid_boot_id, session_id, 1, None),
+                test_boot(invalid_boot_id, session_id, 1, None),
+            ],
+        };
+        let read = SyncRuntimeObservationRead {
+            observations: vec![test_goodbye(robot_id, valid_boot_id, session_id, 1, 1)],
+            failures: vec![SyncRuntimeObservationFailure {
+                robot_id,
+                robot_boot_id: invalid_boot_id,
+                error: SyncInspectorReadError::InvalidStoredState,
+            }],
+        };
+
+        merge_runtime_observation_read(std::slice::from_mut(&mut snapshot), read).unwrap();
+        assert!(snapshot.boots[0].runtime_observation.is_some());
+        assert!(snapshot.boots[1].runtime_observation.is_none());
     }
 
     #[test]
@@ -2216,10 +2333,8 @@ mod tests {
             boots: vec![test_boot(boot_id, session_id, 1, None)],
         };
 
-        assert_eq!(
-            merge_runtime_observations(std::slice::from_mut(&mut snapshot), [observation]),
-            Err(SyncInspectorReadError::InvalidStoredState)
-        );
+        merge_runtime_observations(std::slice::from_mut(&mut snapshot), [observation]).unwrap();
+        assert!(snapshot.boots[0].runtime_observation.is_none());
     }
 
     #[test]

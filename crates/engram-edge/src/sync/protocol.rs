@@ -1002,6 +1002,9 @@ pub fn validate_hello_ack(
     if !offered_versions
         .iter()
         .any(|offered| offered == selected_version)
+        || !BuildInfo::current()
+            .emp_supported_versions
+            .contains(&selected_version)
     {
         return Err(ProtocolError::InvalidProtocolVersion);
     }

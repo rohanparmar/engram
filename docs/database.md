@@ -305,6 +305,9 @@ admission, runtime observations require one concrete purpose; wildcard Sync
 sessions remain valid for other lanes but cannot append runtime rows. The Hub
 rejects that capture before database access, and the unpublished migration's
 singleton-purpose constraint independently rejects a direct wildcard insert.
+The insert trigger resolves the referenced session and requires its purpose to
+be concrete and exactly equal to the row purpose, preventing a concrete row
+from borrowing a wildcard or different-purpose session identity.
 Live mTLS authentication at stream admission remains enforced by the workload-identity
 wrapper; this does not make the persisted row independently cryptographically
 attested. The Inspector/API maps the stored `WORKLOAD_MTLS` value to

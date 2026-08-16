@@ -38,6 +38,8 @@ test_target_for() {
       |postgres_runtime_writer_enforces_robot_boot_row_budget \
       |postgres_runtime_writer_enforces_robot_boot_byte_budget \
       |postgres_runtime_rejects_wildcard_purpose_rows \
+      |postgres_runtime_rejects_concrete_rows_on_wildcard_sessions \
+      |postgres_runtime_rejects_rows_with_mismatched_session_purpose \
       |postgres_inspector_rejects_runtime_body_column_and_digest_mismatch \
       |postgres_inspector_rejects_malformed_goodbye_before_offline_projection)
       printf 'sync_postgres\n'
@@ -65,7 +67,8 @@ test_target_for() {
       printf 'sync_local_service\n'
       ;;
     edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect \
-      |edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect)
+      |edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect \
+      |wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation)
       printf 'edge_sync_local_service\n'
       ;;
     workload_certificate_rotation_preserves_edge_and_hub_sync_state)
@@ -211,6 +214,8 @@ default_tests=(
   postgres_runtime_writer_enforces_robot_boot_row_budget
   postgres_runtime_writer_enforces_robot_boot_byte_budget
   postgres_runtime_rejects_wildcard_purpose_rows
+  postgres_runtime_rejects_concrete_rows_on_wildcard_sessions
+  postgres_runtime_rejects_rows_with_mismatched_session_purpose
   postgres_inspector_rejects_runtime_body_column_and_digest_mismatch
   postgres_inspector_rejects_malformed_goodbye_before_offline_projection
   evidence_ticket_requires_exact_parent_and_replays_exact_issue
@@ -227,6 +232,7 @@ default_tests=(
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
   edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect
+  wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation
   workload_certificate_rotation_preserves_edge_and_hub_sync_state
 )
 if (( $# > 0 )); then

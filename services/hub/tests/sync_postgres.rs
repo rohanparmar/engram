@@ -1354,6 +1354,67 @@ async fn postgres_runtime_rejects_wildcard_purpose_rows() {
 
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_rejects_concrete_rows_on_wildcard_sessions() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let wildcard_scope =
+        LocalSyncScope::try_new(scope().trusted().clone(), uuid(SOURCE_ACTOR_ID), "*")
+            .expect("the shared sync Scope still permits a wildcard purpose");
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, wildcard_scope, &registry, policy())
+            .await
+            .expect("wildcard sync session store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000087"), VERSION, None)
+        .await
+        .expect("wildcard sync session commits");
+
+    assert!(
+        insert_runtime_observation_series(
+            &mut connect(&database_url).await,
+            session.lease,
+            1,
+            1,
+            1,
+            PURPOSE
+        )
+        .await
+        .is_err(),
+        "direct application-role runtime rows must match the referenced session purpose"
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_rejects_rows_with_mismatched_session_purpose() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("concrete sync session store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000088"), VERSION, None)
+        .await
+        .expect("concrete sync session commits");
+
+    assert!(
+        insert_runtime_observation_series(
+            &mut connect(&database_url).await,
+            session.lease,
+            1,
+            1,
+            1,
+            "other-purpose",
+        )
+        .await
+        .is_err(),
+        "direct application-role runtime rows must match the referenced session purpose"
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
 async fn postgres_runtime_replay_rejects_malformed_stored_canonical_body() {
     let (database_url, _) = database_urls();
     let registry = [evidence_object_schema_registration()];

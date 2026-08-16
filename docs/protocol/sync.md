@@ -84,7 +84,10 @@ only when the exact selected version is `1.0.0-draft.2`. Under selected
 `1.0.0-draft.1`, the Edge emits the legacy additive-default bodies and the Hub
 accepts them without creating runtime-observation rows. Same-major compatibility
 never enables this feature. Deprecated top-level string version fields are not
-candidate negotiation authority.
+candidate negotiation authority. The Edge accepts a returned `selected_version`
+only when it is both in the exact offer sent on that Hello and in the current
+local build's supported-version set; a peer cannot use an arbitrary same-major
+value to disable feature validation.
 
 The repository's same-major compatibility check is only a preflight. It does
 not prove that a peer implements this stream contract. No exact intersection,
@@ -317,7 +320,9 @@ Lifecycle words in the Inspector have deliberately narrow evidence bases:
   snapshot, but does not change the close fact.
 - `UNKNOWN` covers no active-session observation, abrupt loss, an ambiguous
   multi-boot robot, and invalid or conflicting retained state. Elapsed time,
-  head-update time, and source timestamps never synthesize `OFFLINE`.
+  head-update time, and source timestamps never synthesize `OFFLINE`. A malformed
+  retained row quarantines only its exact visible boot as `UNKNOWN`; valid boots
+  in the same bounded fleet response remain available.
 
 Plaintext observations retain `LOCAL_DEVELOPMENT_ONLY`. A live stream accepted
 by the workload-authentication wrapper stores `transport_profile=WORKLOAD_MTLS`.
@@ -369,9 +374,14 @@ count this additive runtime domain; `/v2/sync` reads only the bounded active
 session. A new boot may resume observation capture without deleting or
 reinterpreting prior rows.
 Runtime observations require one concrete purpose. Wildcard-purpose Sync
-sessions may use the unchanged non-runtime lanes, but Hub runtime capture and
-direct application-role runtime inserts both fail closed. This keeps the
-per-visible-purpose writer bound exact without an unbounded cross-purpose scan.
+sessions negotiate the highest exact mutually supported version that does not
+enable runtime observations—currently Draft `.1`—so the unchanged Event and
+Evidence lanes remain usable. Hub runtime capture and direct application-role
+runtime inserts both fail closed. The database trigger also requires the
+referenced session to have the same concrete purpose as the runtime row; a
+concrete row cannot be attached to a wildcard or different-purpose session.
+This keeps the per-visible-purpose writer bound exact without an unbounded
+cross-purpose scan.
 
 ## Evidence boundary
 
