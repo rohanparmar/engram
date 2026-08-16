@@ -316,7 +316,7 @@ impl PostgresInspectorData {
             .map_err(map_ownership_error)?;
         let robots = list_sync_inspector_snapshots_in_scoped_transaction(&transaction)
             .await
-            .map_err(map_sync_inspector_error)?;
+            .map_err(map_sync_index_error)?;
         transaction
             .commit()
             .await
@@ -348,7 +348,7 @@ impl PostgresInspectorData {
         let drilldown =
             read_sync_event_errors_in_scoped_transaction(&transaction, robot_id, robot_boot_id)
                 .await
-                .map_err(map_sync_inspector_error)?;
+                .map_err(map_sync_event_errors_error)?;
         transaction
             .commit()
             .await
@@ -2810,7 +2810,15 @@ const fn map_robot_registry_error(error: RobotRegistryError) -> InspectorReadErr
     }
 }
 
-const fn map_sync_inspector_error(error: SyncInspectorReadError) -> InspectorReadError {
+const fn map_sync_index_error(error: SyncInspectorReadError) -> InspectorReadError {
+    match error {
+        SyncInspectorReadError::Database => InspectorReadError::Database,
+        SyncInspectorReadError::InvalidStoredState => InspectorReadError::InvalidStoredState,
+        SyncInspectorReadError::ResourceLimit => InspectorReadError::SyncResourceLimit,
+    }
+}
+
+const fn map_sync_event_errors_error(error: SyncInspectorReadError) -> InspectorReadError {
     match error {
         SyncInspectorReadError::Database => InspectorReadError::Database,
         SyncInspectorReadError::InvalidStoredState => InspectorReadError::InvalidStoredState,
@@ -4912,6 +4920,7 @@ pub(crate) enum InspectorReadError {
     Database,
     InvalidStoredState,
     ResourceLimit,
+    SyncResourceLimit,
     Ambiguous,
 }
 
@@ -5174,6 +5183,13 @@ impl InspectorHttpError {
                 retryable: false,
                 recovery: "Narrow the requested resource or temporal cuts.",
             },
+            InspectorReadError::SyncResourceLimit => Self {
+                status: StatusCode::PAYLOAD_TOO_LARGE,
+                code: "ENGRAM_RESOURCE_LIMIT",
+                message: "synchronization Inspector fleet or retained history exceeds its bounded local policy",
+                retryable: false,
+                recovery: "Reduce the authorized scoped fleet or retained local sync history, or use a bounded offline report.",
+            },
             InspectorReadError::Ambiguous => Self {
                 status: StatusCode::CONFLICT,
                 code: "ENGRAM_AMBIGUOUS_RESULT",
@@ -5352,6 +5368,7 @@ mod tests {
     use engram_hub::robots::{ActiveManifestToken, RobotManifestActivation, RobotRegistry};
     use engram_hub::sync::inspector::{
         RobotBootSyncSnapshot, SyncEventResultCounts, SyncEvidenceCounts, SYNC_EVENT_ERROR_QUERY,
+        SYNC_INDEX_BOUNDS_QUERY,
     };
     use prost_types::{Struct, Timestamp};
     use serde_json::{json, Value};
@@ -5680,6 +5697,22 @@ mod tests {
         assert_eq!(changed.status, StatusCode::CONFLICT);
         assert_eq!(changed.code, "ENGRAM_EVIDENCE_CHANGED");
         assert!(!changed.retryable);
+    }
+
+    #[test]
+    fn sync_history_limit_has_route_specific_recovery() {
+        let limit = InspectorHttpError::from_read(InspectorReadError::SyncResourceLimit);
+        assert_eq!(limit.status, StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(limit.code, "ENGRAM_RESOURCE_LIMIT");
+        assert_eq!(
+            limit.message,
+            "synchronization Inspector fleet or retained history exceeds its bounded local policy"
+        );
+        assert_eq!(
+            limit.recovery,
+            "Reduce the authorized scoped fleet or retained local sync history, or use a bounded offline report."
+        );
+        assert!(!limit.retryable);
     }
 
     #[tokio::test]
@@ -7298,6 +7331,28 @@ mod tests {
             .unwrap();
         hidden_results_transaction.commit().await.unwrap();
 
+        let hidden_history_response = router(
+            InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(PostgresInspectorData::new(ownership.clone())),
+            )
+            .unwrap(),
+        )
+        .oneshot(
+            Request::builder()
+                .uri("/v1/sync")
+                .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(hidden_history_response.status(), StatusCode::OK);
+        let hidden_history_body = json_body(hidden_history_response).await;
+        let visible_boot = &hidden_history_body["robots"][0]["boots"][0];
+        assert_eq!(visible_boot["event_results"]["rejected"], "1");
+        assert_eq!(visible_boot["event_results"]["quarantined"], "2");
+
         let mut explain_client = ownership.connect().await.unwrap();
         let explain_transaction = explain_client.transaction().await.unwrap();
         ownership
@@ -7332,6 +7387,28 @@ mod tests {
             .await
             .unwrap();
         assert!(fetched_rows.len() <= 65);
+        let history_fetch_limit = 16_385_i64;
+        let bounds_plan_rows = explain_transaction
+            .query(
+                &format!("EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF) {SYNC_INDEX_BOUNDS_QUERY}"),
+                &[&history_fetch_limit],
+            )
+            .await
+            .unwrap();
+        let bounds_plan = bounds_plan_rows
+            .iter()
+            .map(|row| row.get::<_, String>(0))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            bounds_plan.contains("hub_sync_event_results_fleet_inspector_idx"),
+            "fleet sentinel lost its purpose-first Event-result access path:\n{bounds_plan}"
+        );
+        assert!(
+            !bounds_plan.contains("Rows Removed by Filter: 20")
+                && !bounds_plan.contains("Rows Removed by Filter: 1405"),
+            "fleet sentinel scanned the hostile hidden history:\n{bounds_plan}"
+        );
         explain_transaction.rollback().await.unwrap();
 
         let event_error_app = router(
@@ -7516,6 +7593,85 @@ mod tests {
                 .unwrap();
         }
         shape_transaction.rollback().await.unwrap();
+
+        // The fleet response is exact rather than truncated. Once one scoped
+        // retained-history domain exceeds its explicit budget, fail the whole
+        // read before aggregating an unbounded history.
+        let overflow_transaction = admin.transaction().await.unwrap();
+        overflow_transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_operations (
+                    tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                    operation_digest, batch_id, batch_sha256,
+                    applied_session_id, applied_session_epoch,
+                    committed_cursor_token, purpose_scope
+                 )
+                 SELECT $1, $2, $3, $4,
+                        convert_to('fleet-limit-operation-' || series::text, 'UTF8'),
+                        decode(repeat('ab', 32), 'hex'),
+                        convert_to('fleet-limit-batch-' || series::text, 'UTF8'),
+                        decode(repeat('ab', 32), 'hex'),
+                        $5, $6::text::numeric, $7, ARRAY['fixture']
+                   FROM generate_series(1, 257) AS series",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &robot_boot_id,
+                    &active_session_id,
+                    &maximum_epoch,
+                    &cursor_token.as_slice(),
+                ],
+            )
+            .await
+            .unwrap();
+        overflow_transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_event_results (
+                    tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                    input_index, exact_wire_sha256, result_status, reason_code,
+                    purpose_scope
+                 )
+                 SELECT $1, $2, $3, $4,
+                        convert_to('fleet-limit-operation-' || operation::text, 'UTF8'),
+                        input_index::smallint,
+                        decode(repeat('cd', 32), 'hex'),
+                        'REJECTED', 'UNKNOWN_SCHEMA', ARRAY['fixture']
+                   FROM generate_series(1, 257) AS operation
+                  CROSS JOIN generate_series(0, 63) AS input_index",
+                &[&tenant_id, &site_id, &robot_id, &robot_boot_id],
+            )
+            .await
+            .unwrap();
+        overflow_transaction.commit().await.unwrap();
+
+        let overflow_response = router(
+            InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(PostgresInspectorData::new(ownership.clone())),
+            )
+            .unwrap(),
+        )
+        .oneshot(
+            Request::builder()
+                .uri("/v1/sync")
+                .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(overflow_response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        let overflow_body = json_body(overflow_response).await;
+        assert_eq!(overflow_body["error"]["code"], "ENGRAM_RESOURCE_LIMIT");
+        assert_eq!(
+            overflow_body["error"]["suggested_recovery"],
+            "Reduce the authorized scoped fleet or retained local sync history, or use a bounded offline report."
+        );
+        assert!(
+            overflow_body.get("robots").is_none(),
+            "a resource-limit response must not publish a partial fleet"
+        );
     }
 
     #[tokio::test]

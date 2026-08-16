@@ -42,6 +42,27 @@ header = next(
 )
 require(header["required"] is True, "memory capability must be required")
 require("body" in index_path["description"], "sync index route must document body-free use")
+for retained_domain in (
+    "session",
+    "Event-batch",
+    "Event-result",
+    "Evidence-ticket",
+    "upload-observation",
+    "durability-receipt",
+):
+    require(
+        retained_domain in index_path["description"],
+        f"sync index must name the bounded {retained_domain} domain",
+    )
+require(
+    "16,384 rows" in index_path["description"]
+    and "413 instead of a partial count" in index_path["description"],
+    "sync index must document its exact fail-closed history boundary",
+)
+require(
+    "16,384-row retained-history domain" in index_path["responses"]["413"]["description"],
+    "sync index 413 response must name retained-history overflow",
+)
 require("query" in errors_path["description"], "event error route must document query-free use")
 require("body" in errors_path["description"], "event error route must document body-free use")
 
@@ -218,6 +239,11 @@ for status in ("400", "403", "404", "413", "500", "503"):
         problem["$ref"] == "#/components/schemas/InspectorProblemEnvelope",
         f"HTTP {status} must use InspectorProblemEnvelope",
     )
+index_limit_problem = index_path["responses"]["413"]["content"]["application/json"]["schema"]
+require(
+    index_limit_problem["$ref"] == "#/components/schemas/InspectorProblemEnvelope",
+    "sync index history overflow must use InspectorProblemEnvelope",
+)
 
 
 def exact_time(seconds: str) -> dict:

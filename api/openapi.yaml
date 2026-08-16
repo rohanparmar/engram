@@ -14,8 +14,13 @@ paths:
         Local-development Inspector read. The memory capability is authorized
         before query interpretation or storage access. This query-free,
         body-free projection is filtered by the current tenant/site Scope and
-        reports persisted Hub facts only; it does not infer liveness, Edge
-        runtime state, Authority, retry, pause, or control availability.
+        reports persisted Hub facts only. Each retained session, Event-batch,
+        Event-result, Evidence-ticket, upload-observation, and
+        durability-receipt domain is limited to 16,384 rows in the exact read
+        snapshot;
+        exceeding any domain returns 413 instead of a partial count. The
+        projection does not infer liveness, Edge runtime state, Authority,
+        retry, pause, or control availability.
       parameters:
         - name: X-Engram-Memory-Capability
           in: header
@@ -54,7 +59,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/InspectorProblemEnvelope"
         "413":
-          description: The bounded synchronization projection exceeded its local limit.
+          description: >-
+            The fleet/head limit or one 16,384-row retained-history domain
+            limit was exceeded before exact aggregation.
           content:
             application/json:
               schema:

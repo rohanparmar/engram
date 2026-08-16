@@ -282,6 +282,15 @@ reads at most 65 rows for the exact purpose and 65 wildcard rows before its
 final 65-row merge, so unrelated RLS-hidden purpose histories are not scanned
 and the latest 64-result window remains deterministic.
 
+Hub migration `0024_hub_sync_inspector_history_bounds.sql` validates the same
+canonical one-dimensional, one-based singleton-purpose writer invariant for
+sync heads, sessions, checkpoints, operations, and the three Evidence transfer
+tables. Purpose-aware btree indexes let the fleet Inspector seek by exact
+robot/boot/purpose before reading retained history. The read uses a 16,385-row
+sentinel for each of six history domains and returns the existing resource-
+limit error above 16,384 instead of scanning an unbounded history or publishing
+partial counts.
+
 The Edge local adapter now projects the matching unencrypted MCAP
 EvidenceObject Event into the Event row, trigger-created outbox row, and v4
 descriptor in one `BEGIN IMMEDIATE` transaction. The server owns the private
@@ -392,7 +401,7 @@ required.
 ## Snapshot and release evidence
 
 The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
-`0023`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+`0024`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
 semantically identical check constraints with PostgreSQL's stored expanded
 comparisons so a schema-only dump is byte-identical after restore. It changes no
 accepted bound or runtime permission. Migration `0019_hub_sync_sessions.sql`
@@ -406,7 +415,9 @@ local transfer lifecycle described above without changing the authoritative
 Evidence parent. Migration `0023_hub_sync_event_error_inspector.sql` adds the
 partial covering index for the bounded rejected/quarantined Event-result reason
 projection and validates its canonical one-dimensional single-purpose writer
-invariant.
+invariant. Migration `0024_hub_sync_inspector_history_bounds.sql` extends that
+canonical writer invariant and adds the purpose-aware fleet-history access
+paths described above.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

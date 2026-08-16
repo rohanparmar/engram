@@ -286,7 +286,12 @@ private with `Cache-Control: no-store` and
 The Draft response is one bounded, repeatable-read projection of persisted Hub
 facts. It unions active-manifest robots with sync-head robots, retains up to 256
 robots and 256 boot heads, and fails closed rather than truncating larger
-scopes. Each boot reports the exact active session, session count, protocol,
+scopes. Within the same repeatable-read snapshot, each retained session,
+Event-batch operation, Event result, Evidence ticket, upload observation, and
+durability receipt domain is capped at 16,384 visible rows. A 16,385th row in
+any one domain returns `413 ENGRAM_RESOURCE_LIMIT` for the complete request;
+the route never publishes a partial aggregate. Each boot reports the exact
+active session, session count, protocol,
 `head_updated_at`, cursor receipt, contiguous source sequence, durable
 watermark, Event-batch operation and result counts, and Hub-side Evidence ticket/observation/
 durability counts. Every database `numeric(20,0)` is returned as a canonical
