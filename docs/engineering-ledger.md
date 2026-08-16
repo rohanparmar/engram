@@ -10406,3 +10406,31 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Rollback:** Removing the history reader, route, OpenAPI entry, and lazy UI
   panel restores M3-007A behavior. Do not delete or rewrite retained versions,
   activation history, or migration 0020.
+
+### M3-007B review and merge receipt
+
+- **Reviewed candidate:** Independent exact-head Standards, Spec, and
+  adversarial runtime/API/UI/security reviews covered
+  `b089f7c7c0eb534a92aae32a25d55931c73e1d54...ff315bf8590c3a13c26bd81ca9c50eca7d927cae`.
+  Each returned zero actionable P0-P2 findings after confirming the five first
+  review defects were closed. Both candidate commits passed the DCO gate.
+- **Flake disposition:** The unchanged localhost HTTP test that first hit an
+  intermittent `ConnectionReset` passed 20/20 focused runs, 20/20 complete
+  test-binary runs, and the final full affected all-target rerun. No unrelated
+  test patch was folded into M3-007B.
+- **Publication:** Ready PR
+  [#109](https://github.com/rohanparmar/engram/pull/109) was non-Draft and
+  `MERGEABLE` / `CLEAN` with zero review threads, no status-check rollup, and
+  zero other open PRs. It merged at `2026-08-16T03:37:37Z` as squash commit
+  `26caaf9c68a45ef4a99e8043fec0dc2be34af8c3`.
+- **Tree identity:** The reviewed head and merged commit both resolve to tree
+  `6eef0e9b57c7373157cc3d2ea1488e476088bf4e`, proving the reviewed candidate
+  bytes reached `main` despite squash integration.
+- **Automation boundary:** GitHub Actions remained disabled before and after
+  publication. No workflow was triggered or re-enabled. The unavailable local
+  `clang-format` / `pnpm` root-gate stops remain recorded rather than claimed
+  green.
+- **Formal boundary:** M3-007 and FR-ROB-001 remain `TODO`; this receipt closes
+  only the bounded read-only M3-007B product slice and does not claim the
+  recorded integrity, offline, onboarding, approval, compiler/planner, or
+  production deployment deferrals.
