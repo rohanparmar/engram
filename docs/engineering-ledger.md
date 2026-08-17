@@ -11291,3 +11291,44 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Next:** Build and merge authenticated Hub dispatch plus Edge outcome
   persistence, then enable the Pause UI only after end-to-end
   audit-before-effect proof. Keep Retry as a later distinct slice.
+
+### 2026-08-17 — M3-011G durable Hub outcome-writer candidate
+
+- **Completion state:** Schema version 28 adds the database primitive needed
+  by the authenticated Hub, but does not yet wire it to the Sync stream. Direct
+  outcome INSERT remains revoked; `engram_app` receives only EXECUTE on
+  `dispatch_sync_pause` and `record_sync_pause_ack`.
+- **Decision D-011G-1 — audit-before-wire is transactional:** Dispatch verifies
+  the exact `AUTHORIZED` audit/request, current exact-purpose head/session, and
+  immutable selected version, appends `DISPATCHED`, and only then returns the
+  UUIDv7 directive identity. An already-expired request appends `EXPIRED`
+  without delivery fields.
+- **Decision D-011G-2 — historical dispatch is not reconnect authority:** Same-
+  session dispatch replay returns the original identity. Terminal history or
+  a dispatch from another session returns `ALREADY_RECORDED` with no wire
+  identity, preventing stale session bytes from being emitted after reconnect.
+- **Decision D-011G-3 — exact Ack persistence:** The Ack writer accepts only
+  `APPLIED`, `REJECTED`, `SUPERSEDED`, or `EXPIRED` for the exact stored
+  dispatch, persists UUIDv7 message identity and the 32-byte operation digest,
+  replays exact bytes, and rejects changed reuse without another terminal row.
+  `REJECTED` uses database-owned `EDGE_REJECTED`; caller reason text is not
+  accepted.
+- **Observed evidence:** the focused static contract and direct disposable
+  `database_security.sql` execution pass. `just db-test` passes the complete 28-
+  migration path, snapshot/catalog equality, RLS/ACL/append-only adversarial
+  checks, hostile history, concurrency, and failed-migration atomicity. The
+  final migration checksum is
+  `8a862b49692305db904d23702eed52b0eee1a8e15d1003fb72cf750d4b8a4346`.
+  `just fmt`, `just lint`, the complete `just test` gate, `just docs-check`,
+  and `git diff --check` each exit 0. The full test gate covers all 28
+  migrations, disposable PostgreSQL security and site-ledger acceptance,
+  browser contracts, the Rust workspace, the seeded property smoke, and
+  Python/Rust/TypeScript/C++ conformance. Immutable-head review, PR, and merge
+  remain pending and are not claimed.
+- **Edge cases/future guidance:** The next stream slice must explicitly choose
+  the operator-Pause negotiated version/capability, select pending work only on
+  an authenticated exact-boot Evidence stream, persist dispatch before send,
+  validate the exact Edge Ack envelope, and call the new writer. A transport
+  loss after committed dispatch is not redispatched on a new session; the
+  outcome/SLO source gap remains explicit. UI enablement, lifecycle metrics,
+  Retry, production Authority, and formal M3-011 completion remain later work.

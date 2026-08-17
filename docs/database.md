@@ -170,7 +170,7 @@ version checks where callers supply them.
 | Audit reference | actor/action/resource/purpose/decision/reasons/time/trace/hash | `audit_events` supplies append-only tenant/site-scoped audit references with generated UUIDv7 identity, actor FK, optional resource ID, exact trace/hash lengths, and purpose scope. It is not a deletion tombstone, a full authorization replay record, or the control-specific authorization fact. |
 | Sync-control audit event | authorized command identity and exact Scope | M3-011E migration `0026_sync_control_requests.sql` adds `sync_control_audit_events`, a separate immutable control-audit relation. It records exact tenant/site/robot/registered robot boot/head, `EVIDENCE` lane, `PAUSE_EVIDENCE_UPLOAD` command, authenticated actor, one non-zero 16-byte distributed trace ID, bounded reason, whole-millisecond request/expiry, local authorization profile, `AUTHORIZED` result, purpose, and purpose scope. `canonical_request_hash` is a stored generated column from the complete v1 command identity, including the trace ID; callers cannot choose the digest. A trigger requires the current actor, a `ROBOT` target actor, and exact head purpose before admission. Migration `0027_sync_control_admission.sql` keeps direct INSERT and hash-helper access revoked while granting `engram_app` only the atomic `admit_sync_pause` function. |
 | Sync-control request | audit-before-dispatch command identity | The same migration adds `sync_control_requests` with the generated canonical hash and a composite foreign key to the matching `sync_control_audit_events` row. It requires the exact registered robot boot/head and trace ID, `EVIDENCE` lane, non-wildcard purpose, UUIDv7 command ID, and a lifetime greater than zero and no more than ten minutes. The request is not dispatchable until its audit fact and request commit together. |
-| Sync-control outcome | dispatch and primary terminal facts | `sync_control_outcomes` remains append-only, exact-session scoped, and trace-bound to its request. A request has at most one `DISPATCHED` fact and at most one primary terminal fact (`APPLIED`, `REJECTED`, `SUPERSEDED`, `EXPIRED`, or `UNSUPPORTED`); `CONFLICT` is a non-terminal diagnostic fact and does not rewrite or consume the primary terminal slot. `SUPERSEDED` preserves the existing protocol acknowledgement without relabeling. Dispatch must precede acknowledgement and occur before expiry; expiry and acknowledgement timestamps are checked against the request deadline and exact dispatch. |
+| Sync-control outcome | dispatch and primary terminal facts | `sync_control_outcomes` remains append-only, exact-session scoped, and trace-bound to its request. A request has at most one `DISPATCHED` fact and at most one primary terminal fact (`APPLIED`, `REJECTED`, `SUPERSEDED`, `EXPIRED`, or `UNSUPPORTED`); `CONFLICT` is a non-terminal diagnostic fact and does not rewrite or consume the primary terminal slot. `SUPERSEDED` preserves the existing protocol acknowledgement without relabeling. Dispatch must precede acknowledgement and occur before expiry; expiry and acknowledgement timestamps are checked against the request deadline and exact dispatch. Migration `0028_sync_control_outcome_writer.sql` grants `engram_app` only the narrow `dispatch_sync_pause` and `record_sync_pause_ack` functions while direct outcome INSERT remains revoked. |
 | Migration receipt | version/name/checksum/applier/server/time | `engram_meta.schema_migrations`; its positive integer `version` is an internal migration sequence, not a public durable-object identifier. History validation is contiguous and each receipt is atomic with its migration. |
 
 ## M3-011E audited synchronization-control foundation
@@ -248,6 +248,37 @@ dispatch, Edge receipt, or application fact yet. The local Inspector endpoint
 uses a separate high-entropy sync-control capability and never accepts the
 memory-read capability as control authorization. Production use remains
 blocked on the Draft RFC's human acceptance and production Authority work.
+
+## M3-011G local Hub outcome writer
+
+Forward-only migration `0028_sync_control_outcome_writer.sql` adds two
+`SECURITY DEFINER` functions owned by `engram_owner` and executable only by
+`engram_app`. `dispatch_sync_pause` requires the complete audited request, the
+current exact-purpose Hub session/head, and the immutable negotiated protocol
+version. It appends `DISPATCHED` before returning the UUIDv7 directive identity
+needed to construct wire bytes, or appends a delivery-free `EXPIRED` fact when
+the request has reached its deadline. Exact replay in the same dispatched
+session returns the original identity. A terminal command or a dispatch from
+another session returns `ALREADY_RECORDED` with no delivery identity, so old
+session-bound bytes cannot be emitted on a reconnect.
+
+`record_sync_pause_ack` accepts only `APPLIED`, `REJECTED`, `SUPERSEDED`, or
+`EXPIRED` for the exact stored session, directive ID, and revision. It binds the
+UUIDv7 acknowledgement message ID and 32-byte operation digest, returns the
+original terminal identity on exact replay, and reports changed reuse as an
+idempotency conflict without appending another primary terminal fact.
+`REJECTED` receives the bounded database-owned reason code `EDGE_REJECTED`;
+the other three statuses carry no reason code. Direct INSERT on
+`sync_control_outcomes` remains revoked from both runtime roles, and
+`engram_readonly` cannot execute either function.
+
+This migration is the durable writer primitive, not the stream dispatcher.
+The Hub still must select a pending request on an authenticated Evidence-capable
+stream, make the explicit negotiated-version/capability decision, construct
+the exact message only after `DISPATCHED` commits, validate the Edge
+acknowledgement envelope, and call the acknowledgement writer. No UI control,
+production Authority, Retry path, or M3-011 completion is claimed by this
+database slice.
 
 ## Named deferrals for durable nouns
 
