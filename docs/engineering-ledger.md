@@ -11351,3 +11351,31 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   is not redispatched on a new session; the outcome/SLO source gap remains
   explicit. UI enablement, lifecycle metrics, Retry, production Authority, and
   formal M3-011 completion remain later work.
+
+### 2026-08-17 — M3-011G ready PR #121 merged with exact-tree receipt
+
+- **Clean review:** Security, Standards, and Spec reviewers independently
+  verified exact immutable range
+  `655353a0e27ebc570fb75e109fbede256e52f40b..9996bc7a7682647e4e982974a5f3a5b661eca0d5`.
+  All three reported zero actionable P0-P2 findings. The prior Spec P2 is
+  closed by the database-enforced one-dispatch-per-session invariant and the
+  delivery-free `SESSION_LIMIT` path.
+- **Live GitHub state:** Ready, non-draft
+  [PR #121](https://github.com/rohanparmar/engram/pull/121) was `MERGEABLE` and
+  `CLEAN`, with exact reviewed head
+  `9996bc7a7682647e4e982974a5f3a5b661eca0d5`, base
+  `655353a0e27ebc570fb75e109fbede256e52f40b`, zero review threads, and an empty
+  hosted check rollup under the accepted Actions budget pause.
+- **Merge receipt:** PR #121 merged at `2026-08-17T02:34:16Z` as DCO-signed
+  squash commit `e9514cab60a0c1171d9411daf3a5f4623e9090b6`. Fetched
+  `origin/main` and the reviewed feature head both resolve to exact tree
+  `ec71d74014f167ec9d27cf12b09ee454cfa3076b`.
+- **Completion boundary:** The durable dispatch/Ack database writer is now on
+  `main`; formal M3-011 remains `TODO`. Live stream selection, exact directive
+  emission, Edge application/Ack integration, lifecycle metrics, UI
+  enablement, Retry, the optional `UNSUPPORTED` writer, production Authority,
+  and real-site deployment remain open.
+- **Next:** Wire one authenticated exact-boot Evidence stream through the
+  commit-before-wire boundary and persist a fully validated Ack. Unsupported
+  negotiated versions stay pending through pre-dispatch expiry and must never
+  invoke the dispatch writer.
