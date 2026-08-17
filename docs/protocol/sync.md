@@ -519,6 +519,34 @@ control, directive composition, mid-upload cancellation, production policy, or
 an accepted RFC. Without an Event or Heartbeat, the current transport has no
 safe delivery opportunity for an Evidence-only pause.
 
+### Audited operator Pause stream candidate
+
+M3-011H adds a separate durable operator path without changing the process-
+local M3-004C profile. The exact unreleased `1.0.0-draft.2` version is the only
+current operator-Pause capability. It is checked by its own feature predicate;
+same-major compatibility and the runtime-observation predicate are not Pause
+authority. Workload mTLS, exact non-wildcard purpose, and a configured Evidence
+lane are also mandatory. On `1.0.0-draft.1`, the Hub emits no operator
+directive and leaves the audited request pending toward expiry.
+
+The Hub polls on an accepted Heartbeat or Event batch. It commits a revision-1
+`DISPATCHED` outcome, obtains directive fields only from a second exact writer
+call in a new transaction, then emits `PAUSE_EVIDENCE_UPLOAD` before the
+ordinary Event acknowledgement when both are present. The directive carries
+the stored command trace, reason, whole-millisecond expiry, current session,
+and UUIDv7 directive identity. Pending, expired, session-limited, terminal, or
+unsupported requests expose no wire identity. Events continue, only selection
+of new Evidence waits, and an in-flight upload is never cancelled.
+
+The existing Edge controller validates and applies the directive, then returns
+its exact Ack. After envelope/state validation, the Hub commits the Ack message
+ID, operation digest, status, session, directive ID, and revision through the
+narrow database writer before caching it in memory. This revision-1 Hub still
+rejects `SUPERSEDED` as untruthful for its own emitted command, although the
+database enum retains that future-compatible status. A reconnect cannot
+redispatch the old session-bound directive because committed dispatch history
+is not pending work.
+
 ## Errors and authority gaps
 
 Version mismatch, identity/Scope mismatch, forbidden direction, message or

@@ -18,7 +18,7 @@ use engram_core::proto::{
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::LocalLocator;
-use engram_version::{sync_runtime_observations_enabled, BuildInfo};
+use engram_version::{sync_operator_pause_enabled, sync_runtime_observations_enabled, BuildInfo};
 use prost::Message;
 use sha2::{Digest, Sha256};
 use tonic::Status;
@@ -35,9 +35,9 @@ use crate::sync::evidence::{
     LocalEvidenceDurabilityReceipt, PostgresEvidenceUploadStore, StoredEvidenceUploadTicket,
 };
 use crate::sync::postgres::{
-    LocalEventStatus, LocalSyncScope, OperationApplication, PostgresSyncError, PostgresSyncStore,
-    RuntimeTransportProfile, StoredEventBatch, StoredEventResult, ValidatedEventBatch,
-    ValidatedRuntimeObservation,
+    LocalEventStatus, LocalSyncScope, OperationApplication, PauseDispatchOpportunity,
+    PostgresSyncError, PostgresSyncStore, RuntimeTransportProfile, StoredEventBatch,
+    StoredEventResult, StoredPauseDispatch, ValidatedEventBatch, ValidatedRuntimeObservation,
 };
 use crate::sync::state::{
     operation_digest, BodyKind, Direction, HubSyncState, RawSyncMessage, SessionLease, StreamPhase,
@@ -323,8 +323,13 @@ impl RawSyncHandler for LocalSyncHandler {
                 context.workload_authenticated(),
             ),
             runtime_observations_enabled: false,
+            selected_protocol_version: None,
+            durable_pause_controls_enabled: context.workload_authenticated()
+                && self.evidence.is_some()
+                && self.scope.purpose() != "*",
             terminal: false,
             issued_backpressure: None,
+            issued_pause_dispatch: None,
             acknowledged_backpressure: None,
         }
     }
@@ -345,8 +350,11 @@ pub struct LocalSyncStream {
     lease: Option<SessionLease>,
     transport_profile: RuntimeTransportProfile,
     runtime_observations_enabled: bool,
+    selected_protocol_version: Option<String>,
+    durable_pause_controls_enabled: bool,
     terminal: bool,
     issued_backpressure: Option<SyncMessage>,
+    issued_pause_dispatch: Option<StoredPauseDispatch>,
     acknowledged_backpressure: Option<([u8; 16], [u8; 32], SyncDirectiveStatus)>,
 }
 
@@ -382,7 +390,7 @@ impl LocalSyncStream {
                 Ok(raw) => raw,
                 Err(error) => return Ok(vec![self.state_error(&request, error)]),
             };
-        match raw.body_kind() {
+        let responses = match raw.body_kind() {
             BodyKind::Hello => Ok(vec![self.handle_hello(&request, &raw).await?]),
             BodyKind::EventBatch => self.handle_event_batch(&request, &raw).await,
             BodyKind::EvidenceManifest => self.handle_evidence_manifest(&request, &raw).await,
@@ -398,7 +406,8 @@ impl LocalSyncStream {
                 .into_iter()
                 .collect()),
             _ => Ok(vec![self.handle_unsupported(&request, &raw).await?]),
-        }
+        }?;
+        Ok(responses)
     }
 
     async fn handle_hello(
@@ -447,6 +456,7 @@ impl LocalSyncStream {
         };
         self.lease = Some(durable.lease);
         self.runtime_observations_enabled = negotiated.runtime_observations_enabled;
+        self.selected_protocol_version = Some(negotiated.selected_version.clone());
         self.store = Some(store);
         self.evidence_store = evidence_store;
         let body = SyncHelloAck {
@@ -507,10 +517,11 @@ impl LocalSyncStream {
         };
         match event_ack(request, lease, &self.scope, stored) {
             Ok(reply) => {
-                let mut responses: Vec<SyncMessage> = self
-                    .issue_backpressure(request, lease)
-                    .into_iter()
-                    .collect();
+                let mut responses: Vec<SyncMessage> =
+                    match self.issue_backpressure(request, lease).await {
+                        Ok(directive) => directive.into_iter().collect(),
+                        Err(error) => return Ok(vec![self.postgres_error(request, error)]),
+                    };
                 responses.push(reply);
                 Ok(responses)
             }
@@ -709,10 +720,10 @@ impl LocalSyncStream {
             (None, _) => Err(PostgresSyncError::InvalidStoredState),
         };
         match stored {
-            Ok(_) => Ok(self
-                .issue_backpressure(request, lease)
-                .into_iter()
-                .collect()),
+            Ok(_) => match self.issue_backpressure(request, lease).await {
+                Ok(directive) => Ok(directive.into_iter().collect()),
+                Err(error) => Ok(vec![self.postgres_error(request, error)]),
+            },
             Err(error) => Ok(vec![self.postgres_error(request, error)]),
         }
     }
@@ -733,19 +744,83 @@ impl LocalSyncStream {
         if let Err(error) = self.state.accept(raw, &authoritative) {
             return Ok(vec![self.state_error(request, error)]);
         }
+        if let Some(dispatch) = self.issued_pause_dispatch.clone() {
+            let Some(store) = self.store.as_mut() else {
+                return Ok(vec![
+                    self.postgres_error(request, PostgresSyncError::InvalidStoredState)
+                ]);
+            };
+            if let Err(error) = store
+                .record_pause_acknowledgement(
+                    &dispatch,
+                    Uuid::from_bytes(acknowledgement.0),
+                    acknowledgement.1,
+                    acknowledgement.2,
+                )
+                .await
+            {
+                return Ok(vec![self.postgres_error(request, error)]);
+            }
+        }
         self.acknowledged_backpressure = Some(acknowledgement);
         Ok(Vec::new())
     }
 
-    fn issue_backpressure(
+    async fn issue_backpressure(
         &mut self,
         request: &SyncMessage,
         lease: SessionLease,
-    ) -> Option<SyncMessage> {
+    ) -> Result<Option<SyncMessage>, PostgresSyncError> {
         if self.issued_backpressure.is_some() {
-            return None;
+            return Ok(None);
         }
-        let profile = self.backpressure.as_ref()?;
+        if self.durable_pause_controls_enabled {
+            let selected_protocol_version = self
+                .selected_protocol_version
+                .as_deref()
+                .ok_or(PostgresSyncError::InvalidStoredState)?;
+            if sync_operator_pause_enabled(selected_protocol_version) {
+                let store = self
+                    .store
+                    .as_mut()
+                    .ok_or(PostgresSyncError::InvalidStoredState)?;
+                match store
+                    .dispatch_pending_pause(lease, selected_protocol_version)
+                    .await?
+                {
+                    PauseDispatchOpportunity::Deliver(dispatch) => {
+                        let body = SyncBackpressure {
+                            directive: BackpressureDirective::PauseEvidenceUpload as i32,
+                            recommended_batch_size: 0,
+                            retry_after_ms: 0,
+                            safe_reason: dispatch.safe_reason.clone(),
+                            directive_id: dispatch.directive_id.as_bytes().to_vec(),
+                            revision: dispatch.directive_revision,
+                            lane: SyncLane::Evidence as i32,
+                            expires_at: Some(timestamp(dispatch.expires_at)),
+                            supersedes_directive_id: Vec::new(),
+                            maximum_event_batch_bytes: 0,
+                            maximum_evidence_upload_bytes: 0,
+                        };
+                        let message = independent_message_with_trace(
+                            lease,
+                            BodyKind::Backpressure,
+                            body,
+                            sync_message::Body::Backpressure,
+                            dispatch.trace_id.to_vec(),
+                        );
+                        self.issued_pause_dispatch = Some(dispatch);
+                        self.issued_backpressure = Some(message.clone());
+                        return Ok(Some(message));
+                    }
+                    PauseDispatchOpportunity::NoDelivery => return Ok(None),
+                    PauseDispatchOpportunity::NoRequest => {}
+                }
+            }
+        }
+        let Some(profile) = self.backpressure.as_ref() else {
+            return Ok(None);
+        };
         let directive_id = Uuid::now_v7();
         let (directive, recommended_batch_size, lane) = match profile.effect {
             LocalBackpressureEffect::ReduceEventBatch(maximum_events) => (
@@ -780,7 +855,7 @@ impl LocalSyncStream {
             sync_message::Body::Backpressure,
         );
         self.issued_backpressure = Some(message.clone());
-        Some(message)
+        Ok(Some(message))
     }
 
     fn validate_backpressure_ack(
@@ -1502,10 +1577,23 @@ fn independent_message<M>(
 where
     M: Message,
 {
+    independent_message_with_trace(lease, kind, body, wrap, response_trace_id(request))
+}
+
+fn independent_message_with_trace<M>(
+    lease: SessionLease,
+    kind: BodyKind,
+    body: M,
+    wrap: impl FnOnce(M) -> sync_message::Body,
+    trace_id: Vec<u8>,
+) -> SyncMessage
+where
+    M: Message,
+{
     let body_wire = body.encode_to_vec();
     SyncMessage {
         message_id: Uuid::now_v7().as_bytes().to_vec(),
-        trace_id: response_trace_id(request),
+        trace_id,
         session_id: lease.session_id.as_bytes().to_vec(),
         in_reply_to_message_id: Vec::new(),
         operation_digest: operation_digest(kind, &body_wire).to_vec(),
@@ -1739,8 +1827,11 @@ mod tests {
             lease: Some(lease),
             transport_profile: RuntimeTransportProfile::LocalDevelopmentOnly,
             runtime_observations_enabled: false,
+            selected_protocol_version: Some("1.0.0-draft.1".to_owned()),
+            durable_pause_controls_enabled: false,
             terminal: false,
             issued_backpressure: Some(issued),
+            issued_pause_dispatch: None,
             acknowledged_backpressure: None,
         };
 

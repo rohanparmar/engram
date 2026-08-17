@@ -10,7 +10,7 @@ use std::fmt::{Display, Formatter};
 use chrono::{DateTime, Utc};
 use engram_core::artifact::{canonicalize_artifact_versions, validate_artifact_versions};
 use engram_core::event::EventSchemaRegistration;
-use engram_core::proto::{sync_message, Compression, SyncCursor};
+use engram_core::proto::{sync_message, Compression, SyncCursor, SyncDirectiveStatus};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_core::sync::{
     is_canonical_runtime_text, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES,
@@ -473,6 +473,56 @@ pub struct StoredEventBatch {
     pub committed_cursor: LocalSyncCursor,
 }
 
+/// One delivery-free or committed result from polling the audited Pause
+/// Evidence control ledger for the exact active stream.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PauseDispatchOpportunity {
+    /// No committed pending request exists for this exact Scope.
+    NoRequest,
+    /// A request was observed, but the writer returned no wire authority.
+    NoDelivery,
+    /// The post-commit exact replay returned the complete wire authority.
+    Deliver(StoredPauseDispatch),
+}
+
+/// Complete committed identity for one exact Pause Evidence directive.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoredPauseDispatch {
+    pub control_request_id: Uuid,
+    pub trace_id: [u8; 16],
+    pub safe_reason: String,
+    pub expires_at: DateTime<Utc>,
+    pub lease: SessionLease,
+    pub directive_id: Uuid,
+    pub directive_revision: u64,
+    pub selected_protocol_version: String,
+}
+
+/// Durable application result for an exact Edge directive acknowledgement.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoredPauseAcknowledgement {
+    pub application: OperationApplication,
+    pub outcome_id: Uuid,
+    pub control_request_id: Uuid,
+    pub status: SyncDirectiveStatus,
+}
+
+#[derive(Debug)]
+struct PauseDispatchWriterResult {
+    writer_result: String,
+    outcome_id: Option<Uuid>,
+    control_request_id: Option<Uuid>,
+    status: Option<String>,
+    trace_id: Option<Vec<u8>>,
+    reason: Option<String>,
+    expires_at: Option<DateTime<Utc>>,
+    session_id: Option<Uuid>,
+    session_epoch: Option<String>,
+    directive_id: Option<Uuid>,
+    directive_revision: Option<String>,
+    selected_protocol_version: Option<String>,
+}
+
 /// Stable local store failures without attacker-controlled input data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PostgresSyncError {
@@ -719,6 +769,226 @@ impl<'registry> PostgresSyncStore<'registry> {
             .lease;
         transaction.commit().await?;
         Ok(lease)
+    }
+
+    /// Polls the append-only control ledger for the oldest committed Pause
+    /// Evidence request in this exact Scope and asks the narrow database
+    /// writer to bind it to the active lease.
+    ///
+    /// The creating writer transaction is committed before a second writer
+    /// call may return any directive identity. Only that post-commit exact
+    /// replay can produce [`PauseDispatchOpportunity::Deliver`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for wildcard Scope, malformed version, database
+    /// failure, or a malformed writer result.
+    pub async fn dispatch_pending_pause(
+        &mut self,
+        lease: SessionLease,
+        selected_protocol_version: &str,
+    ) -> Result<PauseDispatchOpportunity, PostgresSyncError> {
+        if self.scope.purpose == "*" {
+            return Err(PostgresSyncError::InvalidScope);
+        }
+        validate_protocol_version(selected_protocol_version)?;
+
+        let scope = self.scope.clone();
+        let transaction = self.event_ledger.client.transaction().await?;
+        scope_transaction(&transaction, &self.event_ledger.context).await?;
+        let request = transaction
+            .query_opt(
+                "SELECT request.control_request_id
+                   FROM engram.sync_control_requests AS request
+                   JOIN engram.sync_control_audit_events AS audit
+                     ON audit.tenant_id = request.tenant_id
+                    AND audit.site_id = request.site_id
+                    AND audit.robot_id = request.robot_id
+                    AND audit.robot_boot_id = request.robot_boot_id
+                    AND audit.control_request_id = request.control_request_id
+                    AND audit.audit_event_id = request.audit_event_id
+                    AND audit.trace_id = request.trace_id
+                    AND audit.authorization_result = 'AUTHORIZED'
+                  WHERE request.tenant_id = $1
+                    AND request.site_id = $2
+                    AND request.robot_id = $3
+                    AND request.robot_boot_id = $4
+                    AND request.purpose = $5
+                    AND request.purpose_scope = ARRAY[$5::text]
+                    AND request.lane = 'EVIDENCE'
+                    AND request.command_type = 'PAUSE_EVIDENCE_UPLOAD'
+                    AND NOT EXISTS (
+                        SELECT 1
+                          FROM engram.sync_control_outcomes AS outcome
+                         WHERE outcome.tenant_id = request.tenant_id
+                           AND outcome.site_id = request.site_id
+                           AND outcome.robot_id = request.robot_id
+                           AND outcome.robot_boot_id = request.robot_boot_id
+                           AND outcome.control_request_id = request.control_request_id
+                           AND outcome.status <> 'CONFLICT'
+                    )
+                  ORDER BY request.expires_at, request.requested_at,
+                           request.control_request_id
+                  LIMIT 1",
+                &[
+                    &scope.trusted.tenant_id(),
+                    &scope.trusted.site_id(),
+                    &scope.trusted.robot_id(),
+                    &scope.trusted.robot_boot_id(),
+                    &scope.purpose,
+                ],
+            )
+            .await?
+            .map(|row| row.get::<_, Uuid>(0));
+        transaction.commit().await?;
+        let Some(control_request_id) = request else {
+            return Ok(PauseDispatchOpportunity::NoRequest);
+        };
+
+        let first = self
+            .call_pause_dispatch_writer(control_request_id, lease, selected_protocol_version)
+            .await?;
+        if first.writer_result == "EXACT_REPLAY" {
+            return parse_pause_dispatch(first, lease, selected_protocol_version)
+                .map(PauseDispatchOpportunity::Deliver);
+        }
+        if first.writer_result != "CREATED" || first.status.as_deref() != Some("DISPATCHED") {
+            return Ok(PauseDispatchOpportunity::NoDelivery);
+        }
+
+        let committed = self
+            .call_pause_dispatch_writer(control_request_id, lease, selected_protocol_version)
+            .await?;
+        if committed.writer_result != "EXACT_REPLAY" {
+            return Ok(PauseDispatchOpportunity::NoDelivery);
+        }
+        parse_pause_dispatch(committed, lease, selected_protocol_version)
+            .map(PauseDispatchOpportunity::Deliver)
+    }
+
+    /// Appends the exact validated Edge acknowledgement for one committed
+    /// durable Pause directive and returns only after commit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for malformed identities/status, changed replay,
+    /// missing dispatch authority, invalid stored state, or database failure.
+    pub async fn record_pause_acknowledgement(
+        &mut self,
+        dispatch: &StoredPauseDispatch,
+        acknowledgement_message_id: Uuid,
+        acknowledgement_digest: [u8; 32],
+        status: SyncDirectiveStatus,
+    ) -> Result<StoredPauseAcknowledgement, PostgresSyncError> {
+        if self.scope.purpose == "*"
+            || !is_uuid_v7(acknowledgement_message_id)
+            || dispatch.directive_revision == 0
+        {
+            return Err(PostgresSyncError::InvalidStoredState);
+        }
+        let status_text = match status {
+            SyncDirectiveStatus::Applied => "APPLIED",
+            SyncDirectiveStatus::Rejected => "REJECTED",
+            SyncDirectiveStatus::Superseded => "SUPERSEDED",
+            SyncDirectiveStatus::Expired => "EXPIRED",
+            SyncDirectiveStatus::Unspecified => {
+                return Err(PostgresSyncError::InvalidStoredState);
+            }
+        };
+        let epoch = dispatch.lease.session_epoch.to_string();
+        let revision = dispatch.directive_revision.to_string();
+        let transaction = self.event_ledger.client.transaction().await?;
+        scope_transaction(&transaction, &self.event_ledger.context).await?;
+        let row = transaction
+            .query_one(
+                "SELECT writer_result, outcome_id, control_request_id, status
+                   FROM engram.record_sync_pause_ack(
+                       $1, $2, $3::text::numeric, $4, $5::text::numeric,
+                       $6, $7, $8
+                   )",
+                &[
+                    &dispatch.control_request_id,
+                    &dispatch.lease.session_id,
+                    &epoch,
+                    &dispatch.directive_id,
+                    &revision,
+                    &acknowledgement_message_id,
+                    &&acknowledgement_digest[..],
+                    &status_text,
+                ],
+            )
+            .await?;
+        let writer_result: String = row.get("writer_result");
+        let outcome_id: Option<Uuid> = row.get("outcome_id");
+        let control_request_id: Option<Uuid> = row.get("control_request_id");
+        let stored_status: String = row.get("status");
+        let application = match writer_result.as_str() {
+            "CREATED" => OperationApplication::Applied,
+            "EXACT_REPLAY" => OperationApplication::Replayed,
+            "IDEMPOTENCY_CONFLICT" => return Err(PostgresSyncError::IdempotencyConflict),
+            "PENDING_COMMIT" => return Err(PostgresSyncError::Database),
+            _ => return Err(PostgresSyncError::InvalidStoredState),
+        };
+        let outcome_id = outcome_id.ok_or(PostgresSyncError::InvalidStoredState)?;
+        let control_request_id = control_request_id.ok_or(PostgresSyncError::InvalidStoredState)?;
+        if !is_uuid_v7(outcome_id)
+            || control_request_id != dispatch.control_request_id
+            || stored_status != status_text
+        {
+            return Err(PostgresSyncError::InvalidStoredState);
+        }
+        transaction.commit().await?;
+        Ok(StoredPauseAcknowledgement {
+            application,
+            outcome_id,
+            control_request_id,
+            status,
+        })
+    }
+
+    async fn call_pause_dispatch_writer(
+        &mut self,
+        control_request_id: Uuid,
+        lease: SessionLease,
+        selected_protocol_version: &str,
+    ) -> Result<PauseDispatchWriterResult, PostgresSyncError> {
+        let epoch = lease.session_epoch.to_string();
+        let transaction = self.event_ledger.client.transaction().await?;
+        scope_transaction(&transaction, &self.event_ledger.context).await?;
+        let row = transaction
+            .query_one(
+                "SELECT writer_result, outcome_id, control_request_id, status,
+                        trace_id, reason, expires_at, session_id,
+                        session_epoch::text AS session_epoch, directive_id,
+                        directive_revision::text AS directive_revision,
+                        selected_protocol_version
+                   FROM engram.dispatch_sync_pause(
+                       $1, $2, $3::text::numeric, $4
+                   )",
+                &[
+                    &control_request_id,
+                    &lease.session_id,
+                    &epoch,
+                    &selected_protocol_version,
+                ],
+            )
+            .await?;
+        let result = PauseDispatchWriterResult {
+            writer_result: row.get("writer_result"),
+            outcome_id: row.get("outcome_id"),
+            control_request_id: row.get("control_request_id"),
+            status: row.get("status"),
+            trace_id: row.get("trace_id"),
+            reason: row.get("reason"),
+            expires_at: row.get("expires_at"),
+            session_id: row.get("session_id"),
+            session_epoch: row.get("session_epoch"),
+            directive_id: row.get("directive_id"),
+            directive_revision: row.get("directive_revision"),
+            selected_protocol_version: row.get("selected_protocol_version"),
+        };
+        transaction.commit().await?;
+        Ok(result)
     }
 
     /// Applies a validated exact-wire Event batch and its sync bookkeeping in
@@ -2617,6 +2887,74 @@ fn parse_u64(value: &str) -> Result<u64, PostgresSyncError> {
     value
         .parse()
         .map_err(|_| PostgresSyncError::InvalidStoredState)
+}
+
+fn parse_pause_dispatch(
+    row: PauseDispatchWriterResult,
+    expected_lease: SessionLease,
+    expected_version: &str,
+) -> Result<StoredPauseDispatch, PostgresSyncError> {
+    let _outcome_id = row
+        .outcome_id
+        .filter(|value| is_uuid_v7(*value))
+        .ok_or(PostgresSyncError::InvalidStoredState)?;
+    let control_request_id = row
+        .control_request_id
+        .filter(|value| is_uuid_v7(*value))
+        .ok_or(PostgresSyncError::InvalidStoredState)?;
+    let trace_id: [u8; 16] = row
+        .trace_id
+        .ok_or(PostgresSyncError::InvalidStoredState)?
+        .try_into()
+        .map_err(|_| PostgresSyncError::InvalidStoredState)?;
+    let safe_reason = row.reason.ok_or(PostgresSyncError::InvalidStoredState)?;
+    let expires_at = row
+        .expires_at
+        .ok_or(PostgresSyncError::InvalidStoredState)?;
+    let session_id = row
+        .session_id
+        .filter(|value| is_uuid_v7(*value))
+        .ok_or(PostgresSyncError::InvalidStoredState)?;
+    let session_epoch = parse_u64(
+        row.session_epoch
+            .as_deref()
+            .ok_or(PostgresSyncError::InvalidStoredState)?,
+    )?;
+    let directive_id = row
+        .directive_id
+        .filter(|value| is_uuid_v7(*value))
+        .ok_or(PostgresSyncError::InvalidStoredState)?;
+    let directive_revision = parse_u64(
+        row.directive_revision
+            .as_deref()
+            .ok_or(PostgresSyncError::InvalidStoredState)?,
+    )?;
+    let selected_protocol_version = row
+        .selected_protocol_version
+        .ok_or(PostgresSyncError::InvalidStoredState)?;
+    if row.writer_result != "EXACT_REPLAY"
+        || row.status.as_deref() != Some("DISPATCHED")
+        || session_id != expected_lease.session_id
+        || session_epoch != expected_lease.session_epoch
+        || directive_revision != 1
+        || selected_protocol_version != expected_version
+        || safe_reason.is_empty()
+        || safe_reason.len() > 1_024
+        || safe_reason.contains(['\0', '\r', '\n'])
+        || expires_at.timestamp_subsec_nanos() % 1_000_000 != 0
+    {
+        return Err(PostgresSyncError::InvalidStoredState);
+    }
+    Ok(StoredPauseDispatch {
+        control_request_id,
+        trace_id,
+        safe_reason,
+        expires_at,
+        lease: expected_lease,
+        directive_id,
+        directive_revision,
+        selected_protocol_version,
+    })
 }
 
 fn parse_optional_u64(value: Option<&str>) -> Result<Option<u64>, PostgresSyncError> {

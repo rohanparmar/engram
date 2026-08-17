@@ -12,12 +12,24 @@ const MAX_PROTOCOL_VERSION_OFFERS: usize = 32;
 /// Exact unreleased EMP Sync version that authorizes runtime observations.
 pub const SYNC_RUNTIME_OBSERVATION_PROTOCOL_VERSION: &str = "1.0.0-draft.2";
 
+/// Exact unreleased EMP Sync version that authorizes the audited operator
+/// Pause Evidence control path.
+pub const SYNC_OPERATOR_PAUSE_PROTOCOL_VERSION: &str = "1.0.0-draft.2";
+
 /// Returns whether one exact negotiated version authorizes runtime heartbeat
 /// and Goodbye semantics. Same-major compatibility is deliberately
 /// insufficient for an additive writer effect.
 #[must_use]
 pub fn sync_runtime_observations_enabled(selected_version: &str) -> bool {
     selected_version == SYNC_RUNTIME_OBSERVATION_PROTOCOL_VERSION
+}
+
+/// Returns whether one exact negotiated version authorizes the audited
+/// operator Pause Evidence control path. Same-major compatibility is not
+/// feature authority.
+#[must_use]
+pub fn sync_operator_pause_enabled(selected_version: &str) -> bool {
+    selected_version == SYNC_OPERATOR_PAUSE_PROTOCOL_VERSION
 }
 
 /// Exact metadata for one Engram build.
@@ -512,6 +524,14 @@ mod tests {
         assert!(!sync_runtime_observations_enabled("1.0.0-draft.1"));
         assert!(!sync_runtime_observations_enabled("1.0.0"));
         assert!(!sync_runtime_observations_enabled("1.1.0-draft.2"));
+    }
+
+    #[test]
+    fn operator_pause_requires_its_exact_draft_version() {
+        assert!(sync_operator_pause_enabled("1.0.0-draft.2"));
+        assert!(!sync_operator_pause_enabled("1.0.0-draft.1"));
+        assert!(!sync_operator_pause_enabled("1.0.0"));
+        assert!(!sync_operator_pause_enabled("1.1.0-draft.2"));
     }
 
     #[test]
