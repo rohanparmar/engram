@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 axum = "=0.8.9"
-base64 = "=0.22.1"
+base64 = "=0.23.1"
 chrono = "=0.4.45"
 engram-append = { path = "../../crates/engram-append", version = "=0.1.0-dev.0" }
 engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
@@ -20,7 +20,7 @@ engram-query = { path = "../../crates/engram-query", version = "=0.1.0-dev.0" }
 engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" }
 engram-telemetry = { path = "../../crates/engram-telemetry", version = "=0.1.0-dev.0" }
 engram-version = { path = "../../crates/engram-version", version = "=0.1.0-dev.0" }
-http-body-util = "=0.1.4"
+http-body-util = "=0.1.5"
 hyper-rustls = { version = "=0.27.9", default-features = false, features = ["http1", "ring", "tls12"] }
 hyper-util = { version = "=0.1.20", default-features = false, features = ["client-legacy", "http1", "tokio"] }
 opentelemetry = { version = "=0.32.0", default-features = false, features = ["trace"] }
@@ -43,7 +43,7 @@ ed25519-dalek = "=3.0.0"
 engram-edge = { path = "../../crates/engram-edge", version = "=0.1.0-dev.0" }
 http-body = "=1.1.0"
 opentelemetry_sdk = { version = "=0.32.1", default-features = false, features = ["testing", "trace"] }
-rusqlite = { version = "=0.39.0", features = ["bundled", "fallible_uint"] }
+rusqlite = { version = "=0.40.2", features = ["bundled", "fallible_uint"] }
 rcgen = "=0.14.9"
 time = "=0.3.55"
 tokio = { version = "=1.53.1", features = ["io-util"] }
