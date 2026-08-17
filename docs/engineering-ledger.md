@@ -11449,3 +11449,30 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   library tests, the remaining Rust workspace, Python/Rust/TypeScript/C++
   golden Event conformance, and the seeded 256-case property smoke. Fresh
   immutable-head review is next.
+
+### 2026-08-17 — M3-011H ready PR #123 merged with exact-tree receipt
+
+- **Clean review:** Standards, Spec, and adversarial security reviewers
+  independently verified exact immutable range
+  `af04157ce37542e104a5a144d84ae8c5d78cdd18..e183e4f22dfcb723629079aec1a3b62b4a8a2e8d`.
+  All three reported zero actionable P0-P2 findings. The adversarial review
+  explicitly confirmed typed nullable-result handling and exact issued-lease
+  isolation for a late Ack after head supersession.
+- **Live GitHub state:** Ready, non-draft
+  [PR #123](https://github.com/rohanparmar/engram/pull/123) was `MERGEABLE` and
+  `CLEAN`, with exact reviewed head
+  `e183e4f22dfcb723629079aec1a3b62b4a8a2e8d`, base
+  `af04157ce37542e104a5a144d84ae8c5d78cdd18`, zero review threads, and an empty
+  hosted check rollup under the accepted Actions budget pause.
+- **Merge receipt:** PR #123 merged at `2026-08-17T04:17:06Z` as DCO-signed
+  squash commit `bee6e330dd489e423050e1ece991ad54c396db22`. Fetched
+  `origin/main` and the reviewed feature head both resolve to exact tree
+  `4616c9f68cf39e5f29aa417714f47fc82bc26e56`.
+- **Completion boundary:** The authenticated local Pause stream is now on
+  `main`; formal M3-011 remains `TODO`. Lifecycle telemetry, truthful UI
+  enablement, Retry, the optional `UNSUPPORTED` writer, production Authority,
+  real-site deployment, and M3-012 remain open.
+- **Next:** Add complete low-cardinality Pause lifecycle metrics, then enable
+  the Inspector control against truthful request/outcome state. Keep Retry
+  separate until its owning subsystem provides an exact unresolved-work
+  identity and safe replay semantics.
