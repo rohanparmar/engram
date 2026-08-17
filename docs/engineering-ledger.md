@@ -11291,3 +11291,63 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Next:** Build and merge authenticated Hub dispatch plus Edge outcome
   persistence, then enable the Pause UI only after end-to-end
   audit-before-effect proof. Keep Retry as a later distinct slice.
+
+### 2026-08-17 — M3-011G durable Hub outcome-writer candidate
+
+- **Completion state:** Schema version 28 adds the database primitive needed
+  by the authenticated Hub, but does not yet wire it to the Sync stream. Direct
+  outcome INSERT remains revoked; `engram_app` receives only EXECUTE on
+  `dispatch_sync_pause` and `record_sync_pause_ack`.
+- **Decision D-011G-1 — audit-before-wire is transactional:** Dispatch verifies
+  the exact `AUTHORIZED` audit/request, current exact-purpose head/session, and
+  immutable selected version under the canonical Scope/head locks and
+  `READ COMMITTED`. Admission must already be committed. The first dispatch
+  call appends `DISPATCHED` but returns no delivery fields; only a second exact
+  call after commit returns the UUIDv7 directive identity. Same-transaction
+  replay returns `PENDING_COMMIT`. An already-expired request appends `EXPIRED`
+  without delivery fields.
+- **Decision D-011G-2 — historical dispatch is not reconnect authority:** Same-
+  session dispatch replay returns the original identity. Terminal history or
+  a dispatch from another session returns `ALREADY_RECORDED` with no wire
+  identity, preventing stale session bytes from being emitted after reconnect.
+  The accepted Draft Hub emits only revision 1, so the writer and a unique
+  partial index permit at most one distinct dispatch per session. A later
+  unexpired request returns delivery-free `SESSION_LIMIT` and remains pending
+  for a later session instead of reusing revision 1.
+- **Decision D-011G-3 — exact Ack persistence:** The Ack writer accepts only
+  `APPLIED`, `REJECTED`, `SUPERSEDED`, or `EXPIRED` for the exact stored
+  dispatch, persists UUIDv7 message identity and the 32-byte operation digest,
+  replays exact bytes only after commit, and rejects changed or cross-request
+  identity reuse without another terminal row or foreign-outcome disclosure.
+  `REJECTED` uses database-owned `EDGE_REJECTED`; caller reason text is not
+  accepted.
+- **Decision D-011G-4 — delivery fields are function-only:** Direct outcome
+  INSERT and direct `engram_app` SELECT on delivery/Ack columns are withheld;
+  only non-delivery status projection columns remain readable. A caller cannot
+  read its own uncommitted directive fields around the two-call commit
+  boundary; readonly inspection remains separately scoped and cannot write
+  outcomes.
+- **Observed evidence:** the focused static contract and direct disposable
+  `database_security.sql` execution pass. `just db-test` passes the complete 28-
+  migration path, snapshot/catalog equality, RLS/ACL/append-only adversarial
+  checks, hostile history, concurrency, and failed-migration atomicity. The
+  final migration checksum is
+  `53f681b9fa7bdbc7f0f5a9a3074908dc61a13c15005f6531ce9cd81b8cca4188`.
+  `just fmt`, `just lint`, the complete `just test` gate, `just docs-check`,
+  and `git diff --check` each exit 0. The full test gate covers all 28
+  migrations, disposable PostgreSQL security and site-ledger acceptance,
+  browser contracts, the Rust workspace, the seeded property smoke, and
+  Python/Rust/TypeScript/C++ conformance. Immutable-head review, PR, and merge
+  remain pending and are not claimed.
+- **Edge cases/future guidance:** The next stream slice must explicitly choose
+  the operator-Pause negotiated version/capability and select pending work only
+  on an authenticated exact-boot Evidence stream. If that capability is
+  unsupported, the request remains pending through pre-dispatch expiry and the
+  stream must never call `dispatch_sync_pause`; this slice does not claim an
+  `UNSUPPORTED` fact. A separate narrow `UNSUPPORTED` writer remains future
+  work while the formal RFC is Draft and its source gap is open. For a supported
+  capability, persist dispatch before send, validate the exact Edge Ack
+  envelope, and call the new writer. A transport loss after committed dispatch
+  is not redispatched on a new session; the outcome/SLO source gap remains
+  explicit. UI enablement, lifecycle metrics, Retry, production Authority, and
+  formal M3-011 completion remain later work.
