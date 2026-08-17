@@ -17,6 +17,15 @@ CREATE POLICY sync_control_writer_owner_session_read
     AS PERMISSIVE FOR SELECT TO engram_owner
     USING (engram.context_matches(tenant_id, site_id, purpose_scope));
 
+-- PostgreSQL evaluates SELECT ... FOR UPDATE against UPDATE policies as well
+-- as SELECT policies. This policy lets the owner-backed writer lock only the
+-- current trusted Scope; it does not grant the application role direct UPDATE.
+CREATE POLICY sync_control_writer_owner_head_lock
+    ON engram.hub_sync_heads
+    AS PERMISSIVE FOR UPDATE TO engram_owner
+    USING (engram.context_matches(tenant_id, site_id, purpose_scope))
+    WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
 CREATE POLICY sync_control_writer_owner_outcome_insert
     ON engram.sync_control_outcomes
     AS PERMISSIVE FOR INSERT TO engram_owner
@@ -53,10 +62,17 @@ DECLARE
     trusted_purpose_scope text[];
     request_row engram.sync_control_requests%ROWTYPE;
     existing_outcome engram.sync_control_outcomes%ROWTYPE;
+    existing_outcome_commit_status text;
     observed_at_value timestamptz;
     generated_outcome_id uuid;
     generated_directive_id uuid;
 BEGIN
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION
+            'sync control dispatch writer requires read committed isolation'
+            USING ERRCODE = '25001';
+    END IF;
+
     trusted_tenant_id := engram.current_tenant_id();
     trusted_site_id := engram.current_site_id();
     trusted_purpose := engram.current_purpose();
@@ -101,10 +117,6 @@ BEGIN
         RETURN;
     END IF;
 
-    PERFORM pg_advisory_xact_lock(
-        hashtextextended(p_control_request_id::text, 28)
-    );
-
     SELECT request.*
     INTO request_row
     FROM engram.sync_control_requests AS request
@@ -125,32 +137,92 @@ BEGIN
      AND audit.purpose = request.purpose
      AND audit.canonical_request_hash = request.canonical_request_hash
      AND audit.authorization_result = 'AUTHORIZED'
-    JOIN engram.hub_sync_heads AS head
-      ON head.tenant_id = request.tenant_id
-     AND head.site_id = request.site_id
-     AND head.robot_id = request.robot_id
-     AND head.robot_boot_id = request.robot_boot_id
-     AND head.purpose_scope = request.purpose_scope
-     AND head.active_session_id = p_session_id
-     AND head.active_session_epoch = p_session_epoch
-    JOIN engram.hub_sync_sessions AS session
-      ON session.tenant_id = request.tenant_id
-     AND session.site_id = request.site_id
-     AND session.robot_id = request.robot_id
-     AND session.robot_boot_id = request.robot_boot_id
-     AND session.session_id = p_session_id
-     AND session.session_epoch = p_session_epoch
-     AND session.purpose_scope = request.purpose_scope
-     AND session.selected_protocol_version = p_selected_protocol_version
     WHERE request.tenant_id = trusted_tenant_id
       AND request.site_id = trusted_site_id
       AND request.control_request_id = p_control_request_id
       AND request.purpose = trusted_purpose
       AND request.purpose_scope = trusted_purpose_scope
       AND request.lane = 'EVIDENCE'
-      AND request.command_type = 'PAUSE_EVIDENCE_UPLOAD';
+      AND request.command_type = 'PAUSE_EVIDENCE_UPLOAD'
+      -- Admission and dispatch are separate durable phases. A request created
+      -- by this still-open transaction is not dispatchable.
+      AND pg_xact_status(request.xmin::text::xid8) = 'committed';
 
     IF NOT FOUND THEN
+        RETURN QUERY SELECT
+            'NOT_FOUND'::text,
+            NULL::uuid,
+            NULL::uuid,
+            'NOT_FOUND'::text,
+            NULL::bytea,
+            NULL::text,
+            NULL::timestamptz,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::text;
+        RETURN;
+    END IF;
+
+    -- Match the Hub stream's lock order: scope advisory lock, then command
+    -- advisory lock, then head row lock. The request supplies the exact Scope
+    -- before either lock; taking the command lock first would deadlock a future
+    -- stream transaction that already owns the Scope while calling this writer.
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(
+            request_row.tenant_id::text || ':'
+                || request_row.site_id::text || ':'
+                || request_row.robot_id::text || ':'
+                || request_row.robot_boot_id::text,
+            0
+        )
+    );
+
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(p_control_request_id::text, 28)
+    );
+
+    PERFORM 1
+    FROM engram.hub_sync_heads AS head
+    WHERE head.tenant_id = request_row.tenant_id
+      AND head.site_id = request_row.site_id
+      AND head.robot_id = request_row.robot_id
+      AND head.robot_boot_id = request_row.robot_boot_id
+      AND head.purpose_scope = request_row.purpose_scope
+      AND head.active_session_id = p_session_id
+      AND head.active_session_epoch = p_session_epoch
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN QUERY SELECT
+            'NOT_FOUND'::text,
+            NULL::uuid,
+            NULL::uuid,
+            'NOT_FOUND'::text,
+            NULL::bytea,
+            NULL::text,
+            NULL::timestamptz,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::text;
+        RETURN;
+    END IF;
+
+    IF NOT EXISTS (
+           SELECT 1
+           FROM engram.hub_sync_sessions AS session
+           WHERE session.tenant_id = request_row.tenant_id
+             AND session.site_id = request_row.site_id
+             AND session.robot_id = request_row.robot_id
+             AND session.robot_boot_id = request_row.robot_boot_id
+             AND session.session_id = p_session_id
+             AND session.session_epoch = p_session_epoch
+             AND session.purpose_scope = request_row.purpose_scope
+             AND session.selected_protocol_version = p_selected_protocol_version
+       ) THEN
         RETURN QUERY SELECT
             'NOT_FOUND'::text,
             NULL::uuid,
@@ -180,10 +252,18 @@ BEGIN
     ORDER BY outcome.observed_at DESC, outcome.outcome_id DESC
     LIMIT 1;
 
+    IF FOUND THEN
+        SELECT pg_xact_status(outcome.xmin::text::xid8)
+        INTO existing_outcome_commit_status
+        FROM engram.sync_control_outcomes AS outcome
+        WHERE outcome.outcome_id = existing_outcome.outcome_id;
+    END IF;
+
     IF FOUND
        AND existing_outcome.status = 'DISPATCHED'
        AND existing_outcome.session_id = p_session_id
        AND existing_outcome.session_epoch = p_session_epoch
+       AND existing_outcome_commit_status = 'committed'
     THEN
         RETURN QUERY SELECT
             'EXACT_REPLAY'::text,
@@ -198,6 +278,28 @@ BEGIN
             existing_outcome.directive_id,
             existing_outcome.directive_revision,
             p_selected_protocol_version;
+        RETURN;
+    ELSIF FOUND
+          AND existing_outcome.status = 'DISPATCHED'
+          AND existing_outcome.session_id = p_session_id
+          AND existing_outcome.session_epoch = p_session_epoch
+    THEN
+        -- The first call has written only an uncommitted candidate. Returning
+        -- no delivery fields makes a later committed exact replay the sole
+        -- source of wire authority.
+        RETURN QUERY SELECT
+            'PENDING_COMMIT'::text,
+            NULL::uuid,
+            request_row.control_request_id,
+            'DISPATCHED'::text,
+            NULL::bytea,
+            NULL::text,
+            NULL::timestamptz,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::text;
         RETURN;
     ELSIF FOUND THEN
         -- A terminal result or a dispatch from an earlier session is history,
@@ -304,14 +406,14 @@ BEGIN
         generated_outcome_id,
         request_row.control_request_id,
         'DISPATCHED'::text,
-        request_row.trace_id,
-        request_row.reason,
-        request_row.expires_at,
-        p_session_id,
-        p_session_epoch,
-        generated_directive_id,
-        1::numeric,
-        p_selected_protocol_version;
+        NULL::bytea,
+        NULL::text,
+        NULL::timestamptz,
+        NULL::uuid,
+        NULL::numeric,
+        NULL::uuid,
+        NULL::numeric,
+        NULL::text;
 END
 $function$;
 
@@ -342,10 +444,18 @@ DECLARE
     request_row engram.sync_control_requests%ROWTYPE;
     dispatched engram.sync_control_outcomes%ROWTYPE;
     existing_terminal engram.sync_control_outcomes%ROWTYPE;
+    existing_terminal_commit_status text;
     generated_outcome_id uuid;
     observed_at_value timestamptz;
     reason_code_value text;
+    conflict_constraint text;
 BEGIN
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION
+            'sync control acknowledgement writer requires read committed isolation'
+            USING ERRCODE = '25001';
+    END IF;
+
     trusted_tenant_id := engram.current_tenant_id();
     trusted_site_id := engram.current_site_id();
     trusted_purpose := engram.current_purpose();
@@ -395,7 +505,8 @@ BEGIN
       AND request.site_id = trusted_site_id
       AND request.control_request_id = p_control_request_id
       AND request.purpose = trusted_purpose
-      AND request.purpose_scope = ARRAY[trusted_purpose];
+      AND request.purpose_scope = ARRAY[trusted_purpose]
+      AND pg_xact_status(request.xmin::text::xid8) = 'committed';
 
     SELECT outcome.*
     INTO dispatched
@@ -410,7 +521,8 @@ BEGIN
       AND outcome.session_id = p_session_id
       AND outcome.session_epoch = p_session_epoch
       AND outcome.directive_id = p_directive_id
-      AND outcome.directive_revision = p_directive_revision;
+      AND outcome.directive_revision = p_directive_revision
+      AND pg_xact_status(outcome.xmin::text::xid8) = 'committed';
 
     IF request_row.control_request_id IS NULL OR NOT FOUND THEN
         RETURN QUERY SELECT
@@ -436,13 +548,26 @@ BEGIN
     ORDER BY outcome.observed_at DESC, outcome.outcome_id DESC
     LIMIT 1;
 
+    IF FOUND THEN
+        SELECT pg_xact_status(outcome.xmin::text::xid8)
+        INTO existing_terminal_commit_status
+        FROM engram.sync_control_outcomes AS outcome
+        WHERE outcome.outcome_id = existing_terminal.outcome_id;
+    END IF;
+
     reason_code_value := CASE WHEN p_status = 'REJECTED'
         THEN 'EDGE_REJECTED'
         ELSE NULL
     END;
 
     IF FOUND THEN
-        IF existing_terminal.session_id = p_session_id
+        IF existing_terminal_commit_status IS DISTINCT FROM 'committed' THEN
+            RETURN QUERY SELECT
+                'PENDING_COMMIT'::text,
+                NULL::uuid,
+                request_row.control_request_id,
+                NULL::text;
+        ELSIF existing_terminal.session_id = p_session_id
            AND existing_terminal.session_epoch = p_session_epoch
            AND existing_terminal.directive_id = p_directive_id
            AND existing_terminal.directive_revision = p_directive_revision
@@ -468,45 +593,60 @@ BEGIN
 
     generated_outcome_id := uuidv7();
     observed_at_value := date_trunc('milliseconds', clock_timestamp());
-    INSERT INTO engram.sync_control_outcomes (
-        outcome_id,
-        tenant_id,
-        site_id,
-        robot_id,
-        robot_boot_id,
-        control_request_id,
-        trace_id,
-        status,
-        observed_at,
-        session_id,
-        session_epoch,
-        directive_id,
-        directive_revision,
-        ack_message_id,
-        ack_operation_digest,
-        reason_code,
-        purpose,
-        purpose_scope
-    ) VALUES (
-        generated_outcome_id,
-        request_row.tenant_id,
-        request_row.site_id,
-        request_row.robot_id,
-        request_row.robot_boot_id,
-        request_row.control_request_id,
-        request_row.trace_id,
-        p_status,
-        observed_at_value,
-        p_session_id,
-        p_session_epoch,
-        p_directive_id,
-        p_directive_revision,
-        p_ack_message_id,
-        p_ack_operation_digest,
-        reason_code_value,
-        request_row.purpose,
-        request_row.purpose_scope
-    );
+    BEGIN
+        INSERT INTO engram.sync_control_outcomes (
+            outcome_id,
+            tenant_id,
+            site_id,
+            robot_id,
+            robot_boot_id,
+            control_request_id,
+            trace_id,
+            status,
+            observed_at,
+            session_id,
+            session_epoch,
+            directive_id,
+            directive_revision,
+            ack_message_id,
+            ack_operation_digest,
+            reason_code,
+            purpose,
+            purpose_scope
+        ) VALUES (
+            generated_outcome_id,
+            request_row.tenant_id,
+            request_row.site_id,
+            request_row.robot_id,
+            request_row.robot_boot_id,
+            request_row.control_request_id,
+            request_row.trace_id,
+            p_status,
+            observed_at_value,
+            p_session_id,
+            p_session_epoch,
+            p_directive_id,
+            p_directive_revision,
+            p_ack_message_id,
+            p_ack_operation_digest,
+            reason_code_value,
+            request_row.purpose,
+            request_row.purpose_scope
+        );
+    EXCEPTION
+        WHEN unique_violation THEN
+            GET STACKED DIAGNOSTICS conflict_constraint = CONSTRAINT_NAME;
+            IF conflict_constraint IS DISTINCT FROM
+               'sync_control_outcomes_ack_message_idx' THEN
+                RAISE;
+            END IF;
+            RETURN QUERY SELECT
+                'IDEMPOTENCY_CONFLICT'::text,
+                NULL::uuid,
+                request_row.control_request_id,
+                NULL::text;
+            RETURN;
+    END;
 
     RETURN QUERY SELECT
         'CREATED'::text,
@@ -522,7 +662,22 @@ ALTER FUNCTION engram.record_sync_pause_ack(
     uuid, uuid, numeric, uuid, numeric, uuid, bytea, text
 ) OWNER TO engram_owner;
 
-REVOKE INSERT ON engram.sync_control_outcomes FROM engram_app, engram_readonly;
+REVOKE SELECT, INSERT ON engram.sync_control_outcomes
+    FROM engram_app;
+GRANT SELECT (
+    outcome_id,
+    tenant_id,
+    site_id,
+    robot_id,
+    robot_boot_id,
+    control_request_id,
+    status,
+    observed_at,
+    reason_code,
+    purpose,
+    purpose_scope
+) ON engram.sync_control_outcomes TO engram_app;
+REVOKE INSERT ON engram.sync_control_outcomes FROM engram_readonly;
 REVOKE ALL ON FUNCTION engram.dispatch_sync_pause(
     uuid, uuid, numeric, text
 ) FROM PUBLIC;

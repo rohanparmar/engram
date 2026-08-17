@@ -255,18 +255,25 @@ Forward-only migration `0028_sync_control_outcome_writer.sql` adds two
 `SECURITY DEFINER` functions owned by `engram_owner` and executable only by
 `engram_app`. `dispatch_sync_pause` requires the complete audited request, the
 current exact-purpose Hub session/head, and the immutable negotiated protocol
-version. It appends `DISPATCHED` before returning the UUIDv7 directive identity
-needed to construct wire bytes, or appends a delivery-free `EXPIRED` fact when
-the request has reached its deadline. Exact replay in the same dispatched
-session returns the original identity. A terminal command or a dispatch from
-another session returns `ALREADY_RECORDED` with no delivery identity, so old
-session-bound bytes cannot be emitted on a reconnect.
+version. It rejects fixed-snapshot isolation, takes the same exact Scope/head
+locks as session rollover, and accepts only a request committed by an earlier
+transaction. Its first call appends `DISPATCHED` but returns no delivery fields;
+only an exact second call after that transaction commits returns the UUIDv7
+directive identity needed to construct wire bytes. A same-transaction replay
+returns `PENDING_COMMIT` without delivery authority. At the request deadline it
+instead appends a delivery-free `EXPIRED` fact. A terminal command or a
+dispatch from another session returns `ALREADY_RECORDED` with no delivery
+identity, so old session-bound bytes cannot be emitted on a reconnect. Direct
+`engram_app` SELECT is withheld from delivery and acknowledgement columns so an
+uncommitted row cannot bypass the two-call boundary; only non-delivery status
+projection columns remain readable.
 
 `record_sync_pause_ack` accepts only `APPLIED`, `REJECTED`, `SUPERSEDED`, or
 `EXPIRED` for the exact stored session, directive ID, and revision. It binds the
 UUIDv7 acknowledgement message ID and 32-byte operation digest, returns the
-original terminal identity on exact replay, and reports changed reuse as an
-idempotency conflict without appending another primary terminal fact.
+original terminal identity only after commit, and reports changed or
+cross-request identity reuse as a bounded idempotency conflict without
+appending another primary terminal fact or exposing a foreign outcome.
 `REJECTED` receives the bounded database-owned reason code `EDGE_REJECTED`;
 the other three statuses carry no reason code. Direct INSERT on
 `sync_control_outcomes` remains revoked from both runtime roles, and
@@ -279,6 +286,14 @@ the exact message only after `DISPATCHED` commits, validate the Edge
 acknowledgement envelope, and call the acknowledgement writer. No UI control,
 production Authority, Retry path, or M3-011 completion is claimed by this
 database slice.
+
+For this slice, an exact negotiated version/capability that does not support
+Pause takes the RFC compatibility branch: the authorized request remains
+derived `PENDING_EDGE_CONTACT` through pre-dispatch expiry, and the stream must
+never call `dispatch_sync_pause` for that unsupported version. This migration
+does not emit an `UNSUPPORTED` fact. A separate narrow `UNSUPPORTED` writer may
+be added by a later accepted slice; until then this outcome/expiry behavior is
+an explicit Draft-RFC source gap, not evidence of dispatch or delivery.
 
 ## Named deferrals for durable nouns
 

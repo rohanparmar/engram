@@ -107,9 +107,30 @@ class SyncControlSchemaContract(unittest.TestCase):
             "CREATE TRIGGER reject_sync_control_outcome_mutation",
             "GRANT SELECT ON TABLE engram.sync_control_requests TO engram_app",
             "GRANT SELECT ON TABLE engram.sync_control_audit_events TO engram_app",
-            "GRANT SELECT ON TABLE engram.sync_control_outcomes TO engram_app",
+            "GRANT SELECT(outcome_id) ON TABLE engram.sync_control_outcomes TO engram_app",
+            "GRANT SELECT(control_request_id) ON TABLE engram.sync_control_outcomes TO engram_app",
+            "GRANT SELECT(status) ON TABLE engram.sync_control_outcomes TO engram_app",
         ):
             self.assertIn(required, self.snapshot)
+
+        self.assertNotIn(
+            "GRANT SELECT ON TABLE engram.sync_control_outcomes TO engram_app",
+            self.snapshot,
+        )
+        for withheld_column in (
+            "trace_id",
+            "session_id",
+            "session_epoch",
+            "directive_id",
+            "directive_revision",
+            "ack_message_id",
+            "ack_operation_digest",
+        ):
+            self.assertNotIn(
+                f"GRANT SELECT({withheld_column}) ON TABLE "
+                "engram.sync_control_outcomes TO engram_app",
+                self.snapshot,
+            )
 
     def test_manifest_receipt_matches_the_additive_migration(self) -> None:
         digest = sha256(MIGRATION.read_bytes()).hexdigest()

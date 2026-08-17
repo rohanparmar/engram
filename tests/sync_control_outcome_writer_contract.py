@@ -35,8 +35,11 @@ class SyncControlOutcomeWriterContract(unittest.TestCase):
             "head.active_session_id = p_session_id",
             "head.active_session_epoch = p_session_epoch",
             "session.selected_protocol_version = p_selected_protocol_version",
+            "pg_xact_status(request.xmin::text::xid8) = 'committed'",
+            "pg_xact_status(outcome.xmin::text::xid8)",
             "'DISPATCHED'",
             "'EXPIRED'",
+            "'PENDING_COMMIT'",
             "'ALREADY_RECORDED'",
             "date_trunc('milliseconds', clock_timestamp())",
             "INSERT INTO engram.sync_control_outcomes",
@@ -56,12 +59,15 @@ class SyncControlOutcomeWriterContract(unittest.TestCase):
             "'EXACT_REPLAY'",
             "'IDEMPOTENCY_CONFLICT'",
             "'EDGE_REJECTED'",
+            "sync_control_outcomes_ack_message_idx",
         ):
             self.assertIn(required, self.source)
 
     def test_only_narrow_functions_can_write_outcomes(self) -> None:
         for required in (
-            "REVOKE INSERT ON engram.sync_control_outcomes FROM engram_app, engram_readonly",
+            "REVOKE SELECT, INSERT ON engram.sync_control_outcomes",
+            "GRANT SELECT (",
+            "REVOKE INSERT ON engram.sync_control_outcomes FROM engram_readonly",
             "GRANT EXECUTE ON FUNCTION engram.dispatch_sync_pause(",
             "GRANT EXECUTE ON FUNCTION engram.record_sync_pause_ack(",
             "TO engram_app",

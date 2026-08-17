@@ -427,6 +427,9 @@ CREATE TEMP TABLE expected_app_table_privileges (
 );
 INSERT INTO expected_app_table_privileges
 SELECT table_name, 'SELECT' FROM expected_scoped_tables;
+DELETE FROM expected_app_table_privileges
+WHERE table_name = 'sync_control_outcomes'
+  AND privilege_type = 'SELECT';
 INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
     ('events', 'INSERT'),
     ('evidence_objects', 'INSERT'),
@@ -682,6 +685,23 @@ INSERT INTO expected_app_column_privileges (
     ('memory_correction_audit', 'authority_epoch', 'INSERT'),
     ('memory_correction_audit', 'trace_id', 'INSERT'),
     ('memory_correction_audit', 'purpose_scope', 'INSERT');
+
+INSERT INTO expected_app_column_privileges (
+    table_name,
+    column_name,
+    privilege_type
+) VALUES
+    ('sync_control_outcomes', 'outcome_id', 'SELECT'),
+    ('sync_control_outcomes', 'tenant_id', 'SELECT'),
+    ('sync_control_outcomes', 'site_id', 'SELECT'),
+    ('sync_control_outcomes', 'robot_id', 'SELECT'),
+    ('sync_control_outcomes', 'robot_boot_id', 'SELECT'),
+    ('sync_control_outcomes', 'control_request_id', 'SELECT'),
+    ('sync_control_outcomes', 'status', 'SELECT'),
+    ('sync_control_outcomes', 'observed_at', 'SELECT'),
+    ('sync_control_outcomes', 'reason_code', 'SELECT'),
+    ('sync_control_outcomes', 'purpose', 'SELECT'),
+    ('sync_control_outcomes', 'purpose_scope', 'SELECT');
 
 WITH actual AS (
     SELECT
@@ -1382,7 +1402,7 @@ SELECT pg_temp.assert_true(
 -- narrow capabilities after the committed ACL matrix has been verified.
 GRANT INSERT ON engram.sync_control_audit_events TO engram_app;
 GRANT INSERT ON engram.sync_control_requests TO engram_app;
-GRANT INSERT ON engram.sync_control_outcomes TO engram_app;
+GRANT SELECT, INSERT ON engram.sync_control_outcomes TO engram_app;
 GRANT EXECUTE ON FUNCTION engram.sync_control_request_hash(
     uuid, uuid, uuid, uuid, uuid, uuid, bytea, text, text, text,
     timestamptz, timestamptz, text, uuid, text
@@ -1959,7 +1979,20 @@ COMMIT;
 RESET ROLE;
 REVOKE INSERT ON engram.sync_control_audit_events FROM engram_app;
 REVOKE INSERT ON engram.sync_control_requests FROM engram_app;
-REVOKE INSERT ON engram.sync_control_outcomes FROM engram_app;
+REVOKE SELECT, INSERT ON engram.sync_control_outcomes FROM engram_app;
+GRANT SELECT (
+    outcome_id,
+    tenant_id,
+    site_id,
+    robot_id,
+    robot_boot_id,
+    control_request_id,
+    status,
+    observed_at,
+    reason_code,
+    purpose,
+    purpose_scope
+) ON engram.sync_control_outcomes TO engram_app;
 REVOKE EXECUTE ON FUNCTION engram.sync_control_request_hash(
     uuid, uuid, uuid, uuid, uuid, uuid, bytea, text, text, text,
     timestamptz, timestamptz, text, uuid, text
@@ -1974,7 +2007,7 @@ SET LOCAL engram.purpose = 'inspection';
 SELECT pg_temp.assert_true(
     (SELECT count(*) = 0 FROM engram.sync_control_audit_events)
     AND (SELECT count(*) = 0 FROM engram.sync_control_requests)
-    AND (SELECT count(*) = 0 FROM engram.sync_control_outcomes),
+    AND (SELECT count(outcome_id) = 0 FROM engram.sync_control_outcomes),
     'sync control facts must remain hidden from a same-site wrong purpose'
 );
 ROLLBACK;
@@ -1987,7 +2020,7 @@ SET LOCAL engram.purpose = 'inspection';
 SELECT pg_temp.assert_true(
     (SELECT count(*) = 0 FROM engram.sync_control_audit_events)
     AND (SELECT count(*) = 0 FROM engram.sync_control_requests)
-    AND (SELECT count(*) = 0 FROM engram.sync_control_outcomes),
+    AND (SELECT count(outcome_id) = 0 FROM engram.sync_control_outcomes),
     'sync control audit, request, and outcome rows must remain RLS-hidden'
 );
 ROLLBACK;
@@ -3443,7 +3476,7 @@ SELECT pg_temp.assert_true(
     AND (SELECT count(*) = 1
        FROM engram.sync_control_requests
       WHERE control_request_id = '01900000-0000-7000-8000-00000000f501')
-    AND (SELECT count(*) = 0
+    AND (SELECT count(outcome_id) = 0
        FROM engram.sync_control_outcomes
       WHERE control_request_id = '01900000-0000-7000-8000-00000000f501')
     AND (SELECT octet_length(trace_id) = 16
@@ -3534,7 +3567,7 @@ RESET ROLE;
 
 -- A diagnostic CONFLICT must not become the public replay status. The
 -- immutable primary DISPATCHED fact remains the latest public status.
-GRANT INSERT ON engram.sync_control_outcomes TO engram_app;
+GRANT SELECT, INSERT ON engram.sync_control_outcomes TO engram_app;
 SET ROLE engram_app;
 BEGIN;
 SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
@@ -3609,7 +3642,20 @@ SELECT pg_temp.assert_true(
 );
 COMMIT;
 RESET ROLE;
-REVOKE INSERT ON engram.sync_control_outcomes FROM engram_app;
+REVOKE SELECT, INSERT ON engram.sync_control_outcomes FROM engram_app;
+GRANT SELECT (
+    outcome_id,
+    tenant_id,
+    site_id,
+    robot_id,
+    robot_boot_id,
+    control_request_id,
+    status,
+    observed_at,
+    reason_code,
+    purpose,
+    purpose_scope
+) ON engram.sync_control_outcomes TO engram_app;
 
 -- Reuse of a command ID in another trusted scope must not disclose the global
 -- unique-key collision. Build a valid second-scope head, then assert the
@@ -3713,15 +3759,16 @@ SELECT pg_temp.assert_true(
     'admission must be the only application write seam and readonly must not execute it'
 );
 
--- The authenticated Hub outcome writer commits dispatch before returning the
--- wire identity, then records only an exact acknowledgement for that dispatch.
+-- The authenticated Hub outcome writer exposes delivery identity only from a
+-- second call after the dispatch transaction commits, then records only an
+-- exact acknowledgement for that committed dispatch.
 SET ROLE engram_app;
 BEGIN;
 SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
 SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
 SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
 SET LOCAL engram.purpose = 'maintenance';
-CREATE TEMP TABLE sync_pause_writer_admission ON COMMIT DROP AS
+CREATE TEMP TABLE sync_pause_writer_admission AS
 SELECT *
 FROM engram.admit_sync_pause(
     '01900000-0000-7000-8000-00000000f601',
@@ -3730,7 +3777,38 @@ FROM engram.admit_sync_pause(
     'durable outcome writer proof',
     300000
 );
-CREATE TEMP TABLE sync_pause_dispatch_created ON COMMIT DROP AS
+CREATE TEMP TABLE sync_pause_same_transaction_dispatch AS
+SELECT *
+FROM engram.dispatch_sync_pause(
+    '01900000-0000-7000-8000-00000000f601',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    '1.0.0-draft.1'
+);
+SELECT pg_temp.assert_true(
+    (SELECT admission_result = 'CREATED'
+       FROM sync_pause_writer_admission)
+    AND (SELECT writer_result = 'NOT_FOUND'
+                  AND directive_id IS NULL
+           FROM sync_pause_same_transaction_dispatch),
+    'an uncommitted admission must not become dispatchable in the same transaction'
+);
+COMMIT;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_dispatch_created AS
+SELECT *
+FROM engram.dispatch_sync_pause(
+    '01900000-0000-7000-8000-00000000f601',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    '1.0.0-draft.1'
+);
+CREATE TEMP TABLE sync_pause_dispatch_before_commit AS
 SELECT *
 FROM engram.dispatch_sync_pause(
     '01900000-0000-7000-8000-00000000f601',
@@ -3742,25 +3820,31 @@ SELECT pg_temp.assert_true(
     (SELECT created.writer_result = 'CREATED'
               AND created.status = 'DISPATCHED'
               AND created.outcome_id IS NOT NULL
-              AND created.directive_id IS NOT NULL
               AND uuid_extract_version(created.outcome_id) = 7
-              AND uuid_extract_version(created.directive_id) = 7
-              AND created.directive_revision = 1
-              AND created.session_id = '01900000-0000-7000-8000-00000000f102'
-              AND created.session_epoch = 2
-              AND created.selected_protocol_version = '1.0.0-draft.1'
-              AND created.trace_id = request.trace_id
-              AND created.reason = request.reason
-              AND created.expires_at = request.expires_at
-       FROM sync_pause_dispatch_created AS created
-       JOIN engram.sync_control_requests AS request USING (control_request_id))
-    AND (SELECT count(*) = 1
-           FROM engram.sync_control_outcomes
-          WHERE control_request_id = '01900000-0000-7000-8000-00000000f601'
-            AND status = 'DISPATCHED'),
-    'dispatch writer must append one exact trace-bound dispatch before returning its wire identity'
+              AND created.trace_id IS NULL
+              AND created.reason IS NULL
+              AND created.expires_at IS NULL
+              AND created.session_id IS NULL
+              AND created.session_epoch IS NULL
+              AND created.directive_id IS NULL
+              AND created.directive_revision IS NULL
+              AND created.selected_protocol_version IS NULL
+       FROM sync_pause_dispatch_created AS created)
+    AND (SELECT pending.writer_result = 'PENDING_COMMIT'
+                  AND pending.outcome_id IS NULL
+                  AND pending.trace_id IS NULL
+                  AND pending.directive_id IS NULL
+           FROM sync_pause_dispatch_before_commit AS pending),
+    'the creating transaction must receive no delivery identity before commit'
 );
-CREATE TEMP TABLE sync_pause_dispatch_replay ON COMMIT DROP AS
+COMMIT;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_dispatch_replay AS
 SELECT *
 FROM engram.dispatch_sync_pause(
     '01900000-0000-7000-8000-00000000f601',
@@ -3772,16 +3856,19 @@ SELECT pg_temp.assert_true(
     (SELECT replay.writer_result = 'EXACT_REPLAY'
               AND replay.status = 'DISPATCHED'
               AND replay.outcome_id = created.outcome_id
-              AND replay.directive_id = created.directive_id
-              AND replay.directive_revision = created.directive_revision
+              AND uuid_extract_version(replay.directive_id) = 7
+              AND replay.directive_revision = 1
+              AND replay.session_id = '01900000-0000-7000-8000-00000000f102'
+              AND replay.session_epoch = 2
+              AND replay.selected_protocol_version = '1.0.0-draft.1'
+              AND replay.trace_id IS NOT NULL
+              AND replay.reason = 'durable outcome writer proof'
+              AND replay.expires_at IS NOT NULL
        FROM sync_pause_dispatch_replay AS replay
-       CROSS JOIN sync_pause_dispatch_created AS created)
-    AND (SELECT count(*) = 1
-           FROM engram.sync_control_outcomes
-          WHERE control_request_id = '01900000-0000-7000-8000-00000000f601'),
-    'exact dispatch replay must return the committed identity without another fact'
+       CROSS JOIN sync_pause_dispatch_created AS created),
+    'only a post-commit exact replay may return the durable delivery identity'
 );
-CREATE TEMP TABLE sync_pause_dispatch_wrong_lease ON COMMIT DROP AS
+CREATE TEMP TABLE sync_pause_dispatch_wrong_lease AS
 SELECT writer_result, status
 FROM engram.dispatch_sync_pause(
     '01900000-0000-7000-8000-00000000f601',
@@ -3794,13 +3881,13 @@ SELECT pg_temp.assert_true(
        FROM sync_pause_dispatch_wrong_lease),
     'a superseded session must not observe or dispatch the command'
 );
-CREATE TEMP TABLE sync_pause_ack_created ON COMMIT DROP AS
+CREATE TEMP TABLE sync_pause_ack_created AS
 SELECT *
 FROM engram.record_sync_pause_ack(
     '01900000-0000-7000-8000-00000000f601',
     '01900000-0000-7000-8000-00000000f102',
     2,
-    (SELECT directive_id FROM sync_pause_dispatch_created),
+    (SELECT directive_id FROM sync_pause_dispatch_replay),
     1,
     '01900000-0000-7000-8000-00000000f602',
     decode(repeat('62', 32), 'hex'),
@@ -3810,32 +3897,54 @@ SELECT pg_temp.assert_true(
     (SELECT writer_result = 'CREATED'
               AND status = 'APPLIED'
               AND outcome_id IS NOT NULL
-       FROM sync_pause_ack_created)
-    AND (SELECT array_agg(status ORDER BY observed_at, outcome_id)
-           FROM engram.sync_control_outcomes
-          WHERE control_request_id = '01900000-0000-7000-8000-00000000f601')
-        = ARRAY['DISPATCHED', 'APPLIED'],
+       FROM sync_pause_ack_created),
     'the exact Edge acknowledgement must append one terminal fact after dispatch'
 );
-CREATE TEMP TABLE sync_pause_ack_replay ON COMMIT DROP AS
+CREATE TEMP TABLE sync_pause_ack_before_commit AS
 SELECT *
 FROM engram.record_sync_pause_ack(
     '01900000-0000-7000-8000-00000000f601',
     '01900000-0000-7000-8000-00000000f102',
     2,
-    (SELECT directive_id FROM sync_pause_dispatch_created),
+    (SELECT directive_id FROM sync_pause_dispatch_replay),
     1,
     '01900000-0000-7000-8000-00000000f602',
     decode(repeat('62', 32), 'hex'),
     'APPLIED'
 );
-CREATE TEMP TABLE sync_pause_ack_conflict ON COMMIT DROP AS
+SELECT pg_temp.assert_true(
+    (SELECT writer_result = 'PENDING_COMMIT'
+              AND outcome_id IS NULL
+              AND status IS NULL
+       FROM sync_pause_ack_before_commit),
+    'an acknowledgement cannot claim exact durable replay before its transaction commits'
+);
+COMMIT;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_ack_replay AS
 SELECT *
 FROM engram.record_sync_pause_ack(
     '01900000-0000-7000-8000-00000000f601',
     '01900000-0000-7000-8000-00000000f102',
     2,
-    (SELECT directive_id FROM sync_pause_dispatch_created),
+    (SELECT directive_id FROM sync_pause_dispatch_replay),
+    1,
+    '01900000-0000-7000-8000-00000000f602',
+    decode(repeat('62', 32), 'hex'),
+    'APPLIED'
+);
+CREATE TEMP TABLE sync_pause_ack_conflict AS
+SELECT *
+FROM engram.record_sync_pause_ack(
+    '01900000-0000-7000-8000-00000000f601',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    (SELECT directive_id FROM sync_pause_dispatch_replay),
     1,
     '01900000-0000-7000-8000-00000000f602',
     decode(repeat('63', 32), 'hex'),
@@ -3847,13 +3956,10 @@ SELECT pg_temp.assert_true(
        FROM sync_pause_ack_replay AS replay
        CROSS JOIN sync_pause_ack_created AS created)
     AND (SELECT writer_result = 'IDEMPOTENCY_CONFLICT'
-           FROM sync_pause_ack_conflict)
-    AND (SELECT count(*) = 2
-           FROM engram.sync_control_outcomes
-          WHERE control_request_id = '01900000-0000-7000-8000-00000000f601'),
+           FROM sync_pause_ack_conflict),
     'ack replay must be exact and changed bytes must conflict without another outcome'
 );
-CREATE TEMP TABLE sync_pause_dispatch_after_terminal ON COMMIT DROP AS
+CREATE TEMP TABLE sync_pause_dispatch_after_terminal AS
 SELECT *
 FROM engram.dispatch_sync_pause(
     '01900000-0000-7000-8000-00000000f601',
@@ -3872,7 +3978,14 @@ SELECT pg_temp.assert_true(
     'a terminal command must never return a wire identity for redispatch'
 );
 
-CREATE TEMP TABLE sync_pause_expiry_admission ON COMMIT DROP AS
+COMMIT;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_expiry_admission AS
 SELECT *
 FROM engram.admit_sync_pause(
     '01900000-0000-7000-8000-00000000f603',
@@ -3881,8 +3994,15 @@ FROM engram.admit_sync_pause(
     'expire before delivery',
     1
 );
+COMMIT;
+
 SELECT pg_sleep(0.01);
-CREATE TEMP TABLE sync_pause_expired_before_dispatch ON COMMIT DROP AS
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_expired_before_dispatch AS
 SELECT *
 FROM engram.dispatch_sync_pause(
     '01900000-0000-7000-8000-00000000f603',
@@ -3898,13 +4018,162 @@ SELECT pg_temp.assert_true(
               AND directive_id IS NULL
               AND directive_revision IS NULL
        FROM sync_pause_expired_before_dispatch)
+    ,
+    'an expired request must append a pre-dispatch terminal fact without delivery identity'
+);
+COMMIT;
+RESET ROLE;
+
+SELECT pg_temp.assert_true(
+    (SELECT array_agg(status ORDER BY observed_at, outcome_id)
+       FROM engram.sync_control_outcomes
+      WHERE control_request_id = '01900000-0000-7000-8000-00000000f601')
+        = ARRAY['DISPATCHED', 'APPLIED']
     AND (SELECT count(*) = 1
            FROM engram.sync_control_outcomes
           WHERE control_request_id = '01900000-0000-7000-8000-00000000f603'
             AND status = 'EXPIRED'),
-    'an expired request must append a pre-dispatch terminal fact without delivery identity'
+    'committed outcome history must contain one dispatch, one Ack, and one pre-dispatch expiry'
+);
+
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+SELECT *
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f604',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    'cross-request Ack identity proof',
+    300000
 );
 COMMIT;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+SELECT *
+FROM engram.dispatch_sync_pause(
+    '01900000-0000-7000-8000-00000000f604',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    '1.0.0-draft.1'
+);
+COMMIT;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_second_dispatch_replay AS
+SELECT *
+FROM engram.dispatch_sync_pause(
+    '01900000-0000-7000-8000-00000000f604',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    '1.0.0-draft.1'
+);
+CREATE TEMP TABLE sync_pause_cross_request_ack_conflict AS
+SELECT *
+FROM engram.record_sync_pause_ack(
+    '01900000-0000-7000-8000-00000000f604',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    (SELECT directive_id FROM sync_pause_second_dispatch_replay),
+    1,
+    '01900000-0000-7000-8000-00000000f602',
+    decode(repeat('64', 32), 'hex'),
+    'APPLIED'
+);
+SELECT pg_temp.assert_true(
+    (SELECT writer_result = 'IDEMPOTENCY_CONFLICT'
+              AND outcome_id IS NULL
+              AND control_request_id = '01900000-0000-7000-8000-00000000f604'
+              AND status IS NULL
+       FROM sync_pause_cross_request_ack_conflict),
+    'cross-request Ack identity reuse must be a bounded non-disclosing conflict without aborting the transaction'
+);
+COMMIT;
+RESET ROLE;
+
+SELECT pg_temp.assert_true(
+    (SELECT array_agg(status ORDER BY observed_at, outcome_id)
+       FROM engram.sync_control_outcomes
+      WHERE control_request_id = '01900000-0000-7000-8000-00000000f604')
+        = ARRAY['DISPATCHED'],
+    'a cross-request Ack identity collision must not append a terminal outcome'
+);
+
+SELECT pg_temp.assert_true(
+    (SELECT position('FOR UPDATE' IN pg_get_functiondef(
+                'engram.dispatch_sync_pause(uuid,uuid,numeric,text)'::regprocedure
+            )) > 0)
+    AND (SELECT position(
+                $needle$request_row.tenant_id::text || ':'$needle$
+                IN procedure.prosrc
+            ) > 0
+           AND position('hashtextextended' IN procedure.prosrc) > 0
+           AND position('read committed' IN procedure.prosrc) > 0
+           FROM pg_proc AS procedure
+          WHERE procedure.oid =
+              'engram.dispatch_sync_pause(uuid,uuid,numeric,text)'::regprocedure)
+    AND (SELECT position('read committed' IN procedure.prosrc) > 0
+           FROM pg_proc AS procedure
+          WHERE procedure.oid =
+              'engram.record_sync_pause_ack(uuid,uuid,numeric,uuid,numeric,uuid,bytea,text)'::regprocedure),
+    'the outcome writers must pin READ COMMITTED and dispatch must lock the canonical Hub Scope/head'
+);
+
+SET ROLE engram_app;
+BEGIN;
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+SELECT pg_temp.expect_error(
+    '25001',
+    $statement$
+        SELECT *
+        FROM engram.dispatch_sync_pause(
+            '01900000-0000-7000-8000-00000000f601',
+            '01900000-0000-7000-8000-00000000f102',
+            2,
+            '1.0.0-draft.1'
+        )
+    $statement$
+);
+ROLLBACK;
+
+BEGIN;
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+SELECT pg_temp.expect_error(
+    '25001',
+    $statement$
+        SELECT *
+        FROM engram.record_sync_pause_ack(
+            '01900000-0000-7000-8000-00000000f601',
+            '01900000-0000-7000-8000-00000000f102',
+            2,
+            '01900000-0000-7000-8000-00000000f505',
+            1,
+            '01900000-0000-7000-8000-00000000f602',
+            decode(repeat('62', 32), 'hex'),
+            'APPLIED'
+        )
+    $statement$
+);
+ROLLBACK;
 RESET ROLE;
 
 SELECT pg_temp.assert_true(
@@ -3930,8 +4199,26 @@ SELECT pg_temp.assert_true(
     )
     AND NOT has_table_privilege(
         'engram_app', 'engram.sync_control_outcomes', 'INSERT'
+    )
+    AND NOT has_table_privilege(
+        'engram_app', 'engram.sync_control_outcomes', 'SELECT'
+    )
+    AND has_column_privilege(
+        'engram_app', 'engram.sync_control_outcomes', 'status', 'SELECT'
+    )
+    AND NOT has_column_privilege(
+        'engram_app', 'engram.sync_control_outcomes', 'trace_id', 'SELECT'
+    )
+    AND NOT has_column_privilege(
+        'engram_app', 'engram.sync_control_outcomes', 'session_id', 'SELECT'
+    )
+    AND NOT has_column_privilege(
+        'engram_app', 'engram.sync_control_outcomes', 'directive_id', 'SELECT'
+    )
+    AND NOT has_column_privilege(
+        'engram_app', 'engram.sync_control_outcomes', 'ack_message_id', 'SELECT'
     ),
-    'only the two narrow Hub functions may append control outcomes'
+    'only the two narrow Hub functions may append or expose uncommitted control outcomes'
 );
 
 SELECT 'database security and invariant tests passed' AS result;
