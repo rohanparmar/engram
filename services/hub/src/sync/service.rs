@@ -733,18 +733,17 @@ impl LocalSyncStream {
         request: &SyncMessage,
         raw: &RawSyncMessage,
     ) -> Result<Vec<SyncMessage>, Status> {
-        let authoritative = match self.authoritative_lease(request).await {
-            Ok(lease) => lease,
-            Err(reply) => return Ok(vec![reply]),
-        };
         let acknowledgement = match self.validate_backpressure_ack(request, raw) {
             Ok(acknowledgement) => acknowledgement,
             Err(error) => return Ok(vec![self.state_error(request, error)]),
         };
-        if let Err(error) = self.state.accept(raw, &authoritative) {
-            return Ok(vec![self.state_error(request, error)]);
-        }
         if let Some(dispatch) = self.issued_pause_dispatch.clone() {
+            if let Err(error) = self
+                .state
+                .accept_issued_backpressure_ack(raw, &dispatch.lease)
+            {
+                return Ok(vec![self.state_error(request, error)]);
+            }
             let Some(store) = self.store.as_mut() else {
                 return Ok(vec![
                     self.postgres_error(request, PostgresSyncError::InvalidStoredState)
@@ -760,6 +759,14 @@ impl LocalSyncStream {
                 .await
             {
                 return Ok(vec![self.postgres_error(request, error)]);
+            }
+        } else {
+            let authoritative = match self.authoritative_lease(request).await {
+                Ok(lease) => lease,
+                Err(reply) => return Ok(vec![reply]),
+            };
+            if let Err(error) = self.state.accept(raw, &authoritative) {
+                return Ok(vec![self.state_error(request, error)]);
             }
         }
         self.acknowledged_backpressure = Some(acknowledgement);

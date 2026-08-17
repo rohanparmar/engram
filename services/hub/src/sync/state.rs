@@ -765,9 +765,43 @@ impl HubSyncState {
         if self.phase != StreamPhase::Negotiated {
             return Err(SyncStateError::UnexpectedMessage);
         }
-        let lease = self.lease.as_ref().ok_or(SyncStateError::AuthorityStale)?;
-        if lease.validate_against(authoritative) != LeaseStatus::Current
-            || raw.message.session_id.as_slice() != lease.session_id.as_bytes()
+        let lease = self.lease.ok_or(SyncStateError::AuthorityStale)?;
+        if lease.validate_against(authoritative) != LeaseStatus::Current {
+            self.phase = StreamPhase::TerminalError;
+            return Err(SyncStateError::AuthorityStale);
+        }
+        self.accept_for_lease(raw, &lease)
+    }
+
+    /// Validate an exact acknowledgement against the lease that owns its
+    /// already-committed directive, even if a reconnect has since advanced the
+    /// current session head.
+    ///
+    /// # Errors
+    ///
+    /// Rejects non-acknowledgements, a lease other than this stream's issued
+    /// lease, wrong sessions, ordering/direction errors, or identity conflicts.
+    pub fn accept_issued_backpressure_ack(
+        &mut self,
+        raw: &RawSyncMessage,
+        issued_lease: &SessionLease,
+    ) -> Result<AcceptedInbound, SyncStateError> {
+        if raw.kind != BodyKind::BackpressureAck {
+            return Err(SyncStateError::UnexpectedMessage);
+        }
+        self.accept_for_lease(raw, issued_lease)
+    }
+
+    fn accept_for_lease(
+        &mut self,
+        raw: &RawSyncMessage,
+        expected_lease: &SessionLease,
+    ) -> Result<AcceptedInbound, SyncStateError> {
+        if self.phase != StreamPhase::Negotiated {
+            return Err(SyncStateError::UnexpectedMessage);
+        }
+        if self.lease.as_ref() != Some(expected_lease)
+            || raw.message.session_id.as_slice() != expected_lease.session_id.as_bytes()
         {
             self.phase = StreamPhase::TerminalError;
             return Err(SyncStateError::AuthorityStale);

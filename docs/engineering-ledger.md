@@ -11421,3 +11421,31 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Add complete lifecycle metrics as one future telemetry slice, then enable the
   Pause UI against truthful status. Keep Retry separate until an owning
   subsystem provides exact unresolved-work identity and safe replay semantics.
+
+### 2026-08-17 — M3-011H fixed-head two-finding remediation
+
+- **Review boundary:** Standards, Spec, and adversarial security review of
+  exact immutable range
+  `af04157ce37542e104a5a144d84ae8c5d78cdd18..ea93d9bc456a558b6d2da961eb2390beebd5ee6e`
+  returned clean Standards/Spec axes plus one P1 and one P2 security finding.
+  A new immutable commit, fresh fixed-head review, ready PR, merge, and receipt
+  remain pending.
+- **P1 closure — nullable Ack writer rows:** The adapter decodes `status` as
+  optional and maps nullable `IDEMPOTENCY_CONFLICT`/`PENDING_COMMIT` results
+  before requiring the exact terminal status. An authenticated cross-request
+  Ack-ID reuse can no longer panic the stream task. The red compile-time
+  regression now passes both nullable shapes.
+- **P2 closure — reconnect-safe exact Ack:** Only an Ack for this stream's
+  already-committed directive may use its issued lease after head
+  supersession. All exact Ack validations and the append-only writer remain in
+  force, and persistence still precedes the acknowledgement cache. Local
+  process-only backpressure Acks continue to require the live current head.
+- **Focused evidence:** The issued-Ack state regression and complete state
+  suite pass 9/9; Hub service tests pass 8/8; the nullable-row regression
+  passes; and the real disposable-PostgreSQL workload-mTLS Pause/Ack case
+  passes. Root `just fmt`, `just lint`, and the complete `just test` gate exit
+  zero on the remediated tree. The complete gate applies all 28 migrations and
+  the disposable PostgreSQL matrix, passes 140 browser contracts, 112 Hub
+  library tests, the remaining Rust workspace, Python/Rust/TypeScript/C++
+  golden Event conformance, and the seeded 256-case property smoke. Fresh
+  immutable-head review is next.

@@ -921,20 +921,12 @@ impl<'registry> PostgresSyncStore<'registry> {
         let writer_result: String = row.get("writer_result");
         let outcome_id: Option<Uuid> = row.get("outcome_id");
         let control_request_id: Option<Uuid> = row.get("control_request_id");
-        let stored_status: String = row.get("status");
-        let application = match writer_result.as_str() {
-            "CREATED" => OperationApplication::Applied,
-            "EXACT_REPLAY" => OperationApplication::Replayed,
-            "IDEMPOTENCY_CONFLICT" => return Err(PostgresSyncError::IdempotencyConflict),
-            "PENDING_COMMIT" => return Err(PostgresSyncError::Database),
-            _ => return Err(PostgresSyncError::InvalidStoredState),
-        };
+        let stored_status: Option<String> = row.get("status");
+        let application =
+            parse_pause_ack_application(&writer_result, stored_status.as_deref(), status_text)?;
         let outcome_id = outcome_id.ok_or(PostgresSyncError::InvalidStoredState)?;
         let control_request_id = control_request_id.ok_or(PostgresSyncError::InvalidStoredState)?;
-        if !is_uuid_v7(outcome_id)
-            || control_request_id != dispatch.control_request_id
-            || stored_status != status_text
-        {
+        if !is_uuid_v7(outcome_id) || control_request_id != dispatch.control_request_id {
             return Err(PostgresSyncError::InvalidStoredState);
         }
         transaction.commit().await?;
@@ -2889,6 +2881,22 @@ fn parse_u64(value: &str) -> Result<u64, PostgresSyncError> {
         .map_err(|_| PostgresSyncError::InvalidStoredState)
 }
 
+fn parse_pause_ack_application(
+    writer_result: &str,
+    stored_status: Option<&str>,
+    expected_status: &str,
+) -> Result<OperationApplication, PostgresSyncError> {
+    match writer_result {
+        "IDEMPOTENCY_CONFLICT" => Err(PostgresSyncError::IdempotencyConflict),
+        "PENDING_COMMIT" => Err(PostgresSyncError::Database),
+        "CREATED" if stored_status == Some(expected_status) => Ok(OperationApplication::Applied),
+        "EXACT_REPLAY" if stored_status == Some(expected_status) => {
+            Ok(OperationApplication::Replayed)
+        }
+        _ => Err(PostgresSyncError::InvalidStoredState),
+    }
+}
+
 fn parse_pause_dispatch(
     row: PauseDispatchWriterResult,
     expected_lease: SessionLease,
@@ -3396,5 +3404,17 @@ mod tests {
             ValidatedRuntimeObservation::from_raw(&raw),
             Err(PostgresSyncError::InvalidRuntimeObservation)
         ));
+    }
+
+    #[test]
+    fn nullable_pause_ack_conflicts_map_without_reading_a_status() {
+        assert_eq!(
+            parse_pause_ack_application("IDEMPOTENCY_CONFLICT", None, "APPLIED"),
+            Err(PostgresSyncError::IdempotencyConflict)
+        );
+        assert_eq!(
+            parse_pause_ack_application("PENDING_COMMIT", None, "APPLIED"),
+            Err(PostgresSyncError::Database)
+        );
     }
 }
