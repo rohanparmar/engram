@@ -357,12 +357,14 @@ mutation paths have focused candidate tests; power-loss, real filesystem
 ENOSPC, stress, and authenticated production-policy freshness remain later
 acceptance work.
 
-The direct SQLite stack is pinned to `rusqlite 0.39.0` with `bundled` and
-`fallible_uint`, resolving `libsqlite3-sys 0.37.0` and SQLite 3.51.3. This is the
-smallest upstream Rust release line bundling SQLite's fix for the documented
-WAL-reset writer/checkpointer race; SQLite 3.50.2 in the prior pin is within the
-upstream-declared likely affected range. See SQLite's
+The direct SQLite stack is pinned to `rusqlite 0.40.2` with `bundled` and
+`fallible_uint`, resolving `libsqlite3-sys 0.38.2` and SQLite 3.53.2. This
+retains the upstream WAL-reset writer/checkpointer correction established by
+the prior 3.51.3 baseline and includes the later 3.53.2 fixes. Engram uses no
+virtual-table API or caller-controlled SAVEPOINT names affected by the 0.40
+boundary; the complete SQLite-backed package and repository gates remain the
+compatibility evidence. See SQLite's
 [WAL-reset notice](https://www.sqlite.org/wal.html#the_wal_reset_bug) and
-[3.51.3 release log](https://sqlite.org/releaselog/3_51_3.html). Concurrent
-append is tested only after deterministic schema/policy initialization; first-
-open contention is not part of the writer race proof.
+[3.53.2 release log](https://sqlite.org/releaselog/3_53_2.html). Concurrent
+append is tested only after deterministic schema/policy initialization;
+first-open contention is not part of the writer race proof.

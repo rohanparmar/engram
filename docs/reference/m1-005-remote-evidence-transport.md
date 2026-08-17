@@ -119,7 +119,7 @@ For Hyper, wrap the body with `http_body_util::Limited` before collection or
 iterate frames with a checked running total. `BodyExt::collect` alone is not a
 limit. For the AWS SDK `ByteStream`, apply the same running bound rather than
 using an unbounded collection helper.
-([bounded Hyper body](https://docs.rs/http-body-util/0.1.4/src/http_body_util/limited.rs.html),
+([bounded Hyper body](https://docs.rs/http-body-util/0.1.5/src/http_body_util/limited.rs.html),
 [`GetObjectOutput`](https://docs.rs/aws-sdk-s3/1.140.0/aws_sdk_s3/operation/get_object/struct.GetObjectOutput.html),
 [S3 checksum semantics](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html))
 
@@ -160,7 +160,7 @@ a separate whole-object identity proof.
 
 ## Dependency candidates
 
-These versions were current in primary package metadata on 2026-08-11. Their
+These versions were verified in primary package metadata on 2026-08-17. Their
 declared MSRVs are below Engram's Rust 1.97.1. That is metadata compatibility,
 not a resolved or compiled Engram dependency graph.
 
@@ -168,7 +168,7 @@ not a resolved or compiled Engram dependency graph.
 |---|---:|---:|---|---|
 | `hyper` | existing 1.11.0 | 1.63 | MIT | HTTP client core |
 | `hyper-util` | existing 0.1.20 | 1.64 | MIT | pooled Tokio client |
-| `http-body-util` | existing 0.1.4 | 1.61 | MIT | enforced body limit |
+| `http-body-util` | existing 0.1.5 | 1.61 | MIT | enforced body limit |
 | `tokio` | existing 1.53.1 | 1.71 | MIT | deadlines and async I/O |
 | `hyper-rustls` | 0.27.9 | 1.85 | Apache-2.0 OR ISC OR MIT | HTTPS connector |
 | `rustls` | 0.23.42 | 1.71 | Apache-2.0 OR ISC OR MIT | explicit TLS config |
@@ -180,7 +180,7 @@ not a resolved or compiled Engram dependency graph.
 Primary package metadata:
 [`hyper`](https://docs.rs/crate/hyper/1.11.0),
 [`hyper-util`](https://docs.rs/crate/hyper-util/0.1.20),
-[`http-body-util`](https://docs.rs/crate/http-body-util/0.1.4/source/Cargo.toml),
+[`http-body-util`](https://docs.rs/crate/http-body-util/0.1.5/source/Cargo.toml),
 [`tokio`](https://docs.rs/crate/tokio/1.53.1/source/Cargo.toml.orig),
 [`hyper-rustls`](https://docs.rs/crate/hyper-rustls/0.27.9/source/Cargo.toml),
 [`rustls`](https://docs.rs/crate/rustls/0.23.42),

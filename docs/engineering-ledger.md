@@ -11476,3 +11476,49 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the Inspector control against truthful request/outcome state. Keep Retry
   separate until its owning subsystem provides an exact unresolved-work
   identity and safe replay semantics.
+
+### 2026-08-17 — consolidated Rust dependency refresh candidate
+
+- **Status and decision:** Dependabot PRs #124-#127 were generated from the
+  same earlier base, omitted the Hub fuzz crate's independent lockfile, and
+  used DCO trailers that do not match their commit authors. They are not
+  mergeable under Engram's local gates as generated. One replacement candidate
+  consolidates their exact version intent with a refreshed workspace and fuzz
+  lock; the original PRs must be closed as superseded only after replacement
+  publication.
+- **Dependency boundaries:** `http-body-util 0.1.5` is a documentation-only
+  upstream patch. Rust `blake3 1.8.6` changes mmap/tool behavior outside
+  Engram's ordinary hash path; portable-C conformance remains separately
+  pinned to 1.8.5. `rusqlite 0.40.2` resolves `libsqlite3-sys 0.38.2` and
+  bundled SQLite 3.53.2; Engram has no VTab or caller-controlled SAVEPOINT
+  usage. Licenses remain unchanged for these upstream lines.
+- **Exact provenance:** Every crate below is resolved from the crates.io index;
+  the SHA-256 value is the registry package checksum committed in `Cargo.lock`.
+  No crate source is copied into the repository, so redistribution follows the
+  named upstream license through Cargo. The bundled SQLite amalgamation is the
+  one embedded by `libsqlite3-sys`, and its independent source identity is
+  recorded explicitly.
+
+  | Package/source | License or terms | Exact checksum or source identity |
+  |---|---|---|
+  | [`base64 0.23.1`](https://crates.io/crates/base64/0.23.1) / [upstream](https://github.com/marshallpierce/rust-base64) | MIT OR Apache-2.0 | `ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5` |
+  | [`blake3 1.8.6`](https://crates.io/crates/blake3/1.8.6) / [upstream](https://github.com/BLAKE3-team/BLAKE3) | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | `76ae7bad254120e9e4c63bafc385310756f90c484eac0e36b8317cf09cb92a77` |
+  | [`http-body-util 0.1.5`](https://crates.io/crates/http-body-util/0.1.5) / [upstream](https://github.com/hyperium/http-body) | MIT | `23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c` |
+  | [`rusqlite 0.40.2`](https://crates.io/crates/rusqlite/0.40.2) / [upstream](https://github.com/rusqlite/rusqlite) | MIT | `23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3` |
+  | [`libsqlite3-sys 0.38.2`](https://crates.io/crates/libsqlite3-sys/0.38.2) / [upstream](https://github.com/rusqlite/rusqlite) | MIT | `f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8` |
+  | SQLite 3.53.2 `sqlite3.c` bundled inside `libsqlite3-sys 0.38.2` | [Public domain](https://www.sqlite.org/copyright.html) | source ID `2026-06-03 19:12:13 d6e03d8c777cfa2d35e3b60d8ec3e0187f3e9f99d8e2ee9cac695fd6fcdf1a24`; file SHA-256 `0a409f1633283fa31a9126b11fbfd64a1991c5d30defad07e5745d4667f5e23d` |
+- **Security choice:** `base64 0.23.1` adds a default `simd-unsafe` feature.
+  Engram does not use its SIMD engines and now disables dependency defaults
+  explicitly while enabling only `std`, preserving the existing scalar
+  `STANDARD` and `URL_SAFE_NO_PAD` call paths without accepting a new unsafe
+  SIMD surface.
+- **Evidence and edge cases:** The resolved dependency graph contains the new
+  direct pins and preserves transitive `base64 0.22.1` for tonic/PostgreSQL.
+  Focused base64 checks, tests, Clippy, and macOS x86_64 compilation pass; a
+  Linux x86_64 cross-check is unavailable because the host lacks the existing
+  `ring`/`zstd-sys` cross compiler. Root `just fmt`, `just lint`, `just test`,
+  and `just docs-check` pass after the missing fuzz lock and DCO defects are
+  corrected; the test gate includes disposable PostgreSQL integration, Hub fuzz
+  lock drift, and Rust, Python, TypeScript, and C++ conformance. Fixed-head
+  review, replacement PR, merge receipt, and closure of the four superseded bot
+  PRs remain pending and are not preclaimed.
