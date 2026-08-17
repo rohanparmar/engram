@@ -13,7 +13,7 @@ path = "src/main.rs"
 [dependencies]
 axum = "=0.8.9"
 base64 = "=0.22.1"
-blake3 = "=1.8.5"
+blake3 = "=1.8.6"
 chrono = { version = "=0.4.45", features = ["serde"] }
 ed25519-dalek = "=3.0.0"
 engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }

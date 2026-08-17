@@ -7,7 +7,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-blake3 = "=1.8.5"
+blake3 = "=1.8.6"
 engram-decision = { path = "../engram-decision", version = "=0.1.0-dev.0" }
 engram-skill = { path = "../engram-skill", version = "=0.1.0-dev.0" }
 rusqlite = { version = "=0.39.0", features = ["bundled", "fallible_uint"] }
