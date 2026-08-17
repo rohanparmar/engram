@@ -67,6 +67,8 @@ test_target_for() {
       printf 'sync_local_service\n'
       ;;
     edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect \
+      |edge_client_applies_committed_pause_and_persists_ack \
+      |legacy_sync_version_leaves_pause_pending_without_dispatch \
       |edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect \
       |wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation)
       printf 'edge_sync_local_service\n'
@@ -231,6 +233,8 @@ default_tests=(
   postgres_sync_index_preserves_exact_head_and_unknowns
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
+  edge_client_applies_committed_pause_and_persists_ack
+  legacy_sync_version_leaves_pause_pending_without_dispatch
   edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect
   wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation
   workload_certificate_rotation_preserves_edge_and_hub_sync_state

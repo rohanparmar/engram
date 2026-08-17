@@ -283,13 +283,10 @@ the other three statuses carry no reason code. Direct INSERT on
 `sync_control_outcomes` remains revoked from both runtime roles, and
 `engram_readonly` cannot execute either function.
 
-This migration is the durable writer primitive, not the stream dispatcher.
-The Hub still must select a pending request on an authenticated Evidence-capable
-stream, make the explicit negotiated-version/capability decision, construct
-the exact message only after `DISPATCHED` commits, validate the Edge
-acknowledgement envelope, and call the acknowledgement writer. No UI control,
-production Authority, Retry path, or M3-011 completion is claimed by this
-database slice.
+This migration is the durable writer primitive. The M3-011H local stream
+adapter now consumes that primitive as described below. No UI control,
+production Authority, Retry path, or M3-011 completion is claimed by the
+database slice itself.
 
 For this slice, an exact negotiated version/capability that does not support
 Pause takes the RFC compatibility branch: the authorized request remains
@@ -298,6 +295,34 @@ never call `dispatch_sync_pause` for that unsupported version. This migration
 does not emit an `UNSUPPORTED` fact. A separate narrow `UNSUPPORTED` writer may
 be added by a later accepted slice; until then this outcome/expiry behavior is
 an explicit Draft-RFC source gap, not evidence of dispatch or delivery.
+
+## M3-011H authenticated local Pause stream adapter
+
+The local Hub polls the oldest committed audited Pause request only after
+workload mTLS authenticated the exact tenant/site/robot/boot Scope, an
+Evidence lane was configured, and Hello selected the explicit
+`1.0.0-draft.2` operator-Pause capability. This feature predicate is distinct
+from runtime-observation compatibility. A legacy `1.0.0-draft.1` stream never
+calls `dispatch_sync_pause`; the request remains pending toward pre-dispatch
+expiry and no delivery identity is exposed.
+
+For a supported stream, the PostgreSQL adapter selects without taking a head
+row lock, calls `dispatch_sync_pause` in one scoped `READ COMMITTED`
+transaction, commits, then calls it again in a fresh transaction. Only
+`EXACT_REPLAY` from that second committed call becomes a wire directive.
+`NOT_FOUND`, `PENDING_COMMIT`, `SESSION_LIMIT`, pre-dispatch `EXPIRED`, and
+terminal history are delivery-free. The Hub emits the exact stored trace,
+reason, deadline, session, UUIDv7 directive ID, and revision 1 as
+`PAUSE_EVIDENCE_UPLOAD` on `EVIDENCE`; it does not derive command identity from
+the triggering Heartbeat or Event batch.
+
+After the Edge validates and applies or expires the directive, the Hub checks
+the complete Ack envelope and persists its UUIDv7 message ID, exact 32-byte
+operation digest, status, session, directive ID, and revision before caching
+the acknowledgement in stream memory. Exact Ack replay therefore converges on
+the original terminal outcome, while changed reuse remains a database-owned
+idempotency conflict. A reconnect never selects a request with committed
+dispatch or terminal history, so old session-bound bytes are not reissued.
 
 ## Named deferrals for durable nouns
 

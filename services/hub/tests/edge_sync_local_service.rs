@@ -11,7 +11,7 @@ use engram_core::event::{decode_and_validate, evidence_object_schema_registratio
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
     sync_message, ArtifactVersion, EventEnvelope, EvidenceKind, HubDurabilityReceipt,
-    ProtocolVersion, SyncCursor, SyncHelloAck, SyncMessage, SyncSession,
+    ProtocolVersion, SyncCursor, SyncHeartbeat, SyncHelloAck, SyncMessage, SyncSession,
 };
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -56,7 +56,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::{timeout, Duration};
 use tokio_postgres::NoTls;
 use tokio_stream::wrappers::{ReceiverStream, TcpListenerStream};
-use tonic::transport::{Certificate, Identity, Server, ServerTlsConfig};
+use tonic::transport::{Certificate, ClientTlsConfig, Endpoint, Identity, Server, ServerTlsConfig};
 use uuid::Uuid;
 
 const GOLDEN_WIRE: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
@@ -71,6 +71,9 @@ const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PEER_ID: &str = "01989abc-0000-7000-8000-000000000007";
 const EVIDENCE_ID: &str = "01989abc-0000-7000-8000-000000000008";
+const CONTROL_REQUEST_ID: &str = "01989abc-0000-7000-8000-000000000009";
+const BOOTSTRAP_EVIDENCE_ID: &str = "01989abc-0000-7000-8000-00000000000a";
+const CONTROLLED_EVENT_ID: &str = "01989abc-0000-7000-8000-00000000000b";
 const LEGACY_VERSION: &str = "1.0.0-draft.1";
 const PURPOSE: &str = "fixture";
 const CONTIGUOUS_SOURCE_SEQUENCE: &str = "0";
@@ -375,6 +378,276 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
 )]
 async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect() {
     edge_client_transfers_exact_mcap_with_purpose(PURPOSE).await;
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered authenticated durable Pause, Ack, and Evidence acceptance scenario"
+)]
+async fn edge_client_applies_committed_pause_and_persists_ack() {
+    let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
+        .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
+    let temporary = TempDir::new();
+    let ledger_path = temporary.path().join("edge.sqlite3");
+    let edge_evidence_root = temporary.path().join("edge-evidence");
+    let hub_evidence_root = temporary.path().join("hub-evidence");
+    fs::create_dir(&edge_evidence_root).expect("Edge Evidence root is created");
+    fs::create_dir(edge_evidence_root.join("objects"))
+        .expect("server-owned Edge object directory is created");
+    fs::create_dir(&hub_evidence_root).expect("Hub Evidence root is created");
+    fs::write(
+        edge_evidence_root.join(format!("objects/{}.mcap", uuid(EVIDENCE_ID))),
+        MCAP_FIXTURE,
+    )
+    .expect("exact Edge MCAP fixture is written at the server-owned locator");
+    seed_edge_ledger(&ledger_path, &signed_control_bootstrap_event());
+
+    let pki = WorkloadTestPki::new();
+    let certificate_path = temporary.path().join("robot-svid.pem");
+    let private_key_path = temporary.path().join("robot-svid-key.pem");
+    let ca_path = temporary.path().join("bundle.pem");
+    fs::write(&ca_path, &pki.ca_pem).expect("test trust bundle is written");
+    write_identity(&certificate_path, &private_key_path, &pki.client);
+
+    let upload_router = evidence_upload_router(
+        database_url.clone(),
+        hub_scope(),
+        &hub_evidence_root,
+        evidence_limits(),
+    )
+    .expect("local Evidence upload router is valid");
+    let (upload_origin, stop_http, http_server) = start_http_server(upload_router).await;
+    let evidence_profile =
+        LocalEvidenceSyncProfile::try_new(&upload_origin, EVIDENCE_UPLOAD_CAPABILITY)
+            .expect("local Evidence sync profile is valid");
+    let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
+    let handler = LocalSyncHandler::new(database_url.clone(), hub_scope(), registrations, POLICY)
+        .with_local_evidence(evidence_profile);
+    let (endpoint, stop_grpc, grpc_server) =
+        start_mtls_server(handler, &pki.server, &pki.ca_pem).await;
+    let config = mtls_edge_config(endpoint, &certificate_path, &private_key_path, &ca_path)
+        .with_evidence_upload(
+            EvidenceUploadConfig::try_new(
+                edge_evidence_root,
+                EVIDENCE_UPLOAD_CAPABILITY.to_owned(),
+                &upload_origin,
+            )
+            .expect("local Edge Evidence upload configuration is valid"),
+        );
+
+    let bootstrap = synchronize_local_events_until_idle(&ledger_path, config.clone())
+        .await
+        .expect("the authenticated stream establishes a durable head");
+    assert_eq!(bootstrap.events_resolved, 1);
+    assert_eq!(bootstrap.backpressure_directives_applied, 0);
+
+    admit_sync_pause(
+        &database_url,
+        uuid(CONTROL_REQUEST_ID),
+        "pause new Evidence selection for operator inspection",
+        500,
+    )
+    .await;
+    seed_edge_mcap_evidence_at(&ledger_path, 1);
+
+    let started = Instant::now();
+    let controlled_result = timeout(
+        Duration::from_secs(15),
+        synchronize_local_events_until_idle(&ledger_path, config.clone()),
+    )
+    .await
+    .expect("durable Pause and Evidence transfer stay bounded");
+    let controlled =
+        controlled_result.expect("durable Pause applies and exact MCAP becomes durable");
+    assert_eq!(controlled.events_resolved, 1);
+    assert_eq!(controlled.evidence_uploaded, 1);
+    assert_eq!(controlled.evidence_durable, 1);
+    assert_eq!(controlled.backpressure_directives_applied, 1);
+    assert!(
+        started.elapsed() >= Duration::from_millis(250),
+        "new Evidence selection waits for the committed operator Pause"
+    );
+
+    let outcomes = pause_outcomes(&admin_url, uuid(CONTROL_REQUEST_ID)).await;
+    assert_eq!(
+        outcomes
+            .iter()
+            .map(|fact| fact.status.as_str())
+            .collect::<Vec<_>>(),
+        ["DISPATCHED", "APPLIED"]
+    );
+    assert_eq!(outcomes[0].trace_id, outcomes[1].trace_id);
+    assert_eq!(outcomes[0].session_id, outcomes[1].session_id);
+    assert_eq!(outcomes[0].session_epoch, outcomes[1].session_epoch);
+    assert_eq!(outcomes[0].directive_id, outcomes[1].directive_id);
+    assert_eq!(outcomes[0].directive_revision.as_deref(), Some("1"));
+    assert_eq!(outcomes[1].directive_revision.as_deref(), Some("1"));
+    assert!(outcomes[0].ack_message_id.is_none());
+    assert!(outcomes[0].ack_operation_digest.is_none());
+    assert!(outcomes[1]
+        .ack_message_id
+        .is_some_and(|value| value.get_version_num() == 7));
+    assert_eq!(
+        outcomes[1].ack_operation_digest.as_deref().map(<[u8]>::len),
+        Some(32)
+    );
+
+    let idle = synchronize_local_events_until_idle(&ledger_path, config)
+        .await
+        .expect("an idle reconnect cannot redispatch the completed command");
+    assert_eq!(idle.backpressure_directives_applied, 0);
+    assert_eq!(
+        pause_outcomes(&admin_url, uuid(CONTROL_REQUEST_ID)).await,
+        outcomes
+    );
+
+    stop_grpc.send(()).expect("gRPC stop receiver remains open");
+    grpc_server.await.expect("gRPC server joins");
+    stop_http.send(()).expect("HTTP stop receiver remains open");
+    http_server.await.expect("HTTP server joins");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered legacy mTLS negotiation and non-dispatch acceptance scenario"
+)]
+async fn legacy_sync_version_leaves_pause_pending_without_dispatch() {
+    let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
+        .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
+    let temporary = TempDir::new();
+    let ledger_path = temporary.path().join("edge.sqlite3");
+    seed_edge_ledger(&ledger_path, &signed_control_bootstrap_event());
+
+    let pki = WorkloadTestPki::new();
+    let certificate_path = temporary.path().join("robot-svid.pem");
+    let private_key_path = temporary.path().join("robot-svid-key.pem");
+    let ca_path = temporary.path().join("bundle.pem");
+    fs::write(&ca_path, &pki.ca_pem).expect("test trust bundle is written");
+    write_identity(&certificate_path, &private_key_path, &pki.client);
+    let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
+    let evidence_profile =
+        LocalEvidenceSyncProfile::try_new("http://127.0.0.1:1", EVIDENCE_UPLOAD_CAPABILITY)
+            .expect("unused loopback Evidence capability is valid");
+    let handler = LocalSyncHandler::new(database_url.clone(), hub_scope(), registrations, POLICY)
+        .with_local_evidence(evidence_profile);
+    let (endpoint, stop_grpc, grpc_server) =
+        start_mtls_server(handler, &pki.server, &pki.ca_pem).await;
+    let config = mtls_edge_config(
+        endpoint.clone(),
+        &certificate_path,
+        &private_key_path,
+        &ca_path,
+    );
+    synchronize_local_events_until_idle(&ledger_path, config)
+        .await
+        .expect("bootstrap sync establishes the resumable durable head");
+    admit_sync_pause(
+        &database_url,
+        uuid(CONTROL_REQUEST_ID),
+        "remain pending on a legacy negotiated stream",
+        5_000,
+    )
+    .await;
+
+    let store = EdgeSyncStore::open(
+        &ledger_path,
+        LocalSyncPeerId::try_new(uuid(PEER_ID).into_bytes()).expect("fixture peer is valid"),
+    )
+    .expect("Edge sync store reopens for legacy resume");
+    let resume_cursor = store
+        .resume_state(&edge_scope())
+        .expect("Edge resume state is readable")
+        .expect("bootstrap installed a cursor")
+        .cursor()
+        .proto()
+        .clone();
+    let offered_versions = vec![LEGACY_VERSION.to_owned()];
+    let hello = build_hello(
+        &edge_scope(),
+        &offered_versions,
+        Some(resume_cursor.clone()),
+        Uuid::now_v7().into_bytes(),
+        Uuid::now_v7().into_bytes(),
+    )
+    .expect("legacy resume Hello is valid");
+    let channel = Endpoint::from_shared(endpoint)
+        .expect("mTLS endpoint is valid")
+        .tls_config(
+            ClientTlsConfig::new()
+                .identity(Identity::from_pem(
+                    fs::read(&certificate_path).expect("client certificate is readable"),
+                    fs::read(&private_key_path).expect("client private key is readable"),
+                ))
+                .ca_certificate(Certificate::from_pem(
+                    fs::read(&ca_path).expect("trust bundle is readable"),
+                ))
+                .domain_name("localhost"),
+        )
+        .expect("mTLS client configuration is valid")
+        .connect()
+        .await
+        .expect("generated legacy client connects over mTLS");
+    let mut client = EngramMemoryServiceClient::new(channel);
+    let (outbound, receiver) = mpsc::channel(4);
+    outbound
+        .send(hello.clone())
+        .await
+        .expect("legacy Hello enters the stream");
+    let mut inbound = client
+        .synchronize(ReceiverStream::new(receiver))
+        .await
+        .expect("legacy bidirectional stream opens")
+        .into_inner();
+    let hello_response = next_sync_message(&mut inbound).await;
+    let hello_ack = validate_hello_ack(
+        &edge_scope(),
+        &offered_versions,
+        Some(&resume_cursor),
+        false,
+        &hello,
+        &hello_response,
+    )
+    .expect("legacy Hello acknowledgement validates");
+    assert_eq!(hello_ack.selected_version(), LEGACY_VERSION);
+
+    let heartbeat = SyncHeartbeat {
+        last_local_source_sequence: 0,
+        cursor: Some(hello_ack.cursor().clone()),
+        ..SyncHeartbeat::default()
+    };
+    let heartbeat_wire = heartbeat.encode_to_vec();
+    outbound
+        .send(SyncMessage {
+            message_id: Uuid::now_v7().as_bytes().to_vec(),
+            trace_id: Uuid::now_v7().as_bytes().to_vec(),
+            session_id: hello_ack.session_id().to_vec(),
+            in_reply_to_message_id: Vec::new(),
+            operation_digest: engram_core::sync::operation_digest(16, &heartbeat_wire).to_vec(),
+            body: Some(sync_message::Body::Heartbeat(heartbeat)),
+        })
+        .await
+        .expect("legacy Heartbeat enters the stream");
+    assert!(
+        timeout(Duration::from_millis(250), inbound.message())
+            .await
+            .is_err(),
+        "an unsupported version must emit no operator directive"
+    );
+    assert!(pause_outcomes(&admin_url, uuid(CONTROL_REQUEST_ID))
+        .await
+        .is_empty());
+
+    drop(outbound);
+    stop_grpc.send(()).expect("gRPC stop receiver remains open");
+    grpc_server.await.expect("gRPC server joins");
 }
 
 #[tokio::test]
@@ -700,9 +973,54 @@ fn signed_contiguous_event(source_sequence: u64, event_id: Uuid) -> Vec<u8> {
         .to_vec()
 }
 
-fn signed_local_mcap_evidence_event() -> Vec<u8> {
+fn signed_control_bootstrap_event() -> Vec<u8> {
     let mut event = EventEnvelope::decode(GOLDEN_WIRE).expect("golden Event decodes");
     event.source_sequence = Some(0);
+    let mut evidence = engram_core::proto::EvidenceObject::decode(
+        event
+            .payload
+            .as_ref()
+            .expect("golden payload is present")
+            .value
+            .as_slice(),
+    )
+    .expect("golden EvidenceObject decodes");
+    evidence.evidence_id = uuid(BOOTSTRAP_EVIDENCE_ID).as_bytes().to_vec();
+    evidence.metadata = None;
+    event.evidence_refs.clear();
+    event.causal_parent_ids.clear();
+    event
+        .payload
+        .as_mut()
+        .expect("golden payload remains present")
+        .value = evidence.encode_to_vec();
+    event.content_hash.clear();
+    event.signature = None;
+    let validated = decode_and_validate(
+        &event.encode_to_vec(),
+        &[evidence_object_schema_registration()],
+    )
+    .expect("control bootstrap Event validates before signing");
+    let signing_key = SigningKey::from_bytes(&TEST_SEED);
+    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
+        .expect("public fixture signing validity is valid");
+    let wire = sign(&validated, &SigningKeyRecord::new(&signing_key, validity))
+        .expect("control bootstrap Event signs")
+        .wire()
+        .to_vec();
+    assert!(
+        !wire
+            .windows(16)
+            .any(|window| window == uuid(EVIDENCE_ID).as_bytes()),
+        "the bootstrap wire must not mention the later Evidence identity"
+    );
+    wire
+}
+
+fn signed_local_mcap_evidence_event_at(source_sequence: u64) -> Vec<u8> {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).expect("golden Event decodes");
+    event.event_id = uuid(CONTROLLED_EVENT_ID).as_bytes().to_vec();
+    event.source_sequence = Some(source_sequence);
     event.privacy_class = engram_core::proto::PrivacyClass::SiteInternal as i32;
     event.retention_class = engram_core::proto::RetentionClass::AuditRequired as i32;
     let mut evidence = engram_core::proto::EvidenceObject::decode(
@@ -803,9 +1121,13 @@ fn seed_edge_evidence(path: &Path) {
 }
 
 fn seed_edge_mcap_evidence(path: &Path) {
+    seed_edge_mcap_evidence_at(path, 0);
+}
+
+fn seed_edge_mcap_evidence_at(path: &Path, source_sequence: u64) {
     let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into())
         .expect("checked-in local source policy compiles");
-    let wire = signed_local_mcap_evidence_event();
+    let wire = signed_local_mcap_evidence_event_at(source_sequence);
     let event = decode_and_validate(&wire, &[evidence_object_schema_registration()])
         .expect("local MCAP EvidenceObject validates");
     let matched = policy
@@ -874,6 +1196,112 @@ fn copy_edge_sync_head(source: &Path, target: &Path) {
             ],
         )
         .expect("lost-Ack fixture resumes from the exact durable cursor");
+}
+
+async fn admit_sync_pause(
+    database_url: &str,
+    control_request_id: Uuid,
+    reason: &str,
+    lifetime_ms: i64,
+) {
+    let (mut client, connection) = tokio_postgres::connect(database_url, NoTls)
+        .await
+        .expect("Pause admission connection opens");
+    let connection_task = tokio::spawn(connection);
+    let transaction = client
+        .transaction()
+        .await
+        .expect("Pause admission transaction opens");
+    transaction
+        .batch_execute("SET LOCAL ROLE engram_app")
+        .await
+        .expect("Pause admission assumes the application capability role");
+    transaction
+        .query_one(
+            "SELECT
+                set_config('engram.tenant_id', $1, true),
+                set_config('engram.site_id', $2, true),
+                set_config('engram.actor_id', $3, true),
+                set_config('engram.purpose', $4, true)",
+            &[&TENANT_ID, &SITE_ID, &SOURCE_ACTOR_ID, &PURPOSE],
+        )
+        .await
+        .expect("Pause admission installs exact transaction Scope");
+    let result: String = transaction
+        .query_one(
+            "SELECT admission_result
+               FROM engram.admit_sync_pause($1, $2, $3, $4, $5)",
+            &[
+                &control_request_id,
+                &uuid(ROBOT_ID),
+                &uuid(ROBOT_BOOT_ID),
+                &reason,
+                &lifetime_ms,
+            ],
+        )
+        .await
+        .expect("authenticated Pause admission succeeds")
+        .get(0);
+    assert_eq!(result, "CREATED");
+    transaction
+        .commit()
+        .await
+        .expect("Pause admission commits before Edge contact");
+    drop(client);
+    connection_task
+        .await
+        .expect("Pause admission connection task joins")
+        .expect("Pause admission connection closes cleanly");
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct PauseOutcomeFact {
+    status: String,
+    trace_id: Vec<u8>,
+    session_id: Option<Uuid>,
+    session_epoch: Option<String>,
+    directive_id: Option<Uuid>,
+    directive_revision: Option<String>,
+    ack_message_id: Option<Uuid>,
+    ack_operation_digest: Option<Vec<u8>>,
+}
+
+async fn pause_outcomes(admin_url: &str, control_request_id: Uuid) -> Vec<PauseOutcomeFact> {
+    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
+        .await
+        .expect("Pause outcome probe connects");
+    let connection_task = tokio::spawn(connection);
+    let outcomes = client
+        .query(
+            "SELECT status, trace_id, session_id, session_epoch::text,
+                    directive_id, directive_revision::text,
+                    ack_message_id, ack_operation_digest
+               FROM engram.sync_control_outcomes
+              WHERE control_request_id = $1
+                AND status <> 'CONFLICT'
+              ORDER BY observed_at, outcome_id",
+            &[&control_request_id],
+        )
+        .await
+        .expect("Pause outcomes are queryable")
+        .into_iter()
+        .map(|row| PauseOutcomeFact {
+            status: row.get(0),
+            trace_id: row.get(1),
+            session_id: row.get(2),
+            session_epoch: row.get(3),
+            directive_id: row.get(4),
+            directive_revision: row.get(5),
+            ack_message_id: row.get(6),
+            ack_operation_digest: row.get(7),
+        })
+        .collect();
+    drop(client);
+    connection_task
+        .await
+        .expect("Pause outcome connection task joins")
+        .expect("Pause outcome connection closes cleanly");
+    outcomes
 }
 
 async fn hub_evidence_counts(admin_url: &str) -> (i64, i64, i64, i64) {

@@ -11379,3 +11379,73 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   commit-before-wire boundary and persist a fully validated Ack. Unsupported
   negotiated versions stay pending through pre-dispatch expiry and must never
   invoke the dispatch writer.
+
+### 2026-08-17 — M3-011H authenticated local Pause stream candidate
+
+- **Completion state:** The local workload-mTLS Sync stream now consumes the
+  merged admission and outcome-writer seams end to end. A supported exact-boot
+  stream commits `DISPATCHED`, emits one Evidence-only Pause from committed
+  replay fields, and commits the exact Edge Ack outcome. The UI, Retry,
+  lifecycle telemetry, production Authority, RFC acceptance, real-site
+  deployment, and formal M3-011 completion remain open.
+- **Decision D-011H-1 — explicit capability:** Only exact unreleased
+  `1.0.0-draft.2` authorizes operator Pause. The predicate is separate from
+  runtime-observation and same-major compatibility. It also requires workload
+  mTLS, exact purpose, and an Evidence lane. Legacy Draft 1 never invokes the
+  dispatch writer and leaves the request pending toward expiry.
+- **Decision D-011H-2 — commit before wire:** The adapter selects without a
+  head row lock, invokes the writer in one scoped transaction, commits, then
+  invokes it in a fresh transaction. Only committed `EXACT_REPLAY` fields form
+  a directive; every pending, expired, session-limited, terminal, or missing
+  result is delivery-free.
+- **Decision D-011H-3 — durable Ack before memory:** Complete Ack envelope and
+  body identity are validated, then UUIDv7 message ID, exact digest, status,
+  lease, directive, and revision commit through the narrow writer before the
+  stream caches acknowledgement. Changed replay stays a typed idempotency
+  conflict. The single-revision Hub continues to reject untruthful
+  `SUPERSEDED` Acks.
+- **Observed evidence:** The exact-version unit test and eight focused Hub
+  service unit tests pass. Disposable-PostgreSQL workload-mTLS acceptance
+  proves `DISPATCHED -> APPLIED`, continued Event progress, delayed new
+  Evidence selection, durable Evidence, exact Ack identity/digest, and no idle
+  reconnect redispatch. A separate legacy-version acceptance proves no
+  directive and zero outcomes. Root `just fmt`, `just lint`, `just test`, and
+  `just docs-check` each exit zero. The full test gate covers all 28
+  migrations, the disposable PostgreSQL matrix including both new stream
+  cases, browser contracts, the Rust workspace, seeded property smoke, and
+  Python/Rust/TypeScript/C++ golden Event conformance. Immutable-head review,
+  PR, and merge remain pending rather than preclaimed.
+- **Edge cases/guidance:** Idle/disconnected nodes have no push opportunity;
+  transport loss after commit remains `DISPATCHED` and is not redispatched;
+  unsupported versions remain pending because no `UNSUPPORTED` writer exists.
+  Add complete lifecycle metrics as one future telemetry slice, then enable the
+  Pause UI against truthful status. Keep Retry separate until an owning
+  subsystem provides exact unresolved-work identity and safe replay semantics.
+
+### 2026-08-17 — M3-011H fixed-head two-finding remediation
+
+- **Review boundary:** Standards, Spec, and adversarial security review of
+  exact immutable range
+  `af04157ce37542e104a5a144d84ae8c5d78cdd18..ea93d9bc456a558b6d2da961eb2390beebd5ee6e`
+  returned clean Standards/Spec axes plus one P1 and one P2 security finding.
+  A new immutable commit, fresh fixed-head review, ready PR, merge, and receipt
+  remain pending.
+- **P1 closure — nullable Ack writer rows:** The adapter decodes `status` as
+  optional and maps nullable `IDEMPOTENCY_CONFLICT`/`PENDING_COMMIT` results
+  before requiring the exact terminal status. An authenticated cross-request
+  Ack-ID reuse can no longer panic the stream task. The red compile-time
+  regression now passes both nullable shapes.
+- **P2 closure — reconnect-safe exact Ack:** Only an Ack for this stream's
+  already-committed directive may use its issued lease after head
+  supersession. All exact Ack validations and the append-only writer remain in
+  force, and persistence still precedes the acknowledgement cache. Local
+  process-only backpressure Acks continue to require the live current head.
+- **Focused evidence:** The issued-Ack state regression and complete state
+  suite pass 9/9; Hub service tests pass 8/8; the nullable-row regression
+  passes; and the real disposable-PostgreSQL workload-mTLS Pause/Ack case
+  passes. Root `just fmt`, `just lint`, and the complete `just test` gate exit
+  zero on the remediated tree. The complete gate applies all 28 migrations and
+  the disposable PostgreSQL matrix, passes 140 browser contracts, 112 Hub
+  library tests, the remaining Rust workspace, Python/Rust/TypeScript/C++
+  golden Event conformance, and the seeded 256-case property smoke. Fresh
+  immutable-head review is next.

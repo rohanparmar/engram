@@ -250,6 +250,43 @@ fn handshake_selects_exact_version_and_stale_epoch_closes_the_stream() {
 }
 
 #[test]
+fn exact_issued_ack_remains_admissible_after_head_supersession() {
+    let scope = trusted_scope();
+    let hello = hello_wire(&scope, b"hello-issued-ack", &["1.0.0-draft.2"]);
+    let mut state = HubSyncState::new(scope, vec!["1.0.0-draft.2".to_owned()], 1);
+    let validated = state.validate_hello(&hello).expect("Hello is valid");
+    let issued_lease = SessionLease {
+        session_id: Uuid::from_u128(51),
+        session_epoch: 1,
+    };
+    state
+        .activate(validated, issued_lease)
+        .expect("issued lease activates");
+    let newer_head = SessionLease {
+        session_id: Uuid::from_u128(52),
+        session_epoch: 2,
+    };
+    assert_eq!(
+        issued_lease.validate_against(&newer_head),
+        LeaseStatus::Superseded
+    );
+
+    let acknowledgement = exact_message(
+        b"ack-after-reconnect",
+        issued_lease.session_id.as_bytes(),
+        BodyKind::BackpressureAck,
+        &[],
+        Direction::EdgeToHub,
+    )
+    .expect("exact Ack is valid protobuf");
+    let accepted = state
+        .accept_issued_backpressure_ack(&acknowledgement, &issued_lease)
+        .expect("the committed dispatch lease remains Ack authority");
+    assert_eq!(accepted.replay, ReplayDisposition::FirstSeen);
+    assert_eq!(state.phase(), StreamPhase::Negotiated);
+}
+
+#[test]
 fn negotiated_stream_accepts_evidence_manifest_and_upload_completion_effects() {
     let scope = trusted_scope();
     let hello = hello_wire(&scope, b"hello-evidence", &["1.0.0-draft.1"]);
