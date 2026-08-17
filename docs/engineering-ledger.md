@@ -11561,6 +11561,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Formatting and compatibility:** Prettier 3.9.6 deterministically changes
   only the continuation indentation in `canReverseHumanMerge`; behavior is
   unchanged. The TypeScript unit/coverage gate passes 2/2 and exact four-language
-  golden Event conformance passes. Root gates, fixed-head review, replacement
-  PR, merge receipt, and closure receipts for #129-#132 remain pending and are
-  not preclaimed.
+  golden Event conformance passes. Root `just fmt`, `just lint`, `just test`,
+  and `just docs-check` pass. The complete test gate applies all 28 PostgreSQL
+  migrations and their adversarial invariants, runs the disposable Hub/Edge
+  sync cases, passes 140 browser contracts, 112 Hub library tests, the remaining
+  Rust workspace, four-language conformance, and the seeded 256-case property
+  smoke. Fixed-head review, replacement PR, merge receipt, and closure receipts
+  for #129-#132 remain pending and are not preclaimed.
