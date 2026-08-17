@@ -562,9 +562,9 @@ export function canReverseHumanMerge(payload) {
   validateWorkspace(payload);
   return Boolean(
     payload.resolution &&
-      payload.merge?.decision_basis === "HUMAN" &&
-      payload.merge.resolution_id === payload.resolution.resolution_id &&
-      payload.split === null,
+    payload.merge?.decision_basis === "HUMAN" &&
+    payload.merge.resolution_id === payload.resolution.resolution_id &&
+    payload.split === null,
   );
 }
 

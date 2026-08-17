@@ -150,7 +150,7 @@ are committed:
 |---|---|---|
 | Rust | `blake3 1.8.6`, `ed25519-dalek 3.0.0`, `prost 0.14.1`, `prost-types 0.14.1`, `tonic 0.14.1`, `tonic-prost 0.14.5` | `Cargo.lock` |
 | Python | `blake3 1.0.9`, `cryptography 50.0.0`, `protobuf 7.35.1` | `uv.lock` |
-| TypeScript | `@bufbuild/protobuf 2.13.0`, `@noble/hashes 2.2.0`, Node Ed25519; exact TypeScript tooling | `pnpm-lock.yaml` |
+| TypeScript | `@bufbuild/protobuf 2.13.0`, `@noble/hashes 2.3.0`, Node Ed25519; exact TypeScript tooling | `pnpm-lock.yaml` |
 | C++ | Protobuf 35.1, Abseil 20250512.1, BLAKE3 1.8.5 portable C, Monocypher 4.0.3 RFC 8032 optional module | `tests/conformance/cpp/dependencies.lock.json` |
 
 The Rust BLAKE3 patch pin and the separately reviewed portable-C conformance

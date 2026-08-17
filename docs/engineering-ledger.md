@@ -11522,3 +11522,49 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   lock drift, and Rust, Python, TypeScript, and C++ conformance. Fixed-head
   review, replacement PR, merge receipt, and closure of the four superseded bot
   PRs remain pending and are not preclaimed.
+
+### 2026-08-17 — consolidated TypeScript dependency refresh candidate
+
+- **Status and scope:** Dependabot PRs #129-#132 were generated from an earlier
+  base and their commit authors do not match their DCO trailers, so none may be
+  merged as generated. The bounded replacement accepts only PR #131's coherent
+  JavaScript/TypeScript subset: `prettier 3.9.6`, `@noble/hashes 2.3.0`, and
+  `tsx 4.23.12`, with transitive `esbuild 0.28.2`.
+  The root and conformance manifests plus `pnpm-lock.yaml` are the complete
+  changed dependency surface.
+- **Exact provenance:** The accepted packages are fetched from the npm registry;
+  the SHA-512 values below are the exact registry tarball integrities committed
+  in `pnpm-lock.yaml`. No JavaScript package source or executable is copied into
+  the repository. `tsx` selects one of the MIT-licensed `@esbuild/* 0.28.2`
+  platform binaries; all 26 platform tarballs and their individual SHA-512
+  integrities are retained explicitly in the same lockfile.
+
+  | Package/source | License | Exact npm integrity |
+  |---|---|---|
+  | [`@noble/hashes 2.3.0`](https://www.npmjs.com/package/@noble/hashes/v/2.3.0) / [upstream](https://github.com/paulmillr/noble-hashes) | MIT | `sha512-oN+QwyX7VSHotibwubG3kpzbwKrfnyR6OOO+3Nk/53ADL7FmgHHz4TgrbaYKvvOw09u6QTx0oiH1cNCIOuN0CQ==` |
+  | [`prettier 3.9.6`](https://www.npmjs.com/package/prettier/v/3.9.6) / [upstream](https://github.com/prettier/prettier) | MIT | `sha512-OpN0zzVdiaiAhxpuuj5efpIS4sY9j7bY6uR5mnj5yPzGkdkjNKSJeUThPb60Jw29QuAZgA4o+/iB49kFiaBX6g==` |
+  | [`tsx 4.23.12`](https://www.npmjs.com/package/tsx/v/4.23.12) / [upstream](https://github.com/privatenumber/tsx) | MIT | `sha512-FDf4L4sYzKtzWYhU/Xm0AQFdTjdIxNo9ElTf2mxXM6k8YMHXzYUe4yODVaXP4V9uMFbVg8c0qyBccK2OOxb45Q==` |
+  | [`esbuild 0.28.2`](https://www.npmjs.com/package/esbuild/v/0.28.2) / [upstream](https://github.com/evanw/esbuild) | MIT | `sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==` plus the lock-recorded platform package integrity |
+- **Rejected bot heads and future guidance:** PR #129 changes only the root
+  adapters dependency group to PyArrow 25.0.1 while the accepted LeRobot slice
+  pins, runtime-checks, documents, and emits `pyarrow=25.0.0`; it therefore
+  requires a dedicated adapter/protocol migration rather than a partial bump.
+  PR #130's Ruff 0.16.3 causes 24 new lint failures on unchanged Python and
+  needs a dedicated lint-policy/code migration. PR #132's Node 26 type surface
+  does not match the repository's exact Node 24.19.0 runtime and `<25` engine
+  contract; advance them together in a Node-major toolchain task. PR #131's
+  `@bufbuild/protobuf 2.14.0` runtime bump is also excluded because the Buf
+  generator pin, generated TypeScript headers, `versions.lock`, and accepted
+  M0-005 evidence remain exactly 2.13.0; advance and regenerate that entire
+  boundary together. Retain PyArrow 25.0.0, Ruff 0.12.8,
+  `@types/node 24.10.1`, and `@bufbuild/protobuf 2.13.0` until those tasks exist.
+- **Formatting and compatibility:** Prettier 3.9.6 deterministically changes
+  only the continuation indentation in `canReverseHumanMerge`; behavior is
+  unchanged. The TypeScript unit/coverage gate passes 2/2 and exact four-language
+  golden Event conformance passes. Root `just fmt`, `just lint`, `just test`,
+  and `just docs-check` pass. The complete test gate applies all 28 PostgreSQL
+  migrations and their adversarial invariants, runs the disposable Hub/Edge
+  sync cases, passes 140 browser contracts, 112 Hub library tests, the remaining
+  Rust workspace, four-language conformance, and the seeded 256-case property
+  smoke. Fixed-head review, replacement PR, merge receipt, and closure receipts
+  for #129-#132 remain pending and are not preclaimed.
