@@ -11568,3 +11568,46 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Rust workspace, four-language conformance, and the seeded 256-case property
   smoke. Fixed-head review, replacement PR, merge receipt, and closure receipts
   for #129-#132 remain pending and are not preclaimed.
+
+### 2026-08-17 — dependency queue merge and closure receipts
+
+- **Rust replacement merged:** Ready, non-draft
+  [PR #133](https://github.com/rohanparmar/engram/pull/133) merged at
+  `2026-08-17T05:10:37Z` as DCO-signed squash commit
+  `c10648350f411a63c04e706ef6af80448b66649a`. Its exact reviewed head was
+  `aff411753373688df8aa5361a9d0032c2ca93e36` on base
+  `d23b70ba4ca8b1749eef06aa5193d2fb93e22304`; the reviewed and merged trees
+  both resolve to `33c12cf2893f5c3b70c9df092832cf016f807aa7`. Standards, Spec, and
+  adversarial security reviews each reported zero actionable P0-P2 findings;
+  live publication preflight showed `MERGEABLE`/`CLEAN`, zero review threads,
+  and no hosted checks during the accepted Actions pause.
+- **TypeScript replacement merged:** Ready, non-draft
+  [PR #134](https://github.com/rohanparmar/engram/pull/134) merged at
+  `2026-08-17T05:43:50Z` as DCO-signed squash commit
+  `f0c1b067e4209c5657b738e87bec572f8e0eb95a`. Its exact reviewed head was
+  `1ad03aadf56c252ca9bf0cf69d0f9bb2f2043ce0` on base
+  `c10648350f411a63c04e706ef6af80448b66649a`; the reviewed and merged trees
+  both resolve to `2d8e2992de3877a68973a069affd64cfb527a503`. Standards, Spec, and
+  adversarial security reviews each reported zero actionable P0-P2 findings;
+  live publication preflight showed `MERGEABLE`/`CLEAN`, zero review threads,
+  and no hosted checks during the accepted Actions pause.
+- **Superseded Rust heads:** PRs #124-#127 were commented with the missing fuzz
+  lock, DCO, provenance, and replacement receipts, then closed sequentially at
+  `05:11:06Z`, `05:11:09Z`, `05:11:13Z`, and `05:11:17Z`. Their remote bot
+  branches were deleted only after #133 merged.
+- **Python and Node heads:** PR #129 was closed at `05:44:14Z` for the split
+  PyArrow/LeRobot runtime and wire contract. PR #130 was closed at `05:44:25Z`
+  after Ruff 0.16.3 produced 24 new lint failures on unchanged Python. PR #131
+  was closed at `05:44:40Z` after #134 merged its compatible subset; the
+  Protobuf-ES 2.14.0 part remains excluded until generator, generated bindings,
+  version lock, and evidence advance together. PR #132 was closed at
+  `05:44:50Z` because Node 26 types exceed the exact Node 24 runtime contract.
+  Each of those four closure comments also records the bot DCO author/trailer
+  mismatch, and all four remote bot branches were deleted.
+- **Queue completion and future guidance:** A live audit immediately after the
+  closures returned zero open pull requests. This is a point-in-time queue
+  receipt, not a claim that Dependabot cannot create a later update. Future bot
+  heads must still pass complete duplicated-pin discovery, generated-boundary
+  review, all ecosystem locks, DCO reconstruction, local gates, and immutable
+  Standards/Spec review before merge. No release, deployment, production data,
+  credential, policy, or physical system was changed by this dependency queue.
