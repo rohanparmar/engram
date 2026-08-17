@@ -27,6 +27,8 @@ python3 tests/bitemporal_claim_query_contract.py
 python3 tests/belief_projection_schema_contract.py
 python3 tests/robot_manifest_schema_contract.py
 python3 tests/sync_control_schema_contract.py
+python3 tests/sync_control_admission_contract.py
+python3 tests/openapi_sync_control_contract.py
 python3 tests/openapi_sync_inspector_contract.py
 python3 tests/inspector_accessibility_contract.py
 ./scripts/hub-fuzz.sh lint

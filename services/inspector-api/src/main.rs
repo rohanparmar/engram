@@ -13,6 +13,7 @@ mod procedure_assessments;
 mod procedure_fixtures;
 mod procedure_runtime;
 mod rerun_evidence;
+mod sync_controls;
 
 use std::fmt::Write as _;
 use std::net::SocketAddr;
@@ -79,6 +80,9 @@ use crate::procedure_assessments::{
 };
 use crate::procedure_runtime::ProcedureRuntime;
 use crate::rerun_evidence::{ExactEvidenceRerunOpener, RerunConfigurationError};
+use crate::sync_controls::{
+    PostgresSyncControlData, SyncControlHttpState, SYNC_CONTROL_CAPABILITY_ENV,
+};
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
@@ -168,6 +172,7 @@ async fn run() -> Result<(), String> {
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
     let inspector = local_memory_inspector(ownership.clone())?;
     let identity_state = local_identity_workflow(ownership.clone())?;
+    let sync_control_state = local_sync_controls(ownership.clone())?;
     let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
     let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
     let assessment_workspace =
@@ -222,6 +227,7 @@ async fn run() -> Result<(), String> {
         .with_state(state)
         .merge(inspector::router(inspector))
         .merge(identity_workflow::router(identity_state))
+        .merge(sync_controls::router(sync_control_state))
         .fallback(not_found)
         .layer(middleware::from_fn(cors));
     let listener = tokio::net::TcpListener::bind(config.listen)
@@ -532,6 +538,45 @@ fn local_identity_workflow(
     identity_workflow_state(capability.as_deref(), ownership)
 }
 
+fn local_sync_controls(
+    ownership: Option<Arc<OwnershipStore>>,
+) -> Result<SyncControlHttpState, String> {
+    let capability = std::env::var(SYNC_CONTROL_CAPABILITY_ENV).ok();
+    let memory_capability = std::env::var(MEMORY_CAPABILITY_ENV).ok();
+    sync_control_state(
+        capability.as_deref(),
+        memory_capability.as_deref(),
+        ownership,
+    )
+}
+
+fn sync_control_state(
+    capability: Option<&str>,
+    memory_capability: Option<&str>,
+    ownership: Option<Arc<OwnershipStore>>,
+) -> Result<SyncControlHttpState, String> {
+    match capability {
+        None => Ok(SyncControlHttpState::disabled()),
+        Some(capability) => {
+            SyncControlHttpState::validate_capability(capability)
+                .map_err(|message| format!("{SYNC_CONTROL_CAPABILITY_ENV}: {message}"))?;
+            if memory_capability == Some(capability) {
+                return Err(format!(
+                    "{SYNC_CONTROL_CAPABILITY_ENV} must differ from {MEMORY_CAPABILITY_ENV}"
+                ));
+            }
+            let ownership = ownership.ok_or_else(|| {
+                format!(
+                    "{SYNC_CONTROL_CAPABILITY_ENV} requires the complete ENGRAM_DATABASE_URL and ENGRAM_* scope configuration"
+                )
+            })?;
+            let data = PostgresSyncControlData::new(&ownership);
+            SyncControlHttpState::enabled(capability, Arc::new(data))
+                .map_err(|message| format!("{SYNC_CONTROL_CAPABILITY_ENV}: {message}"))
+        }
+    }
+}
+
 fn identity_workflow_state(
     capability: Option<&str>,
     ownership: Option<Arc<OwnershipStore>>,
@@ -616,6 +661,11 @@ async fn cors(request: Request, next: Next) -> Response {
     .iter()
     .any(|prefix| request.uri().path().starts_with(prefix))
         || is_exact_event_detail_path(request.uri().path());
+    let private_sync_control = request
+        .uri()
+        .path()
+        .strip_prefix("/v1/sync/")
+        .is_some_and(|suffix| suffix.ends_with(":pause-evidence"));
     let private_identity = request.uri().path().starts_with("/v1/identity-hypotheses/")
         || request.uri().path().starts_with("/v1/entity-merges/");
     let mut response = if request.method() == Method::OPTIONS {
@@ -632,10 +682,16 @@ async fn cors(request: Request, next: Next) -> Response {
     headers.insert(
         ACCESS_CONTROL_ALLOW_HEADERS,
         HeaderValue::from_static(
-            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability, X-Engram-Timeline-Capability, X-Engram-Memory-Capability, X-Engram-Identity-Capability",
+            "Content-Type, Idempotency-Key, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability, X-Engram-Timeline-Capability, X-Engram-Memory-Capability, X-Engram-Identity-Capability, X-Engram-Sync-Control-Capability",
         ),
     );
-    if private_identity {
+    if private_sync_control {
+        headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        headers.insert(
+            VARY,
+            HeaderValue::from_static("X-Engram-Sync-Control-Capability"),
+        );
+    } else if private_identity {
         headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
         headers.insert(
             VARY,
@@ -2804,6 +2860,49 @@ mod tests {
             .is_some_and(|value| value.contains("X-Engram-Identity-Capability")));
     }
 
+    #[tokio::test]
+    async fn capability_protected_sync_control_routes_are_private_and_cors_visible() {
+        let app = Router::new()
+            .route(
+                "/v1/sync/{robot_id}/boots/{boot_action}",
+                post(|| async { StatusCode::NO_CONTENT }),
+            )
+            .layer(middleware::from_fn(cors));
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri(
+                        "/v1/sync/01950000-0000-7000-8000-000000000601/boots/01950000-0000-7000-8000-000000000602:pause-evidence",
+                    )
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.headers().get(CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-store"))
+        );
+        assert_eq!(
+            response.headers().get(VARY),
+            Some(&HeaderValue::from_static(
+                "X-Engram-Sync-Control-Capability"
+            ))
+        );
+        let allowed_headers = response
+            .headers()
+            .get(ACCESS_CONTROL_ALLOW_HEADERS)
+            .and_then(|value| value.to_str().ok())
+            .expect("CORS must enumerate sync-control request headers");
+        assert!(allowed_headers
+            .split(", ")
+            .any(|value| value.eq_ignore_ascii_case("x-engram-sync-control-capability")));
+        assert!(allowed_headers
+            .split(", ")
+            .any(|value| value.eq_ignore_ascii_case("Idempotency-Key")));
+    }
+
     #[test]
     fn identity_workflow_configuration_is_optional_and_validated() {
         assert!(identity_workflow_state(None, None).is_ok());
@@ -2816,6 +2915,31 @@ mod tests {
             .err()
             .expect("short identity capability must be rejected");
         assert!(invalid.contains("identity capability must be 32 to 256"));
+    }
+
+    #[test]
+    fn sync_control_configuration_is_optional_and_validated() {
+        assert!(sync_control_state(None, None, None).is_ok());
+        let incomplete = sync_control_state(
+            Some("local-sync-control-capability-0123456789abcdef"),
+            None,
+            None,
+        )
+        .err()
+        .expect("sync-control capability must require ownership configuration");
+        assert!(incomplete.contains("complete ENGRAM_DATABASE_URL"));
+        let invalid = sync_control_state(Some("too-short"), None, None)
+            .err()
+            .expect("short sync-control capability must be rejected");
+        assert!(invalid.contains("sync-control capability must be 32 to 256"));
+        let reused = sync_control_state(
+            Some("shared-local-capability-0123456789abcdef"),
+            Some("shared-local-capability-0123456789abcdef"),
+            None,
+        )
+        .err()
+        .expect("memory-read capability reuse must be rejected");
+        assert!(reused.contains("must differ"));
     }
 
     #[test]

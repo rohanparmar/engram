@@ -3404,4 +3404,313 @@ WHERE tenant_id = '01900000-0000-7000-8000-000000000001'
 COMMIT;
 RESET ROLE;
 
+-- The authenticated Pause admission seam writes both immutable facts through
+-- one owner-owned function. It never grants the application direct INSERT or
+-- hash-helper privileges.
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_admission_created ON COMMIT DROP AS
+SELECT *
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f501',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    'operator pause for maintenance',
+    300000
+);
+SELECT pg_temp.assert_true(
+    (SELECT count(*) = 1 FROM sync_pause_admission_created)
+    AND (SELECT admission_result = 'CREATED' FROM sync_pause_admission_created)
+    AND (SELECT status = 'PENDING_EDGE_CONTACT' FROM sync_pause_admission_created)
+    AND (SELECT outcome_id IS NULL FROM sync_pause_admission_created)
+    AND (SELECT control_request_id = '01900000-0000-7000-8000-00000000f501' FROM sync_pause_admission_created)
+    AND (SELECT audit_event_id IS NOT NULL FROM sync_pause_admission_created)
+    AND (SELECT requested_at = date_trunc('milliseconds', requested_at)
+           AND expires_at = date_trunc('milliseconds', expires_at)
+           AND expires_at > requested_at
+           AND expires_at <= requested_at + interval '10 minutes'
+         FROM sync_pause_admission_created),
+    'valid Pause admission must return one created pending row with bounded whole-millisecond time'
+);
+SELECT pg_temp.assert_true(
+    (SELECT count(*) = 1
+       FROM engram.sync_control_audit_events
+      WHERE control_request_id = '01900000-0000-7000-8000-00000000f501')
+    AND (SELECT count(*) = 1
+       FROM engram.sync_control_requests
+      WHERE control_request_id = '01900000-0000-7000-8000-00000000f501')
+    AND (SELECT count(*) = 0
+       FROM engram.sync_control_outcomes
+      WHERE control_request_id = '01900000-0000-7000-8000-00000000f501')
+    AND (SELECT octet_length(trace_id) = 16
+              AND trace_id <> decode(repeat('00', 16), 'hex')
+           FROM engram.sync_control_requests
+          WHERE control_request_id = '01900000-0000-7000-8000-00000000f501'),
+    'created Pause admission must atomically expose one audit and one request, with no outcome and a nonzero trace'
+);
+CREATE TEMP TABLE sync_pause_admission_replay ON COMMIT DROP AS
+SELECT *
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f501',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    'operator pause for maintenance',
+    300000
+);
+SELECT pg_temp.assert_true(
+    (SELECT admission_result = 'EXACT_REPLAY'
+              AND control_request_id = (SELECT control_request_id FROM sync_pause_admission_created)
+              AND audit_event_id = (SELECT audit_event_id FROM sync_pause_admission_created)
+              AND outcome_id IS NULL
+              AND status = 'PENDING_EDGE_CONTACT'
+              AND requested_at = (SELECT requested_at FROM sync_pause_admission_created)
+              AND expires_at = (SELECT expires_at FROM sync_pause_admission_created)
+           FROM sync_pause_admission_replay),
+    'exact Pause replay must return the original identities, pending status, and times'
+);
+CREATE TEMP TABLE sync_pause_admission_conflict ON COMMIT DROP AS
+SELECT *
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f501',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    'changed reason must conflict',
+    300000
+);
+SELECT pg_temp.assert_true(
+    (SELECT admission_result = 'IDEMPOTENCY_CONFLICT'
+              AND control_request_id = (SELECT control_request_id FROM sync_pause_admission_created)
+              AND audit_event_id = (SELECT audit_event_id FROM sync_pause_admission_created)
+              AND outcome_id IS NULL
+              AND status = 'PENDING_EDGE_CONTACT'
+           FROM sync_pause_admission_conflict)
+    AND (SELECT count(*) = 1
+           FROM engram.sync_control_requests
+          WHERE control_request_id = '01900000-0000-7000-8000-00000000f501'),
+    'changed Pause reuse must return a structured conflict without appending another request'
+);
+CREATE TEMP TABLE sync_pause_admission_hidden ON COMMIT DROP AS
+SELECT *
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f502',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f099',
+    'hidden robot boot',
+    300000
+);
+SELECT pg_temp.assert_true(
+    (SELECT admission_result = 'NOT_FOUND'
+              AND status = 'NOT_FOUND'
+              AND control_request_id IS NULL
+              AND audit_event_id IS NULL
+              AND outcome_id IS NULL
+           FROM sync_pause_admission_hidden)
+    AND (SELECT count(*) = 0
+           FROM engram.sync_control_requests
+          WHERE control_request_id = '01900000-0000-7000-8000-00000000f502'),
+    'a hidden robot boot must return structured not-found without writing facts'
+);
+SET LOCAL engram.purpose = 'inspection';
+CREATE TEMP TABLE sync_pause_admission_wrong_purpose ON COMMIT DROP AS
+SELECT admission_result, status
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f503',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    'wrong purpose',
+    300000
+);
+SELECT pg_temp.assert_true(
+    (SELECT admission_result = 'NOT_FOUND' AND status = 'NOT_FOUND'
+       FROM sync_pause_admission_wrong_purpose),
+    'a same-site wrong-purpose Pause target must remain hidden'
+);
+COMMIT;
+RESET ROLE;
+
+-- A diagnostic CONFLICT must not become the public replay status. The
+-- immutable primary DISPATCHED fact remains the latest public status.
+GRANT INSERT ON engram.sync_control_outcomes TO engram_app;
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, session_id,
+    session_epoch, directive_id, directive_revision, purpose, purpose_scope
+)
+SELECT
+    '01900000-0000-7000-8000-00000000f504',
+    request.tenant_id,
+    request.site_id,
+    request.robot_id,
+    request.robot_boot_id,
+    request.control_request_id,
+    request.trace_id,
+    'DISPATCHED',
+    request.requested_at + interval '1 millisecond',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    '01900000-0000-7000-8000-00000000f505',
+    1,
+    request.purpose,
+    request.purpose_scope
+FROM engram.sync_control_requests AS request
+WHERE request.control_request_id = '01900000-0000-7000-8000-00000000f501';
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, session_id,
+    session_epoch, directive_id, directive_revision, ack_message_id,
+    ack_operation_digest, reason_code, purpose, purpose_scope
+)
+SELECT
+    '01900000-0000-7000-8000-00000000f506',
+    request.tenant_id,
+    request.site_id,
+    request.robot_id,
+    request.robot_boot_id,
+    request.control_request_id,
+    request.trace_id,
+    'CONFLICT',
+    request.requested_at + interval '2 milliseconds',
+    '01900000-0000-7000-8000-00000000f102',
+    2,
+    '01900000-0000-7000-8000-00000000f505',
+    1,
+    '01900000-0000-7000-8000-00000000f507',
+    decode(repeat('f7', 32), 'hex'),
+    'LATE_CONFLICT',
+    request.purpose,
+    request.purpose_scope
+FROM engram.sync_control_requests AS request
+WHERE request.control_request_id = '01900000-0000-7000-8000-00000000f501';
+CREATE TEMP TABLE sync_pause_admission_diagnostic_replay ON COMMIT DROP AS
+SELECT *
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f501',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    'operator pause for maintenance',
+    300000
+);
+SELECT pg_temp.assert_true(
+    (SELECT admission_result = 'EXACT_REPLAY'
+              AND outcome_id = '01900000-0000-7000-8000-00000000f504'
+              AND status = 'DISPATCHED'
+           FROM sync_pause_admission_diagnostic_replay),
+    'diagnostic CONFLICT must not replace the primary DISPATCHED replay status'
+);
+COMMIT;
+RESET ROLE;
+REVOKE INSERT ON engram.sync_control_outcomes FROM engram_app;
+
+-- Reuse of a command ID in another trusted scope must not disclose the global
+-- unique-key collision. Build a valid second-scope head, then assert the
+-- function returns the same non-disclosing NOT_FOUND shape and rolls back its
+-- tentative audit insert.
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000002';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000102';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000202';
+SET LOCAL engram.purpose = 'inspection';
+INSERT INTO engram.hub_sync_heads (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    active_session_id, active_session_epoch, current_cursor_token,
+    cursor_receipt_id, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000002',
+    '01900000-0000-7000-8000-000000000102',
+    '01900000-0000-7000-8000-000000000202',
+    '01900000-0000-7000-8000-00000000f901',
+    '01900000-0000-7000-8000-00000000fa01', 1,
+    decode(repeat('b2', 32), 'hex'),
+    '01900000-0000-7000-8000-00000000fb01',
+    ARRAY['inspection']
+);
+CREATE TEMP TABLE sync_pause_admission_cross_scope ON COMMIT DROP AS
+SELECT *
+FROM engram.admit_sync_pause(
+    '01900000-0000-7000-8000-00000000f501',
+    '01900000-0000-7000-8000-000000000202',
+    '01900000-0000-7000-8000-00000000f901',
+    'cross-scope reuse',
+    300000
+);
+SELECT pg_temp.assert_true(
+    (SELECT admission_result = 'NOT_FOUND'
+              AND status = 'NOT_FOUND'
+              AND control_request_id IS NULL
+              AND audit_event_id IS NULL
+           FROM sync_pause_admission_cross_scope)
+    AND (SELECT count(*) = 0
+           FROM engram.sync_control_audit_events
+          WHERE control_request_id = '01900000-0000-7000-8000-00000000f501')
+    AND (SELECT count(*) = 0
+           FROM engram.sync_control_requests
+          WHERE control_request_id = '01900000-0000-7000-8000-00000000f501'),
+    'cross-scope command-ID reuse must be hidden and roll back its tentative audit'
+);
+ROLLBACK;
+RESET ROLE;
+
+SELECT pg_temp.assert_true(
+    (SELECT request.canonical_request_hash = audit.canonical_request_hash
+       FROM engram.sync_control_requests AS request
+       JOIN engram.sync_control_audit_events AS audit
+         ON audit.audit_event_id = request.audit_event_id
+      WHERE request.control_request_id = '01900000-0000-7000-8000-00000000f501')
+    AND (SELECT request.canonical_request_hash = engram.sync_control_request_hash(
+                request.control_request_id,
+                request.tenant_id,
+                request.site_id,
+                request.robot_id,
+                request.robot_boot_id,
+                request.requested_by,
+                request.trace_id,
+                request.lane,
+                request.command_type,
+                request.reason,
+                request.requested_at,
+                request.expires_at,
+                request.authorization_profile,
+                request.audit_event_id,
+                request.purpose
+            )
+       FROM engram.sync_control_requests AS request
+      WHERE request.control_request_id = '01900000-0000-7000-8000-00000000f501'),
+    'admission must persist the generated canonical hash over the exact request'
+);
+SELECT pg_temp.assert_true(
+    has_function_privilege(
+        'engram_app',
+        'engram.admit_sync_pause(uuid,uuid,uuid,text,bigint)',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'engram_readonly',
+        'engram.admit_sync_pause(uuid,uuid,uuid,text,bigint)',
+        'EXECUTE'
+    )
+    AND NOT has_table_privilege(
+        'engram_app', 'engram.sync_control_audit_events', 'INSERT'
+    )
+    AND NOT has_table_privilege(
+        'engram_app', 'engram.sync_control_requests', 'INSERT'
+    )
+    AND NOT has_function_privilege(
+        'engram_app',
+        'engram.sync_control_request_hash(uuid,uuid,uuid,uuid,uuid,uuid,bytea,text,text,text,timestamptz,timestamptz,text,uuid,text)',
+        'EXECUTE'
+    ),
+    'admission must be the only application write seam and readonly must not execute it'
+);
+
 SELECT 'database security and invariant tests passed' AS result;

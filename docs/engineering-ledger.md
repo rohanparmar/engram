@@ -11221,3 +11221,47 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Next:** Build and merge those Pause slices sequentially, preserving the
   audit-before-effect invariant; do not enable Retry until an owning subsystem
   provides the exact unresolved-work handle, digest, and safe replay operation.
+
+### 2026-08-17 — M3-011F local Pause admission candidate
+
+- **Completion state:** The local candidate adds schema version 27, an atomic
+  database-owned Pause admission function, and private
+  `POST /v1/sync/{robot_id}/boots/{robot_boot_id}:pause-evidence`. It stops at
+  `PENDING_EDGE_CONTACT`; dispatch, Edge receipt/application, UI enablement,
+  Retry, production Authority, and formal M3-011 completion remain open.
+- **Decision D-011F-1 — narrow writer seam:** `engram_app` may execute only
+  `engram.admit_sync_pause`. Direct control-audit/request INSERT and hash-helper
+  execution remain revoked. Trusted Scope, actor, purpose, trace, and times are
+  server-derived, and audit plus request commit atomically.
+- **Decision D-011F-2 — independent control admission:** A separate
+  high-entropy sync-control capability is checked before request parsing or
+  target/database disclosure. The memory capability is never interchangeable,
+  and equal configured memory/control secrets fail startup. Exactly one
+  canonical UUIDv7 idempotency key owns exact replay semantics.
+- **Edge cases:** Changed same-scope key reuse conflicts; hidden or cross-scope
+  reuse is non-disclosing; diagnostic `CONFLICT` never becomes the public
+  primary state; disconnected Edge nodes remain pending until contact or
+  expiry. Pause affects only new Evidence selection and never pauses Events.
+- **Observed evidence:** Focused OpenAPI/SQL contracts, 11 Inspector tests, all
+  four real-process Inspector HTTP tests, strict affected-package Clippy,
+  migration-source checks, and the expanded disposable PostgreSQL security
+  fixture pass. Generated schema and manifest are refreshed from the
+  migration. `python3 tests/openapi_sync_control_contract.py` and `python3
+  tests/sync_control_admission_contract.py` pass; `cargo test -p
+  engram-inspector-api sync_control -- --nocapture` passes 11/11 focused tests;
+  `cargo test -p engram-inspector-api --test http_api -- --nocapture` passes
+  4/4 real-process tests. Final `just fmt`, `just lint`, `just test`, and `just
+  docs-check` each exit 0 with no required local check skipped; the full test
+  gate covers schema-v27 migration/snapshot equality, security/RLS, PostgreSQL
+  acceptance, browser contracts, the Rust workspace, and
+  Python/Rust/TypeScript/C++ conformance. Immutable-head review, ready PR,
+  merge, and exact-tree receipt remain publication gates rather than being
+  preclaimed. Hosted GitHub Actions remain intentionally paused under the
+  accepted monthly budget decision and are not claimed as evidence.
+- **Future sequence:** Merge this admission slice, then add authenticated Hub
+  dispatch plus durable Edge acknowledgement, and enable the UI only after the
+  end-to-end audit-before-effect proof. Retry remains a separate later slice.
+  The RFC's complete low-cardinality state and time-to-outcome metrics also
+  remain in that dispatch/outcome slice because the Inspector currently has no
+  runtime metric exporter; this admission candidate does not claim
+  observability completion.
