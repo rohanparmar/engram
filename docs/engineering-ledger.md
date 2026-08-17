@@ -11476,3 +11476,34 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the Inspector control against truthful request/outcome state. Keep Retry
   separate until its owning subsystem provides an exact unresolved-work
   identity and safe replay semantics.
+
+### 2026-08-17 — consolidated Rust dependency refresh candidate
+
+- **Status and decision:** Dependabot PRs #124-#127 were generated from the
+  same earlier base, omitted the Hub fuzz crate's independent lockfile, and
+  used DCO trailers that do not match their commit authors. They are not
+  mergeable under Engram's local gates as generated. One replacement candidate
+  consolidates their exact version intent with a refreshed workspace and fuzz
+  lock; the original PRs must be closed as superseded only after replacement
+  publication.
+- **Dependency boundaries:** `http-body-util 0.1.5` is a documentation-only
+  upstream patch. Rust `blake3 1.8.6` changes mmap/tool behavior outside
+  Engram's ordinary hash path; portable-C conformance remains separately
+  pinned to 1.8.5. `rusqlite 0.40.2` resolves `libsqlite3-sys 0.38.2` and
+  bundled SQLite 3.53.2; Engram has no VTab or caller-controlled SAVEPOINT
+  usage. Licenses remain unchanged for these upstream lines.
+- **Security choice:** `base64 0.23.1` adds a default `simd-unsafe` feature.
+  Engram does not use its SIMD engines and now disables dependency defaults
+  explicitly while enabling only `std`, preserving the existing scalar
+  `STANDARD` and `URL_SAFE_NO_PAD` call paths without accepting a new unsafe
+  SIMD surface.
+- **Evidence and edge cases:** The resolved dependency graph contains the new
+  direct pins and preserves transitive `base64 0.22.1` for tonic/PostgreSQL.
+  Focused base64 checks, tests, Clippy, and macOS x86_64 compilation pass; a
+  Linux x86_64 cross-check is unavailable because the host lacks the existing
+  `ring`/`zstd-sys` cross compiler. Root `just fmt`, `just lint`, `just test`,
+  and `just docs-check` pass after the missing fuzz lock and DCO defects are
+  corrected; the test gate includes disposable PostgreSQL integration, Hub fuzz
+  lock drift, and Rust, Python, TypeScript, and C++ conformance. Fixed-head
+  review, replacement PR, merge receipt, and closure of the four superseded bot
+  PRs remain pending and are not preclaimed.

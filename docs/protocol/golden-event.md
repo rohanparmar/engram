@@ -148,10 +148,14 @@ are committed:
 
 | Runtime | Exact direct dependencies | Lock authority |
 |---|---|---|
-| Rust | `blake3 1.8.5`, `ed25519-dalek 2.2.0`, `prost 0.14.1`, `prost-types 0.14.1`, `tonic 0.14.1`, `tonic-prost 0.14.1` | `Cargo.lock` |
+| Rust | `blake3 1.8.6`, `ed25519-dalek 2.2.0`, `prost 0.14.1`, `prost-types 0.14.1`, `tonic 0.14.1`, `tonic-prost 0.14.1` | `Cargo.lock` |
 | Python | `blake3 1.0.9`, `cryptography 50.0.0`, `protobuf 7.35.1` | `uv.lock` |
 | TypeScript | `@bufbuild/protobuf 2.13.0`, `@noble/hashes 2.2.0`, Node Ed25519; exact TypeScript tooling | `pnpm-lock.yaml` |
 | C++ | Protobuf 35.1, Abseil 20250512.1, BLAKE3 1.8.5 portable C, Monocypher 4.0.3 RFC 8032 optional module | `tests/conformance/cpp/dependencies.lock.json` |
+
+The Rust BLAKE3 patch pin and the separately reviewed portable-C conformance
+pin are intentionally independent; this refresh does not reinterpret or
+silently advance the C++ provenance lock.
 
 The C++ fetcher restricts HTTPS hosts and redirects, pins archive byte size,
 expanded byte size, member count, root directory, and SHA-256, and rejects path
