@@ -160,7 +160,7 @@ a separate whole-object identity proof.
 
 ## Dependency candidates
 
-These versions were current in primary package metadata on 2026-08-11. Their
+These versions were verified in primary package metadata on 2026-08-17. Their
 declared MSRVs are below Engram's Rust 1.97.1. That is metadata compatibility,
 not a resolved or compiled Engram dependency graph.
 
