@@ -1146,6 +1146,35 @@ BEGIN
         RETURN;
     END IF;
 
+    IF EXISTS (
+           SELECT 1
+           FROM engram.sync_control_outcomes AS outcome
+           WHERE outcome.tenant_id = request_row.tenant_id
+             AND outcome.site_id = request_row.site_id
+             AND outcome.robot_id = request_row.robot_id
+             AND outcome.robot_boot_id = request_row.robot_boot_id
+             AND outcome.session_id = p_session_id
+             AND outcome.session_epoch = p_session_epoch
+             AND outcome.status = 'DISPATCHED'
+       ) THEN
+        -- This Draft controller supports one revision only. Leave the current
+        -- request pending for a later session instead of reusing revision 1.
+        RETURN QUERY SELECT
+            'SESSION_LIMIT'::text,
+            NULL::uuid,
+            request_row.control_request_id,
+            NULL::text,
+            NULL::bytea,
+            NULL::text,
+            NULL::timestamptz,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::text;
+        RETURN;
+    END IF;
+
     generated_directive_id := uuidv7();
     INSERT INTO engram.sync_control_outcomes (
         outcome_id,
@@ -9508,6 +9537,13 @@ CREATE UNIQUE INDEX sync_control_outcomes_ack_message_idx ON engram.sync_control
 --
 
 CREATE UNIQUE INDEX sync_control_outcomes_one_dispatch_idx ON engram.sync_control_outcomes USING btree (tenant_id, site_id, robot_id, robot_boot_id, control_request_id) WHERE (status = 'DISPATCHED'::text);
+
+
+--
+-- Name: sync_control_outcomes_one_session_dispatch_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX sync_control_outcomes_one_session_dispatch_idx ON engram.sync_control_outcomes USING btree (tenant_id, site_id, robot_id, robot_boot_id, session_id, session_epoch) WHERE (status = 'DISPATCHED'::text);
 
 
 --

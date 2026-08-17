@@ -1865,6 +1865,20 @@ INSERT INTO engram.sync_control_requests (
     '01900000-0000-7000-8000-000000000e18',
     'maintenance', ARRAY['maintenance']
 );
+-- The accepted Draft writer emits only one directive revision per session.
+-- Keep this independent SUPERSEDED-history fixture in its own retained
+-- session instead of manufacturing a second revision in session e04.
+INSERT INTO engram.hub_sync_sessions (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    session_id, session_epoch, selected_protocol_version, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e26', 2,
+    '1.0.0-draft.1', ARRAY['maintenance']
+);
 INSERT INTO engram.sync_control_outcomes (
     outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
     control_request_id, trace_id, status, observed_at, purpose, purpose_scope
@@ -1938,7 +1952,7 @@ INSERT INTO engram.sync_control_outcomes (
     '01900000-0000-7000-8000-000000000e21',
     decode(repeat('a3', 16), 'hex'),
     'DISPATCHED', '2026-08-17T02:01:00Z',
-    '01900000-0000-7000-8000-000000000e04', 1,
+    '01900000-0000-7000-8000-000000000e26', 2,
     '01900000-0000-7000-8000-000000000e23', 1,
     'maintenance', ARRAY['maintenance']
 );
@@ -1956,7 +1970,7 @@ INSERT INTO engram.sync_control_outcomes (
     '01900000-0000-7000-8000-000000000e21',
     decode(repeat('a3', 16), 'hex'),
     'SUPERSEDED', '2026-08-17T02:02:00Z',
-    '01900000-0000-7000-8000-000000000e04', 1,
+    '01900000-0000-7000-8000-000000000e26', 2,
     '01900000-0000-7000-8000-000000000e23', 1,
     '01900000-0000-7000-8000-000000000e25',
     decode(repeat('e6', 32), 'hex'),
@@ -3589,8 +3603,8 @@ SELECT
     request.trace_id,
     'DISPATCHED',
     request.requested_at + interval '1 millisecond',
-    '01900000-0000-7000-8000-00000000f102',
-    2,
+    '01900000-0000-7000-8000-00000000f101',
+    1,
     '01900000-0000-7000-8000-00000000f505',
     1,
     request.purpose,
@@ -3613,8 +3627,8 @@ SELECT
     request.trace_id,
     'CONFLICT',
     request.requested_at + interval '2 milliseconds',
-    '01900000-0000-7000-8000-00000000f102',
-    2,
+    '01900000-0000-7000-8000-00000000f101',
+    1,
     '01900000-0000-7000-8000-00000000f505',
     1,
     '01900000-0000-7000-8000-00000000f507',
@@ -4057,12 +4071,71 @@ SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
 SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
 SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
 SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_session_limit AS
 SELECT *
 FROM engram.dispatch_sync_pause(
     '01900000-0000-7000-8000-00000000f604',
     '01900000-0000-7000-8000-00000000f102',
     2,
     '1.0.0-draft.1'
+);
+SELECT pg_temp.assert_true(
+    (SELECT writer_result = 'SESSION_LIMIT'
+              AND outcome_id IS NULL
+              AND control_request_id = '01900000-0000-7000-8000-00000000f604'
+              AND status IS NULL
+              AND trace_id IS NULL
+              AND session_id IS NULL
+              AND directive_id IS NULL
+       FROM sync_pause_session_limit),
+    'a second distinct Pause must remain pending after one directive in the session'
+);
+COMMIT;
+RESET ROLE;
+
+BEGIN;
+INSERT INTO engram.hub_sync_sessions (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    session_id, session_epoch, selected_protocol_version,
+    presented_cursor_token, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    '01900000-0000-7000-8000-00000000f103', 3,
+    '1.0.0-draft.1', decode(repeat('a1', 32), 'hex'),
+    ARRAY['maintenance']
+);
+UPDATE engram.hub_sync_heads
+SET active_session_id = '01900000-0000-7000-8000-00000000f103',
+    active_session_epoch = 3
+WHERE tenant_id = '01900000-0000-7000-8000-000000000001'
+  AND site_id = '01900000-0000-7000-8000-000000000101'
+  AND robot_id = '01900000-0000-7000-8000-000000000201'
+  AND robot_boot_id = '01900000-0000-7000-8000-00000000f001';
+COMMIT;
+
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'maintenance';
+CREATE TEMP TABLE sync_pause_second_dispatch_commit AS
+SELECT *
+FROM engram.dispatch_sync_pause(
+    '01900000-0000-7000-8000-00000000f604',
+    '01900000-0000-7000-8000-00000000f103',
+    3,
+    '1.0.0-draft.1'
+);
+SELECT pg_temp.assert_true(
+    (SELECT writer_result = 'CREATED'
+              AND outcome_id IS NOT NULL
+              AND directive_id IS NULL
+       FROM sync_pause_second_dispatch_commit),
+    'the later-session dispatch must commit before exposing delivery identity'
 );
 COMMIT;
 
@@ -4075,16 +4148,16 @@ CREATE TEMP TABLE sync_pause_second_dispatch_replay AS
 SELECT *
 FROM engram.dispatch_sync_pause(
     '01900000-0000-7000-8000-00000000f604',
-    '01900000-0000-7000-8000-00000000f102',
-    2,
+    '01900000-0000-7000-8000-00000000f103',
+    3,
     '1.0.0-draft.1'
 );
 CREATE TEMP TABLE sync_pause_cross_request_ack_conflict AS
 SELECT *
 FROM engram.record_sync_pause_ack(
     '01900000-0000-7000-8000-00000000f604',
-    '01900000-0000-7000-8000-00000000f102',
-    2,
+    '01900000-0000-7000-8000-00000000f103',
+    3,
     (SELECT directive_id FROM sync_pause_second_dispatch_replay),
     1,
     '01900000-0000-7000-8000-00000000f602',

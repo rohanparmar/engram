@@ -263,8 +263,12 @@ directive identity needed to construct wire bytes. A same-transaction replay
 returns `PENDING_COMMIT` without delivery authority. At the request deadline it
 instead appends a delivery-free `EXPIRED` fact. A terminal command or a
 dispatch from another session returns `ALREADY_RECORDED` with no delivery
-identity, so old session-bound bytes cannot be emitted on a reconnect. Direct
-`engram_app` SELECT is withheld from delivery and acknowledgement columns so an
+identity, so old session-bound bytes cannot be emitted on a reconnect. The
+accepted Draft controller emits only revision 1 and therefore permits at
+most one distinct dispatch per session. A later unexpired request returns
+`SESSION_LIMIT` without an outcome or delivery fields and remains pending for
+a later session; a unique partial index enforces the same invariant below the
+writer. Direct `engram_app` SELECT is withheld from delivery and acknowledgement columns so an
 uncommitted row cannot bypass the two-call boundary; only non-delivery status
 projection columns remain readable.
 

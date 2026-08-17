@@ -11310,6 +11310,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   session dispatch replay returns the original identity. Terminal history or
   a dispatch from another session returns `ALREADY_RECORDED` with no wire
   identity, preventing stale session bytes from being emitted after reconnect.
+  The accepted Draft Hub emits only revision 1, so the writer and a unique
+  partial index permit at most one distinct dispatch per session. A later
+  unexpired request returns delivery-free `SESSION_LIMIT` and remains pending
+  for a later session instead of reusing revision 1.
 - **Decision D-011G-3 — exact Ack persistence:** The Ack writer accepts only
   `APPLIED`, `REJECTED`, `SUPERSEDED`, or `EXPIRED` for the exact stored
   dispatch, persists UUIDv7 message identity and the 32-byte operation digest,
@@ -11328,7 +11332,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   migration path, snapshot/catalog equality, RLS/ACL/append-only adversarial
   checks, hostile history, concurrency, and failed-migration atomicity. The
   final migration checksum is
-  `a2f5cd9fe67a133512ef31a98c1149e8ca44c1fcef6226f6e44577ab76ec96e5`.
+  `53f681b9fa7bdbc7f0f5a9a3074908dc61a13c15005f6531ce9cd81b8cca4188`.
   `just fmt`, `just lint`, the complete `just test` gate, `just docs-check`,
   and `git diff --check` each exit 0. The full test gate covers all 28
   migrations, disposable PostgreSQL security and site-ledger acceptance,

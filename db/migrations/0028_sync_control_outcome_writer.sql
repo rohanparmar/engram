@@ -31,6 +31,20 @@ CREATE POLICY sync_control_writer_owner_outcome_insert
     AS PERMISSIVE FOR INSERT TO engram_owner
     WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
+-- The accepted Draft Hub controller emits at most one directive revision per
+-- session. Keep revision 1 truthful by making a second distinct dispatch in
+-- the same session impossible even outside the narrow writer.
+CREATE UNIQUE INDEX sync_control_outcomes_one_session_dispatch_idx
+    ON engram.sync_control_outcomes (
+        tenant_id,
+        site_id,
+        robot_id,
+        robot_boot_id,
+        session_id,
+        session_epoch
+    )
+    WHERE status = 'DISPATCHED';
+
 CREATE FUNCTION engram.dispatch_sync_pause(
     p_control_request_id uuid,
     p_session_id uuid,
@@ -363,6 +377,35 @@ BEGIN
             NULL::uuid,
             NULL::numeric,
             p_selected_protocol_version;
+        RETURN;
+    END IF;
+
+    IF EXISTS (
+           SELECT 1
+           FROM engram.sync_control_outcomes AS outcome
+           WHERE outcome.tenant_id = request_row.tenant_id
+             AND outcome.site_id = request_row.site_id
+             AND outcome.robot_id = request_row.robot_id
+             AND outcome.robot_boot_id = request_row.robot_boot_id
+             AND outcome.session_id = p_session_id
+             AND outcome.session_epoch = p_session_epoch
+             AND outcome.status = 'DISPATCHED'
+       ) THEN
+        -- This Draft controller supports one revision only. Leave the current
+        -- request pending for a later session instead of reusing revision 1.
+        RETURN QUERY SELECT
+            'SESSION_LIMIT'::text,
+            NULL::uuid,
+            request_row.control_request_id,
+            NULL::text,
+            NULL::bytea,
+            NULL::text,
+            NULL::timestamptz,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::uuid,
+            NULL::numeric,
+            NULL::text;
         RETURN;
     END IF;
 

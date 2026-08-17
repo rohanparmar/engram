@@ -40,7 +40,9 @@ class SyncControlOutcomeWriterContract(unittest.TestCase):
             "'DISPATCHED'",
             "'EXPIRED'",
             "'PENDING_COMMIT'",
+            "'SESSION_LIMIT'",
             "'ALREADY_RECORDED'",
+            "sync_control_outcomes_one_session_dispatch_idx",
             "date_trunc('milliseconds', clock_timestamp())",
             "INSERT INTO engram.sync_control_outcomes",
         ):
@@ -80,6 +82,7 @@ class SyncControlOutcomeWriterContract(unittest.TestCase):
         for required in (
             "CREATE FUNCTION engram.dispatch_sync_pause",
             "CREATE FUNCTION engram.record_sync_pause_ack",
+            "CREATE UNIQUE INDEX sync_control_outcomes_one_session_dispatch_idx",
         ):
             self.assertIn(required, self.snapshot)
         digest = sha256(MIGRATION.read_bytes()).hexdigest()
