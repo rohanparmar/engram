@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,7 @@ def main() -> int:
     parser.add_argument("--image", required=True)
     parser.add_argument(
         "--profile",
-        choices=("database", "migrator", "otel"),
+        choices=("database", "migrator", "otel", "nats"),
         default="database",
     )
     arguments = parser.parse_args()
@@ -50,6 +51,7 @@ def main() -> int:
         "database": "postgres",
         "migrator": "postgres",
         "otel": "10001:10001",
+        "nats": "1000:1000",
     }
     configured_user = subprocess.run(
         ["docker", "image", "inspect", "--format", "{{.Config.User}}", image],
@@ -118,6 +120,69 @@ def main() -> int:
                 print(f"Final migrator image cannot execute {executable}.", file=sys.stderr)
                 return 1
         uid = docker_run(image, "id", "-u")
+    elif profile == "nats":
+        with (ROOT / "versions.lock").open("rb") as handle:
+            nats = tomllib.load(handle)["nats"]
+        tracked_config_sha = hashlib.sha256(
+            (ROOT / "deploy/compose/nats/nats-server.conf").read_bytes()
+        ).hexdigest()
+        if tracked_config_sha != nats["engram_config_sha256"]:
+            print("Tracked NATS config differs from versions.lock.", file=sys.stderr)
+            return 1
+        for path, expected in (
+            ("/usr/local/bin/docker-entrypoint.sh", nats["upstream_entrypoint_sha256"]),
+            ("/etc/nats/nats-server.conf", tracked_config_sha),
+            ("/usr/share/licenses/nats/LICENSE", nats["source_license_sha256"]),
+        ):
+            receipt = docker_run(image, "sha256sum", path)
+            actual = receipt.stdout.partition(" ")[0] if receipt.returncode == 0 else ""
+            if actual != expected:
+                print(f"Final NATS image asset digest mismatch for {path}.", file=sys.stderr)
+                return 1
+        version = docker_run(image, "/usr/local/bin/nats-server", "--version")
+        if version.returncode != 0 or version.stdout.strip() != (
+            f"nats-server: v{nats['version']}"
+        ):
+            print("Final NATS image version differs from versions.lock.", file=sys.stderr)
+            return 1
+        configured_command = subprocess.run(
+            [
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                "{{json .Config.Entrypoint}} {{json .Config.Cmd}}",
+                image,
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        expected_command = (
+            '["docker-entrypoint.sh"] ["nats-server","--config","/etc/nats/nats-server.conf"]'
+        )
+        if configured_command.returncode != 0 or configured_command.stdout.strip() != (
+            expected_command
+        ):
+            print(
+                "Final NATS image entrypoint or command differs from the official contract.",
+                file=sys.stderr,
+            )
+            return 1
+        uid = docker_run(image, "id", "-u")
+        writable = docker_run(image, "sh", "-eu", "-c", "test -w /data; : > /data/probe")
+        if uid.returncode != 0 or uid.stdout.strip() != "1000" or writable.returncode != 0:
+            print(
+                "Final NATS image did not preserve its non-root writable-data boundary.",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            "Final NATS version, tracked config, source license, upstream entrypoint, command, "
+            "and non-root writable-data boundary passed."
+        )
+        return 0
     else:
         uid = docker_run(image, "/engram/bin/busybox", "id", "-u")
 

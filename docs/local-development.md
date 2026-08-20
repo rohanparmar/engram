@@ -17,10 +17,10 @@ placeholders, not product runtimes.
 - `just` for the convenience commands. Run `./scripts/bootstrap.sh` first if it
   is not installed.
 
-The first start may pull the digest-locked third-party images and build three
-repository-local images. It therefore needs registry access, plus Debian/PGDG
-package-repository access for a cold database-image build, unless all required
-inputs and build layers are already present in the local Docker cache.
+The first start may pull the digest-locked third-party images and build four
+repository-local images. It therefore needs registry access, Debian/PGDG
+package-repository access for a cold database-image build, and GitHub/Go module
+access for a cold NATS source build unless all inputs and layers are cached.
 
 ## Start and inspect the stack
 
@@ -263,12 +263,19 @@ not be exposed to an untrusted network or used for production data.
 Third-party service images and every Dockerfile base are immutable digest pins
 recorded in `versions.lock`, including amd64 and arm64 child manifests. This now
 includes the Grafana OSS and Prometheus distroless images used by M0-009. The
-three `engram-*:m0-008-local` images are mutable names for native local build
-outputs. M0-008 does not publish them, assign release digests, or claim a
-multiarchitecture Engram release image.
+four `engram-*:*-local` images are mutable names for native local build outputs.
+The NATS image is rebuilt from an immutable 2.14.5 source archive with Go
+1.26.7, bakes the repository's credential-free config instead of the
+publisher's sample-password config, and then runs as fixed UID/GID 1000 with a
+read-only root filesystem, all Linux capabilities dropped, and privilege
+escalation disabled. An isolated one-shot migrates local
+`nats_data` ownership before startup so pre-change root-owned JetStream data
+remains writable. M0 does not publish these images, assign release digests, or
+claim a multiarchitecture Engram release image.
 
 The derived images carry aggregate OCI license metadata of `NOASSERTION`. The
 database and migrator combine PostgreSQL and operating-system components; the
-collector image combines the Apache-licensed collector with BusyBox. Component
-license files remain authoritative, and this task does not claim that an OCI
-label is a complete license conclusion or SBOM.
+collector combines the Apache-licensed collector with BusyBox; and the NATS
+build embeds a Go module graph. Component license files remain authoritative.
+The current repository license gate does not yet map transitive Go module
+licenses, so this local remediation is not a publication license conclusion.

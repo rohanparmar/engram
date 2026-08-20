@@ -71,11 +71,13 @@ validate_local_images() {
   local -a names=(
     ENGRAM_DATABASE_IMAGE
     ENGRAM_DATABASE_MIGRATOR_IMAGE
+    ENGRAM_NATS_IMAGE
     ENGRAM_OTEL_IMAGE
   )
   local -a defaults=(
     engram-db:m0-008-local
     engram-db-migrator:m0-008-local
+    engram-nats:m0-011-local
     engram-otel-collector:m0-008-local
   )
 
@@ -83,9 +85,8 @@ validate_local_images() {
     name="${names[$index]}"
     value="${!name-}"
     [[ -n "$value" ]] || value="${defaults[$index]}"
-    [[ "$value" =~ ^[a-z0-9][a-z0-9._/-]*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ \
-        && "$value" != *//* ]] \
-      || fail "$name must be a tagged local Docker image reference"
+    [[ "$value" =~ ^[a-z0-9][a-z0-9._-]*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] \
+      || fail "$name must be an unqualified tagged local Docker image reference"
     printf -v "$name" '%s' "$value"
     export "${name?}"
   done
@@ -198,7 +199,8 @@ verify_configured_networks() {
 is_expected_service() {
   case "$1" in
     database|database-migrate|engram-hub|engram-inspector|engram-model-gateway|grafana|\
-      engram-temporal-worker|minio|minio-volume-init|nats|otel-collector|prometheus|temporal|\
+      engram-temporal-worker|minio|minio-volume-init|nats|nats-volume-init|otel-collector|\
+      prometheus|temporal|\
       temporal-admin|temporal-schema)
       return 0
       ;;
@@ -390,7 +392,7 @@ health() {
     engram-inspector
     engram-temporal-worker
   )
-  local -a completed_services=(database-migrate minio-volume-init temporal-schema)
+  local -a completed_services=(database-migrate minio-volume-init nats-volume-init temporal-schema)
 
   for service in "${healthy_services[@]}"; do
     verify_healthy_service "$service"

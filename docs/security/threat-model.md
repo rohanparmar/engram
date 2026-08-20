@@ -189,8 +189,8 @@ The repository security workflow has three independent fail-closed lanes:
    service reuse set, repository/external classification, and, for a repository
    build, its normalized context and Dockerfile. Raw image declarations remain
    an independent plain-scalar pin check. The gate rebuilds the database,
-   migration runner, and local OpenTelemetry collector from their current
-   repository Dockerfiles and freshly pulls the digest-pinned NATS, BusyBox,
+   migration runner, local OpenTelemetry collector, and NATS broker from their
+   current repository Dockerfiles and freshly pulls the digest-pinned BusyBox,
    MinIO, Temporal admin-tools,
    Temporal server, Prometheus, and Grafana images. Repeated service use of
    BusyBox or Temporal admin-tools maps to one scan. Checksum-pinned Trivy
@@ -205,10 +205,10 @@ The repository security workflow has three independent fail-closed lanes:
    `.trivyignore`. A Compose image or service absent from the explicit
    inventory, a stale reference, changed build context/Dockerfile, source
    classification mismatch, or unpinned external reference fails before build,
-   pull, or scan. The database, migrator, and collector policy identities are
-   independently fixed to the `database`, `migrator`, and `otel` runtime proof
-   profiles respectively; exchanging otherwise valid profile names also fails
-   before build or scan.
+   pull, or scan. The database, migrator, collector, and NATS policy identities
+   are independently fixed to the `database`, `migrator`, `otel`, and `nats`
+   runtime proof profiles respectively; exchanging otherwise valid profile
+   names also fails before build or scan.
 
 The migrator uses the repository root only because its final image copies two
 tracked wrapper sources from separate subtrees. Its Dockerfile-specific
@@ -221,9 +221,19 @@ security scan from transmitting the context or image to a remote daemon.
 The client-only migrator also covers the PostgreSQL base's inherited, unused
 parent `VOLUME` with a bounded `tmpfs`, preventing anonymous-volume residue from
 escaping the three-volume ownership and reset contract.
+The NATS Dockerfile-specific context similarly excludes everything except the
+Dockerfile and the credential-free repository config because the hash-bound
+source archive and Go modules are fetched during the build. The publisher
+example config is deliberately excluded because it contains a literal sample
+password. Fixed UID/GID 1000, a read-only root filesystem, dropped capabilities,
+and no-new-privileges replace the publisher image's root runtime. A
+network-isolated BusyBox one-shot recursively migrates only
+`nats_data` ownership before NATS starts, preserving pre-change root-owned
+JetStream data; the upgrade fixture proves the old marker becomes writable by
+the non-root broker.
 Acceptance mode rejects all security-image override environment variables,
-always rebuilds its three fixed local tags from the current Dockerfiles, and
-always pulls all seven external references by exact digest, so a prebuilt or
+always rebuilds its four fixed local tags from the current Dockerfiles, and
+always pulls all six external references by exact digest, so a prebuilt or
 stale image cannot masquerade as source-to-image or registry-to-image scan
 evidence. Repository builds emit their authoritative immutable ID through
 `docker build --iidfile` and are inspected by that ID; external images are
@@ -358,16 +368,17 @@ acceptance, maintained-service RFC, or repository-owned patched build/fork
 requires explicit human authority and must remain visible until a complete
 frozen-head image run passes.
 
-The latest 2026-08-20 current-database refresh completes all scan modes for all
-ten images and remains red on six image IDs. The repository database and
-migrator builds now pin all nine Debian `util-linux` binary packages to the
-fixed `2.41.5-0+deb13u1` source release and join Prometheus 3.14.0 and BusyBox
-as passing images. OpenTelemetry 0.159.0 retains two `golang.org/x/mod`
-advisories, while NATS, MinIO, both Temporal images, and Grafana retain
-fix-available findings. All ten secret reports are empty. Grafana 13.2.0 was
-explicitly rejected after its real scan increased the actionable surface. This
-newer evidence supersedes the 2026-08-05 counts for current decisions without
-rewriting that historical receipt.
+The latest complete 2026-08-20 current-database refresh remains red on six
+image IDs. The repository database and migrator builds now pin all nine Debian
+`util-linux` binary packages to the fixed `2.41.5-0+deb13u1` source release and
+join Prometheus 3.14.0 and BusyBox as passing images. A subsequent isolated NATS
+2.14.5 source rebuild with Go 1.26.7 passes vulnerability, secret, runtime, and
+misconfiguration scans, reducing the known actionable set to five pending the
+next complete traversal. OpenTelemetry 0.159.0 retains two `golang.org/x/mod`
+advisories, while MinIO, both Temporal images, and Grafana retain fix-available
+findings. Grafana 13.2.0 was explicitly rejected after its real scan increased
+the actionable surface. This newer evidence supersedes the 2026-08-05 counts
+for current decisions without rewriting that historical receipt.
 
 The current local run's committed
 [receipt manifest](receipts/M0-011-util-linux-arm64.json) binds its source
@@ -386,8 +397,8 @@ hosted frozen-head receipt.
 The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
 adjudication, then traverses the complete image inventory and aggregates failed
-image IDs. Misconfiguration proof applies to the three repository-built images;
-the seven external images are bound instead to their exact publisher references
+image IDs. Misconfiguration proof applies to the four repository-built images;
+the six external images are bound instead to their exact publisher references
 and local image identities. The 2026-08-20 receipt is a complete red ten-image
 traversal, not a passing zero-actionable acceptance run. This changes evidence
 completeness, not the schema-v3 outcome: the current policy still fails on the

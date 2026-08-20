@@ -28,6 +28,50 @@ MIGRATOR_CONTEXT_ALLOWLIST = [
     "!deploy/compose/migrator/Dockerfile",
     "!deploy/compose/migrator/run.sh",
 ]
+NATS_CONTEXT_ALLOWLIST = [
+    "**",
+    "!Dockerfile",
+    "!nats-server.conf",
+]
+NATS_REVIEWED_CONTAINERS = {
+    "go_1_26_7_alpine_3_24": {
+        "reference": "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
+        "index_digest": "28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
+        "platform_digests": {
+            "linux_amd64": "bf9573d7c1d2b09992e4f893ea1ef30842854846bdb8ae390468f95ea6b09062",
+            "linux_arm64": "c9bc58ef02c419539a6bab6f970844ece1dd9953baf409264f2fa429378e12a7",
+        },
+    },
+    "nats_2_14_5_alpine": {
+        "reference": "docker.io/library/nats:2.14.5-alpine@sha256:d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da",
+        "index_digest": "d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da",
+        "platform_digests": {
+            "linux_amd64": "bacc5a40233588bd10201a2576903d9bfcc3bf84261ed324e522df2666e5eefd",
+            "linux_arm64": "205044f329047936e25b9946d4f8af0d13eb5af83993bb66b61a857631e94408",
+        },
+    },
+    "alpine_3_22": {
+        "reference": "docker.io/library/alpine:3.22@sha256:14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce",
+        "index_digest": "14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce",
+        "platform_digests": {
+            "linux_amd64": "7c8cb692ae09657cbc4a3f3cbd0e8d5a2690ba38386aaaf252dbb060bf5eb2e6",
+            "linux_arm64": "2c9d26f410d032d5b1525aa8a873e238b05b90c4ae8618743d4311f0cc827e37",
+        },
+    },
+}
+NATS_REVIEWED_LOCK = {
+    "version": "2.14.5",
+    "source_revision": "d3bc0453384d00d37991b084263e59af828fa90d",
+    "source_tree": "2ff55e6af42bba68811f3c4e0658753a38f42b23",
+    "release_tag": "v2.14.5",
+    "release_tag_object": "af90f7fd5902444a057dfe439396f6b44046967b",
+    "source_archive_url": "https://codeload.github.com/nats-io/nats-server/tar.gz/d3bc0453384d00d37991b084263e59af828fa90d",
+    "source_archive_sha256": "f8987be0f99c560e18730651561d36600ce026b7561947670a4653f9815ed06f",
+    "source_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "go_version": "1.26.7",
+    "upstream_entrypoint_sha256": "d752eca87740b788ef9b49f2c8d09278779371db672634b8c17c71719aeb42bf",
+    "engram_config_sha256": "5353a2d246a4380037dc83cddc549e848e5722d58aea63bfbac343ab6aa8aa32",
+}
 DATABASE_PACKAGE_NAMES = (
     "postgresql-18-postgis-3",
     "postgresql-18-postgis-3-scripts",
@@ -49,6 +93,20 @@ M0_011_SOURCE_INPUTS = (
     "config/trivy-secret.yaml",
     "db/container/Dockerfile",
     "deploy/compose/migrator/Dockerfile",
+    "versions.lock",
+)
+M0_011_NATS_SOURCE_INPUTS = (
+    "config/container-vulnerability-policy.json",
+    "config/trivy-secret.yaml",
+    "deploy/compose/docker-compose.yml",
+    "deploy/compose/nats/Dockerfile",
+    "deploy/compose/nats/Dockerfile.dockerignore",
+    "deploy/compose/nats/nats-server.conf",
+    "scripts/security.sh",
+    "scripts/verify_container_image_inventory.py",
+    "scripts/verify_container_runtime.py",
+    "scripts/verify_container_scan_reports.py",
+    "tests/container_digests.py",
     "versions.lock",
 )
 
@@ -118,15 +176,19 @@ def verify_receipt_scan_references(receipt: object, policy: object) -> list[str]
     return failures
 
 
-def verify_receipt_source_inputs(source_inputs: object, source_files: object) -> list[str]:
+def verify_receipt_source_inputs(
+    source_inputs: object,
+    source_files: object,
+    required_inputs: tuple[str, ...] = M0_011_SOURCE_INPUTS,
+) -> list[str]:
     failures: list[str] = []
-    if not isinstance(source_inputs, dict) or set(source_inputs) != set(M0_011_SOURCE_INPUTS):
+    if not isinstance(source_inputs, dict) or set(source_inputs) != set(required_inputs):
         failures.append("M0-011 container receipt source input set differs from the required set")
         return failures
-    if not isinstance(source_files, dict) or set(source_files) != set(M0_011_SOURCE_INPUTS):
+    if not isinstance(source_files, dict) or set(source_files) != set(required_inputs):
         failures.append("M0-011 container receipt source files differ from the required set")
         return failures
-    for path in M0_011_SOURCE_INPUTS:
+    for path in required_inputs:
         expected_hash = source_inputs[path]
         content = source_files[path]
         if (
@@ -155,8 +217,9 @@ def verify_receipt_source_commit(root: Path, source_commit: str) -> list[str]:
     return []
 
 
-def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
-    path = root / "docs/security/receipts/M0-011-util-linux-arm64.json"
+def verify_bound_receipt_manifest(
+    root: Path, path: Path, required_inputs: tuple[str, ...]
+) -> list[str]:
     try:
         receipt = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
@@ -189,14 +252,14 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
                 check=True,
                 capture_output=True,
             ).stdout
-            for source_path in M0_011_SOURCE_INPUTS
+            for source_path in required_inputs
         }
     except (OSError, subprocess.CalledProcessError) as error:
         return [f"M0-011 container receipt source commit is unavailable: {error}"]
     failures: list[str] = []
     if tree != source_tree:
         failures.append("M0-011 container receipt source tree differs from its commit")
-    failures.extend(verify_receipt_source_inputs(source_inputs, source_files))
+    failures.extend(verify_receipt_source_inputs(source_inputs, source_files, required_inputs))
     policy_bytes = source_files["config/container-vulnerability-policy.json"]
     try:
         policy = json.loads(policy_bytes)
@@ -204,6 +267,144 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
         failures.append(f"M0-011 source-bound container policy is invalid JSON: {error}")
         return failures
     failures.extend(verify_receipt_scan_references(receipt, policy))
+    return failures
+
+
+def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
+    return verify_bound_receipt_manifest(
+        root,
+        root / "docs/security/receipts/M0-011-util-linux-arm64.json",
+        M0_011_SOURCE_INPUTS,
+    )
+
+
+def verify_nats_receipt_evidence(receipt: object) -> list[str]:
+    if not isinstance(receipt, dict):
+        return ["M0-011 NATS receipt evidence is not an object"]
+    failures: list[str] = []
+    if receipt.get("verification_boundary") != {
+        "source_inputs_recomputed_from_git": True,
+        "raw_artifacts_committed": False,
+        "recorded_artifact_identities_recomputed_by_this_gate": False,
+        "note": (
+            "Git source bindings and receipt structure are independently checked. "
+            "Image, inspect, report, and SBOM values are frozen observations whose content "
+            "verification requires the retained local raw artifacts."
+        ),
+    }:
+        failures.append("M0-011 NATS receipt verification boundary differs")
+    expected_failed = [
+        "otel",
+        "minio",
+        "temporal-admin-tools",
+        "temporal-server",
+        "grafana",
+    ]
+    if receipt.get("source_commit") != "0f7db102ff509a89478af6d43a5577ac8606c639":
+        failures.append("M0-011 NATS receipt differs from the frozen source commit")
+    if receipt.get("receipt_id") != "local-arm64-container-run-2026-08-20-hVlpRz":
+        failures.append("M0-011 NATS receipt ID differs from the observed run")
+    if receipt.get("platform") != "linux/arm64":
+        failures.append("M0-011 NATS receipt platform differs from the observed runner")
+    if receipt.get("result") != {
+        "exit_code": 1,
+        "expected_for_partial_remediation": True,
+        "failed_slugs": expected_failed,
+    }:
+        failures.append("M0-011 NATS receipt result differs from the observed partial gate")
+    if receipt.get("scanner") != {
+        "name": "Trivy",
+        "version": "0.70.0",
+        "database_updated_at": "2026-08-20T07:02:00.71353677Z",
+        "database_downloaded_at": "2026-08-20T11:58:18.342361Z",
+    }:
+        failures.append("M0-011 NATS receipt scanner database identity differs")
+
+    images = receipt.get("images", {})
+    observed_failed: list[str] = []
+    for slug, image in images.items():
+        if not isinstance(image, dict):
+            failures.append(f"M0-011 NATS receipt {slug} evidence is malformed")
+            continue
+        if re.fullmatch(r"sha256:[0-9a-f]{64}", str(image.get("image_id"))) is None:
+            failures.append(f"M0-011 NATS receipt {slug} image ID is malformed")
+        for hash_field in ("image_inspect_sha256",):
+            if re.fullmatch(r"[0-9a-f]{64}", str(image.get(hash_field))) is None:
+                failures.append(f"M0-011 NATS receipt {slug} {hash_field} is malformed")
+        reports = image.get("reports")
+        expected_reports = {
+            "vulnerability_inventory",
+            "actionable_vulnerabilities",
+            "secret_findings",
+        }
+        if image.get("image_source") == "repository-build":
+            expected_reports.add("misconfigurations")
+        if not isinstance(reports, dict) or set(reports) != expected_reports:
+            failures.append(f"M0-011 NATS receipt {slug} report set is incomplete")
+            continue
+        for report_name, report in reports.items():
+            if not isinstance(report, dict):
+                failures.append(f"M0-011 NATS receipt {slug} {report_name} is malformed")
+                continue
+            if (
+                re.fullmatch(
+                    r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                    str(report.get("report_id")),
+                )
+                is None
+                or re.fullmatch(r"[0-9a-f]{64}", str(report.get("sha256"))) is None
+            ):
+                failures.append(f"M0-011 NATS receipt {slug} {report_name} identity is malformed")
+            occurrences = report.get("occurrences")
+            if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 0:
+                failures.append(f"M0-011 NATS receipt {slug} {report_name} count is malformed")
+        actionable = reports["actionable_vulnerabilities"].get("occurrences")
+        if isinstance(actionable, int) and actionable > 0:
+            observed_failed.append(slug)
+        if reports["secret_findings"].get("occurrences") != 0:
+            failures.append(f"M0-011 NATS receipt {slug} did not pass the secret gate")
+        sbom = image.get("sbom")
+        if (
+            not isinstance(sbom, dict)
+            or isinstance(sbom.get("components"), bool)
+            or not isinstance(sbom.get("components"), int)
+            or sbom["components"] < 0
+            or re.fullmatch(
+                r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                str(sbom.get("serial_number")),
+            )
+            is None
+            or re.fullmatch(r"[0-9a-f]{64}", str(sbom.get("sha256"))) is None
+        ):
+            failures.append(f"M0-011 NATS receipt {slug} SBOM identity is malformed")
+    if observed_failed != expected_failed:
+        failures.append("M0-011 NATS receipt actionable counts differ from the aggregate result")
+    nats = images.get("nats", {})
+    if nats.get("image_id") != (
+        "sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"
+    ) or any(
+        nats.get("reports", {}).get(name, {}).get("occurrences") != 0
+        for name in (
+            "vulnerability_inventory",
+            "actionable_vulnerabilities",
+            "secret_findings",
+            "misconfigurations",
+        )
+    ):
+        failures.append("M0-011 NATS receipt does not bind the clean rebuilt image")
+    return failures
+
+
+def verify_m0_011_nats_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-nats-arm64.json"
+    failures = verify_bound_receipt_manifest(root, path, M0_011_NATS_SOURCE_INPUTS)
+    if failures:
+        return failures
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 NATS receipt manifest is unreadable: {error}"]
+    failures.extend(verify_nats_receipt_evidence(receipt))
     return failures
 
 
@@ -258,6 +459,145 @@ def dockerfile_instructions(source: str) -> list[tuple[str, str]]:
         keyword, separator, value = pending.partition(" ")
         instructions.append((keyword.upper(), value.strip() if separator else ""))
     return instructions
+
+
+def expected_nats_build_run(nats: dict[str, object]) -> str:
+    version = str(nats["version"])
+    revision = str(nats["source_revision"])
+    archive_url = str(nats["source_archive_url"])
+    archive_sha = str(nats["source_archive_sha256"])
+    go_version = str(nats["go_version"])
+    return (
+        "set -eux; "
+        f"wget -O /tmp/nats-server.tar.gz '{archive_url}'; "
+        f"echo '{archive_sha}  /tmp/nats-server.tar.gz' | sha256sum -c -; "
+        "tar -xzf /tmp/nats-server.tar.gz --strip-components=1; "
+        "GOTOOLCHAIN=local go mod download; GOTOOLCHAIN=local go mod verify; "
+        "CGO_ENABLED=0 GOTOOLCHAIN=local go build -buildvcs=false -trimpath "
+        f"-ldflags '-s -w -X github.com/nats-io/nats-server/v2/server.gitCommit={revision} "
+        f"-X github.com/nats-io/nats-server/v2/server.serverVersion=v{version}' "
+        "-o /out/nats-server .; "
+        f"test \"$(/out/nats-server --version)\" = 'nats-server: v{version}'; "
+        f"go version -m /out/nats-server | grep -F 'go{go_version}'; "
+        "install -D -m 0444 LICENSE /out/LICENSE"
+    )
+
+
+def expected_nats_instructions(versions: dict[str, object]) -> list[tuple[str, str]]:
+    containers = versions["containers"]
+    nats = versions["nats"]
+    version = str(nats["version"])
+    return [
+        ("FROM", f"{containers['go_1_26_7_alpine_3_24']['reference']} AS build"),
+        ("WORKDIR", "/src"),
+        ("RUN", expected_nats_build_run(nats)),
+        ("FROM", f"{containers['nats_2_14_5_alpine']['reference']} AS upstream"),
+        ("FROM", str(containers["alpine_3_22"]["reference"])),
+        ("ENV", f"NATS_SERVER={version}"),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram NATS Server" '
+            'org.opencontainers.image.description="Source-rebuilt NATS for Engram local Compose" '
+            'org.opencontainers.image.url="https://nats.io" '
+            'org.opencontainers.image.documentation="https://docs.nats.io" '
+            'org.opencontainers.image.source="https://github.com/nats-io/nats-server" '
+            'org.opencontainers.image.vendor="NATS.io" '
+            'org.opencontainers.image.licenses="NOASSERTION" '
+            f'org.opencontainers.image.version="{version}"',
+        ),
+        (
+            "RUN",
+            "addgroup -S -g 1000 nats && "
+            "adduser -S -D -H -h /nonexistent -u 1000 -G nats nats && "
+            "install -d -o root -g root -m 0555 /etc/nats && "
+            "install -d -o nats -g nats -m 0750 /data",
+        ),
+        (
+            "COPY",
+            "--from=upstream /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt",
+        ),
+        ("COPY", "--from=upstream /usr/share/zoneinfo /usr/share/zoneinfo"),
+        (
+            "COPY",
+            "--from=upstream /usr/local/bin/docker-entrypoint.sh "
+            "/usr/local/bin/docker-entrypoint.sh",
+        ),
+        (
+            "COPY",
+            "--chmod=0444 nats-server.conf /etc/nats/nats-server.conf",
+        ),
+        ("COPY", "--from=build /out/nats-server /usr/local/bin/nats-server"),
+        ("COPY", "--from=build /out/LICENSE /usr/share/licenses/nats/LICENSE"),
+        ("EXPOSE", "4222 8222 6222"),
+        ("USER", "1000:1000"),
+        ("ENTRYPOINT", '["docker-entrypoint.sh"]'),
+        ("CMD", '["nats-server", "--config", "/etc/nats/nats-server.conf"]'),
+    ]
+
+
+def verify_nats_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    failures: list[str] = []
+    try:
+        containers = versions["containers"]
+        nats = versions["nats"]
+        version = nats["version"]
+        revision = nats["source_revision"]
+        archive_url = nats["source_archive_url"]
+        archive_sha = nats["source_archive_sha256"]
+        go_version = nats["go_version"]
+        entrypoint_sha = nats["upstream_entrypoint_sha256"]
+        config_sha = nats["engram_config_sha256"]
+    except (KeyError, TypeError):
+        return ["NATS source rebuild lock is incomplete"]
+    if nats != NATS_REVIEWED_LOCK:
+        failures.append("NATS source provenance differs from the reviewed lock")
+    for name, expected_container in NATS_REVIEWED_CONTAINERS.items():
+        if containers.get(name) != expected_container:
+            failures.append(f"NATS {name} image identity differs from the reviewed lock")
+    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        failures.append("NATS source revision is not an immutable Git commit")
+    expected_url = f"https://codeload.github.com/nats-io/nats-server/tar.gz/{revision}"
+    if archive_url != expected_url:
+        failures.append("NATS source archive URL differs from its immutable revision")
+    for label, digest in (
+        ("source archive", archive_sha),
+        ("upstream entrypoint", entrypoint_sha),
+        ("Engram config", config_sha),
+    ):
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            failures.append(f"NATS {label} hash is malformed")
+    dockerfile = root / "deploy/compose/nats/Dockerfile"
+    try:
+        source = dockerfile.read_text()
+        actual = dockerfile_instructions(source)
+        expected = expected_nats_instructions(versions)
+    except (OSError, KeyError, TypeError) as error:
+        failures.append(f"NATS Dockerfile contract is unreadable: {error}")
+        return failures
+    if actual != expected:
+        failures.append("NATS Dockerfile instruction sequence differs from the audited program")
+    if any(line.lstrip().lower().startswith("# syntax=") for line in source.splitlines()):
+        failures.append("NATS Dockerfile must not select a caller-controlled syntax frontend")
+    config_path = root / "deploy/compose/nats/nats-server.conf"
+    try:
+        actual_config_sha = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    except OSError as error:
+        failures.append(f"NATS tracked config is unreadable: {error}")
+    else:
+        if actual_config_sha != config_sha:
+            failures.append("NATS tracked config differs from the reviewed lock")
+    ignore_file = root / "deploy/compose/nats/Dockerfile.dockerignore"
+    if not ignore_file.is_file():
+        failures.append("NATS build context has no Dockerfile-specific allowlist")
+    else:
+        active_patterns = [
+            line.strip()
+            for line in ignore_file.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if active_patterns != NATS_CONTEXT_ALLOWLIST:
+            failures.append("NATS Dockerfile context allowlist differs from the exact policy")
+    return failures
 
 
 def shell_words(value: str, context: str, failures: list[str]) -> list[str]:
@@ -571,7 +911,9 @@ def main() -> int:
     failures.extend(verify_database_dockerfile(versions))
     failures.extend(verify_ros_dockerfile(versions))
     failures.extend(verify_migrator_dockerfile(versions))
+    failures.extend(verify_nats_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
+    failures.extend(verify_m0_011_nats_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]

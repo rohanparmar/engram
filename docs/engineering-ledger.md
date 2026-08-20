@@ -12017,3 +12017,67 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   next bounded image-family slice. Preserve the six-blocker inventory and do
   not change M0-011 to `DONE` until the complete frozen-head scan is
   zero-actionable and all required hosted receipts are available.
+
+### 2026-08-20 — M0-011 NATS Go source-rebuild remediation
+
+- **Completion:** This bounded candidate closes the NATS image findings; it
+  does not complete M0-011. OpenTelemetry, MinIO, Temporal admin-tools,
+  Temporal server, and Grafana remain actionable, and hosted Actions remain
+  disabled through 2026-08-31. No vulnerability suppression, production
+  deployment, credential, retained-data deletion, or robot-state change was
+  authorized.
+- **Decision and implementation:** Replace the publisher binary built with
+  affected Go 1.26.5 by rebuilding NATS 2.14.5 from immutable commit
+  `d3bc0453384d00d37991b084263e59af828fa90d` using Go 1.26.7. The lock binds
+  the release tag object, source commit/tree/archive/license, builder,
+  publisher-asset image, final Alpine base, amd64/arm64 children, entrypoint,
+  and active Engram config. The final image bakes the credential-free tracked
+  config rather than the publisher example containing a literal sample
+  password.
+- **Runtime and migration boundary:** NATS now runs as fixed UID/GID 1000 with
+  a read-only root filesystem, all capabilities dropped, and
+  no-new-privileges. A network-isolated BusyBox one-shot owns only `nats_data`
+  and migrates pre-change root-owned JetStream files before startup. The final
+  scoped smoke created a root-owned legacy marker, proved migration to
+  `1000:1000`, health under the constrained runtime, retained state across
+  restart, and cleanup of the unique test project.
+- **Red/green and local gates:** Hostile fixtures reject forged source/base
+  locks, a custom Dockerfile frontend, instruction/context expansion, unsafe
+  config or health substitution, weakened runtime controls, and omitted
+  reset/health/volume-init lifecycle wiring. `just fmt`, `just lint`,
+  `just test`, and `just docs-check` passed; the full suite included disposable
+  PostgreSQL migrations/invariants, site-ledger/sync/evidence cases,
+  cross-language conformance, and the seeded property smoke. No hosted,
+  production, hardware, or release result is inferred.
+- **Complete scan receipt:** Signed source commit
+  `0f7db102ff509a89478af6d43a5577ac8606c639`, tree
+  `100493ce08a739e9a39b794381f0bf81d7381179`, and Trivy 0.70.0 database
+  `UpdatedAt=2026-08-20T07:02:00.71353677Z` produced the complete arm64 run in
+  `.cache/ci/security/container-run.hVlpRz`. NATS image
+  `sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535`
+  has zero high/critical inventory findings, zero actionable vulnerabilities,
+  zero secrets, zero Dockerfile misconfigurations, and a 29-component SBOM.
+  Database, migrator, BusyBox, and Prometheus also pass; the aggregate fails
+  exactly the five remaining IDs. The committed
+  [manifest](security/receipts/M0-011-nats-arm64.json) cryptographically binds
+  the source inputs and records the image, report, scanner, and SBOM identities.
+  Because raw reports remain ignored local evidence, the committed gate cannot
+  independently recompute those recorded artifact identities.
+- **Fixed-head review correction:** Spec and adversarial review independently
+  found that the new `ENGRAM_NATS_IMAGE` override was absent from the local
+  wrapper's repository-image validation. The corrected wrapper validates all
+  four repository-built images, requires unqualified tagged local references,
+  and a hostile reset fixture proves that
+  `registry.example/evil:latest` is rejected before Docker mutation. The
+  adversarial lane also proved that the committed receipt cannot recompute
+  ignored inspect/report/SBOM content. The receipt, verifier, task report, and
+  this ledger now make that evidence boundary explicit instead of describing
+  recorded artifact identities as independently verified.
+- **Edge cases and future guidance:** The Go module graph is fetched over the
+  network and the current license gate does not map every transitive Go module;
+  this is not an offline-reproducibility, transitive-license, multiarchitecture
+  release, or publication attestation. Continue sequentially with
+  OpenTelemetry, Temporal, and Grafana. MinIO requires a human-maintainer or
+  replacement decision because the community source/image is archived. Keep
+  M0-011 `TODO` until all five image blockers, the final zero-actionable
+  frozen-head run, and hosted receipts are closed.

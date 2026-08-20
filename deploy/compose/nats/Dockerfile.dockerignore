@@ -1,0 +1,6 @@
+# The source archive and modules are fetched from immutable upstream inputs.
+# Keep the local build context closed so config, environment files, and future
+# sibling files cannot influence or leak into the image build.
+**
+!Dockerfile
+!nats-server.conf

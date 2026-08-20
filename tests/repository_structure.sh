@@ -176,6 +176,8 @@ db/migrations/0003_rls_privileges_and_immutability.sql
 deploy/compose/docker-compose.yml
 deploy/compose/.env.example
 deploy/compose/nats/nats-server.conf
+deploy/compose/nats/Dockerfile
+deploy/compose/nats/Dockerfile.dockerignore
 deploy/compose/migrator/Dockerfile
 deploy/compose/migrator/Dockerfile.dockerignore
 deploy/compose/migrator/run.sh
