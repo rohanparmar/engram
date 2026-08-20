@@ -12230,3 +12230,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   special members, and truncated streams. The receipt contract now closes its
   top-level fields and raw-retention boundary, rejects malformed report objects,
   validates `unique_ids`, and requires distinct report IDs.
+- **Superseding frozen-source receipt:** After the archive and receipt-verifier
+  corrections, the complete command was rerun from DCO-signed-off commit
+  `44835b3be305664525a8da4e8380d34dd00967bf` and tree
+  `8738fc65ee4bc30722e564c36a0e851ac6637047`. It again failed exactly MinIO,
+  Temporal admin-tools, Temporal server, and Grafana; OpenTelemetry image
+  `sha256:bf6b08d3fa00683b3d4860f4a1b0b0d8947c01c0bdbbcf72fe55fe36ea835788`
+  passed every configured scan mode with 1,068 SBOM components. The superseding
+  receipt at `docs/security/receipts/M0-011-otel-arm64.json` has SHA-256
+  `24dcd2193e225843a8ca54962ac35aeae7df56a9aa6d5397b9adf27d152e487e`;
+  its ignored raw evidence remains at
+  `.cache/ci/security/container-run.ZPGAd1`.

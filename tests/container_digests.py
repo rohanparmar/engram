@@ -609,13 +609,13 @@ def verify_otel_receipt_evidence(receipt: object) -> list[str]:
     return verify_partial_remediation_receipt_evidence(
         receipt,
         subject="OpenTelemetry",
-        source_commit="32d4495dea24b380464de3f784df62d0e58bc0c1",
-        receipt_id="local-arm64-container-run-2026-08-20-gpupCh",
+        source_commit="44835b3be305664525a8da4e8380d34dd00967bf",
+        receipt_id="local-arm64-container-run-2026-08-20-ZPGAd1",
         database_updated_at="2026-08-20T13:14:11.601761173Z",
         database_downloaded_at="2026-08-20T15:52:32.484042Z",
         expected_failed=["minio", "temporal-admin-tools", "temporal-server", "grafana"],
         clean_slug="otel",
-        clean_image_id=("sha256:05ccac662345bca08b34bf1aea52f415afafc36905ce83da28a7ff490f6d0c63"),
+        clean_image_id=("sha256:bf6b08d3fa00683b3d4860f4a1b0b0d8947c01c0bdbbcf72fe55fe36ea835788"),
         scope=(
             "complete ten-image traversal; OpenTelemetry Collector full-manifest Go "
             "source-rebuild remediation evidence"
@@ -624,7 +624,7 @@ def verify_otel_receipt_evidence(receipt: object) -> list[str]:
             "The complete local scan ran against this DCO-signed-off source commit; the "
             "evidence-only follow-up adds this receipt without changing the scanned inputs."
         ),
-        raw_report_location=".cache/ci/security/container-run.gpupCh",
+        raw_report_location=".cache/ci/security/container-run.ZPGAd1",
     )
 
 
