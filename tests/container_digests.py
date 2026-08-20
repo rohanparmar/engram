@@ -130,6 +130,18 @@ OTEL_REVIEWED_LOCK = {
     "generated_go_sum_sha256": "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c",
     "engram_config_sha256": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
 }
+OTEL_ARCHIVE_PATH_SAFETY = (
+    'tar -tzf "$archive" | awk \'{ count = split($0, part, "/"); '
+    'if (substr($0, 1, 1) == "/" || count < 2 || part[1] == "" || part[1] == "." '
+    '|| part[1] == "..") exit 1; for (position = 2; position <= count; position++) '
+    'if (part[position] == ".." || part[position] == "." '
+    '|| (part[position] == "" && position < count)) exit 1 } '
+    "END { if (NR == 0) exit 1 }'"
+)
+OTEL_ARCHIVE_TYPE_SAFETY = (
+    'tar -tvzf "$archive" | awk \'substr($1, 1, 1) != "-" '
+    '&& substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }\''
+)
 DATABASE_PACKAGE_NAMES = (
     "postgresql-18-postgis-3",
     "postgresql-18-postgis-3-scripts",
@@ -336,9 +348,21 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
     )
 
 
-def verify_nats_receipt_evidence(receipt: object) -> list[str]:
+def verify_partial_remediation_receipt_evidence(
+    receipt: object,
+    *,
+    subject: str,
+    source_commit: str,
+    receipt_id: str,
+    database_updated_at: str,
+    database_downloaded_at: str,
+    expected_failed: list[str],
+    clean_slug: str,
+    clean_image_id: str,
+) -> list[str]:
+    prefix = f"M0-011 {subject} receipt"
     if not isinstance(receipt, dict):
-        return ["M0-011 NATS receipt evidence is not an object"]
+        return [f"{prefix} evidence is not an object"]
     failures: list[str] = []
     if receipt.get("verification_boundary") != {
         "source_inputs_recomputed_from_git": True,
@@ -350,45 +374,38 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
             "verification requires the retained local raw artifacts."
         ),
     }:
-        failures.append("M0-011 NATS receipt verification boundary differs")
-    expected_failed = [
-        "otel",
-        "minio",
-        "temporal-admin-tools",
-        "temporal-server",
-        "grafana",
-    ]
-    if receipt.get("source_commit") != "0f7db102ff509a89478af6d43a5577ac8606c639":
-        failures.append("M0-011 NATS receipt differs from the frozen source commit")
-    if receipt.get("receipt_id") != "local-arm64-container-run-2026-08-20-hVlpRz":
-        failures.append("M0-011 NATS receipt ID differs from the observed run")
+        failures.append(f"{prefix} verification boundary differs")
+    if receipt.get("source_commit") != source_commit:
+        failures.append(f"{prefix} differs from the frozen source commit")
+    if receipt.get("receipt_id") != receipt_id:
+        failures.append(f"{prefix} ID differs from the observed run")
     if receipt.get("platform") != "linux/arm64":
-        failures.append("M0-011 NATS receipt platform differs from the observed runner")
+        failures.append(f"{prefix} platform differs from the observed runner")
     if receipt.get("result") != {
         "exit_code": 1,
         "expected_for_partial_remediation": True,
         "failed_slugs": expected_failed,
     }:
-        failures.append("M0-011 NATS receipt result differs from the observed partial gate")
+        failures.append(f"{prefix} result differs from the observed partial gate")
     if receipt.get("scanner") != {
         "name": "Trivy",
         "version": "0.70.0",
-        "database_updated_at": "2026-08-20T07:02:00.71353677Z",
-        "database_downloaded_at": "2026-08-20T11:58:18.342361Z",
+        "database_updated_at": database_updated_at,
+        "database_downloaded_at": database_downloaded_at,
     }:
-        failures.append("M0-011 NATS receipt scanner database identity differs")
+        failures.append(f"{prefix} scanner database identity differs")
 
     images = receipt.get("images", {})
     observed_failed: list[str] = []
     for slug, image in images.items():
         if not isinstance(image, dict):
-            failures.append(f"M0-011 NATS receipt {slug} evidence is malformed")
+            failures.append(f"{prefix} {slug} evidence is malformed")
             continue
         if re.fullmatch(r"sha256:[0-9a-f]{64}", str(image.get("image_id"))) is None:
-            failures.append(f"M0-011 NATS receipt {slug} image ID is malformed")
+            failures.append(f"{prefix} {slug} image ID is malformed")
         for hash_field in ("image_inspect_sha256",):
             if re.fullmatch(r"[0-9a-f]{64}", str(image.get(hash_field))) is None:
-                failures.append(f"M0-011 NATS receipt {slug} {hash_field} is malformed")
+                failures.append(f"{prefix} {slug} {hash_field} is malformed")
         reports = image.get("reports")
         expected_reports = {
             "vulnerability_inventory",
@@ -398,11 +415,11 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
         if image.get("image_source") == "repository-build":
             expected_reports.add("misconfigurations")
         if not isinstance(reports, dict) or set(reports) != expected_reports:
-            failures.append(f"M0-011 NATS receipt {slug} report set is incomplete")
+            failures.append(f"{prefix} {slug} report set is incomplete")
             continue
         for report_name, report in reports.items():
             if not isinstance(report, dict):
-                failures.append(f"M0-011 NATS receipt {slug} {report_name} is malformed")
+                failures.append(f"{prefix} {slug} {report_name} is malformed")
                 continue
             if (
                 re.fullmatch(
@@ -412,15 +429,15 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
                 is None
                 or re.fullmatch(r"[0-9a-f]{64}", str(report.get("sha256"))) is None
             ):
-                failures.append(f"M0-011 NATS receipt {slug} {report_name} identity is malformed")
+                failures.append(f"{prefix} {slug} {report_name} identity is malformed")
             occurrences = report.get("occurrences")
             if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 0:
-                failures.append(f"M0-011 NATS receipt {slug} {report_name} count is malformed")
+                failures.append(f"{prefix} {slug} {report_name} count is malformed")
         actionable = reports["actionable_vulnerabilities"].get("occurrences")
         if isinstance(actionable, int) and actionable > 0:
             observed_failed.append(slug)
         if reports["secret_findings"].get("occurrences") != 0:
-            failures.append(f"M0-011 NATS receipt {slug} did not pass the secret gate")
+            failures.append(f"{prefix} {slug} did not pass the secret gate")
         sbom = image.get("sbom")
         if (
             not isinstance(sbom, dict)
@@ -434,14 +451,12 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
             is None
             or re.fullmatch(r"[0-9a-f]{64}", str(sbom.get("sha256"))) is None
         ):
-            failures.append(f"M0-011 NATS receipt {slug} SBOM identity is malformed")
+            failures.append(f"{prefix} {slug} SBOM identity is malformed")
     if observed_failed != expected_failed:
-        failures.append("M0-011 NATS receipt actionable counts differ from the aggregate result")
-    nats = images.get("nats", {})
-    if nats.get("image_id") != (
-        "sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"
-    ) or any(
-        nats.get("reports", {}).get(name, {}).get("occurrences") != 0
+        failures.append(f"{prefix} actionable counts differ from the aggregate result")
+    clean_image = images.get(clean_slug, {})
+    if clean_image.get("image_id") != clean_image_id or any(
+        clean_image.get("reports", {}).get(name, {}).get("occurrences") != 0
         for name in (
             "vulnerability_inventory",
             "actionable_vulnerabilities",
@@ -449,8 +464,28 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
             "misconfigurations",
         )
     ):
-        failures.append("M0-011 NATS receipt does not bind the clean rebuilt image")
+        failures.append(f"{prefix} does not bind the clean rebuilt image")
     return failures
+
+
+def verify_nats_receipt_evidence(receipt: object) -> list[str]:
+    return verify_partial_remediation_receipt_evidence(
+        receipt,
+        subject="NATS",
+        source_commit="0f7db102ff509a89478af6d43a5577ac8606c639",
+        receipt_id="local-arm64-container-run-2026-08-20-hVlpRz",
+        database_updated_at="2026-08-20T07:02:00.71353677Z",
+        database_downloaded_at="2026-08-20T11:58:18.342361Z",
+        expected_failed=[
+            "otel",
+            "minio",
+            "temporal-admin-tools",
+            "temporal-server",
+            "grafana",
+        ],
+        clean_slug="nats",
+        clean_image_id=("sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"),
+    )
 
 
 def verify_m0_011_nats_receipt_manifest(root: Path = ROOT) -> list[str]:
@@ -670,9 +705,12 @@ def expected_otel_build_run(otel: dict[str, object]) -> str:
     go_mod_sha = str(otel["generated_go_mod_sha256"])
     go_sum_sha = str(otel["generated_go_sum_sha256"])
     return (
-        "set -eux; "
+        'set -eux; verify_safe_archive() { archive="$1"; '
+        f"{OTEL_ARCHIVE_PATH_SAFETY}; {OTEL_ARCHIVE_TYPE_SAFETY}; "
+        "}; "
         f"wget -O /tmp/collector-release.tar.gz '{archive_url}'; "
         f"echo '{archive_sha}  /tmp/collector-release.tar.gz' | sha256sum -c -; "
+        "verify_safe_archive /tmp/collector-release.tar.gz; "
         "mkdir -p /tmp/collector-release /out; "
         "tar -xzf /tmp/collector-release.tar.gz -C /tmp/collector-release "
         "--strip-components=1; "
@@ -681,6 +719,7 @@ def expected_otel_build_run(otel: dict[str, object]) -> str:
         "| sha256sum -c -; "
         f"wget -O /tmp/obi-source.tar.gz '{obi_archive_url}'; "
         f"echo '{obi_archive_sha}  /tmp/obi-source.tar.gz' | sha256sum -c -; "
+        "verify_safe_archive /tmp/obi-source.tar.gz; "
         "mkdir -p /tmp/collector-release/internal/obi-src; "
         "tar -xzf /tmp/obi-source.tar.gz -C "
         "/tmp/collector-release/internal/obi-src --strip-components=1; "

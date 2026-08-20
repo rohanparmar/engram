@@ -5,14 +5,21 @@ WORKDIR /src
 COPY --from=ocb /usr/local/bin/ocb /usr/local/bin/ocb
 COPY --chmod=0444 collector.yaml /src/collector.yaml
 RUN set -eux; \
+    verify_safe_archive() { \
+      archive="$1"; \
+      tar -tzf "$archive" | awk '{ count = split($0, part, "/"); if (substr($0, 1, 1) == "/" || count < 2 || part[1] == "" || part[1] == "." || part[1] == "..") exit 1; for (position = 2; position <= count; position++) if (part[position] == ".." || part[position] == "." || (part[position] == "" && position < count)) exit 1 } END { if (NR == 0) exit 1 }'; \
+      tar -tvzf "$archive" | awk 'substr($1, 1, 1) != "-" && substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }'; \
+    }; \
     wget -O /tmp/collector-release.tar.gz 'https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/tar.gz/f817832365a9a2b829bc7c25feffcf8834585dea'; \
     echo 'f87a7e33ece91c80aabfffd12170ffacbb91589f679651ab884839c9f5d9e112  /tmp/collector-release.tar.gz' | sha256sum -c -; \
+    verify_safe_archive /tmp/collector-release.tar.gz; \
     mkdir -p /tmp/collector-release /out; \
     tar -xzf /tmp/collector-release.tar.gz -C /tmp/collector-release --strip-components=1; \
     echo 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  /tmp/collector-release/LICENSE' | sha256sum -c -; \
     echo '8fd3ab37d90fe9a55169932668f8df866219df555f4d7f86d017c348469b5eda  /tmp/collector-release/distributions/otelcol-contrib/manifest.yaml' | sha256sum -c -; \
     wget -O /tmp/obi-source.tar.gz 'https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/releases/download/v0.10.0/obi-v0.10.0-source-generated.tar.gz'; \
     echo '151ef5d04bff9660743148ff20d5c833222b0b45ab15245a2968a3f7f4366dec  /tmp/obi-source.tar.gz' | sha256sum -c -; \
+    verify_safe_archive /tmp/obi-source.tar.gz; \
     mkdir -p /tmp/collector-release/internal/obi-src; \
     tar -xzf /tmp/obi-source.tar.gz -C /tmp/collector-release/internal/obi-src --strip-components=1; \
     cd /tmp/collector-release/distributions/otelcol-contrib; \

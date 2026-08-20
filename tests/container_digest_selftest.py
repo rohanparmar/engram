@@ -14,6 +14,8 @@ from container_digests import (
     NATS_REVIEWED_CONTAINERS,
     NATS_REVIEWED_LOCK,
     OTEL_CONTEXT_ALLOWLIST,
+    OTEL_ARCHIVE_PATH_SAFETY,
+    OTEL_ARCHIVE_TYPE_SAFETY,
     OTEL_REVIEWED_CONTAINERS,
     OTEL_REVIEWED_LOCK,
     expected_database_run,
@@ -278,6 +280,21 @@ def main() -> int:
         failures = verify_otel_dockerfile(otel_versions, otel_root)
         if not any("instruction sequence" in failure for failure in failures):
             raise AssertionError("OTel Dockerfile instruction injection was not rejected")
+        for label, safety_check in (
+            ("archive path safety", OTEL_ARCHIVE_PATH_SAFETY),
+            ("archive type safety", OTEL_ARCHIVE_TYPE_SAFETY),
+        ):
+            otel_dockerfile.write_text(otel_dockerfile.read_text().replace(safety_check, "true"))
+            failures = verify_otel_dockerfile(otel_versions, otel_root)
+            if not any("instruction sequence" in failure for failure in failures):
+                raise AssertionError(f"weakened OTel {label} was not rejected")
+            otel_dockerfile.write_text(
+                "\n".join(
+                    f"{keyword} {value}" if value else keyword
+                    for keyword, value in expected_otel_instructions(otel_versions)
+                )
+                + "\n"
+            )
         otel_dockerfile.write_text(
             "\n".join(
                 f"{keyword} {value}" if value else keyword
