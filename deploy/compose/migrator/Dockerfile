@@ -5,7 +5,16 @@ RUN set -eux; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
         "git=1:2.47.3-0+deb13u1" \
-        "python3-minimal=3.13.5-1"; \
+        "python3-minimal=3.13.5-1" \
+        "bsdutils=1:2.41.5-0+deb13u1" \
+        "libblkid1=2.41.5-0+deb13u1" \
+        "liblastlog2-2=2.41.5-0+deb13u1" \
+        "libmount1=2.41.5-0+deb13u1" \
+        "libsmartcols1=2.41.5-0+deb13u1" \
+        "libuuid1=2.41.5-0+deb13u1" \
+        "login=1:4.16.0-2+really2.41.5-0+deb13u1" \
+        "mount=2.41.5-0+deb13u1" \
+        "util-linux=2.41.5-0+deb13u1"; \
     git --version; \
     python3 --version; \
     find /var/lib/apt/lists -mindepth 1 -delete

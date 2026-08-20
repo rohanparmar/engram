@@ -27,6 +27,22 @@ MIGRATOR_CONTEXT_ALLOWLIST = [
     "!deploy/compose/migrator/Dockerfile",
     "!deploy/compose/migrator/run.sh",
 ]
+UTIL_LINUX_SECURITY_PACKAGE_KEYS = (
+    "bsdutils",
+    "libblkid1",
+    "liblastlog2",
+    "libmount1",
+    "libsmartcols1",
+    "libuuid1",
+    "login",
+    "mount",
+    "util_linux",
+)
+
+
+def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
+    packages = versions["database"]["security_packages"]
+    return [str(packages[key]) for key in UTIL_LINUX_SECURITY_PACKAGE_KEYS]
 
 
 def dockerfile_instructions(source: str) -> list[tuple[str, str]]:
@@ -111,7 +127,10 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
         failures.append("database Dockerfile base differs from versions.lock")
 
     packages = versions["database"]["packages"]
-    expected_packages = [str(packages[key]) for key in ("postgis", "postgis_scripts", "pgvector")]
+    expected_packages = [
+        *(str(packages[key]) for key in ("postgis", "postgis_scripts", "pgvector")),
+        *util_linux_security_packages(versions),
+    ]
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
     if "#" in executable:
@@ -196,6 +215,7 @@ def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -
     expected_packages = [
         f"git={compose['migrator_git']}",
         f"python3-minimal={compose['migrator_python']}",
+        *util_linux_security_packages(versions),
     ]
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)

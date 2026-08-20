@@ -291,6 +291,17 @@ postgis = "postgresql-18-postgis-3=3.6.4+dfsg-2.pgdg13+1"
 postgis_scripts = "postgresql-18-postgis-3-scripts=3.6.4+dfsg-2.pgdg13+1"
 pgvector = "postgresql-18-pgvector=0.8.6-1.pgdg13+1"
 
+[database.security_packages]
+bsdutils = "bsdutils=1:2.41.5-0+deb13u1"
+libblkid1 = "libblkid1=2.41.5-0+deb13u1"
+liblastlog2 = "liblastlog2-2=2.41.5-0+deb13u1"
+libmount1 = "libmount1=2.41.5-0+deb13u1"
+libsmartcols1 = "libsmartcols1=2.41.5-0+deb13u1"
+libuuid1 = "libuuid1=2.41.5-0+deb13u1"
+login = "login=1:4.16.0-2+really2.41.5-0+deb13u1"
+mount = "mount=2.41.5-0+deb13u1"
+util_linux = "util-linux=2.41.5-0+deb13u1"
+
 [database.sources]
 docker_postgres_revision = "d71f5241e97ebf5c6e6e37e3043ab542132550f2"
 postgresql_tag = "REL_18_4"
@@ -407,6 +418,7 @@ postgres = "https://github.com/docker-library/postgres/tree/d71f5241e97ebf5c6e6e
 postgresql = "https://git.postgresql.org/gitweb/?p=postgresql.git;a=tag;h=refs/tags/REL_18_4"
 postgis = "https://github.com/postgis/postgis/releases/tag/3.6.4"
 pgvector = "https://github.com/pgvector/pgvector/releases/tag/v0.8.6"
+util_linux_security = "https://security-tracker.debian.org/tracker/CVE-2026-53615"
 osv_scanner = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
 nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.4"
 nats_image = "https://github.com/nats-io/nats-docker/tree/2240af2a7067772eaa6453e3aa801c2c28657440"

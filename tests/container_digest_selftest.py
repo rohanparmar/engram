@@ -47,12 +47,28 @@ def main() -> int:
             "postgis_scripts": "postgresql-18-postgis-3-scripts=3.6.4-test",
             "pgvector": "postgresql-18-pgvector=0.8.6-test",
         }
+        security_packages = {
+            "bsdutils": "bsdutils=1:2.41.5-test",
+            "libblkid1": "libblkid1=2.41.5-test",
+            "liblastlog2": "liblastlog2-2=2.41.5-test",
+            "libmount1": "libmount1=2.41.5-test",
+            "libsmartcols1": "libsmartcols1=2.41.5-test",
+            "libuuid1": "libuuid1=2.41.5-test",
+            "login": "login=1:4.16.0-2+really2.41.5-test",
+            "mount": "mount=2.41.5-test",
+            "util_linux": "util-linux=2.41.5-test",
+        }
         versions = {
             "containers": {"postgres_18_4": {"reference": base}},
-            "database": {"packages": packages},
+            "database": {
+                "packages": packages,
+                "security_packages": security_packages,
+            },
         }
         database_dockerfile = database_container / "Dockerfile"
-        package_inventory = " \\\n        ".join(f'"{package}"' for package in packages.values())
+        package_inventory = " \\\n        ".join(
+            f'"{package}"' for package in [*packages.values(), *security_packages.values()]
+        )
         package_install = package_inventory
         locked_run = (
             "RUN set -eux; \\\n"
@@ -97,6 +113,7 @@ def main() -> int:
         migrator_ignore = migrator_container / "Dockerfile.dockerignore"
         migrator_versions = {
             "containers": {"postgres_18_4": {"reference": base}},
+            "database": {"security_packages": security_packages},
             "compose": {
                 "migrator_git": "1:2.47.3-test",
                 "migrator_python": "3.13.5-test",
@@ -107,7 +124,9 @@ def main() -> int:
             "USER 0:0\n"
             "RUN set -eux; apt-get update; "
             "apt-get install --yes --no-install-recommends "
-            '"git=1:2.47.3-test" "python3-minimal=3.13.5-test"; '
+            '"git=1:2.47.3-test" "python3-minimal=3.13.5-test" '
+            + " ".join(f'"{package}"' for package in security_packages.values())
+            + "; "
             "git --version; python3 --version\n"
             "COPY --chmod=0755 db/container/gosu-wrapper.sh /usr/local/bin/gosu\n"
             "COPY --chmod=0555 deploy/compose/migrator/run.sh /engram/bin/run-migration\n"

@@ -14,15 +14,16 @@ image.
 | PostgreSQL | `18.4` / upstream `REL_18_4` revision `f5cc81719e6da4cbdb1f797c48b693e91018153a` |
 | PostGIS | `postgresql-18-postgis-3=3.6.4+dfsg-2.pgdg13+1` and scripts at the same version; upstream revision `e174f9c3c7576f6a4eba6f98f5f7cf0f13cfeb3a` |
 | pgvector | `postgresql-18-pgvector=0.8.6-1.pgdg13+1`; upstream revision `8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c` |
+| Debian `util-linux` security set | All nine installed binary packages pinned to fixed source release `2.41.5-0+deb13u1`; `login` retains its Debian epoch/compatibility prefix |
 | Docker Official Image recipe | revision `d71f5241e97ebf5c6e6e37e3043ab542132550f2` |
 | Data directory | `/var/lib/postgresql/18/docker` |
 
 `versions.lock` is the reviewed duplicate-pin authority. The static container
-gate requires the Dockerfile base and all three package strings to equal those
+gate requires the Dockerfile base and all twelve package strings to equal those
 locks. Package versions are literals rather than caller-overridable build
-arguments; the file needs no external Dockerfile syntax frontend. The build uses
-`--no-install-recommends`, performs no distribution upgrade, and removes apt
-index files after installation.
+arguments; the file needs no external Dockerfile syntax frontend. The build
+uses `--no-install-recommends`, performs no distribution upgrade, and removes
+apt index files after installation.
 
 ## Build-time package receipts
 
@@ -34,7 +35,8 @@ Every image contains:
 - `/usr/share/doc/engram/database-installed-packages.manifest`, the complete
   installed `dpkg-query` package/version inventory.
 
-The current local native `linux/arm64` build recorded:
+The current local native `linux/arm64` receipt contains all twelve packages.
+Selected extension artifacts are:
 
 | Package | Repository artifact | Size | SHA-256 |
 |---|---|---:|---|
