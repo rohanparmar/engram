@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import copy
+import hashlib
 import tempfile
 
 from container_digests import (
@@ -12,6 +13,7 @@ from container_digests import (
     scan_dockerfiles,
     verify_database_dockerfile,
     verify_migrator_dockerfile,
+    verify_receipt_source_inputs,
     verify_receipt_scan_references,
 )
 
@@ -97,6 +99,30 @@ def main() -> int:
         failures = verify_receipt_scan_references(substituted_receipt, receipt_policy)
         if not any("Compose reference" in failure for failure in failures):
             raise AssertionError("repository-build Compose substitution was not rejected")
+
+        source_files = {
+            "config/container-vulnerability-policy.json": b"{}\n",
+            "config/trivy-secret.yaml": b"rules: []\n",
+            "db/container/Dockerfile": b"FROM database\n",
+            "deploy/compose/migrator/Dockerfile": b"FROM migrator\n",
+            "versions.lock": b"[versions]\n",
+        }
+        source_inputs = {
+            path: hashlib.sha256(content).hexdigest() for path, content in source_files.items()
+        }
+        if failures := verify_receipt_source_inputs(source_inputs, source_files):
+            raise AssertionError(f"valid receipt source inputs failed: {failures}")
+        for path in source_inputs:
+            tampered_inputs = dict(source_inputs)
+            tampered_inputs[path] = "0" * 64
+            failures = verify_receipt_source_inputs(tampered_inputs, source_files)
+            if not any(path in failure and "hash differs" in failure for failure in failures):
+                raise AssertionError(f"tampered receipt source hash was accepted: {path}")
+        partial_inputs = dict(source_inputs)
+        partial_inputs.pop("versions.lock")
+        failures = verify_receipt_source_inputs(partial_inputs, source_files)
+        if not any("source input set differs" in failure for failure in failures):
+            raise AssertionError("partial receipt source inventory was accepted")
 
         database_root = root / "database-fixture"
         database_container = database_root / "db/container"

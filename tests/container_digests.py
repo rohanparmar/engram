@@ -44,6 +44,13 @@ UTIL_LINUX_SECURITY_PACKAGES = (
     ("mount", "mount"),
     ("util_linux", "util-linux"),
 )
+M0_011_SOURCE_INPUTS = (
+    "config/container-vulnerability-policy.json",
+    "config/trivy-secret.yaml",
+    "db/container/Dockerfile",
+    "deploy/compose/migrator/Dockerfile",
+    "versions.lock",
+)
 
 
 def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
@@ -111,6 +118,28 @@ def verify_receipt_scan_references(receipt: object, policy: object) -> list[str]
     return failures
 
 
+def verify_receipt_source_inputs(source_inputs: object, source_files: object) -> list[str]:
+    failures: list[str] = []
+    if not isinstance(source_inputs, dict) or set(source_inputs) != set(M0_011_SOURCE_INPUTS):
+        failures.append("M0-011 container receipt source input set differs from the required set")
+        return failures
+    if not isinstance(source_files, dict) or set(source_files) != set(M0_011_SOURCE_INPUTS):
+        failures.append("M0-011 container receipt source files differ from the required set")
+        return failures
+    for path in M0_011_SOURCE_INPUTS:
+        expected_hash = source_inputs[path]
+        content = source_files[path]
+        if (
+            not isinstance(expected_hash, str)
+            or re.fullmatch(r"[0-9a-f]{64}", expected_hash) is None
+        ):
+            failures.append(f"M0-011 container receipt source hash is malformed: {path}")
+            continue
+        if not isinstance(content, bytes) or hashlib.sha256(content).hexdigest() != expected_hash:
+            failures.append(f"M0-011 container receipt source hash differs from its commit: {path}")
+    return failures
+
+
 def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
     path = root / "docs/security/receipts/M0-011-util-linux-arm64.json"
     try:
@@ -137,25 +166,21 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
             capture_output=True,
             text=True,
         ).stdout.strip()
-        policy_bytes = subprocess.run(
-            [
-                "git",
-                "-C",
-                str(root),
-                "show",
-                f"{source_commit}:config/container-vulnerability-policy.json",
-            ],
-            check=True,
-            capture_output=True,
-        ).stdout
+        source_files = {
+            source_path: subprocess.run(
+                ["git", "-C", str(root), "show", f"{source_commit}:{source_path}"],
+                check=True,
+                capture_output=True,
+            ).stdout
+            for source_path in M0_011_SOURCE_INPUTS
+        }
     except (OSError, subprocess.CalledProcessError) as error:
         return [f"M0-011 container receipt source commit is unavailable: {error}"]
     failures: list[str] = []
     if tree != source_tree:
         failures.append("M0-011 container receipt source tree differs from its commit")
-    expected_policy_hash = source_inputs.get("config/container-vulnerability-policy.json")
-    if hashlib.sha256(policy_bytes).hexdigest() != expected_policy_hash:
-        failures.append("M0-011 container receipt policy hash differs from its source binding")
+    failures.extend(verify_receipt_source_inputs(source_inputs, source_files))
+    policy_bytes = source_files["config/container-vulnerability-policy.json"]
     try:
         policy = json.loads(policy_bytes)
     except json.JSONDecodeError as error:
