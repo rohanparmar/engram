@@ -11873,3 +11873,30 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   restores the advisory. M0-011 still cannot become `DONE`: eight exact images
   have actionable findings and hosted Actions remain disabled through
   2026-08-31. Resolve those separately without rewriting this source receipt.
+
+### 2026-08-20 — M0-011 MCAP source-remediation merge receipt
+
+- **Completion:** The bounded MCAP source-remediation slice merged through
+  ready PR #140 at 2026-08-20T08:12:46Z. M0-011 remains `TODO`; this receipt
+  does not clear the eight actionable container-image findings or substitute
+  for hosted evidence while Actions remain disabled through 2026-08-31.
+- **Fixed review point:** Independent Standards, Spec, and adversarial
+  implementation review used base
+  `a5fe4688acf8387ba410548871e2faac2420d265`, head
+  `43a2a6478b15cd6954d7fd0d7ce1b9f0677b50ab`, and tree
+  `0e33a09c4a1408e75a16d02360b55c5b6c56f5eb`. All three lanes reported no
+  actionable P0-P2 findings after the checksum, archive-member, manifest-delta,
+  feature, lock, upstream-register, and source-gap corrections.
+- **Merge and queue evidence:** Before merge, PR #140 was ready,
+  `MERGEABLE`/`CLEAN`, the only open PR, and had zero review threads; Actions
+  reported `enabled: false`, so no hosted result is claimed. Squash commit
+  `250a1d0838eb93024c4e409a30a42042042b9a1f` has the expected parent
+  `a5fe4688acf8387ba410548871e2faac2420d265`, retains DCO sign-off, and has
+  exact tree `0e33a09c4a1408e75a16d02360b55c5b6c56f5eb`. The remote topic branch was
+  deleted and the post-merge open-PR queue was empty.
+- **Decision and future guidance:** Preserve this reviewed source receipt while
+  remediating the eight image findings as separate vertical slices. Re-enable
+  hosted workflows only after the accepted pause, then obtain exact-head hosted
+  policy, dependency-audit/fixture, and container-scanning evidence, including
+  a zero-actionable frozen-head container receipt, before changing M0-011 from
+  `TODO`.
