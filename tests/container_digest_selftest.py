@@ -27,6 +27,7 @@ from container_digests import (
     verify_migrator_dockerfile,
     verify_nats_dockerfile,
     verify_nats_receipt_evidence,
+    verify_otel_receipt_evidence,
     verify_otel_dockerfile,
     verify_receipt_source_commit,
     verify_receipt_source_inputs,
@@ -208,6 +209,37 @@ def main() -> int:
             failures = verify_nats_receipt_evidence(candidate)
             if not any(expected in failure for failure in failures):
                 raise AssertionError(f"NATS receipt {label} was not rejected: {failures}")
+
+        otel_receipt = json.loads(
+            (repository_root / "docs/security/receipts/M0-011-otel-arm64.json").read_text()
+        )
+        otel_receipt_cases = (
+            (
+                "aggregate substitution",
+                lambda item: item["result"]["failed_slugs"].insert(0, "otel"),
+                "observed partial gate",
+            ),
+            (
+                "clean-image substitution",
+                lambda item: item["images"]["otel"].update({"image_id": "sha256:" + "0" * 64}),
+                "clean rebuilt image",
+            ),
+            (
+                "clean-count substitution",
+                lambda item: item["images"]["otel"]["reports"]["actionable_vulnerabilities"].update(
+                    {"occurrences": 1}
+                ),
+                "actionable counts differ",
+            ),
+        )
+        if failures := verify_otel_receipt_evidence(otel_receipt):
+            raise AssertionError(f"valid OpenTelemetry receipt evidence failed: {failures}")
+        for label, mutate, expected in otel_receipt_cases:
+            candidate = copy.deepcopy(otel_receipt)
+            mutate(candidate)
+            failures = verify_otel_receipt_evidence(candidate)
+            if not any(expected in failure for failure in failures):
+                raise AssertionError(f"OpenTelemetry receipt {label} was not rejected: {failures}")
 
         nats_root = root / "nats-fixture"
         nats_container = nats_root / "deploy/compose/nats"

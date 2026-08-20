@@ -179,6 +179,20 @@ M0_011_NATS_SOURCE_INPUTS = (
     "tests/container_digests.py",
     "versions.lock",
 )
+M0_011_OTEL_SOURCE_INPUTS = (
+    "config/container-vulnerability-policy.json",
+    "config/trivy-secret.yaml",
+    "deploy/compose/docker-compose.yml",
+    "deploy/compose/otel/Dockerfile",
+    "deploy/compose/otel/Dockerfile.dockerignore",
+    "deploy/compose/otel/collector.yaml",
+    "scripts/security.sh",
+    "scripts/verify_container_image_inventory.py",
+    "scripts/verify_container_runtime.py",
+    "scripts/verify_container_scan_reports.py",
+    "tests/container_digests.py",
+    "versions.lock",
+)
 
 
 def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
@@ -498,6 +512,33 @@ def verify_m0_011_nats_receipt_manifest(root: Path = ROOT) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 NATS receipt manifest is unreadable: {error}"]
     failures.extend(verify_nats_receipt_evidence(receipt))
+    return failures
+
+
+def verify_otel_receipt_evidence(receipt: object) -> list[str]:
+    return verify_partial_remediation_receipt_evidence(
+        receipt,
+        subject="OpenTelemetry",
+        source_commit="32d4495dea24b380464de3f784df62d0e58bc0c1",
+        receipt_id="local-arm64-container-run-2026-08-20-gpupCh",
+        database_updated_at="2026-08-20T13:14:11.601761173Z",
+        database_downloaded_at="2026-08-20T15:52:32.484042Z",
+        expected_failed=["minio", "temporal-admin-tools", "temporal-server", "grafana"],
+        clean_slug="otel",
+        clean_image_id=("sha256:05ccac662345bca08b34bf1aea52f415afafc36905ce83da28a7ff490f6d0c63"),
+    )
+
+
+def verify_m0_011_otel_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-otel-arm64.json"
+    failures = verify_bound_receipt_manifest(root, path, M0_011_OTEL_SOURCE_INPUTS)
+    if failures:
+        return failures
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 OpenTelemetry receipt manifest is unreadable: {error}"]
+    failures.extend(verify_otel_receipt_evidence(receipt))
     return failures
 
 
@@ -1204,6 +1245,7 @@ def main() -> int:
     failures.extend(verify_otel_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
+    failures.extend(verify_m0_011_otel_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]

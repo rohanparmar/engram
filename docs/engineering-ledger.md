@@ -12178,3 +12178,47 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   before starting Temporal or Grafana. Keep M0-011 `TODO` until all remaining
   image blockers, the zero-actionable frozen integration run, and hosted
   receipts are complete.
+
+### 2026-08-20 — M0-011 OpenTelemetry frozen-source receipt candidate
+
+- **Completion:** The exact ten-image gate ran from DCO-signed source commit
+  `32d4495dea24b380464de3f784df62d0e58bc0c1` and tree
+  `e31d5006c6760d537373f4726271ff58b98dd312`. OpenTelemetry now passes the
+  complete source-bound arm64 traversal, reducing the actionable inventory from
+  five images to four: MinIO, Temporal admin-tools, Temporal server, and
+  Grafana. M0-011 remains `TODO`; a zero-actionable integration receipt and
+  hosted receipts remain pending, and Actions are disabled through 2026-08-31.
+- **Observed evidence:**
+  `./scripts/mise.sh exec -- ./scripts/security.sh container` completed all ten
+  images with expected aggregate exit 1 and failed exactly the four recorded
+  slugs. Trivy 0.70.0 used database
+  `UpdatedAt=2026-08-20T13:14:11.601761173Z` and
+  `DownloadedAt=2026-08-20T15:52:32.484042Z`. OpenTelemetry image
+  `sha256:05ccac662345bca08b34bf1aea52f415afafc36905ce83da28a7ff490f6d0c63`
+  had zero high/critical inventory, zero actionable vulnerabilities, zero
+  all-severity secrets, zero high/critical Dockerfile misconfigurations, and
+  1,068 SBOM components. The committed receipt is
+  `docs/security/receipts/M0-011-otel-arm64.json` with SHA-256
+  `d875741a2795ff5ac716f68e8fefd4d84e92da44506fef0e2ba5f4a11b6d0fa2`;
+  ignored raw evidence remains at `.cache/ci/security/container-run.gpupCh`.
+- **Review-driven corrections:** Archive extraction now fails before mutation
+  on absolute, parent-traversing, malformed, link, device, or other special
+  members for both downloaded source inputs, with hostile path/type fixtures.
+  The receipt verifier was factored through one exact partial-remediation
+  contract and checks the scanned source-input set, scanner database, failing
+  slugs, clean OTel identity/counts, report IDs/hashes, and SBOM identity. The
+  earlier wording that all recorded source metadata was build-bound is narrowed:
+  release/contrib tree and annotated tag-object IDs are retained review
+  metadata, not independently derived inputs, signatures, or attestations.
+- **Evidence boundary and edge cases:** The manifest recomputes source hashes
+  from the frozen commit but only records local image/report/SBOM observations;
+  their ignored raw artifacts are required for content recomputation. Cold
+  builds still require GitHub and Go-module network access, serial compilation
+  is required by the bounded Docker memory ceiling, and aggregate
+  `NOASSERTION` does not establish transitive-license clearance.
+- **Decision and future guidance:** Do not publish this image until transitive
+  Go-module licenses and redistribution terms have a durable receipt. Do not
+  claim offline reproducibility, multiarchitecture publication, signing,
+  attestation, production approval, or M0-011 completion. Merge this reviewed
+  slice before beginning the next image remediation, then address Temporal or
+  Grafana; MinIO still requires a human maintainer/replacement decision.
