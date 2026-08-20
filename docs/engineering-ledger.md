@@ -11934,8 +11934,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   six IDs: collector, NATS, MinIO, Temporal admin-tools, Temporal server, and
   Grafana. The committed
   [receipt manifest](security/receipts/M0-011-util-linux-arm64.json) binds source
-  commit/tree and input hashes, all ten image/inspect identities, scanner and
-  database metadata, every report UUID/hash, and every SBOM serial/hash. Raw
+  commit/tree and input hashes, all ten image/inspect identities, distinct
+  Compose and actual scan references, scanner and database metadata, every
+  report UUID/hash, and every SBOM serial/hash. Raw
   reports remain ignored local evidence; the durable manifest is not a hosted
   run or raw-report publication claim.
 - **Immutable-review correction:** The first adversarial review proved that
@@ -11956,6 +11957,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `name=version` grammar before comparing the complete program; substitution,
   whitespace, quotes, separators, and other shell syntax fail closed, while
   the unchanged real locks remain green.
+- **Complete identity and instruction binding:** The next adversarial pass
+  proved that all nine security keys could name one repeated package and that
+  `COPY` plus `ENV PATH` could shadow `apt-get` before the otherwise exact
+  `RUN`. Both cases were observed red. The static contract now binds every
+  direct lock entry to its required unique Debian package name and matches the
+  complete ordered instruction sequence for both repository Dockerfiles,
+  including trusted copies, runtime users, environment, and labels. Duplicate
+  identities, package substitution, instruction insertion, and command
+  shadowing now fail closed.
+- **Receipt-reference correction:** Spec review replayed the manifest against
+  retained inspect evidence and found that repository builds named only their
+  Compose tags, while the scan runner builds and scans
+  `engram-security-<slug>:local`. The manifest now preserves both identities
+  for all ten images. A static hostile contract derives each repository scan
+  tag and requires each external scan reference to equal its immutable Compose
+  reference; a Compose-for-scan substitution is rejected.
 - **Edge cases and future guidance:** Exact pins intentionally make a removed
   Debian security revision fail the build rather than fall forward. The
   PostgreSQL base still carries older shadowed bytes in lower layers, but the

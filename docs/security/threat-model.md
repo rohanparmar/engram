@@ -372,7 +372,10 @@ rewriting that historical receipt.
 The current local run's committed
 [receipt manifest](receipts/M0-011-util-linux-arm64.json) binds its source
 commit/tree and input hashes, scanner database, all image/inspect identities,
-report UUIDs and hashes, and SBOM serials and hashes. The raw reports remain
+their distinct Compose and scan references, report UUIDs and hashes, and SBOM
+serials and hashes. The static container contract derives every repository
+build's `engram-security-<slug>:local` scan tag and requires external scan
+references to equal their immutable Compose references. The raw reports remain
 ignored local evidence, so this manifest does not substitute for the required
 hosted frozen-head receipt.
 

@@ -28,28 +28,75 @@ MIGRATOR_CONTEXT_ALLOWLIST = [
     "!deploy/compose/migrator/Dockerfile",
     "!deploy/compose/migrator/run.sh",
 ]
-UTIL_LINUX_SECURITY_PACKAGE_KEYS = (
-    "bsdutils",
-    "libblkid1",
-    "liblastlog2",
-    "libmount1",
-    "libsmartcols1",
-    "libuuid1",
-    "login",
-    "mount",
-    "util_linux",
+DATABASE_PACKAGE_NAMES = (
+    "postgresql-18-postgis-3",
+    "postgresql-18-postgis-3-scripts",
+    "postgresql-18-pgvector",
+)
+UTIL_LINUX_SECURITY_PACKAGES = (
+    ("bsdutils", "bsdutils"),
+    ("libblkid1", "libblkid1"),
+    ("liblastlog2", "liblastlog2-2"),
+    ("libmount1", "libmount1"),
+    ("libsmartcols1", "libsmartcols1"),
+    ("libuuid1", "libuuid1"),
+    ("login", "login"),
+    ("mount", "mount"),
+    ("util_linux", "util-linux"),
 )
 
 
 def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
     packages = versions["database"]["security_packages"]
-    return [str(packages[key]) for key in UTIL_LINUX_SECURITY_PACKAGE_KEYS]
+    return [str(packages[key]) for key, _ in UTIL_LINUX_SECURITY_PACKAGES]
 
 
 def validate_debian_package_pins(packages: list[str], context: str, failures: list[str]) -> None:
     for package in packages:
         if not DEBIAN_PACKAGE_PIN.fullmatch(package):
             failures.append(f"{context} has invalid Debian package pin {package!r}")
+
+
+def validate_package_identities(
+    packages: list[str], expected_names: tuple[str, ...], context: str, failures: list[str]
+) -> None:
+    names = [package.partition("=")[0] for package in packages]
+    if names != list(expected_names) or len(names) != len(set(names)):
+        failures.append(f"{context} package identity mapping differs from the required set")
+
+
+def verify_receipt_scan_references(receipt: object) -> list[str]:
+    if not isinstance(receipt, dict) or not isinstance(receipt.get("images"), dict):
+        return ["container receipt manifest has no image mapping"]
+    failures: list[str] = []
+    for slug, image in receipt["images"].items():
+        if not isinstance(slug, str) or not isinstance(image, dict):
+            failures.append("container receipt manifest has a malformed image entry")
+            continue
+        image_source = image.get("image_source")
+        compose_reference = image.get("compose_reference")
+        scan_reference = image.get("scan_reference")
+        if image_source == "repository-build":
+            expected_scan_reference = f"engram-security-{slug}:local"
+        elif image_source == "external":
+            expected_scan_reference = compose_reference
+        else:
+            failures.append(f"container receipt {slug} has an unsupported image source")
+            continue
+        if not isinstance(compose_reference, str) or not compose_reference:
+            failures.append(f"container receipt {slug} has no Compose reference")
+        if scan_reference != expected_scan_reference:
+            failures.append(f"container receipt {slug} scan reference differs from the runner")
+    return failures
+
+
+def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-util-linux-arm64.json"
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 container receipt manifest is unreadable: {error}"]
+    return verify_receipt_scan_references(receipt)
 
 
 def expected_database_run(packages: list[str]) -> str:
@@ -165,8 +212,29 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
         *util_linux_security_packages(versions),
     ]
     validate_debian_package_pins(expected_packages, "database lock", failures)
+    validate_package_identities(
+        expected_packages,
+        (*DATABASE_PACKAGE_NAMES, *(name for _, name in UTIL_LINUX_SECURITY_PACKAGES)),
+        "database lock",
+        failures,
+    )
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
+    expected_instructions = [
+        ("FROM", expected_base),
+        ("RUN", expected_database_run(expected_packages)),
+        ("COPY", "--chmod=0755 gosu-wrapper.sh /usr/local/bin/gosu"),
+        ("USER", "postgres"),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram PostgreSQL runtime" '
+            'org.opencontainers.image.description="Minimal PostgreSQL 18 runtime with PostGIS and pgvector" '
+            'org.opencontainers.image.source="https://github.com/generalrobotics/engram" '
+            'org.opencontainers.image.licenses="NOASSERTION"',
+        ),
+    ]
+    if instructions != expected_instructions:
+        failures.append("database Dockerfile instruction sequence differs from the audited program")
     if run_values != [expected_database_run(expected_packages)]:
         failures.append(
             "database Dockerfile contains an unsupported package-manager command "
@@ -255,8 +323,35 @@ def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -
         *util_linux_security_packages(versions),
     ]
     validate_debian_package_pins(expected_packages, "migrator lock", failures)
+    validate_package_identities(
+        expected_packages,
+        ("git", "python3-minimal", *(name for _, name in UTIL_LINUX_SECURITY_PACKAGES)),
+        "migrator lock",
+        failures,
+    )
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
+    expected_instructions = [
+        ("FROM", expected_base),
+        ("USER", "0:0"),
+        ("RUN", expected_migrator_run(expected_packages)),
+        ("COPY", "--chmod=0755 db/container/gosu-wrapper.sh /usr/local/bin/gosu"),
+        (
+            "COPY",
+            "--chmod=0555 deploy/compose/migrator/run.sh /engram/bin/run-migration",
+        ),
+        ("ENV", "ENGRAM_PSQL_BIN=/usr/bin/psql ENGRAM_PG_DUMP_BIN=/usr/bin/pg_dump"),
+        ("USER", "postgres"),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram local migration runner" '
+            'org.opencontainers.image.description="Pinned Git, Python, and PostgreSQL client for canonical migrations" '
+            'org.opencontainers.image.source="https://github.com/generalrobotics/engram" '
+            'org.opencontainers.image.licenses="NOASSERTION"',
+        ),
+    ]
+    if instructions != expected_instructions:
+        failures.append("migrator Dockerfile instruction sequence differs from the audited program")
     if run_values != [expected_migrator_run(expected_packages)]:
         failures.append(
             "migrator Dockerfile contains an unsupported package-manager command "
@@ -368,6 +463,7 @@ def main() -> int:
     failures.extend(verify_database_dockerfile(versions))
     failures.extend(verify_ros_dockerfile(versions))
     failures.extend(verify_migrator_dockerfile(versions))
+    failures.extend(verify_m0_011_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]

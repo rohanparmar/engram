@@ -6,6 +6,7 @@
       "image_id": "sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
       "image_inspect_sha256": "38eaacbbd65d3f122a3ccc7c208bac703e6f8ccdb985c86032ae5759719c8678",
       "image_source": "external",
+      "scan_reference": "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 0,
@@ -36,6 +37,7 @@
       "image_id": "sha256:e254cb1609f72a971aaaefb72d357e9ddec456dffbfdafb3cc338115a4ece1f3",
       "image_inspect_sha256": "2f055a4514213ef2e981915d7cc45034158a0568abb6eb6da30beace57ed48d1",
       "image_source": "repository-build",
+      "scan_reference": "engram-security-database:local",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 0,
@@ -72,6 +74,7 @@
       "image_id": "sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043",
       "image_inspect_sha256": "091d5065ff000831c50236cf38effbe67db5d5c376d78681689298f09d8bb425",
       "image_source": "external",
+      "scan_reference": "docker.io/grafana/grafana:13.1.4@sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 22,
@@ -102,6 +105,7 @@
       "image_id": "sha256:78557f7e346094c6494d6712b28c69dbb4394d85305ca51eea368a8bff1d6948",
       "image_inspect_sha256": "65ff68ffefa96cf69f94f40a15a33fabbd79cc5cdc1d68d98b13f043606029e0",
       "image_source": "repository-build",
+      "scan_reference": "engram-security-migrator:local",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 0,
@@ -138,6 +142,7 @@
       "image_id": "sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4",
       "image_inspect_sha256": "1bf188f0f6762a0f2b1a84e227a465f44e53dadff36d4040afda9774ecece8a6",
       "image_source": "external",
+      "scan_reference": "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 64,
@@ -168,6 +173,7 @@
       "image_id": "sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66",
       "image_inspect_sha256": "aa28808d601042bfe22bb46129c4422c8c36ced30e8ab388307dc001ec766f7b",
       "image_source": "external",
+      "scan_reference": "docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 8,
@@ -198,6 +204,7 @@
       "image_id": "sha256:b7599895f5e2b1c7d49c1f051e69197948fdb577a5f14e94efbccc7ce79e470f",
       "image_inspect_sha256": "b028a617d03d0c4ec2063c1627969235a41849b9a8d53fa8d47336ff2998648d",
       "image_source": "repository-build",
+      "scan_reference": "engram-security-otel:local",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 2,
@@ -234,6 +241,7 @@
       "image_id": "sha256:50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a",
       "image_inspect_sha256": "b2f0fc387d0d47fd07ff9aabf6c218acaa1e27781b8bfc7595a6511ee012daa0",
       "image_source": "external",
+      "scan_reference": "docker.io/prom/prometheus:v3.14.0-distroless@sha256:50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 0,
@@ -264,6 +272,7 @@
       "image_id": "sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107",
       "image_inspect_sha256": "1d83aa5081e64ed210ee97009eabbeeaf5886cc8ff7aae5cfd25e03ad8bfad69",
       "image_source": "external",
+      "scan_reference": "docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 60,
@@ -294,6 +303,7 @@
       "image_id": "sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da",
       "image_inspect_sha256": "c4e6e14059a3e6351056897618850583dbf6a84b755fd610d6e0626f6b0ebca2",
       "image_source": "external",
+      "scan_reference": "docker.io/temporalio/server:1.31.2@sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da",
       "reports": {
         "actionable_vulnerabilities": {
           "occurrences": 12,
