@@ -42,7 +42,13 @@
   "raw_report_retention": {
     "committed": false,
     "location": ".cache/ci/security/container-run.hVlpRz",
-    "note": "The ignored raw reports remain local; this committed manifest preserves their cryptographic hashes, report IDs, image IDs, counts, and SBOM serials."
+    "note": "The ignored raw reports remain local. This manifest records their hashes and identifiers, but the committed verifier cannot recompute those values without the raw artifacts."
+  },
+  "verification_boundary": {
+    "source_inputs_recomputed_from_git": true,
+    "raw_artifacts_committed": false,
+    "recorded_artifact_identities_recomputed_by_this_gate": false,
+    "note": "Git source bindings and receipt structure are independently checked. Image, inspect, report, and SBOM values are frozen observations whose content verification requires the retained local raw artifacts."
   },
   "images": {
     "database": {

@@ -12059,9 +12059,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   zero secrets, zero Dockerfile misconfigurations, and a 29-component SBOM.
   Database, migrator, BusyBox, and Prometheus also pass; the aggregate fails
   exactly the five remaining IDs. The committed
-  [manifest](security/receipts/M0-011-nats-arm64.json) binds all source,
-  image, report, scanner, and SBOM identities while raw reports remain ignored
-  local evidence.
+  [manifest](security/receipts/M0-011-nats-arm64.json) cryptographically binds
+  the source inputs and records the image, report, scanner, and SBOM identities.
+  Because raw reports remain ignored local evidence, the committed gate cannot
+  independently recompute those recorded artifact identities.
+- **Fixed-head review correction:** Spec and adversarial review independently
+  found that the new `ENGRAM_NATS_IMAGE` override was absent from the local
+  wrapper's repository-image validation. The corrected wrapper validates all
+  four repository-built images, requires unqualified tagged local references,
+  and a hostile reset fixture proves that
+  `registry.example/evil:latest` is rejected before Docker mutation. The
+  adversarial lane also proved that the committed receipt cannot recompute
+  ignored inspect/report/SBOM content. The receipt, verifier, task report, and
+  this ledger now make that evidence boundary explicit instead of describing
+  recorded artifact identities as independently verified.
 - **Edge cases and future guidance:** The Go module graph is fetched over the
   network and the current license gate does not map every transitive Go module;
   this is not an offline-reproducibility, transitive-license, multiarchitecture

@@ -134,6 +134,9 @@ expect_input_refusal \
 expect_input_refusal \
   'malformed local image reference' \
   'ENGRAM_DATABASE_IMAGE=registry.example/engram db:latest'
+expect_input_refusal \
+  'remote NATS image reference' \
+  ENGRAM_NATS_IMAGE=registry.example/evil:latest
 
 for unsafe in \
   production \

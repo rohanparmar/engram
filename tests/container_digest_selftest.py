@@ -185,6 +185,13 @@ def main() -> int:
                 ),
                 "identity is malformed",
             ),
+            (
+                "raw-artifact verification overclaim",
+                lambda item: item["verification_boundary"].update(
+                    {"recorded_artifact_identities_recomputed_by_this_gate": True}
+                ),
+                "verification boundary differs",
+            ),
         )
         if failures := verify_nats_receipt_evidence(nats_receipt):
             raise AssertionError(f"valid NATS receipt evidence failed: {failures}")

@@ -282,6 +282,17 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
     if not isinstance(receipt, dict):
         return ["M0-011 NATS receipt evidence is not an object"]
     failures: list[str] = []
+    if receipt.get("verification_boundary") != {
+        "source_inputs_recomputed_from_git": True,
+        "raw_artifacts_committed": False,
+        "recorded_artifact_identities_recomputed_by_this_gate": False,
+        "note": (
+            "Git source bindings and receipt structure are independently checked. "
+            "Image, inspect, report, and SBOM values are frozen observations whose content "
+            "verification requires the retained local raw artifacts."
+        ),
+    }:
+        failures.append("M0-011 NATS receipt verification boundary differs")
     expected_failed = [
         "otel",
         "minio",
