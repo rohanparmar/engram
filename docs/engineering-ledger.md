@@ -11767,6 +11767,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 ### 2026-08-20 — M1-001 current-main closeout refresh
 
+- **Task/branch status:** M1-001 remains `TODO`; branch
+  `task/M1-001-closeout-refresh`. Detailed evidence is in the
+  [M1-001 task report](task-reports/M1-001.md).
 - **Completion decision:** Independent Spec and implementation audits found no
   substantive P0-P2 EventEnvelope behavior defect on current base
   `869e2da5cf08868f2409ff233f97085867341a04`. Every explicit M1-001 field,
@@ -11779,12 +11782,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   matching downstream filters; integrity passed 9 tests. Protocol lint, build,
   immutable-base breaking checks, byte-idempotent fixture regeneration, and
   Python/Rust/TypeScript/C++ conformance passed. Root `just fmt`, `just lint`,
-  and `just test` passed on the final documentation candidate with the installed
-  macOS SDK supplied explicitly. No hosted, production, hardware, performance,
-  safety, or release result is inferred from those local receipts.
+  `just docs-check`, `just fmt`, `just lint`, and `just test` passed on the final
+  documentation candidate with the installed macOS SDK supplied explicitly. No
+  hosted, production, hardware, performance, safety, or release result is
+  inferred from those local receipts.
 - **Historical merge receipt:** Ready acceptance-closeout PR #102 merged DCO
   head `8c50eba390516dbbfb700440036854e1dce62b03` at
-  2026-08-15T17:58:24Z as squash
+  2026-08-15T17:58:24Z as merge commit
   `76088e3bb36b1fba83af0bc8936d4086cf307d02`. It has zero review threads,
   zero submitted reviews, and no hosted checks. PRs #7 and #22 remain the Draft
   discussion and implementation publication history; neither empty rollup nor
