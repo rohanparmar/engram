@@ -375,7 +375,11 @@ commit/tree and input hashes, scanner database, all image/inspect identities,
 their distinct Compose and scan references, report UUIDs and hashes, and SBOM
 serials and hashes. The static container contract derives every repository
 build's `engram-security-<slug>:local` scan tag and requires external scan
-references to equal their immutable Compose references. The raw reports remain
+references to equal their immutable Compose references. It resolves the
+manifest's signed source commit and tree, verifies the source-bound policy
+hash, and requires the exact ten policy image IDs, classifications, and Compose
+references, so partial, unknown, or substituted inventories fail closed. The
+raw reports remain
 ignored local evidence, so this manifest does not substitute for the required
 hosted frozen-head receipt.
 

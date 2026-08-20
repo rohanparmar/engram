@@ -11972,7 +11972,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `engram-security-<slug>:local`. The manifest now preserves both identities
   for all ten images. A static hostile contract derives each repository scan
   tag and requires each external scan reference to equal its immutable Compose
-  reference; a Compose-for-scan substitution is rejected.
+  reference; a Compose-for-scan substitution is rejected. The final
+  adversarial pass showed that this first rule still accepted empty, partial,
+  unknown, and repository Compose-substituted manifests. Red fixtures now bind
+  the receipt to its signed source commit/tree and recorded policy-file hash,
+  then require the exact source-bound ten-image IDs, classifications, and
+  Compose references before scan-tag validation.
 - **Edge cases and future guidance:** Exact pins intentionally make a removed
   Debian security revision fail the build rather than fall forward. The
   PostgreSQL base still carries older shadowed bytes in lower layers, but the

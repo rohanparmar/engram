@@ -65,26 +65,47 @@ def validate_package_identities(
         failures.append(f"{context} package identity mapping differs from the required set")
 
 
-def verify_receipt_scan_references(receipt: object) -> list[str]:
+def verify_receipt_scan_references(receipt: object, policy: object) -> list[str]:
     if not isinstance(receipt, dict) or not isinstance(receipt.get("images"), dict):
         return ["container receipt manifest has no image mapping"]
+    if not isinstance(policy, dict) or not isinstance(policy.get("image_inventory"), list):
+        return ["container receipt policy has no canonical image inventory"]
     failures: list[str] = []
-    for slug, image in receipt["images"].items():
-        if not isinstance(slug, str) or not isinstance(image, dict):
-            failures.append("container receipt manifest has a malformed image entry")
+    expected_images: dict[str, tuple[str, str]] = {}
+    for entry in policy["image_inventory"]:
+        if not isinstance(entry, dict):
+            failures.append("container receipt policy has a malformed image entry")
             continue
-        image_source = image.get("image_source")
-        compose_reference = image.get("compose_reference")
+        slug = entry.get("id")
+        image_source = entry.get("source")
+        compose_reference = entry.get("compose_reference")
+        if (
+            not isinstance(slug, str)
+            or not slug
+            or slug in expected_images
+            or image_source not in {"repository-build", "external"}
+            or not isinstance(compose_reference, str)
+            or not compose_reference
+        ):
+            failures.append("container receipt policy has a malformed image identity")
+            continue
+        expected_images[slug] = (image_source, compose_reference)
+    images = receipt["images"]
+    if set(images) != set(expected_images):
+        failures.append("container receipt image set differs from the canonical inventory")
+    for slug, (image_source, compose_reference) in expected_images.items():
+        image = images.get(slug)
+        if not isinstance(image, dict):
+            continue
+        if image.get("image_source") != image_source:
+            failures.append(f"container receipt {slug} image source differs from policy")
+        if image.get("compose_reference") != compose_reference:
+            failures.append(f"container receipt {slug} Compose reference differs from policy")
         scan_reference = image.get("scan_reference")
         if image_source == "repository-build":
             expected_scan_reference = f"engram-security-{slug}:local"
-        elif image_source == "external":
-            expected_scan_reference = compose_reference
         else:
-            failures.append(f"container receipt {slug} has an unsupported image source")
-            continue
-        if not isinstance(compose_reference, str) or not compose_reference:
-            failures.append(f"container receipt {slug} has no Compose reference")
+            expected_scan_reference = compose_reference
         if scan_reference != expected_scan_reference:
             failures.append(f"container receipt {slug} scan reference differs from the runner")
     return failures
@@ -96,7 +117,52 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
         receipt = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 container receipt manifest is unreadable: {error}"]
-    return verify_receipt_scan_references(receipt)
+    if not isinstance(receipt, dict):
+        return ["M0-011 container receipt manifest is not an object"]
+    source_commit = receipt.get("source_commit")
+    source_tree = receipt.get("source_tree")
+    source_inputs = receipt.get("source_inputs")
+    if (
+        not isinstance(source_commit, str)
+        or re.fullmatch(r"[0-9a-f]{40}", source_commit) is None
+        or not isinstance(source_tree, str)
+        or re.fullmatch(r"[0-9a-f]{40}", source_tree) is None
+        or not isinstance(source_inputs, dict)
+    ):
+        return ["M0-011 container receipt has malformed source bindings"]
+    try:
+        tree = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", f"{source_commit}^{{tree}}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        policy_bytes = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(root),
+                "show",
+                f"{source_commit}:config/container-vulnerability-policy.json",
+            ],
+            check=True,
+            capture_output=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        return [f"M0-011 container receipt source commit is unavailable: {error}"]
+    failures: list[str] = []
+    if tree != source_tree:
+        failures.append("M0-011 container receipt source tree differs from its commit")
+    expected_policy_hash = source_inputs.get("config/container-vulnerability-policy.json")
+    if hashlib.sha256(policy_bytes).hexdigest() != expected_policy_hash:
+        failures.append("M0-011 container receipt policy hash differs from its source binding")
+    try:
+        policy = json.loads(policy_bytes)
+    except json.JSONDecodeError as error:
+        failures.append(f"M0-011 source-bound container policy is invalid JSON: {error}")
+        return failures
+    failures.extend(verify_receipt_scan_references(receipt, policy))
+    return failures
 
 
 def expected_database_run(packages: list[str]) -> str:

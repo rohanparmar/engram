@@ -56,15 +56,47 @@ def main() -> int:
                 },
             }
         }
-        if failures := verify_receipt_scan_references(valid_receipt):
+        receipt_policy = {
+            "image_inventory": [
+                {
+                    "id": "database",
+                    "source": "repository-build",
+                    "compose_reference": "engram-db:m0-008-local",
+                },
+                {
+                    "id": "nats",
+                    "source": "external",
+                    "compose_reference": "docker.io/library/nats:locked@sha256:" + digest,
+                },
+            ]
+        }
+        if failures := verify_receipt_scan_references(valid_receipt, receipt_policy):
             raise AssertionError(f"valid receipt scan references failed: {failures}")
         drifted_receipt = copy.deepcopy(valid_receipt)
         drifted_receipt["images"]["database"]["scan_reference"] = drifted_receipt["images"][
             "database"
         ]["compose_reference"]
-        failures = verify_receipt_scan_references(drifted_receipt)
+        failures = verify_receipt_scan_references(drifted_receipt, receipt_policy)
         if not any("scan reference" in failure for failure in failures):
             raise AssertionError("repository-build receipt tag substitution was not rejected")
+        incomplete_receipt = {"images": {}}
+        failures = verify_receipt_scan_references(incomplete_receipt, receipt_policy)
+        if not any("image set" in failure for failure in failures):
+            raise AssertionError("incomplete receipt image inventory was not rejected")
+        unknown_receipt = copy.deepcopy(valid_receipt)
+        unknown_receipt["images"]["unknown"] = {
+            "compose_reference": "unknown:local",
+            "image_source": "repository-build",
+            "scan_reference": "engram-security-unknown:local",
+        }
+        failures = verify_receipt_scan_references(unknown_receipt, receipt_policy)
+        if not any("image set" in failure for failure in failures):
+            raise AssertionError("unknown receipt image was not rejected")
+        substituted_receipt = copy.deepcopy(valid_receipt)
+        substituted_receipt["images"]["database"]["compose_reference"] = "attacker:local"
+        failures = verify_receipt_scan_references(substituted_receipt, receipt_policy)
+        if not any("Compose reference" in failure for failure in failures):
+            raise AssertionError("repository-build Compose substitution was not rejected")
 
         database_root = root / "database-fixture"
         database_container = database_root / "db/container"
