@@ -12110,3 +12110,71 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   explicit local-only receipt boundary. Do not mark M0-011 `DONE` until the
   complete frozen-head scan is zero-actionable and all required hosted
   receipts are available.
+
+### 2026-08-20 — M0-011 OpenTelemetry source-build remediation candidate
+
+- **Completion:** This bounded candidate closes the two observed collector
+  findings in isolated arm64 and amd64 scans; it does not complete M0-011 or yet remove
+  OpenTelemetry from the latest complete-run blocker inventory. MinIO, Temporal
+  admin-tools, Temporal server, and Grafana also remain actionable. Hosted
+  Actions remain disabled through 2026-08-31. No suppression, risk acceptance,
+  publication, deployment, credential, retained-data, production, or robot
+  state change is authorized.
+- **Decision and implementation:** Keep the accepted 0.159.0 release contract,
+  but replace its vulnerable publisher binary with an OCB build of the exact
+  official Contrib distribution manifest compiled by Go 1.26.7. The authority binds the annotated
+  release-tag object hash, release and contrib commits/trees, archive, license, official
+  manifest, its pinned OBI 0.10.0 source asset, builder and runtime inputs with
+  both platform children, tracked runtime config, exact generated module-graph
+  hashes, and `golang.org/x/mod` 0.40.0. The generated graph is downloaded and
+  verified before compilation; the final binary proves Go 1.26.7 and embeds
+  the exact remediated `x/mod` module. `GOMAXPROCS=1` and `go build -p=1`
+  serialize the otherwise unchanged full-manifest compilation within the
+  bounded local Docker memory ceiling.
+- **Runtime and security boundary:** A scratch final image receives only the
+  source-built collector, source license, tracked config, official CA bundle,
+  and locked BusyBox health probe. It runs as `10001:10001` with a read-only
+  root, all capabilities dropped, no-new-privileges, exact config command,
+  read-only config mount, and bounded health check. The complete disposable
+  lifecycle passed hostile three-signal OTLP export, retained restart,
+  migrations, reset/recreate, foreign-volume preservation, and cleanup; the
+  telemetry gate passed all 33 hostile, 7 fixture, 5 response, 8 Rust, and 31
+  Python/runtime cases.
+- **Candidate scan:** Trivy 0.70.0 database
+  `UpdatedAt=2026-08-20T07:02:00.71353677Z` scanned arm64 image
+  `sha256:665bcb47ac205a0a4155c258b2af0c3b370a757af3270ff66c8204943ef46493`
+  with zero high/critical inventory, actionable vulnerability, all-severity
+  secret, and high/critical Dockerfile-misconfiguration findings. Its SBOM has
+  1,068 components and serial
+  `urn:uuid:5e9962cc-87ad-43f2-9e1a-6bc4fc24dbea`. The reports remain ignored
+  local candidate evidence, not a frozen complete-run or hosted receipt. Their
+  inventory, actionable, secret, misconfiguration, and SBOM SHA-256 values are
+  `d66d60b0656c168f61eaf9fdbad2926f4ffc4437ab3a69db3b37bbee0a497cd3`,
+  `3b44750e994ad32e11a25e136e6e7da413f006bdf79f683b4bcaed4485a0f71b`,
+  `6cfda022b472a6e904a13097a5521ab94bceb50a684fbc345c5cdb8260517696`,
+  `5e72576485673e785637abda6b61559ac7f6a954330859088d1ea4ac883c06a8`,
+  and `1b7b7c412b1c05a70789435cf6ede48acb06e045b48ec32dc5d8745f3c4ba72c`.
+  The independently built and emulated amd64 image
+  `sha256:191d624bca12e2fc52b4c8dfd5801b2191bb81d48d98dd0382962b84a75d6cef`
+  also passed runtime/config validation and the same report verifier with zero
+  inventory, actionable, secret, or Dockerfile findings and 1,068 SBOM
+  components. Its inventory/actionable/secret/misconfiguration/SBOM hashes are
+  `16193ed4c4bc00724cf4613b9ddc2505a1417d17a6a48f28fdf59cb571c30413`,
+  `ef6f8b57ffe97f35a48b26c85e312e3539f0f208c7302942fd8f89add7c47d4f`,
+  `f04c07469f16d5fd573b142ad280a6c8454f62988a09387c591dbf8ed16cd3a0`,
+  `58b7cd2705678c6b500ceee3edfdffba9c858b6edfcfbf066d856f1903b3d8d1`,
+  and `282353e91aa767619657ae1cca7b7a7d5595a2e38852029efe305664611d4f92`;
+  its SBOM serial is `urn:uuid:b9beb821-a949-4bb6-a72d-b8830e07bee4`.
+  Only a later committed receipt may become a durable authority.
+- **Edge cases:** Direct `COPY --chmod=0444` created the destination directory
+  without execute bits, so the first non-root config hash probe failed even
+  though the file mode was correct. Staging through `install -D -m 0444`
+  restores a traversable parent and the real probe passes. Cold builds still
+  require GitHub/Go-module network inputs, MVS also advances supporting modules,
+  and aggregate `NOASSERTION` does not close transitive-license provenance.
+- **Future guidance:** Freeze a DCO-signed source commit, rerun the full ten-image
+  gate, commit the source-bound local receipt with its raw-evidence limitation,
+  perform fixed-head Standards/Spec/adversarial review, and merge this slice
+  before starting Temporal or Grafana. Keep M0-011 `TODO` until all remaining
+  image blockers, the zero-actionable frozen integration run, and hosted
+  receipts are complete.

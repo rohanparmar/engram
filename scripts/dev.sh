@@ -78,7 +78,7 @@ validate_local_images() {
     engram-db:m0-008-local
     engram-db-migrator:m0-008-local
     engram-nats:m0-011-local
-    engram-otel-collector:m0-008-local
+    engram-otel-collector:m0-011-local
   )
 
   for index in "${!names[@]}"; do

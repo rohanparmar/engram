@@ -33,6 +33,11 @@ NATS_CONTEXT_ALLOWLIST = [
     "!Dockerfile",
     "!nats-server.conf",
 ]
+OTEL_CONTEXT_ALLOWLIST = [
+    "**",
+    "!Dockerfile",
+    "!collector.yaml",
+]
 NATS_REVIEWED_CONTAINERS = {
     "go_1_26_7_alpine_3_24": {
         "reference": "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
@@ -71,6 +76,59 @@ NATS_REVIEWED_LOCK = {
     "go_version": "1.26.7",
     "upstream_entrypoint_sha256": "d752eca87740b788ef9b49f2c8d09278779371db672634b8c17c71719aeb42bf",
     "engram_config_sha256": "5353a2d246a4380037dc83cddc549e848e5722d58aea63bfbac343ab6aa8aa32",
+}
+OTEL_REVIEWED_CONTAINERS = {
+    "go_1_26_7_alpine_3_24": NATS_REVIEWED_CONTAINERS["go_1_26_7_alpine_3_24"],
+    "otel_collector_builder_0_159_0": {
+        "reference": "docker.io/otel/opentelemetry-collector-builder:0.159.0@sha256:9a6e1bab23e0e57cd29d344d01ec4ebbb7bb79d3ad34b8040265a38a291eb0ca",
+        "index_digest": "9a6e1bab23e0e57cd29d344d01ec4ebbb7bb79d3ad34b8040265a38a291eb0ca",
+        "platform_digests": {
+            "linux_amd64": "a60dee61ea035dd769e82a710703bc425c080aa5905a22c78c5937bc7f3162cb",
+            "linux_arm64": "7a1cbd88fdb22b6616cd92a07717ec5201bf0662e8bc8401c3d6ae931b1f1345",
+        },
+    },
+    "otel_collector_contrib_0_159_0": {
+        "reference": "docker.io/otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+        "index_digest": "1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+        "platform_digests": {
+            "linux_amd64": "4f4276c07cee9055f2ab630a86330243f85e208c388ee697bea2a44dab896c3f",
+            "linux_arm64": "64c13b48dd3c4bab8b54b0acf8af0d92b5d80a3b4558b8aeb1d1f11f7fdc9970",
+        },
+    },
+    "busybox_1_37_0_uclibc": {
+        "reference": "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
+        "index_digest": "8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
+        "platform_digests": {
+            "linux_amd64": "39a19081c6dc060c4efa25ca5845dc867e3f476e86ba8e7ee9da97bc1c2752ca",
+            "linux_arm64": "1ed5eefee8538fa03f8e53b8e823f79ac3375e30574abc5a48fe9dd1e93b79d1",
+        },
+    },
+}
+OTEL_REVIEWED_LOCK = {
+    "version": "0.159.0",
+    "release_source_revision": "f817832365a9a2b829bc7c25feffcf8834585dea",
+    "release_source_tree": "4dc89b1ff09a50c4c4529444f42981d604454909",
+    "release_tag": "v0.159.0",
+    "release_tag_object": "27fae3a95fdb5e52f2bebb512fbf92e4964f6521",
+    "release_source_archive_url": "https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/tar.gz/f817832365a9a2b829bc7c25feffcf8834585dea",
+    "release_source_archive_sha256": "f87a7e33ece91c80aabfffd12170ffacbb91589f679651ab884839c9f5d9e112",
+    "release_source_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "official_manifest_sha256": "8fd3ab37d90fe9a55169932668f8df866219df555f4d7f86d017c348469b5eda",
+    "obi_version": "0.10.0",
+    "obi_source_revision": "4a4dc7ecdb2aeba6791d02fbebb5048c0f0c1261",
+    "obi_source_tree": "7a882ba341bca95b7b246550ade30d887f5e538f",
+    "obi_tag_object": "6a921a5d667742cd0a633353f808f2032329ba04",
+    "obi_source_archive_url": "https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/releases/download/v0.10.0/obi-v0.10.0-source-generated.tar.gz",
+    "obi_source_archive_sha256": "151ef5d04bff9660743148ff20d5c833222b0b45ab15245a2968a3f7f4366dec",
+    "contrib_source_revision": "1120cc0714bf4d14600105e5673c3b00fe87467a",
+    "contrib_source_tree": "048889fe99177f7f8aa3cce131d0a44f6cdd4352",
+    "contrib_tag_object": "c47e1537b827d77dc86120010ec4226d4ce4b798",
+    "builder_version": "0.159.0",
+    "go_version": "1.26.7",
+    "x_mod_version": "0.40.0",
+    "generated_go_mod_sha256": "af647985b25f7167bfe3a0a380eba117a032267696def15a2e9a21f29bc83692",
+    "generated_go_sum_sha256": "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c",
+    "engram_config_sha256": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
 }
 DATABASE_PACKAGE_NAMES = (
     "postgresql-18-postgis-3",
@@ -600,6 +658,198 @@ def verify_nats_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
     return failures
 
 
+def expected_otel_build_run(otel: dict[str, object]) -> str:
+    archive_url = str(otel["release_source_archive_url"])
+    archive_sha = str(otel["release_source_archive_sha256"])
+    license_sha = str(otel["release_source_license_sha256"])
+    manifest_sha = str(otel["official_manifest_sha256"])
+    obi_archive_url = str(otel["obi_source_archive_url"])
+    obi_archive_sha = str(otel["obi_source_archive_sha256"])
+    config_sha = str(otel["engram_config_sha256"])
+    x_mod_version = str(otel["x_mod_version"])
+    go_mod_sha = str(otel["generated_go_mod_sha256"])
+    go_sum_sha = str(otel["generated_go_sum_sha256"])
+    return (
+        "set -eux; "
+        f"wget -O /tmp/collector-release.tar.gz '{archive_url}'; "
+        f"echo '{archive_sha}  /tmp/collector-release.tar.gz' | sha256sum -c -; "
+        "mkdir -p /tmp/collector-release /out; "
+        "tar -xzf /tmp/collector-release.tar.gz -C /tmp/collector-release "
+        "--strip-components=1; "
+        f"echo '{license_sha}  /tmp/collector-release/LICENSE' | sha256sum -c -; "
+        f"echo '{manifest_sha}  /tmp/collector-release/distributions/otelcol-contrib/manifest.yaml' "
+        "| sha256sum -c -; "
+        f"wget -O /tmp/obi-source.tar.gz '{obi_archive_url}'; "
+        f"echo '{obi_archive_sha}  /tmp/obi-source.tar.gz' | sha256sum -c -; "
+        "mkdir -p /tmp/collector-release/internal/obi-src; "
+        "tar -xzf /tmp/obi-source.tar.gz -C "
+        "/tmp/collector-release/internal/obi-src --strip-components=1; "
+        "cd /tmp/collector-release/distributions/otelcol-contrib; "
+        "/usr/local/bin/ocb --skip-compilation --config manifest.yaml; "
+        "cd _build; "
+        f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/mod@v{x_mod_version}; "
+        "GOTOOLCHAIN=local go mod tidy; GOTOOLCHAIN=local go mod download; "
+        "GOTOOLCHAIN=local go mod verify; "
+        f"echo '{go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{go_sum_sha}  go.sum' | sha256sum -c -; "
+        f"echo '{config_sha}  /src/collector.yaml' | sha256sum -c -; "
+        "install -m 0444 /tmp/collector-release/LICENSE /out/LICENSE; "
+        "install -D -m 0444 /src/collector.yaml "
+        "/out/etc/otelcol-contrib/engram-local.yaml"
+    )
+
+
+def expected_otel_compile_run(otel: dict[str, object]) -> str:
+    version = str(otel["version"])
+    go_version = str(otel["go_version"])
+    x_mod_version = str(otel["x_mod_version"])
+    return (
+        "set -eux; "
+        "cd /tmp/collector-release/distributions/otelcol-contrib/_build; "
+        "CGO_ENABLED=0 GOMAXPROCS=1 GOTOOLCHAIN=local go build -p=1 "
+        "-buildvcs=false -trimpath "
+        "-tags grpcnotrace -ldflags '-s -w' -o /out/otelcol-contrib .; "
+        "test \"$(GOTOOLCHAIN=local go list -m -f '{{.Version}}' golang.org/x/mod)\" "
+        f"= 'v{x_mod_version}'; "
+        f"go version -m /out/otelcol-contrib | grep -F 'go{go_version}'; "
+        "go version -m /out/otelcol-contrib | grep -F 'golang.org/x/mod' "
+        f"| grep -F 'v{x_mod_version}' "
+        "| grep -F 'h1:hUv+3cXcdRHz08UmSiOob7sadHig73uo5bkXxQ/tvUs='; "
+        f"test \"$(/out/otelcol-contrib --version)\" = 'otelcol-contrib version {version}'"
+    )
+
+
+def expected_otel_instructions(versions: dict[str, object]) -> list[tuple[str, str]]:
+    containers = versions["containers"]
+    otel = versions["otel"]
+    version = str(otel["version"])
+    return [
+        (
+            "FROM",
+            f"{containers['otel_collector_builder_0_159_0']['reference']} AS ocb",
+        ),
+        (
+            "FROM",
+            f"{containers['go_1_26_7_alpine_3_24']['reference']} AS build",
+        ),
+        ("WORKDIR", "/src"),
+        ("COPY", "--from=ocb /usr/local/bin/ocb /usr/local/bin/ocb"),
+        ("COPY", "--chmod=0444 collector.yaml /src/collector.yaml"),
+        ("RUN", expected_otel_build_run(otel)),
+        ("RUN", expected_otel_compile_run(otel)),
+        (
+            "FROM",
+            f"{containers['otel_collector_contrib_0_159_0']['reference']} AS upstream",
+        ),
+        (
+            "FROM",
+            f"{containers['busybox_1_37_0_uclibc']['reference']} AS health-probe",
+        ),
+        ("FROM", "scratch"),
+        ("ENV", f"OTELCOL_VERSION={version}"),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram local OpenTelemetry Collector" '
+            'org.opencontainers.image.description="Official Contrib manifest source build for Engram local Compose" '
+            'org.opencontainers.image.url="https://opentelemetry.io" '
+            'org.opencontainers.image.documentation="https://opentelemetry.io/docs/collector" '
+            'org.opencontainers.image.source="https://github.com/open-telemetry/opentelemetry-collector-releases" '
+            'org.opencontainers.image.vendor="OpenTelemetry Authors" '
+            'org.opencontainers.image.licenses="NOASSERTION" '
+            f'org.opencontainers.image.version="{version}"',
+        ),
+        (
+            "COPY",
+            "--from=upstream /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt",
+        ),
+        ("COPY", "--from=health-probe /bin/busybox /engram/bin/busybox"),
+        ("COPY", "--from=build /out/otelcol-contrib /otelcol-contrib"),
+        (
+            "COPY",
+            "--from=build /out/LICENSE /usr/share/licenses/opentelemetry-collector/LICENSE",
+        ),
+        (
+            "COPY",
+            "--from=build /out/etc/otelcol-contrib /etc/otelcol-contrib",
+        ),
+        ("EXPOSE", "4317 4318 8889 13133"),
+        ("USER", "10001:10001"),
+        ("ENTRYPOINT", '["/otelcol-contrib"]'),
+        ("CMD", '["--config", "/etc/otelcol-contrib/engram-local.yaml"]'),
+    ]
+
+
+def verify_otel_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    failures: list[str] = []
+    try:
+        containers = versions["containers"]
+        otel = versions["otel"]
+    except (KeyError, TypeError):
+        return ["OpenTelemetry source rebuild lock is incomplete"]
+    if otel != OTEL_REVIEWED_LOCK:
+        failures.append("OpenTelemetry source provenance differs from the reviewed lock")
+    for name, expected_container in OTEL_REVIEWED_CONTAINERS.items():
+        if containers.get(name) != expected_container:
+            failures.append(f"OpenTelemetry {name} image identity differs from the reviewed lock")
+    revision = otel.get("release_source_revision")
+    archive_url = otel.get("release_source_archive_url")
+    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        failures.append("OpenTelemetry release source revision is not an immutable Git commit")
+    if archive_url != (
+        "https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/"
+        f"tar.gz/{revision}"
+    ):
+        failures.append("OpenTelemetry source archive URL differs from its immutable revision")
+    for label in (
+        "release_source_archive_sha256",
+        "release_source_license_sha256",
+        "official_manifest_sha256",
+        "obi_source_archive_sha256",
+        "generated_go_mod_sha256",
+        "generated_go_sum_sha256",
+        "engram_config_sha256",
+    ):
+        if re.fullmatch(r"[0-9a-f]{64}", str(otel.get(label))) is None:
+            failures.append(f"OpenTelemetry {label} is malformed")
+    dockerfile = root / "deploy/compose/otel/Dockerfile"
+    try:
+        source = dockerfile.read_text()
+        actual = dockerfile_instructions(source)
+        expected = expected_otel_instructions(versions)
+    except (OSError, KeyError, TypeError) as error:
+        return [f"OpenTelemetry Dockerfile contract is unreadable: {error}"]
+    if actual != expected:
+        failures.append(
+            "OpenTelemetry Dockerfile instruction sequence differs from the audited program"
+        )
+    if any(line.lstrip().lower().startswith("# syntax=") for line in source.splitlines()):
+        failures.append(
+            "OpenTelemetry Dockerfile must not select a caller-controlled syntax frontend"
+        )
+    config_path = root / "deploy/compose/otel/collector.yaml"
+    try:
+        actual_sha = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    except OSError as error:
+        failures.append(f"OpenTelemetry collector config is unreadable: {error}")
+    else:
+        if actual_sha != otel.get("engram_config_sha256"):
+            failures.append("OpenTelemetry collector config differs from the reviewed lock")
+    ignore_file = root / "deploy/compose/otel/Dockerfile.dockerignore"
+    if not ignore_file.is_file():
+        failures.append("OpenTelemetry build context has no Dockerfile-specific allowlist")
+    else:
+        active_patterns = [
+            line.strip()
+            for line in ignore_file.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if active_patterns != OTEL_CONTEXT_ALLOWLIST:
+            failures.append(
+                "OpenTelemetry Dockerfile context allowlist differs from the exact policy"
+            )
+    return failures
+
+
 def shell_words(value: str, context: str, failures: list[str]) -> list[str]:
     try:
         return shlex.split(value, comments=False, posix=True)
@@ -912,6 +1162,7 @@ def main() -> int:
     failures.extend(verify_ros_dockerfile(versions))
     failures.extend(verify_migrator_dockerfile(versions))
     failures.extend(verify_nats_dockerfile(versions))
+    failures.extend(verify_otel_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
     for name, container in containers.items():

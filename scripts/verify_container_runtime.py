@@ -183,6 +183,84 @@ def main() -> int:
             "and non-root writable-data boundary passed."
         )
         return 0
+    elif profile == "otel":
+        with (ROOT / "versions.lock").open("rb") as handle:
+            otel = tomllib.load(handle)["otel"]
+        tracked_config_sha = hashlib.sha256(
+            (ROOT / "deploy/compose/otel/collector.yaml").read_bytes()
+        ).hexdigest()
+        if tracked_config_sha != otel["engram_config_sha256"]:
+            print("Tracked OpenTelemetry config differs from versions.lock.", file=sys.stderr)
+            return 1
+        for path, expected in (
+            ("/etc/otelcol-contrib/engram-local.yaml", tracked_config_sha),
+            (
+                "/usr/share/licenses/opentelemetry-collector/LICENSE",
+                otel["release_source_license_sha256"],
+            ),
+        ):
+            receipt = docker_run(image, "/engram/bin/busybox", "sha256sum", path)
+            actual = receipt.stdout.partition(" ")[0] if receipt.returncode == 0 else ""
+            if actual != expected:
+                print(
+                    f"Final OpenTelemetry image asset digest mismatch for {path}.",
+                    file=sys.stderr,
+                )
+                return 1
+        version = docker_run(image, "/otelcol-contrib", "--version")
+        if version.returncode != 0 or version.stdout.strip() != (
+            f"otelcol-contrib version {otel['version']}"
+        ):
+            print("Final OpenTelemetry image version differs from versions.lock.", file=sys.stderr)
+            return 1
+        validation = docker_run(
+            image,
+            "/otelcol-contrib",
+            "validate",
+            "--config",
+            "/etc/otelcol-contrib/engram-local.yaml",
+        )
+        if validation.returncode != 0:
+            print(
+                "Final OpenTelemetry image rejected its tracked configuration.",
+                file=sys.stderr,
+            )
+            return 1
+        configured_command = subprocess.run(
+            [
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                "{{json .Config.Entrypoint}} {{json .Config.Cmd}}",
+                image,
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        expected_command = (
+            '["/otelcol-contrib"] ["--config","/etc/otelcol-contrib/engram-local.yaml"]'
+        )
+        if configured_command.returncode != 0 or configured_command.stdout.strip() != (
+            expected_command
+        ):
+            print(
+                "Final OpenTelemetry image entrypoint or command differs from the reviewed "
+                "contract.",
+                file=sys.stderr,
+            )
+            return 1
+        uid = docker_run(image, "/engram/bin/busybox", "id", "-u")
+        if uid.returncode != 0 or uid.stdout.strip() != "10001":
+            print("Final OpenTelemetry image did not execute as UID 10001.", file=sys.stderr)
+            return 1
+        print(
+            "Final OpenTelemetry version, tracked config, source license, command, config "
+            "validation, and non-root identity passed."
+        )
+        return 0
     else:
         uid = docker_run(image, "/engram/bin/busybox", "id", "-u")
 

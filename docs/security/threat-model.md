@@ -368,17 +368,18 @@ acceptance, maintained-service RFC, or repository-owned patched build/fork
 requires explicit human authority and must remain visible until a complete
 frozen-head image run passes.
 
-The latest complete 2026-08-20 current-database refresh remains red on six
+The latest complete, source-bound 2026-08-20 NATS receipt remains red on five
 image IDs. The repository database and migrator builds now pin all nine Debian
 `util-linux` binary packages to the fixed `2.41.5-0+deb13u1` source release and
-join Prometheus 3.14.0 and BusyBox as passing images. A subsequent isolated NATS
-2.14.5 source rebuild with Go 1.26.7 passes vulnerability, secret, runtime, and
-misconfiguration scans, reducing the known actionable set to five pending the
-next complete traversal. OpenTelemetry 0.159.0 retains two `golang.org/x/mod`
-advisories, while MinIO, both Temporal images, and Grafana retain fix-available
-findings. Grafana 13.2.0 was explicitly rejected after its real scan increased
-the actionable surface. This newer evidence supersedes the 2026-08-05 counts
-for current decisions without rewriting that historical receipt.
+join Prometheus 3.14.0, BusyBox, and the repository-owned NATS 2.14.5 Go 1.26.7
+source build as passing images. A full official-manifest OpenTelemetry 0.159.0 source
+build with Go 1.26.7 and `golang.org/x/mod` 0.40.0 now passes an isolated local
+candidate scan, but is not removed from the complete-run blocker inventory
+until a DCO-signed frozen-source traversal records it. MinIO, both Temporal images,
+and Grafana retain fix-available findings. Grafana 13.2.0 was explicitly
+rejected after its real scan increased the actionable surface. This newer
+evidence supersedes the 2026-08-05 counts for current decisions without
+rewriting that historical receipt.
 
 The current local run's committed
 [receipt manifest](receipts/M0-011-util-linux-arm64.json) binds its source

@@ -144,6 +144,12 @@ high/critical vulnerabilities, fails on secret findings at every Trivy severity,
 and emits one CycloneDX SBOM per image. Repository-built images additionally
 receive exact runtime-identity and high/critical Dockerfile-misconfiguration
 proof.
+The collector build separately binds the annotated release-tag object hash, source
+commit/tree/archive/license, official distribution manifest, OCB builder, the
+manifest-required OBI source asset, Go toolchain, exact generated module graph,
+module remediation, and active runtime config. Its scratch final stage cannot
+inherit the vulnerable official collector binary; the publisher image supplies
+only the reviewed CA bundle.
 Unfixed distribution findings remain recorded rather than silently suppressed.
 Before any build, pull, or scan, Docker Compose renders the one canonical file
 with an explicit empty env file, fixed project directory/name, and a sanitized
