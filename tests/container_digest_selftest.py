@@ -299,6 +299,18 @@ def main() -> int:
                 "actionable counts differ",
             ),
             (
+                "deprecated repository image receipt insertion",
+                lambda item: item["images"]["otel"].update(
+                    {"repository_build_image_id_receipt_sha256": "0" * 64}
+                ),
+                "field set differs",
+            ),
+            (
+                "non-clean image substitution",
+                lambda item: item["images"]["database"].update({"image_id": "sha256:" + "0" * 64}),
+                "image evidence digest differs",
+            ),
+            (
                 "null actionable report",
                 lambda item: item["images"]["otel"]["reports"].update(
                     {"actionable_vulnerabilities": None}

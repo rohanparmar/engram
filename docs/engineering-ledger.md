@@ -12241,3 +12241,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `24dcd2193e225843a8ca54962ac35aeae7df56a9aa6d5397b9adf27d152e487e`;
   its ignored raw evidence remains at
   `.cache/ci/security/container-run.ZPGAd1`.
+- **Final nested-receipt correction:** Adversarial review proved that the
+  repository-build iidfile hash fields were neither schema-closed nor
+  recomputable without ignored local artifacts. The NATS and OpenTelemetry
+  manifests therefore no longer retain those unsupported fields. Their shared
+  verifier now requires exact image and SBOM field sets and binds each complete
+  nested image mapping with a canonical SHA-256; hostile insertion and a
+  well-formed non-clean image-ID substitution are rejected. The resulting NATS
+  manifest SHA-256 is
+  `154d1df89c1b21cab36b70eff8588e7d88bf01c32bc7643a5eb8e7b009a125e6`;
+  the superseding OpenTelemetry manifest SHA-256 is
+  `da2c5be87fc7e5c350d6d89bc584c36e46d3abb073d6e2156547fb1022abce66`.
+  Docker still consumes the build-emitted iidfile as the authoritative image ID
+  during the live run, but the committed evidence makes no unrecomputable claim
+  about that ignored file's own content hash.

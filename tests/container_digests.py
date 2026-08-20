@@ -381,6 +381,7 @@ def verify_partial_remediation_receipt_evidence(
     expected_failed: list[str],
     clean_slug: str,
     clean_image_id: str,
+    image_evidence_sha256: str,
     scope: str,
     source_note: str,
     raw_report_location: str,
@@ -456,13 +457,38 @@ def verify_partial_remediation_receipt_evidence(
     }:
         failures.append(f"{prefix} scanner database identity differs")
 
-    images = receipt.get("images", {})
+    images = receipt.get("images")
+    if not isinstance(images, dict):
+        failures.append(f"{prefix} image evidence is malformed")
+        return failures
+    observed_image_evidence_sha256 = hashlib.sha256(
+        json.dumps(images, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+    ).hexdigest()
+    if observed_image_evidence_sha256 != image_evidence_sha256:
+        failures.append(f"{prefix} image evidence digest differs")
     observed_failed: list[str] = []
     seen_report_ids: set[str] = set()
     for slug, image in images.items():
         if not isinstance(image, dict):
             failures.append(f"{prefix} {slug} evidence is malformed")
             continue
+        image_source = image.get("image_source")
+        expected_image_fields = {
+            "compose_reference",
+            "image_id",
+            "image_inspect_sha256",
+            "image_source",
+            "scan_reference",
+            "reports",
+            "sbom",
+        }
+        if image_source not in {"repository-build", "external"}:
+            failures.append(f"{prefix} {slug} image source is malformed")
+        if set(image) != expected_image_fields:
+            failures.append(f"{prefix} {slug} field set differs")
+        for text_field in ("compose_reference", "scan_reference"):
+            if not isinstance(image.get(text_field), str) or not image[text_field]:
+                failures.append(f"{prefix} {slug} {text_field} is malformed")
         if re.fullmatch(r"sha256:[0-9a-f]{64}", str(image.get("image_id"))) is None:
             failures.append(f"{prefix} {slug} image ID is malformed")
         for hash_field in ("image_inspect_sha256",):
@@ -474,7 +500,7 @@ def verify_partial_remediation_receipt_evidence(
             "actionable_vulnerabilities",
             "secret_findings",
         }
-        if image.get("image_source") == "repository-build":
+        if image_source == "repository-build":
             expected_reports.add("misconfigurations")
         if not isinstance(reports, dict) or set(reports) != expected_reports:
             failures.append(f"{prefix} {slug} report set is incomplete")
@@ -533,6 +559,7 @@ def verify_partial_remediation_receipt_evidence(
         sbom = image.get("sbom")
         if (
             not isinstance(sbom, dict)
+            or set(sbom) != {"components", "serial_number", "sha256"}
             or isinstance(sbom.get("components"), bool)
             or not isinstance(sbom.get("components"), int)
             or sbom["components"] < 0
@@ -583,6 +610,7 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
         ],
         clean_slug="nats",
         clean_image_id=("sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"),
+        image_evidence_sha256="6d893c7e1b24594943aa8fa54be893ca2c6788da5659966fda6a10f752149cbe",
         scope="complete ten-image traversal; NATS Go source-rebuild remediation evidence",
         source_note=(
             "The complete local scan ran against this signed source commit; the evidence-only "
@@ -616,6 +644,7 @@ def verify_otel_receipt_evidence(receipt: object) -> list[str]:
         expected_failed=["minio", "temporal-admin-tools", "temporal-server", "grafana"],
         clean_slug="otel",
         clean_image_id=("sha256:bf6b08d3fa00683b3d4860f4a1b0b0d8947c01c0bdbbcf72fe55fe36ea835788"),
+        image_evidence_sha256="1fee5008c3eb007a0bb8e2358a997d56045cee06c4ce27c03b7edd03504b39fa",
         scope=(
             "complete ten-image traversal; OpenTelemetry Collector full-manifest Go "
             "source-rebuild remediation evidence"

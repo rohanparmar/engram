@@ -84,8 +84,7 @@
         "components": 247,
         "serial_number": "urn:uuid:e422daaa-ff8d-46da-8b62-dd08c85a5fe7",
         "sha256": "2750cd2deb38f81c89b00688290594f65ea1fcda4d91a2d6c082decfdbae740d"
-      },
-      "repository_build_image_id_receipt_sha256": "a81e49fdb9b7a27accab4edf9bf843156d42b632ed91f79c8aad407266cf269b"
+      }
     },
     "migrator": {
       "compose_reference": "engram-db-migrator:m0-008-local",
@@ -121,8 +120,7 @@
         "components": 167,
         "serial_number": "urn:uuid:43867149-0a53-4dc8-b42d-68b92068df2f",
         "sha256": "04fe6f91d5bede93c425a1d61de85c5ecc32f4b5ad4e0bcbc4f5597e96b07add"
-      },
-      "repository_build_image_id_receipt_sha256": "bd28d3bf9460a9a13d9073e4bd7770eb8dcc249102dcf720fa3126c96b2fd119"
+      }
     },
     "otel": {
       "compose_reference": "engram-otel-collector:m0-011-local",
@@ -158,8 +156,7 @@
         "components": 1068,
         "serial_number": "urn:uuid:a4c30a48-c873-4e1a-8637-5664309a31aa",
         "sha256": "3875b0dc8be5176309f6f047d0c402954bb71d448d73c5b7cd481834b99fcc25"
-      },
-      "repository_build_image_id_receipt_sha256": "d81a2b94a6855d9eb885485b2e98673eabedaf1a1208e7c68fb97328a94e5146"
+      }
     },
     "nats": {
       "compose_reference": "engram-nats:m0-011-local",
@@ -195,8 +192,7 @@
         "components": 29,
         "serial_number": "urn:uuid:f4c733ad-ec9f-434a-bc9c-aa03207cb366",
         "sha256": "8a5a573f0fb3fa16c95d1e7afc8b1bb0dce912b69cfc294702fe0c8d378cfe18"
-      },
-      "repository_build_image_id_receipt_sha256": "b12357d72db48011fc652df5fb3de204423c18199f5e433b9ba19a8a9bd6bedf"
+      }
     },
     "busybox": {
       "compose_reference": "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
