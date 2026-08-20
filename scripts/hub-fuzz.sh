@@ -19,10 +19,10 @@ check_lock() {
   local before
   local after
   before="$(git hash-object --no-filters -- "$lockfile")"
-  cargo generate-lockfile --locked --manifest-path "$manifest"
+  cargo metadata --locked --manifest-path "$manifest" --format-version 1 >/dev/null
   after="$(git hash-object --no-filters -- "$lockfile")"
   if [ "$before" != "$after" ]; then
-    printf '%s changed during locked regeneration.\n' "$lockfile" >&2
+    printf '%s changed during locked metadata validation.\n' "$lockfile" >&2
     return 1
   fi
 }

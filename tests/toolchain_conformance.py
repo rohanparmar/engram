@@ -186,6 +186,21 @@ def main() -> int:
             failures.append(f"repository-local {local_home} is not configured")
 
     lock_script = (ROOT / "scripts/check-lockfiles.sh").read_text()
+    if "cargo metadata --locked --format-version 1" not in lock_script:
+        failures.append("root Cargo lock validation must use locked metadata")
+    if "cargo generate-lockfile --locked" in lock_script:
+        failures.append("root Cargo lock validation must not depend on registry freshness")
+
+    fuzz_lock_script = (ROOT / "scripts/hub-fuzz.sh").read_text()
+    if "cargo metadata --locked" not in fuzz_lock_script:
+        failures.append("Hub fuzz Cargo lock validation must use locked metadata")
+    if "cargo generate-lockfile --locked" in fuzz_lock_script:
+        failures.append("Hub fuzz Cargo lock validation must not depend on registry freshness")
+    if "services/hub/fuzz/Cargo.lock" not in fuzz_lock_script:
+        failures.append("Hub fuzz Cargo lock validation must bind its separate lockfile")
+    if fuzz_lock_script.count('git hash-object --no-filters -- "$lockfile"') < 2:
+        failures.append("Hub fuzz Cargo lock validation must preserve its lockfile bytes")
+
     regenerated_match = re.search(
         r"^mise_regenerated_tools=\(([^)]*)\)$", lock_script, re.MULTILINE
     )
