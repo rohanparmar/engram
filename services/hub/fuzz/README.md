@@ -23,11 +23,13 @@ The deterministic repository gate does not require `cargo-fuzz`:
 
 `scripts/lint.sh` runs the locked nested-workspace format and Clippy checks.
 `scripts/test.sh` compiles the target, while `scripts/check-lockfiles.sh` proves
-locked regeneration leaves `services/hub/fuzz/Cargo.lock` byte-identical. The
-security policy inventories this workspace separately and applies the same
-cargo-deny license, source, and ban rules as the root workspace. The isolated
-manifest also mirrors the root `unsafe_code = "forbid"`, Clippy `all = "deny"`,
-and `pedantic = "warn"` policy instead of silently dropping workspace lints.
+locked metadata validation accepts the committed nested graph and leaves
+`services/hub/fuzz/Cargo.lock` byte-identical. Dependency refresh remains a
+separate reviewed operation. The security policy inventories this workspace
+separately and applies the same cargo-deny license, source, and ban rules as the
+root workspace. The isolated manifest also mirrors the root
+`unsafe_code = "forbid"`, Clippy `all = "deny"`, and `pedantic = "warn"` policy
+instead of silently dropping workspace lints.
 
 ## Dependency provenance
 

@@ -11611,3 +11611,51 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   review, all ecosystem locks, DCO reconstruction, local gates, and immutable
   Standards/Spec review before merge. No release, deployment, production data,
   credential, policy, or physical system was changed by this dependency queue.
+
+### 2026-08-20 — make frozen Cargo lock validation time-independent
+
+- **Status:** Implementation and local validation complete; fixed review and
+  merge pending.
+- **Branch:** `chore/stabilize-lock-validation-20260820`.
+- **Observed failure:** On unchanged `origin/main` at
+  `d716100406bbda54b6b4b16300d1a8323803c078`, both root and Hub-fuzz `cargo
+  generate-lockfile --locked` checks exited 101 after refreshing the crates.io
+  index. A disposable regeneration changed only transitive `h2` 0.4.15 to
+  newly available 0.4.17; ordinary `cargo metadata --locked` accepted the
+  committed graph. This was registry-freshness coupling, not manifest drift.
+- **Decision:** Validate the graph Engram actually committed with full `cargo
+  metadata --locked` at both seams. Keep explicit dependency refreshes under
+  review, preserve Cargo/uv/pnpm manifest-drift negatives, and retain byte
+  comparisons around all generated candidate locks. An upstream compatible
+  release must not rewrite or fail an otherwise reproducible checkout.
+- **Focused evidence:** Red contract assertions rejected both legacy commands;
+  the corrected toolchain contract and its hostile self-test pass. Root and
+  fuzz locked metadata pass, the complete multi-ecosystem
+  `scripts/check-lockfiles.sh` gate preserves every candidate byte, and
+  the separate Hub-fuzz gate preserves its lockfile bytes.
+  `tests/lockfile_drift.sh` still rejects Cargo, uv, and pnpm manifest drift.
+  `just fmt`, `just lint`, `just test`, and `just docs-check` all pass in the
+  isolated correction worktree; the test gate includes the disposable
+  PostgreSQL, runtime-service, Compose, telemetry, property, and four-language
+  golden-event suites. Fixed review, PR, and merge remain pending and are not
+  preclaimed. No dependency, release, deployment, credential, production data,
+  policy bundle, or physical system changed.
+- **Security, performance, and operations:** No authorization, tenant, evidence,
+  release, or physical-dispatch boundary changes. Bootstrap and CI still fail
+  closed on a manifest that disagrees with either Cargo lock. The correction
+  removes unnecessary registry re-resolution from validation and therefore
+  avoids failure and network/index work caused only by a newly published
+  compatible transitive version.
+- **Edge cases and limitations:** Locked metadata validates the committed
+  dependency graph; it does not refresh dependencies or claim that registry
+  artifacts remain externally available. The Hub fuzz workspace owns a
+  separate lock, so its local byte guard and manifest-drift validation must
+  remain distinct from the root lock inventory.
+- **Future guidance:** Refresh either Cargo graph only as an explicit reviewed
+  dependency change. Preserve the root hostile manifest fixture, the Hub-fuzz
+  locked-metadata source contract and nested-lock byte guard, and the rule that
+  ordinary validation never selects a newer compatible transitive release.
+- **Merge and rollback:** After merge, record the squash identity in the owning
+  queue receipt. Rollback is a source-only revert with no data migration or
+  external cleanup, but it knowingly restores the registry-freshness failure;
+  prefer correcting the locked-metadata seam instead.

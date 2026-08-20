@@ -17,7 +17,7 @@ for path in "${lock_paths[@]}"; do
   before_hashes+=("$(git hash-object --no-filters -- "$path")")
 done
 
-"$script_dir/mise.sh" exec -- cargo generate-lockfile --locked
+"$script_dir/mise.sh" exec -- cargo metadata --locked --format-version 1 >/dev/null
 "$script_dir/mise.sh" exec -- "$script_dir/hub-fuzz.sh" lock
 "$script_dir/mise.sh" exec -- uv lock --check
 "$script_dir/mise.sh" exec -- pnpm install --frozen-lockfile --lockfile-only --ignore-scripts

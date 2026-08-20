@@ -28,6 +28,7 @@ FILES = (
     "scripts/bootstrap.sh",
     "scripts/check-lockfiles.sh",
     "scripts/ci_language_tests.sh",
+    "scripts/hub-fuzz.sh",
     "scripts/mise.sh",
 )
 
@@ -116,6 +117,48 @@ def main() -> int:
             raise AssertionError("rolling Python lock regeneration was not rejected")
 
         shutil.copy2(ROOT / "scripts/check-lockfiles.sh", lock_script)
+        lock_script.write_text(
+            lock_script.read_text().replace(
+                "cargo metadata --locked --format-version 1",
+                "cargo generate-lockfile --locked",
+                1,
+            )
+        )
+        registry_freshness = run_probe(probe_root)
+        if (
+            registry_freshness.returncode == 0
+            or "registry freshness" not in registry_freshness.stderr
+        ):
+            raise AssertionError("time-dependent root lock regeneration was not rejected")
+
+        shutil.copy2(ROOT / "scripts/check-lockfiles.sh", lock_script)
+        fuzz_lock_script = probe_root / "scripts/hub-fuzz.sh"
+        fuzz_lock_script.write_text(
+            fuzz_lock_script.read_text().replace(
+                "cargo metadata --locked", "cargo generate-lockfile --locked", 1
+            )
+        )
+        fuzz_registry_freshness = run_probe(probe_root)
+        if (
+            fuzz_registry_freshness.returncode == 0
+            or "registry freshness" not in fuzz_registry_freshness.stderr
+        ):
+            raise AssertionError("time-dependent fuzz lock regeneration was not rejected")
+
+        shutil.copy2(ROOT / "scripts/hub-fuzz.sh", fuzz_lock_script)
+        fuzz_lock_script.write_text(
+            fuzz_lock_script.read_text().replace(
+                '  after="$(git hash-object --no-filters -- "$lockfile")"\n', "", 1
+            )
+        )
+        fuzz_lock_byte_guard = run_probe(probe_root)
+        if (
+            fuzz_lock_byte_guard.returncode == 0
+            or "preserve its lockfile bytes" not in fuzz_lock_byte_guard.stderr
+        ):
+            raise AssertionError("missing Hub fuzz lockfile byte guard was not rejected")
+
+        shutil.copy2(ROOT / "scripts/hub-fuzz.sh", fuzz_lock_script)
         shutil.copy2(ROOT / "mise.lock", mise_lock)
         shutil.copy2(ROOT / "versions.lock", versions_lock)
 
