@@ -593,7 +593,7 @@ tasks:
   can_parallelize_after_dependencies: true
   estimated_complexity: M
   primary_files:
-  - proto/event.proto
+  - proto/engram/v1/event.proto
   - docs/protocol/events.md
   - crates/engram-core/src/event.rs
   implementation_requirements:
