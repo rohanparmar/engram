@@ -56,6 +56,11 @@ REPOSITORY_RUNTIME_PROFILES = {
         "deploy/compose/otel/Dockerfile",
         ("otel-collector",),
     ): "otel",
+    (
+        "deploy/compose/nats",
+        "deploy/compose/nats/Dockerfile",
+        ("nats",),
+    ): "nats",
 }
 RISK_ACCEPTANCE_FIELDS = {
     "id",

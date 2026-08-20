@@ -198,7 +198,8 @@ verify_configured_networks() {
 is_expected_service() {
   case "$1" in
     database|database-migrate|engram-hub|engram-inspector|engram-model-gateway|grafana|\
-      engram-temporal-worker|minio|minio-volume-init|nats|otel-collector|prometheus|temporal|\
+      engram-temporal-worker|minio|minio-volume-init|nats|nats-volume-init|otel-collector|\
+      prometheus|temporal|\
       temporal-admin|temporal-schema)
       return 0
       ;;
@@ -390,7 +391,7 @@ health() {
     engram-inspector
     engram-temporal-worker
   )
-  local -a completed_services=(database-migrate minio-volume-init temporal-schema)
+  local -a completed_services=(database-migrate minio-volume-init nats-volume-init temporal-schema)
 
   for service in "${healthy_services[@]}"; do
     verify_healthy_service "$service"

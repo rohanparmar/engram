@@ -28,6 +28,50 @@ MIGRATOR_CONTEXT_ALLOWLIST = [
     "!deploy/compose/migrator/Dockerfile",
     "!deploy/compose/migrator/run.sh",
 ]
+NATS_CONTEXT_ALLOWLIST = [
+    "**",
+    "!Dockerfile",
+    "!nats-server.conf",
+]
+NATS_REVIEWED_CONTAINERS = {
+    "go_1_26_7_alpine_3_24": {
+        "reference": "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
+        "index_digest": "28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
+        "platform_digests": {
+            "linux_amd64": "bf9573d7c1d2b09992e4f893ea1ef30842854846bdb8ae390468f95ea6b09062",
+            "linux_arm64": "c9bc58ef02c419539a6bab6f970844ece1dd9953baf409264f2fa429378e12a7",
+        },
+    },
+    "nats_2_14_5_alpine": {
+        "reference": "docker.io/library/nats:2.14.5-alpine@sha256:d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da",
+        "index_digest": "d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da",
+        "platform_digests": {
+            "linux_amd64": "bacc5a40233588bd10201a2576903d9bfcc3bf84261ed324e522df2666e5eefd",
+            "linux_arm64": "205044f329047936e25b9946d4f8af0d13eb5af83993bb66b61a857631e94408",
+        },
+    },
+    "alpine_3_22": {
+        "reference": "docker.io/library/alpine:3.22@sha256:14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce",
+        "index_digest": "14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce",
+        "platform_digests": {
+            "linux_amd64": "7c8cb692ae09657cbc4a3f3cbd0e8d5a2690ba38386aaaf252dbb060bf5eb2e6",
+            "linux_arm64": "2c9d26f410d032d5b1525aa8a873e238b05b90c4ae8618743d4311f0cc827e37",
+        },
+    },
+}
+NATS_REVIEWED_LOCK = {
+    "version": "2.14.5",
+    "source_revision": "d3bc0453384d00d37991b084263e59af828fa90d",
+    "source_tree": "2ff55e6af42bba68811f3c4e0658753a38f42b23",
+    "release_tag": "v2.14.5",
+    "release_tag_object": "af90f7fd5902444a057dfe439396f6b44046967b",
+    "source_archive_url": "https://codeload.github.com/nats-io/nats-server/tar.gz/d3bc0453384d00d37991b084263e59af828fa90d",
+    "source_archive_sha256": "f8987be0f99c560e18730651561d36600ce026b7561947670a4653f9815ed06f",
+    "source_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "go_version": "1.26.7",
+    "upstream_entrypoint_sha256": "d752eca87740b788ef9b49f2c8d09278779371db672634b8c17c71719aeb42bf",
+    "engram_config_sha256": "5353a2d246a4380037dc83cddc549e848e5722d58aea63bfbac343ab6aa8aa32",
+}
 DATABASE_PACKAGE_NAMES = (
     "postgresql-18-postgis-3",
     "postgresql-18-postgis-3-scripts",
@@ -258,6 +302,145 @@ def dockerfile_instructions(source: str) -> list[tuple[str, str]]:
         keyword, separator, value = pending.partition(" ")
         instructions.append((keyword.upper(), value.strip() if separator else ""))
     return instructions
+
+
+def expected_nats_build_run(nats: dict[str, object]) -> str:
+    version = str(nats["version"])
+    revision = str(nats["source_revision"])
+    archive_url = str(nats["source_archive_url"])
+    archive_sha = str(nats["source_archive_sha256"])
+    go_version = str(nats["go_version"])
+    return (
+        "set -eux; "
+        f"wget -O /tmp/nats-server.tar.gz '{archive_url}'; "
+        f"echo '{archive_sha}  /tmp/nats-server.tar.gz' | sha256sum -c -; "
+        "tar -xzf /tmp/nats-server.tar.gz --strip-components=1; "
+        "GOTOOLCHAIN=local go mod download; GOTOOLCHAIN=local go mod verify; "
+        "CGO_ENABLED=0 GOTOOLCHAIN=local go build -buildvcs=false -trimpath "
+        f"-ldflags '-s -w -X github.com/nats-io/nats-server/v2/server.gitCommit={revision} "
+        f"-X github.com/nats-io/nats-server/v2/server.serverVersion=v{version}' "
+        "-o /out/nats-server .; "
+        f"test \"$(/out/nats-server --version)\" = 'nats-server: v{version}'; "
+        f"go version -m /out/nats-server | grep -F 'go{go_version}'; "
+        "install -D -m 0444 LICENSE /out/LICENSE"
+    )
+
+
+def expected_nats_instructions(versions: dict[str, object]) -> list[tuple[str, str]]:
+    containers = versions["containers"]
+    nats = versions["nats"]
+    version = str(nats["version"])
+    return [
+        ("FROM", f"{containers['go_1_26_7_alpine_3_24']['reference']} AS build"),
+        ("WORKDIR", "/src"),
+        ("RUN", expected_nats_build_run(nats)),
+        ("FROM", f"{containers['nats_2_14_5_alpine']['reference']} AS upstream"),
+        ("FROM", str(containers["alpine_3_22"]["reference"])),
+        ("ENV", f"NATS_SERVER={version}"),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram NATS Server" '
+            'org.opencontainers.image.description="Source-rebuilt NATS for Engram local Compose" '
+            'org.opencontainers.image.url="https://nats.io" '
+            'org.opencontainers.image.documentation="https://docs.nats.io" '
+            'org.opencontainers.image.source="https://github.com/nats-io/nats-server" '
+            'org.opencontainers.image.vendor="NATS.io" '
+            'org.opencontainers.image.licenses="NOASSERTION" '
+            f'org.opencontainers.image.version="{version}"',
+        ),
+        (
+            "RUN",
+            "addgroup -S -g 1000 nats && "
+            "adduser -S -D -H -h /nonexistent -u 1000 -G nats nats && "
+            "install -d -o root -g root -m 0555 /etc/nats && "
+            "install -d -o nats -g nats -m 0750 /data",
+        ),
+        (
+            "COPY",
+            "--from=upstream /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt",
+        ),
+        ("COPY", "--from=upstream /usr/share/zoneinfo /usr/share/zoneinfo"),
+        (
+            "COPY",
+            "--from=upstream /usr/local/bin/docker-entrypoint.sh "
+            "/usr/local/bin/docker-entrypoint.sh",
+        ),
+        (
+            "COPY",
+            "--chmod=0444 nats-server.conf /etc/nats/nats-server.conf",
+        ),
+        ("COPY", "--from=build /out/nats-server /usr/local/bin/nats-server"),
+        ("COPY", "--from=build /out/LICENSE /usr/share/licenses/nats/LICENSE"),
+        ("EXPOSE", "4222 8222 6222"),
+        ("USER", "1000:1000"),
+        ("ENTRYPOINT", '["docker-entrypoint.sh"]'),
+        ("CMD", '["nats-server", "--config", "/etc/nats/nats-server.conf"]'),
+    ]
+
+
+def verify_nats_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    failures: list[str] = []
+    try:
+        containers = versions["containers"]
+        nats = versions["nats"]
+        version = nats["version"]
+        revision = nats["source_revision"]
+        archive_url = nats["source_archive_url"]
+        archive_sha = nats["source_archive_sha256"]
+        go_version = nats["go_version"]
+        entrypoint_sha = nats["upstream_entrypoint_sha256"]
+        config_sha = nats["engram_config_sha256"]
+    except (KeyError, TypeError):
+        return ["NATS source rebuild lock is incomplete"]
+    if nats != NATS_REVIEWED_LOCK:
+        failures.append("NATS source provenance differs from the reviewed lock")
+    for name, expected_container in NATS_REVIEWED_CONTAINERS.items():
+        if containers.get(name) != expected_container:
+            failures.append(f"NATS {name} image identity differs from the reviewed lock")
+    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        failures.append("NATS source revision is not an immutable Git commit")
+    expected_url = f"https://codeload.github.com/nats-io/nats-server/tar.gz/{revision}"
+    if archive_url != expected_url:
+        failures.append("NATS source archive URL differs from its immutable revision")
+    for label, digest in (
+        ("source archive", archive_sha),
+        ("upstream entrypoint", entrypoint_sha),
+        ("Engram config", config_sha),
+    ):
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            failures.append(f"NATS {label} hash is malformed")
+    dockerfile = root / "deploy/compose/nats/Dockerfile"
+    try:
+        source = dockerfile.read_text()
+        actual = dockerfile_instructions(source)
+        expected = expected_nats_instructions(versions)
+    except (OSError, KeyError, TypeError) as error:
+        failures.append(f"NATS Dockerfile contract is unreadable: {error}")
+        return failures
+    if actual != expected:
+        failures.append("NATS Dockerfile instruction sequence differs from the audited program")
+    if any(line.lstrip().lower().startswith("# syntax=") for line in source.splitlines()):
+        failures.append("NATS Dockerfile must not select a caller-controlled syntax frontend")
+    config_path = root / "deploy/compose/nats/nats-server.conf"
+    try:
+        actual_config_sha = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    except OSError as error:
+        failures.append(f"NATS tracked config is unreadable: {error}")
+    else:
+        if actual_config_sha != config_sha:
+            failures.append("NATS tracked config differs from the reviewed lock")
+    ignore_file = root / "deploy/compose/nats/Dockerfile.dockerignore"
+    if not ignore_file.is_file():
+        failures.append("NATS build context has no Dockerfile-specific allowlist")
+    else:
+        active_patterns = [
+            line.strip()
+            for line in ignore_file.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if active_patterns != NATS_CONTEXT_ALLOWLIST:
+            failures.append("NATS Dockerfile context allowlist differs from the exact policy")
+    return failures
 
 
 def shell_words(value: str, context: str, failures: list[str]) -> list[str]:
@@ -571,6 +754,7 @@ def main() -> int:
     failures.extend(verify_database_dockerfile(versions))
     failures.extend(verify_ros_dockerfile(versions))
     failures.extend(verify_migrator_dockerfile(versions))
+    failures.extend(verify_nats_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]

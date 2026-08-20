@@ -178,13 +178,29 @@ index_digest = "3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a
 linux_amd64 = "d93de42662696f278fb34354b06fdaa90ad7ca3106d6f72fbd01d16da006d2cf"
 linux_arm64 = "f1dd3522a7fde8bf8e505f42583ecdc00b4967a4b94d32ba1f890d118fe17335"
 
-[containers.nats_2_14_4]
-reference = "docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
-index_digest = "f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+[containers.go_1_26_7_alpine_3_24]
+reference = "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468"
+index_digest = "28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468"
 
-[containers.nats_2_14_4.platform_digests]
-linux_amd64 = "304a5f13020ccab5f50fe8d5549855cf99a9ed424560b95660c0c0a98b7c9e9a"
-linux_arm64 = "862c0b3de443e209f342b8d224a88a54f4981834816849e27c40f4fc6b221b5c"
+[containers.go_1_26_7_alpine_3_24.platform_digests]
+linux_amd64 = "bf9573d7c1d2b09992e4f893ea1ef30842854846bdb8ae390468f95ea6b09062"
+linux_arm64 = "c9bc58ef02c419539a6bab6f970844ece1dd9953baf409264f2fa429378e12a7"
+
+[containers.nats_2_14_5_alpine]
+reference = "docker.io/library/nats:2.14.5-alpine@sha256:d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da"
+index_digest = "d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da"
+
+[containers.nats_2_14_5_alpine.platform_digests]
+linux_amd64 = "bacc5a40233588bd10201a2576903d9bfcc3bf84261ed324e522df2666e5eefd"
+linux_arm64 = "205044f329047936e25b9946d4f8af0d13eb5af83993bb66b61a857631e94408"
+
+[containers.alpine_3_22]
+reference = "docker.io/library/alpine:3.22@sha256:14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce"
+index_digest = "14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce"
+
+[containers.alpine_3_22.platform_digests]
+linux_amd64 = "7c8cb692ae09657cbc4a3f3cbd0e8d5a2690ba38386aaaf252dbb060bf5eb2e6"
+linux_arm64 = "2c9d26f410d032d5b1525aa8a873e238b05b90c4ae8618743d4311f0cc827e37"
 
 [containers.minio_2025_10_15]
 reference = "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4"
@@ -243,7 +259,7 @@ linux_amd64 = "39a19081c6dc060c4efa25ca5845dc867e3f476e86ba8e7ee9da97bc1c2752ca"
 linux_arm64 = "1ed5eefee8538fa03f8e53b8e823f79ac3375e30574abc5a48fe9dd1e93b79d1"
 
 [compose]
-nats = "2.14.4"
+nats = "2.14.5"
 minio_source_tag = "RELEASE.2025-10-15T17-29-55Z"
 minio_binary_sha256_linux_arm64 = "5623663f604114e7a100f76dff96a004f5e9adeef7961b53b36b5db9e69432ad"
 temporal_server = "1.31.2"
@@ -255,6 +271,19 @@ prometheus = "3.14.0"
 busybox = "1.37.0-uclibc"
 migrator_git = "1:2.47.3-0+deb13u1"
 migrator_python = "3.13.5-1"
+
+[nats]
+version = "2.14.5"
+source_revision = "d3bc0453384d00d37991b084263e59af828fa90d"
+source_tree = "2ff55e6af42bba68811f3c4e0658753a38f42b23"
+release_tag = "v2.14.5"
+release_tag_object = "af90f7fd5902444a057dfe439396f6b44046967b"
+source_archive_url = "https://codeload.github.com/nats-io/nats-server/tar.gz/d3bc0453384d00d37991b084263e59af828fa90d"
+source_archive_sha256 = "f8987be0f99c560e18730651561d36600ce026b7561947670a4653f9815ed06f"
+source_license_sha256 = "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+go_version = "1.26.7"
+upstream_entrypoint_sha256 = "d752eca87740b788ef9b49f2c8d09278779371db672634b8c17c71719aeb42bf"
+engram_config_sha256 = "5353a2d246a4380037dc83cddc549e848e5722d58aea63bfbac343ab6aa8aa32"
 
 [telemetry]
 grpc_python = "1.82.1"
@@ -420,8 +449,10 @@ postgis = "https://github.com/postgis/postgis/releases/tag/3.6.4"
 pgvector = "https://github.com/pgvector/pgvector/releases/tag/v0.8.6"
 util_linux_security = "https://security-tracker.debian.org/tracker/CVE-2026-53615"
 osv_scanner = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
-nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.4"
-nats_image = "https://github.com/nats-io/nats-docker/tree/2240af2a7067772eaa6453e3aa801c2c28657440"
+nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.5"
+nats_image = "https://github.com/nats-io/nats-docker/tree/aa0caa57b71c01566a100b47b2ed94de6ef6cf80"
+nats_go_builder = "https://github.com/docker-library/golang/tree/8f8c1839e68613b498251ed13e6e1c80c6eddbfa/1.26/alpine3.24"
+alpine_3_22_image = "https://github.com/docker-library/official-images/blob/edde679d579b7857e6784dcb19e7a3dfdaa8c56d/library/alpine"
 minio = "https://github.com/minio/minio/releases/tag/RELEASE.2025-10-15T17-29-55Z"
 minio_image = "https://github.com/alpine-docker/minio/tree/951e1468353ee69da88142c9e082777751820c25"
 temporal = "https://github.com/temporalio/temporal/releases/tag/v1.31.2"

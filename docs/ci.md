@@ -134,15 +134,16 @@ flavor, and provenance entry in `mise.lock` to that authority. Updating the
 Python runtime therefore requires an explicit reviewed change to both pins.
 
 The independent container job covers every unique canonical Compose image. It
-builds the database, migration runner, and local OpenTelemetry collector from
-current repository sources, freshly pulls the exact digest-pinned NATS,
+builds the database, migration runner, local OpenTelemetry collector, and NATS
+broker from repository-owned Dockerfiles, freshly pulls the exact digest-pinned
 BusyBox, MinIO, Temporal admin-tools, Temporal server, Prometheus, and Grafana
 references, and invokes the checksum-pinned Trivy release. Repeated Compose use
 of one reference is scanned once. It retains a high/critical inventory complete
 within the explicit policy scope per image, independently fails on fix-available
 high/critical vulnerabilities, fails on secret findings at every Trivy severity,
 and emits one CycloneDX SBOM per image. Repository-built images additionally
-receive non-root runtime and high/critical Dockerfile-misconfiguration proof.
+receive exact runtime-identity and high/critical Dockerfile-misconfiguration
+proof.
 Unfixed distribution findings remain recorded rather than silently suppressed.
 Before any build, pull, or scan, Docker Compose renders the one canonical file
 with an explicit empty env file, fixed project directory/name, and a sanitized

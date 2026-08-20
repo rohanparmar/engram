@@ -17,6 +17,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = ROOT / "deploy/compose/docker-compose.yml"
 LIFECYCLE = ROOT / "tests/compose_lifecycle.sh"
+DEV_SCRIPT = ROOT / "scripts/dev.sh"
 VERSIONS = ROOT / "versions.lock"
 PROJECT = "engram-dev-contract"
 
@@ -31,6 +32,7 @@ EXPECTED_SERVICES = {
     "minio",
     "minio-volume-init",
     "nats",
+    "nats-volume-init",
     "otel-collector",
     "prometheus",
     "temporal",
@@ -51,7 +53,12 @@ HEALTHY_SERVICES = {
     "temporal",
     "temporal-admin",
 }
-COMPLETED_SERVICES = {"database-migrate", "minio-volume-init", "temporal-schema"}
+COMPLETED_SERVICES = {
+    "database-migrate",
+    "minio-volume-init",
+    "nats-volume-init",
+    "temporal-schema",
+}
 PLACEHOLDERS = {
     "engram-hub",
     "engram-inspector",
@@ -83,7 +90,8 @@ EXPECTED_DEPENDENCIES = {
     "grafana": {"prometheus": "service_healthy"},
     "minio": {"minio-volume-init": "service_completed_successfully"},
     "minio-volume-init": {},
-    "nats": {},
+    "nats": {"nats-volume-init": "service_completed_successfully"},
+    "nats-volume-init": {},
     "otel-collector": {},
     "prometheus": {"otel-collector": "service_healthy"},
     "temporal": {"temporal-schema": "service_completed_successfully"},
@@ -92,9 +100,9 @@ EXPECTED_DEPENDENCIES = {
 }
 EXPECTED_VOLUMES = {"database_data", "minio_data", "nats_data"}
 LOCKED_SERVICE_IMAGES = {
-    "nats": "nats_2_14_4",
     "minio": "minio_2025_10_15",
     "minio-volume-init": "busybox_1_37_0_uclibc",
+    "nats-volume-init": "busybox_1_37_0_uclibc",
     "temporal": "temporal_server_1_31_2",
     "temporal-admin": "temporal_admin_tools_1_31_2",
     "temporal-schema": "temporal_admin_tools_1_31_2",
@@ -159,6 +167,8 @@ def validate_lifecycle_source(source: str) -> list[str]:
         source,
     ):
         failures.append("lifecycle contains an unguarded destructive cleanup fallback")
+    if 'assert_service_volume nats-volume-init "${project}_nats_data" /data' not in source:
+        failures.append("lifecycle must bind the NATS ownership one-shot to the retained volume")
 
     ownership_helper = re.search(
         r"^remove_owned_test_volume\(\) \{\n(?P<body>.*?)^\}\n",
@@ -245,12 +255,82 @@ def run_lifecycle_source_selftests(source: str) -> None:
             source.replace("docker network ls", "docker container ls", 1),
             "zero project containers, volumes, and networks",
         ),
+        (
+            "unbound NATS ownership one-shot",
+            source.replace(
+                '  assert_service_volume nats-volume-init "${project}_nats_data" /data\n',
+                "",
+                1,
+            ),
+            "bind the NATS ownership one-shot",
+        ),
     ]
     for label, candidate, expected in cases:
         failures = validate_lifecycle_source(candidate)
         if not any(expected in failure for failure in failures):
             raise AssertionError(f"{label} did not fail with {expected!r}: {failures}")
     print(f"Compose lifecycle safety negative controls passed ({len(cases)} cases).")
+
+
+def validate_dev_source(source: str) -> list[str]:
+    """Bind reset and health to every canonical service and one-shot."""
+    failures: list[str] = []
+    normalized = source.replace("\\\n", " ")
+    expected_helper = re.search(
+        r"^is_expected_service\(\) \{(?P<body>.*?)^\}",
+        normalized,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    expected_services: set[str] = set()
+    if expected_helper is not None:
+        service_case = re.search(
+            r'case "\$1" in\s*(?P<services>[a-z0-9| -]+)\)',
+            expected_helper.group("body"),
+        )
+        if service_case is not None:
+            expected_services = set(service_case.group("services").replace(" ", "").split("|"))
+    if expected_services != EXPECTED_SERVICES:
+        failures.append("dev reset expected-service allowlist differs from canonical Compose")
+
+    completed_match = re.search(r"local -a completed_services=\((?P<services>[^)]*)\)", normalized)
+    completed_services = (
+        completed_match.group("services").split() if completed_match is not None else []
+    )
+    if completed_services != [
+        "database-migrate",
+        "minio-volume-init",
+        "nats-volume-init",
+        "temporal-schema",
+    ]:
+        failures.append("dev health completed-service list differs from canonical one-shots")
+
+    if not re.search(
+        r"compose run --rm --no-deps database-migrate\s+"
+        r"/workspace/scripts/db[.]sh health",
+        normalized,
+    ):
+        failures.append("dev health must execute the canonical database health contract")
+    return failures
+
+
+def run_dev_source_selftests(source: str) -> None:
+    cases = (
+        (
+            "missing reset one-shot",
+            source.replace("|nats-volume-init", "", 1),
+            "expected-service allowlist",
+        ),
+        (
+            "missing health one-shot",
+            source.replace(" nats-volume-init temporal-schema", " temporal-schema", 1),
+            "completed-service list",
+        ),
+    )
+    for label, candidate, expected in cases:
+        failures = validate_dev_source(candidate)
+        if not any(expected in failure for failure in failures):
+            raise AssertionError(f"{label} did not fail with {expected!r}: {failures}")
+    print(f"Dev lifecycle negative controls passed ({len(cases)} cases).")
 
 
 def load_versions() -> dict[str, Any]:
@@ -415,6 +495,80 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("otel-collector must use the canonical local derived image")
     if not str(otel.get("build", {}).get("context", "")).endswith("/deploy/compose/otel"):
         failures.append("otel-collector build context must be deploy/compose/otel")
+
+    nats = services.get("nats", {})
+    nats_build = nats.get("build", {})
+    if nats.get("image") != "engram-nats:m0-011-local":
+        failures.append("nats must use the canonical local source-rebuilt image")
+    if not str(nats_build.get("context", "")).endswith("/deploy/compose/nats"):
+        failures.append("nats build context must be deploy/compose/nats")
+    if nats_build.get("dockerfile") != "Dockerfile":
+        failures.append("nats build must use deploy/compose/nats/Dockerfile")
+    if versions.get("compose", {}).get("nats") != "2.14.5":
+        failures.append("nats Compose version must match the reviewed source release")
+    if nats.get("user") != "1000:1000":
+        failures.append("nats must run as its fixed non-root identity")
+    if nats.get("read_only") is not True:
+        failures.append("nats root filesystem must be read-only")
+    if nats.get("cap_drop") != ["ALL"]:
+        failures.append("nats must drop every Linux capability")
+    if "no-new-privileges:true" not in nats.get("security_opt", []):
+        failures.append("nats must prohibit privilege escalation")
+    if nats.get("command") != [
+        "nats-server",
+        "--config",
+        "/etc/nats/nats-server.conf",
+    ]:
+        failures.append("nats must use the reviewed config command")
+    if nats.get("healthcheck") != {
+        "test": [
+            "CMD-SHELL",
+            "wget -q -O - 'http://127.0.0.1:8222/healthz?js-enabled-only=true' "
+            '| grep -q \'"status":"ok"\'',
+        ],
+        "timeout": "3s",
+        "interval": "5s",
+        "retries": 20,
+        "start_period": "5s",
+    }:
+        failures.append("nats must use the exact JetStream health contract")
+    nats_mounts = nats.get("volumes", [])
+    expected_nats_mounts = {
+        "/data": ("volume", "nats_data", False),
+        "/etc/nats/nats-server.conf": (
+            "bind",
+            str((COMPOSE.parent / "nats/nats-server.conf").resolve()),
+            True,
+        ),
+    }
+    actual_nats_mounts = {
+        mount.get("target"): (
+            mount.get("type"),
+            mount.get("source"),
+            bool(mount.get("read_only")),
+        )
+        for mount in nats_mounts
+    }
+    if actual_nats_mounts != expected_nats_mounts:
+        failures.append("nats data and tracked-config mounts differ from the exact contract")
+    nats_init = services.get("nats-volume-init", {})
+    if nats_init.get("user") != "0:0" or nats_init.get("network_mode") != "none":
+        failures.append("NATS volume migration must be an isolated root one-shot")
+    if nats_init.get("command") != [
+        "sh",
+        "-eu",
+        "-c",
+        "chown -R 1000:1000 /data && chmod 0750 /data",
+    ]:
+        failures.append("NATS volume migration must use the exact ownership program")
+    nats_init_mounts = nats_init.get("volumes", [])
+    if len(nats_init_mounts) != 1 or not any(
+        mount.get("type") == "volume"
+        and mount.get("source") == "nats_data"
+        and mount.get("target") == "/data"
+        for mount in nats_init_mounts
+    ):
+        failures.append("NATS volume migration must own only the retained NATS volume")
 
     prometheus = services.get("prometheus", {})
     if prometheus.get("read_only") is not True:
@@ -652,20 +806,14 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     for dockerfile_path in (
         ROOT / "deploy/compose/migrator/Dockerfile",
         ROOT / "deploy/compose/otel/Dockerfile",
+        ROOT / "deploy/compose/nats/Dockerfile",
     ):
         dockerfile = dockerfile_path.read_text()
         if 'org.opencontainers.image.licenses="NOASSERTION"' not in dockerfile:
             failures.append(
                 f"{dockerfile_path.relative_to(ROOT)} must not overclaim its mixed aggregate license"
             )
-    dev_script = (ROOT / "scripts/dev.sh").read_text()
-    normalized_dev_script = dev_script.replace("\\\n", " ")
-    if not re.search(
-        r"compose run --rm --no-deps database-migrate\s+"
-        r"/workspace/scripts/db[.]sh health",
-        normalized_dev_script,
-    ):
-        failures.append("dev health must execute the canonical database health contract")
+    failures.extend(validate_dev_source(DEV_SCRIPT.read_text()))
     return failures
 
 
@@ -705,7 +853,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         (
             "mutable image",
             lambda item: item["services"]["nats"].update({"image": "nats:latest"}),
-            "versions.lock",
+            "canonical local source-rebuilt image",
         ),
         (
             "missing health",
@@ -855,6 +1003,42 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
             "unreviewed network boundary",
         ),
         (
+            "nats root runtime",
+            lambda item: item["services"]["nats"].update({"user": "0:0"}),
+            "fixed non-root identity",
+        ),
+        (
+            "nats writable root filesystem",
+            lambda item: item["services"]["nats"].update({"read_only": False}),
+            "root filesystem must be read-only",
+        ),
+        (
+            "nats ambient capabilities",
+            lambda item: item["services"]["nats"].update({"cap_drop": []}),
+            "drop every Linux capability",
+        ),
+        (
+            "nats config substitution",
+            lambda item: next(
+                mount
+                for mount in item["services"]["nats"]["volumes"]
+                if mount.get("target") == "/etc/nats/nats-server.conf"
+            ).update({"source": "/tmp/attacker.conf"}),
+            "tracked-config mounts differ",
+        ),
+        (
+            "nats health substitution",
+            lambda item: item["services"]["nats"]["healthcheck"].update({"test": ["CMD", "true"]}),
+            "exact JetStream health contract",
+        ),
+        (
+            "nats ownership migration weakened",
+            lambda item: item["services"]["nats-volume-init"].update(
+                {"command": ["sh", "-eu", "-c", "chown 1000:1000 /data"]}
+            ),
+            "exact ownership program",
+        ),
+        (
             "foreign NATS publication attachment",
             lambda item: item["services"]["otel-collector"]["networks"].update(
                 {"engram-nats-loopback": {}}
@@ -872,6 +1056,7 @@ def main() -> int:
         versions = load_versions()
         model = render_compose()
         lifecycle_source = LIFECYCLE.read_text()
+        dev_source = DEV_SCRIPT.read_text()
     except (OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
         print(f"FAIL: unable to render Compose model: {error}", file=sys.stderr)
         return 1
@@ -884,6 +1069,7 @@ def main() -> int:
         return 1
     run_selftests(model, versions)
     run_lifecycle_source_selftests(lifecycle_source)
+    run_dev_source_selftests(dev_source)
     print("Compose contract checks passed.")
     return 0
 

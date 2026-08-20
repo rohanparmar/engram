@@ -114,9 +114,27 @@ services:
       io.engram.stack: local-compose
       io.engram.migration-source: canonical-db-runner
 
+  nats-volume-init:
+    image: docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84
+    restart: "no"
+    user: "0:0"
+    network_mode: none
+    command: ["sh", "-eu", "-c", "chown -R 1000:1000 /data && chmod 0750 /data"]
+    volumes:
+      - nats_data:/data
+    labels:
+      io.engram.stack: local-compose
+
   nats:
-    image: docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66
+    image: ${ENGRAM_NATS_IMAGE:-engram-nats:m0-011-local}
+    build:
+      context: ./nats
+      dockerfile: Dockerfile
     restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     command: ["nats-server", "--config", "/etc/nats/nats-server.conf"]
     ports:
       - target: 4222
@@ -140,6 +158,9 @@ services:
       timeout: 3s
       retries: 20
       start_period: 5s
+    depends_on:
+      nats-volume-init:
+        condition: service_completed_successfully
     networks:
       engram-nats-loopback:
         priority: 1000

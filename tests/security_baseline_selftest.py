@@ -448,7 +448,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "database": ("repository-build", ["database"]),
                 "migrator": ("repository-build", ["database-migrate"]),
                 "otel": ("repository-build", ["otel-collector"]),
-                "nats": ("external", ["nats"]),
+                "nats": ("repository-build", ["nats"]),
                 "busybox": (
                     "external",
                     [
@@ -457,6 +457,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                         "engram-model-gateway",
                         "engram-temporal-worker",
                         "minio-volume-init",
+                        "nats-volume-init",
                     ],
                 ),
                 "minio": ("external", ["minio"]),
@@ -494,6 +495,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "engram-otel-collector:m0-008-local",
                     "deploy/compose/otel/Dockerfile",
                     "deploy/compose/otel",
+                ),
+                "nats": (
+                    "engram-nats:m0-011-local",
+                    "deploy/compose/nats/Dockerfile",
+                    "deploy/compose/nats",
                 ),
             },
         )
@@ -688,7 +694,6 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertEqual(
             [entry["id"] for entry in external],
             [
-                "nats",
                 "busybox",
                 "minio",
                 "temporal-admin-tools",
@@ -699,14 +704,19 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         )
         self.assertEqual(len(entries), 10)
         self.assertEqual(len({entry["compose_reference"] for entry in entries}), 10)
-        self.assertEqual(sum(len(entry["services"]) for entry in entries), 15)
+        self.assertEqual(sum(len(entry["services"]) for entry in entries), 16)
         self.assertEqual(
             {
                 entry["id"]: entry["runtime_profile"]
                 for entry in entries
                 if entry["source"] == "repository-build"
             },
-            {"database": "database", "migrator": "migrator", "otel": "otel"},
+            {
+                "database": "database",
+                "migrator": "migrator",
+                "otel": "otel",
+                "nats": "nats",
+            },
         )
 
         def verify(
@@ -768,9 +778,9 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "removal_condition": "Remove when fixed upstream images are digest-pinned.",
                 "images": [
                     {
-                        "id": "nats",
+                        "id": "minio",
                         "source": "external",
-                        "compose_reference": schema_four["image_inventory"][3]["compose_reference"],
+                        "compose_reference": schema_four["image_inventory"][5]["compose_reference"],
                         "advisory_ids": ["CVE-2026-10001"],
                     }
                 ],
@@ -790,11 +800,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
 
             reset_fixture()
             drifted = json.loads(baseline_policy)
-            drifted["image_inventory"][3]["compose_reference"] = drifted["image_inventory"][3][
+            drifted["image_inventory"][5]["compose_reference"] = drifted["image_inventory"][5][
                 "compose_reference"
-            ].replace("f2123f", "02123f", 1)
-            drifted["image_inventory"][3]["compose_source_reference"] = drifted["image_inventory"][
-                3
+            ].replace("cf2364", "0f2364", 1)
+            drifted["image_inventory"][5]["compose_source_reference"] = drifted["image_inventory"][
+                5
             ]["compose_reference"]
             fixture_policy.write_text(json.dumps(drifted))
             completed = verify_fixture()
@@ -812,10 +822,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
 
             reset_fixture()
             unpinned = json.loads(baseline_policy)
-            old_reference = unpinned["image_inventory"][3]["compose_reference"]
+            old_reference = unpinned["image_inventory"][5]["compose_reference"]
             new_reference = old_reference.split("@", 1)[0]
-            unpinned["image_inventory"][3]["compose_reference"] = new_reference
-            unpinned["image_inventory"][3]["compose_source_reference"] = new_reference
+            unpinned["image_inventory"][5]["compose_reference"] = new_reference
+            unpinned["image_inventory"][5]["compose_source_reference"] = new_reference
             fixture_policy.write_text(json.dumps(unpinned))
             fixture_compose.write_text(baseline_compose.replace(old_reference, new_reference))
             completed = verify_fixture()
@@ -824,10 +834,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
 
             reset_fixture()
             malformed_tag = json.loads(baseline_policy)
-            old_reference = malformed_tag["image_inventory"][3]["compose_reference"]
-            new_reference = old_reference.replace(":2.14.4-alpine@", ":bad/tag@")
-            malformed_tag["image_inventory"][3]["compose_reference"] = new_reference
-            malformed_tag["image_inventory"][3]["compose_source_reference"] = new_reference
+            old_reference = malformed_tag["image_inventory"][5]["compose_reference"]
+            new_reference = old_reference.replace(":RELEASE.2025-10-15T17-29-55Z@", ":bad/tag@")
+            malformed_tag["image_inventory"][5]["compose_reference"] = new_reference
+            malformed_tag["image_inventory"][5]["compose_source_reference"] = new_reference
             fixture_policy.write_text(json.dumps(malformed_tag))
             fixture_compose.write_text(baseline_compose.replace(old_reference, new_reference))
             completed = verify_fixture()
@@ -883,7 +893,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn(expected, completed.stderr)
 
-            for first, second in ((0, 1), (0, 2), (1, 2)):
+            for first, second in ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)):
                 with self.subTest(runtime_profile_swap=(first, second)):
                     reset_fixture()
                     swapped = json.loads(baseline_policy)
@@ -913,11 +923,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertIn("runtime profile must be", completed.stderr)
 
             reset_fixture()
-            nats_reference = policy["image_inventory"][3]["compose_reference"]
+            minio_reference = policy["image_inventory"][5]["compose_reference"]
             fixture_compose.write_text(
                 baseline_compose.replace(
-                    f"  nats:\n    image: {nats_reference}\n",
-                    f"  nats:\n    image: {nats_reference}\n"
+                    f"  minio:\n    image: {minio_reference}\n",
+                    f"  minio:\n    image: {minio_reference}\n"
                     "    build:\n      context: ./otel\n      dockerfile: Dockerfile\n",
                     1,
                 )
@@ -929,7 +939,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             reset_fixture()
             fixture_compose.write_text(
                 baseline_compose.replace(
-                    "    build:\n      context: ./otel\n      dockerfile: Dockerfile\n      pull: false\n",
+                    "    build:\n      context: ./nats\n      dockerfile: Dockerfile\n",
                     "",
                     1,
                 )
@@ -1596,8 +1606,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         base_policy = json.loads(
             (ROOT / "config/container-vulnerability-policy.json").read_text(encoding="utf-8")
         )
-        nats = next(entry for entry in base_policy["image_inventory"] if entry["id"] == "nats")
-        expected_reference = nats["compose_reference"]
+        accepted_image = next(
+            entry for entry in base_policy["image_inventory"] if entry["id"] == "minio"
+        )
+        expected_reference = accepted_image["compose_reference"]
         repository, digest = (
             expected_reference.removeprefix("docker.io/library/").split(":", 1)[0],
             expected_reference.rsplit("@", 1)[1],
@@ -1623,7 +1635,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             "removal_condition": "Remove when fixed upstream images are digest-pinned.",
             "images": [
                 {
-                    "id": "nats",
+                    "id": "minio",
                     "source": "external",
                     "compose_reference": expected_reference,
                     "advisory_ids": advisory_ids,
@@ -1748,7 +1760,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     image_source="external",
                     include_misconfigurations=False,
                     expected_image_reference=reference,
-                    image_id="nats",
+                    image_id="minio",
                     policy_path=policy_path,
                 )
 
@@ -1762,7 +1774,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 image_source="external",
                 include_misconfigurations=False,
                 expected_image_reference=expected_reference,
-                image_id="nats",
+                image_id="minio",
                 policy_path=policy_path,
             )
             self.assertNotEqual(completed.returncode, 0)

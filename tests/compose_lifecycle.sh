@@ -264,6 +264,7 @@ assert_project_volumes() {
     || fail "project volume inventory contains missing, foreign, or anonymous data: $actual"
   assert_service_volume database "${project}_database_data" /var/lib/postgresql
   assert_service_volume nats "${project}_nats_data" /data
+  assert_service_volume nats-volume-init "${project}_nats_data" /data
   assert_service_volume minio "${project}_minio_data" /data
   assert_service_volume minio-volume-init "${project}_minio_data" /data
 }
