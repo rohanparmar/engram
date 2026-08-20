@@ -11781,11 +11781,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Local evidence:** The current EventEnvelope filter passed 56 core tests plus
   matching downstream filters; integrity passed 9 tests. Protocol lint, build,
   immutable-base breaking checks, byte-idempotent fixture regeneration, and
-  Python/Rust/TypeScript/C++ conformance passed. Root `just fmt`, `just lint`,
-  `just docs-check`, `just fmt`, `just lint`, and `just test` passed on the final
-  documentation candidate with the installed macOS SDK supplied explicitly. No
-  hosted, production, hardware, performance, safety, or release result is
-  inferred from those local receipts.
+  Python/Rust/TypeScript/C++ conformance passed. Root `just docs-check`,
+  `just fmt`, `just lint`, and `just test` passed on the final documentation
+  candidate with the installed macOS SDK supplied explicitly. No hosted,
+  production, hardware, performance, safety, or release result is inferred from
+  those local receipts.
 - **Historical merge receipt:** Ready acceptance-closeout PR #102 merged DCO
   head `8c50eba390516dbbfb700440036854e1dce62b03` at
   2026-08-15T17:58:24Z as merge commit
