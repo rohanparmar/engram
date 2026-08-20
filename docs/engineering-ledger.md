@@ -11764,3 +11764,42 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   any of those human decisions. GitHub Actions remain paused through
   2026-08-31, so local gates and fixed review are required before this slice is
   published and merged, and hosted evidence must remain explicitly unavailable.
+
+### 2026-08-20 — M1-001 current-main closeout refresh
+
+- **Completion decision:** Independent Spec and implementation audits found no
+  substantive P0-P2 EventEnvelope behavior defect on current base
+  `869e2da5cf08868f2409ff233f97085867341a04`. Every explicit M1-001 field,
+  UUIDv7/sequence/time/HLC rule, exact registered-schema admission rule,
+  inclusive 1 MiB boundary, generated-type agreement, and golden-fixture
+  requirement is implemented. M1-001 remains `TODO`: repository Actions report
+  `enabled: false`, all eight tracked workflows are `disabled_manually` through
+  2026-08-31, and accepted EMP-RFC 0003 requires hosted closeout evidence.
+- **Local evidence:** The current EventEnvelope filter passed 56 core tests plus
+  matching downstream filters; integrity passed 9 tests. Protocol lint, build,
+  immutable-base breaking checks, byte-idempotent fixture regeneration, and
+  Python/Rust/TypeScript/C++ conformance passed. Root `just fmt`, `just lint`,
+  and `just test` passed on the final documentation candidate with the installed
+  macOS SDK supplied explicitly. No hosted, production, hardware, performance,
+  safety, or release result is inferred from those local receipts.
+- **Historical merge receipt:** Ready acceptance-closeout PR #102 merged DCO
+  head `8c50eba390516dbbfb700440036854e1dce62b03` at
+  2026-08-15T17:58:24Z as squash
+  `76088e3bb36b1fba83af0bc8936d4086cf307d02`. It has zero review threads,
+  zero submitted reviews, and no hosted checks. PRs #7 and #22 remain the Draft
+  discussion and implementation publication history; neither empty rollup nor
+  later local success is rewritten as historical hosted approval.
+- **Corrections and edge cases:** The task graph now routes to canonical source
+  `proto/engram/v1/event.proto`. The report no longer asks to merge already
+  merged PR #102 or claims PostgreSQL still lacks a lossless admission seam:
+  migration 0008 retains exact wire and all three receipts in the
+  local-development sidecar. Formal M1-003/M1-004 completion remains separate,
+  and canonical byte encoding, BLAKE3, signature suites, and key policy remain
+  M1-002 responsibilities.
+- **Future guidance and rollback:** After the Actions allowance resets, re-enable
+  workflows only with current user authorization, run every required context on
+  one immutable head, complete fixed Standards and Spec review, then update the
+  report, ledger, and task status together. Until then, downstream dependency
+  status must not be inferred. This refresh is documentation/task routing only;
+  rollback reverts these statements and the corrected path, with no protocol,
+  generated binding, database, runtime, credential, or physical-system effect.
