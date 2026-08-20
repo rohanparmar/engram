@@ -2,6 +2,7 @@
 """Prove the container scanner rejects mutable bases and permits locked aliases."""
 
 from pathlib import Path
+import copy
 import tempfile
 
 from container_digests import (
@@ -74,6 +75,22 @@ def main() -> int:
         if failures := verify_database_dockerfile(versions, database_root):
             raise AssertionError(f"locked database fixture failed: {failures}")
 
+        injected_versions = copy.deepcopy(versions)
+        injected_versions["database"]["security_packages"]["util_linux"] = (
+            "util-linux=$(printf INJECTED)"
+        )
+        injected_packages = [
+            *packages.values(),
+            *injected_versions["database"]["security_packages"].values(),
+        ]
+        database_dockerfile.write_text(
+            f"FROM {base}\nRUN {expected_database_run(injected_packages)}\n"
+        )
+        failures = verify_database_dockerfile(injected_versions, database_root)
+        if not any("invalid Debian package pin" in failure for failure in failures):
+            raise AssertionError("database lock-value shell injection was not rejected")
+        database_dockerfile.write_text(f"FROM {base}\n{locked_run}")
+
         for hostile_command in (
             "RUN apt-get full-upgrade --yes\n",
             "RUN apt-get -y full-upgrade\n",
@@ -137,6 +154,29 @@ def main() -> int:
         migrator_ignore.write_text("\n".join(MIGRATOR_CONTEXT_ALLOWLIST) + "\n")
         if failures := verify_migrator_dockerfile(migrator_versions, migrator_root):
             raise AssertionError(f"locked migrator fixture failed: {failures}")
+
+        injected_migrator_versions = copy.deepcopy(migrator_versions)
+        injected_migrator_versions["compose"]["migrator_git"] = "$(printf INJECTED)"
+        injected_migrator_packages = [
+            "git=$(printf INJECTED)",
+            "python3-minimal=3.13.5-test",
+            *security_packages.values(),
+        ]
+        injected_migrator = locked_migrator.replace(
+            expected_migrator_run(
+                [
+                    "git=1:2.47.3-test",
+                    "python3-minimal=3.13.5-test",
+                    *security_packages.values(),
+                ]
+            ),
+            expected_migrator_run(injected_migrator_packages),
+        )
+        migrator_dockerfile.write_text(injected_migrator)
+        failures = verify_migrator_dockerfile(injected_migrator_versions, migrator_root)
+        if not any("invalid Debian package pin" in failure for failure in failures):
+            raise AssertionError("migrator lock-value shell injection was not rejected")
+        migrator_dockerfile.write_text(locked_migrator)
 
         for hostile_command in (
             "RUN apt-get safe-upgrade --yes\n",

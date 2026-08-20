@@ -16,6 +16,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}$")
+DEBIAN_PACKAGE_PIN = re.compile(r"[a-z0-9][a-z0-9+.-]+=[0-9][A-Za-z0-9.+:~\-]*$")
 MIGRATOR_CONTEXT_ALLOWLIST = [
     "**",
     "!db/",
@@ -43,6 +44,12 @@ UTIL_LINUX_SECURITY_PACKAGE_KEYS = (
 def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
     packages = versions["database"]["security_packages"]
     return [str(packages[key]) for key in UTIL_LINUX_SECURITY_PACKAGE_KEYS]
+
+
+def validate_debian_package_pins(packages: list[str], context: str, failures: list[str]) -> None:
+    for package in packages:
+        if not DEBIAN_PACKAGE_PIN.fullmatch(package):
+            failures.append(f"{context} has invalid Debian package pin {package!r}")
 
 
 def expected_database_run(packages: list[str]) -> str:
@@ -157,6 +164,7 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
         *(str(packages[key]) for key in ("postgis", "postgis_scripts", "pgvector")),
         *util_linux_security_packages(versions),
     ]
+    validate_debian_package_pins(expected_packages, "database lock", failures)
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
     if run_values != [expected_database_run(expected_packages)]:
@@ -246,6 +254,7 @@ def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -
         f"python3-minimal={compose['migrator_python']}",
         *util_linux_security_packages(versions),
     ]
+    validate_debian_package_pins(expected_packages, "migrator lock", failures)
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
     if run_values != [expected_migrator_run(expected_packages)]:

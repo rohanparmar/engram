@@ -11948,6 +11948,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   variable indirection, added commands, and added `RUN` instructions are now
   rejected. The committed ten-image manifest retains the previously missing
   source, image, report, SBOM, scanner, and run bindings.
+- **Final adversarial correction:** A second immutable pass showed that the
+  expected program itself trusted package-pin strings from `versions.lock`, so
+  a matching lock and Dockerfile could carry shell substitution syntax. Red
+  database and migrator fixtures used `$(printf INJECTED)`. The verifier now
+  validates every Debian package pin against a strict shell-safe
+  `name=version` grammar before comparing the complete program; substitution,
+  whitespace, quotes, separators, and other shell syntax fail closed, while
+  the unchanged real locks remain green.
 - **Edge cases and future guidance:** Exact pins intentionally make a removed
   Debian security revision fail the build rather than fall forward. The
   PostgreSQL base still carries older shadowed bytes in lower layers, but the
