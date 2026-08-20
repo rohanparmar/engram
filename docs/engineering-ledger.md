@@ -12464,3 +12464,30 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `just lint`, and the complete `just test` all exited 0; the final output was
   `Foundation test gate completed`. `git diff --check` passed. These are local
   exact-tree results and do not substitute for hosted receipts.
+
+### 2026-08-21 — M0-011 Temporal partial-remediation merge receipt
+
+- **Completion:** Ready, non-draft PR #147 merged at
+  `2026-08-20T20:01:15Z` as GitHub-verified merge commit
+  `8332502e8acf6f04b2d263de39ef5f575d86e9ca`. Exact reviewed head
+  `f261866a38631a37b86f1ee109b0155323e97bc8` and source commit
+  `9855f2a3bc9bee2f2a986eb9d073a33684295496` remain reachable from `main`;
+  the merge tree is the reviewed tree
+  `6e77fb175d88999de7e8ceebfc2887d9781d3654`.
+- **Review and integration evidence:** Fixed-head Standards and Spec reviews
+  found no actionable P0-P2 issue. GitHub recorded zero review threads; the
+  post-merge open-PR queue and remote topic ref were empty. Repository Actions
+  remained disabled and all eight repository workflows remained
+  `disabled_manually`, so no hosted check is claimed.
+- **Decision and edge cases:** This supersedes only the earlier pending
+  publication/review wording. It does not rewrite the historical candidate
+  entries or convert a two-blocker receipt into zero-actionable evidence.
+  MinIO remains at 64 actionable occurrences/54 IDs and Grafana at 22/13.
+  Transitive Go-license admission, a permanent source-suite lane, and hosted
+  exact-head receipts also remain open. M0-011 stays `TODO`; no suppression,
+  risk acceptance, replacement decision, or release approval was added.
+- **Future guidance:** Start the next substantive M0-011 slice from exact
+  merged `main`, target Grafana independently, and keep the MinIO decision at
+  the human/RFC gate. Preserve the frozen Temporal receipt and do not rerun
+  already closed image families except as part of the final complete
+  ten-image traversal.
