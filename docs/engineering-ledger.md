@@ -11807,3 +11807,69 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   status must not be inferred. This refresh is documentation/task routing only;
   rollback reverts these statements and the corrected path, with no protocol,
   generated binding, database, runtime, credential, or physical-system effect.
+
+### 2026-08-20 — M0-011 checksum-bound MCAP source remediation
+
+- **Task/branch status:** M0-011 remains `TODO`; branch
+  `task/M0-011-mcap-paste-remediation`. Detailed evidence is in the
+  [M0-011 task report](task-reports/M0-011.md).
+- **Completion and decision:** Remove the final Rust source-graph advisory by
+  retaining the exact crates.io `mcap` 0.25.0 archive, building from its patched
+  extracted tree, and moving only its
+  test-only `paste = "1.0"` declaration from normal to development
+  dependencies. The archive SHA-256 is
+  `b215e79631de2a19ed76fda13cd52950c3057b487a2f41d9dc85c4079b969c40`,
+  matching the former lock receipt. Exact upstream commit, MIT license/hash,
+  changed manifests, archive-member policy, required upstream tracking,
+  rationale, validation source commit/gap, and removal trigger travel in
+  `third_party/mcap/ENGRAM-PROVENANCE.toml`.
+- **Implementation and compatibility:** Both existing consumers retain exact
+  version `=0.25.0` through one repository path. The vendored package is
+  excluded from workspace membership, so upstream-only development packages
+  do not enter the root or Hub-fuzz locks. Cargo regenerated both locks with no
+  `paste`; default `zstd` and `lz4` features remain enabled. No MCAP Rust source,
+  public API, wire behavior, fixture, compression path, runtime authority,
+  deployment, credential, or physical-system behavior changes.
+- **Red/green evidence:** The unchanged dependency gate first exited 1 with
+  `RUSTSEC-2024-0436` in both locks; the new contract test also failed once per
+  stale lock. After regeneration, `scripts/security.sh dependencies` passes,
+  both normal/build graphs contain no `paste`, the hostile security suite passes
+  22 tests, policy/licenses/sources pass, and the independent vulnerable
+  `urllib3@1.24.1` fixture still reports 24 advisory IDs. The MCAP adapter's
+  library, 17 indexer, lookup, six projection and doc-test cases pass; its one
+  external Rerun-binary case remains explicitly unavailable. All 51 CLI tests
+  pass. Root `just fmt`, `just lint`, `just test`, and `just docs-check` exit
+  zero on the candidate. The full test receipt includes disposable PostgreSQL
+  migrations/invariants, site-ledger/sync/evidence integration, generated
+  protocol checks, Python/Rust/TypeScript/C++ golden conformance, and the seeded
+  256-case property smoke. No hosted, release, production, hardware, or safety
+  receipt is inferred.
+- **Initial immutable-review correction:** Standards, Spec, and adversarial
+  provenance review of head `4868d6d3546acfc72cf6e434c79aa24087b677f9`
+  found that the first contract trusted written checksum/license strings and
+  described the extracted tree as the full package. The strengthened test was
+  observed red on the absent archive, then green after importing the exact
+  1.7 MiB `.crate`. It now hashes that archive and the separately sourced
+  license, rejects unsafe members, verifies archived VCS identity, proves every
+  unmodified extracted byte plus the exact two-manifest semantic move, parses
+  both locks, checks consumer default features, and requires the product-spec
+  dependency register. The extracted build tree explicitly omits only
+  packaging metadata `.cargo_vcs_info.json` and the upstream `Cargo.lock`; both
+  omissions and all three additions are machine-checked. Upstream probes are
+  correctly bound to development commit `b6b85df9927fb8ccb7c76e5437cc0d0bfa966ceb`
+  with the five Git LFS fixture source gaps retained, not attributed to the
+  release commit.
+- **Rejected alternatives and edge cases:** No advisory ignore, Git dependency,
+  empty/stub `paste` patch, replacement procedural macro, or MCAP default-feature
+  reduction was accepted. The full checksum-bound archive is retained for
+  provenance; its patched extracted build tree is not mislabeled as identical;
+  its development-only tests may resolve `paste` in a separate uncommitted lock,
+  but Engram's two committed locks must stay free of it. Do not add local MCAP
+  Rust changes under this exception.
+- **Future guidance and rollback:** Replace the vendor directory and path pins
+  with the next reviewed upstream MCAP release that removes `paste` from its
+  normal graph, regenerate both locks, and rerun the same behavior/security
+  gates. Rollback restores the registry pins and exact prior locks but also
+  restores the advisory. M0-011 still cannot become `DONE`: eight exact images
+  have actionable findings and hosted Actions remain disabled through
+  2026-08-31. Resolve those separately without rewriting this source receipt.
