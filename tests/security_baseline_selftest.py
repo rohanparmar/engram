@@ -3,13 +3,16 @@
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import os
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import tomllib
 import unittest
@@ -2565,19 +2568,92 @@ class SecurityBaselineSelfTest(unittest.TestCase):
 
     def test_vendored_mcap_removes_runtime_paste_without_narrowing_features(self) -> None:
         vendor_root = ROOT / "third_party/mcap"
+        archive_path = vendor_root / "upstream/mcap-0.25.0.crate"
         manifest = tomllib.loads((vendor_root / "Cargo.toml").read_text())
         provenance = tomllib.loads((vendor_root / "ENGRAM-PROVENANCE.toml").read_text())
+        upstream = provenance["upstream"]
+        patch = provenance["engram_patch"]
 
         self.assertEqual(manifest["package"]["name"], "mcap")
         self.assertEqual(manifest["package"]["version"], "0.25.0")
         self.assertNotIn("paste", manifest["dependencies"])
         self.assertEqual(manifest["dev-dependencies"]["paste"]["version"], "1.0")
         self.assertEqual(manifest["features"]["default"], ["zstd", "lz4"])
+        self.assertEqual(manifest["features"]["zstd"], ["dep:zstd"])
+        self.assertEqual(manifest["features"]["lz4"], ["dep:lz4"])
         self.assertEqual(
-            provenance["upstream"]["archive_sha256"],
+            upstream["archive_sha256"],
             "b215e79631de2a19ed76fda13cd52950c3057b487a2f41d9dc85c4079b969c40",
         )
-        self.assertEqual(provenance["upstream"]["license"], "MIT")
+        self.assertEqual(
+            hashlib.sha256(archive_path.read_bytes()).hexdigest(),
+            upstream["archive_sha256"],
+        )
+        self.assertEqual(upstream["license"], "MIT")
+        self.assertEqual(
+            hashlib.sha256((vendor_root / "LICENSE").read_bytes()).hexdigest(),
+            upstream["license_sha256"],
+        )
+
+        archive_files: dict[str, bytes] = {}
+        with tarfile.open(archive_path, mode="r:gz") as archive:
+            for member in archive.getmembers():
+                self.assertTrue(member.isfile())
+                member_path = PurePosixPath(member.name)
+                self.assertFalse(member_path.is_absolute())
+                self.assertNotIn("..", member_path.parts)
+                self.assertEqual(member_path.parts[0], "mcap-0.25.0")
+                relative = PurePosixPath(*member_path.parts[1:]).as_posix()
+                extracted = archive.extractfile(member)
+                self.assertIsNotNone(extracted)
+                archive_files[relative] = extracted.read()
+
+        vcs_info = json.loads(archive_files[".cargo_vcs_info.json"])
+        self.assertEqual(vcs_info["git"]["sha1"], upstream["release_commit"])
+        self.assertEqual(vcs_info["path_in_vcs"], upstream["path_in_vcs"])
+
+        patched_files = set(patch["files"])
+        omitted_files = set(patch["omitted_archive_members"])
+        added_files = set(patch["tree_additions"])
+        self.assertEqual(patched_files, {"Cargo.toml", "Cargo.toml.orig"})
+        self.assertEqual(omitted_files, {".cargo_vcs_info.json", "Cargo.lock"})
+        self.assertEqual(
+            {
+                path.relative_to(vendor_root).as_posix()
+                for path in vendor_root.rglob("*")
+                if path.is_file()
+            },
+            (set(archive_files) - omitted_files) | added_files,
+        )
+        for relative, original_bytes in archive_files.items():
+            if relative in patched_files | omitted_files:
+                continue
+            with self.subTest(upstream_file=relative):
+                self.assertEqual((vendor_root / relative).read_bytes(), original_bytes)
+
+        for relative in patched_files:
+            with self.subTest(patched_manifest=relative):
+                expected = copy.deepcopy(tomllib.loads(archive_files[relative].decode()))
+                paste = expected["dependencies"].pop("paste")
+                expected["dev-dependencies"]["paste"] = paste
+                self.assertEqual(tomllib.loads((vendor_root / relative).read_text()), expected)
+
+        required_tracking = {
+            "repository_url",
+            "pinned_release",
+            "security_contact",
+            "update_cadence",
+            "data_format_compatibility",
+            "dependency_status",
+            "replacement_interface",
+            "known_operational_risks",
+        }
+        tracking = provenance["tracking"]
+        self.assertEqual(required_tracking - tracking.keys(), set())
+        self.assertEqual(tracking["dependency_status"], "required")
+        for key in required_tracking:
+            self.assertTrue(tracking[key])
+
         workspace = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]
         self.assertIn("third_party/mcap", workspace["exclude"])
 
@@ -2590,11 +2666,19 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 dependency = consumer["dependencies"]["mcap"]
                 self.assertEqual(dependency["version"], "=0.25.0")
                 self.assertEqual(dependency["path"], "../../third_party/mcap")
+                self.assertTrue(dependency.get("default-features", True))
+                self.assertNotIn("features", dependency)
 
         for relative_lock in ("Cargo.lock", "services/hub/fuzz/Cargo.lock"):
             with self.subTest(lock=relative_lock):
-                lock = (ROOT / relative_lock).read_text()
-                self.assertNotIn('name = "paste"', lock)
+                packages = tomllib.loads((ROOT / relative_lock).read_text())["package"]
+                self.assertFalse(any(package["name"] == "paste" for package in packages))
+                locked_mcap = [package for package in packages if package["name"] == "mcap"]
+                self.assertEqual(len(locked_mcap), 1)
+                self.assertEqual(locked_mcap[0]["version"], "0.25.0")
+                self.assertNotIn("source", locked_mcap[0])
+                self.assertNotIn("checksum", locked_mcap[0])
+                self.assertNotIn("paste", locked_mcap[0]["dependencies"])
 
     def test_threat_model_covers_required_boundaries(self) -> None:
         threat_model = (ROOT / "docs/security/threat-model.md").read_text().lower()

@@ -3,22 +3,45 @@ package = "mcap"
 version = "0.25.0"
 registry = "https://crates.io/crates/mcap/0.25.0"
 archive = "https://static.crates.io/crates/mcap/mcap-0.25.0.crate"
+archive_file = "upstream/mcap-0.25.0.crate"
 archive_sha256 = "b215e79631de2a19ed76fda13cd52950c3057b487a2f41d9dc85c4079b969c40"
 release_commit = "0e1528a3dad6942384dae40b64827567413a18cf"
+path_in_vcs = "rust/mcap"
 license = "MIT"
 license_source = "https://raw.githubusercontent.com/foxglove/mcap/0e1528a3dad6942384dae40b64827567413a18cf/LICENSE"
 license_sha256 = "da11235665c17d4c1634072dae92b8ba1b38d6fdde2ccf19a6bbede33253f58d"
 
 [engram_patch]
 files = ["Cargo.toml", "Cargo.toml.orig"]
+omitted_archive_members = [".cargo_vcs_info.json", "Cargo.lock"]
+tree_additions = ["ENGRAM-PROVENANCE.toml", "LICENSE", "upstream/mcap-0.25.0.crate"]
 change = "Move paste 1.0 from normal dependencies to development dependencies."
 rationale = "Upstream uses paste only in cfg(test) name generation; downstream consumers must not fetch or build that unmaintained procedural macro."
 behavior = "No Rust source, public API, MCAP wire path, feature declaration, compression default, fixture, or test body is changed."
 removal = "Replace this directory with the next reviewed mcap release that removes paste from its normal dependency graph."
 
-validation = [
+[validation]
+source_commit = "b6b85df9927fb8ccb7c76e5437cc0d0bfa966ceb"
+source_gap = "Five unrelated Git LFS fixture tests could not run because git-lfs was unavailable; no complete upstream-suite pass is claimed."
+observed = [
   "Upstream generated chunk-reader tests: 9 passed.",
   "Upstream library check with default zstd and lz4 features: passed.",
   "Upstream library check with no default features: passed.",
   "Fresh downstream graph: compiled with no paste package.",
+]
+
+[tracking]
+repository_url = "https://github.com/foxglove/mcap"
+pinned_release = "mcap 0.25.0 at 0e1528a3dad6942384dae40b64827567413a18cf"
+security_contact = "https://foxglove.dev/contact"
+security_contact_status = "The pinned release repository publishes no SECURITY.md and GitHub private vulnerability reporting is disabled. This general private contact form is the only published non-public route found; establish a named security contact before a stable Engram release."
+update_cadence = "Review monthly, on every upstream Rust release, and before every stable Engram release."
+data_format_compatibility = "Required Rust reader/writer compatibility for Engram MCAP evidence, retaining default zstd and lz4 support and the current adapter/CLI fixture behavior."
+dependency_status = "required"
+replacement_interface = "A reviewed Rust crate implementing the mcap 0.25 reader/writer APIs used by engram-mcap-adapter and engram-cli, including MessageStream, WriteOptions, records, summaries, footer access, and ChunkFlattener."
+known_operational_risks = [
+  "Temporary repository-vendored divergence until upstream publishes the dependency-kind fix.",
+  "The excluded upstream development graph still uses unmaintained paste for tests; it is not propagated to Engram consumers.",
+  "Local Rust changes would invalidate the archive-delta proof and are prohibited by the engineering ledger.",
+  "A replacement that disables default compression would narrow accepted MCAP evidence behavior.",
 ]
