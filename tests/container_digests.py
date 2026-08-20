@@ -140,6 +140,21 @@ def verify_receipt_source_inputs(source_inputs: object, source_files: object) ->
     return failures
 
 
+def verify_receipt_source_commit(root: Path, source_commit: str) -> list[str]:
+    try:
+        object_type = subprocess.run(
+            ["git", "-C", str(root), "cat-file", "-t", source_commit],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        return [f"M0-011 container receipt source commit is unavailable: {error}"]
+    if object_type != "commit":
+        return [f"M0-011 container receipt source object is not a commit: {source_commit}"]
+    return []
+
+
 def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
     path = root / "docs/security/receipts/M0-011-util-linux-arm64.json"
     try:
@@ -159,6 +174,8 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
         or not isinstance(source_inputs, dict)
     ):
         return ["M0-011 container receipt has malformed source bindings"]
+    if failures := verify_receipt_source_commit(root, source_commit):
+        return failures
     try:
         tree = subprocess.run(
             ["git", "-C", str(root), "rev-parse", f"{source_commit}^{{tree}}"],

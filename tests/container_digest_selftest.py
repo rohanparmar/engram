@@ -4,6 +4,7 @@
 from pathlib import Path
 import copy
 import hashlib
+import subprocess
 import tempfile
 
 from container_digests import (
@@ -13,6 +14,7 @@ from container_digests import (
     scan_dockerfiles,
     verify_database_dockerfile,
     verify_migrator_dockerfile,
+    verify_receipt_source_commit,
     verify_receipt_source_inputs,
     verify_receipt_scan_references,
 )
@@ -123,6 +125,25 @@ def main() -> int:
         failures = verify_receipt_source_inputs(partial_inputs, source_files)
         if not any("source input set differs" in failure for failure in failures):
             raise AssertionError("partial receipt source inventory was accepted")
+
+        repository_root = Path(__file__).resolve().parents[1]
+        head = subprocess.run(
+            ["git", "-C", str(repository_root), "rev-parse", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        tree = subprocess.run(
+            ["git", "-C", str(repository_root), "rev-parse", "HEAD^{tree}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        if failures := verify_receipt_source_commit(repository_root, head):
+            raise AssertionError(f"valid receipt source commit failed: {failures}")
+        failures = verify_receipt_source_commit(repository_root, tree)
+        if not any("is not a commit" in failure for failure in failures):
+            raise AssertionError("Git tree was accepted as a receipt source commit")
 
         database_root = root / "database-fixture"
         database_container = database_root / "db/container"
