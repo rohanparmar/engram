@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 import sys
@@ -424,6 +425,75 @@ def validate_versions() -> list[str]:
         "linux_arm64": "64c13b48dd3c4bab8b54b0acf8af0d92b5d80a3b4558b8aeb1d1f11f7fdc9970",
     }:
         failures.append("OpenTelemetry Collector lacks exact amd64 and arm64 receipts")
+    otel_builder = versions.get("containers", {}).get("otel_collector_builder_0_159_0", {})
+    if otel_builder.get("reference") != (
+        "docker.io/otel/opentelemetry-collector-builder:0.159.0@sha256:"
+        "9a6e1bab23e0e57cd29d344d01ec4ebbb7bb79d3ad34b8040265a38a291eb0ca"
+    ):
+        failures.append("OpenTelemetry Collector Builder differs from its exact receipt")
+    if otel_builder.get("platform_digests", {}) != {
+        "linux_amd64": "a60dee61ea035dd769e82a710703bc425c080aa5905a22c78c5937bc7f3162cb",
+        "linux_arm64": "7a1cbd88fdb22b6616cd92a07717ec5201bf0662e8bc8401c3d6ae931b1f1345",
+    }:
+        failures.append("OpenTelemetry Collector Builder lacks exact platform receipts")
+    otel_source = versions.get("otel", {})
+    expected_otel_source = {
+        "version": "0.159.0",
+        "release_source_revision": "f817832365a9a2b829bc7c25feffcf8834585dea",
+        "release_source_tree": "4dc89b1ff09a50c4c4529444f42981d604454909",
+        "release_tag": "v0.159.0",
+        "release_tag_object": "27fae3a95fdb5e52f2bebb512fbf92e4964f6521",
+        "release_source_archive_url": (
+            "https://codeload.github.com/open-telemetry/"
+            "opentelemetry-collector-releases/tar.gz/"
+            "f817832365a9a2b829bc7c25feffcf8834585dea"
+        ),
+        "release_source_archive_sha256": (
+            "f87a7e33ece91c80aabfffd12170ffacbb91589f679651ab884839c9f5d9e112"
+        ),
+        "release_source_license_sha256": (
+            "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        ),
+        "official_manifest_sha256": (
+            "8fd3ab37d90fe9a55169932668f8df866219df555f4d7f86d017c348469b5eda"
+        ),
+        "obi_version": "0.10.0",
+        "obi_source_revision": "4a4dc7ecdb2aeba6791d02fbebb5048c0f0c1261",
+        "obi_source_tree": "7a882ba341bca95b7b246550ade30d887f5e538f",
+        "obi_tag_object": "6a921a5d667742cd0a633353f808f2032329ba04",
+        "obi_source_archive_url": (
+            "https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/"
+            "releases/download/v0.10.0/obi-v0.10.0-source-generated.tar.gz"
+        ),
+        "obi_source_archive_sha256": (
+            "151ef5d04bff9660743148ff20d5c833222b0b45ab15245a2968a3f7f4366dec"
+        ),
+        "contrib_source_revision": "1120cc0714bf4d14600105e5673c3b00fe87467a",
+        "contrib_source_tree": "048889fe99177f7f8aa3cce131d0a44f6cdd4352",
+        "contrib_tag_object": "c47e1537b827d77dc86120010ec4226d4ce4b798",
+        "builder_version": "0.159.0",
+        "go_version": "1.26.7",
+        "x_mod_version": "0.40.0",
+        "generated_go_mod_sha256": (
+            "af647985b25f7167bfe3a0a380eba117a032267696def15a2e9a21f29bc83692"
+        ),
+        "generated_go_sum_sha256": (
+            "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c"
+        ),
+        "engram_config_sha256": (
+            "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88"
+        ),
+    }
+    if otel_source != expected_otel_source:
+        failures.append("OpenTelemetry source-build provenance receipt drifted")
+    for label, path, expected_hash in (
+        ("runtime config", COLLECTOR, otel_source.get("engram_config_sha256")),
+    ):
+        if (
+            not isinstance(expected_hash, str)
+            or hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash
+        ):
+            failures.append(f"OpenTelemetry {label} differs from its source-build receipt")
     grafana = versions.get("containers", {}).get("grafana_13_1_4", {})
     if grafana.get("reference") != (
         "docker.io/grafana/grafana:13.1.4@sha256:"

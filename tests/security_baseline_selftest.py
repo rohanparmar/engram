@@ -492,7 +492,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     ".",
                 ),
                 "otel": (
-                    "engram-otel-collector:m0-008-local",
+                    "engram-otel-collector:m0-011-local",
                     "deploy/compose/otel/Dockerfile",
                     "deploy/compose/otel",
                 ),

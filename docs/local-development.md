@@ -20,7 +20,8 @@ placeholders, not product runtimes.
 The first start may pull the digest-locked third-party images and build four
 repository-local images. It therefore needs registry access, Debian/PGDG
 package-repository access for a cold database-image build, and GitHub/Go module
-access for a cold NATS source build unless all inputs and layers are cached.
+access for cold NATS and OpenTelemetry Collector source builds unless all
+inputs and layers are cached.
 
 ## Start and inspect the stack
 
@@ -270,8 +271,14 @@ publisher's sample-password config, and then runs as fixed UID/GID 1000 with a
 read-only root filesystem, all Linux capabilities dropped, and privilege
 escalation disabled. An isolated one-shot migrates local
 `nats_data` ownership before startup so pre-change root-owned JetStream data
-remains writable. M0 does not publish these images, assign release digests, or
-claim a multiarchitecture Engram release image.
+remains writable. The OpenTelemetry image is an OCB build of the full official
+0.159.0 Contrib manifest and its checksum-bound OBI source asset, using Go
+1.26.7 and the reviewed `golang.org/x/mod` 0.40.0 graph remediation. Its scratch
+final stage retains
+only the source-built collector, tracked config, source license, CA bundle, and
+BusyBox health probe; it runs as fixed UID/GID 10001 under the same read-only,
+capability-free, no-new-privileges boundary. M0 does not publish these images,
+assign release digests, or claim a multiarchitecture Engram release image.
 
 The derived images carry aggregate OCI license metadata of `NOASSERTION`. The
 database and migrator combine PostgreSQL and operating-system components; the

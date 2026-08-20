@@ -33,6 +33,11 @@ NATS_CONTEXT_ALLOWLIST = [
     "!Dockerfile",
     "!nats-server.conf",
 ]
+OTEL_CONTEXT_ALLOWLIST = [
+    "**",
+    "!Dockerfile",
+    "!collector.yaml",
+]
 NATS_REVIEWED_CONTAINERS = {
     "go_1_26_7_alpine_3_24": {
         "reference": "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
@@ -72,6 +77,79 @@ NATS_REVIEWED_LOCK = {
     "upstream_entrypoint_sha256": "d752eca87740b788ef9b49f2c8d09278779371db672634b8c17c71719aeb42bf",
     "engram_config_sha256": "5353a2d246a4380037dc83cddc549e848e5722d58aea63bfbac343ab6aa8aa32",
 }
+OTEL_REVIEWED_CONTAINERS = {
+    "go_1_26_7_alpine_3_24": NATS_REVIEWED_CONTAINERS["go_1_26_7_alpine_3_24"],
+    "otel_collector_builder_0_159_0": {
+        "reference": "docker.io/otel/opentelemetry-collector-builder:0.159.0@sha256:9a6e1bab23e0e57cd29d344d01ec4ebbb7bb79d3ad34b8040265a38a291eb0ca",
+        "index_digest": "9a6e1bab23e0e57cd29d344d01ec4ebbb7bb79d3ad34b8040265a38a291eb0ca",
+        "platform_digests": {
+            "linux_amd64": "a60dee61ea035dd769e82a710703bc425c080aa5905a22c78c5937bc7f3162cb",
+            "linux_arm64": "7a1cbd88fdb22b6616cd92a07717ec5201bf0662e8bc8401c3d6ae931b1f1345",
+        },
+    },
+    "otel_collector_contrib_0_159_0": {
+        "reference": "docker.io/otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+        "index_digest": "1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+        "platform_digests": {
+            "linux_amd64": "4f4276c07cee9055f2ab630a86330243f85e208c388ee697bea2a44dab896c3f",
+            "linux_arm64": "64c13b48dd3c4bab8b54b0acf8af0d92b5d80a3b4558b8aeb1d1f11f7fdc9970",
+        },
+    },
+    "busybox_1_37_0_uclibc": {
+        "reference": "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
+        "index_digest": "8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
+        "platform_digests": {
+            "linux_amd64": "39a19081c6dc060c4efa25ca5845dc867e3f476e86ba8e7ee9da97bc1c2752ca",
+            "linux_arm64": "1ed5eefee8538fa03f8e53b8e823f79ac3375e30574abc5a48fe9dd1e93b79d1",
+        },
+    },
+}
+OTEL_REVIEWED_LOCK = {
+    "version": "0.159.0",
+    "release_source_revision": "f817832365a9a2b829bc7c25feffcf8834585dea",
+    "release_source_tree": "4dc89b1ff09a50c4c4529444f42981d604454909",
+    "release_tag": "v0.159.0",
+    "release_tag_object": "27fae3a95fdb5e52f2bebb512fbf92e4964f6521",
+    "release_source_archive_url": "https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/tar.gz/f817832365a9a2b829bc7c25feffcf8834585dea",
+    "release_source_archive_sha256": "f87a7e33ece91c80aabfffd12170ffacbb91589f679651ab884839c9f5d9e112",
+    "release_source_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "official_manifest_sha256": "8fd3ab37d90fe9a55169932668f8df866219df555f4d7f86d017c348469b5eda",
+    "obi_version": "0.10.0",
+    "obi_source_revision": "4a4dc7ecdb2aeba6791d02fbebb5048c0f0c1261",
+    "obi_source_tree": "7a882ba341bca95b7b246550ade30d887f5e538f",
+    "obi_tag_object": "6a921a5d667742cd0a633353f808f2032329ba04",
+    "obi_source_archive_url": "https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/releases/download/v0.10.0/obi-v0.10.0-source-generated.tar.gz",
+    "obi_source_archive_sha256": "151ef5d04bff9660743148ff20d5c833222b0b45ab15245a2968a3f7f4366dec",
+    "contrib_source_revision": "1120cc0714bf4d14600105e5673c3b00fe87467a",
+    "contrib_source_tree": "048889fe99177f7f8aa3cce131d0a44f6cdd4352",
+    "contrib_tag_object": "c47e1537b827d77dc86120010ec4226d4ce4b798",
+    "builder_version": "0.159.0",
+    "go_version": "1.26.7",
+    "x_mod_version": "0.40.0",
+    "generated_go_mod_sha256": "af647985b25f7167bfe3a0a380eba117a032267696def15a2e9a21f29bc83692",
+    "generated_go_sum_sha256": "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c",
+    "engram_config_sha256": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
+}
+OTEL_ARCHIVE_PATH_SAFETY = (
+    'tar -tzf "$archive" > /tmp/engram-archive-paths || return 1; '
+    'awk \'{ count = split($0, part, "/"); '
+    'if (substr($0, 1, 1) == "/" || count < 2 || part[1] == "" || part[1] == "." '
+    '|| part[1] == "..") exit 1; for (position = 2; position <= count; position++) '
+    'if (part[position] == ".." || part[position] == "." '
+    '|| (part[position] == "" && position < count)) exit 1 } '
+    "END { if (NR == 0) exit 1 }' /tmp/engram-archive-paths || return 1"
+)
+OTEL_ARCHIVE_TYPE_SAFETY = (
+    'tar -tvzf "$archive" > /tmp/engram-archive-types || return 1; '
+    'awk \'substr($1, 1, 1) != "-" '
+    '&& substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }\' '
+    "/tmp/engram-archive-types || return 1"
+)
+OTEL_ARCHIVE_SAFETY_FUNCTION = (
+    'verify_safe_archive() { archive="$1"; '
+    f"{OTEL_ARCHIVE_PATH_SAFETY}; {OTEL_ARCHIVE_TYPE_SAFETY}; "
+    "}"
+)
 DATABASE_PACKAGE_NAMES = (
     "postgresql-18-postgis-3",
     "postgresql-18-postgis-3-scripts",
@@ -102,6 +180,20 @@ M0_011_NATS_SOURCE_INPUTS = (
     "deploy/compose/nats/Dockerfile",
     "deploy/compose/nats/Dockerfile.dockerignore",
     "deploy/compose/nats/nats-server.conf",
+    "scripts/security.sh",
+    "scripts/verify_container_image_inventory.py",
+    "scripts/verify_container_runtime.py",
+    "scripts/verify_container_scan_reports.py",
+    "tests/container_digests.py",
+    "versions.lock",
+)
+M0_011_OTEL_SOURCE_INPUTS = (
+    "config/container-vulnerability-policy.json",
+    "config/trivy-secret.yaml",
+    "deploy/compose/docker-compose.yml",
+    "deploy/compose/otel/Dockerfile",
+    "deploy/compose/otel/Dockerfile.dockerignore",
+    "deploy/compose/otel/collector.yaml",
     "scripts/security.sh",
     "scripts/verify_container_image_inventory.py",
     "scripts/verify_container_runtime.py",
@@ -278,10 +370,62 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
     )
 
 
-def verify_nats_receipt_evidence(receipt: object) -> list[str]:
+def verify_partial_remediation_receipt_evidence(
+    receipt: object,
+    *,
+    subject: str,
+    source_commit: str,
+    receipt_id: str,
+    database_updated_at: str,
+    database_downloaded_at: str,
+    expected_failed: list[str],
+    clean_slug: str,
+    clean_image_id: str,
+    image_evidence_sha256: str,
+    scope: str,
+    source_note: str,
+    raw_report_location: str,
+) -> list[str]:
+    prefix = f"M0-011 {subject} receipt"
     if not isinstance(receipt, dict):
-        return ["M0-011 NATS receipt evidence is not an object"]
+        return [f"{prefix} evidence is not an object"]
     failures: list[str] = []
+    if set(receipt) != {
+        "schema_version",
+        "task_id",
+        "scope",
+        "command",
+        "platform",
+        "source_commit",
+        "source_tree",
+        "source_inputs",
+        "source_note",
+        "receipt_id",
+        "result",
+        "scanner",
+        "raw_report_retention",
+        "verification_boundary",
+        "images",
+    }:
+        failures.append(f"{prefix} top-level field set differs")
+    if receipt.get("schema_version") != 1 or receipt.get("task_id") != "M0-011":
+        failures.append(f"{prefix} schema or task identity differs")
+    if receipt.get("scope") != scope:
+        failures.append(f"{prefix} scope differs")
+    if receipt.get("command") != "./scripts/mise.sh exec -- ./scripts/security.sh container":
+        failures.append(f"{prefix} command differs")
+    if receipt.get("source_note") != source_note:
+        failures.append(f"{prefix} source note differs")
+    if receipt.get("raw_report_retention") != {
+        "committed": False,
+        "location": raw_report_location,
+        "note": (
+            "The ignored raw reports remain local. This manifest records their hashes and "
+            "identifiers, but the committed verifier cannot recompute those values without "
+            "the raw artifacts."
+        ),
+    }:
+        failures.append(f"{prefix} raw report retention differs")
     if receipt.get("verification_boundary") != {
         "source_inputs_recomputed_from_git": True,
         "raw_artifacts_committed": False,
@@ -292,60 +436,91 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
             "verification requires the retained local raw artifacts."
         ),
     }:
-        failures.append("M0-011 NATS receipt verification boundary differs")
-    expected_failed = [
-        "otel",
-        "minio",
-        "temporal-admin-tools",
-        "temporal-server",
-        "grafana",
-    ]
-    if receipt.get("source_commit") != "0f7db102ff509a89478af6d43a5577ac8606c639":
-        failures.append("M0-011 NATS receipt differs from the frozen source commit")
-    if receipt.get("receipt_id") != "local-arm64-container-run-2026-08-20-hVlpRz":
-        failures.append("M0-011 NATS receipt ID differs from the observed run")
+        failures.append(f"{prefix} verification boundary differs")
+    if receipt.get("source_commit") != source_commit:
+        failures.append(f"{prefix} differs from the frozen source commit")
+    if receipt.get("receipt_id") != receipt_id:
+        failures.append(f"{prefix} ID differs from the observed run")
     if receipt.get("platform") != "linux/arm64":
-        failures.append("M0-011 NATS receipt platform differs from the observed runner")
+        failures.append(f"{prefix} platform differs from the observed runner")
     if receipt.get("result") != {
         "exit_code": 1,
         "expected_for_partial_remediation": True,
         "failed_slugs": expected_failed,
     }:
-        failures.append("M0-011 NATS receipt result differs from the observed partial gate")
+        failures.append(f"{prefix} result differs from the observed partial gate")
     if receipt.get("scanner") != {
         "name": "Trivy",
         "version": "0.70.0",
-        "database_updated_at": "2026-08-20T07:02:00.71353677Z",
-        "database_downloaded_at": "2026-08-20T11:58:18.342361Z",
+        "database_updated_at": database_updated_at,
+        "database_downloaded_at": database_downloaded_at,
     }:
-        failures.append("M0-011 NATS receipt scanner database identity differs")
+        failures.append(f"{prefix} scanner database identity differs")
 
-    images = receipt.get("images", {})
+    images = receipt.get("images")
+    if not isinstance(images, dict):
+        failures.append(f"{prefix} image evidence is malformed")
+        return failures
+    observed_image_evidence_sha256 = hashlib.sha256(
+        json.dumps(images, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+    ).hexdigest()
+    if observed_image_evidence_sha256 != image_evidence_sha256:
+        failures.append(f"{prefix} image evidence digest differs")
     observed_failed: list[str] = []
+    seen_report_ids: set[str] = set()
     for slug, image in images.items():
         if not isinstance(image, dict):
-            failures.append(f"M0-011 NATS receipt {slug} evidence is malformed")
+            failures.append(f"{prefix} {slug} evidence is malformed")
             continue
+        image_source = image.get("image_source")
+        expected_image_fields = {
+            "compose_reference",
+            "image_id",
+            "image_inspect_sha256",
+            "image_source",
+            "scan_reference",
+            "reports",
+            "sbom",
+        }
+        if image_source not in {"repository-build", "external"}:
+            failures.append(f"{prefix} {slug} image source is malformed")
+        if set(image) != expected_image_fields:
+            failures.append(f"{prefix} {slug} field set differs")
+        for text_field in ("compose_reference", "scan_reference"):
+            if not isinstance(image.get(text_field), str) or not image[text_field]:
+                failures.append(f"{prefix} {slug} {text_field} is malformed")
         if re.fullmatch(r"sha256:[0-9a-f]{64}", str(image.get("image_id"))) is None:
-            failures.append(f"M0-011 NATS receipt {slug} image ID is malformed")
+            failures.append(f"{prefix} {slug} image ID is malformed")
         for hash_field in ("image_inspect_sha256",):
             if re.fullmatch(r"[0-9a-f]{64}", str(image.get(hash_field))) is None:
-                failures.append(f"M0-011 NATS receipt {slug} {hash_field} is malformed")
+                failures.append(f"{prefix} {slug} {hash_field} is malformed")
         reports = image.get("reports")
         expected_reports = {
             "vulnerability_inventory",
             "actionable_vulnerabilities",
             "secret_findings",
         }
-        if image.get("image_source") == "repository-build":
+        if image_source == "repository-build":
             expected_reports.add("misconfigurations")
         if not isinstance(reports, dict) or set(reports) != expected_reports:
-            failures.append(f"M0-011 NATS receipt {slug} report set is incomplete")
+            failures.append(f"{prefix} {slug} report set is incomplete")
+            continue
+        malformed_reports = [
+            name for name, report in reports.items() if not isinstance(report, dict)
+        ]
+        if malformed_reports:
+            failures.extend(f"{prefix} {slug} {name} is malformed" for name in malformed_reports)
             continue
         for report_name, report in reports.items():
-            if not isinstance(report, dict):
-                failures.append(f"M0-011 NATS receipt {slug} {report_name} is malformed")
-                continue
+            vulnerability_report = report_name in {
+                "vulnerability_inventory",
+                "actionable_vulnerabilities",
+            }
+            expected_report_fields = {"occurrences", "report_id", "sha256"}
+            if vulnerability_report:
+                expected_report_fields.add("unique_ids")
+            if set(report) != expected_report_fields:
+                failures.append(f"{prefix} {slug} {report_name} field set differs")
             if (
                 re.fullmatch(
                     r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
@@ -354,18 +529,37 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
                 is None
                 or re.fullmatch(r"[0-9a-f]{64}", str(report.get("sha256"))) is None
             ):
-                failures.append(f"M0-011 NATS receipt {slug} {report_name} identity is malformed")
+                failures.append(f"{prefix} {slug} {report_name} identity is malformed")
+            else:
+                report_id = report["report_id"]
+                if report_id in seen_report_ids:
+                    failures.append(f"{prefix} {slug} {report_name} report ID is reused")
+                seen_report_ids.add(report_id)
             occurrences = report.get("occurrences")
             if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 0:
-                failures.append(f"M0-011 NATS receipt {slug} {report_name} count is malformed")
+                failures.append(f"{prefix} {slug} {report_name} count is malformed")
+            if vulnerability_report:
+                unique_ids = report.get("unique_ids")
+                if (
+                    isinstance(unique_ids, bool)
+                    or not isinstance(unique_ids, int)
+                    or unique_ids < 0
+                ):
+                    failures.append(f"{prefix} {slug} {report_name} unique ID count is malformed")
+                elif isinstance(occurrences, int) and not isinstance(occurrences, bool):
+                    if unique_ids > occurrences:
+                        failures.append(
+                            f"{prefix} {slug} {report_name} unique ID count exceeds occurrences"
+                        )
         actionable = reports["actionable_vulnerabilities"].get("occurrences")
         if isinstance(actionable, int) and actionable > 0:
             observed_failed.append(slug)
         if reports["secret_findings"].get("occurrences") != 0:
-            failures.append(f"M0-011 NATS receipt {slug} did not pass the secret gate")
+            failures.append(f"{prefix} {slug} did not pass the secret gate")
         sbom = image.get("sbom")
         if (
             not isinstance(sbom, dict)
+            or set(sbom) != {"components", "serial_number", "sha256"}
             or isinstance(sbom.get("components"), bool)
             or not isinstance(sbom.get("components"), int)
             or sbom["components"] < 0
@@ -376,23 +570,54 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
             is None
             or re.fullmatch(r"[0-9a-f]{64}", str(sbom.get("sha256"))) is None
         ):
-            failures.append(f"M0-011 NATS receipt {slug} SBOM identity is malformed")
+            failures.append(f"{prefix} {slug} SBOM identity is malformed")
     if observed_failed != expected_failed:
-        failures.append("M0-011 NATS receipt actionable counts differ from the aggregate result")
-    nats = images.get("nats", {})
-    if nats.get("image_id") != (
-        "sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"
-    ) or any(
-        nats.get("reports", {}).get(name, {}).get("occurrences") != 0
-        for name in (
-            "vulnerability_inventory",
-            "actionable_vulnerabilities",
-            "secret_findings",
-            "misconfigurations",
+        failures.append(f"{prefix} actionable counts differ from the aggregate result")
+    clean_image = images.get(clean_slug, {})
+    clean_reports = clean_image.get("reports", {}) if isinstance(clean_image, dict) else {}
+    if (
+        not isinstance(clean_image, dict)
+        or clean_image.get("image_id") != clean_image_id
+        or any(
+            not isinstance(clean_reports.get(name), dict)
+            or clean_reports[name].get("occurrences") != 0
+            for name in (
+                "vulnerability_inventory",
+                "actionable_vulnerabilities",
+                "secret_findings",
+                "misconfigurations",
+            )
         )
     ):
-        failures.append("M0-011 NATS receipt does not bind the clean rebuilt image")
+        failures.append(f"{prefix} does not bind the clean rebuilt image")
     return failures
+
+
+def verify_nats_receipt_evidence(receipt: object) -> list[str]:
+    return verify_partial_remediation_receipt_evidence(
+        receipt,
+        subject="NATS",
+        source_commit="0f7db102ff509a89478af6d43a5577ac8606c639",
+        receipt_id="local-arm64-container-run-2026-08-20-hVlpRz",
+        database_updated_at="2026-08-20T07:02:00.71353677Z",
+        database_downloaded_at="2026-08-20T11:58:18.342361Z",
+        expected_failed=[
+            "otel",
+            "minio",
+            "temporal-admin-tools",
+            "temporal-server",
+            "grafana",
+        ],
+        clean_slug="nats",
+        clean_image_id=("sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"),
+        image_evidence_sha256="6d893c7e1b24594943aa8fa54be893ca2c6788da5659966fda6a10f752149cbe",
+        scope="complete ten-image traversal; NATS Go source-rebuild remediation evidence",
+        source_note=(
+            "The complete local scan ran against this signed source commit; the evidence-only "
+            "follow-up adds this receipt without changing the scanned inputs."
+        ),
+        raw_report_location=".cache/ci/security/container-run.hVlpRz",
+    )
 
 
 def verify_m0_011_nats_receipt_manifest(root: Path = ROOT) -> list[str]:
@@ -405,6 +630,43 @@ def verify_m0_011_nats_receipt_manifest(root: Path = ROOT) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 NATS receipt manifest is unreadable: {error}"]
     failures.extend(verify_nats_receipt_evidence(receipt))
+    return failures
+
+
+def verify_otel_receipt_evidence(receipt: object) -> list[str]:
+    return verify_partial_remediation_receipt_evidence(
+        receipt,
+        subject="OpenTelemetry",
+        source_commit="44835b3be305664525a8da4e8380d34dd00967bf",
+        receipt_id="local-arm64-container-run-2026-08-20-ZPGAd1",
+        database_updated_at="2026-08-20T13:14:11.601761173Z",
+        database_downloaded_at="2026-08-20T15:52:32.484042Z",
+        expected_failed=["minio", "temporal-admin-tools", "temporal-server", "grafana"],
+        clean_slug="otel",
+        clean_image_id=("sha256:bf6b08d3fa00683b3d4860f4a1b0b0d8947c01c0bdbbcf72fe55fe36ea835788"),
+        image_evidence_sha256="1fee5008c3eb007a0bb8e2358a997d56045cee06c4ce27c03b7edd03504b39fa",
+        scope=(
+            "complete ten-image traversal; OpenTelemetry Collector full-manifest Go "
+            "source-rebuild remediation evidence"
+        ),
+        source_note=(
+            "The complete local scan ran against this DCO-signed-off source commit; the "
+            "evidence-only follow-up adds this receipt without changing the scanned inputs."
+        ),
+        raw_report_location=".cache/ci/security/container-run.ZPGAd1",
+    )
+
+
+def verify_m0_011_otel_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-otel-arm64.json"
+    failures = verify_bound_receipt_manifest(root, path, M0_011_OTEL_SOURCE_INPUTS)
+    if failures:
+        return failures
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 OpenTelemetry receipt manifest is unreadable: {error}"]
+    failures.extend(verify_otel_receipt_evidence(receipt))
     return failures
 
 
@@ -597,6 +859,200 @@ def verify_nats_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
         ]
         if active_patterns != NATS_CONTEXT_ALLOWLIST:
             failures.append("NATS Dockerfile context allowlist differs from the exact policy")
+    return failures
+
+
+def expected_otel_build_run(otel: dict[str, object]) -> str:
+    archive_url = str(otel["release_source_archive_url"])
+    archive_sha = str(otel["release_source_archive_sha256"])
+    license_sha = str(otel["release_source_license_sha256"])
+    manifest_sha = str(otel["official_manifest_sha256"])
+    obi_archive_url = str(otel["obi_source_archive_url"])
+    obi_archive_sha = str(otel["obi_source_archive_sha256"])
+    config_sha = str(otel["engram_config_sha256"])
+    x_mod_version = str(otel["x_mod_version"])
+    go_mod_sha = str(otel["generated_go_mod_sha256"])
+    go_sum_sha = str(otel["generated_go_sum_sha256"])
+    return (
+        f"set -eux; {OTEL_ARCHIVE_SAFETY_FUNCTION}; "
+        f"wget -O /tmp/collector-release.tar.gz '{archive_url}'; "
+        f"echo '{archive_sha}  /tmp/collector-release.tar.gz' | sha256sum -c -; "
+        "verify_safe_archive /tmp/collector-release.tar.gz; "
+        "mkdir -p /tmp/collector-release /out; "
+        "tar -xzf /tmp/collector-release.tar.gz -C /tmp/collector-release "
+        "--strip-components=1; "
+        f"echo '{license_sha}  /tmp/collector-release/LICENSE' | sha256sum -c -; "
+        f"echo '{manifest_sha}  /tmp/collector-release/distributions/otelcol-contrib/manifest.yaml' "
+        "| sha256sum -c -; "
+        f"wget -O /tmp/obi-source.tar.gz '{obi_archive_url}'; "
+        f"echo '{obi_archive_sha}  /tmp/obi-source.tar.gz' | sha256sum -c -; "
+        "verify_safe_archive /tmp/obi-source.tar.gz; "
+        "mkdir -p /tmp/collector-release/internal/obi-src; "
+        "tar -xzf /tmp/obi-source.tar.gz -C "
+        "/tmp/collector-release/internal/obi-src --strip-components=1; "
+        "cd /tmp/collector-release/distributions/otelcol-contrib; "
+        "/usr/local/bin/ocb --skip-compilation --config manifest.yaml; "
+        "cd _build; "
+        f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/mod@v{x_mod_version}; "
+        "GOTOOLCHAIN=local go mod tidy; GOTOOLCHAIN=local go mod download; "
+        "GOTOOLCHAIN=local go mod verify; "
+        f"echo '{go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{go_sum_sha}  go.sum' | sha256sum -c -; "
+        f"echo '{config_sha}  /src/collector.yaml' | sha256sum -c -; "
+        "install -m 0444 /tmp/collector-release/LICENSE /out/LICENSE; "
+        "install -D -m 0444 /src/collector.yaml "
+        "/out/etc/otelcol-contrib/engram-local.yaml"
+    )
+
+
+def expected_otel_compile_run(otel: dict[str, object]) -> str:
+    version = str(otel["version"])
+    go_version = str(otel["go_version"])
+    x_mod_version = str(otel["x_mod_version"])
+    return (
+        "set -eux; "
+        "cd /tmp/collector-release/distributions/otelcol-contrib/_build; "
+        "CGO_ENABLED=0 GOMAXPROCS=1 GOTOOLCHAIN=local go build -p=1 "
+        "-buildvcs=false -trimpath "
+        "-tags grpcnotrace -ldflags '-s -w' -o /out/otelcol-contrib .; "
+        "test \"$(GOTOOLCHAIN=local go list -m -f '{{.Version}}' golang.org/x/mod)\" "
+        f"= 'v{x_mod_version}'; "
+        f"go version -m /out/otelcol-contrib | grep -F 'go{go_version}'; "
+        "go version -m /out/otelcol-contrib | grep -F 'golang.org/x/mod' "
+        f"| grep -F 'v{x_mod_version}' "
+        "| grep -F 'h1:hUv+3cXcdRHz08UmSiOob7sadHig73uo5bkXxQ/tvUs='; "
+        f"test \"$(/out/otelcol-contrib --version)\" = 'otelcol-contrib version {version}'"
+    )
+
+
+def expected_otel_instructions(versions: dict[str, object]) -> list[tuple[str, str]]:
+    containers = versions["containers"]
+    otel = versions["otel"]
+    version = str(otel["version"])
+    return [
+        (
+            "FROM",
+            f"{containers['otel_collector_builder_0_159_0']['reference']} AS ocb",
+        ),
+        (
+            "FROM",
+            f"{containers['go_1_26_7_alpine_3_24']['reference']} AS build",
+        ),
+        ("WORKDIR", "/src"),
+        ("COPY", "--from=ocb /usr/local/bin/ocb /usr/local/bin/ocb"),
+        ("COPY", "--chmod=0444 collector.yaml /src/collector.yaml"),
+        ("RUN", expected_otel_build_run(otel)),
+        ("RUN", expected_otel_compile_run(otel)),
+        (
+            "FROM",
+            f"{containers['otel_collector_contrib_0_159_0']['reference']} AS upstream",
+        ),
+        (
+            "FROM",
+            f"{containers['busybox_1_37_0_uclibc']['reference']} AS health-probe",
+        ),
+        ("FROM", "scratch"),
+        ("ENV", f"OTELCOL_VERSION={version}"),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram local OpenTelemetry Collector" '
+            'org.opencontainers.image.description="Official Contrib manifest source build for Engram local Compose" '
+            'org.opencontainers.image.url="https://opentelemetry.io" '
+            'org.opencontainers.image.documentation="https://opentelemetry.io/docs/collector" '
+            'org.opencontainers.image.source="https://github.com/open-telemetry/opentelemetry-collector-releases" '
+            'org.opencontainers.image.vendor="OpenTelemetry Authors" '
+            'org.opencontainers.image.licenses="NOASSERTION" '
+            f'org.opencontainers.image.version="{version}"',
+        ),
+        (
+            "COPY",
+            "--from=upstream /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt",
+        ),
+        ("COPY", "--from=health-probe /bin/busybox /engram/bin/busybox"),
+        ("COPY", "--from=build /out/otelcol-contrib /otelcol-contrib"),
+        (
+            "COPY",
+            "--from=build /out/LICENSE /usr/share/licenses/opentelemetry-collector/LICENSE",
+        ),
+        (
+            "COPY",
+            "--from=build /out/etc/otelcol-contrib /etc/otelcol-contrib",
+        ),
+        ("EXPOSE", "4317 4318 8889 13133"),
+        ("USER", "10001:10001"),
+        ("ENTRYPOINT", '["/otelcol-contrib"]'),
+        ("CMD", '["--config", "/etc/otelcol-contrib/engram-local.yaml"]'),
+    ]
+
+
+def verify_otel_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    failures: list[str] = []
+    try:
+        containers = versions["containers"]
+        otel = versions["otel"]
+    except (KeyError, TypeError):
+        return ["OpenTelemetry source rebuild lock is incomplete"]
+    if otel != OTEL_REVIEWED_LOCK:
+        failures.append("OpenTelemetry source provenance differs from the reviewed lock")
+    for name, expected_container in OTEL_REVIEWED_CONTAINERS.items():
+        if containers.get(name) != expected_container:
+            failures.append(f"OpenTelemetry {name} image identity differs from the reviewed lock")
+    revision = otel.get("release_source_revision")
+    archive_url = otel.get("release_source_archive_url")
+    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        failures.append("OpenTelemetry release source revision is not an immutable Git commit")
+    if archive_url != (
+        "https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/"
+        f"tar.gz/{revision}"
+    ):
+        failures.append("OpenTelemetry source archive URL differs from its immutable revision")
+    for label in (
+        "release_source_archive_sha256",
+        "release_source_license_sha256",
+        "official_manifest_sha256",
+        "obi_source_archive_sha256",
+        "generated_go_mod_sha256",
+        "generated_go_sum_sha256",
+        "engram_config_sha256",
+    ):
+        if re.fullmatch(r"[0-9a-f]{64}", str(otel.get(label))) is None:
+            failures.append(f"OpenTelemetry {label} is malformed")
+    dockerfile = root / "deploy/compose/otel/Dockerfile"
+    try:
+        source = dockerfile.read_text()
+        actual = dockerfile_instructions(source)
+        expected = expected_otel_instructions(versions)
+    except (OSError, KeyError, TypeError) as error:
+        return [f"OpenTelemetry Dockerfile contract is unreadable: {error}"]
+    if actual != expected:
+        failures.append(
+            "OpenTelemetry Dockerfile instruction sequence differs from the audited program"
+        )
+    if any(line.lstrip().lower().startswith("# syntax=") for line in source.splitlines()):
+        failures.append(
+            "OpenTelemetry Dockerfile must not select a caller-controlled syntax frontend"
+        )
+    config_path = root / "deploy/compose/otel/collector.yaml"
+    try:
+        actual_sha = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    except OSError as error:
+        failures.append(f"OpenTelemetry collector config is unreadable: {error}")
+    else:
+        if actual_sha != otel.get("engram_config_sha256"):
+            failures.append("OpenTelemetry collector config differs from the reviewed lock")
+    ignore_file = root / "deploy/compose/otel/Dockerfile.dockerignore"
+    if not ignore_file.is_file():
+        failures.append("OpenTelemetry build context has no Dockerfile-specific allowlist")
+    else:
+        active_patterns = [
+            line.strip()
+            for line in ignore_file.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if active_patterns != OTEL_CONTEXT_ALLOWLIST:
+            failures.append(
+                "OpenTelemetry Dockerfile context allowlist differs from the exact policy"
+            )
     return failures
 
 
@@ -912,8 +1368,10 @@ def main() -> int:
     failures.extend(verify_ros_dockerfile(versions))
     failures.extend(verify_migrator_dockerfile(versions))
     failures.extend(verify_nats_dockerfile(versions))
+    failures.extend(verify_otel_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
+    failures.extend(verify_m0_011_otel_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]

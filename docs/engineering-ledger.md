@@ -12110,3 +12110,148 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   explicit local-only receipt boundary. Do not mark M0-011 `DONE` until the
   complete frozen-head scan is zero-actionable and all required hosted
   receipts are available.
+
+### 2026-08-20 — M0-011 OpenTelemetry source-build remediation candidate
+
+- **Completion:** This bounded candidate closes the two observed collector
+  findings in isolated arm64 and amd64 scans; it does not complete M0-011 or yet remove
+  OpenTelemetry from the latest complete-run blocker inventory. MinIO, Temporal
+  admin-tools, Temporal server, and Grafana also remain actionable. Hosted
+  Actions remain disabled through 2026-08-31. No suppression, risk acceptance,
+  publication, deployment, credential, retained-data, production, or robot
+  state change is authorized.
+- **Decision and implementation:** Keep the accepted 0.159.0 release contract,
+  but replace its vulnerable publisher binary with an OCB build of the exact
+  official Contrib distribution manifest compiled by Go 1.26.7. The authority binds the annotated
+  release-tag object hash, release and contrib commits/trees, archive, license, official
+  manifest, its pinned OBI 0.10.0 source asset, builder and runtime inputs with
+  both platform children, tracked runtime config, exact generated module-graph
+  hashes, and `golang.org/x/mod` 0.40.0. The generated graph is downloaded and
+  verified before compilation; the final binary proves Go 1.26.7 and embeds
+  the exact remediated `x/mod` module. `GOMAXPROCS=1` and `go build -p=1`
+  serialize the otherwise unchanged full-manifest compilation within the
+  bounded local Docker memory ceiling.
+- **Runtime and security boundary:** A scratch final image receives only the
+  source-built collector, source license, tracked config, official CA bundle,
+  and locked BusyBox health probe. It runs as `10001:10001` with a read-only
+  root, all capabilities dropped, no-new-privileges, exact config command,
+  read-only config mount, and bounded health check. The complete disposable
+  lifecycle passed hostile three-signal OTLP export, retained restart,
+  migrations, reset/recreate, foreign-volume preservation, and cleanup; the
+  telemetry gate passed all 33 hostile, 7 fixture, 5 response, 8 Rust, and 31
+  Python/runtime cases.
+- **Candidate scan:** Trivy 0.70.0 database
+  `UpdatedAt=2026-08-20T07:02:00.71353677Z` scanned arm64 image
+  `sha256:665bcb47ac205a0a4155c258b2af0c3b370a757af3270ff66c8204943ef46493`
+  with zero high/critical inventory, actionable vulnerability, all-severity
+  secret, and high/critical Dockerfile-misconfiguration findings. Its SBOM has
+  1,068 components and serial
+  `urn:uuid:5e9962cc-87ad-43f2-9e1a-6bc4fc24dbea`. The reports remain ignored
+  local candidate evidence, not a frozen complete-run or hosted receipt. Their
+  inventory, actionable, secret, misconfiguration, and SBOM SHA-256 values are
+  `d66d60b0656c168f61eaf9fdbad2926f4ffc4437ab3a69db3b37bbee0a497cd3`,
+  `3b44750e994ad32e11a25e136e6e7da413f006bdf79f683b4bcaed4485a0f71b`,
+  `6cfda022b472a6e904a13097a5521ab94bceb50a684fbc345c5cdb8260517696`,
+  `5e72576485673e785637abda6b61559ac7f6a954330859088d1ea4ac883c06a8`,
+  and `1b7b7c412b1c05a70789435cf6ede48acb06e045b48ec32dc5d8745f3c4ba72c`.
+  The independently built and emulated amd64 image
+  `sha256:191d624bca12e2fc52b4c8dfd5801b2191bb81d48d98dd0382962b84a75d6cef`
+  also passed runtime/config validation and the same report verifier with zero
+  inventory, actionable, secret, or Dockerfile findings and 1,068 SBOM
+  components. Its inventory/actionable/secret/misconfiguration/SBOM hashes are
+  `16193ed4c4bc00724cf4613b9ddc2505a1417d17a6a48f28fdf59cb571c30413`,
+  `ef6f8b57ffe97f35a48b26c85e312e3539f0f208c7302942fd8f89add7c47d4f`,
+  `f04c07469f16d5fd573b142ad280a6c8454f62988a09387c591dbf8ed16cd3a0`,
+  `58b7cd2705678c6b500ceee3edfdffba9c858b6edfcfbf066d856f1903b3d8d1`,
+  and `282353e91aa767619657ae1cca7b7a7d5595a2e38852029efe305664611d4f92`;
+  its SBOM serial is `urn:uuid:b9beb821-a949-4bb6-a72d-b8830e07bee4`.
+  Only a later committed receipt may become a durable authority.
+- **Edge cases:** Direct `COPY --chmod=0444` created the destination directory
+  without execute bits, so the first non-root config hash probe failed even
+  though the file mode was correct. Staging through `install -D -m 0444`
+  restores a traversable parent and the real probe passes. Cold builds still
+  require GitHub/Go-module network inputs, MVS also advances supporting modules,
+  and aggregate `NOASSERTION` does not close transitive-license provenance.
+- **Future guidance:** Freeze a DCO-signed source commit, rerun the full ten-image
+  gate, commit the source-bound local receipt with its raw-evidence limitation,
+  perform fixed-head Standards/Spec/adversarial review, and merge this slice
+  before starting Temporal or Grafana. Keep M0-011 `TODO` until all remaining
+  image blockers, the zero-actionable frozen integration run, and hosted
+  receipts are complete.
+
+### 2026-08-20 — M0-011 OpenTelemetry frozen-source receipt candidate
+
+- **Completion:** The exact ten-image gate ran from DCO-signed source commit
+  `32d4495dea24b380464de3f784df62d0e58bc0c1` and tree
+  `e31d5006c6760d537373f4726271ff58b98dd312`. OpenTelemetry now passes the
+  complete source-bound arm64 traversal, reducing the actionable inventory from
+  five images to four: MinIO, Temporal admin-tools, Temporal server, and
+  Grafana. M0-011 remains `TODO`; a zero-actionable integration receipt and
+  hosted receipts remain pending, and Actions are disabled through 2026-08-31.
+- **Observed evidence:**
+  `./scripts/mise.sh exec -- ./scripts/security.sh container` completed all ten
+  images with expected aggregate exit 1 and failed exactly the four recorded
+  slugs. Trivy 0.70.0 used database
+  `UpdatedAt=2026-08-20T13:14:11.601761173Z` and
+  `DownloadedAt=2026-08-20T15:52:32.484042Z`. OpenTelemetry image
+  `sha256:05ccac662345bca08b34bf1aea52f415afafc36905ce83da28a7ff490f6d0c63`
+  had zero high/critical inventory, zero actionable vulnerabilities, zero
+  all-severity secrets, zero high/critical Dockerfile misconfigurations, and
+  1,068 SBOM components. The committed receipt is
+  `docs/security/receipts/M0-011-otel-arm64.json` with SHA-256
+  `d875741a2795ff5ac716f68e8fefd4d84e92da44506fef0e2ba5f4a11b6d0fa2`;
+  ignored raw evidence remains at `.cache/ci/security/container-run.gpupCh`.
+- **Review-driven corrections:** Archive extraction now fails before mutation
+  on absolute, parent-traversing, malformed, link, device, or other special
+  members for both downloaded source inputs, with hostile path/type fixtures.
+  The receipt verifier was factored through one exact partial-remediation
+  contract and checks the scanned source-input set, scanner database, failing
+  slugs, clean OTel identity/counts, report IDs/hashes, and SBOM identity. The
+  earlier wording that all recorded source metadata was build-bound is narrowed:
+  release/contrib tree and annotated tag-object IDs are retained review
+  metadata, not independently derived inputs, signatures, or attestations.
+- **Evidence boundary and edge cases:** The manifest recomputes source hashes
+  from the frozen commit but only records local image/report/SBOM observations;
+  their ignored raw artifacts are required for content recomputation. Cold
+  builds still require GitHub and Go-module network access, serial compilation
+  is required by the bounded Docker memory ceiling, and aggregate
+  `NOASSERTION` does not establish transitive-license clearance.
+- **Decision and future guidance:** Do not publish this image until transitive
+  Go-module licenses and redistribution terms have a durable receipt. Do not
+  claim offline reproducibility, multiarchitecture publication, signing,
+  attestation, production approval, or M0-011 completion. Merge this reviewed
+  slice before beginning the next image remediation, then address Temporal or
+  Grafana; MinIO still requires a human maintainer/replacement decision.
+- **Evidence correction:** The earlier candidate entry recorded an emulated
+  amd64 diagnostic without retaining its exact command or a durable receipt.
+  That observation is withdrawn from acceptance evidence and must not be cited
+  until an exact rerun is recorded. The archive guard now checks tar exit status
+  before extraction, and executable fixtures reject parent traversal, links,
+  special members, and truncated streams. The receipt contract now closes its
+  top-level fields and raw-retention boundary, rejects malformed report objects,
+  validates `unique_ids`, and requires distinct report IDs.
+- **Superseding frozen-source receipt:** After the archive and receipt-verifier
+  corrections, the complete command was rerun from DCO-signed-off commit
+  `44835b3be305664525a8da4e8380d34dd00967bf` and tree
+  `8738fc65ee4bc30722e564c36a0e851ac6637047`. It again failed exactly MinIO,
+  Temporal admin-tools, Temporal server, and Grafana; OpenTelemetry image
+  `sha256:bf6b08d3fa00683b3d4860f4a1b0b0d8947c01c0bdbbcf72fe55fe36ea835788`
+  passed every configured scan mode with 1,068 SBOM components. The superseding
+  receipt at `docs/security/receipts/M0-011-otel-arm64.json` has SHA-256
+  `24dcd2193e225843a8ca54962ac35aeae7df56a9aa6d5397b9adf27d152e487e`;
+  its ignored raw evidence remains at
+  `.cache/ci/security/container-run.ZPGAd1`.
+- **Final nested-receipt correction:** Adversarial review proved that the
+  repository-build iidfile hash fields were neither schema-closed nor
+  recomputable without ignored local artifacts. The NATS and OpenTelemetry
+  manifests therefore no longer retain those unsupported fields. Their shared
+  verifier now requires exact image and SBOM field sets and binds each complete
+  nested image mapping with a canonical SHA-256; hostile insertion and a
+  well-formed non-clean image-ID substitution are rejected. The resulting NATS
+  manifest SHA-256 is
+  `154d1df89c1b21cab36b70eff8588e7d88bf01c32bc7643a5eb8e7b009a125e6`;
+  the superseding OpenTelemetry manifest SHA-256 is
+  `da2c5be87fc7e5c350d6d89bc584c36e46d3abb073d6e2156547fb1022abce66`.
+  Docker still consumes the build-emitted iidfile as the authoritative image ID
+  during the live run, but the committed evidence makes no unrecomputable claim
+  about that ignored file's own content hash.

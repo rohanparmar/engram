@@ -491,10 +491,59 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("database-migrate must cover the inherited parent VOLUME with tmpfs")
 
     otel = services.get("otel-collector", {})
-    if otel.get("image") != "engram-otel-collector:m0-008-local":
-        failures.append("otel-collector must use the canonical local derived image")
-    if not str(otel.get("build", {}).get("context", "")).endswith("/deploy/compose/otel"):
+    otel_build = otel.get("build", {})
+    if otel.get("image") != "engram-otel-collector:m0-011-local":
+        failures.append("otel-collector must use the canonical local source-rebuilt image")
+    if not str(otel_build.get("context", "")).endswith("/deploy/compose/otel"):
         failures.append("otel-collector build context must be deploy/compose/otel")
+    if otel_build.get("dockerfile") != "Dockerfile":
+        failures.append("otel-collector must use deploy/compose/otel/Dockerfile")
+    if versions.get("compose", {}).get("otel_collector_contrib") != "0.159.0":
+        failures.append("otel-collector Compose version must match the reviewed source release")
+    if otel.get("user") != "10001:10001":
+        failures.append("otel-collector must run as its fixed non-root identity")
+    if otel.get("read_only") is not True:
+        failures.append("otel-collector root filesystem must be read-only")
+    if otel.get("cap_drop") != ["ALL"]:
+        failures.append("otel-collector must drop every Linux capability")
+    if "no-new-privileges:true" not in otel.get("security_opt", []):
+        failures.append("otel-collector must prohibit privilege escalation")
+    if otel.get("command") != ["--config", "/etc/otelcol-contrib/engram-local.yaml"]:
+        failures.append("otel-collector must use the reviewed config command")
+    if otel.get("healthcheck") != {
+        "test": [
+            "CMD",
+            "/engram/bin/busybox",
+            "wget",
+            "--spider",
+            "-q",
+            "http://127.0.0.1:13133/",
+        ],
+        "interval": "5s",
+        "timeout": "3s",
+        "retries": 20,
+        "start_period": "5s",
+    }:
+        failures.append("otel-collector must use the exact health endpoint contract")
+    expected_otel_mounts = [
+        (
+            "/etc/otelcol-contrib/engram-local.yaml",
+            "bind",
+            str((COMPOSE.parent / "otel/collector.yaml").resolve()),
+            True,
+        )
+    ]
+    actual_otel_mounts = sorted(
+        (
+            str(mount.get("target")),
+            str(mount.get("type")),
+            str(mount.get("source")),
+            bool(mount.get("read_only")),
+        )
+        for mount in otel.get("volumes", [])
+    )
+    if actual_otel_mounts != expected_otel_mounts:
+        failures.append("otel-collector tracked-config mounts differ from the exact contract")
 
     nats = services.get("nats", {})
     nats_build = nats.get("build", {})
@@ -1037,6 +1086,49 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
                 {"command": ["sh", "-eu", "-c", "chown 1000:1000 /data"]}
             ),
             "exact ownership program",
+        ),
+        (
+            "otel root runtime",
+            lambda item: item["services"]["otel-collector"].update({"user": "0:0"}),
+            "fixed non-root identity",
+        ),
+        (
+            "otel writable root filesystem",
+            lambda item: item["services"]["otel-collector"].update({"read_only": False}),
+            "root filesystem must be read-only",
+        ),
+        (
+            "otel ambient capabilities",
+            lambda item: item["services"]["otel-collector"].update({"cap_drop": []}),
+            "drop every Linux capability",
+        ),
+        (
+            "otel privilege escalation",
+            lambda item: item["services"]["otel-collector"].update({"security_opt": []}),
+            "prohibit privilege escalation",
+        ),
+        (
+            "otel config command substitution",
+            lambda item: item["services"]["otel-collector"].update(
+                {"command": ["--config", "/tmp/attacker.yaml"]}
+            ),
+            "reviewed config command",
+        ),
+        (
+            "otel config mount substitution",
+            lambda item: next(
+                mount
+                for mount in item["services"]["otel-collector"]["volumes"]
+                if mount.get("target") == "/etc/otelcol-contrib/engram-local.yaml"
+            ).update({"source": "/tmp/attacker.yaml"}),
+            "tracked-config mounts differ",
+        ),
+        (
+            "otel health substitution",
+            lambda item: item["services"]["otel-collector"]["healthcheck"].update(
+                {"test": ["CMD", "true"]}
+            ),
+            "exact health endpoint contract",
         ),
         (
             "foreign NATS publication attachment",
