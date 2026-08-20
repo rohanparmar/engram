@@ -26,6 +26,7 @@ members = [
   "tests/property",
   "validators",
 ]
+exclude = ["third_party/mcap"]
 
 [workspace.package]
 edition = "2021"

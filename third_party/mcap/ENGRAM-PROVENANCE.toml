@@ -1,0 +1,24 @@
+[upstream]
+package = "mcap"
+version = "0.25.0"
+registry = "https://crates.io/crates/mcap/0.25.0"
+archive = "https://static.crates.io/crates/mcap/mcap-0.25.0.crate"
+archive_sha256 = "b215e79631de2a19ed76fda13cd52950c3057b487a2f41d9dc85c4079b969c40"
+release_commit = "0e1528a3dad6942384dae40b64827567413a18cf"
+license = "MIT"
+license_source = "https://raw.githubusercontent.com/foxglove/mcap/0e1528a3dad6942384dae40b64827567413a18cf/LICENSE"
+license_sha256 = "da11235665c17d4c1634072dae92b8ba1b38d6fdde2ccf19a6bbede33253f58d"
+
+[engram_patch]
+files = ["Cargo.toml", "Cargo.toml.orig"]
+change = "Move paste 1.0 from normal dependencies to development dependencies."
+rationale = "Upstream uses paste only in cfg(test) name generation; downstream consumers must not fetch or build that unmaintained procedural macro."
+behavior = "No Rust source, public API, MCAP wire path, feature declaration, compression default, fixture, or test body is changed."
+removal = "Replace this directory with the next reviewed mcap release that removes paste from its normal dependency graph."
+
+validation = [
+  "Upstream generated chunk-reader tests: 9 passed.",
+  "Upstream library check with default zstd and lz4 features: passed.",
+  "Upstream library check with no default features: passed.",
+  "Fresh downstream graph: compiled with no paste package.",
+]

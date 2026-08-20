@@ -2563,6 +2563,39 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertEqual(fixture.read_text().splitlines()[-1], "urllib3==1.24.1")
         self.assertFalse((fixture.parent / "requirements.txt").exists())
 
+    def test_vendored_mcap_removes_runtime_paste_without_narrowing_features(self) -> None:
+        vendor_root = ROOT / "third_party/mcap"
+        manifest = tomllib.loads((vendor_root / "Cargo.toml").read_text())
+        provenance = tomllib.loads((vendor_root / "ENGRAM-PROVENANCE.toml").read_text())
+
+        self.assertEqual(manifest["package"]["name"], "mcap")
+        self.assertEqual(manifest["package"]["version"], "0.25.0")
+        self.assertNotIn("paste", manifest["dependencies"])
+        self.assertEqual(manifest["dev-dependencies"]["paste"]["version"], "1.0")
+        self.assertEqual(manifest["features"]["default"], ["zstd", "lz4"])
+        self.assertEqual(
+            provenance["upstream"]["archive_sha256"],
+            "b215e79631de2a19ed76fda13cd52950c3057b487a2f41d9dc85c4079b969c40",
+        )
+        self.assertEqual(provenance["upstream"]["license"], "MIT")
+        workspace = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]
+        self.assertIn("third_party/mcap", workspace["exclude"])
+
+        for relative_manifest in (
+            "adapters/mcap/Cargo.toml",
+            "crates/engram-cli/Cargo.toml",
+        ):
+            with self.subTest(manifest=relative_manifest):
+                consumer = tomllib.loads((ROOT / relative_manifest).read_text())
+                dependency = consumer["dependencies"]["mcap"]
+                self.assertEqual(dependency["version"], "=0.25.0")
+                self.assertEqual(dependency["path"], "../../third_party/mcap")
+
+        for relative_lock in ("Cargo.lock", "services/hub/fuzz/Cargo.lock"):
+            with self.subTest(lock=relative_lock):
+                lock = (ROOT / relative_lock).read_text()
+                self.assertNotIn('name = "paste"', lock)
+
     def test_threat_model_covers_required_boundaries(self) -> None:
         threat_model = (ROOT / "docs/security/threat-model.md").read_text().lower()
         required = (

@@ -16,7 +16,7 @@ engram-ledger = { path = "../engram-ledger", version = "=0.1.0-dev.0" }
 engram-projection-engine = { path = "../../services/projection-engine", version = "=0.1.0-dev.0" }
 engram-state = { path = "../engram-state", version = "=0.1.0-dev.0" }
 engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
-mcap = "=0.25.0"
+mcap = { path = "../../third_party/mcap", version = "=0.25.0" }
 prost = "=0.14.1"
 prost-types = "=0.14.1"
 serde = { version = "=1.0.229", features = ["derive"] }
