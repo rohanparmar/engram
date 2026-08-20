@@ -463,16 +463,27 @@ docker exec "$container" \
 docker exec "$container" \
   cat /usr/share/doc/engram/database-installed-packages.manifest > "$installed_packages"
 
-[[ "$(grep -Ec '^Package: postgresql-18-(postgis-3|postgis-3-scripts|pgvector)$' "$direct_packages")" -eq 3 ]] \
-  || fail "direct package manifest does not name the three locked packages"
-[[ "$(grep -Ec '^SHA256: [0-9a-f]{64}$' "$direct_packages")" -eq 3 ]] \
-  || fail "direct package manifest does not contain three SHA-256 digests"
-[[ "$(grep -Ec '^Filename: .+[.]deb$' "$direct_packages")" -eq 3 ]] \
-  || fail "direct package manifest does not contain three Debian filenames"
-[[ "$(grep -Ec '^Architecture: (amd64|arm64|all)$' "$direct_packages")" -eq 3 ]] \
+direct_package_count="$(
+  python3 - "$repo_root/versions.lock" <<'PY'
+import pathlib
+import sys
+import tomllib
+
+with pathlib.Path(sys.argv[1]).open("rb") as handle:
+    versions = tomllib.load(handle)
+print(len(versions["database"]["packages"]) + len(versions["database"]["security_packages"]))
+PY
+)"
+[[ "$(grep -Ec '^Package: (postgresql-18-(postgis-3|postgis-3-scripts|pgvector)|bsdutils|libblkid1|liblastlog2-2|libmount1|libsmartcols1|libuuid1|login|mount|util-linux)$' "$direct_packages")" -eq "$direct_package_count" ]] \
+  || fail "direct package manifest does not name all locked packages"
+[[ "$(grep -Ec '^SHA256: [0-9a-f]{64}$' "$direct_packages")" -eq "$direct_package_count" ]] \
+  || fail "direct package manifest does not contain every SHA-256 digest"
+[[ "$(grep -Ec '^Filename: .+[.]deb$' "$direct_packages")" -eq "$direct_package_count" ]] \
+  || fail "direct package manifest does not contain every Debian filename"
+[[ "$(grep -Ec '^Architecture: (amd64|arm64|all)$' "$direct_packages")" -eq "$direct_package_count" ]] \
   || fail "direct package manifest contains an unexpected architecture"
-[[ "$(grep -Ec '^Size: [0-9]+$' "$direct_packages")" -eq 3 ]] \
-  || fail "direct package manifest does not contain three package sizes"
+[[ "$(grep -Ec '^Size: [0-9]+$' "$direct_packages")" -eq "$direct_package_count" ]] \
+  || fail "direct package manifest does not contain every package size"
 grep -Fq 'Version: 3.6.4+dfsg-2.pgdg13+1' "$direct_packages" \
   || fail "PostGIS direct package version is not locked"
 grep -Fq 'Version: 0.8.6-1.pgdg13+1' "$direct_packages" \
@@ -483,6 +494,33 @@ awk -F '\t' '$1 ~ /^postgresql-18-postgis-3-scripts(:|$)/ && $2 == "3.6.4+dfsg-2
   "$installed_packages" || fail "installed PostGIS scripts version is not locked"
 awk -F '\t' '$1 ~ /^postgresql-18-pgvector(:|$)/ && $2 == "0.8.6-1.pgdg13+1" { found = 1 } END { exit !found }' \
   "$installed_packages" || fail "installed pgvector package version is not locked"
+awk -F '\t' '
+  BEGIN {
+    expected["bsdutils"] = "1:2.41.5-0+deb13u1"
+    expected["libblkid1"] = "2.41.5-0+deb13u1"
+    expected["liblastlog2-2"] = "2.41.5-0+deb13u1"
+    expected["libmount1"] = "2.41.5-0+deb13u1"
+    expected["libsmartcols1"] = "2.41.5-0+deb13u1"
+    expected["libuuid1"] = "2.41.5-0+deb13u1"
+    expected["login"] = "1:4.16.0-2+really2.41.5-0+deb13u1"
+    expected["mount"] = "2.41.5-0+deb13u1"
+    expected["util-linux"] = "2.41.5-0+deb13u1"
+  }
+  {
+    package = $1
+    sub(/:.*/, "", package)
+    if (package in expected && $2 == expected[package]) {
+      found[package] = 1
+    }
+  }
+  END {
+    for (package in expected) {
+      if (!found[package]) {
+        exit 1
+      }
+    }
+  }
+' "$installed_packages" || fail "installed util-linux security package set is not locked"
 printf 'Local database image validated on %s.\n' "$image_architecture"
 
 tamper_db=engram_tamper_preapply

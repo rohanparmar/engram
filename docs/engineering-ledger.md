@@ -11900,3 +11900,88 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   policy, dependency-audit/fixture, and container-scanning evidence, including
   a zero-actionable frozen-head container receipt, before changing M0-011 from
   `TODO`.
+
+### 2026-08-20 — M0-011 PostgreSQL-derived image remediation
+
+- **Completion:** This candidate closes the database and migrator image
+  findings; it does not complete M0-011. Six exact image IDs remain actionable,
+  and hosted Actions remain disabled through 2026-08-31. No risk acceptance,
+  suppression, service replacement, deployment, credential, production data,
+  or robot-state change is authorized.
+- **Decision and implementation:** Preserve PostgreSQL 18.4, PostGIS 3.6.4,
+  pgvector 0.8.6, migration behavior, and both runtime identities. Pin the
+  complete nine-package binary set from Debian `util-linux` source release
+  `2.41.5-0+deb13u1` in one `versions.lock` table and install it explicitly in
+  both repository Dockerfiles. This replaces only the vulnerable 2.41-5
+  packages and rejects a broad distribution upgrade or a partial/transitive
+  package refresh.
+- **Red/green evidence:** `tests/container_digest_selftest.py` first failed the
+  valid database fixture because the verifier did not yet admit the new locked
+  security-package set. After the smallest shared verifier change, the hostile
+  fixture and static digest contract passed. Both arm64 images built from the
+  exact retained base, and direct package inspection showed all nine fixed
+  installed versions. The first database integration run then failed its stale
+  three-package receipt count; the corrected check derives the total from both
+  lock tables, names all twelve direct packages, verifies every installed
+  security version, and passes the full migration/invariant suite.
+- **Complete scan receipt:** Trivy 0.70.0 database
+  `UpdatedAt=2026-08-20T07:02:00.71353677Z` and
+  `DownloadedAt=2026-08-20T08:30:09.87701Z` traversed all ten images in
+  ignored directory `.cache/ci/security/container-run.Lm0cK9`. Database and
+  migrator each changed from 9 actionable occurrences to zero, retained zero
+  secrets, passed runtime/wrapper and Dockerfile proofs, and emitted valid
+  247/167-component SBOMs. The aggregate failed exactly the expected remaining
+  six IDs: collector, NATS, MinIO, Temporal admin-tools, Temporal server, and
+  Grafana. The committed
+  [receipt manifest](security/receipts/M0-011-util-linux-arm64.json) binds source
+  commit/tree and input hashes, all ten image/inspect identities, distinct
+  Compose and actual scan references, scanner and database metadata, every
+  report UUID/hash, and every SBOM serial/hash. Raw
+  reports remain ignored local evidence; the durable manifest is not a hosted
+  run or raw-report publication claim.
+- **Immutable-review correction:** The first adversarial review proved that
+  alternate `apt-get`, `apt`, and `dpkg` commands bypassed the narrow
+  upgrade-only rejection and that the ignored receipt directory was not a
+  durable provenance binding. The public hostile fixture was observed red on
+  `apt-get full-upgrade`, then green after the verifier full-matched each
+  Dockerfile's entire single audited `RUN` program. Full/safe upgrades,
+  option-prefixed variants, extra `apt install`, `dpkg -i`, quoted commands,
+  variable indirection, added commands, and added `RUN` instructions are now
+  rejected. The committed ten-image manifest retains the previously missing
+  source, image, report, SBOM, scanner, and run bindings.
+- **Final adversarial correction:** A second immutable pass showed that the
+  expected program itself trusted package-pin strings from `versions.lock`, so
+  a matching lock and Dockerfile could carry shell substitution syntax. Red
+  database and migrator fixtures used `$(printf INJECTED)`. The verifier now
+  validates every Debian package pin against a strict shell-safe
+  `name=version` grammar before comparing the complete program; substitution,
+  whitespace, quotes, separators, and other shell syntax fail closed, while
+  the unchanged real locks remain green.
+- **Complete identity and instruction binding:** The next adversarial pass
+  proved that all nine security keys could name one repeated package and that
+  `COPY` plus `ENV PATH` could shadow `apt-get` before the otherwise exact
+  `RUN`. Both cases were observed red. The static contract now binds every
+  direct lock entry to its required unique Debian package name and matches the
+  complete ordered instruction sequence for both repository Dockerfiles,
+  including trusted copies, runtime users, environment, and labels. Duplicate
+  identities, package substitution, instruction insertion, and command
+  shadowing now fail closed.
+- **Receipt-reference correction:** Spec review replayed the manifest against
+  retained inspect evidence and found that repository builds named only their
+  Compose tags, while the scan runner builds and scans
+  `engram-security-<slug>:local`. The manifest now preserves both identities
+  for all ten images. A static hostile contract derives each repository scan
+  tag and requires each external scan reference to equal its immutable Compose
+  reference; a Compose-for-scan substitution is rejected. The final
+  adversarial pass showed that this first rule still accepted empty, partial,
+  unknown, and repository Compose-substituted manifests. Red fixtures now bind
+  the receipt to its signed source commit/tree and recorded policy-file hash,
+  then require the exact source-bound ten-image IDs, classifications, and
+  Compose references before scan-tag validation.
+- **Edge cases and future guidance:** Exact pins intentionally make a removed
+  Debian security revision fail the build rather than fall forward. The
+  PostgreSQL base still carries older shadowed bytes in lower layers, but the
+  final installed package database and executable filesystem resolve to the
+  fixed release; no scan ignore was added. Continue with one reviewed image
+  family per sequential PR, then require a complete zero-actionable frozen-head
+  run plus all three hosted security lanes before changing M0-011 from `TODO`.

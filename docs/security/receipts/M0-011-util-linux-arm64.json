@@ -1,0 +1,371 @@
+{
+  "command": "./scripts/mise.sh exec -- ./scripts/security.sh container",
+  "images": {
+    "busybox": {
+      "compose_reference": "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
+      "image_id": "sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
+      "image_inspect_sha256": "38eaacbbd65d3f122a3ccc7c208bac703e6f8ccdb985c86032ae5759719c8678",
+      "image_source": "external",
+      "scan_reference": "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-c0ab-7338-9ea7-2eb16fb52453",
+          "sha256": "76f94f3646ad39c13ce335f7526a3c93df9efc370ee6e934086e05ddd95c2751",
+          "unique_ids": 0
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-c6f2-7910-92cb-1d8da6c1b6c5",
+          "sha256": "b526b1eacfcca9ea928d96cb5e1c98a2a54d9f94f1c1ddd605ca26a464648e19"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-badd-707d-a6e9-a6d7f2e690d5",
+          "sha256": "fc638a0cf97de39165c8087e7996996e4bc494aa3bfbcbd8097eaf98615e5850",
+          "unique_ids": 0
+        }
+      },
+      "sbom": {
+        "components": 0,
+        "serial_number": "urn:uuid:85f1fe0f-da69-47ba-9585-575dd207b594",
+        "sha256": "087aebcaaf3f0453810447d39d45adc77d605c1e1a71f8b4384351a3ba7662f5"
+      }
+    },
+    "database": {
+      "compose_reference": "engram-db:m0-008-local",
+      "image_id": "sha256:e254cb1609f72a971aaaefb72d357e9ddec456dffbfdafb3cc338115a4ece1f3",
+      "image_inspect_sha256": "2f055a4514213ef2e981915d7cc45034158a0568abb6eb6da30beace57ed48d1",
+      "image_source": "repository-build",
+      "scan_reference": "engram-security-database:local",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 0,
+          "report_id": "01a01e4a-d1a0-7b3e-93e9-cdb697ff006e",
+          "sha256": "b32b5a1556accce4e82a616101a8c0a62b74fa876a8b07c97c5c112366fa8a45",
+          "unique_ids": 0
+        },
+        "misconfigurations": {
+          "occurrences": 0,
+          "report_id": "01a01e4a-f41e-71c9-9e3a-eae86033cf36",
+          "sha256": "4f54bcb18221b89a16aa40ce7c14da4796fa28b6b888f104ebe4e538d9139680"
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4a-e6bd-7aae-89a7-4dd38ff51a1b",
+          "sha256": "097946d6d58dd31daabb51909ba7172abeb4561a28d7e22f3d2347c663cc1a6f"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 83,
+          "report_id": "01a01e4a-cbca-72f5-b887-fabd1f2c9892",
+          "sha256": "087789c9f0356b8cc9e3d875243e32f1fc3eb325f3d14281da82acdbe494bbe0",
+          "unique_ids": 31
+        }
+      },
+      "repository_build_image_id_receipt_sha256": "9159331fb43028d04f140c977e028a535d9c88d92e1361ed4df5ff0e2e84542d",
+      "sbom": {
+        "components": 247,
+        "serial_number": "urn:uuid:17761af8-5f20-4b04-adcc-0311444da2f0",
+        "sha256": "476baac512650613094618e9d5449d83925579aad9387767b2ea5b8e448580f6"
+      }
+    },
+    "grafana": {
+      "compose_reference": "docker.io/grafana/grafana:13.1.4@sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043",
+      "image_id": "sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043",
+      "image_inspect_sha256": "091d5065ff000831c50236cf38effbe67db5d5c376d78681689298f09d8bb425",
+      "image_source": "external",
+      "scan_reference": "docker.io/grafana/grafana:13.1.4@sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 22,
+          "report_id": "01a01e4c-bea0-7b33-837a-af7daddd5d5c",
+          "sha256": "8bf35a32788fa77801de658c9498a90f05c87f437d35ba0ec4bcd49013158dc8",
+          "unique_ids": 13
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4c-dfd5-7e7e-a565-670cb8a152a7",
+          "sha256": "98fc99a227c7cf3d7bc1e3db4dc39aae688cd8f14de842aaa36c86c79dc0187f"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 22,
+          "report_id": "01a01e4c-b8ed-71d8-8345-340f00cc55e9",
+          "sha256": "6f31f1cb97ec10e912ee92eb480a607f58f087329ba7a53f82d3ff04f854bd27",
+          "unique_ids": 13
+        }
+      },
+      "sbom": {
+        "components": 796,
+        "serial_number": "urn:uuid:3cf25794-bf80-46a6-aed6-cc4c4235040b",
+        "sha256": "fb253a4a83b866ad0f25b3cee919ffa62cec6f5cc9bb79e79c55bb1d9f076dc1"
+      }
+    },
+    "migrator": {
+      "compose_reference": "engram-db-migrator:m0-008-local",
+      "image_id": "sha256:78557f7e346094c6494d6712b28c69dbb4394d85305ca51eea368a8bff1d6948",
+      "image_inspect_sha256": "65ff68ffefa96cf69f94f40a15a33fabbd79cc5cdc1d68d98b13f043606029e0",
+      "image_source": "repository-build",
+      "scan_reference": "engram-security-migrator:local",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-25b8-7d0b-94c5-8e5dd7262a20",
+          "sha256": "0bcece37bfdbe792c97676ac30fb523286af89b7d11624537ce2a0fd7413db31",
+          "unique_ids": 0
+        },
+        "misconfigurations": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-3cac-7d69-bba8-eb36de9b5a1f",
+          "sha256": "e8f783f6b02d8127a609ccf97bc9d2124d684194e22575dbec9d3490f7806f1f"
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-35cb-79e7-8fca-d6407ea5de2c",
+          "sha256": "3117932aa43fdaa1bb1dfc14fcd3559cae0d8a30cef4d5db366912fc7c205cac"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 60,
+          "report_id": "01a01e4b-1ff3-7952-88d4-5592f3c0b9ec",
+          "sha256": "02cb13457aae9f5acf486508ab1312e67c6b94765d7a256bd6e56b14abb8e950",
+          "unique_ids": 22
+        }
+      },
+      "repository_build_image_id_receipt_sha256": "b5ead35f955a8694f0a39704c17dc70b71878daa2aa40138bdadf10bb6ef2634",
+      "sbom": {
+        "components": 167,
+        "serial_number": "urn:uuid:99e2f5c4-9ba3-450c-841b-e4e6fb9c6adf",
+        "sha256": "4891022f9ef76e6596628545103190689d8c5297784bc2d7f6db126655e18cc8"
+      }
+    },
+    "minio": {
+      "compose_reference": "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4",
+      "image_id": "sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4",
+      "image_inspect_sha256": "1bf188f0f6762a0f2b1a84e227a465f44e53dadff36d4040afda9774ecece8a6",
+      "image_source": "external",
+      "scan_reference": "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 64,
+          "report_id": "01a01e4b-e87f-7ec9-894e-6328f62e3f3c",
+          "sha256": "b05612d8beb8c989171e0b11130fbc5c41167ec2f6fd478bc237b2a592d43474",
+          "unique_ids": 54
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-f613-7b90-af17-e1876aa82aab",
+          "sha256": "570dbdee0f180150231ec1b34dac1a3a94bce8767631eac09361ba99a617d698"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 70,
+          "report_id": "01a01e4b-e2bf-768f-aec4-e61e8045d914",
+          "sha256": "c31aca78af31123b99e111fad24a5da9a2538488626125fe902bd6bad01cdc61",
+          "unique_ids": 60
+        }
+      },
+      "sbom": {
+        "components": 260,
+        "serial_number": "urn:uuid:be81d89f-c45d-4d7e-ba88-3891722be3d7",
+        "sha256": "1aaaa6933b1b1d441217e5d42fb895b5b0027c426502e6b9a029f0a15b74fbdb"
+      }
+    },
+    "nats": {
+      "compose_reference": "docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66",
+      "image_id": "sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66",
+      "image_inspect_sha256": "aa28808d601042bfe22bb46129c4422c8c36ced30e8ab388307dc001ec766f7b",
+      "image_source": "external",
+      "scan_reference": "docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 8,
+          "report_id": "01a01e4b-9d34-7ce8-918b-aae6384682c8",
+          "sha256": "e8bc0ce6e93e02093cc61b120982e501bce1b77b90e10a822a4b698b85958828",
+          "unique_ids": 8
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-a3da-7000-b6a9-9e13b74d3ed9",
+          "sha256": "e24f315ba70537e5b650b9fc47eba2f79bc1a8d313090cd9cfb1f3f7355a1930"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 8,
+          "report_id": "01a01e4b-9791-73dc-af57-f0448879a35c",
+          "sha256": "f32e95d042f446d6f12b497c805fcb704c99153c7cef9fe6d8d431073e10cbe4",
+          "unique_ids": 8
+        }
+      },
+      "sbom": {
+        "components": 31,
+        "serial_number": "urn:uuid:b34176b5-0ec2-4308-a8fb-8bf2866871ae",
+        "sha256": "fdf0b61f09728acec39b68e6f92ca8031e605c6caa9b8af3785d62c28b62e3b8"
+      }
+    },
+    "otel": {
+      "compose_reference": "engram-otel-collector:m0-008-local",
+      "image_id": "sha256:b7599895f5e2b1c7d49c1f051e69197948fdb577a5f14e94efbccc7ce79e470f",
+      "image_inspect_sha256": "b028a617d03d0c4ec2063c1627969235a41849b9a8d53fa8d47336ff2998648d",
+      "image_source": "repository-build",
+      "scan_reference": "engram-security-otel:local",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 2,
+          "report_id": "01a01e4b-6946-70f6-8b65-464abeeb718f",
+          "sha256": "f3b7bdbe7bb77af6b6f1fa3771fae66fd29be1adabc3c0eeec4c4a6fbf575738",
+          "unique_ids": 2
+        },
+        "misconfigurations": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-8094-7441-92eb-7ae604dd5f4a",
+          "sha256": "7b8151a77f7cd84c9ccb23e9faf0c48411e2499fb7eebd84a380a2ee26b09ab4"
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4b-781d-7d3a-b6af-94a0290c0ba5",
+          "sha256": "998c85af165ccd05a996f35f2aeab2494c867cbdc18e23edbe17312dfab62f63"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 2,
+          "report_id": "01a01e4b-636e-7aaa-9115-0954d5e13876",
+          "sha256": "f21c21ed7be110f2931e2c85a67bdc40f40acc79a3455c947d22f296d08340ec",
+          "unique_ids": 2
+        }
+      },
+      "repository_build_image_id_receipt_sha256": "5cc498ffa4de99894c3355253e70127521f3fc3360f8a3530e44fc2f907f8492",
+      "sbom": {
+        "components": 1068,
+        "serial_number": "urn:uuid:7af444a6-1e57-4469-b6cd-6d60a0919528",
+        "sha256": "50b21cb6228719addc2e464a5959b92efe540c3f8a0e59c10eec7eb9816d633b"
+      }
+    },
+    "prometheus": {
+      "compose_reference": "docker.io/prom/prometheus:v3.14.0-distroless@sha256:50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a",
+      "image_id": "sha256:50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a",
+      "image_inspect_sha256": "b2f0fc387d0d47fd07ff9aabf6c218acaa1e27781b8bfc7595a6511ee012daa0",
+      "image_source": "external",
+      "scan_reference": "docker.io/prom/prometheus:v3.14.0-distroless@sha256:50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 0,
+          "report_id": "01a01e4c-8539-7534-be2c-baad5bcbf36d",
+          "sha256": "0424e38215d868fc46a3c1d95cff410e4f7198966b734b585243a5e11fa6c93d",
+          "unique_ids": 0
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4c-90b3-7860-bd5d-f5ea3be4dbc7",
+          "sha256": "51144b1ccf3054b0617714e5379ef499c19b0e6b28fd9c2f5d51546a62a55c93"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 0,
+          "report_id": "01a01e4c-7f55-70a7-b0c9-8b1412e7a625",
+          "sha256": "bf3914bde0985fb9566d88a6009b74112b89070351f88af10cd6f8d4034a39e2",
+          "unique_ids": 0
+        }
+      },
+      "sbom": {
+        "components": 447,
+        "serial_number": "urn:uuid:f03f8458-92c1-460e-a7df-270e0697bc33",
+        "sha256": "800ac24741bbba791fdec1eced6f53441f353bbb6a80379e98df314f9a03e9d4"
+      }
+    },
+    "temporal-admin-tools": {
+      "compose_reference": "docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107",
+      "image_id": "sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107",
+      "image_inspect_sha256": "1d83aa5081e64ed210ee97009eabbeeaf5886cc8ff7aae5cfd25e03ad8bfad69",
+      "image_source": "external",
+      "scan_reference": "docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 60,
+          "report_id": "01a01e4c-239e-776e-8e8e-8f1512f1a43f",
+          "sha256": "ded77b28a0248f16262937ee7ba6b172c30b69a03e4ed303a36495ea307ab808",
+          "unique_ids": 11
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4c-3a50-7c35-b866-d43e1e5c5134",
+          "sha256": "8a350a23625585eeb9b139a484e2a9726adf74abe0319d4d03cc45b80ddd9dd6"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 60,
+          "report_id": "01a01e4c-1daa-7b69-9713-6aed938cc5f2",
+          "sha256": "7ca9f35cd3ac5586f830334c8df2987008d6cd905d268b1ca0b9173027bc1c06",
+          "unique_ids": 11
+        }
+      },
+      "sbom": {
+        "components": 676,
+        "serial_number": "urn:uuid:01ed6909-7670-4ec7-b5dd-a29916c354b3",
+        "sha256": "3c4b0fd312f4e544b5f17c1865389cdf1534af777feae6ba77addb5d118964fd"
+      }
+    },
+    "temporal-server": {
+      "compose_reference": "docker.io/temporalio/server:1.31.2@sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da",
+      "image_id": "sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da",
+      "image_inspect_sha256": "c4e6e14059a3e6351056897618850583dbf6a84b755fd610d6e0626f6b0ebca2",
+      "image_source": "external",
+      "scan_reference": "docker.io/temporalio/server:1.31.2@sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da",
+      "reports": {
+        "actionable_vulnerabilities": {
+          "occurrences": 12,
+          "report_id": "01a01e4c-5acb-70d6-b8ee-0b38f02d64ba",
+          "sha256": "f1a7f2f71e58eb5d8328d75fa61d0f26e681d86f1756c6523fe5fa5f300aef94",
+          "unique_ids": 11
+        },
+        "secret_findings": {
+          "occurrences": 0,
+          "report_id": "01a01e4c-6562-7bee-a9e5-56f187d099dc",
+          "sha256": "feb62e97746e9a47f6aa98a7aead742f05ae16d2b9f583cac6c0dc306500c66c"
+        },
+        "vulnerability_inventory": {
+          "occurrences": 12,
+          "report_id": "01a01e4c-54f8-7177-b3b8-a8db26e07003",
+          "sha256": "71b8489ae4a057a45e0e0593ec3bea40d3a8c391ce926eb2165a895999f96dce",
+          "unique_ids": 11
+        }
+      },
+      "sbom": {
+        "components": 210,
+        "serial_number": "urn:uuid:51bda5ce-5018-49b5-a71b-e4d0a5344cea",
+        "sha256": "60c37eb63493218ee34dfc0c70554da4bba7a66ca57d0b24aea890bc4eecd4d1"
+      }
+    }
+  },
+  "platform": "linux/arm64",
+  "raw_report_retention": {
+    "committed": false,
+    "location": ".cache/ci/security/container-run.Lm0cK9",
+    "note": "The ignored raw reports remain local; this committed manifest preserves their cryptographic hashes, report IDs, image IDs, counts, and SBOM serials."
+  },
+  "receipt_id": "local-arm64-container-run-2026-08-20-Lm0cK9",
+  "result": {
+    "exit_code": 1,
+    "expected_for_partial_remediation": true,
+    "failed_slugs": [
+      "otel",
+      "nats",
+      "minio",
+      "temporal-admin-tools",
+      "temporal-server",
+      "grafana"
+    ]
+  },
+  "scanner": {
+    "database_downloaded_at": "2026-08-20T08:30:09.87701Z",
+    "database_updated_at": "2026-08-20T07:02:00.71353677Z",
+    "name": "Trivy",
+    "version": "0.70.0"
+  },
+  "schema_version": 1,
+  "scope": "complete ten-image traversal; database and migrator remediation evidence",
+  "source_commit": "241906bf970f144ce331ec6c90afb6473d8d87f6",
+  "source_inputs": {
+    "config/container-vulnerability-policy.json": "975e3f9292049380916821266363ee5e4e7279626869a569500e2cbab4a94b30",
+    "config/trivy-secret.yaml": "4c3f3ebedfd44819eebd469e1aadc80bd1a9cd37b921f9b7ebace59713c55658",
+    "db/container/Dockerfile": "dae93823a9c675950cf5b8a835830b5ba7962ee5a3771a6c22d3d8cf2f0c90da",
+    "deploy/compose/migrator/Dockerfile": "e6c2f33f6f084c0a9c2fa70311eadd1698a8556c8f4b7930cfc2a38c935fbc5f",
+    "versions.lock": "2cb682295b0fb55bb8167ee9cb03bfc83f8241e1f98657913afbc62ce606cb84"
+  },
+  "source_note": "The local scan ran before the signed commit; the exact scanned container inputs are hash-bound below and were committed unchanged at source_commit.",
+  "source_tree": "3f53a644ce4574e31fe733570d970db4da5d74bc",
+  "task_id": "M0-011"
+}

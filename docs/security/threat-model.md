@@ -358,14 +358,30 @@ acceptance, maintained-service RFC, or repository-owned patched build/fork
 requires explicit human authority and must remain visible until a complete
 frozen-head image run passes.
 
-The 2026-08-20 current-database refresh completes all scan modes for all ten
-images and remains red on eight image IDs. Prometheus 3.14.0 and BusyBox pass;
-OpenTelemetry 0.159.0 reduces its blocker to two `golang.org/x/mod` advisories,
-while database, migrator, NATS, MinIO, both Temporal images, and Grafana retain
+The latest 2026-08-20 current-database refresh completes all scan modes for all
+ten images and remains red on six image IDs. The repository database and
+migrator builds now pin all nine Debian `util-linux` binary packages to the
+fixed `2.41.5-0+deb13u1` source release and join Prometheus 3.14.0 and BusyBox
+as passing images. OpenTelemetry 0.159.0 retains two `golang.org/x/mod`
+advisories, while NATS, MinIO, both Temporal images, and Grafana retain
 fix-available findings. All ten secret reports are empty. Grafana 13.2.0 was
 explicitly rejected after its real scan increased the actionable surface. This
 newer evidence supersedes the 2026-08-05 counts for current decisions without
 rewriting that historical receipt.
+
+The current local run's committed
+[receipt manifest](receipts/M0-011-util-linux-arm64.json) binds its source
+commit/tree and input hashes, scanner database, all image/inspect identities,
+their distinct Compose and scan references, report UUIDs and hashes, and SBOM
+serials and hashes. The static container contract derives every repository
+build's `engram-security-<slug>:local` scan tag and requires external scan
+references to equal their immutable Compose references. It resolves the
+manifest's signed source commit and tree, verifies the source-bound policy
+hash, and requires the exact ten policy image IDs, classifications, and Compose
+references, so partial, unknown, or substituted inventories fail closed. The
+raw reports remain
+ignored local evidence, so this manifest does not substitute for the required
+hosted frozen-head receipt.
 
 The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
