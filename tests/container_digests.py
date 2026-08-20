@@ -131,16 +131,24 @@ OTEL_REVIEWED_LOCK = {
     "engram_config_sha256": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
 }
 OTEL_ARCHIVE_PATH_SAFETY = (
-    'tar -tzf "$archive" | awk \'{ count = split($0, part, "/"); '
+    'tar -tzf "$archive" > /tmp/engram-archive-paths || return 1; '
+    'awk \'{ count = split($0, part, "/"); '
     'if (substr($0, 1, 1) == "/" || count < 2 || part[1] == "" || part[1] == "." '
     '|| part[1] == "..") exit 1; for (position = 2; position <= count; position++) '
     'if (part[position] == ".." || part[position] == "." '
     '|| (part[position] == "" && position < count)) exit 1 } '
-    "END { if (NR == 0) exit 1 }'"
+    "END { if (NR == 0) exit 1 }' /tmp/engram-archive-paths || return 1"
 )
 OTEL_ARCHIVE_TYPE_SAFETY = (
-    'tar -tvzf "$archive" | awk \'substr($1, 1, 1) != "-" '
-    '&& substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }\''
+    'tar -tvzf "$archive" > /tmp/engram-archive-types || return 1; '
+    'awk \'substr($1, 1, 1) != "-" '
+    '&& substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }\' '
+    "/tmp/engram-archive-types || return 1"
+)
+OTEL_ARCHIVE_SAFETY_FUNCTION = (
+    'verify_safe_archive() { archive="$1"; '
+    f"{OTEL_ARCHIVE_PATH_SAFETY}; {OTEL_ARCHIVE_TYPE_SAFETY}; "
+    "}"
 )
 DATABASE_PACKAGE_NAMES = (
     "postgresql-18-postgis-3",
@@ -373,11 +381,50 @@ def verify_partial_remediation_receipt_evidence(
     expected_failed: list[str],
     clean_slug: str,
     clean_image_id: str,
+    scope: str,
+    source_note: str,
+    raw_report_location: str,
 ) -> list[str]:
     prefix = f"M0-011 {subject} receipt"
     if not isinstance(receipt, dict):
         return [f"{prefix} evidence is not an object"]
     failures: list[str] = []
+    if set(receipt) != {
+        "schema_version",
+        "task_id",
+        "scope",
+        "command",
+        "platform",
+        "source_commit",
+        "source_tree",
+        "source_inputs",
+        "source_note",
+        "receipt_id",
+        "result",
+        "scanner",
+        "raw_report_retention",
+        "verification_boundary",
+        "images",
+    }:
+        failures.append(f"{prefix} top-level field set differs")
+    if receipt.get("schema_version") != 1 or receipt.get("task_id") != "M0-011":
+        failures.append(f"{prefix} schema or task identity differs")
+    if receipt.get("scope") != scope:
+        failures.append(f"{prefix} scope differs")
+    if receipt.get("command") != "./scripts/mise.sh exec -- ./scripts/security.sh container":
+        failures.append(f"{prefix} command differs")
+    if receipt.get("source_note") != source_note:
+        failures.append(f"{prefix} source note differs")
+    if receipt.get("raw_report_retention") != {
+        "committed": False,
+        "location": raw_report_location,
+        "note": (
+            "The ignored raw reports remain local. This manifest records their hashes and "
+            "identifiers, but the committed verifier cannot recompute those values without "
+            "the raw artifacts."
+        ),
+    }:
+        failures.append(f"{prefix} raw report retention differs")
     if receipt.get("verification_boundary") != {
         "source_inputs_recomputed_from_git": True,
         "raw_artifacts_committed": False,
@@ -411,6 +458,7 @@ def verify_partial_remediation_receipt_evidence(
 
     images = receipt.get("images", {})
     observed_failed: list[str] = []
+    seen_report_ids: set[str] = set()
     for slug, image in images.items():
         if not isinstance(image, dict):
             failures.append(f"{prefix} {slug} evidence is malformed")
@@ -431,10 +479,22 @@ def verify_partial_remediation_receipt_evidence(
         if not isinstance(reports, dict) or set(reports) != expected_reports:
             failures.append(f"{prefix} {slug} report set is incomplete")
             continue
+        malformed_reports = [
+            name for name, report in reports.items() if not isinstance(report, dict)
+        ]
+        if malformed_reports:
+            failures.extend(f"{prefix} {slug} {name} is malformed" for name in malformed_reports)
+            continue
         for report_name, report in reports.items():
-            if not isinstance(report, dict):
-                failures.append(f"{prefix} {slug} {report_name} is malformed")
-                continue
+            vulnerability_report = report_name in {
+                "vulnerability_inventory",
+                "actionable_vulnerabilities",
+            }
+            expected_report_fields = {"occurrences", "report_id", "sha256"}
+            if vulnerability_report:
+                expected_report_fields.add("unique_ids")
+            if set(report) != expected_report_fields:
+                failures.append(f"{prefix} {slug} {report_name} field set differs")
             if (
                 re.fullmatch(
                     r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
@@ -444,9 +504,27 @@ def verify_partial_remediation_receipt_evidence(
                 or re.fullmatch(r"[0-9a-f]{64}", str(report.get("sha256"))) is None
             ):
                 failures.append(f"{prefix} {slug} {report_name} identity is malformed")
+            else:
+                report_id = report["report_id"]
+                if report_id in seen_report_ids:
+                    failures.append(f"{prefix} {slug} {report_name} report ID is reused")
+                seen_report_ids.add(report_id)
             occurrences = report.get("occurrences")
             if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 0:
                 failures.append(f"{prefix} {slug} {report_name} count is malformed")
+            if vulnerability_report:
+                unique_ids = report.get("unique_ids")
+                if (
+                    isinstance(unique_ids, bool)
+                    or not isinstance(unique_ids, int)
+                    or unique_ids < 0
+                ):
+                    failures.append(f"{prefix} {slug} {report_name} unique ID count is malformed")
+                elif isinstance(occurrences, int) and not isinstance(occurrences, bool):
+                    if unique_ids > occurrences:
+                        failures.append(
+                            f"{prefix} {slug} {report_name} unique ID count exceeds occurrences"
+                        )
         actionable = reports["actionable_vulnerabilities"].get("occurrences")
         if isinstance(actionable, int) and actionable > 0:
             observed_failed.append(slug)
@@ -469,13 +547,19 @@ def verify_partial_remediation_receipt_evidence(
     if observed_failed != expected_failed:
         failures.append(f"{prefix} actionable counts differ from the aggregate result")
     clean_image = images.get(clean_slug, {})
-    if clean_image.get("image_id") != clean_image_id or any(
-        clean_image.get("reports", {}).get(name, {}).get("occurrences") != 0
-        for name in (
-            "vulnerability_inventory",
-            "actionable_vulnerabilities",
-            "secret_findings",
-            "misconfigurations",
+    clean_reports = clean_image.get("reports", {}) if isinstance(clean_image, dict) else {}
+    if (
+        not isinstance(clean_image, dict)
+        or clean_image.get("image_id") != clean_image_id
+        or any(
+            not isinstance(clean_reports.get(name), dict)
+            or clean_reports[name].get("occurrences") != 0
+            for name in (
+                "vulnerability_inventory",
+                "actionable_vulnerabilities",
+                "secret_findings",
+                "misconfigurations",
+            )
         )
     ):
         failures.append(f"{prefix} does not bind the clean rebuilt image")
@@ -499,6 +583,12 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
         ],
         clean_slug="nats",
         clean_image_id=("sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"),
+        scope="complete ten-image traversal; NATS Go source-rebuild remediation evidence",
+        source_note=(
+            "The complete local scan ran against this signed source commit; the evidence-only "
+            "follow-up adds this receipt without changing the scanned inputs."
+        ),
+        raw_report_location=".cache/ci/security/container-run.hVlpRz",
     )
 
 
@@ -526,6 +616,15 @@ def verify_otel_receipt_evidence(receipt: object) -> list[str]:
         expected_failed=["minio", "temporal-admin-tools", "temporal-server", "grafana"],
         clean_slug="otel",
         clean_image_id=("sha256:05ccac662345bca08b34bf1aea52f415afafc36905ce83da28a7ff490f6d0c63"),
+        scope=(
+            "complete ten-image traversal; OpenTelemetry Collector full-manifest Go "
+            "source-rebuild remediation evidence"
+        ),
+        source_note=(
+            "The complete local scan ran against this DCO-signed-off source commit; the "
+            "evidence-only follow-up adds this receipt without changing the scanned inputs."
+        ),
+        raw_report_location=".cache/ci/security/container-run.gpupCh",
     )
 
 
@@ -746,9 +845,7 @@ def expected_otel_build_run(otel: dict[str, object]) -> str:
     go_mod_sha = str(otel["generated_go_mod_sha256"])
     go_sum_sha = str(otel["generated_go_sum_sha256"])
     return (
-        'set -eux; verify_safe_archive() { archive="$1"; '
-        f"{OTEL_ARCHIVE_PATH_SAFETY}; {OTEL_ARCHIVE_TYPE_SAFETY}; "
-        "}; "
+        f"set -eux; {OTEL_ARCHIVE_SAFETY_FUNCTION}; "
         f"wget -O /tmp/collector-release.tar.gz '{archive_url}'; "
         f"echo '{archive_sha}  /tmp/collector-release.tar.gz' | sha256sum -c -; "
         "verify_safe_archive /tmp/collector-release.tar.gz; "

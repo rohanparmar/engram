@@ -7,8 +7,10 @@ COPY --chmod=0444 collector.yaml /src/collector.yaml
 RUN set -eux; \
     verify_safe_archive() { \
       archive="$1"; \
-      tar -tzf "$archive" | awk '{ count = split($0, part, "/"); if (substr($0, 1, 1) == "/" || count < 2 || part[1] == "" || part[1] == "." || part[1] == "..") exit 1; for (position = 2; position <= count; position++) if (part[position] == ".." || part[position] == "." || (part[position] == "" && position < count)) exit 1 } END { if (NR == 0) exit 1 }'; \
-      tar -tvzf "$archive" | awk 'substr($1, 1, 1) != "-" && substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }'; \
+      tar -tzf "$archive" > /tmp/engram-archive-paths || return 1; \
+      awk '{ count = split($0, part, "/"); if (substr($0, 1, 1) == "/" || count < 2 || part[1] == "" || part[1] == "." || part[1] == "..") exit 1; for (position = 2; position <= count; position++) if (part[position] == ".." || part[position] == "." || (part[position] == "" && position < count)) exit 1 } END { if (NR == 0) exit 1 }' /tmp/engram-archive-paths || return 1; \
+      tar -tvzf "$archive" > /tmp/engram-archive-types || return 1; \
+      awk 'substr($1, 1, 1) != "-" && substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }' /tmp/engram-archive-types || return 1; \
     }; \
     wget -O /tmp/collector-release.tar.gz 'https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/tar.gz/f817832365a9a2b829bc7c25feffcf8834585dea'; \
     echo 'f87a7e33ece91c80aabfffd12170ffacbb91589f679651ab884839c9f5d9e112  /tmp/collector-release.tar.gz' | sha256sum -c -; \

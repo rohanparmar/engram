@@ -151,7 +151,8 @@ module graph, module remediation, and active runtime config. Recorded tree and
 annotated tag-object IDs are review metadata rather than independently derived
 build inputs or attestations. Both source archives are rejected before
 extraction if they contain absolute, parent-traversing, malformed, link, device,
-or other special members. Its scratch final stage cannot inherit the vulnerable
+or other special members; each tar listing must itself exit successfully before
+the archive can be extracted. Its scratch final stage cannot inherit the vulnerable
 official collector binary; the publisher image supplies only the reviewed CA
 bundle. M0 does not authorize publication, and the collector cannot be
 published until transitive module licenses and redistribution terms are mapped

@@ -12222,3 +12222,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   attestation, production approval, or M0-011 completion. Merge this reviewed
   slice before beginning the next image remediation, then address Temporal or
   Grafana; MinIO still requires a human maintainer/replacement decision.
+- **Evidence correction:** The earlier candidate entry recorded an emulated
+  amd64 diagnostic without retaining its exact command or a durable receipt.
+  That observation is withdrawn from acceptance evidence and must not be cited
+  until an exact rerun is recorded. The archive guard now checks tar exit status
+  before extraction, and executable fixtures reject parent traversal, links,
+  special members, and truncated streams. The receipt contract now closes its
+  top-level fields and raw-retention boundary, rejects malformed report objects,
+  validates `unique_ids`, and requires distinct report IDs.
