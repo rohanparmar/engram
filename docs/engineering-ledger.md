@@ -11985,3 +11985,35 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   fixed release; no scan ignore was added. Continue with one reviewed image
   family per sequential PR, then require a complete zero-actionable frozen-head
   run plus all three hosted security lanes before changing M0-011 from `TODO`.
+
+### 2026-08-20 — M0-011 PostgreSQL-derived image merge receipt
+
+- **Completion:** The database/migrator remediation merged through ready PR
+  #142 at 2026-08-20T10:57:13Z. M0-011 remains `TODO`; OpenTelemetry, NATS,
+  MinIO, Temporal admin-tools, Temporal server, and Grafana remain actionable,
+  and hosted Actions remain disabled through 2026-08-31.
+- **Fixed review point:** Independent Standards, Spec, and adversarial review
+  used base `138ce865629605b8742ed9fc2aa65c339ae14780`, head
+  `9d7d51ea5aad8d9f98a544146db36f5f581bfed1`, and tree
+  `dc470e12a7de3dcb9d17675e5f787d4cb63ad425`. All three lanes reported no
+  actionable P0-P2 findings after exact package, Dockerfile-program,
+  source-input, image-inventory, scan-reference, and Git-object-type binding.
+- **Merge and queue evidence:** Immediately before merge, PR #142 was the sole
+  open PR, ready, `MERGEABLE`/`CLEAN`, based on the exact accepted parent, and
+  had zero review threads. Actions reported `enabled: false`, so the empty
+  status rollup is not a hosted-green claim. Squash commit
+  `0bfadca7cce818a571908b02bd2a6c11367637e9` has parent
+  `138ce865629605b8742ed9fc2aa65c339ae14780` and the exact reviewed tree. The
+  post-merge PR queue was empty and review-thread count remained zero.
+- **DCO edge case:** All eight reviewed contribution commits carry valid DCO
+  trailers. The GitHub squash request intended the same trailer, but its body
+  preserved paragraph separators as literal `\\n` text, leaving the squash
+  commit GitHub-signed but without a machine-readable standalone DCO trailer.
+  This receipt does not relabel that formatting defect as compliant. Do not
+  non-fast-forward rewrite `main` without explicit human approval; use a
+  single-line squash body for subsequent merges and retain this source gap for
+  release review.
+- **Decision and future guidance:** Continue with the NATS owned rebuild as the
+  next bounded image-family slice. Preserve the six-blocker inventory and do
+  not change M0-011 to `DONE` until the complete frozen-head scan is
+  zero-actionable and all required hosted receipts are available.
