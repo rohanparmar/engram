@@ -12431,3 +12431,36 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   suite, or separate Compose evidence as license clearance, hosted CI, release
   admission, or M0-011 completion. Carry all three items into the final M0-011
   gate; no suppression or risk acceptance was added.
+
+### 2026-08-21 — M0-011 Temporal frozen-source receipt
+
+- **Completion:** DCO source commit
+  `9855f2a3bc9bee2f2a986eb9d073a33684295496` (tree
+  `da536ede966e7db243dddbf90ccc3e8fabb4c28c`) completed the exact ten-image
+  arm64 command. The expected aggregate exit 1 failed exactly MinIO and
+  Grafana; Temporal admin-tools and server now pass the runtime, inventory,
+  actionable-vulnerability, all-severity secret, Dockerfile, and SBOM gates.
+- **Evidence:** Admin-tools image
+  `sha256:c7dd4f594e7bd30a6f79ed93afd0914fecb159109524243879f3fbb05cf408a8`
+  is 0/0/0/0 with 676 SBOM components; server image
+  `sha256:da03ecddd4f053615b87cf3453e7c3abf668aabb22d1e07e317dd917e063be47`
+  is 0/0/0/0 with 210 components. Trivy 0.70.0 used database
+  `UpdatedAt=2026-08-20T13:14:11.601761173Z` and
+  `DownloadedAt=2026-08-20T18:42:42.557458Z`.
+- **Receipt:** `docs/security/receipts/M0-011-temporal-arm64.json` has SHA-256
+  `aacd640265a903af1b1fc6dfc6b2654ea2bb68095257123aaa96e3e0807c1c40`.
+  The 62 ignored raw artifacts remain at
+  `.cache/ci/security/container-run.M2C7TO`. The verifier recomputes frozen Git
+  inputs and closes the receipt schema; raw observation hashes still require
+  the retained local artifacts.
+- **Edge cases and future work:** MinIO remains at 64 actionable occurrences/
+  54 unique IDs and Grafana at 22/13. M0-011 stays `TODO`. Preserve the
+  non-release boundary until MinIO/Grafana, transitive Go licenses, a permanent
+  source-suite lane, fixed-head review/merge evidence, and hosted receipts are
+  closed. No suppression or risk acceptance was added.
+- **Final local gates:** After the receipt verifier and hostile cases were
+  added, `python3 tests/container_digests.py` and
+  `python3 tests/container_digest_selftest.py --quiet` passed. `just fmt`,
+  `just lint`, and the complete `just test` all exited 0; the final output was
+  `Foundation test gate completed`. `git diff --check` passed. These are local
+  exact-tree results and do not substitute for hosted receipts.

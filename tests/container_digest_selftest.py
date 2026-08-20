@@ -39,6 +39,7 @@ from container_digests import (
     verify_nats_receipt_evidence,
     verify_otel_receipt_evidence,
     verify_otel_dockerfile,
+    verify_temporal_receipt_evidence,
     verify_temporal_dockerfile,
     verify_receipt_source_commit,
     verify_receipt_source_inputs,
@@ -359,6 +360,44 @@ def main() -> int:
             failures = verify_otel_receipt_evidence(candidate)
             if not any(expected in failure for failure in failures):
                 raise AssertionError(f"OpenTelemetry receipt {label} was not rejected: {failures}")
+
+        temporal_receipt = json.loads(
+            (repository_root / "docs/security/receipts/M0-011-temporal-arm64.json").read_text()
+        )
+        temporal_receipt_cases = (
+            (
+                "admin image substitution",
+                lambda item: item["images"]["temporal-admin-tools"].update(
+                    {"image_id": "sha256:" + "0" * 64}
+                ),
+                "clean rebuilt images",
+            ),
+            (
+                "server count substitution",
+                lambda item: item["images"]["temporal-server"]["reports"][
+                    "vulnerability_inventory"
+                ].update({"occurrences": 1}),
+                "clean rebuilt images",
+            ),
+            (
+                "unexpected failed slug",
+                lambda item: item["result"]["failed_slugs"].insert(0, "temporal-server"),
+                "observed partial gate",
+            ),
+            (
+                "non-clean image substitution",
+                lambda item: item["images"]["grafana"].update({"image_id": "sha256:" + "0" * 64}),
+                "image evidence digest differs",
+            ),
+        )
+        if failures := verify_temporal_receipt_evidence(temporal_receipt):
+            raise AssertionError(f"valid Temporal receipt evidence failed: {failures}")
+        for label, mutate, expected in temporal_receipt_cases:
+            candidate = copy.deepcopy(temporal_receipt)
+            mutate(candidate)
+            failures = verify_temporal_receipt_evidence(candidate)
+            if not any(expected in failure for failure in failures):
+                raise AssertionError(f"Temporal receipt {label} was not rejected: {failures}")
 
         nats_root = root / "nats-fixture"
         nats_container = nats_root / "deploy/compose/nats"

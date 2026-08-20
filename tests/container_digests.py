@@ -267,6 +267,21 @@ M0_011_OTEL_SOURCE_INPUTS = (
     "tests/container_digests.py",
     "versions.lock",
 )
+M0_011_TEMPORAL_SOURCE_INPUTS = (
+    "config/container-vulnerability-policy.json",
+    "config/trivy-secret.yaml",
+    "deploy/compose/docker-compose.yml",
+    "deploy/compose/temporal/admin-tools.Dockerfile",
+    "deploy/compose/temporal/admin-tools.Dockerfile.dockerignore",
+    "deploy/compose/temporal/server.Dockerfile",
+    "deploy/compose/temporal/server.Dockerfile.dockerignore",
+    "scripts/security.sh",
+    "scripts/verify_container_image_inventory.py",
+    "scripts/verify_container_runtime.py",
+    "scripts/verify_container_scan_reports.py",
+    "tests/container_digests.py",
+    "versions.lock",
+)
 
 
 def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
@@ -445,8 +460,7 @@ def verify_partial_remediation_receipt_evidence(
     database_updated_at: str,
     database_downloaded_at: str,
     expected_failed: list[str],
-    clean_slug: str,
-    clean_image_id: str,
+    clean_images: dict[str, str],
     image_evidence_sha256: str,
     scope: str,
     source_note: str,
@@ -639,23 +653,26 @@ def verify_partial_remediation_receipt_evidence(
             failures.append(f"{prefix} {slug} SBOM identity is malformed")
     if observed_failed != expected_failed:
         failures.append(f"{prefix} actionable counts differ from the aggregate result")
-    clean_image = images.get(clean_slug, {})
-    clean_reports = clean_image.get("reports", {}) if isinstance(clean_image, dict) else {}
-    if (
-        not isinstance(clean_image, dict)
-        or clean_image.get("image_id") != clean_image_id
-        or any(
-            not isinstance(clean_reports.get(name), dict)
-            or clean_reports[name].get("occurrences") != 0
-            for name in (
-                "vulnerability_inventory",
-                "actionable_vulnerabilities",
-                "secret_findings",
-                "misconfigurations",
+    for clean_slug, clean_image_id in clean_images.items():
+        clean_image = images.get(clean_slug, {})
+        clean_reports = clean_image.get("reports", {}) if isinstance(clean_image, dict) else {}
+        if (
+            not isinstance(clean_image, dict)
+            or clean_image.get("image_id") != clean_image_id
+            or any(
+                not isinstance(clean_reports.get(name), dict)
+                or clean_reports[name].get("occurrences") != 0
+                for name in (
+                    "vulnerability_inventory",
+                    "actionable_vulnerabilities",
+                    "secret_findings",
+                    "misconfigurations",
+                )
             )
-        )
-    ):
-        failures.append(f"{prefix} does not bind the clean rebuilt image")
+        ):
+            noun = "images" if len(clean_images) > 1 else "image"
+            failures.append(f"{prefix} does not bind the clean rebuilt {noun}")
+            break
     return failures
 
 
@@ -674,8 +691,9 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
             "temporal-server",
             "grafana",
         ],
-        clean_slug="nats",
-        clean_image_id=("sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"),
+        clean_images={
+            "nats": "sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"
+        },
         image_evidence_sha256="6d893c7e1b24594943aa8fa54be893ca2c6788da5659966fda6a10f752149cbe",
         scope="complete ten-image traversal; NATS Go source-rebuild remediation evidence",
         source_note=(
@@ -708,8 +726,9 @@ def verify_otel_receipt_evidence(receipt: object) -> list[str]:
         database_updated_at="2026-08-20T13:14:11.601761173Z",
         database_downloaded_at="2026-08-20T15:52:32.484042Z",
         expected_failed=["minio", "temporal-admin-tools", "temporal-server", "grafana"],
-        clean_slug="otel",
-        clean_image_id=("sha256:bf6b08d3fa00683b3d4860f4a1b0b0d8947c01c0bdbbcf72fe55fe36ea835788"),
+        clean_images={
+            "otel": "sha256:bf6b08d3fa00683b3d4860f4a1b0b0d8947c01c0bdbbcf72fe55fe36ea835788"
+        },
         image_evidence_sha256="1fee5008c3eb007a0bb8e2358a997d56045cee06c4ce27c03b7edd03504b39fa",
         scope=(
             "complete ten-image traversal; OpenTelemetry Collector full-manifest Go "
@@ -733,6 +752,49 @@ def verify_m0_011_otel_receipt_manifest(root: Path = ROOT) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 OpenTelemetry receipt manifest is unreadable: {error}"]
     failures.extend(verify_otel_receipt_evidence(receipt))
+    return failures
+
+
+def verify_temporal_receipt_evidence(receipt: object) -> list[str]:
+    return verify_partial_remediation_receipt_evidence(
+        receipt,
+        subject="Temporal",
+        source_commit="9855f2a3bc9bee2f2a986eb9d073a33684295496",
+        receipt_id="local-arm64-container-run-2026-08-21-M2C7TO",
+        database_updated_at="2026-08-20T13:14:11.601761173Z",
+        database_downloaded_at="2026-08-20T18:42:42.557458Z",
+        expected_failed=["minio", "grafana"],
+        clean_images={
+            "temporal-admin-tools": (
+                "sha256:c7dd4f594e7bd30a6f79ed93afd0914fecb159109524243879f3fbb05cf408a8"
+            ),
+            "temporal-server": (
+                "sha256:da03ecddd4f053615b87cf3453e7c3abf668aabb22d1e07e317dd917e063be47"
+            ),
+        },
+        image_evidence_sha256="618d81d5cef87a65feedb9d9a5e41c3a0dcdf2b5d437990962907402888cb0a6",
+        scope=(
+            "complete ten-image traversal; Temporal server and admin-tools Go "
+            "source-rebuild remediation evidence"
+        ),
+        source_note=(
+            "The complete local scan ran against this DCO-signed-off source commit; the "
+            "evidence-only follow-up adds this receipt without changing the scanned inputs."
+        ),
+        raw_report_location=".cache/ci/security/container-run.M2C7TO",
+    )
+
+
+def verify_m0_011_temporal_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-temporal-arm64.json"
+    failures = verify_bound_receipt_manifest(root, path, M0_011_TEMPORAL_SOURCE_INPUTS)
+    if failures:
+        return failures
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 Temporal receipt manifest is unreadable: {error}"]
+    failures.extend(verify_temporal_receipt_evidence(receipt))
     return failures
 
 
@@ -1910,6 +1972,7 @@ def main() -> int:
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
     failures.extend(verify_m0_011_otel_receipt_manifest())
+    failures.extend(verify_m0_011_temporal_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]
