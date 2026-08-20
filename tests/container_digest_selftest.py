@@ -4,6 +4,7 @@
 from pathlib import Path
 import copy
 import hashlib
+import json
 import subprocess
 import tempfile
 
@@ -19,6 +20,7 @@ from container_digests import (
     verify_database_dockerfile,
     verify_migrator_dockerfile,
     verify_nats_dockerfile,
+    verify_nats_receipt_evidence,
     verify_receipt_source_commit,
     verify_receipt_source_inputs,
     verify_receipt_scan_references,
@@ -149,6 +151,49 @@ def main() -> int:
         failures = verify_receipt_source_commit(repository_root, tree)
         if not any("is not a commit" in failure for failure in failures):
             raise AssertionError("Git tree was accepted as a receipt source commit")
+
+        nats_receipt = json.loads(
+            (repository_root / "docs/security/receipts/M0-011-nats-arm64.json").read_text()
+        )
+        nats_receipt_cases = (
+            (
+                "source substitution",
+                lambda item: item.update({"source_commit": "0" * 40}),
+                "frozen source commit",
+            ),
+            (
+                "aggregate substitution",
+                lambda item: item["result"]["failed_slugs"].pop(),
+                "observed partial gate",
+            ),
+            (
+                "clean-image substitution",
+                lambda item: item["images"]["nats"].update({"image_id": "sha256:" + "0" * 64}),
+                "clean rebuilt image",
+            ),
+            (
+                "secret-count substitution",
+                lambda item: item["images"]["nats"]["reports"]["secret_findings"].update(
+                    {"occurrences": 1}
+                ),
+                "secret gate",
+            ),
+            (
+                "report-identity substitution",
+                lambda item: item["images"]["nats"]["reports"]["vulnerability_inventory"].update(
+                    {"report_id": "not-a-report"}
+                ),
+                "identity is malformed",
+            ),
+        )
+        if failures := verify_nats_receipt_evidence(nats_receipt):
+            raise AssertionError(f"valid NATS receipt evidence failed: {failures}")
+        for label, mutate, expected in nats_receipt_cases:
+            candidate = copy.deepcopy(nats_receipt)
+            mutate(candidate)
+            failures = verify_nats_receipt_evidence(candidate)
+            if not any(expected in failure for failure in failures):
+                raise AssertionError(f"NATS receipt {label} was not rejected: {failures}")
 
         nats_root = root / "nats-fixture"
         nats_container = nats_root / "deploy/compose/nats"

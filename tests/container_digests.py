@@ -95,6 +95,20 @@ M0_011_SOURCE_INPUTS = (
     "deploy/compose/migrator/Dockerfile",
     "versions.lock",
 )
+M0_011_NATS_SOURCE_INPUTS = (
+    "config/container-vulnerability-policy.json",
+    "config/trivy-secret.yaml",
+    "deploy/compose/docker-compose.yml",
+    "deploy/compose/nats/Dockerfile",
+    "deploy/compose/nats/Dockerfile.dockerignore",
+    "deploy/compose/nats/nats-server.conf",
+    "scripts/security.sh",
+    "scripts/verify_container_image_inventory.py",
+    "scripts/verify_container_runtime.py",
+    "scripts/verify_container_scan_reports.py",
+    "tests/container_digests.py",
+    "versions.lock",
+)
 
 
 def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
@@ -162,15 +176,19 @@ def verify_receipt_scan_references(receipt: object, policy: object) -> list[str]
     return failures
 
 
-def verify_receipt_source_inputs(source_inputs: object, source_files: object) -> list[str]:
+def verify_receipt_source_inputs(
+    source_inputs: object,
+    source_files: object,
+    required_inputs: tuple[str, ...] = M0_011_SOURCE_INPUTS,
+) -> list[str]:
     failures: list[str] = []
-    if not isinstance(source_inputs, dict) or set(source_inputs) != set(M0_011_SOURCE_INPUTS):
+    if not isinstance(source_inputs, dict) or set(source_inputs) != set(required_inputs):
         failures.append("M0-011 container receipt source input set differs from the required set")
         return failures
-    if not isinstance(source_files, dict) or set(source_files) != set(M0_011_SOURCE_INPUTS):
+    if not isinstance(source_files, dict) or set(source_files) != set(required_inputs):
         failures.append("M0-011 container receipt source files differ from the required set")
         return failures
-    for path in M0_011_SOURCE_INPUTS:
+    for path in required_inputs:
         expected_hash = source_inputs[path]
         content = source_files[path]
         if (
@@ -199,8 +217,9 @@ def verify_receipt_source_commit(root: Path, source_commit: str) -> list[str]:
     return []
 
 
-def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
-    path = root / "docs/security/receipts/M0-011-util-linux-arm64.json"
+def verify_bound_receipt_manifest(
+    root: Path, path: Path, required_inputs: tuple[str, ...]
+) -> list[str]:
     try:
         receipt = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
@@ -233,14 +252,14 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
                 check=True,
                 capture_output=True,
             ).stdout
-            for source_path in M0_011_SOURCE_INPUTS
+            for source_path in required_inputs
         }
     except (OSError, subprocess.CalledProcessError) as error:
         return [f"M0-011 container receipt source commit is unavailable: {error}"]
     failures: list[str] = []
     if tree != source_tree:
         failures.append("M0-011 container receipt source tree differs from its commit")
-    failures.extend(verify_receipt_source_inputs(source_inputs, source_files))
+    failures.extend(verify_receipt_source_inputs(source_inputs, source_files, required_inputs))
     policy_bytes = source_files["config/container-vulnerability-policy.json"]
     try:
         policy = json.loads(policy_bytes)
@@ -248,6 +267,133 @@ def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
         failures.append(f"M0-011 source-bound container policy is invalid JSON: {error}")
         return failures
     failures.extend(verify_receipt_scan_references(receipt, policy))
+    return failures
+
+
+def verify_m0_011_receipt_manifest(root: Path = ROOT) -> list[str]:
+    return verify_bound_receipt_manifest(
+        root,
+        root / "docs/security/receipts/M0-011-util-linux-arm64.json",
+        M0_011_SOURCE_INPUTS,
+    )
+
+
+def verify_nats_receipt_evidence(receipt: object) -> list[str]:
+    if not isinstance(receipt, dict):
+        return ["M0-011 NATS receipt evidence is not an object"]
+    failures: list[str] = []
+    expected_failed = [
+        "otel",
+        "minio",
+        "temporal-admin-tools",
+        "temporal-server",
+        "grafana",
+    ]
+    if receipt.get("source_commit") != "0f7db102ff509a89478af6d43a5577ac8606c639":
+        failures.append("M0-011 NATS receipt differs from the frozen source commit")
+    if receipt.get("receipt_id") != "local-arm64-container-run-2026-08-20-hVlpRz":
+        failures.append("M0-011 NATS receipt ID differs from the observed run")
+    if receipt.get("platform") != "linux/arm64":
+        failures.append("M0-011 NATS receipt platform differs from the observed runner")
+    if receipt.get("result") != {
+        "exit_code": 1,
+        "expected_for_partial_remediation": True,
+        "failed_slugs": expected_failed,
+    }:
+        failures.append("M0-011 NATS receipt result differs from the observed partial gate")
+    if receipt.get("scanner") != {
+        "name": "Trivy",
+        "version": "0.70.0",
+        "database_updated_at": "2026-08-20T07:02:00.71353677Z",
+        "database_downloaded_at": "2026-08-20T11:58:18.342361Z",
+    }:
+        failures.append("M0-011 NATS receipt scanner database identity differs")
+
+    images = receipt.get("images", {})
+    observed_failed: list[str] = []
+    for slug, image in images.items():
+        if not isinstance(image, dict):
+            failures.append(f"M0-011 NATS receipt {slug} evidence is malformed")
+            continue
+        if re.fullmatch(r"sha256:[0-9a-f]{64}", str(image.get("image_id"))) is None:
+            failures.append(f"M0-011 NATS receipt {slug} image ID is malformed")
+        for hash_field in ("image_inspect_sha256",):
+            if re.fullmatch(r"[0-9a-f]{64}", str(image.get(hash_field))) is None:
+                failures.append(f"M0-011 NATS receipt {slug} {hash_field} is malformed")
+        reports = image.get("reports")
+        expected_reports = {
+            "vulnerability_inventory",
+            "actionable_vulnerabilities",
+            "secret_findings",
+        }
+        if image.get("image_source") == "repository-build":
+            expected_reports.add("misconfigurations")
+        if not isinstance(reports, dict) or set(reports) != expected_reports:
+            failures.append(f"M0-011 NATS receipt {slug} report set is incomplete")
+            continue
+        for report_name, report in reports.items():
+            if not isinstance(report, dict):
+                failures.append(f"M0-011 NATS receipt {slug} {report_name} is malformed")
+                continue
+            if (
+                re.fullmatch(
+                    r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                    str(report.get("report_id")),
+                )
+                is None
+                or re.fullmatch(r"[0-9a-f]{64}", str(report.get("sha256"))) is None
+            ):
+                failures.append(f"M0-011 NATS receipt {slug} {report_name} identity is malformed")
+            occurrences = report.get("occurrences")
+            if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 0:
+                failures.append(f"M0-011 NATS receipt {slug} {report_name} count is malformed")
+        actionable = reports["actionable_vulnerabilities"].get("occurrences")
+        if isinstance(actionable, int) and actionable > 0:
+            observed_failed.append(slug)
+        if reports["secret_findings"].get("occurrences") != 0:
+            failures.append(f"M0-011 NATS receipt {slug} did not pass the secret gate")
+        sbom = image.get("sbom")
+        if (
+            not isinstance(sbom, dict)
+            or isinstance(sbom.get("components"), bool)
+            or not isinstance(sbom.get("components"), int)
+            or sbom["components"] < 0
+            or re.fullmatch(
+                r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                str(sbom.get("serial_number")),
+            )
+            is None
+            or re.fullmatch(r"[0-9a-f]{64}", str(sbom.get("sha256"))) is None
+        ):
+            failures.append(f"M0-011 NATS receipt {slug} SBOM identity is malformed")
+    if observed_failed != expected_failed:
+        failures.append("M0-011 NATS receipt actionable counts differ from the aggregate result")
+    nats = images.get("nats", {})
+    if nats.get("image_id") != (
+        "sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"
+    ) or any(
+        nats.get("reports", {}).get(name, {}).get("occurrences") != 0
+        for name in (
+            "vulnerability_inventory",
+            "actionable_vulnerabilities",
+            "secret_findings",
+            "misconfigurations",
+        )
+    ):
+        failures.append("M0-011 NATS receipt does not bind the clean rebuilt image")
+    return failures
+
+
+def verify_m0_011_nats_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-nats-arm64.json"
+    failures = verify_bound_receipt_manifest(root, path, M0_011_NATS_SOURCE_INPUTS)
+    if failures:
+        return failures
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 NATS receipt manifest is unreadable: {error}"]
+    failures.extend(verify_nats_receipt_evidence(receipt))
     return failures
 
 
@@ -756,6 +902,7 @@ def main() -> int:
     failures.extend(verify_migrator_dockerfile(versions))
     failures.extend(verify_nats_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
+    failures.extend(verify_m0_011_nats_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]
