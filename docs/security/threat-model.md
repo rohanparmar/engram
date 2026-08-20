@@ -189,15 +189,18 @@ The repository security workflow has three independent fail-closed lanes:
    service reuse set, repository/external classification, and, for a repository
    build, its normalized context and Dockerfile. Raw image declarations remain
    an independent plain-scalar pin check. The gate rebuilds the database,
-   migration runner, local OpenTelemetry collector, and NATS broker from their
-   current repository Dockerfiles and freshly pulls the digest-pinned BusyBox,
-   MinIO, Temporal admin-tools,
-   Temporal server, Prometheus, and Grafana images. Repeated service use of
+   migration runner, local OpenTelemetry collector, NATS broker, Temporal
+   admin-tools, and Temporal server from their current repository Dockerfiles,
+   and freshly pulls only the digest-pinned BusyBox, MinIO, Prometheus, and
+   Grafana references. The canonical inventory is therefore six repository
+   builds (`database`, `migrator`, `otel`, `nats`, `temporal-admin-tools`, and
+   `temporal-server`) plus four external images (`busybox`, `minio`,
+   `prometheus`, and `grafana`), for ten unique images. Repeated service use of
    BusyBox or Temporal admin-tools maps to one scan. Checksum-pinned Trivy
    produces a high/critical vulnerability inventory including unfixed
    findings, a separate fix-available high/critical gate, a separate
-   all-severity secret gate, and a CycloneDX SBOM for each of the ten unique
-   images. Repository-built images additionally receive runtime-source and
+   all-severity secret gate, and a CycloneDX SBOM for each image.
+   Repository-built images additionally receive runtime-source and
    exact-Dockerfile misconfiguration proof. External images are bound to the
    exact policy/Compose tag and digest, a fresh local pull, the inspected image
    ID, and every generated report. Findings without a vendor fix remain visible
@@ -205,10 +208,10 @@ The repository security workflow has three independent fail-closed lanes:
    `.trivyignore`. A Compose image or service absent from the explicit
    inventory, a stale reference, changed build context/Dockerfile, source
    classification mismatch, or unpinned external reference fails before build,
-   pull, or scan. The database, migrator, collector, and NATS policy identities
-   are independently fixed to the `database`, `migrator`, `otel`, and `nats`
-   runtime proof profiles respectively; exchanging otherwise valid profile
-   names also fails before build or scan.
+   pull, or scan. Each repository build is independently bound to its exact
+   runtime proof profile (`database`, `migrator`, `otel`, `nats`,
+   `temporal-admin-tools`, or `temporal-server`); exchanging otherwise valid
+   profile names also fails before build or scan.
 
 The migrator uses the repository root only because its final image copies two
 tracked wrapper sources from separate subtrees. Its Dockerfile-specific
@@ -232,8 +235,8 @@ network-isolated BusyBox one-shot recursively migrates only
 JetStream data; the upgrade fixture proves the old marker becomes writable by
 the non-root broker.
 Acceptance mode rejects all security-image override environment variables,
-always rebuilds its four fixed local tags from the current Dockerfiles, and
-always pulls all six external references by exact digest, so a prebuilt or
+always rebuilds its six fixed local tags from the current Dockerfiles, and
+always pulls the four external references by exact digest, so a prebuilt or
 stale image cannot masquerade as source-to-image or registry-to-image scan
 evidence. Repository builds emit their authoritative immutable ID through
 `docker build --iidfile` and are inspected by that ID; external images are
@@ -244,6 +247,45 @@ and the final verifier revalidates it against the inspect `RepoDigests`, closing
 both mutable-tag and verifier-boundary substitution. Each run writes to a fresh
 report directory, so a report from an earlier image set cannot satisfy the
 current verifier.
+
+Temporal is a repository build, not a fresh-pulled external image. `versions.lock`
+binds the official Temporal v1.31.2 source commit archive and the v1.7.3 CLI
+archive to their exact revisions, archive and license SHA-256 values, original
+and patched `go.mod`/`go.sum` hashes, Go 1.26.7, and the reviewed
+`x/net` 0.56.0, `x/text` 0.39.0, and `grpc` 1.82.1 module versions and sums.
+The Dockerfiles verify those archive, license, source-manifest, and entrypoint
+digests; run `go mod tidy`, `go mod download`, and `go mod verify`; verify the
+patched manifests; build the server, admin tools, and CLI from source; and
+check the resulting binary versions and embedded module metadata. Final
+runtime proof checks the source licenses and entrypoint, exact Alpine runtime
+packages, server/CLI/tool versions, PostgreSQL schema assets, command identity,
+and UID 1000 non-root execution. The server archive must contain exactly 4,040
+rooted members, 32,737,304 regular-file bytes, and its two reviewed symlinks;
+the CLI archive must contain 144 rooted regular-file/directory members,
+1,619,468 regular-file bytes, and no symlinks.
+At server source revision
+`19a774302c613da9adc4436ab14278ccdca8e0a5`, the pinned Go builder
+`docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468`
+enumerated `./cmd/server`, `./cmd/tools/...`, and `./tools/...`, excluded only
+`go.temporal.io/server/tools/tests`, and ran `go test -p=2` over the remaining
+packages with exit 0. The excluded upstream package requires live MySQL and
+failed only on `127.0.0.1:3306`; it is not represented as a green source-suite
+result. Separately, Engram's disposable Compose lifecycle passed real
+PostgreSQL migration/schema setup, Temporal server/admin behavior, and
+namespace behavior. At CLI source revision
+`1d8f321f3fccdca740d359a8ae5704b5bb35ff01`, `go test -p=2 ./...` exited 0.
+
+`tests/temporal_archive_guard.py` is an executable hostile-archive test run by
+the container gate before inventory traversal. In a network-disabled pinned
+Alpine fixture it runs the same `tar -tzf`/`tar -tvzf` path and type guard used
+by the Dockerfiles, requiring successful listings before extraction, rooted
+non-duplicate paths without absolute, dot, dot-dot, or whitespace members,
+only regular files/directories plus the two exact Temporal symlinks, and safe
+post-extraction targets. It accepts a safe fixture and rejects absolute,
+traversal, duplicate, wrong-root, unexpected/escaping/missing-link,
+symlink-parent, hardlink, FIFO, device, empty, truncated, and trailing-garbage
+archives. This is local source/build admission evidence, not a signed release
+attestation or a final M0-011 receipt.
 Trivy results are not self-authenticating. Inventory, actionable, and secret
 reports require distinct lowercase UUIDv7 identities, RFC3339 creation times,
 and equal complete image reference/size/ID/config/layer/diff-ID metadata whether
@@ -361,24 +403,30 @@ detection and an advisory-bearing dependency. Static tests bind the four-
 platform scanner locks, cargo-deny/source/license policy, no-suppression Trivy
 state, and unsupported-by-default artifact policy.
 
-The 2026-08-05 closeout scan intentionally remains red: five current external
-publisher images have fix-available high or critical findings. The gate is not
+The 2026-08-05 closeout scan intentionally remains red: five then-external
+publisher images had fix-available high or critical findings. The gate is not
 weakened and MinIO is not replaced implicitly. A local-only time-bounded risk
 acceptance, maintained-service RFC, or repository-owned patched build/fork
 requires explicit human authority and must remain visible until a complete
 frozen-head image run passes.
 
-The latest complete, source-bound 2026-08-20 OpenTelemetry receipt remains red
-on four image IDs. The repository database and migrator builds now pin all nine Debian
-`util-linux` binary packages to the fixed `2.41.5-0+deb13u1` source release and
-join Prometheus 3.14.0, BusyBox, and the repository-owned NATS 2.14.5 Go 1.26.7
-source build as passing images. A full official-manifest OpenTelemetry 0.159.0
-source build with Go 1.26.7 and `golang.org/x/mod` 0.40.0 passes the complete
-frozen-source traversal and is removed from the actionable inventory. MinIO,
-both Temporal images, and Grafana retain fix-available findings. Grafana 13.2.0 was explicitly
-rejected after its real scan increased the actionable surface. This newer
-evidence supersedes the 2026-08-05 counts for current decisions without
-rewriting that historical receipt.
+The latest complete, source-bound 2026-08-20 receipt predates the Temporal
+source-rebuild candidate and remains red on four image IDs. The repository
+database and migrator builds pin all nine Debian `util-linux` binary packages
+to the fixed `2.41.5-0+deb13u1` source release and join Prometheus 3.14.0,
+BusyBox, the repository-owned NATS 2.14.5 Go 1.26.7 source build, and the full
+official-manifest OpenTelemetry 0.159.0 source build as passing images. That
+historical receipt recorded fix-available findings for MinIO, both then-external
+Temporal images, and Grafana; Grafana 13.2.0 was explicitly rejected after its
+real scan increased the actionable surface.
+
+The current Temporal candidate changes the canonical split to six repository
+builds and four external images. Preliminary ignored local arm64 reports and
+runtime proof pass for both source-built Temporal images, leaving MinIO and
+Grafana as the observed candidate blockers. Those reports are not a frozen
+ten-image receipt, hosted CI evidence, or an authorization to change M0-011
+from `TODO`; the candidate evidence supersedes neither the historical receipt
+nor the required final integration run.
 
 The current local run's committed
 [receipt manifest](receipts/M0-011-otel-arm64.json) binds its source
@@ -397,12 +445,13 @@ hosted frozen-head receipt.
 The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
 adjudication, then traverses the complete image inventory and aggregates failed
-image IDs. Misconfiguration proof applies to the four repository-built images;
-the six external images are bound instead to their exact publisher references
-and local image identities. The 2026-08-20 receipt is a complete red ten-image
-traversal, not a passing zero-actionable acceptance run. This changes evidence
-completeness, not the schema-v3 outcome: the current policy still fails on the
-known actionable findings.
+image IDs. Misconfiguration and runtime-source proof applies to the six
+repository-built images; the four external images are bound instead to their
+exact publisher references and local image identities. The 2026-08-20 receipt
+is a complete red ten-image traversal, not a passing zero-actionable acceptance
+run, and the current Temporal candidate has not produced a replacement final
+receipt. This changes evidence completeness, not the schema-v3 outcome: the
+current policy still fails on the known actionable findings.
 
 Residual work includes production key lifecycle and signatures, signed release
 artifacts/containers, provenance attestations, reproducible builds, malware

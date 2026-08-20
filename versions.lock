@@ -202,6 +202,14 @@ index_digest = "14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce
 linux_amd64 = "7c8cb692ae09657cbc4a3f3cbd0e8d5a2690ba38386aaaf252dbb060bf5eb2e6"
 linux_arm64 = "2c9d26f410d032d5b1525aa8a873e238b05b90c4ae8618743d4311f0cc827e37"
 
+[containers.alpine_3_23_5]
+reference = "docker.io/library/alpine:3.23.5@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40"
+index_digest = "fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40"
+
+[containers.alpine_3_23_5.platform_digests]
+linux_amd64 = "1beb0dc0a51de7ff38e3b5274078a2e0b81113ba5c7535e1a03d5913a5edbda3"
+linux_arm64 = "d858bb5442632a31bd4bca6c5e601dbe6b536fd7942092ea6a08a0a95805693c"
+
 [containers.minio_2025_10_15]
 reference = "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4"
 index_digest = "cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4"
@@ -209,22 +217,6 @@ index_digest = "cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
 [containers.minio_2025_10_15.platform_digests]
 linux_amd64 = "f93b327d2d9a81ef9d9a966d2c7fbe3ea4d657d23ed412566c20d488e9f73332"
 linux_arm64 = "3804726ba5769adfbe099766e70477003ae0bfd1e1a3ea12268ef830f3ffdf39"
-
-[containers.temporal_server_1_31_2]
-reference = "docker.io/temporalio/server:1.31.2@sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da"
-index_digest = "b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da"
-
-[containers.temporal_server_1_31_2.platform_digests]
-linux_amd64 = "6b02e5176631c8d28f010735a3a73c69423a9adbcfad7e5dfe23836c904b7e26"
-linux_arm64 = "65249fda8b49355f2453368171fc39bd3922c0ec26a706452fcb9ab6a14c750d"
-
-[containers.temporal_admin_tools_1_31_2]
-reference = "docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107"
-index_digest = "dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107"
-
-[containers.temporal_admin_tools_1_31_2.platform_digests]
-linux_amd64 = "7e5820112475b3490f011b28d86ca9fd8348f1640b8dd04c62adb906e6b28cb2"
-linux_arm64 = "23af7ffb81f65d26b4b28387d680ec6f1deeae71b8beaee4dbed7880e4582727"
 
 [containers.otel_collector_contrib_0_159_0]
 reference = "docker.io/otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc"
@@ -318,6 +310,53 @@ x_mod_version = "0.40.0"
 generated_go_mod_sha256 = "af647985b25f7167bfe3a0a380eba117a032267696def15a2e9a21f29bc83692"
 generated_go_sum_sha256 = "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c"
 engram_config_sha256 = "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88"
+
+[temporal]
+version = "1.31.2"
+source_revision = "19a774302c613da9adc4436ab14278ccdca8e0a5"
+source_tree = "ffd7f02fe0639e9faf2b97702eb3ea0944bd48de"
+release_tag = "v1.31.2"
+source_archive_url = "https://codeload.github.com/temporalio/temporal/tar.gz/19a774302c613da9adc4436ab14278ccdca8e0a5"
+source_archive_sha256 = "e034c4ff9ef8ae7d4a326bddb9f6793bee6255285cc19f9b58874d8ee21eb3e8"
+source_archive_members = 4040
+source_archive_regular_bytes = 32737304
+source_archive_symlinks = 2
+source_license_sha256 = "6aab9afd99ceb1dcaf6a0d91386b46baef9bce17ae4006044e0f231e31430b69"
+source_go_mod_sha256 = "5ecf425f4a0b7ac4ba5919914a669ced33f3f1c46d2fd27eaba455a2c2617864"
+source_go_sum_sha256 = "5278f88a4a32cd24a7b88f2fbe9150936c4fd6ec0a0f8f331842d7cfbc497f0a"
+patched_go_mod_sha256 = "79be90fbefac4f53f60e20defee3b9b013278b5c8204a7b440aace9d9c5dccab"
+patched_go_sum_sha256 = "bdb4071c3e5e6b3e54d33ac179d2c32056f8abe840286c9468ed4ff6736dbec8"
+entrypoint_sha256 = "88f66ffd67da3aed10bcba01ce22f604b6b378db51cbf34bbcd5eab50f71f1f1"
+go_version = "1.26.7"
+x_net_version = "0.56.0"
+x_text_version = "0.39.0"
+grpc_version = "1.82.1"
+elasticsearch_tool_version = "0.0.1"
+
+[temporal.runtime_packages]
+ca_certificates = "20260611-r0"
+tzdata = "2026c-r0"
+zlib = "1.3.2-r0"
+
+[temporal_cli]
+version = "1.7.3"
+source_revision = "1d8f321f3fccdca740d359a8ae5704b5bb35ff01"
+source_tree = "77fdd93dd0404091788515d849830e3f1c9068d4"
+release_tag = "v1.7.3"
+source_archive_url = "https://codeload.github.com/temporalio/cli/tar.gz/1d8f321f3fccdca740d359a8ae5704b5bb35ff01"
+source_archive_sha256 = "ef18af8e1262e088de881a3c569173f09187f1c631042923e6c201e1f1723bdd"
+source_archive_members = 144
+source_archive_regular_bytes = 1619468
+source_archive_symlinks = 0
+source_license_sha256 = "692992f9a78f825b332d03f9b98aeb6cd5823ae884572af02e79f17327aa0612"
+source_go_mod_sha256 = "62fe172d5ed3a517742028b1dc08e2fd7c8891344f5d3b5db0c7d81ddd15ed11"
+source_go_sum_sha256 = "9d6f79c0701d9060360bd5d624e8e51a98eb01c394bcc7bfa93d8d88727e6d80"
+patched_go_mod_sha256 = "7798ac728503dc2a230ae373d1808560b279450746cc22ff8a1e4197fda22a11"
+patched_go_sum_sha256 = "3a732d998b4b397209eac6f2ef414b20040aebb620c6d27c83ed54e0b1361bc4"
+go_version = "1.26.7"
+x_net_version = "0.56.0"
+x_text_version = "0.39.0"
+grpc_version = "1.82.1"
 
 [telemetry]
 grpc_python = "1.82.1"

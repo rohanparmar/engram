@@ -37,7 +37,14 @@ def main() -> int:
     parser.add_argument("--image", required=True)
     parser.add_argument(
         "--profile",
-        choices=("database", "migrator", "otel", "nats"),
+        choices=(
+            "database",
+            "migrator",
+            "otel",
+            "nats",
+            "temporal-admin-tools",
+            "temporal-server",
+        ),
         default="database",
     )
     arguments = parser.parse_args()
@@ -52,6 +59,8 @@ def main() -> int:
         "migrator": "postgres",
         "otel": "10001:10001",
         "nats": "1000:1000",
+        "temporal-admin-tools": "1000:1000",
+        "temporal-server": "1000:1000",
     }
     configured_user = subprocess.run(
         ["docker", "image", "inspect", "--format", "{{.Config.User}}", image],
@@ -260,6 +269,124 @@ def main() -> int:
             "Final OpenTelemetry version, tracked config, source license, command, config "
             "validation, and non-root identity passed."
         )
+        return 0
+    elif profile in {"temporal-admin-tools", "temporal-server"}:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            versions = tomllib.load(handle)
+        temporal = versions["temporal"]
+        runtime_packages = temporal["runtime_packages"]
+        assets = [
+            (
+                "/usr/share/licenses/temporal/LICENSE",
+                temporal["source_license_sha256"],
+            )
+        ]
+        if profile == "temporal-server":
+            assets.append(("/etc/temporal/entrypoint.sh", temporal["entrypoint_sha256"]))
+        else:
+            assets.append(
+                (
+                    "/usr/share/licenses/temporal-cli/LICENSE",
+                    versions["temporal_cli"]["source_license_sha256"],
+                )
+            )
+        for path, expected in assets:
+            receipt = docker_run(image, "sha256sum", path)
+            actual = receipt.stdout.partition(" ")[0] if receipt.returncode == 0 else ""
+            if actual != expected:
+                print(f"Final {profile} image asset digest mismatch for {path}.", file=sys.stderr)
+                return 1
+        runtime_assets = docker_run(
+            image,
+            "/bin/sh",
+            "-eu",
+            "-c",
+            "apk info -e 'ca-certificates="
+            f"{runtime_packages['ca_certificates']}'; "
+            f"apk info -e 'tzdata={runtime_packages['tzdata']}'; "
+            f"apk info -e 'zlib={runtime_packages['zlib']}'; "
+            "test -s /etc/ssl/certs/ca-certificates.crt; "
+            "test -e /usr/share/zoneinfo/UTC; "
+            "nc -h >/dev/null 2>&1 || test $? -eq 1",
+        )
+        if runtime_assets.returncode != 0:
+            print(
+                f"Final {profile} runtime packages or health probe differ from versions.lock.",
+                file=sys.stderr,
+            )
+            return 1
+        inspect = subprocess.run(
+            [
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                "{{json .Config.Entrypoint}} {{json .Config.Cmd}}",
+                image,
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if profile == "temporal-server":
+            version = docker_run(image, "/usr/local/bin/temporal-server", "--version")
+            expected_version = f"temporal version {temporal['version']}"
+            expected_command = 'null ["/etc/temporal/entrypoint.sh"]'
+            syntax = docker_run(image, "/bin/sh", "-n", "/etc/temporal/entrypoint.sh")
+            if version.returncode != 0 or version.stdout.strip() != expected_version:
+                print("Final Temporal server version differs from versions.lock.", file=sys.stderr)
+                return 1
+            if syntax.returncode != 0:
+                print("Final Temporal server entrypoint is not valid shell.", file=sys.stderr)
+                return 1
+        else:
+            cli_version = docker_run(image, "/usr/local/bin/temporal", "--version")
+            expected_cli = (
+                f"temporal version {versions['temporal_cli']['version']} "
+                f"(Server {temporal['version']}, UI 2.49.1)"
+            )
+            expected_command = 'null ["sh","-c","trap exit INT HUP TERM; sleep infinity"]'
+            if cli_version.returncode != 0 or cli_version.stdout.strip() != expected_cli:
+                print("Final Temporal CLI version differs from versions.lock.", file=sys.stderr)
+                return 1
+            binary_versions = {
+                "temporal-cassandra-tool": temporal["version"],
+                "temporal-sql-tool": temporal["version"],
+                "temporal-elasticsearch-tool": temporal["elasticsearch_tool_version"],
+                "tdbg": temporal["version"],
+            }
+            for binary, expected_version in binary_versions.items():
+                version = docker_run(image, f"/usr/local/bin/{binary}", "--version")
+                if version.returncode != 0 or version.stdout.strip() != (
+                    f"{binary} version {expected_version}"
+                ):
+                    print(f"Final Temporal admin binary {binary} version differs.", file=sys.stderr)
+                    return 1
+            schema = docker_run(
+                image,
+                "/bin/sh",
+                "-eu",
+                "-c",
+                "test -f /etc/temporal/schema/postgresql/v12/temporal/versioned/v1.0/schema.sql; "
+                "test -f /etc/temporal/schema/postgresql/v12/visibility/versioned/v1.0/schema.sql",
+            )
+            if schema.returncode != 0:
+                print(
+                    "Final Temporal admin image omitted PostgreSQL schema assets.", file=sys.stderr
+                )
+                return 1
+        if inspect.returncode != 0 or inspect.stdout.strip() != expected_command:
+            print(
+                f"Final {profile} image command differs from the reviewed contract.",
+                file=sys.stderr,
+            )
+            return 1
+        uid = docker_run(image, "/bin/sh", "-c", "id -u")
+        if uid.returncode != 0 or uid.stdout.strip() != "1000":
+            print(f"Final {profile} image did not execute as UID 1000.", file=sys.stderr)
+            return 1
+        print(f"Final {profile} versions, assets, command, and non-root identity passed.")
         return 0
     else:
         uid = docker_run(image, "/engram/bin/busybox", "id", "-u")

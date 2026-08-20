@@ -61,6 +61,16 @@ REPOSITORY_RUNTIME_PROFILES = {
         "deploy/compose/nats/Dockerfile",
         ("nats",),
     ): "nats",
+    (
+        "deploy/compose/temporal",
+        "deploy/compose/temporal/admin-tools.Dockerfile",
+        ("temporal-admin", "temporal-schema"),
+    ): "temporal-admin-tools",
+    (
+        "deploy/compose/temporal",
+        "deploy/compose/temporal/server.Dockerfile",
+        ("temporal",),
+    ): "temporal-server",
 }
 RISK_ACCEPTANCE_FIELDS = {
     "id",

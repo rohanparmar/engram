@@ -462,10 +462,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 ),
                 "minio": ("external", ["minio"]),
                 "temporal-admin-tools": (
-                    "external",
+                    "repository-build",
                     ["temporal-admin", "temporal-schema"],
                 ),
-                "temporal-server": ("external", ["temporal"]),
+                "temporal-server": ("repository-build", ["temporal"]),
                 "prometheus": ("external", ["prometheus"]),
                 "grafana": ("external", ["grafana"]),
             },
@@ -501,6 +501,16 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "deploy/compose/nats/Dockerfile",
                     "deploy/compose/nats",
                 ),
+                "temporal-admin-tools": (
+                    "engram-temporal-admin-tools:m0-011-local",
+                    "deploy/compose/temporal/admin-tools.Dockerfile",
+                    "deploy/compose/temporal",
+                ),
+                "temporal-server": (
+                    "engram-temporal-server:m0-011-local",
+                    "deploy/compose/temporal/server.Dockerfile",
+                    "deploy/compose/temporal",
+                ),
             },
         )
         for entry in inventory.values():
@@ -529,6 +539,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             2,
         )
         self.assertIn('verify_container_runtime.py --image "$image_id" --profile', security_script)
+        self.assertEqual(security_script.count("python3 tests/temporal_archive_guard.py"), 1)
         self.assertIn('docker build --load --pull --platform "$platform"', security_script)
         self.assertIn('--iidfile "$image_id_file"', security_script)
         self.assertIn('docker pull --platform "$platform" "$reference"', security_script)
@@ -549,10 +560,12 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             '\n}\n\ncase "$mode"', 1
         )[0]
         build_offset = container_runner.index("build_security_image \\\n")
+        archive_guard_offset = container_runner.index("python3 tests/temporal_archive_guard.py")
         iid_read_offset = container_runner.index('image_id="$(<"$image_id_file")"')
         inspect_target_offset = container_runner.index('inspect_target="$image_id"')
         inspect_offset = container_runner.index("docker image inspect \\\n")
         scan_offset = container_runner.index("scan_security_image \\\n")
+        self.assertLess(archive_guard_offset, build_offset)
         self.assertLess(build_offset, iid_read_offset)
         self.assertLess(iid_read_offset, inspect_target_offset)
         self.assertLess(inspect_target_offset, inspect_offset)
@@ -578,6 +591,22 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         )
         workflow = (ROOT / ".github/workflows/security.yml").read_text()
         self.assertNotIn(".cache/trivy", workflow)
+
+    def test_temporal_runtime_matches_the_pinned_upstream_base_contract(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            versions = tomllib.load(handle)
+        runtime = versions["temporal"]["runtime_packages"]
+        base = versions["containers"]["alpine_3_23_5"]["reference"]
+        expected_packages = (
+            f"ca-certificates={runtime['ca_certificates']} "
+            f"tzdata={runtime['tzdata']} zlib={runtime['zlib']}"
+        )
+        for name in ("server.Dockerfile", "admin-tools.Dockerfile"):
+            source = (ROOT / "deploy/compose/temporal" / name).read_text()
+            flattened = " ".join(source.replace("\\\n", " ").split())
+            self.assertEqual(source.count(f"FROM {base}"), 1)
+            self.assertNotIn("FROM docker.io/temporalio/", source)
+            self.assertIn(f"apk add --no-cache {expected_packages}", flattened)
 
     def test_osv_scans_bind_an_empty_repository_config(self) -> None:
         config = ROOT / "config/osv-scanner.toml"
@@ -696,8 +725,6 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             [
                 "busybox",
                 "minio",
-                "temporal-admin-tools",
-                "temporal-server",
                 "prometheus",
                 "grafana",
             ],
@@ -716,6 +743,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "migrator": "migrator",
                 "otel": "otel",
                 "nats": "nats",
+                "temporal-admin-tools": "temporal-admin-tools",
+                "temporal-server": "temporal-server",
             },
         )
 

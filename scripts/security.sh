@@ -566,6 +566,7 @@ run_container() {
   reject_compose_environment_overrides
   reject_security_environment_overrides
   validate_local_docker_daemon
+  python3 tests/temporal_archive_guard.py
 
   expected="$(read_lock security.trivy.version)"
   actual="$(run_tool trivy --version)"
