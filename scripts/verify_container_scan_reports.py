@@ -16,6 +16,7 @@ from verify_container_image_inventory import local_development_risk_acceptance, 
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA256_ID = re.compile(r"sha256:[0-9a-f]{64}")
+EOSL_MISSING = object()
 REPORT_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 RFC3339_TIME = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
@@ -174,6 +175,13 @@ def complete_image_metadata(payload: dict, *, label: str) -> dict:
     image_config = metadata.get("ImageConfig")
     layers = metadata.get("Layers")
     diff_ids = metadata.get("DiffIDs")
+    os_metadata = metadata.get("OS")
+    if (
+        isinstance(os_metadata, dict)
+        and "EOSL" in os_metadata
+        and type(os_metadata["EOSL"]) is not bool
+    ):
+        raise ValueError(f"{label} report has a malformed EOSL annotation")
     if not isinstance(image_id, str) or SHA256_ID.fullmatch(image_id) is None:
         raise ValueError(f"{label} report has no immutable metadata image ID")
     if not isinstance(reference, str) or not reference:
@@ -221,6 +229,21 @@ def complete_image_metadata(payload: dict, *, label: str) -> dict:
     if layer_diff_ids != diff_ids:
         raise ValueError(f"{label} report layers do not match the image config")
     return metadata
+
+
+def immutable_image_metadata(metadata: dict) -> dict:
+    normalized = {**metadata}
+    os_metadata = metadata.get("OS")
+    if isinstance(os_metadata, dict):
+        normalized["OS"] = {key: value for key, value in os_metadata.items() if key != "EOSL"}
+    return normalized
+
+
+def image_eosl(metadata: dict) -> object:
+    os_metadata = metadata.get("OS")
+    if not isinstance(os_metadata, dict):
+        return EOSL_MISSING
+    return os_metadata.get("EOSL", EOSL_MISSING)
 
 
 def validate_result_content(result: dict, *, label: str, result_index: int) -> None:
@@ -601,7 +624,16 @@ def main() -> int:
             "Container vulnerability and secret reports have different image IDs.", file=sys.stderr
         )
         return 1
-    if actionable_metadata != inventory_metadata or secret_metadata != inventory_metadata:
+    immutable_inventory = immutable_image_metadata(inventory_metadata)
+    inventory_eosl = image_eosl(inventory_metadata)
+    actionable_eosl = image_eosl(actionable_metadata)
+    secret_eosl = image_eosl(secret_metadata)
+    if (
+        immutable_image_metadata(actionable_metadata) != immutable_inventory
+        or immutable_image_metadata(secret_metadata) != immutable_inventory
+        or actionable_eosl != inventory_eosl
+        or (secret_eosl is not EOSL_MISSING and secret_eosl != inventory_eosl)
+    ):
         print("Container reports have different immutable image metadata.", file=sys.stderr)
         return 1
     if inventory_metadata.get("DiffIDs") != inspected_diff_ids:

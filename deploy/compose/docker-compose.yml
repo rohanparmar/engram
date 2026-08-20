@@ -327,7 +327,7 @@ services:
       io.engram.stack: local-compose
 
   prometheus:
-    image: docker.io/prom/prometheus:v3.13.1-distroless@sha256:214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80
+    image: docker.io/prom/prometheus:v3.14.0-distroless@sha256:50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a
     restart: unless-stopped
     read_only: true
     user: "65532:65532"
@@ -365,7 +365,7 @@ services:
       io.engram.data-scope: local-development-only
 
   grafana:
-    image: docker.io/grafana/grafana:13.1.2@sha256:d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a
+    image: docker.io/grafana/grafana:13.1.4@sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043
     restart: unless-stopped
     read_only: true
     user: "472:0"
