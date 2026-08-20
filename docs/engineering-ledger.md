@@ -11942,11 +11942,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   alternate `apt-get`, `apt`, and `dpkg` commands bypassed the narrow
   upgrade-only rejection and that the ignored receipt directory was not a
   durable provenance binding. The public hostile fixture was observed red on
-  `apt-get full-upgrade`, then green after the verifier restricted both
-  Dockerfiles to their audited update/show/exact-install/query surface and
-  rejected full/safe upgrades, option-prefixed variants, extra `apt install`,
-  and `dpkg -i`. The committed ten-image manifest now retains the previously
-  missing source, image, report, SBOM, scanner, and run bindings.
+  `apt-get full-upgrade`, then green after the verifier full-matched each
+  Dockerfile's entire single audited `RUN` program. Full/safe upgrades,
+  option-prefixed variants, extra `apt install`, `dpkg -i`, quoted commands,
+  variable indirection, added commands, and added `RUN` instructions are now
+  rejected. The committed ten-image manifest retains the previously missing
+  source, image, report, SBOM, scanner, and run bindings.
 - **Edge cases and future guidance:** Exact pins intentionally make a removed
   Debian security revision fail the build rather than fall forward. The
   PostgreSQL base still carries older shadowed bytes in lower layers, but the

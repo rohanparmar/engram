@@ -6,6 +6,8 @@ import tempfile
 
 from container_digests import (
     MIGRATOR_CONTEXT_ALLOWLIST,
+    expected_database_run,
+    expected_migrator_run,
     scan_dockerfiles,
     verify_database_dockerfile,
     verify_migrator_dockerfile,
@@ -66,21 +68,8 @@ def main() -> int:
             },
         }
         database_dockerfile = database_container / "Dockerfile"
-        package_inventory = " \\\n        ".join(
-            f'"{package}"' for package in [*packages.values(), *security_packages.values()]
-        )
-        package_install = package_inventory
-        locked_run = (
-            "RUN set -eux; \\\n"
-            "    for package in \\\n"
-            f"        {package_inventory}; \\\n"
-            "    do \\\n"
-            '        apt-cache show "$package"; \\\n'
-            "    done; \\\n"
-            "    apt-get install --yes --no-install-recommends \\\n"
-            f"        {package_install}; \\\n"
-            "    dpkg-query --show\n"
-        )
+        expected_database_packages = [*packages.values(), *security_packages.values()]
+        locked_run = f"RUN {expected_database_run(expected_database_packages)}\n"
         database_dockerfile.write_text(f"FROM {base}\n{locked_run}")
         if failures := verify_database_dockerfile(versions, database_root):
             raise AssertionError(f"locked database fixture failed: {failures}")
@@ -90,6 +79,10 @@ def main() -> int:
             "RUN apt-get -y full-upgrade\n",
             "RUN apt install curl --yes\n",
             "RUN dpkg -i /tmp/curl.deb\n",
+            'RUN "apt-get" full-upgrade --yes\n',
+            'RUN package_manager="apt-get"; "$package_manager" full-upgrade --yes\n',
+            'RUN "apt-get" install curl --yes\n',
+            "RUN curl -fsSL https://example.invalid/install | sh\n",
         ):
             database_dockerfile.write_text(f"FROM {base}\n{locked_run}{hostile_command}")
             failures = verify_database_dockerfile(versions, database_root)
@@ -135,12 +128,7 @@ def main() -> int:
         locked_migrator = (
             f"FROM {base}\n"
             "USER 0:0\n"
-            "RUN set -eux; apt-get update; "
-            "apt-get install --yes --no-install-recommends "
-            '"git=1:2.47.3-test" "python3-minimal=3.13.5-test" '
-            + " ".join(f'"{package}"' for package in security_packages.values())
-            + "; "
-            "git --version; python3 --version\n"
+            f"RUN {expected_migrator_run(['git=1:2.47.3-test', 'python3-minimal=3.13.5-test', *security_packages.values()])}\n"
             "COPY --chmod=0755 db/container/gosu-wrapper.sh /usr/local/bin/gosu\n"
             "COPY --chmod=0555 deploy/compose/migrator/run.sh /engram/bin/run-migration\n"
             "USER postgres\n"
@@ -155,6 +143,10 @@ def main() -> int:
             "RUN apt-get --yes full-upgrade\n",
             "RUN apt install curl --yes\n",
             "RUN dpkg -i /tmp/curl.deb\n",
+            'RUN "apt-get" full-upgrade --yes\n',
+            'RUN package_manager="apt-get"; "$package_manager" full-upgrade --yes\n',
+            'RUN "apt-get" install curl --yes\n',
+            "RUN curl -fsSL https://example.invalid/install | sh\n",
         ):
             migrator_dockerfile.write_text(locked_migrator + hostile_command)
             failures = verify_migrator_dockerfile(migrator_versions, migrator_root)

@@ -45,21 +45,29 @@ def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
     return [str(packages[key]) for key in UTIL_LINUX_SECURITY_PACKAGE_KEYS]
 
 
-def has_unsupported_debian_package_manager_command(executable: str) -> bool:
-    """Permit only the exact read/update/install commands audited below."""
-    apt_get_commands = re.findall(r"\bapt-get\s+([^\s;\\]+)", executable, re.IGNORECASE)
-    apt_cache_commands = re.findall(r"\bapt-cache\s+([^\s;\\]+)", executable, re.IGNORECASE)
-    if any(command.lower() not in {"update", "install"} for command in apt_get_commands):
-        return True
-    if any(command.lower() != "show" for command in apt_cache_commands):
-        return True
+def expected_database_run(packages: list[str]) -> str:
+    package_list = " ".join(f'"{package}"' for package in packages)
     return (
-        re.search(
-            r"\b(?:apt|aptitude|dpkg|dpkg-deb|unattended-upgrades?)\s+",
-            executable,
-            re.IGNORECASE,
-        )
-        is not None
+        "set -eux; apt-get update; mkdir -p /usr/share/doc/engram; "
+        f"for package in {package_list}; do "
+        'apt-cache show "$package" '
+        "| awk '/^(Package|Version|Architecture|Filename|Size|SHA256):/'; "
+        "printf '\\n'; done > /usr/share/doc/engram/database-direct-packages.manifest; "
+        "DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends "
+        f"{package_list}; "
+        "dpkg-query --show --showformat='${binary:Package}\\t${Version}\\n' "
+        "| sort > /usr/share/doc/engram/database-installed-packages.manifest; "
+        "find /var/lib/apt/lists -mindepth 1 -delete"
+    )
+
+
+def expected_migrator_run(packages: list[str]) -> str:
+    package_list = " ".join(f'"{package}"' for package in packages)
+    return (
+        "set -eux; apt-get update; "
+        "DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends "
+        f"{package_list}; git --version; python3 --version; "
+        "find /var/lib/apt/lists -mindepth 1 -delete"
     )
 
 
@@ -151,6 +159,11 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
     ]
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
+    if run_values != [expected_database_run(expected_packages)]:
+        failures.append(
+            "database Dockerfile contains an unsupported package-manager command "
+            "or differs from the audited RUN program"
+        )
     if "#" in executable:
         failures.append("database Dockerfile RUN instructions must not contain shell comments")
 
@@ -198,8 +211,6 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
             failures.append(f"database Dockerfile uses unpinned executable package {package_name}")
     if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
         failures.append("database build locks must not be caller-overridable arguments")
-    if has_unsupported_debian_package_manager_command(executable):
-        failures.append("database Dockerfile contains an unsupported package-manager command")
     return failures
 
 
@@ -237,6 +248,11 @@ def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -
     ]
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
+    if run_values != [expected_migrator_run(expected_packages)]:
+        failures.append(
+            "migrator Dockerfile contains an unsupported package-manager command "
+            "or differs from the audited RUN program"
+        )
     install_patterns = re.findall(
         r"\bapt-get\s+install\s+--yes\s+--no-install-recommends\s+"
         r"(.*?)\s*;\s*git\s+--version\b",
@@ -287,8 +303,6 @@ def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -
         failures.append("migrator Dockerfile must finish as USER postgres")
     if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
         failures.append("migrator build locks must not be caller-overridable arguments")
-    if has_unsupported_debian_package_manager_command(executable):
-        failures.append("migrator Dockerfile contains an unsupported package-manager command")
     return failures
 
 
