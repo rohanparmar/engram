@@ -12081,3 +12081,32 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   replacement decision because the community source/image is archived. Keep
   M0-011 `TODO` until all five image blockers, the final zero-actionable
   frozen-head run, and hosted receipts are closed.
+
+### 2026-08-20 — M0-011 NATS Go source-rebuild merge receipt
+
+- **Completion:** The NATS remediation merged through ready PR #144 at
+  `2026-08-20T12:46:16Z`. M0-011 remains `TODO`; OpenTelemetry, MinIO,
+  Temporal admin-tools, Temporal server, and Grafana remain actionable, and
+  hosted Actions remain disabled through 2026-08-31.
+- **Fixed review point:** Final independent Standards, Spec, and adversarial
+  review used base `fd4a48601ffe2b213539b644724bdb9168ef4757`, head
+  `8613fe72b2d1d262c6752312f9dc36070d2ff09b`, and tree
+  `e590ad0cb51cd8bf43b1b55dcccdf8b93ffcbb61`. All three lanes reported no
+  actionable P0-P2 findings after the local NATS-image override and raw-report
+  verification-boundary corrections.
+- **Merge and queue evidence:** Immediately before merge, PR #144 was the sole
+  open PR, non-draft, `MERGEABLE`/`CLEAN`, based on the exact accepted parent,
+  and had zero review threads. Actions reported `enabled: false`, so the empty
+  status rollup is not a hosted-green claim. Squash commit
+  `34c70f223ccca777dc24417aba52739a8b1cabe8` has parent
+  `fd4a48601ffe2b213539b644724bdb9168ef4757`, exact reviewed tree
+  `e590ad0cb51cd8bf43b1b55dcccdf8b93ffcbb61`, and a machine-readable DCO
+  trailer. The CLI completed the server-side merge before its local checkout
+  failed because `main` correctly belongs to the primary worktree; the remote
+  topic branch was then explicitly deleted. The post-merge open-PR queue is
+  empty and review-thread count remains zero.
+- **Decision and future guidance:** Continue one image family per sequential
+  PR, starting with OpenTelemetry. Preserve the five-blocker inventory and the
+  explicit local-only receipt boundary. Do not mark M0-011 `DONE` until the
+  complete frozen-head scan is zero-actionable and all required hosted
+  receipts are available.
