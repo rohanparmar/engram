@@ -369,6 +369,13 @@ explicitly rejected after its real scan increased the actionable surface. This
 newer evidence supersedes the 2026-08-05 counts for current decisions without
 rewriting that historical receipt.
 
+The current local run's committed
+[receipt manifest](receipts/M0-011-util-linux-arm64.json) binds its source
+commit/tree and input hashes, scanner database, all image/inspect identities,
+report UUIDs and hashes, and SBOM serials and hashes. The raw reports remain
+ignored local evidence, so this manifest does not substitute for the required
+hosted frozen-head receipt.
+
 The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
 adjudication, then traverses the complete image inventory and aggregates failed

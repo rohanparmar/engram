@@ -11932,7 +11932,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   secrets, passed runtime/wrapper and Dockerfile proofs, and emitted valid
   247/167-component SBOMs. The aggregate failed exactly the expected remaining
   six IDs: collector, NATS, MinIO, Temporal admin-tools, Temporal server, and
-  Grafana.
+  Grafana. The committed
+  [receipt manifest](security/receipts/M0-011-util-linux-arm64.json) binds source
+  commit/tree and input hashes, all ten image/inspect identities, scanner and
+  database metadata, every report UUID/hash, and every SBOM serial/hash. Raw
+  reports remain ignored local evidence; the durable manifest is not a hosted
+  run or raw-report publication claim.
+- **Immutable-review correction:** The first adversarial review proved that
+  alternate `apt-get`, `apt`, and `dpkg` commands bypassed the narrow
+  upgrade-only rejection and that the ignored receipt directory was not a
+  durable provenance binding. The public hostile fixture was observed red on
+  `apt-get full-upgrade`, then green after the verifier restricted both
+  Dockerfiles to their audited update/show/exact-install/query surface and
+  rejected full/safe upgrades, option-prefixed variants, extra `apt install`,
+  and `dpkg -i`. The committed ten-image manifest now retains the previously
+  missing source, image, report, SBOM, scanner, and run bindings.
 - **Edge cases and future guidance:** Exact pins intentionally make a removed
   Debian security revision fail the build rather than fall forward. The
   PostgreSQL base still carries older shadowed bytes in lower layers, but the

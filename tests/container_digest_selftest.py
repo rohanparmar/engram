@@ -85,6 +85,19 @@ def main() -> int:
         if failures := verify_database_dockerfile(versions, database_root):
             raise AssertionError(f"locked database fixture failed: {failures}")
 
+        for hostile_command in (
+            "RUN apt-get full-upgrade --yes\n",
+            "RUN apt-get -y full-upgrade\n",
+            "RUN apt install curl --yes\n",
+            "RUN dpkg -i /tmp/curl.deb\n",
+        ):
+            database_dockerfile.write_text(f"FROM {base}\n{locked_run}{hostile_command}")
+            failures = verify_database_dockerfile(versions, database_root)
+            if not any("unsupported package-manager command" in failure for failure in failures):
+                raise AssertionError(
+                    f"database package-manager bypass was not rejected: {hostile_command.strip()}"
+                )
+
         database_dockerfile.write_text(f"FROM {base}\nARG EXTENSION_VERSION\n{locked_run}")
         failures = verify_database_dockerfile(versions, database_root)
         if not any("caller-overridable" in failure for failure in failures):
@@ -136,6 +149,20 @@ def main() -> int:
         migrator_ignore.write_text("\n".join(MIGRATOR_CONTEXT_ALLOWLIST) + "\n")
         if failures := verify_migrator_dockerfile(migrator_versions, migrator_root):
             raise AssertionError(f"locked migrator fixture failed: {failures}")
+
+        for hostile_command in (
+            "RUN apt-get safe-upgrade --yes\n",
+            "RUN apt-get --yes full-upgrade\n",
+            "RUN apt install curl --yes\n",
+            "RUN dpkg -i /tmp/curl.deb\n",
+        ):
+            migrator_dockerfile.write_text(locked_migrator + hostile_command)
+            failures = verify_migrator_dockerfile(migrator_versions, migrator_root)
+            if not any("unsupported package-manager command" in failure for failure in failures):
+                raise AssertionError(
+                    f"migrator package-manager bypass was not rejected: {hostile_command.strip()}"
+                )
+        migrator_dockerfile.write_text(locked_migrator)
 
         migrator_ignore.write_text("\n".join([*MIGRATOR_CONTEXT_ALLOWLIST, "!.env"]) + "\n")
         failures = verify_migrator_dockerfile(migrator_versions, migrator_root)

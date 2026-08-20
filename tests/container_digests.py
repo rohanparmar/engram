@@ -45,6 +45,24 @@ def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
     return [str(packages[key]) for key in UTIL_LINUX_SECURITY_PACKAGE_KEYS]
 
 
+def has_unsupported_debian_package_manager_command(executable: str) -> bool:
+    """Permit only the exact read/update/install commands audited below."""
+    apt_get_commands = re.findall(r"\bapt-get\s+([^\s;\\]+)", executable, re.IGNORECASE)
+    apt_cache_commands = re.findall(r"\bapt-cache\s+([^\s;\\]+)", executable, re.IGNORECASE)
+    if any(command.lower() not in {"update", "install"} for command in apt_get_commands):
+        return True
+    if any(command.lower() != "show" for command in apt_cache_commands):
+        return True
+    return (
+        re.search(
+            r"\b(?:apt|aptitude|dpkg|dpkg-deb|unattended-upgrades?)\s+",
+            executable,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+
 def dockerfile_instructions(source: str) -> list[tuple[str, str]]:
     """Return logical Dockerfile instructions, excluding comment-only lines."""
     instructions: list[tuple[str, str]] = []
@@ -180,8 +198,8 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
             failures.append(f"database Dockerfile uses unpinned executable package {package_name}")
     if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
         failures.append("database build locks must not be caller-overridable arguments")
-    if re.search(r"\bapt(?:-get)?\s+(?:dist-)?upgrade\b", source, re.IGNORECASE):
-        failures.append("database Dockerfile must not upgrade distribution packages")
+    if has_unsupported_debian_package_manager_command(executable):
+        failures.append("database Dockerfile contains an unsupported package-manager command")
     return failures
 
 
@@ -269,8 +287,8 @@ def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -
         failures.append("migrator Dockerfile must finish as USER postgres")
     if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
         failures.append("migrator build locks must not be caller-overridable arguments")
-    if re.search(r"\bapt(?:-get)?\s+(?:dist-)?upgrade\b", source, re.IGNORECASE):
-        failures.append("migrator Dockerfile must not upgrade distribution packages")
+    if has_unsupported_debian_package_manager_command(executable):
+        failures.append("migrator Dockerfile contains an unsupported package-manager command")
     return failures
 
 
