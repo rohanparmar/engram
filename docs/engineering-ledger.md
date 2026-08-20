@@ -11673,6 +11673,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   The task and schema-v3 policy remain `TODO` and fail-closed. No vulnerability
   acceptance, suppression, service replacement, production/release approval,
   deployment, credential, data, or physical-system change is authorized.
+- **Merge receipt:** Ready PR #137 merged at 2026-08-20T06:33:53Z as DCO
+  squash `bfc77c3b32aa433da97afe96eee5ffac22397431`. Independent Standards and
+  Spec review found no P0-P2 findings on immutable head
+  `d82f4672f7fb93004df7438b9886e18dff557859` and tree
+  `47febc312bbbbbce23ee308f13aa7641154ce7a9`; the merge tree exactly matched
+  that reviewed tree. Preflight was `MERGEABLE`/`CLEAN` with zero review
+  threads. Hosted checks were empty because Actions remain paused through
+  2026-08-31 and are not claimed. The remote branch was deleted, and the
+  post-merge open-PR queue and review-thread count were zero.
 - **Selected updates:** Prometheus advances from 3.13.1 to exact 3.14.0
   distroless index
   `50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a`
@@ -11734,8 +11743,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   complete-but-red rather than no complete run; and only secret-mode omission
   is tolerated while conflicting or malformed EOSL values fail. Both new
   contract seams were observed red before the corrections and pass afterward.
-  Final review must use the amended immutable head; this paragraph does not
-  preclaim that verdict or merge.
+  Final Standards and Spec review of amended immutable head
+  `d82f4672f7fb93004df7438b9886e18dff557859` found no P0-P2 issues, and the
+  reviewed tree `47febc312bbbbbce23ee308f13aa7641154ce7a9` is the exact tree
+  merged through PR #137.
 - **Rejected candidates and edge cases:** Grafana 13.2.0 was scanned, not
   guessed: it regressed to 162 actionable occurrences/28 unique IDs and 1,792
   SBOM components, so 13.1.4 remains the smaller current risk surface.
