@@ -12255,3 +12255,179 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Docker still consumes the build-emitted iidfile as the authoritative image ID
   during the live run, but the committed evidence makes no unrecomputable claim
   about that ignored file's own content hash.
+
+### 2026-08-21 — M0-011 Temporal v1.31.2 source-rebuild candidate
+
+- **Status:** Candidate only; M0-011 remains `TODO`. Dependencies M0-003 and
+  M0-008 are `DONE`. This working-tree slice replaces the two Temporal external
+  image references with repository-built server and admin-tools images. It
+  does not authorize a risk acceptance, release, production use, task-status
+  transition, or merge.
+- **Branch:** `task/M0-011-temporal-source-rebuild` (uncommitted working tree;
+  no merge or frozen-head receipt is claimed).
+- **Source authority:** `versions.lock` binds Temporal `v1.31.2` commit
+  `19a774302c613da9adc4436ab14278ccdca8e0a5`, tree
+  `ffd7f02fe0639e9faf2b97702eb3ea0944bd48de`, archive SHA-256
+  `e034c4ff9ef8ae7d4a326bddb9f6793bee6255285cc19f9b58874d8ee21eb3e8`,
+  4,040 members, 32,737,304 regular bytes, two known symlinks, and MIT
+  license SHA-256 `6aab9afd99ceb1dcaf6a0d91386b46baef9bce17ae4006044e0f231e31430b69`.
+  It separately binds Temporal CLI `v1.7.3` commit
+  `1d8f321f3fccdca740d359a8ae5704b5bb35ff01`, tree
+  `77fdd93dd0404091788515d849830e3f1c9068d4`, archive SHA-256
+  `ef18af8e1262e088de881a3c569173f09187f1c631042923e6c201e1f1723bdd`,
+  144 members, 1,619,468 regular bytes, no symlinks, and MIT license SHA-256
+  `692992f9a78f825b332d03f9b98aeb6cd5823ae884572af02e79f17327aa0612`.
+- **Dependency decision:** Both source graphs are checked and then patched
+  deterministically to Go `1.26.7`, x/net `v0.56.0`, x/text `v0.39.0`, and
+  gRPC `v1.82.1`; `go mod tidy`, `go mod download`, `go mod verify`, and exact
+  patched manifest hashes are part of the Docker build. This is an Engram
+  candidate graph, not a claim that the published upstream v1.31.2/v1.7.3
+  manifests contain those versions.
+- **Implementation:** `server.Dockerfile` builds `temporal-server` and the
+  verified upstream entrypoint from `cmd/server`. `admin-tools.Dockerfile`
+  builds the four Temporal tools, the complete schema tree, and CLI `temporal`
+  from the exact CLI source archive with the v1.7.3 linker identity. Both use
+  the pinned Go builder
+  `docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468`
+  and Alpine runtime
+  `docker.io/library/alpine:3.23.5@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40`,
+  exact
+  `ca-certificates`/`tzdata`/`zlib` package versions, UID/GID 1000, and no
+  official Temporal image stage or downloaded release binary.
+- **Runtime and Compose boundary:** Compose now uses local repository builds
+  with `pull: false` for `temporal`, `temporal-admin`, and `temporal-schema`.
+  The three services have explicit non-root identity, read-only roots, all
+  capabilities dropped, no-new-privileges, and bounded tmpfs. Existing
+  PostgreSQL schema setup, dynamic config, health commands, and dependency
+  ordering remain explicit. Inventory/policy/runtime verifiers bind exact
+  service sets, contexts, Dockerfiles, runtime profiles, version/assets,
+  schema, command, and UID evidence.
+- **Archive and hostile contracts:** Dockerfile-specific contexts admit only
+  their Dockerfile. Hash, path, member-count/byte-total, type, and exact
+  symlink-target checks run before extraction. Hostile fixtures reject path or
+  type changes, lock substitutions, Dockerfile instruction injection, context
+  expansion, syntax frontends, official-image stages, and release downloads.
+- **Source test evidence:** The Temporal CLI full source suite passes. The
+  selected Temporal server suite passes except upstream `tools/tests`, which
+  requires a live MySQL service. The exact named exclusion and replacement
+  PostgreSQL/Compose integration evidence are deliberately pending; this
+  ledger does not silently relabel that lane as green.
+- **Runtime proof:** The candidate final-image verifier passed both Temporal
+  profiles for pinned version/assets, package presence, command identity,
+  non-root UID 1000, and the admin PostgreSQL schema assets. This is local
+  candidate proof, not a frozen Compose lifecycle or publication receipt.
+- **Preliminary local scan:** Ignored raw arm64 reports in
+  `.cache/ci/security/container-run.Rp7uqH` (Trivy `0.70.0`) show Temporal
+  admin-tools image `sha256:39208281f8c90c092e33e477356e4c2a0d818d1b8bb6b08da471562c34747639`
+  at 0 inventory/actionable/secret findings with 676 SBOM components, and
+  Temporal server image
+  `sha256:fd5b5c52f59cb5db4259a79c4ded57c7f3d4589862e41c0603663c8515337032`
+  at 0/0/0 with 210 components. The observed actionable set falls from four
+  prior blockers to two: unchanged MinIO (64 actionable occurrences) and
+  Grafana (22). This is preliminary local evidence only; raw reports are not
+  a committed manifest or frozen ten-image acceptance receipt.
+- **Pending closeout fields:** Parent must fill the frozen source commit/tree;
+  exact server test command and `tools/tests` exclusion; fresh-volume
+  PostgreSQL schema/server/admin Compose build, health, restart, and cleanup
+  evidence; complete source-bound ten-image receipt/manifest; hosted
+  dependency/container/security receipts; and fixed-head Standards/Spec/
+  adversarial review, merge, and DCO evidence. Until then, no final Compose or
+  full gate is claimed and M0-011 remains `TODO`.
+- **Edge cases and future guidance:** The two Temporal source archives have
+  different symlink policies (two exact upstream links versus none for the
+  CLI). Cold builds need GitHub and Go-module network access. Aggregate
+  `NOASSERTION` does not close transitive Go-module or Alpine license mapping,
+  and the local scan does not prove multiarchitecture publication, signatures,
+  reproducibility, or production approval. Preserve the source-first graph and
+  exact archive guard; replace the MySQL-dependent upstream lane with a named
+  exclusion plus real Compose integration evidence before closeout.
+- **Rollback:** Revert only the eventual Temporal source/Compose contract
+  changes and remove recreatable ignored build/scan artifacts if needed. Do not
+  rewrite this ledger, prior receipts, or task history.
+
+### 2026-08-21 — M0-011 Temporal acceptance-audit correction and evidence
+
+- **History boundary:** This is an append-only correction to the preceding
+  Temporal candidate entry. Its earlier pending source-suite, Compose, and
+  root-gate wording remains untouched as historical ledger history. The report's
+  older baseline rows likewise remain as-of their recorded scans. Current
+  topology is six repository-built images (`database`, `migrator`, `otel`,
+  `nats`, `temporal-admin-tools`, and `temporal-server`) plus four external
+  images (`busybox`, `minio`, `prometheus`, and `grafana`), not the historical
+  four/six split. Current negative-control evidence is 23 security tests and
+  53/9/2 Compose/lifecycle/dev cases.
+- **Complete candidate changed-file list:**
+  `config/container-vulnerability-policy.json`,
+  `deploy/compose/.env.example`, `deploy/compose/docker-compose.yml`,
+  `deploy/compose/temporal/admin-tools.Dockerfile`,
+  `deploy/compose/temporal/admin-tools.Dockerfile.dockerignore`,
+  `deploy/compose/temporal/server.Dockerfile`,
+  `deploy/compose/temporal/server.Dockerfile.dockerignore`, `docs/ci.md`,
+  `docs/engineering-ledger.md`, `docs/security/threat-model.md`,
+  `docs/task-reports/M0-011.md`, `scripts/dev.sh`, `scripts/security.sh`,
+  `scripts/verify_container_image_inventory.py`,
+  `scripts/verify_container_runtime.py`, `tests/compose_contracts.py`,
+  `tests/container_digest_selftest.py`, `tests/container_digests.py`,
+  `tests/fixtures/compose/docker`, `tests/repository_structure.sh`,
+  `tests/security_baseline_selftest.py`, `tests/temporal_archive_guard.py`,
+  and `versions.lock`.
+- **Static gates:** `python3 tests/security_baseline_selftest.py --quiet`
+  exited 0 (`Ran 23 tests in 9.058s`, `OK`).
+  `python3 tests/container_digest_selftest.py --quiet` exited 0
+  (`Container digest negative and alias fixtures passed.`).
+  `python3 tests/compose_contracts.py` exited 0 with 53 compose-contract,
+  9 lifecycle-safety, and 2 dev-lifecycle cases. The exact output ended with
+  `Compose contract checks passed.`
+  `python3 tests/temporal_archive_guard.py` exited 0 after rejecting its 15
+  hostile archive cases and passing its integration checks.
+- **Pinned source suites:** The pinned Temporal CLI `v1.7.3` source in `/tmp`,
+  commit `1d8f321f3fccdca740d359a8ae5704b5bb35ff01`, passed
+  `GOMAXPROCS=2 GOTOOLCHAIN=local go test -p=2 ./...` with exit 0. The Temporal
+  server source at exact revision
+  `19a774302c613da9adc4436ab14278ccdca8e0a5` passed
+  `go list ./cmd/server ./cmd/tools/... ./tools/... | sed '\|/tools/tests$|d' | xargs env GOMAXPROCS=2 GOTOOLCHAIN=local go test -p=2`
+  with exit 0, using the pinned builder
+  `docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468`.
+  The upstream `tools/tests` lane is deliberately excluded because it requires
+  live MySQL; the unfiltered command failed without `127.0.0.1:3306` and is not
+  recorded as green.
+- **Real integration:** `ENGRAM_COMPOSE_INTEGRATION=1 bash
+  tests/compose_lifecycle.sh` exited 0 using real PostgreSQL/Temporal
+  integration. The lifecycle covered fresh-volume schema setup, service health,
+  Temporal namespace creation and persistence across retained-volume restart,
+  reset, and cleanup.
+- **Canonical repository gates:** `just fmt` exited 0 and `just lint` exited 0.
+  The canonical full run `./scripts/mise.sh exec -- env PATH=... SDKROOT=...
+  just test` exited 0 with `Foundation test gate completed`. The supplied
+  `PATH`/`SDKROOT` selected installed Apple command-line tools and macOS SDK
+  only; this is not a hosted-environment or hosted-receipt claim.
+  `just docs-check` and `git diff --check` also exited 0 after this correction.
+- **Security boundary:** The preliminary local arm64 scan observed 0/0/0
+  inventory/actionable/secrets for each Temporal image, reducing the observed
+  actionable set from four to two; MinIO and Grafana remain blockers. Ignored
+  raw reports are not a frozen source-bound ten-image manifest.
+- **Status and pending evidence:** M0-011 remains `TODO`. The observed source
+  suites, real Compose lifecycle, formatter, lint, and full Foundation test
+  pass do not constitute the final acceptance receipt. A DCO-signed frozen
+  source commit/tree, source-bound zero-actionable ten-image receipt/manifest,
+  hosted exact-head security/dependency/container receipts, and fixed-head
+  Standards/Spec/adversarial review, merge, and DCO evidence remain pending.
+  No hosted result, final frozen receipt, or task-status transition is claimed.
+
+### 2026-08-21 — M0-011 Temporal pre-commit review boundary
+
+- **Review result:** Independent adversarial review found no P0 and no Temporal
+  runtime break. It independently rebuilt and verified both repository images,
+  reran the hostile archive guard, lint, and the real Compose schema/health/
+  namespace/restart/reset lifecycle.
+- **Deferred release gates:** A checksum-bound transitive Go-module license
+  inventory/allowlist remains required before publication. The pinned source
+  suites are exact observed evidence but not yet a repository-owned CI lane.
+  The container scan runner validates image inventory/build/runtime identity;
+  Compose hardening and lifecycle remain separately enforced by the Compose
+  contract, lifecycle, and canonical root gates.
+- **Decision:** Merge may proceed only as the explicitly non-release partial
+  Temporal remediation. Do not reinterpret `NOASSERTION`, the local source
+  suite, or separate Compose evidence as license clearance, hosted CI, release
+  admission, or M0-011 completion. Carry all three items into the final M0-011
+  gate; no suppression or risk acceptance was added.

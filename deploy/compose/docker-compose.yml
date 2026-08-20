@@ -221,8 +221,18 @@ services:
       io.engram.data-scope: local-development-only
 
   temporal-schema:
-    image: docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107
+    image: ${ENGRAM_TEMPORAL_ADMIN_IMAGE:-engram-temporal-admin-tools:m0-011-local}
+    build:
+      context: ./temporal
+      dockerfile: admin-tools.Dockerfile
+      pull: false
     restart: "no"
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=8m,uid=1000,gid=1000,mode=0700
     entrypoint: ["/bin/sh"]
     command: ["/compose/temporal/setup-postgres.sh"]
     environment:
@@ -242,8 +252,18 @@ services:
       io.engram.stack: local-compose
 
   temporal:
-    image: docker.io/temporalio/server:1.31.2@sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da
+    image: ${ENGRAM_TEMPORAL_SERVER_IMAGE:-engram-temporal-server:m0-011-local}
+    build:
+      context: ./temporal
+      dockerfile: server.Dockerfile
+      pull: false
     restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=16m,uid=1000,gid=1000,mode=0700
     environment:
       BIND_ON_IP: 0.0.0.0
       DB: postgres12
@@ -274,8 +294,18 @@ services:
       io.engram.stack: local-compose
 
   temporal-admin:
-    image: docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107
+    image: ${ENGRAM_TEMPORAL_ADMIN_IMAGE:-engram-temporal-admin-tools:m0-011-local}
+    build:
+      context: ./temporal
+      dockerfile: admin-tools.Dockerfile
+      pull: false
     restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=8m,uid=1000,gid=1000,mode=0700
     environment:
       TEMPORAL_ADDRESS: temporal:7233
     healthcheck:

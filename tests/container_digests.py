@@ -38,6 +38,14 @@ OTEL_CONTEXT_ALLOWLIST = [
     "!Dockerfile",
     "!collector.yaml",
 ]
+TEMPORAL_SERVER_CONTEXT_ALLOWLIST = [
+    "*",
+    "!server.Dockerfile",
+]
+TEMPORAL_ADMIN_CONTEXT_ALLOWLIST = [
+    "*",
+    "!admin-tools.Dockerfile",
+]
 NATS_REVIEWED_CONTAINERS = {
     "go_1_26_7_alpine_3_24": {
         "reference": "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
@@ -129,6 +137,64 @@ OTEL_REVIEWED_LOCK = {
     "generated_go_mod_sha256": "af647985b25f7167bfe3a0a380eba117a032267696def15a2e9a21f29bc83692",
     "generated_go_sum_sha256": "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c",
     "engram_config_sha256": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
+}
+TEMPORAL_REVIEWED_CONTAINERS = {
+    "go_1_26_7_alpine_3_24": NATS_REVIEWED_CONTAINERS["go_1_26_7_alpine_3_24"],
+    "alpine_3_23_5": {
+        "reference": "docker.io/library/alpine:3.23.5@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40",
+        "index_digest": "fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40",
+        "platform_digests": {
+            "linux_amd64": "1beb0dc0a51de7ff38e3b5274078a2e0b81113ba5c7535e1a03d5913a5edbda3",
+            "linux_arm64": "d858bb5442632a31bd4bca6c5e601dbe6b536fd7942092ea6a08a0a95805693c",
+        },
+    },
+}
+TEMPORAL_REVIEWED_LOCK = {
+    "version": "1.31.2",
+    "source_revision": "19a774302c613da9adc4436ab14278ccdca8e0a5",
+    "source_tree": "ffd7f02fe0639e9faf2b97702eb3ea0944bd48de",
+    "release_tag": "v1.31.2",
+    "source_archive_url": "https://codeload.github.com/temporalio/temporal/tar.gz/19a774302c613da9adc4436ab14278ccdca8e0a5",
+    "source_archive_sha256": "e034c4ff9ef8ae7d4a326bddb9f6793bee6255285cc19f9b58874d8ee21eb3e8",
+    "source_archive_members": 4040,
+    "source_archive_regular_bytes": 32737304,
+    "source_archive_symlinks": 2,
+    "source_license_sha256": "6aab9afd99ceb1dcaf6a0d91386b46baef9bce17ae4006044e0f231e31430b69",
+    "source_go_mod_sha256": "5ecf425f4a0b7ac4ba5919914a669ced33f3f1c46d2fd27eaba455a2c2617864",
+    "source_go_sum_sha256": "5278f88a4a32cd24a7b88f2fbe9150936c4fd6ec0a0f8f331842d7cfbc497f0a",
+    "patched_go_mod_sha256": "79be90fbefac4f53f60e20defee3b9b013278b5c8204a7b440aace9d9c5dccab",
+    "patched_go_sum_sha256": "bdb4071c3e5e6b3e54d33ac179d2c32056f8abe840286c9468ed4ff6736dbec8",
+    "entrypoint_sha256": "88f66ffd67da3aed10bcba01ce22f604b6b378db51cbf34bbcd5eab50f71f1f1",
+    "go_version": "1.26.7",
+    "x_net_version": "0.56.0",
+    "x_text_version": "0.39.0",
+    "grpc_version": "1.82.1",
+    "elasticsearch_tool_version": "0.0.1",
+    "runtime_packages": {
+        "ca_certificates": "20260611-r0",
+        "tzdata": "2026c-r0",
+        "zlib": "1.3.2-r0",
+    },
+}
+TEMPORAL_CLI_REVIEWED_LOCK = {
+    "version": "1.7.3",
+    "source_revision": "1d8f321f3fccdca740d359a8ae5704b5bb35ff01",
+    "source_tree": "77fdd93dd0404091788515d849830e3f1c9068d4",
+    "release_tag": "v1.7.3",
+    "source_archive_url": "https://codeload.github.com/temporalio/cli/tar.gz/1d8f321f3fccdca740d359a8ae5704b5bb35ff01",
+    "source_archive_sha256": "ef18af8e1262e088de881a3c569173f09187f1c631042923e6c201e1f1723bdd",
+    "source_archive_members": 144,
+    "source_archive_regular_bytes": 1619468,
+    "source_archive_symlinks": 0,
+    "source_license_sha256": "692992f9a78f825b332d03f9b98aeb6cd5823ae884572af02e79f17327aa0612",
+    "source_go_mod_sha256": "62fe172d5ed3a517742028b1dc08e2fd7c8891344f5d3b5db0c7d81ddd15ed11",
+    "source_go_sum_sha256": "9d6f79c0701d9060360bd5d624e8e51a98eb01c394bcc7bfa93d8d88727e6d80",
+    "patched_go_mod_sha256": "7798ac728503dc2a230ae373d1808560b279450746cc22ff8a1e4197fda22a11",
+    "patched_go_sum_sha256": "3a732d998b4b397209eac6f2ef414b20040aebb620c6d27c83ed54e0b1361bc4",
+    "go_version": "1.26.7",
+    "x_net_version": "0.56.0",
+    "x_text_version": "0.39.0",
+    "grpc_version": "1.82.1",
 }
 OTEL_ARCHIVE_PATH_SAFETY = (
     'tar -tzf "$archive" > /tmp/engram-archive-paths || return 1; '
@@ -1056,6 +1122,477 @@ def verify_otel_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
     return failures
 
 
+def temporal_archive_path_admission(archive: str, paths: str, *, root: str, members: int) -> str:
+    return (
+        f"tar -tzf {archive} > {paths}; "
+        f'awk -v root=\'{root}\' \'{{ count = split($0, part, "/"); if (substr($0, 1, 1) == "/" || count < 2 || part[1] != root || $0 ~ /[[:space:]]/ || seen[$0]++) exit 1; for (position = 2; position <= count; position++) if (part[position] == ".." || part[position] == "." || (part[position] == "" && position < count)) exit 1 }} END {{ if (NR != {members}) exit 1 }}\' {paths}'
+    )
+
+
+def temporal_source_type_admission(
+    archive: str,
+    types: str,
+    *,
+    members: int,
+    regular_bytes: int,
+    symlinks: int,
+    allow_symlinks: bool,
+) -> str:
+    allowed = ' && type != "l"' if allow_symlinks else ""
+    accounting = ' if (type == "-") regular_bytes += $3'
+    if allow_symlinks:
+        accounting += '; if (type == "l") symlinks++'
+    symlink_check = f" || symlinks != {symlinks}" if allow_symlinks else ""
+    return (
+        f"tar -tvzf {archive} > {types}; "
+        f'awk \'{{ type = substr($1, 1, 1); if (type != "-" && type != "d"{allowed}) exit 1;{accounting} }} END {{ if (NR != {members} || regular_bytes != {regular_bytes}{symlink_check}) exit 1 }}\' {types}'
+    )
+
+
+def temporal_safe_symlink_assertion(lock: dict[str, object]) -> str:
+    revision = str(lock["source_revision"])
+    root = f"temporal-{revision}"
+    links = (
+        f"{root}/config/development.yaml -> development-sqlite.yaml",
+        f"{root}/schema/elasticsearch/visibility/index_template_v7.json -> ./versioned/v14/index_template_v7.json",
+    )
+    return temporal_archive_symlink_assertion("/tmp/temporal-types", links)
+
+
+def temporal_archive_symlink_assertion(types: str, links: tuple[str, ...]) -> str:
+    quoted = " ".join(f"'{link}'" for link in links)
+    return (
+        'test "$(awk \'substr($1, 1, 1) == "l" { print $6 " -> " $8 }\' '
+        f'{types})" = "$(printf \'%s\\n\' {quoted})"'
+    )
+
+
+def temporal_post_extraction_symlink_assertions(
+    links: tuple[tuple[str, str, str, str], ...],
+) -> str:
+    return "; ".join(
+        f"test \"$(readlink {path})\" = '{target}'; "
+        f"test \"$(readlink -f {path})\" = '{resolved}'; "
+        f"test -f {target_path}"
+        for path, target, resolved, target_path in links
+    )
+
+
+def temporal_archive_guard_script(
+    archive: str,
+    paths: str,
+    types: str,
+    *,
+    root: str,
+    members: int,
+    regular_bytes: int,
+    symlinks: int,
+    allow_symlinks: bool,
+    extraction_dir: str | None = None,
+    archive_links: tuple[str, ...] = (),
+    links: tuple[tuple[str, str, str, str], ...] = (),
+) -> str:
+    """Generate the archive admission and optional extraction guard used by Temporal."""
+    commands = [
+        "set -eux",
+        temporal_archive_path_admission(archive, paths, root=root, members=members),
+        temporal_source_type_admission(
+            archive,
+            types,
+            members=members,
+            regular_bytes=regular_bytes,
+            symlinks=symlinks,
+            allow_symlinks=allow_symlinks,
+        ),
+    ]
+    if archive_links:
+        commands.append(temporal_archive_symlink_assertion(types, archive_links))
+    if extraction_dir is not None:
+        commands.extend(
+            [
+                f"test ! -e {extraction_dir}",
+                f"mkdir {extraction_dir}",
+                f"tar -xzf {archive} -C {extraction_dir} --strip-components=1",
+            ]
+        )
+        if links:
+            commands.append(temporal_post_extraction_symlink_assertions(links))
+    return "; ".join(commands)
+
+
+def temporal_module_assertions(binary: str, lock: dict[str, object]) -> str:
+    return (
+        f"go version -m {binary} | grep -F 'go{lock['go_version']}'; "
+        f"go version -m {binary} | grep -F 'golang.org/x/net' | grep -F 'v{lock['x_net_version']}' | "
+        "grep -F 'h1:Rw8j/hFzGvJUZwNBXnAtf5sVDVt+65SK2C7IxCxZt5o='; "
+        f"go version -m {binary} | grep -F 'golang.org/x/text' | grep -F 'v{lock['x_text_version']}' | "
+        "grep -F 'h1:UbZz4pLOvn600D6Oh6GGEI6VAmndrEBLv8/6BEXzyus='; "
+        f"go version -m {binary} | grep -F 'google.golang.org/grpc' | grep -F 'v{lock['grpc_version']}' | "
+        "grep -F 'h1:NnAxzGRA0677vCa4BUkOAnO5+FfQqVl9iUXeD0IqcGE='"
+    )
+
+
+def expected_temporal_server_build_run(temporal: dict[str, object]) -> str:
+    archive_url = str(temporal["source_archive_url"])
+    archive_sha = str(temporal["source_archive_sha256"])
+    source_license_sha = str(temporal["source_license_sha256"])
+    source_go_mod_sha = str(temporal["source_go_mod_sha256"])
+    source_go_sum_sha = str(temporal["source_go_sum_sha256"])
+    patched_go_mod_sha = str(temporal["patched_go_mod_sha256"])
+    patched_go_sum_sha = str(temporal["patched_go_sum_sha256"])
+    entrypoint_sha = str(temporal["entrypoint_sha256"])
+    version = str(temporal["version"])
+    admission = temporal_archive_path_admission(
+        "/tmp/temporal.tar.gz",
+        "/tmp/temporal-paths",
+        root=f"temporal-{temporal['source_revision']}",
+        members=int(temporal["source_archive_members"]),
+    )
+    types = temporal_source_type_admission(
+        "/tmp/temporal.tar.gz",
+        "/tmp/temporal-types",
+        members=int(temporal["source_archive_members"]),
+        regular_bytes=int(temporal["source_archive_regular_bytes"]),
+        symlinks=int(temporal["source_archive_symlinks"]),
+        allow_symlinks=True,
+    )
+    return (
+        "set -eux; "
+        f"wget -O /tmp/temporal.tar.gz '{archive_url}'; "
+        f"echo '{archive_sha}  /tmp/temporal.tar.gz' | sha256sum -c -; "
+        f"{admission}; "
+        f"{types}; "
+        f"{temporal_safe_symlink_assertion(temporal)}; "
+        "test ! -e /tmp/temporal; "
+        "mkdir /tmp/temporal; "
+        "mkdir -p /out/bin /out/licenses; "
+        "tar -xzf /tmp/temporal.tar.gz -C /tmp/temporal --strip-components=1; "
+        "cd /tmp/temporal; "
+        "test \"$(readlink config/development.yaml)\" = 'development-sqlite.yaml'; "
+        "test \"$(readlink -f config/development.yaml)\" = '/tmp/temporal/config/development-sqlite.yaml'; "
+        "test -f config/development-sqlite.yaml; "
+        "test \"$(readlink schema/elasticsearch/visibility/index_template_v7.json)\" = './versioned/v14/index_template_v7.json'; "
+        "test \"$(readlink -f schema/elasticsearch/visibility/index_template_v7.json)\" = '/tmp/temporal/schema/elasticsearch/visibility/versioned/v14/index_template_v7.json'; "
+        "test -f schema/elasticsearch/visibility/versioned/v14/index_template_v7.json; "
+        f"echo '{source_license_sha}  LICENSE' | sha256sum -c -; "
+        f"echo '{source_go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{source_go_sum_sha}  go.sum' | sha256sum -c -; "
+        f"echo '{entrypoint_sha}  docker/scripts/sh/entrypoint.sh' | sha256sum -c -; "
+        f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/net@v{temporal['x_net_version']} "
+        f"-require=golang.org/x/text@v{temporal['x_text_version']} "
+        f"-require=google.golang.org/grpc@v{temporal['grpc_version']}; "
+        "GOTOOLCHAIN=local go mod tidy; "
+        "GOTOOLCHAIN=local go mod download; "
+        "GOTOOLCHAIN=local go mod verify; "
+        f"echo '{patched_go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{patched_go_sum_sha}  go.sum' | sha256sum -c -; "
+        f"CGO_ENABLED=0 GOMAXPROCS=2 GOTOOLCHAIN=local go build -p=2 -buildvcs=false -trimpath "
+        f"-ldflags '-s -w' -o /out/bin/temporal-server ./cmd/server; "
+        f"test \"$(/out/bin/temporal-server --version)\" = 'temporal version {version}'; "
+        f"{temporal_module_assertions('/out/bin/temporal-server', temporal)}; "
+        "install -m 0555 docker/scripts/sh/entrypoint.sh /out/entrypoint.sh; "
+        "install -m 0444 LICENSE /out/licenses/temporal-LICENSE"
+    )
+
+
+def expected_temporal_admin_build_run(temporal: dict[str, object], cli: dict[str, object]) -> str:
+    archive_url = str(temporal["source_archive_url"])
+    archive_sha = str(temporal["source_archive_sha256"])
+    source_license_sha = str(temporal["source_license_sha256"])
+    source_go_mod_sha = str(temporal["source_go_mod_sha256"])
+    source_go_sum_sha = str(temporal["source_go_sum_sha256"])
+    patched_go_mod_sha = str(temporal["patched_go_mod_sha256"])
+    patched_go_sum_sha = str(temporal["patched_go_sum_sha256"])
+    cli_archive_url = str(cli["source_archive_url"])
+    cli_archive_sha = str(cli["source_archive_sha256"])
+    cli_license_sha = str(cli["source_license_sha256"])
+    cli_go_mod_sha = str(cli["source_go_mod_sha256"])
+    cli_go_sum_sha = str(cli["source_go_sum_sha256"])
+    cli_patched_go_mod_sha = str(cli["patched_go_mod_sha256"])
+    cli_patched_go_sum_sha = str(cli["patched_go_sum_sha256"])
+    temporal_admission = temporal_archive_path_admission(
+        "/tmp/temporal.tar.gz",
+        "/tmp/temporal-paths",
+        root=f"temporal-{temporal['source_revision']}",
+        members=int(temporal["source_archive_members"]),
+    )
+    temporal_types = temporal_source_type_admission(
+        "/tmp/temporal.tar.gz",
+        "/tmp/temporal-types",
+        members=int(temporal["source_archive_members"]),
+        regular_bytes=int(temporal["source_archive_regular_bytes"]),
+        symlinks=int(temporal["source_archive_symlinks"]),
+        allow_symlinks=True,
+    )
+    cli_admission = temporal_archive_path_admission(
+        "/tmp/temporal-cli.tar.gz",
+        "/tmp/temporal-cli-paths",
+        root=f"cli-{cli['source_revision']}",
+        members=int(cli["source_archive_members"]),
+    )
+    cli_types = temporal_source_type_admission(
+        "/tmp/temporal-cli.tar.gz",
+        "/tmp/temporal-cli-types",
+        members=int(cli["source_archive_members"]),
+        regular_bytes=int(cli["source_archive_regular_bytes"]),
+        symlinks=int(cli["source_archive_symlinks"]),
+        allow_symlinks=False,
+    )
+    version = str(cli["version"])
+    server_version = str(temporal["version"])
+    return (
+        "set -eux; "
+        f"wget -O /tmp/temporal.tar.gz '{archive_url}'; "
+        f"echo '{archive_sha}  /tmp/temporal.tar.gz' | sha256sum -c -; "
+        f"{temporal_admission}; "
+        f"{temporal_types}; "
+        f"{temporal_safe_symlink_assertion(temporal)}; "
+        "test ! -e /tmp/temporal; "
+        "mkdir /tmp/temporal; "
+        "mkdir -p /out/bin /out/licenses; "
+        "tar -xzf /tmp/temporal.tar.gz -C /tmp/temporal --strip-components=1; "
+        "cd /tmp/temporal; "
+        "test \"$(readlink config/development.yaml)\" = 'development-sqlite.yaml'; "
+        "test \"$(readlink -f config/development.yaml)\" = '/tmp/temporal/config/development-sqlite.yaml'; "
+        "test -f config/development-sqlite.yaml; "
+        "test \"$(readlink schema/elasticsearch/visibility/index_template_v7.json)\" = './versioned/v14/index_template_v7.json'; "
+        "test \"$(readlink -f schema/elasticsearch/visibility/index_template_v7.json)\" = '/tmp/temporal/schema/elasticsearch/visibility/versioned/v14/index_template_v7.json'; "
+        "test -f schema/elasticsearch/visibility/versioned/v14/index_template_v7.json; "
+        f"echo '{source_license_sha}  LICENSE' | sha256sum -c -; "
+        f"echo '{source_go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{source_go_sum_sha}  go.sum' | sha256sum -c -; "
+        f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/net@v{temporal['x_net_version']} "
+        f"-require=golang.org/x/text@v{temporal['x_text_version']} "
+        f"-require=google.golang.org/grpc@v{temporal['grpc_version']}; "
+        "GOTOOLCHAIN=local go mod tidy; "
+        "GOTOOLCHAIN=local go mod download; "
+        "GOTOOLCHAIN=local go mod verify; "
+        f"echo '{patched_go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{patched_go_sum_sha}  go.sum' | sha256sum -c -; "
+        "for pair in temporal-cassandra-tool:./cmd/tools/cassandra "
+        "temporal-sql-tool:./cmd/tools/sql temporal-elasticsearch-tool:./cmd/tools/elasticsearch "
+        'tdbg:./cmd/tools/tdbg; do name="${pair%%:*}"; package="${pair#*:}"; '
+        "CGO_ENABLED=0 GOMAXPROCS=2 GOTOOLCHAIN=local go build -p=2 -buildvcs=false -trimpath "
+        '-ldflags \'-s -w\' -o "/out/bin/$name" "$package"; done; '
+        "cp -R schema /out/schema; "
+        f"install -m 0444 LICENSE /out/licenses/temporal-LICENSE; "
+        f"wget -O /tmp/temporal-cli.tar.gz '{cli_archive_url}'; "
+        f"echo '{cli_archive_sha}  /tmp/temporal-cli.tar.gz' | sha256sum -c -; "
+        f"{cli_admission}; "
+        f"{cli_types}; "
+        "test ! -e /tmp/temporal-cli; "
+        "mkdir /tmp/temporal-cli; "
+        "tar -xzf /tmp/temporal-cli.tar.gz -C /tmp/temporal-cli --strip-components=1; "
+        "cd /tmp/temporal-cli; "
+        f"echo '{cli_license_sha}  LICENSE' | sha256sum -c -; "
+        f"echo '{cli_go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{cli_go_sum_sha}  go.sum' | sha256sum -c -; "
+        f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/net@v{cli['x_net_version']} "
+        f"-require=golang.org/x/text@v{cli['x_text_version']} "
+        f"-require=google.golang.org/grpc@v{cli['grpc_version']}; "
+        "GOTOOLCHAIN=local go mod tidy; "
+        "GOTOOLCHAIN=local go mod download; "
+        "GOTOOLCHAIN=local go mod verify; "
+        f"echo '{cli_patched_go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{cli_patched_go_sum_sha}  go.sum' | sha256sum -c -; "
+        "CGO_ENABLED=0 GOMAXPROCS=2 GOTOOLCHAIN=local go build -p=2 -buildvcs=false -trimpath "
+        f"-ldflags '-s -w -X github.com/temporalio/cli/internal/temporalcli.Version={version}' "
+        "-o /out/bin/temporal ./cmd/temporal; "
+        f'test "$(/out/bin/temporal --version)" = \'temporal version {version} '
+        f"(Server {server_version}, UI 2.49.1)'; "
+        "install -m 0444 LICENSE /out/licenses/temporal-cli-LICENSE; "
+        "for binary in /out/bin/*; do "
+        f"{temporal_module_assertions(chr(34) + '$binary' + chr(34), temporal)}; done"
+    )
+
+
+def expected_temporal_server_instructions(versions: dict[str, object]) -> list[tuple[str, str]]:
+    containers = versions["containers"]
+    temporal = versions["temporal"]
+    runtime = temporal["runtime_packages"]
+    return [
+        ("FROM", f"{containers['go_1_26_7_alpine_3_24']['reference']} AS build"),
+        ("WORKDIR", "/src"),
+        ("RUN", expected_temporal_server_build_run(temporal)),
+        ("FROM", str(containers["alpine_3_23_5"]["reference"])),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram Temporal Server" '
+            'org.opencontainers.image.description="Source-rebuilt Temporal server for Engram local Compose" '
+            'org.opencontainers.image.url="https://temporal.io" '
+            'org.opencontainers.image.source="https://github.com/temporalio/temporal" '
+            'org.opencontainers.image.vendor="Temporal Technologies Inc." '
+            'org.opencontainers.image.licenses="NOASSERTION" '
+            'org.opencontainers.image.version="1.31.2"',
+        ),
+        (
+            "RUN",
+            "apk add --no-cache "
+            f"ca-certificates={runtime['ca_certificates']} "
+            f"tzdata={runtime['tzdata']} zlib={runtime['zlib']} && "
+            "addgroup -S -g 1000 temporal && "
+            "adduser -S -D -H -h /nonexistent -u 1000 -G temporal temporal && "
+            "install -d -o temporal -g temporal -m 0755 /etc/temporal",
+        ),
+        ("COPY", "--from=build /out/bin/temporal-server /usr/local/bin/temporal-server"),
+        ("COPY", "--from=build /out/entrypoint.sh /etc/temporal/entrypoint.sh"),
+        (
+            "COPY",
+            "--from=build /out/licenses/temporal-LICENSE /usr/share/licenses/temporal/LICENSE",
+        ),
+        ("WORKDIR", "/etc/temporal"),
+        ("USER", "1000:1000"),
+        ("EXPOSE", "7233 7234 7235 7236 6933 6934 6935 6936"),
+        ("CMD", '["/etc/temporal/entrypoint.sh"]'),
+    ]
+
+
+def expected_temporal_admin_instructions(versions: dict[str, object]) -> list[tuple[str, str]]:
+    containers = versions["containers"]
+    temporal = versions["temporal"]
+    cli = versions["temporal_cli"]
+    runtime = temporal["runtime_packages"]
+    return [
+        ("FROM", f"{containers['go_1_26_7_alpine_3_24']['reference']} AS build"),
+        ("WORKDIR", "/src"),
+        ("RUN", expected_temporal_admin_build_run(temporal, cli)),
+        ("FROM", str(containers["alpine_3_23_5"]["reference"])),
+        (
+            "LABEL",
+            'org.opencontainers.image.title="Engram Temporal Admin Tools" '
+            'org.opencontainers.image.description="Source-rebuilt Temporal admin tools for Engram local Compose" '
+            'org.opencontainers.image.url="https://temporal.io" '
+            'org.opencontainers.image.source="https://github.com/temporalio/temporal" '
+            'org.opencontainers.image.vendor="Temporal Technologies Inc." '
+            'org.opencontainers.image.licenses="NOASSERTION" '
+            'org.opencontainers.image.version="1.31.2"',
+        ),
+        (
+            "RUN",
+            "apk add --no-cache "
+            f"ca-certificates={runtime['ca_certificates']} "
+            f"tzdata={runtime['tzdata']} zlib={runtime['zlib']} && "
+            "addgroup -S -g 1000 temporal && "
+            "adduser -S -D -H -h /nonexistent -u 1000 -G temporal temporal",
+        ),
+        ("COPY", "--from=build /out/bin /usr/local/bin"),
+        ("COPY", "--from=build /out/schema /etc/temporal/schema"),
+        (
+            "COPY",
+            "--from=build /out/licenses/temporal-LICENSE /usr/share/licenses/temporal/LICENSE",
+        ),
+        (
+            "COPY",
+            "--from=build /out/licenses/temporal-cli-LICENSE /usr/share/licenses/temporal-cli/LICENSE",
+        ),
+        ("USER", "1000:1000"),
+        ("CMD", '["sh", "-c", "trap exit INT HUP TERM; sleep infinity"]'),
+    ]
+
+
+def _temporal_lock_hash_failures(lock: dict[str, object], prefix: str) -> list[str]:
+    failures: list[str] = []
+    for field in (
+        "source_archive_sha256",
+        "source_license_sha256",
+        "source_go_mod_sha256",
+        "source_go_sum_sha256",
+        "patched_go_mod_sha256",
+        "patched_go_sum_sha256",
+    ):
+        if re.fullmatch(r"[0-9a-f]{64}", str(lock.get(field))) is None:
+            failures.append(f"Temporal {prefix} {field} is malformed")
+    return failures
+
+
+def verify_temporal_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    failures: list[str] = []
+    try:
+        containers = versions["containers"]
+        temporal = versions["temporal"]
+        cli = versions["temporal_cli"]
+    except (KeyError, TypeError):
+        return ["Temporal source rebuild lock is incomplete"]
+    if temporal != TEMPORAL_REVIEWED_LOCK:
+        failures.append("Temporal server source provenance differs from the reviewed lock")
+    if cli != TEMPORAL_CLI_REVIEWED_LOCK:
+        failures.append("Temporal CLI source provenance differs from the reviewed lock")
+    for name, expected_container in TEMPORAL_REVIEWED_CONTAINERS.items():
+        if containers.get(name) != expected_container:
+            failures.append(f"Temporal {name} image identity differs from the reviewed lock")
+    for prefix, lock in (("server", temporal), ("CLI", cli)):
+        revision = lock.get("source_revision")
+        if not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+            failures.append(f"Temporal {prefix} source revision is not an immutable Git commit")
+        repository = "temporal" if prefix == "server" else "cli"
+        expected_url = f"https://codeload.github.com/temporalio/{repository}/tar.gz/{revision}"
+        if lock.get("source_archive_url") != expected_url:
+            failures.append(
+                f"Temporal {prefix} source archive URL differs from its immutable revision"
+            )
+        failures.extend(_temporal_lock_hash_failures(lock, prefix))
+    if temporal.get("go_version") != "1.26.7" or cli.get("go_version") != "1.26.7":
+        failures.append("Temporal source builds must use the reviewed Go 1.26.7 toolchain")
+    for prefix, lock in (("server", temporal), ("CLI", cli)):
+        for field in ("x_net_version", "x_text_version", "grpc_version"):
+            if lock.get(field) not in {"0.56.0", "0.39.0", "1.82.1"}:
+                failures.append(f"Temporal {prefix} {field} is below the reviewed minimum")
+
+    contracts = (
+        (
+            "server",
+            root / "deploy/compose/temporal/server.Dockerfile",
+            expected_temporal_server_instructions,
+            root / "deploy/compose/temporal/server.Dockerfile.dockerignore",
+            TEMPORAL_SERVER_CONTEXT_ALLOWLIST,
+        ),
+        (
+            "admin-tools",
+            root / "deploy/compose/temporal/admin-tools.Dockerfile",
+            expected_temporal_admin_instructions,
+            root / "deploy/compose/temporal/admin-tools.Dockerfile.dockerignore",
+            TEMPORAL_ADMIN_CONTEXT_ALLOWLIST,
+        ),
+    )
+    for name, dockerfile, expected_builder, ignore_file, allowlist in contracts:
+        try:
+            source = dockerfile.read_text()
+            actual = dockerfile_instructions(source)
+            expected = expected_builder(versions)
+        except (OSError, KeyError, TypeError) as error:
+            failures.append(f"Temporal {name} Dockerfile contract is unreadable: {error}")
+            continue
+        if actual != expected:
+            failures.append(
+                f"Temporal {name} Dockerfile instruction sequence differs from the audited program"
+            )
+        if any(line.lstrip().lower().startswith("# syntax=") for line in source.splitlines()):
+            failures.append(
+                f"Temporal {name} Dockerfile must not select a caller-controlled syntax frontend"
+            )
+        if "FROM docker.io/temporalio/" in source:
+            failures.append(
+                f"Temporal {name} Dockerfile must not ingest an official Temporal image stage"
+            )
+        if "COPY --from=upstream" in source or "releases/download" in source:
+            failures.append(
+                f"Temporal {name} Dockerfile must not ingest a released Temporal binary or stage"
+            )
+        if not ignore_file.is_file():
+            failures.append(f"Temporal {name} build context has no Dockerfile-specific allowlist")
+        else:
+            active_patterns = [
+                line.strip()
+                for line in ignore_file.read_text().splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+            if active_patterns != allowlist:
+                failures.append(
+                    f"Temporal {name} Dockerfile context allowlist differs from the exact policy"
+                )
+    return failures
+
+
 def shell_words(value: str, context: str, failures: list[str]) -> list[str]:
     try:
         return shlex.split(value, comments=False, posix=True)
@@ -1369,6 +1906,7 @@ def main() -> int:
     failures.extend(verify_migrator_dockerfile(versions))
     failures.extend(verify_nats_dockerfile(versions))
     failures.extend(verify_otel_dockerfile(versions))
+    failures.extend(verify_temporal_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
     failures.extend(verify_m0_011_otel_receipt_manifest())

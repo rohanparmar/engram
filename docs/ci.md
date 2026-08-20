@@ -134,16 +134,19 @@ flavor, and provenance entry in `mise.lock` to that authority. Updating the
 Python runtime therefore requires an explicit reviewed change to both pins.
 
 The independent container job covers every unique canonical Compose image. It
-builds the database, migration runner, local OpenTelemetry collector, and NATS
-broker from repository-owned Dockerfiles, freshly pulls the exact digest-pinned
-BusyBox, MinIO, Temporal admin-tools, Temporal server, Prometheus, and Grafana
-references, and invokes the checksum-pinned Trivy release. Repeated Compose use
-of one reference is scanned once. It retains a high/critical inventory complete
-within the explicit policy scope per image, independently fails on fix-available
-high/critical vulnerabilities, fails on secret findings at every Trivy severity,
-and emits one CycloneDX SBOM per image. Repository-built images additionally
-receive exact runtime-identity and high/critical Dockerfile-misconfiguration
-proof.
+builds the six repository-owned images—database, migration runner, local
+OpenTelemetry collector, NATS broker, Temporal admin-tools, and Temporal
+server—from current Dockerfiles, freshly pulls only the four exact
+digest-pinned external references—BusyBox, MinIO, Prometheus, and Grafana—and
+invokes the checksum-pinned Trivy release. The canonical inventory is ten unique
+images: repository builds `database`, `migrator`, `otel`, `nats`,
+`temporal-admin-tools`, and `temporal-server`, plus external `busybox`, `minio`,
+`prometheus`, and `grafana`. Repeated Compose use of one reference is scanned
+once. It retains a high/critical inventory complete within the explicit policy
+scope per image, independently fails on fix-available high/critical
+vulnerabilities, fails on secret findings at every Trivy severity, and emits one
+CycloneDX SBOM per image. Repository-built images additionally receive exact
+runtime-identity and high/critical Dockerfile-misconfiguration proof.
 The collector build consumes and binds the release commit, source archive and
 checksum, source license, official distribution manifest, OCB builder, the
 manifest-required OBI source asset and checksum, Go toolchain, exact generated
@@ -157,6 +160,34 @@ official collector binary; the publisher image supplies only the reviewed CA
 bundle. M0 does not authorize publication, and the collector cannot be
 published until transitive module licenses and redistribution terms are mapped
 to a durable receipt.
+
+Temporal admin-tools and server are repository builds, not fresh-pulled external
+images. Their Dockerfiles fetch the official Temporal v1.31.2 and CLI v1.7.3
+commit archives, verify exact archive/license/source-manifest/entrypoint hashes,
+run `go mod tidy`, `go mod download`, and `go mod verify`, verify the patched
+`go.mod`/`go.sum` hashes, build the server/tools/CLI from source, and check
+binary versions plus embedded Go 1.26.7 and the reviewed `x/net` 0.56.0,
+`x/text` 0.39.0, and `grpc` 1.82.1 module metadata. Runtime proof checks the
+source licenses and server entrypoint, exact Alpine runtime packages, server,
+CLI, and tool versions, PostgreSQL schema assets, command identity, and fixed
+UID 1000 non-root execution. The Temporal source archive is admitted only with
+4,040 rooted members, 32,737,304 regular-file bytes, and its two exact symlinks;
+the CLI archive has 144 rooted members, 1,619,468 regular-file bytes, and no
+symlinks.
+The CLI source suite passes; the selected server source suite excludes the
+upstream `tools/tests` lane because it requires a live MySQL service, so that
+lane is not claimed as green.
+
+Before inventory traversal, the container runner executes
+`tests/temporal_archive_guard.py`. This hostile test runs the same executable
+`tar -tzf`/`tar -tvzf` path/type guard in a network-disabled pinned Alpine
+fixture: listings must succeed before extraction; paths must be rooted,
+non-duplicate, and free of absolute, dot, dot-dot, and whitespace members; and
+only regular files/directories plus the two reviewed Temporal symlinks are
+allowed. A safe archive is accepted; absolute, traversal, wrong-root,
+duplicate, unexpected/escaping/missing-link, symlink-parent, hardlink, FIFO,
+device, empty, truncated, and trailing-garbage fixtures are rejected. This is
+local source/build admission evidence, not a signed release or final receipt.
 Unfixed distribution findings remain recorded rather than silently suppressed.
 Before any build, pull, or scan, Docker Compose renders the one canonical file
 with an explicit empty env file, fixed project directory/name, and a sanitized
@@ -221,7 +252,9 @@ M0-011 still does not claim signed provenance, transitive C++ vulnerability
 mapping, malware analysis, reproducible release attestation, or production
 artifact approval. `config/ci-source-gaps.json` records those residual limits
 and the absence of an executable benchmark contract; CI does not advertise an
-echo or synthetic benchmark as a smoke test.
+echo or synthetic benchmark as a smoke test. The Temporal source-rebuild
+candidate leaves M0-011 `TODO` and does not claim hosted CI, a frozen final
+ten-image receipt, or task completion.
 
 ## Action and cache boundary
 

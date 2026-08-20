@@ -86,6 +86,7 @@ tests/migration_safety_selftest.sh
 tests/compose_contracts.py
 tests/compose_lifecycle.sh
 tests/collector_hostile_fixture.py
+tests/temporal_archive_guard.py
 tests/dev_reset_scope.sh
 tests/telemetry_contracts.py
 tests/docs_build.sh
@@ -183,6 +184,10 @@ deploy/compose/migrator/Dockerfile.dockerignore
 deploy/compose/migrator/run.sh
 deploy/compose/otel/Dockerfile
 deploy/compose/otel/collector.yaml
+deploy/compose/temporal/admin-tools.Dockerfile
+deploy/compose/temporal/admin-tools.Dockerfile.dockerignore
+deploy/compose/temporal/server.Dockerfile
+deploy/compose/temporal/server.Dockerfile.dockerignore
 deploy/compose/prometheus/prometheus.yml
 deploy/compose/grafana/provisioning/datasources/engram.yaml
 deploy/compose/grafana/provisioning/dashboards/engram.yaml

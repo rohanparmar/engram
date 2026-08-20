@@ -103,9 +103,6 @@ LOCKED_SERVICE_IMAGES = {
     "minio": "minio_2025_10_15",
     "minio-volume-init": "busybox_1_37_0_uclibc",
     "nats-volume-init": "busybox_1_37_0_uclibc",
-    "temporal": "temporal_server_1_31_2",
-    "temporal-admin": "temporal_admin_tools_1_31_2",
-    "temporal-schema": "temporal_admin_tools_1_31_2",
     "engram-hub": "busybox_1_37_0_uclibc",
     "engram-inspector": "busybox_1_37_0_uclibc",
     "engram-model-gateway": "busybox_1_37_0_uclibc",
@@ -802,7 +799,77 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     if migration_env.get("ENGRAM_EXPECTED_HEAD") != host_head:
         failures.append("database-migrate expected HEAD must equal the host checkout")
 
+    temporal_expected = {
+        "temporal": ("engram-temporal-server:m0-011-local", "server.Dockerfile"),
+        "temporal-admin": (
+            "engram-temporal-admin-tools:m0-011-local",
+            "admin-tools.Dockerfile",
+        ),
+        "temporal-schema": (
+            "engram-temporal-admin-tools:m0-011-local",
+            "admin-tools.Dockerfile",
+        ),
+    }
+    temporal_context = (COMPOSE.parent / "temporal").resolve()
+    temporal_tmpfs = {
+        "temporal": "/tmp:size=16m,uid=1000,gid=1000,mode=0700",
+        "temporal-admin": "/tmp:size=8m,uid=1000,gid=1000,mode=0700",
+        "temporal-schema": "/tmp:size=8m,uid=1000,gid=1000,mode=0700",
+    }
+    for service_name, (expected_image, expected_dockerfile) in temporal_expected.items():
+        service = services.get(service_name, {})
+        build = service.get("build", {})
+        if service.get("image") != expected_image:
+            failures.append(f"{service_name} must use the canonical local Temporal image")
+        build_context = build.get("context")
+        if build_context is None or Path(str(build_context)).resolve() != temporal_context:
+            failures.append(f"{service_name} build context must be deploy/compose/temporal")
+        if build.get("dockerfile") != expected_dockerfile:
+            failures.append(f"{service_name} must use temporal/{expected_dockerfile}")
+        if service.get("user") != "1000:1000":
+            failures.append(f"{service_name} must run as the fixed Temporal identity")
+        if service.get("read_only") is not True:
+            failures.append(f"{service_name} root filesystem must be read-only")
+        if service.get("cap_drop") != ["ALL"]:
+            failures.append(f"{service_name} must drop every Linux capability")
+        if service.get("security_opt") != ["no-new-privileges:true"]:
+            failures.append(f"{service_name} must prohibit privilege escalation")
+        if service.get("tmpfs") != [temporal_tmpfs[service_name]]:
+            failures.append(f"{service_name} must use its exact ephemeral tmpfs contract")
+
     temporal = services.get("temporal", {})
+    temporal_admin = services.get("temporal-admin", {})
+    temporal_schema = services.get("temporal-schema", {})
+    if temporal.get("healthcheck", {}).get("test") != [
+        "CMD",
+        "nc",
+        "-z",
+        "127.0.0.1",
+        "7233",
+    ]:
+        failures.append("temporal must use the exact TCP health command")
+    if temporal_admin.get("healthcheck", {}).get("test") != [
+        "CMD",
+        "temporal",
+        "operator",
+        "cluster",
+        "health",
+        "--address",
+        "temporal:7233",
+    ]:
+        failures.append("temporal-admin must use the exact cluster health command")
+    if temporal_schema.get("entrypoint") != ["/bin/sh"]:
+        failures.append("temporal-schema must use the exact shell entrypoint")
+    if temporal_schema.get("command") != ["/compose/temporal/setup-postgres.sh"]:
+        failures.append("temporal-schema must use the exact schema setup command")
+    schema_mounts = {mount.get("target"): mount for mount in temporal_schema.get("volumes", [])}
+    schema_mount = schema_mounts.get("/compose/temporal", {})
+    if (
+        schema_mount.get("type") != "bind"
+        or schema_mount.get("source") != str((COMPOSE.parent / "temporal").resolve())
+        or schema_mount.get("read_only") is not True
+    ):
+        failures.append("temporal-schema must use the exact read-only repository script mount")
     temporal_config_path = "/etc/temporal/config/dynamicconfig/engram-local.yaml"
     if temporal.get("environment", {}).get("DYNAMIC_CONFIG_FILE_PATH") != (temporal_config_path):
         failures.append("temporal must use the repository-owned dynamic config")
@@ -847,6 +914,60 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("Temporal samples provenance must use an immutable revision")
 
     raw = COMPOSE.read_text()
+    temporal_source_contract = {
+        "temporal": (
+            "${ENGRAM_TEMPORAL_SERVER_IMAGE:-engram-temporal-server:m0-011-local}",
+            "server.Dockerfile",
+        ),
+        "temporal-admin": (
+            "${ENGRAM_TEMPORAL_ADMIN_IMAGE:-engram-temporal-admin-tools:m0-011-local}",
+            "admin-tools.Dockerfile",
+        ),
+        "temporal-schema": (
+            "${ENGRAM_TEMPORAL_ADMIN_IMAGE:-engram-temporal-admin-tools:m0-011-local}",
+            "admin-tools.Dockerfile",
+        ),
+    }
+    for service_name, (expected_image, expected_dockerfile) in temporal_source_contract.items():
+        service_match = re.search(
+            rf"(?ms)^  {re.escape(service_name)}:\n(?P<body>.*?)(?=^  [a-z0-9][a-z0-9-]*:\n|\Z)",
+            raw,
+        )
+        if service_match is None:
+            failures.append(f"{service_name} source block is missing")
+            continue
+        service_source = service_match.group("body")
+        if not re.search(rf"(?m)^\s+image:\s+{re.escape(expected_image)}\s*$", service_source):
+            failures.append(
+                f"{service_name} source image binding is not the reviewed local variable"
+            )
+        if not re.search(
+            rf"(?m)^\s+dockerfile:\s+{re.escape(expected_dockerfile)}\s*$", service_source
+        ):
+            failures.append(
+                f"{service_name} source Dockerfile binding is not the reviewed local file"
+            )
+        if not re.search(r"(?m)^\s{6}context:\s+\./temporal\s*$", service_source):
+            failures.append(f"{service_name} source build context is not ./temporal")
+        if not re.search(r"(?m)^\s{6}pull:\s*false\s*$", service_source):
+            failures.append(f"{service_name} local build must disable remote pulls")
+
+    env_example = COMPOSE.parent / ".env.example"
+    try:
+        env_source = env_example.read_text()
+    except OSError:
+        failures.append("Compose .env.example is not readable")
+    else:
+        for name, expected in (
+            (
+                "ENGRAM_TEMPORAL_ADMIN_IMAGE",
+                "engram-temporal-admin-tools:m0-011-local",
+            ),
+            ("ENGRAM_TEMPORAL_SERVER_IMAGE", "engram-temporal-server:m0-011-local"),
+        ):
+            if len(re.findall(rf"^{name}={re.escape(expected)}$", env_source, re.MULTILINE)) != 1:
+                failures.append(f"Compose .env.example must expose exactly {name}")
+
     host_ip_values = re.findall(r"^\s+host_ip:\s*(\S+)\s*$", raw, flags=re.MULTILINE)
     if not host_ip_values or set(host_ip_values) != {"127.0.0.1"}:
         failures.append("published host_ip values must be literal 127.0.0.1")
@@ -971,6 +1092,109 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
             "privileged service",
             lambda item: item["services"]["temporal"].update({"privileged": True}),
             "must not be privileged",
+        ),
+        (
+            "Temporal server image binding",
+            lambda item: item["services"]["temporal"].update(
+                {"image": "docker.io/temporalio/server:1.31.2"}
+            ),
+            "canonical local Temporal image",
+        ),
+        (
+            "Temporal server build context",
+            lambda item: item["services"]["temporal"]["build"].update(
+                {"context": "/tmp/attacker-context"}
+            ),
+            "build context must be deploy/compose/temporal",
+        ),
+        (
+            "Temporal server Dockerfile binding",
+            lambda item: item["services"]["temporal"]["build"].update({"dockerfile": "Dockerfile"}),
+            "must use temporal/server.Dockerfile",
+        ),
+        (
+            "Temporal admin image binding",
+            lambda item: item["services"]["temporal-admin"].update(
+                {"image": "docker.io/temporalio/admin-tools:1.31.2"}
+            ),
+            "canonical local Temporal image",
+        ),
+        (
+            "Temporal schema Dockerfile binding",
+            lambda item: item["services"]["temporal-schema"]["build"].update(
+                {"dockerfile": "Dockerfile"}
+            ),
+            "must use temporal/admin-tools.Dockerfile",
+        ),
+        (
+            "Temporal server health substitution",
+            lambda item: item["services"]["temporal"]["healthcheck"].update(
+                {"test": ["CMD", "true"]}
+            ),
+            "exact TCP health command",
+        ),
+        (
+            "Temporal admin health substitution",
+            lambda item: item["services"]["temporal-admin"]["healthcheck"].update(
+                {"test": ["CMD", "true"]}
+            ),
+            "exact cluster health command",
+        ),
+        (
+            "Temporal schema entrypoint substitution",
+            lambda item: item["services"]["temporal-schema"].update({"entrypoint": ["/bin/bash"]}),
+            "exact shell entrypoint",
+        ),
+        (
+            "Temporal schema command substitution",
+            lambda item: item["services"]["temporal-schema"].update(
+                {"command": ["/tmp/attacker.sh"]}
+            ),
+            "exact schema setup command",
+        ),
+        (
+            "Temporal schema script mount substitution",
+            lambda item: next(
+                mount
+                for mount in item["services"]["temporal-schema"]["volumes"]
+                if mount.get("target") == "/compose/temporal"
+            ).update({"source": "/tmp/attacker-scripts"}),
+            "exact read-only repository script mount",
+        ),
+        (
+            "Temporal UID substitution",
+            lambda item: item["services"]["temporal"].update({"user": "0:0"}),
+            "fixed Temporal identity",
+        ),
+        (
+            "Temporal read-only substitution",
+            lambda item: item["services"]["temporal-admin"].update({"read_only": False}),
+            "root filesystem must be read-only",
+        ),
+        (
+            "Temporal capability substitution",
+            lambda item: item["services"]["temporal-schema"].update({"cap_drop": []}),
+            "drop every Linux capability",
+        ),
+        (
+            "Temporal privilege escalation substitution",
+            lambda item: item["services"]["temporal"].update({"security_opt": []}),
+            "prohibit privilege escalation",
+        ),
+        (
+            "Temporal server tmpfs substitution",
+            lambda item: item["services"]["temporal"].update({"tmpfs": []}),
+            "exact ephemeral tmpfs contract",
+        ),
+        (
+            "Temporal admin tmpfs substitution",
+            lambda item: item["services"]["temporal-admin"].update({"tmpfs": []}),
+            "exact ephemeral tmpfs contract",
+        ),
+        (
+            "Temporal schema tmpfs substitution",
+            lambda item: item["services"]["temporal-schema"].update({"tmpfs": []}),
+            "exact ephemeral tmpfs contract",
         ),
         (
             "missing temporal config",
