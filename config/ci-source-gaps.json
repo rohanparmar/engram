@@ -25,8 +25,8 @@
     {
       "id": "external-compose-image-remediation",
       "status": "SOURCE_GAP",
-      "reason": "The 2026-08-05 locked-Trivy scan passes the three current repository builds plus refreshed NATS 2.14.4 and BusyBox, but the latest available MinIO, Temporal admin-tools, Temporal server, Prometheus, and Grafana pins contain fix-available high or critical findings. MinIO has no newer community release or alpine/minio image and its source repository is archived. A maintained S3 replacement was behaviorally feasible in a bounded local check but its latest image also failed the gate.",
-      "ci_behavior": "The container job remains fail-closed and M0-011 remains TODO. Do not suppress findings or replace the explicit MinIO service without human approval. Resolve through a separately reviewed, local-only time-bounded risk acceptance; an RFC-backed maintained service replacement; or repository-owned patched source builds, then require one complete ten-image frozen-head pass.",
+      "reason": "The 2026-08-20 locked-Trivy refresh completes every scan mode for all ten images. BusyBox and Prometheus 3.14.0 pass; database, migrator, OpenTelemetry Collector, NATS, MinIO, Temporal admin-tools, Temporal server, and Grafana retain fix-available high or critical findings. MinIO has no newer community release or alpine/minio image and its source repository is archived. A maintained S3 replacement was behaviorally feasible in a bounded local check but its latest image also failed the gate.",
+      "ci_behavior": "The container job remains fail-closed and M0-011 remains TODO. The complete red traversal is evidence, not a passing zero-actionable acceptance receipt. Do not suppress findings or replace the explicit MinIO service without human approval. Resolve through a separately reviewed, local-only time-bounded risk acceptance; an RFC-backed maintained service replacement; or repository-owned patched source builds, then require one complete zero-actionable ten-image frozen-head pass.",
       "blocks_m0_006": false
     },
     {

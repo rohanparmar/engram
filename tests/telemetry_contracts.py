@@ -361,6 +361,11 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
         failures.append("Grafana datasource must be immutable and server-proxied")
     if "basicAuth" in datasource or "secureJsonData" in datasource:
         failures.append("Grafana datasource must not carry credentials")
+    with VERSIONS.open("rb") as handle:
+        prometheus_release = tomllib.load(handle).get("compose", {}).get("prometheus")
+    datasource_release = re.search(r"^\s*prometheusVersion:\s*(\S+)\s*$", datasource, re.MULTILINE)
+    if datasource_release is None or datasource_release.group(1) != prometheus_release:
+        failures.append("Grafana datasource Prometheus compatibility metadata is not release-bound")
     if "otel-collector:8889" not in prometheus or "scrape_interval: 2s" not in prometheus:
         failures.append(
             "Prometheus must scrape the internal collector endpoint on a bounded interval"
@@ -407,23 +412,41 @@ def validate_versions() -> list[str]:
         <= dependencies
     ):
         failures.append("real telemetry transport dependencies are not exact product pins")
-    grafana = versions.get("containers", {}).get("grafana_13_1_2", {})
+    otel = versions.get("containers", {}).get("otel_collector_contrib_0_159_0", {})
+    if otel.get("reference") != (
+        "docker.io/otel/opentelemetry-collector-contrib:0.159.0@sha256:"
+        "1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc"
+    ):
+        failures.append("OpenTelemetry Collector image differs from its exact receipt")
+    otel_platforms = otel.get("platform_digests", {})
+    if otel_platforms != {
+        "linux_amd64": "4f4276c07cee9055f2ab630a86330243f85e208c388ee697bea2a44dab896c3f",
+        "linux_arm64": "64c13b48dd3c4bab8b54b0acf8af0d92b5d80a3b4558b8aeb1d1f11f7fdc9970",
+    }:
+        failures.append("OpenTelemetry Collector lacks exact amd64 and arm64 receipts")
+    grafana = versions.get("containers", {}).get("grafana_13_1_4", {})
     if grafana.get("reference") != (
-        "docker.io/grafana/grafana:13.1.2@sha256:"
-        "d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a"
+        "docker.io/grafana/grafana:13.1.4@sha256:"
+        "9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043"
     ):
         failures.append("Grafana image differs from its exact immutable receipt")
     platform_digests = grafana.get("platform_digests", {})
-    if set(platform_digests) != {"linux_amd64", "linux_arm64"}:
+    if platform_digests != {
+        "linux_amd64": "64a6b833bc62e3727f72028106c7a80e0845e01aed7112f099c48b238c1a9841",
+        "linux_arm64": "c5aaabe74ac17ba3c399c3d07aaecad1d4c9003636fc0667b02ca2cc7243abb4",
+    }:
         failures.append("Grafana image lacks exact amd64 and arm64 child receipts")
-    prometheus = versions.get("containers", {}).get("prometheus_3_13_1_distroless", {})
+    prometheus = versions.get("containers", {}).get("prometheus_3_14_0_distroless", {})
     if prometheus.get("reference") != (
-        "docker.io/prom/prometheus:v3.13.1-distroless@sha256:"
-        "214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80"
+        "docker.io/prom/prometheus:v3.14.0-distroless@sha256:"
+        "50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a"
     ):
         failures.append("Prometheus image differs from its exact immutable receipt")
     prometheus_platforms = prometheus.get("platform_digests", {})
-    if set(prometheus_platforms) != {"linux_amd64", "linux_arm64"}:
+    if prometheus_platforms != {
+        "linux_amd64": "934c331c7aa29ffdb23b4befec6f34321c518453e63713d741d8ac1737c8e049",
+        "linux_arm64": "c76c6c64aa1028b0bfc1e5f542a2705e2bdab37b6167d3f630a3a080d1ca8fe2",
+    }:
         failures.append("Prometheus image lacks exact amd64 and arm64 child receipts")
     return failures
 
@@ -632,6 +655,16 @@ def run_negative_controls(policy: dict[str, Any], sources: dict[str, str]) -> No
                 ),
             },
             "internal Prometheus query endpoint",
+        ),
+        (
+            "stale datasource compatibility version",
+            {
+                **sources,
+                "datasource": sources["datasource"].replace(
+                    "prometheusVersion: 3.14.0", "prometheusVersion: 0.0.0", 1
+                ),
+            },
+            "compatibility metadata is not release-bound",
         ),
         (
             "prometheus scrape credential",

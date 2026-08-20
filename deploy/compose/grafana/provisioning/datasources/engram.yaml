@@ -16,5 +16,5 @@ datasources:
       httpMethod: POST
       manageAlerts: false
       prometheusType: Prometheus
-      prometheusVersion: 3.13.1
+      prometheusVersion: 3.14.0
       timeInterval: 5s

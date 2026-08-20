@@ -1297,6 +1297,67 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertIn("0 SBOM components", completed.stdout)
 
+            for name in ("inventory", "actionable", "secrets"):
+                metadata = {
+                    **complete_image_metadata(),
+                    "OS": {"Family": "alpine", "Name": "3.20.8", "EOSL": True},
+                }
+                if name == "secrets":
+                    metadata["OS"].pop("EOSL")
+                paths[name].write_text(
+                    json.dumps(
+                        {
+                            **base_report,
+                            "Metadata": metadata,
+                            "ReportID": TEST_REPORT_IDS[name],
+                        }
+                    )
+                )
+            paths["sbom"].write_text(json.dumps(zero_component_sbom))
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            actionable_metadata = {
+                **complete_image_metadata(),
+                "OS": {"Family": "alpine", "Name": "3.20.8", "EOSL": False},
+            }
+            paths["actionable"].write_text(
+                json.dumps(
+                    {
+                        **base_report,
+                        "Metadata": actionable_metadata,
+                        "ReportID": TEST_REPORT_IDS["actionable"],
+                    }
+                )
+            )
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("different immutable image metadata", completed.stderr)
+
+            for name in ("inventory", "actionable", "secrets"):
+                malformed_metadata = {
+                    **complete_image_metadata(),
+                    "OS": {"Family": "alpine", "Name": "3.20.8", "EOSL": "true"},
+                }
+                paths[name].write_text(
+                    json.dumps(
+                        {
+                            **base_report,
+                            "Metadata": malformed_metadata,
+                            "ReportID": TEST_REPORT_IDS[name],
+                        }
+                    )
+                )
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("malformed EOSL annotation", completed.stderr)
+
             secondary_repo_digest = "engram-security-test@sha256:" + "8" * 64
             report_repo_digests = [secondary_repo_digest, TEST_EXTERNAL_REPO_DIGEST]
             inspect_repo_digests = list(reversed(report_repo_digests))

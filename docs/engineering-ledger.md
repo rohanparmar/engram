@@ -11614,8 +11614,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 ### 2026-08-20 — make frozen Cargo lock validation time-independent
 
-- **Status:** Implementation and local validation complete; fixed review and
-  merge pending.
+- **Status:** Merged through ready, non-draft
+  [PR #136](https://github.com/rohanparmar/engram/pull/136) as DCO-signed squash
+  commit `6c2ea3b1123bc53e16617b71ac10bb62d8798094`.
 - **Branch:** `chore/stabilize-lock-validation-20260820`.
 - **Observed failure:** On unchanged `origin/main` at
   `d716100406bbda54b6b4b16300d1a8323803c078`, both root and Hub-fuzz `cargo
@@ -11637,9 +11638,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `just fmt`, `just lint`, `just test`, and `just docs-check` all pass in the
   isolated correction worktree; the test gate includes the disposable
   PostgreSQL, runtime-service, Compose, telemetry, property, and four-language
-  golden-event suites. Fixed review, PR, and merge remain pending and are not
-  preclaimed. No dependency, release, deployment, credential, production data,
-  policy bundle, or physical system changed.
+  golden-event suites. The fixed Standards and Spec review covered base
+  `d716100406bbda54b6b4b16300d1a8323803c078` through head
+  `2946c1b46c9faa7fe35e1839c862a772c4ba7975` and reported zero actionable
+  findings. The reviewed and merged trees both resolve to
+  `1b577c3d09d01860f4ff3eac50d51f3dc1b227a4`; live preflight showed
+  `MERGEABLE`/`CLEAN`, zero review threads, and no hosted checks during the
+  accepted Actions pause. No dependency, release, deployment, credential,
+  production data, policy bundle, or physical system changed.
 - **Security, performance, and operations:** No authorization, tenant, evidence,
   release, or physical-dispatch boundary changes. Bootstrap and CI still fail
   closed on a manifest that disagrees with either Cargo lock. The correction
@@ -11655,7 +11661,95 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   dependency change. Preserve the root hostile manifest fixture, the Hub-fuzz
   locked-metadata source contract and nested-lock byte guard, and the rule that
   ordinary validation never selects a newer compatible transitive release.
-- **Merge and rollback:** After merge, record the squash identity in the owning
-  queue receipt. Rollback is a source-only revert with no data migration or
-  external cleanup, but it knowingly restores the registry-freshness failure;
-  prefer correcting the locked-metadata seam instead.
+- **Merge and rollback:** The remote feature branch was deleted after merge and
+  the open pull-request queue was empty at the receipt point. Rollback is a
+  source-only revert with no data migration or external cleanup, but it
+  knowingly restores the registry-freshness failure; prefer correcting the
+  locked-metadata seam instead.
+
+### 2026-08-20 — M0-011 current-image remediation and blocker ledger
+
+- **Completion:** This is a mergeable remediation slice, not M0-011 completion.
+  The task and schema-v3 policy remain `TODO` and fail-closed. No vulnerability
+  acceptance, suppression, service replacement, production/release approval,
+  deployment, credential, data, or physical-system change is authorized.
+- **Selected updates:** Prometheus advances from 3.13.1 to exact 3.14.0
+  distroless index
+  `50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a`
+  and passes with zero high/critical inventory or actionable findings.
+  OpenTelemetry Collector advances from 0.158.0 to exact 0.159.0 index
+  `1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc`;
+  it removes the ten-ID Go toolchain wave except two `golang.org/x/mod` 0.38.0
+  findings requiring 0.40.0. Grafana advances only to 13.1.4, whose exact index
+  is `9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043`.
+  Every selected index has exact amd64 and arm64 child receipts in
+  `versions.lock` and a source release link.
+- **Complete scan receipt:** Trivy 0.70.0 traversed all ten images in ignored
+  directory `.cache/ci/security/container-run.U4dZzV` using database
+  `UpdatedAt=2026-08-20T00:55:38.477267043Z`,
+  `DownloadedAt=2026-08-20T05:03:55.143101Z`. BusyBox and Prometheus passed.
+  Actionable occurrences/unique IDs were database 9/1, migrator 9/1,
+  collector 2/2, NATS 8/8, MinIO 64/54, Temporal admin-tools 60/11, Temporal
+  server 12/11, and Grafana 22/13. All ten secret reports were empty; all ten
+  CycloneDX envelopes and all three repository runtime/misconfiguration paths
+  were emitted and validated. The expected aggregate exit was 1 with exactly
+  those eight failing IDs.
+- **Verifier correction:** Trivy's vulnerability modes may add the
+  database-derived `Metadata.OS.EOSL` annotation while secret mode omits it for
+  the same image. Receipt equality now excludes only that annotation. Image ID,
+  reference, size, repository identities, config, layers/diff IDs, OS
+  family/name, and every other field remain exact. A hostile regression proves
+  the valid cross-mode shape; the real MinIO receipt now fails on actionable
+  findings rather than a false metadata mismatch.
+- **Live dependency correction:** The refreshed OSV database newly surfaced
+  `RUSTSEC-2026-0258` against `h2` 0.4.15 in both root and Hub-fuzz locks.
+  Exact crates.io `h2` 0.4.17, MIT, registry checksum
+  `9f877e75f39e9827ec50a572dd592684ac28c029578726c85f1b2aa6ab807449`,
+  replaces it in both generated graphs and removes the vulnerability. The
+  source scan remains red only on inherited informational
+  `RUSTSEC-2024-0436` for `paste` 1.0.15. Latest `mcap` 0.25.0 declares that
+  unmaintained crate as a normal dependency even though its only upstream use
+  is under the MCAP test module. There is no fixed MCAP or paste release; no
+  ignore, fork, local shim, or policy exception is inferred. The independent
+  vulnerable `urllib3` fixture still passes with 24 real advisory IDs.
+- **Local gate receipt:** On the candidate bytes, the focused security,
+  telemetry, Compose, container-digest, image-inventory, policy, dependency-
+  fixture, lockfile, and hostile-contract gates pass. Root `just fmt`, `just
+  lint`, `just test`, and `just docs-check` all exit zero when the host's
+  installed Command Line Tools SDK is supplied explicitly; the first lint/test
+  invocation stopped only because the C compiler otherwise could not locate
+  standard macOS headers. The complete test run includes disposable PostgreSQL
+  18 migrations and invariants, site-ledger and sync cases, generated protocol
+  checks, four-language golden-event conformance, and the seeded 256-case
+  property smoke. `git diff --check` is clean. The complete container scan and
+  source dependency scan remain intentionally red only on the blockers named
+  above; those are acceptance evidence, not omitted tests.
+- **Initial fixed review remediation:** Independent Standards and Spec review
+  of base `6c2ea3b1123bc53e16617b71ac10bb62d8798094` through candidate
+  `b1c3c1302b67f475de0c1c5cc5d2eb5a20802c24` found four P2 issues, with
+  three reported by both axes: stale Prometheus datasource metadata, stale
+  active source-gap text, contradictory complete-run wording, and an EOSL
+  comparison that discarded conflicting present values. The datasource now
+  binds its compatibility version to `versions.lock`; current evidence says
+  complete-but-red rather than no complete run; and only secret-mode omission
+  is tolerated while conflicting or malformed EOSL values fail. Both new
+  contract seams were observed red before the corrections and pass afterward.
+  Final review must use the amended immutable head; this paragraph does not
+  preclaim that verdict or merge.
+- **Rejected candidates and edge cases:** Grafana 13.2.0 was scanned, not
+  guessed: it regressed to 162 actionable occurrences/28 unique IDs and 1,792
+  SBOM components, so 13.1.4 remains the smaller current risk surface.
+  PostgreSQL 18.6 still embeds vulnerable Debian `util-linux` 2.41-5, NATS
+  2.14.5 still uses Go 1.26.5, Temporal 1.31.2 remains latest stable, and the
+  third-party MinIO image has no maintained compatible successor. None reduces
+  its current blocker, so none is smuggled in as security progress.
+- **Future guidance and decision boundary:** Do not retry Grafana 13.2.0,
+  PostgreSQL 18.6, or NATS 2.14.5 without a newer digest or database proving a
+  smaller exact result. The next low-delta opportunities are Collector with
+  `x/mod` at least 0.40.0, NATS/Temporal binaries built with Go 1.26.6 or later,
+  and a PostgreSQL base containing `util-linux` 2.41.5-0+deb13u1. MinIO needs
+  either an accepted maintained-service RFC, repository-owned patched build,
+  or explicit local-development-only time-bounded risk acceptance; do not infer
+  any of those human decisions. GitHub Actions remain paused through
+  2026-08-31, so local gates and fixed review are required before this slice is
+  published and merged, and hosted evidence must remain explicitly unavailable.

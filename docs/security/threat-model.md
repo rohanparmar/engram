@@ -358,12 +358,24 @@ acceptance, maintained-service RFC, or repository-owned patched build/fork
 requires explicit human authority and must remain visible until a complete
 frozen-head image run passes.
 
-The dormant candidate runner attempts vulnerability inventory, actionable
+The 2026-08-20 current-database refresh completes all scan modes for all ten
+images and remains red on eight image IDs. Prometheus 3.14.0 and BusyBox pass;
+OpenTelemetry 0.159.0 reduces its blocker to two `golang.org/x/mod` advisories,
+while database, migrator, NATS, MinIO, both Temporal images, and Grafana retain
+fix-available findings. All ten secret reports are empty. Grafana 13.2.0 was
+explicitly rejected after its real scan increased the actionable surface. This
+newer evidence supersedes the 2026-08-05 counts for current decisions without
+rewriting that historical receipt.
+
+The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
 adjudication, then traverses the complete image inventory and aggregates failed
-image IDs. This changes evidence completeness, not the schema-v3 outcome: the
-current policy still fails on the known actionable findings, and no complete
-ten-image candidate run is claimed here.
+image IDs. Misconfiguration proof applies to the three repository-built images;
+the seven external images are bound instead to their exact publisher references
+and local image identities. The 2026-08-20 receipt is a complete red ten-image
+traversal, not a passing zero-actionable acceptance run. This changes evidence
+completeness, not the schema-v3 outcome: the current policy still fails on the
+known actionable findings.
 
 Residual work includes production key lifecycle and signatures, signed release
 artifacts/containers, provenance attestations, reproducible builds, malware

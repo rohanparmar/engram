@@ -102,8 +102,8 @@ LOCKED_SERVICE_IMAGES = {
     "engram-inspector": "busybox_1_37_0_uclibc",
     "engram-model-gateway": "busybox_1_37_0_uclibc",
     "engram-temporal-worker": "busybox_1_37_0_uclibc",
-    "grafana": "grafana_13_1_2",
-    "prometheus": "prometheus_3_13_1_distroless",
+    "grafana": "grafana_13_1_4",
+    "prometheus": "prometheus_3_14_0_distroless",
 }
 
 
