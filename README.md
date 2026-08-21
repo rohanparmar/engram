@@ -91,6 +91,22 @@ container, and two deterministic software robot profiles. It does not command
 physical hardware, establish production authorization, or claim safety,
 benchmark, or release acceptance.
 
+## Real local VLM candidate
+
+The first real-perception slice runs a pinned SmolVLM model through a pinned
+local llama.cpp server and returns a typed, provenance-bound `PROPOSED` Claim.
+It cannot write a Belief or Authority. The checked-in recorded-response and
+hostile-output suite runs without downloading model weights:
+
+```bash
+just vlm-proposer-test
+```
+
+See the [local VLM proposer guide](model-plugins/openai-compatible/README.md)
+for the exact observed model/runtime artifacts, real-image command, trust
+boundary, and retained output. Durable append and Inspector presentation are
+the next capability-first slice.
+
 ## Event-ledger localhost demo
 
 Run the functionality-first M1 product spine with one command:

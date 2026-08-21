@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.invalid/schemas/model_outputs/claim-proposals-v1.schema.json",
+  "title": "Engram VLM Claim Proposals v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "claims"],
+  "properties": {
+    "schema_version": {
+      "const": "engram.vlm-claim-proposals/v1"
+    },
+    "claims": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subject_entity_id",
+          "predicate",
+          "object_entity_id",
+          "confidence_ppm",
+          "alternatives",
+          "evidence_region"
+        ],
+        "properties": {
+          "subject_entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "predicate": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.:-]{0,127}$"
+          },
+          "object_entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confidence_ppm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "alternatives": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["object_entity_id", "confidence_ppm"],
+              "properties": {
+                "object_entity_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "confidence_ppm": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                }
+              }
+            }
+          },
+          "evidence_region": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x_min_ppm", "y_min_ppm", "x_max_ppm", "y_max_ppm"],
+            "properties": {
+              "x_min_ppm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "y_min_ppm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "x_max_ppm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "y_max_ppm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

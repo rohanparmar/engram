@@ -165,6 +165,10 @@ lerobot-adapter-test:
 adapter-conformance-test: generic-grpc-adapter-test lerobot-adapter-test
     ./scripts/mise.sh exec -- cargo test --locked -p engram-core --test adapter_event_schemas --test adapter_source_policy
 
+# Validate the local OpenAI-compatible VLM proposal-only seam.
+vlm-proposer-test:
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=python ./scripts/mise.sh exec -- uv run --frozen python -m unittest -v engram.proposers.tests.test_vlm
+
 # Run the functionality-first event ledger and Inspector demo on loopback.
 demo-event-ledger:
     ./scripts/demo-event-ledger.sh
