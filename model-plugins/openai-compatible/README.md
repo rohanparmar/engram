@@ -20,8 +20,16 @@ and the [official llama.cpp conversion](https://huggingface.co/ggml-org/SmolVLM-
 Weights and runtime binaries remain in the ignored `.cache/` tree; they are not
 redistributed by Engram.
 
+These model weights and this plugin are **unsupported by default**. The hashes
+and license links above establish identity and permit review; they do not
+authorize activation or redistribution. Before activation, a site-specific
+human must approve the exact model license text and intended use. The plugin
+also requires the legal, maintainer, publisher, digest, provenance,
+compatibility, capability, isolation, and security review described in
+`docs/security/threat-model.md`.
+
 Start the verified local runtime after downloading and hash-checking those
-artifacts:
+artifacts and completing that human activation gate:
 
 ```bash
 .cache/vlm/llama-b10567/llama-b10567/llama-server \

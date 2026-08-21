@@ -13403,3 +13403,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `mise` cache entry was absent; copying the already checksum-verified binary
   from the main checkout made the complete rerun pass. Fixed-head review, PR,
   and merge receipts remain to be appended after observation.
+- **Fixed-head review remediation:** Initial review of DCO head `f0fcc5a`
+  found that deterministic Claim identity omitted prompt, Evidence ordinal,
+  model registry/version/name provenance; the Rust translator did not enforce
+  the Python request's one-Claim, zero-alternative, full-frame, Entity,
+  predicate, or schema restrictions; generated-image provenance was
+  incomplete; and activation guidance omitted the human license/use gate. New
+  red/green Rust regressions bind every immutable provenance axis and enforce a
+  trusted request contract. The fixture now has a manifest-bound provenance
+  record, and runtime guidance states that weights/plugins are unsupported by
+  default pending site-specific human approval and required reviews.

@@ -295,7 +295,10 @@ class VlmProposalContractTest(unittest.TestCase):
             digest, filename = line.split("  ", 1)
             entries[filename] = digest
 
-        self.assertEqual(entries.keys(), {"context.json", "red-mug-on-blue-table.png"})
+        self.assertEqual(
+            entries.keys(),
+            {"PROVENANCE.md", "context.json", "red-mug-on-blue-table.png"},
+        )
         for filename, expected_digest in entries.items():
             actual_digest = hashlib.sha256((fixture_dir / filename).read_bytes()).hexdigest()
             self.assertEqual(actual_digest, expected_digest, filename)
