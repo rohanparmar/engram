@@ -13290,3 +13290,25 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   history, and keep authenticated generated-graph provenance, remaining
   license/notice closure, Grafana/MinIO approvals, the complete ten-image
   receipt, and post-pause hosted evidence release-red.
+
+### 2026-08-21 — M0-011 OpenTelemetry minimal OCB PR #158 merge receipt
+
+- **Review and publication:** Standards, Spec, and adversarial reviewers found
+  no actionable P0-P2 issue at exact head
+  `9f61bdc998a050df6a9f085c323672af81bc0f20` against base
+  `4550efa72373c44dea02f30b5d475327c1c9a798`. Ready, non-draft
+  [PR #158](https://github.com/rohanparmar/engram/pull/158) was the sole open PR
+  and reported `MERGEABLE` / `CLEAN`, zero review threads, and no hosted status
+  rollup while Actions remained disabled.
+- **Merge receipt:** PR #158 merged at `2026-08-21T14:44:10Z` as merge commit
+  `e47b6bc19eab19f7121730334783b81dd26d3abf`. Fetched `origin/main` proves its
+  two parents are the exact base and reviewed head and its tree is the reviewed
+  tree `f15a121368e854d7859fa8a3783c05aab296a516`. Build-source commit
+  `389424a`, frozen-verifier commit `3fe9dd7`, and final head `9f61bdc` are all
+  ancestors of main; the PR queue was empty after merge.
+- **Completion and future guidance:** The minimal OCB and bounded local arm64
+  receipt slice is complete. Parent M0-011 remains `TODO`: authenticate and
+  replay the generated Go graph and license/notice inputs, close remaining
+  transitive attribution, obtain Grafana/MinIO human decisions, produce the
+  complete ten-image receipt, and collect hosted exact-head evidence after the
+  Actions pause. No hosted result is inferred.
