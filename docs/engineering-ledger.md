@@ -12585,3 +12585,29 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   remove only reproducible ignored local build/scan caches. Do not suppress
   findings, rewrite prior receipts, or silently restore the external image as
   a release decision.
+
+### 2026-08-21 — M0-011 Grafana partial-remediation merge receipt
+
+- **Completion:** Ready, non-draft PR #149 merged at
+  `2026-08-21T01:23:52Z` as GitHub-verified squash commit
+  `b3b4f4b3e91d9e87486ef035cd9ae5039ed617e4`. Its sole parent is prior
+  `main` `4af363c5d597ac98c2d36c3367865bd63eceb646`; merge tree
+  `1712a7edb1f0d0797663650065fad9e367c27a3d` exactly matches the reviewed
+  head `d06dd7433d0b0aa12229539b76c97818527abd65`. The merge message has a
+  valid DCO sign-off.
+- **Review and integration evidence:** Exact-head Standards and Spec reviews
+  found no remaining actionable P0-P2 issue. GitHub recorded zero review
+  threads; the post-merge open-PR queue and remote topic ref were empty.
+  Repository Actions remained disabled and all eight repository workflows
+  remained `disabled_manually`, so no hosted check is claimed.
+- **Decision and edge cases:** This closes only integration of the bounded
+  Grafana source build. Grafana retains two actionable Tempo-module scan
+  occurrences and MinIO retains 64; transitive Go/Node/Yarn license and
+  provenance review, a frozen zero-actionable ten-image receipt, and hosted
+  exact-head receipts also remain open. M0-011 stays `TODO`; no VEX,
+  suppression, risk acceptance, release approval, or legal clearance was
+  added.
+- **Future guidance:** Resolve the two Grafana findings through reviewed
+  reachability/VEX evidence and obtain human/RFC direction for MinIO before
+  rerunning the final complete traversal. Keep Actions disabled through
+  2026-08-31, then collect hosted exact-head receipts after re-enabling.
