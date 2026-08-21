@@ -12834,6 +12834,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   four-language conformance, security negatives, and property smoke. Final
   fixed-head re-review remains to be recorded after observation; no hosted
   result is claimed while Actions remain disabled.
+- **Third review and remediation:** Standards review of exact head `f00b189`,
+  tree `fcd5324`, found one P2 outside the earlier flatness guards: a package
+  could be nested under the Trivy tool metadata component. A hostile test first
+  reproduced the acceptance. Commit `440f8d5`, tree `632676c`, now rejects a
+  nested tool component graph. Focused security passed 25 cases, CI security
+  passed 16, and the container digest, formatting, and diff-hygiene gates
+  passed after remediation. A fresh immutable-head review remains required;
+  this entry does not pre-claim it or any hosted result.
 - **Remediated validation:** Focused security passed 25 cases, CI security 16,
   and container digest hostile/static gates passed. Real NATS 29-component,
   Temporal 676-component, and Grafana 600-component receipts replayed; a fresh
