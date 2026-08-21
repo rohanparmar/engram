@@ -189,17 +189,19 @@ selected at startup with:
 
 ```text
 ENGRAM_ASSESSMENT_STORE=postgres|sqlite
+ENGRAM_ASSESSMENT_SQLITE_PATH=/absolute/private/assessment-journal.sqlite
 ```
 
 `postgres` stores assessment revisions in the scoped append-only PostgreSQL
-journal. `sqlite` substitutes an edge-local journal in the same file passed to
-`--database`; it does not create a PostgreSQL replica. Using the assessment
-routes in either mode still requires all five PostgreSQL variables above
-because the immutable terminal receipt and revision-0 projection remain in
-PostgreSQL. There is no replication,
+journal. `sqlite` requires `ENGRAM_ASSESSMENT_SQLITE_PATH` to name a file that
+differs from `--database`; this keeps the assessment Module from changing the
+Event ledger's exact owned schema. It does not create a PostgreSQL replica.
+Using the assessment routes in either mode still requires all five PostgreSQL
+variables above because the immutable terminal receipt and revision-0
+projection remain in PostgreSQL. There is no replication,
 reconciliation, import, or merge between the Adapters, so changing the setting
 selects a different journal rather than combining their histories. Any other
-value fails startup.
+value, a missing SQLite path, or an exact Event-ledger path reuse fails startup.
 
 Assessment projection, workspace, and append routes are default-deny. Enable
 their bounded local Draft capability only with the complete four-variable set:

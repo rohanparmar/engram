@@ -56,6 +56,41 @@ PostgreSQL/Temporal, NATS, and MinIO volumes. Read the
 [`local development stack guide`](docs/local-development.md) before resetting
 data or operating from a linked worktree.
 
+## Five-minute unified MVP
+
+Run Engram's complete local product story with one command:
+
+```bash
+just demo-mvp
+```
+
+From fresh disposable state, the command admits a signed synthetic Event,
+preserves immutable Claims, projects the current Belief, compiles scoped memory,
+records Decisions, binds one semantic procedure to two different Robot
+Manifests, executes both bindings through the bundled out-of-process software
+fixture, and persists their Executions and Outcomes. It then leaves the
+Inspector running so the Event, ownership, Decision, and procedure lineage can
+be followed in order. Every identifier and local URL needed for the walkthrough
+is printed to the terminal.
+
+For unattended proof with exact cleanup, run:
+
+```bash
+just demo-mvp-smoke
+```
+
+A pass ends with the stable receipts
+`mvp_story=EVENT->CLAIM->BELIEF->MEMORY->DECISION->EXECUTION->OUTCOME`,
+`mvp=PASS`, and `smoke=PASS`. See the
+[five-minute MVP walkthrough](docs/tutorials/mvp.md) for the presentation order,
+expected screens, and exact trust boundary.
+
+This is the capability-first software MVP. It uses synthetic local evidence,
+Draft localhost policy/Authority adapters, PostgreSQL in a disposable
+container, and two deterministic software robot profiles. It does not command
+physical hardware, establish production authorization, or claim safety,
+benchmark, or release acceptance.
+
 ## Event-ledger localhost demo
 
 Run the functionality-first M1 product spine with one command:
@@ -291,10 +326,12 @@ be reconstructed. An exact assessment replay returns its original assessment
 and original nullable access receipt while a separate `latest` envelope reports
 the actual current head.
 
-PostgreSQL is the default journal. `ENGRAM_ASSESSMENT_STORE=sqlite` substitutes
-an edge-local journal in the existing edge database file; PostgreSQL still owns
-the immutable terminal receipt and revision 0, and the two journals are not
-replicas and do not synchronize. This bounded private Draft slice may refine
+PostgreSQL is the default journal. `ENGRAM_ASSESSMENT_STORE=sqlite` selects an
+edge-local journal at the separate path required by
+`ENGRAM_ASSESSMENT_SQLITE_PATH`; PostgreSQL still owns the immutable terminal
+receipt and revision 0, and the two journals are not replicas and do not
+synchronize. The separate file preserves the Event ledger's exact owned schema.
+This bounded private Draft slice may refine
 only an existing effect's verdict, required reason, and revision-0
 evidence-reference set. It cannot change execution history, termination, the
 Outcome or its terminal aggregate, admit evidence, decide or grant Authority,

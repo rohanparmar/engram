@@ -310,9 +310,23 @@ impl AssessmentJournal {
             .as_str()
         {
             "postgres" => Ok(Self::Postgres),
-            "sqlite" => SqliteAssessmentJournal::open(database)
-                .map(|journal| Self::Sqlite(Arc::new(Mutex::new(journal))))
-                .map_err(|_| "SQLite assessment journal open failed".to_owned()),
+            "sqlite" => {
+                let path = std::env::var_os("ENGRAM_ASSESSMENT_SQLITE_PATH")
+                    .filter(|value| !value.is_empty())
+                    .ok_or_else(|| {
+                        "ENGRAM_ASSESSMENT_SQLITE_PATH is required when \
+                         ENGRAM_ASSESSMENT_STORE=sqlite"
+                            .to_owned()
+                    })?;
+                if FsPath::new(&path) == database {
+                    return Err(
+                        "ENGRAM_ASSESSMENT_SQLITE_PATH must differ from --database".to_owned()
+                    );
+                }
+                SqliteAssessmentJournal::open(path)
+                    .map(|journal| Self::Sqlite(Arc::new(Mutex::new(journal))))
+                    .map_err(|_| "SQLite assessment journal open failed".to_owned())
+            }
             _ => Err("ENGRAM_ASSESSMENT_STORE must be postgres or sqlite".to_owned()),
         }
     }

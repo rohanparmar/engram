@@ -70,6 +70,27 @@ fn localhost_http_tracer_accepts_deduplicates_lists_and_resolves_exact_evidence(
 }
 
 #[test]
+fn sqlite_assessment_adapter_does_not_mutate_the_event_ledger_schema() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let database = TestDatabase::new();
+    let assessment_database = TestDatabase::new();
+    let manifest = TestManifest::new();
+
+    drop(Server::start_with_assessment_sqlite(
+        database.path(),
+        assessment_database.path(),
+        &repo.join("adapters/mcap/fixtures"),
+        manifest.path(),
+    ));
+
+    let _restarted = Server::start(
+        database.path(),
+        &repo.join("adapters/mcap/fixtures"),
+        manifest.path(),
+    );
+}
+
+#[test]
 fn localhost_inspector_proxies_exact_hub_evidence_without_disclosing_hub_capability() {
     let database = TestDatabase::new();
     let hub = FakeHub::start();
@@ -720,11 +741,35 @@ struct Server {
 
 impl Server {
     fn start(database: &Path, evidence_root: &Path, evidence_catalog: &Path) -> Self {
+        Self::start_with_optional_assessment_sqlite(database, None, evidence_root, evidence_catalog)
+    }
+
+    fn start_with_assessment_sqlite(
+        database: &Path,
+        assessment_database: &Path,
+        evidence_root: &Path,
+        evidence_catalog: &Path,
+    ) -> Self {
+        Self::start_with_optional_assessment_sqlite(
+            database,
+            Some(assessment_database),
+            evidence_root,
+            evidence_catalog,
+        )
+    }
+
+    fn start_with_optional_assessment_sqlite(
+        database: &Path,
+        assessment_database: Option<&Path>,
+        evidence_root: &Path,
+        evidence_catalog: &Path,
+    ) -> Self {
         let reservation = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let address = reservation.local_addr().unwrap();
         drop(reservation);
 
-        let child = Command::new(env!("CARGO_BIN_EXE_engram-http"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_engram-http"));
+        command
             .args(["--listen", &address.to_string(), "--database"])
             .arg(database)
             .arg("--evidence-root")
@@ -751,9 +796,13 @@ impl Server {
             )
             .env("ENGRAM_LOCAL_TIMELINE_PURPOSE", "local-inspection")
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap();
+            .stderr(Stdio::null());
+        if let Some(assessment_database) = assessment_database {
+            command
+                .env("ENGRAM_ASSESSMENT_STORE", "sqlite")
+                .env("ENGRAM_ASSESSMENT_SQLITE_PATH", assessment_database);
+        }
+        let child = command.spawn().unwrap();
         let server = Self { child, address };
 
         for _ in 0..100 {

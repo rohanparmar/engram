@@ -16,6 +16,7 @@ RECEIPT_VALIDATOR = ROOT / "scripts" / "validate_ownership_correction_receipt.py
 CLEAN_STATE = ROOT / "tests" / "demo_ownership_clean_state.py"
 JUSTFILE = ROOT / "justfile"
 TUTORIAL = ROOT / "docs" / "tutorials" / "claims-beliefs.md"
+README = ROOT / "README.md"
 
 VALID_RECEIPT = {
     "belief_id": "01920000-0000-7000-8000-000000000aaa",
@@ -48,6 +49,62 @@ def load_clean_state_runner() -> types.ModuleType:
 
 
 class OwnershipDemoPackagingContract(unittest.TestCase):
+    def test_unified_mvp_has_one_interactive_and_one_receipted_interface(self) -> None:
+        script = SCRIPT.read_text(encoding="utf-8")
+        justfile = JUSTFILE.read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
+
+        self.assertRegex(
+            justfile,
+            r"(?m)^demo-mvp:\n\s+\./scripts/demo-ownership\.sh --mvp$",
+        )
+        self.assertRegex(
+            justfile,
+            r"(?m)^demo-mvp-smoke:\n"
+            r"\s+\./scripts/demo-ownership\.sh --mvp-smoke$",
+        )
+        self.assertIn(
+            "--mvp) action_loop=1; product_spine=1; two_robot_pilot=1; process_pilot=1; mvp=1 ;;",
+            script,
+        )
+        self.assertIn(
+            "--mvp-smoke) action_loop=1; product_spine=1; two_robot_pilot=1; "
+            "process_pilot=1; mvp=1; smoke=1 ;;",
+            script,
+        )
+        self.assertIn(
+            '"ENGRAM_ASSESSMENT_SQLITE_PATH=$demo_dir/assessments.sqlite"',
+            script,
+        )
+        self.assertIn(
+            '"$race_assessment_id_b" "$demo_dir/assessments.sqlite"',
+            script,
+        )
+        self.assertIn("if (( action_loop && ! two_robot_pilot )); then", script)
+        for receipt in (
+            "mvp=PASS",
+            "mvp_story=EVENT->CLAIM->BELIEF->MEMORY->DECISION->EXECUTION->OUTCOME",
+            "procedure_inspector_url=",
+            "pilot_a_proposal_id=",
+            "pilot_a_decision_id=",
+            "pilot_a_execution_id=",
+            "pilot_a_outcome_id=",
+            "pilot_b_proposal_id=",
+            "pilot_b_decision_id=",
+            "pilot_b_execution_id=",
+            "pilot_b_outcome_id=",
+        ):
+            self.assertIn(receipt, script)
+        for command in ("just demo-mvp", "just demo-mvp-smoke"):
+            self.assertIn(command, readme)
+        tutorial = (ROOT / "docs" / "tutorials" / "mvp.md").read_text(encoding="utf-8")
+        for receipt in (
+            "memory_compile_current_owner=Bob",
+            "memory_compile_actionable=true",
+            "memory_compile_replay=BYTE_IDENTICAL",
+        ):
+            self.assertIn(receipt, tutorial)
+
     def test_public_demo_runs_correction_and_bitemporal_history(self) -> None:
         script = SCRIPT.read_text(encoding="utf-8")
 
