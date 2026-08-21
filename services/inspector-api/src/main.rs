@@ -16,6 +16,7 @@ mod rerun_evidence;
 mod sync_controls;
 
 use std::fmt::Write as _;
+use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path as FsPath, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -310,12 +311,76 @@ impl AssessmentJournal {
             .as_str()
         {
             "postgres" => Ok(Self::Postgres),
-            "sqlite" => SqliteAssessmentJournal::open(database)
-                .map(|journal| Self::Sqlite(Arc::new(Mutex::new(journal))))
-                .map_err(|_| "SQLite assessment journal open failed".to_owned()),
+            "sqlite" => {
+                let path = std::env::var_os("ENGRAM_ASSESSMENT_SQLITE_PATH")
+                    .filter(|value| !value.is_empty())
+                    .ok_or_else(|| {
+                        "ENGRAM_ASSESSMENT_SQLITE_PATH is required when \
+                         ENGRAM_ASSESSMENT_STORE=sqlite"
+                            .to_owned()
+                    })?;
+                let path = isolated_assessment_sqlite_path(database, FsPath::new(&path))?;
+                SqliteAssessmentJournal::open(path)
+                    .map(|journal| Self::Sqlite(Arc::new(Mutex::new(journal))))
+                    .map_err(|_| "SQLite assessment journal open failed".to_owned())
+            }
             _ => Err("ENGRAM_ASSESSMENT_STORE must be postgres or sqlite".to_owned()),
         }
     }
+}
+
+fn isolated_assessment_sqlite_path(
+    event_database: &FsPath,
+    assessment_database: &FsPath,
+) -> Result<PathBuf, String> {
+    const VARIABLE: &str = "ENGRAM_ASSESSMENT_SQLITE_PATH";
+    if !assessment_database.is_absolute() {
+        return Err(format!("{VARIABLE} must be absolute"));
+    }
+    let event_database = fs::canonicalize(event_database)
+        .map_err(|_| "--database could not be resolved after ledger open".to_owned())?;
+    let assessment_exists = match fs::symlink_metadata(assessment_database) {
+        Ok(_) => true,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+        Err(_) => return Err(format!("{VARIABLE} could not be resolved")),
+    };
+    let resolved_assessment = if assessment_exists {
+        fs::canonicalize(assessment_database)
+            .map_err(|_| format!("{VARIABLE} could not be resolved"))?
+    } else {
+        let parent = assessment_database
+            .parent()
+            .ok_or_else(|| format!("{VARIABLE} must name a file"))?;
+        let file_name = assessment_database
+            .file_name()
+            .ok_or_else(|| format!("{VARIABLE} must name a file"))?;
+        fs::canonicalize(parent)
+            .map_err(|_| format!("{VARIABLE} parent could not be resolved"))?
+            .join(file_name)
+    };
+    let same_existing_file = assessment_exists
+        && files_share_identity(&event_database, assessment_database)
+            .map_err(|_| format!("{VARIABLE} identity could not be read"))?;
+    if resolved_assessment == event_database || same_existing_file {
+        return Err(format!(
+            "{VARIABLE} must resolve to a different file from --database"
+        ));
+    }
+    Ok(assessment_database.to_path_buf())
+}
+
+#[cfg(unix)]
+fn files_share_identity(left: &FsPath, right: &FsPath) -> std::io::Result<bool> {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let left = fs::metadata(left)?;
+    let right = fs::metadata(right)?;
+    Ok(left.dev() == right.dev() && left.ino() == right.ino())
+}
+
+#[cfg(not(unix))]
+fn files_share_identity(_left: &FsPath, _right: &FsPath) -> std::io::Result<bool> {
+    Ok(false)
 }
 
 fn assessment_workspace_from_environment(

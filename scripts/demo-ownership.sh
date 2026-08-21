@@ -7,6 +7,7 @@ action_loop=0
 product_spine=0
 two_robot_pilot=0
 process_pilot=0
+mvp=0
 smoke=0
 api_port="${ENGRAM_DEMO_API_PORT:-8081}"
 ui_port="${ENGRAM_DEMO_UI_PORT:-4173}"
@@ -43,7 +44,7 @@ assessment_capability_expires_at=2099-12-31T23:59:59Z
 assessment_history_cursor_key=engram-demo-assessment-history-cursor-key-2026-v1
 
 usage() {
-  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--product-spine-smoke|--two-robot-pilot-smoke|--two-robot-process-pilot-smoke]\n' "$0" >&2
+  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--mvp|--mvp-smoke|--product-spine-smoke|--two-robot-pilot-smoke|--two-robot-process-pilot-smoke]\n' "$0" >&2
   exit 2
 }
 
@@ -216,7 +217,8 @@ run_assessment_store_smoke() {
   "${python_command[@]}" - \
     "$api_url" "$store" "$execution_id" "$assessment_id" \
     "$stale_assessment_id" "$race_assessment_id_a" \
-    "$race_assessment_id_b" "$database" "$assessment_capability" \
+    "$race_assessment_id_b" "$demo_dir/assessments.sqlite" \
+    "$assessment_capability" \
     "${docker_command[0]}" "$container" <<'PY'
 import copy
 import json
@@ -224,6 +226,7 @@ import sqlite3
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Barrier
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -341,6 +344,8 @@ def postgres_access_count():
 
 
 def sqlite_count():
+    if not Path(sqlite_path).is_file():
+        return 0
     with sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True) as database:
         exists = database.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' "
@@ -355,6 +360,8 @@ def sqlite_count():
 
 
 def sqlite_access_count():
+    if not Path(sqlite_path).is_file():
+        return 0
     with sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True) as database:
         exists = database.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' "
@@ -815,6 +822,8 @@ case "$mode" in
   --smoke) smoke=1 ;;
   --action-loop) action_loop=1 ;;
   --action-loop-smoke) action_loop=1; smoke=1 ;;
+  --mvp) action_loop=1; product_spine=1; two_robot_pilot=1; process_pilot=1; mvp=1 ;;
+  --mvp-smoke) action_loop=1; product_spine=1; two_robot_pilot=1; process_pilot=1; mvp=1; smoke=1 ;;
   --product-spine-smoke) action_loop=1; product_spine=1; smoke=1 ;;
   --two-robot-pilot-smoke) action_loop=1; two_robot_pilot=1; smoke=1 ;;
   --two-robot-process-pilot-smoke) action_loop=1; two_robot_pilot=1; process_pilot=1; smoke=1 ;;
@@ -1097,7 +1106,13 @@ if (( process_pilot )); then
 fi
 start_api() {
   local assessment_store="$1"
-  env "${api_environment[@]}" "ENGRAM_ASSESSMENT_STORE=$assessment_store" \
+  local -a assessment_environment=("ENGRAM_ASSESSMENT_STORE=$assessment_store")
+  if [[ "$assessment_store" == sqlite ]]; then
+    assessment_environment+=(
+      "ENGRAM_ASSESSMENT_SQLITE_PATH=$demo_dir/assessments.sqlite"
+    )
+  fi
+  env "${api_environment[@]}" "${assessment_environment[@]}" \
       "$api_binary" \
       --listen "127.0.0.1:$api_port" \
       --database "$database" \
@@ -1135,7 +1150,8 @@ if (( action_loop )); then
   "$subject_id" \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
-  "$event_id" "$memory_task_id" "$world_at" "$action_loop" "$product_spine" \
+  "$event_id" "$memory_inspector_capability" "$memory_task_id" "$world_at" \
+  "$action_loop" "$product_spine" \
   "$two_robot_pilot" "$process_pilot" \
   "$demo_dir/action-receipt.json" \
   "$demo_dir/process-adapter-journal.sqlite" \
@@ -1164,6 +1180,7 @@ from uuid import UUID
     bob_claim_id,
     alice_late_claim_id,
     event_id,
+    memory_inspector_capability,
     memory_task_id,
     world_at,
     action_loop,
@@ -1277,6 +1294,26 @@ assert alice["source_event_id"] == alice_late["source_event_id"] == event_id
 assert bob["source_event_id"] == event_id
 assert "SUPERSEDED_AT_LATER_WORLD_TIME" in alice["reason_codes"], alice
 assert "VALID_OWNERSHIP_TRANSFER" in bob["reason_codes"], bob
+
+event_detail = request_json(
+    Request(
+        f"{api_url}/v1/events/{event_id}",
+        headers={
+            "Accept": "application/json",
+            "X-Engram-Memory-Capability": memory_inspector_capability,
+        },
+    )
+)
+assert event_detail["contract_version"] == "engram.inspector-event-detail/draft-v1"
+assert event_detail["authority_evaluated"] is False
+assert event_detail["access_profile"] == "engram.local-memory-inspector-capability/v1"
+assert event_detail["rerun_available"] is False
+assert event_detail["event"]["event_id"] == event_id
+assert event_detail["event"]["event_type"] == "engram.prototype.ownership_transfer"
+assert len(event_detail["event"]["content_hash"]) == 64
+assert event_detail["event"]["signature"]["algorithm"] == "Ed25519"
+assert event_detail["event"]["evidence_refs"] == []
+print("event_inspector=SIGNED_SOURCE_EVENT_WITH_CLAIM_LINEAGE")
 
 projected_without_outcome = dict(projected)
 projected_without_outcome.pop("outcome")
@@ -2728,12 +2765,21 @@ PY
 
 fi
 
+if (( mvp )); then
+  printf 'mvp_story=EVENT->CLAIM->BELIEF->MEMORY->DECISION->EXECUTION->OUTCOME\n'
+fi
+
 if (( smoke )); then
+  if (( mvp )); then
+    printf 'mvp=PASS\n'
+  fi
   printf 'smoke=PASS\n'
   exit 0
 fi
 
-if (( action_loop )); then
+if (( mvp )); then
+  printf '\nEngram unified MVP is running.\n'
+elif (( action_loop )); then
   printf '\nEngram ownership-to-action localhost demo is running.\n'
 else
   printf '\nEngram M2 ownership localhost demo is running.\n'
@@ -2766,17 +2812,31 @@ else
 fi
 printf 'inspector_overview_url=%s\n' "$overview_url"
 printf 'ownership_inspector_url=%s\n' "$ownership_url"
-printf 'event_inspector_url=%s\n' "$event_url"
-if (( action_loop )); then
+printf 'event_inspector_url=%s?event_id=%s\n' "$event_url" "$event_id"
+printf 'memory_inspector_capability=%s\n' "$memory_inspector_capability"
+if (( action_loop && ! two_robot_pilot )); then
   printf 'bob_proposal_id=%s\n' "$bob_proposal_id"
   printf 'bob_decision_id=%s\n' "$bob_decision_id"
   printf 'execution_id=%s\n' "$execution_id"
   printf 'outcome_id=%s\n' "$outcome_id"
   printf 'alice_proposal_id=%s\n' "$alice_proposal_id"
   printf 'alice_decision_id=%s\n' "$alice_decision_id"
+fi
+if (( action_loop )); then
   printf 'action_evaluate_url=%s/v1/action-proposals:evaluate\n' "$api_url"
   printf 'action_commit_url=%s/v1/action-outcomes:commit\n' "$api_url"
   printf 'decision_inspector_url=%s\n' "$decision_url"
+fi
+if (( two_robot_pilot )); then
+  printf 'procedure_inspector_url=%s\n' "$procedure_url"
+  printf 'pilot_a_proposal_id=%s\n' "$pilot_a_proposal_id"
+  printf 'pilot_a_decision_id=%s\n' "$pilot_a_decision_id"
+  printf 'pilot_a_execution_id=%s\n' "$pilot_a_execution_id"
+  printf 'pilot_a_outcome_id=%s\n' "$pilot_a_outcome_id"
+  printf 'pilot_b_proposal_id=%s\n' "$pilot_b_proposal_id"
+  printf 'pilot_b_decision_id=%s\n' "$pilot_b_decision_id"
+  printf 'pilot_b_execution_id=%s\n' "$pilot_b_execution_id"
+  printf 'pilot_b_outcome_id=%s\n' "$pilot_b_outcome_id"
 fi
 printf 'postgres_loopback_port=%s\n' "$postgres_port"
 printf 'Press Ctrl-C to stop and remove this demo\x27s container and temporary state.\n'

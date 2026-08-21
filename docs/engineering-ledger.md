@@ -13312,3 +13312,60 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   transitive attribution, obtain Grafana/MinIO human decisions, produce the
   complete ten-image receipt, and collect hosted exact-head evidence after the
   Actions pause. No hosted result is inferred.
+
+### 2026-08-22 — Unified capability-first MVP and assessment-store isolation
+
+- **Product decision:** Stop treating the formal task graph as the immediate
+  demo sequence. Reuse the existing deep ownership/action/process-pilot module
+  through one `just demo-mvp` interface that tells the complete
+  Event→Claim→Belief→Memory→Decision→Execution→Outcome story and binds the same
+  semantic procedure to two software robot profiles. `demo-mvp-smoke` is the
+  unattended executable receipt; neither command changes formal task status.
+- **Implementation:** Added the public recipes, stable MVP receipts, complete
+  interactive URL/A/B identity handoff, README entry, and five-minute
+  walkthrough. The wrapper adds no second orchestrator; it selects the existing
+  action, product-spine, two-robot, and process-pilot modes together.
+- **Defect and design correction:** The real process smoke found that SQLite
+  assessments contaminated the exact-schema Event ledger and made its next
+  reopen fail. The assessment Adapter now requires a distinct
+  `ENGRAM_ASSESSMENT_SQLITE_PATH`; exact path reuse fails startup. The demo and
+  verifier use a private sidecar. This preserves Module ownership rather than
+  weakening `EdgeLedger` schema validation. A process-restart regression went
+  red before and green after the correction. A second attended run corrected
+  two-robot receipt printing that had referenced undefined single-action IDs.
+- **Observed completion evidence:** The existing 11 demo packaging contracts
+  pass; the new process-restart integration regression passes. The original
+  two-robot process smoke passes with both assessment stores, crash recovery,
+  cancellation and four tied terminal Outcomes. Unified smoke passes with
+  byte-identical compiled memory, both robot Outcomes, exact story receipt,
+  `mvp=PASS`, and `smoke=PASS`. Interactive mode remained live, all health and
+  five Inspector probes returned 200, and its expected Ctrl-C cleanup left no
+  owned container, listener, API, fixture, or demo process. Root formatting,
+  lint, and tests also pass; the full test includes disposable PostgreSQL,
+  every language lane, four-language golden conformance, and property smoke,
+  and ends with `Foundation test gate completed.`
+- **Edge cases and future guidance:** Trust was granted only after the linked
+  worktree's `mise.toml` hash exactly matched main; runtime used the exact
+  pinned tools and shared repository caches. Keep a fresh clean-machine run
+  open. The demo is synthetic localhost proof, not physical dispatch, accepted
+  Authority, safety, benchmark or release acceptance. Next close fixed-head
+  review and DCO publication, then use the merged MVP—not supply-chain
+  busywork—to choose the next user-visible product gap.
+- **Fixed-head review and remediation:** Independent Standards and Spec review
+  of initial DCO head `18bd0d8` found that lexical path comparison still let a
+  relative, symlink, or hardlink alias target the Event ledger, and that the
+  printed Event page was static rather than a verified Event stage. The
+  assessment Adapter now requires an absolute path, compares canonical
+  locations plus supported-host device/inode identity, and rejects missing,
+  exact, relative, symlink, and hardlink reuse before journal open. Hostile
+  tests were observed red against the old guard and green after remediation.
+  The demo now prints the exact Event target and Draft memory capability, while
+  smoke reads the protected signed Event and binds its identity to every source
+  Claim. The fresh full smoke emits
+  `event_inspector=SIGNED_SOURCE_EVENT_WITH_CLAIM_LINEAGE`, `mvp=PASS`, and
+  `smoke=PASS`. Post-remediation `just fmt`, `just lint`, and `just test` all
+  exited zero; the full gate included disposable PostgreSQL, every language
+  lane, four-language golden conformance, and property smoke, and ended with
+  `Foundation test gate completed.` Formal M1-011 remains `TODO`;
+  clean-machine acceptance and dependency reconciliation are still explicit
+  future gates.

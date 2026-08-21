@@ -193,6 +193,14 @@ demo-action-loop:
 demo-action-loop-smoke:
     ./scripts/demo-ownership.sh --action-loop-smoke
 
+# Run the complete interactive Event-to-two-robot MVP on disposable local state.
+demo-mvp:
+    ./scripts/demo-ownership.sh --mvp
+
+# Prove the same complete MVP unattended, emit stable receipts, and clean up.
+demo-mvp-smoke:
+    ./scripts/demo-ownership.sh --mvp-smoke
+
 # Prove the integrated action/UI spine and all deterministic compiler receipts.
 demo-product-spine-smoke:
     ./scripts/demo-ownership.sh --product-spine-smoke

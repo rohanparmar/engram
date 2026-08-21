@@ -442,12 +442,15 @@ scoped global-assessment-ID advisory lock followed by a per-Execution advisory
 lock in fixed order. Assessment appends use `READ COMMITTED` so a waiter takes
 a fresh snapshot after acquiring those locks and reports a stale cursor or
 idempotency conflict instead of a serialization failure. Setting
-`ENGRAM_ASSESSMENT_STORE=sqlite` substitutes a `STRICT` edge-local table in the
-same database file already passed to the service as `--database`; it uses
-`BEGIN IMMEDIATE`, the same logical uniqueness rules, append-only triggers,
-WAL, and `synchronous = FULL`. SQLite mode still uses PostgreSQL to scope and
-load the immutable terminal receipt and revision 0. Both Adapters use the same
-command codec, projection hash, validation, and fold. No replication,
+`ENGRAM_ASSESSMENT_STORE=sqlite` substitutes a `STRICT` edge-local journal at
+the separate `ENGRAM_ASSESSMENT_SQLITE_PATH`; the path is required and must
+be absolute and resolve to a different filesystem object from the Event ledger
+passed as `--database`. Relative paths plus symlink and hardlink aliases are
+rejected. This preserves each Module's exact owned schema. The assessment
+journal uses `BEGIN IMMEDIATE`, the same logical uniqueness rules, append-only triggers, WAL, and
+`synchronous = FULL`. SQLite mode still uses PostgreSQL to scope and load the
+immutable terminal receipt and revision 0. Both Adapters use the same command
+codec, projection hash, validation, and fold. No replication,
 disconnected multi-writer merge, store switching, or cross-store reconciliation
 is claimed; those require an accepted synchronization contract.
 
