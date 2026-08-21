@@ -15,6 +15,14 @@ import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from dockerfile_contract import (  # noqa: E402
+    dockerfile_instructions,
+    dockerfile_instructions_sha256,
+)
+
+
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}$")
 DEBIAN_PACKAGE_PIN = re.compile(r"[a-z0-9][a-z0-9+.-]+=[0-9][A-Za-z0-9.+:~\-]*$")
 MIGRATOR_CONTEXT_ALLOWLIST = [
@@ -954,33 +962,6 @@ def expected_migrator_run(packages: list[str]) -> str:
     )
 
 
-def dockerfile_instructions(source: str) -> list[tuple[str, str]]:
-    """Return logical Dockerfile instructions, excluding comment-only lines."""
-    instructions: list[tuple[str, str]] = []
-    pending = ""
-    for raw in source.splitlines():
-        stripped = raw.lstrip()
-        if not pending and (not stripped or stripped.startswith("#")):
-            continue
-        continued = raw.rstrip().endswith("\\")
-        piece = raw.rstrip()
-        if continued:
-            piece = piece[:-1]
-        pending = f"{pending} {piece.strip()}".strip()
-        if continued:
-            continue
-        keyword, separator, value = pending.partition(" ")
-        if not separator:
-            instructions.append((keyword.upper(), ""))
-        else:
-            instructions.append((keyword.upper(), value.strip()))
-        pending = ""
-    if pending:
-        keyword, separator, value = pending.partition(" ")
-        instructions.append((keyword.upper(), value.strip() if separator else ""))
-    return instructions
-
-
 def expected_nats_build_run(nats: dict[str, object]) -> str:
     version = str(nats["version"])
     revision = str(nats["source_revision"])
@@ -1060,11 +1041,9 @@ def verify_nats_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
     try:
         containers = versions["containers"]
         nats = versions["nats"]
-        version = nats["version"]
         revision = nats["source_revision"]
         archive_url = nats["source_archive_url"]
         archive_sha = nats["source_archive_sha256"]
-        go_version = nats["go_version"]
         entrypoint_sha = nats["upstream_entrypoint_sha256"]
         config_sha = nats["engram_config_sha256"]
     except (KeyError, TypeError):
@@ -2069,6 +2048,8 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
         "source_notice_sha256",
         "source_go_mod_sha256",
         "source_go_sum_sha256",
+        "source_go_work_sha256",
+        "source_go_work_sum_sha256",
         "source_package_json_sha256",
         "source_yarn_lock_sha256",
         "source_yarnrc_sha256",
@@ -2077,6 +2058,12 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
         "source_webpack_config_sha256",
         "patched_webpack_config_sha256",
         "dockerfile_instructions_sha256",
+        "source_go_graph_sha256",
+        "source_go_graph_module_count",
+        "source_go_workspace_module_count",
+        "source_go_graph_edge_count",
+        "source_yarn_descriptor_count",
+        "source_yarn_checksum_count",
         "tempo_module_version",
         "tempo_source_revision",
         "tempo_query_limit_fix_revision",
@@ -2127,9 +2114,7 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
     if re.search(r"(?im)^\s*#\s*(?:syntax|escape)\s*=", source):
         failures.append("Grafana Dockerfile parser directives are forbidden")
     instructions = dockerfile_instructions(source)
-    instruction_receipt = hashlib.sha256(
-        json.dumps(instructions, separators=(",", ":")).encode()
-    ).hexdigest()
+    instruction_receipt = dockerfile_instructions_sha256(source)
     if instruction_receipt != grafana["dockerfile_instructions_sha256"]:
         failures.append("Grafana Dockerfile instruction sequence differs from the exact lock")
     from_values = [value for keyword, value in instructions if keyword == "FROM"]
@@ -2189,6 +2174,8 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
         ("source_notice_sha256", "NOTICE.md"),
         ("source_go_mod_sha256", "go.mod"),
         ("source_go_sum_sha256", "go.sum"),
+        ("source_go_work_sha256", "go.work"),
+        ("source_go_work_sum_sha256", "go.work.sum"),
         ("source_package_json_sha256", "package.json"),
         ("source_yarn_lock_sha256", "yarn.lock"),
         ("source_yarnrc_sha256", ".yarnrc.yml"),

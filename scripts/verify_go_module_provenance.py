@@ -641,14 +641,17 @@ def validate_local_docker() -> None:
 
 def ensure_builder_image(source: dict[str, object]) -> None:
     builder_image = str(source["builder_image"])
-    inspected = subprocess.run(
-        ["docker", "image", "inspect", builder_image],
-        cwd=ROOT,
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    try:
+        inspected = subprocess.run(
+            ["docker", "image", "inspect", builder_image],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ProvenanceError(f"cannot acquire the digest-pinned Go builder: {error}") from error
     if inspected.returncode == 0:
         return
     try:
@@ -732,14 +735,17 @@ def run_go(
             ]
         )
         cwd = ROOT
-    completed = subprocess.run(
-        command,
-        cwd=cwd,
-        check=False,
-        capture_output=True,
-        text=True,
-        env=environment,
-    )
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=cwd,
+            check=False,
+            capture_output=True,
+            text=True,
+            env=environment,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ProvenanceError(f"cannot execute Go {' '.join(arguments)}") from error
     if completed.returncode != 0:
         diagnostic = completed.stderr.strip() or completed.stdout.strip()
         raise ProvenanceError(f"Go {' '.join(arguments)} failed: {diagnostic}")

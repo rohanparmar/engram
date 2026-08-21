@@ -66,6 +66,17 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 20 --max-time 300 --retry 2 --retry-all-errors 'https://codeload.github.com/nats-io/nats-server/tar.gz/d3bc0453384d00d37991b084263e59af828fa90d' --output "$nats_source_dir/nats-server.tar.gz"
           python3 scripts/verify_go_module_provenance.py --manifest config/go-module-provenance/nats.json --source-archive "$nats_source_dir/nats-server.tar.gz"
 
+      - name: Replay authenticated Grafana source and provenance
+        run: |
+          grafana_source_dir="$(mktemp -d "${RUNNER_TEMP}/engram-grafana-source.XXXXXX")"
+          cleanup_grafana_source() {
+            python3 scripts/remove_temp_dir.py --target "$grafana_source_dir" --allowed-parent "$RUNNER_TEMP" --required-prefix engram-grafana-source.
+          }
+          trap cleanup_grafana_source EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 20 --max-time 300 --retry 2 --retry-all-errors 'https://codeload.github.com/grafana/grafana/tar.gz/afdab62868c728d60df3f87657e68c8ed6dbb926' --output "$grafana_source_dir/grafana.tar.gz"
+          printf '%s  %s\n' '59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e' "$grafana_source_dir/grafana.tar.gz" | sha256sum -c -
+          ./scripts/mise.sh exec -- python3 scripts/verify_grafana_provenance.py --source-archive "$grafana_source_dir/grafana.tar.gz" --verify-computations
+
   dependency-vulnerabilities:
     name: dependency-vulnerabilities
     runs-on: ubuntu-24.04

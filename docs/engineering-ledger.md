@@ -13041,3 +13041,113 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   claimed. Remaining OpenTelemetry/Temporal/Grafana closures, Grafana legal
   choice, MinIO RFC/human choice, final zero-actionable scan, and
   legal/publication/release approvals stay open.
+
+### 2026-08-21 — M0-011 Grafana provenance and MinIO decision brief
+
+- **Boundary and status:** Worked only in sibling branch
+  `task/M0-011-grafana-provenance` from `origin/main`
+  `046f6557e6f7718056af0e8ed5e264f499d32beb`; no main, push, PR, merge, or
+  locked license/service decision. This is partial evidence, not M0-011
+  completion.
+- **Implemented:** Added the checksum-bound Grafana 13.1.4 manifest and
+  independent verifier, exact codeload archive recomputation, safe rooted
+  symlink handling, archive/member safety bounds, Go workspace/graph bindings,
+  Yarn descriptor/checksum bindings, and seven hostile selftests. Updated the
+  Grafana source Dockerfile/lock with the graph and Yarn metrics, and added a
+  dedicated fail-closed `scripts/security.sh grafana-provenance` admission
+  mode. Corrected all discovered Apache notice hashes from the pinned archive;
+  the Yarn release maps to the actual `source_yarn_cjs_sha256` lock field.
+- **Evidence:** Static manifest and exact local Grafana archive checks pass;
+  archive SHA is
+  `59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e`, with
+  26,405 members, 192,229,208 regular bytes, seven symlinks, 1,467 external
+  Go modules/38,589 edges, and 3,127 Yarn descriptors/2,891 checksums. Release
+  admission is intentionally red until the explicit AGPL, transitive
+  license/notice, final-image notice, and MinIO decisions close.
+- **Decision guidance and edge cases:** Grafana's root/default AGPL-3.0-only
+  terms conflict with the active AGPL deny policy; `NOASSERTION`, scanner VEX,
+  or source checksums do not grant legal/publication clearance. MinIO remains
+  unchanged pending one of three human/RFC choices: time-bounded local-only
+  risk acceptance, maintained S3 replacement with equivalence/migration proof,
+  or repository-patched source build with full receipts. Preserve the current
+  external service and findings; never silently replace, suppress, or infer a
+  choice. `/tmp/engram-grafana-minio-research.md` contains the primary-source
+  brief and required human inputs.
+
+### 2026-08-21 — M0-011 Grafana fixed-head provenance review remediation
+
+- **Boundary and findings:** Resumed `task/M0-011-grafana-provenance` at old
+  head `000a0f5`/tree `2cb70c2` from base `046f6557`; no push, PR, merge, or
+  AGPL/MinIO decision. Red-first hostile tests reproduced the four actionable
+  findings: no authenticated Grafana archive step in CI, expected-path-only
+  legal discovery, traceback-prone malformed mappings, and substring-only
+  Dockerfile verification.
+- **Implementation:** The security workflow now downloads the exact codeload
+  archive with the repository's bounded HTTPS contract, verifies its SHA, and
+  invokes the verifier through the pinned mise Python environment with
+  `--source-archive --verify-computations`. The verifier reuses the audited
+  digest-pinned Docker runner, requires Go 1.26.7 without trusting host Go,
+  safely materializes authenticated Go metadata, recomputes workspace-mode Go
+  evidence, and recomputes Yarn lock counts. The normalized Dockerfile
+  parser/receipt is shared by the standalone verifier and container gate.
+- **Evidence and corrections:** The exact workspace replay proves 35 workspace
+  modules, 1,467 external modules, 38,589 edges, and graph SHA
+  `54ac7bfaf8c5ed7d05cb6008b0d440c3160d05d0907b644478dc16c8c10cdd03`; Yarn
+  remains 3,127 descriptors/2,891 checksums. Legal discovery now enumerates
+  LICENSE, LICENCE, LICENSING, COPYING, NOTICE, and COPYRIGHT families and
+  binds root `LICENSING.md`, producing 31 exact assets. Independent AST
+  comparison confirmed the shared parser is behavior-equivalent to the former
+  27-instruction implementation; the corrected lock receipt is
+  `cda81fc05f17f3d4001f6e5e2d6dbe8ea4f8d988e2426391e3ab5366ebd2de92`.
+- **Validation and guidance:** Eighteen Grafana hostile tests, workflow
+  contract checks, static archive replay, and the pinned Go 1.26.7 authenticated
+  archive replay pass. A missing host Go tool is irrelevant because the replay
+  uses the exact builder; unavailable Docker or builder identity fails closed.
+  Release admission remains red for the existing AGPL,
+  transitive license/notice, final-image notice, and MinIO decision blockers;
+  Actions remain disabled through 2026-08-31 and no hosted result is claimed.
+
+### 2026-08-21 — M0-011 Grafana second fixed-head review remediation
+
+- **Boundary and review result:** Independent Standards and Spec review froze
+  `7fdd4bc`/tree `d6c0587` against base `046f6557`. It found four actionable
+  replay-hardening gaps and no product/release-decision regression: remote
+  Docker could reach the Grafana replay, final graph evidence remained
+  network-enabled, missing Docker could traceback, and a fixed sibling cache
+  made same-parent reruns fail.
+- **Implementation and edge cases:** Added red-first hostile coverage, then
+  reused the shared local-Unix Docker guard before builder acquisition. The Go
+  cache is network-primed once; module verification and the final graph/list
+  run with no container network. Networked and offline graph/list bytes must
+  match exactly, while counts and SHA use only the offline result. Missing
+  Docker is a controlled provenance failure. Each validation call owns a
+  managed unique cache, so two consecutive calls neither collide nor share
+  cache state.
+- **Observed validation:** The focused 18-case suite and exact authenticated
+  source/computation replay pass. `just fmt`, `just lint`, `just docs-check`,
+  `just ci-security-policy`, `just test`, and diff hygiene pass; the full gate
+  includes disposable PostgreSQL/site-ledger acceptance, all language suites,
+  four-language golden conformance, and deterministic property smoke.
+- **Completion and next gates:** DCO commit and a fresh immutable two-axis
+  review remain required before push. Grafana AGPL, transitive license/notice,
+  final-image notice, and MinIO human decisions remain unchanged. Actions stay
+  disabled through 2026-08-31; do not infer hosted or publication approval.
+
+### 2026-08-21 — M0-011 Grafana final fixed-head review remediation
+
+- **Boundary and findings:** Standards review of `be8f052`/tree `1b8ae77`
+  found two P2 controlled-error gaps after all evidence checks passed:
+  malformed/truncated Go module JSON and Docker process disappearance after
+  preflight could still emit tracebacks. Spec review was otherwise clean.
+- **Implementation and edge cases:** Red tests exercise the actual Grafana
+  compute seam. The JSON stream parser now wraps decode failures as stable
+  provenance errors, and the shared Go runner wraps `OSError` and subprocess
+  failures before phase-specific Grafana handling. The 20-case hostile suite
+  passes; neither change affects the authenticated graph, archive, or release
+  admission decision.
+- **Observed validation and next gates:** Exact authenticated archive and
+  computation replay, `just fmt`, `just lint`, `just docs-check`, `just
+  ci-security-policy`, `just test`, and diff hygiene pass. DCO-commit and rerun
+  immutable Standards and Spec review before push. AGPL, transitive
+  license/notice, final-image notice, and MinIO choices remain open; Actions
+  stay disabled through 2026-08-31.

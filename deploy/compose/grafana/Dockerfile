@@ -21,6 +21,8 @@ RUN set -eux; \
     echo '78cf8b70fbfde43dbc26e91f9b9039b52afcbc5ca0b5b3dcdfb226d275849ee4  NOTICE.md' | sha256sum -c -; \
     echo 'b669e1d9117852ee7326a58efd1b374008611ab2bb5dca44f647e13926cf0053  go.mod' | sha256sum -c -; \
     echo '6b0ccec1509f39bff8ed87b7e3a8189f195a33e1bab9732fdb85d9216b788c13  go.sum' | sha256sum -c -; \
+    echo '9866e69a60551cafd0815b4cdbeffde88f5c0b4dfe944ad54b29c695a2f65146  go.work' | sha256sum -c -; \
+    echo '0519186c572010eae745d062ec1a00fb993bd8ac6108e4053c647cbe0bfb640b  go.work.sum' | sha256sum -c -; \
     echo 'b0add0dfe62158b7ed39ce8584c98de0f75fae299668fe3dc4b4c095fb4ec5ef  package.json' | sha256sum -c -; \
     echo '13cf30424845e28122d4eca6315f87fcc2d307dbc0e182a44ee628b3f51fcb19  yarn.lock' | sha256sum -c -; \
     echo 'd7e9bb2f44b949ffdd9a26ba1e828cfcd6b11693fa721f9c831eb546b3821606  .yarnrc.yml' | sha256sum -c -; \
@@ -32,6 +34,8 @@ FROM source AS go-build
 RUN set -eux; \
     GOTOOLCHAIN=local go mod download; \
     GOTOOLCHAIN=local go mod verify; \
+    test "$(GOWORK=go.work GOTOOLCHAIN=local go mod graph | LC_ALL=C sort | sha256sum | awk '{print $1}')" = '54ac7bfaf8c5ed7d05cb6008b0d440c3160d05d0907b644478dc16c8c10cdd03'; \
+    test "$(GOWORK=go.work GOTOOLCHAIN=local go mod graph | wc -l | tr -d ' ')" = '38589'; \
     CGO_ENABLED=0 GOMAXPROCS=2 GOTOOLCHAIN=local go build -p=2 -buildvcs=false -trimpath -tags oss \
       -ldflags '-s -w -X main.version=13.1.4 -X main.commit=afdab62868c728d60df3f87657e68c8ed6dbb926 -X main.buildBranch=v13.1.x -X main.buildstamp=1786721587' \
       -o /out/grafana ./pkg/cmd/grafana; \
@@ -50,6 +54,8 @@ RUN set -eux; \
     test "$(node .yarn/releases/yarn-4.15.0.cjs --version)" = '4.15.0'; \
     sed -i 's/new CssMinimizerPlugin()/new CssMinimizerPlugin({ parallel: false })/' scripts/webpack/webpack.prod.ts; \
     echo '7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313  scripts/webpack/webpack.prod.ts' | sha256sum -c -; \
+    test "$(awk '/^[^ #].*:$/{ count++ } END { print count }' yarn.lock)" = '3127'; \
+    test "$(grep -c '^  checksum: ' yarn.lock)" = '2891'; \
     node .yarn/releases/yarn-4.15.0.cjs install --immutable; \
     node .yarn/releases/yarn-4.15.0.cjs build; \
     test -s manifest.json; \

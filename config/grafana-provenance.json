@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "task_id": "M0-011",
+  "artifact": "engram-grafana:m0-011-local",
+  "status": "SOURCE_BOUND_LOCAL_ONLY",
+  "source": {
+    "repository": "https://github.com/grafana/grafana",
+    "version": "13.1.4",
+    "revision": "afdab62868c728d60df3f87657e68c8ed6dbb926",
+    "source_tree": "2a0b816441eae02442b35d6f00d0f8edfcef01ce",
+    "release_tag": "v13.1.4",
+    "release_tag_object": "39ca15a5540498652803c9bb3c4e76b87f931040",
+    "archive_url": "https://codeload.github.com/grafana/grafana/tar.gz/afdab62868c728d60df3f87657e68c8ed6dbb926",
+    "archive_sha256": "59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e",
+    "archive_members": 26405,
+    "archive_regular_bytes": 192229208,
+    "archive_symlinks": 7,
+    "builder_images": {
+      "go": "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
+      "node": "docker.io/library/node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995",
+      "runtime": "docker.io/library/alpine:3.23.5@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40"
+    },
+    "files": {
+      "license_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "licensing_sha256": "26c2be4f150d276dd179fc2b67d936409868795924b81df39c45b8dd89ec43a1",
+      "notice_sha256": "78cf8b70fbfde43dbc26e91f9b9039b52afcbc5ca0b5b3dcdfb226d275849ee4",
+      "go_mod_sha256": "b669e1d9117852ee7326a58efd1b374008611ab2bb5dca44f647e13926cf0053",
+      "go_sum_sha256": "6b0ccec1509f39bff8ed87b7e3a8189f195a33e1bab9732fdb85d9216b788c13",
+      "go_work_sha256": "9866e69a60551cafd0815b4cdbeffde88f5c0b4dfe944ad54b29c695a2f65146",
+      "go_work_sum_sha256": "0519186c572010eae745d062ec1a00fb993bd8ac6108e4053c647cbe0bfb640b",
+      "package_json_sha256": "b0add0dfe62158b7ed39ce8584c98de0f75fae299668fe3dc4b4c095fb4ec5ef",
+      "yarn_lock_sha256": "13cf30424845e28122d4eca6315f87fcc2d307dbc0e182a44ee628b3f51fcb19",
+      "yarnrc_sha256": "d7e9bb2f44b949ffdd9a26ba1e828cfcd6b11693fa721f9c831eb546b3821606",
+      "yarn_release_sha256": "31cb07af197fac43b14bf97a8a03a7010dda364ec8d8b78b0d3d437fdf41a072",
+      "sample_ini_sha256": "561c88cf127457a9a8c8a7d0fa8c30b9950c703e1ff63e75247b5cd7126fc93f",
+      "webpack_config_sha256": "87ff9943d0bcfd691b29783a5f8263f8833b612ff77664539f269f1719875aed",
+      "patched_webpack_config_sha256": "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
+    },
+    "go_graph": {
+      "mode": "workspace",
+      "resolved_module_count": 1467,
+      "workspace_module_count": 35,
+      "edge_count": 38589,
+      "sha256": "54ac7bfaf8c5ed7d05cb6008b0d440c3160d05d0907b644478dc16c8c10cdd03"
+    },
+    "yarn_graph": {
+      "descriptor_count": 3127,
+      "checksum_count": 2891
+    },
+    "discovered_license_notice_assets": [
+      {
+        "path": "LICENSE",
+        "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "kind": "license",
+        "spdx_expression": "AGPL-3.0-only"
+      },
+      {
+        "path": "LICENSING.md",
+        "sha256": "26c2be4f150d276dd179fc2b67d936409868795924b81df39c45b8dd89ec43a1",
+        "kind": "license",
+        "spdx_expression": "AGPL-3.0-only"
+      },
+      {
+        "path": "NOTICE.md",
+        "sha256": "78cf8b70fbfde43dbc26e91f9b9039b52afcbc5ca0b5b3dcdfb226d275849ee4",
+        "kind": "notice"
+      },
+      {
+        "path": "packages/get-document/LICENSE",
+        "sha256": "180b57e1f088dd550eac94d07b622b26ea1fe0dd664f88c21d8303c16a4da6b8",
+        "kind": "license",
+        "spdx_expression": "MIT"
+      },
+      {
+        "path": "packages/grafana-alerting/LICENSE_APACHE2",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-api-clients/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-data/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-e2e-selectors/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-eslint-rules/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-flamegraph/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-i18n/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-o11y-ds-frontend/LICENSE_AGPL",
+        "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "kind": "license",
+        "spdx_expression": "AGPL-3.0-only"
+      },
+      {
+        "path": "packages/grafana-openapi/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-runtime/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-schema/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-sql/LICENSE_AGPL",
+        "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "kind": "license",
+        "spdx_expression": "AGPL-3.0-only"
+      },
+      {
+        "path": "packages/grafana-test-utils/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/grafana-ui/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "packages/mapbox-jsonlint-lines-primitives/LICENSE",
+        "sha256": "130c018a818cff36e82198e92908abe6d78b3b4671a0367b7047653eabb0ac78",
+        "kind": "license",
+        "spdx_expression": "MIT"
+      },
+      {
+        "path": "packages/mapbox-jsonlint-lines-primitives/NOTICE.md",
+        "sha256": "f2fe958d998e905a1d24f1d10f32f84881fdac889a451bd07101a11755f7408c",
+        "kind": "notice"
+      },
+      {
+        "path": "packaging/msi/resources/LICENSE.md",
+        "sha256": "5132c7f0475b02c8107a2e0f0363e70423c62d2664ab927e76193226e5e05905",
+        "kind": "license",
+        "spdx_expression": "AGPL-3.0-only"
+      },
+      {
+        "path": "packaging/msi/resources/LICENSE.rtf",
+        "sha256": "0ffa9e1b645ba031998d0df99005a0349fe62e3cbec3026ebb443facd8045cec",
+        "kind": "license",
+        "spdx_expression": "AGPL-3.0-only"
+      },
+      {
+        "path": "pkg/build/wire/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "pkg/components/loki/logproto/LICENSE_APACHE2",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "pkg/services/live/pipeline/tree/LICENSE",
+        "sha256": "162ce11ad71338d0a0c6ebaf5c48af72c6ae237b468859d3656fe2d9ed3f3a85",
+        "kind": "license",
+        "spdx_expression": "BSD-3-Clause"
+      },
+      {
+        "path": "pkg/util/xorm/LICENSE",
+        "sha256": "87f3e16c44859a6715806d1b450b1d0f27272ea4c0141633e15867c518d39710",
+        "kind": "license",
+        "spdx_expression": "BSD-3-Clause"
+      },
+      {
+        "path": "public/app/features/explore/TraceView/components/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "public/img/icons/solid/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "public/img/icons/solid/NOTICE.txt",
+        "sha256": "579cbc12f780dc0d1f2eef310f8c798d8aea1500dc1b0d86fa832f2096fcf00f",
+        "kind": "notice"
+      },
+      {
+        "path": "public/img/icons/unicons/LICENSE_APACHE2",
+        "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+        "kind": "license",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "public/img/icons/unicons/NOTICE.txt",
+        "sha256": "b1caaa3c66104be57a7970546c4be68cdb47f0dad85a585325d56b2979be3a9c",
+        "kind": "notice"
+      }
+    ]
+  },
+  "license_decision": {
+    "policy_path": "config/license-policy.json",
+    "policy_sha256": "8909c75b1d682d57eb0b9f51992a73b7c6ad96bf1b6a26d384c1ef963a334e0a",
+    "default_project_license": "AGPL-3.0-only",
+    "denied_policy_family": "AGPL-",
+    "status": "PENDING_HUMAN_OR_RFC",
+    "reason": "Grafana source and embedded Tempo plus discovered source assets include AGPL-3.0-only terms; the active policy denies AGPL-* and this manifest does not choose an exception or replacement.",
+    "legal_approval": "not_claimed",
+    "publication_clearance": "not_claimed"
+  },
+  "closure": {
+    "go": {
+      "source_checksums": "bound",
+      "workspace_and_graph": "bound",
+      "transitive_license_inventory": "pending",
+      "transitive_notice_bundle": "pending"
+    },
+    "node_yarn": {
+      "lock_and_artifact_checksums": "bound",
+      "package_source_provenance": "pending",
+      "transitive_license_inventory": "pending",
+      "transitive_notice_bundle": "pending"
+    },
+    "final_image_notices": {
+      "status": "root_notices_only",
+      "copied_paths": [
+        "/usr/share/licenses/grafana/LICENSE",
+        "/usr/share/licenses/grafana/LICENSING.md",
+        "/usr/share/licenses/grafana/NOTICE.md"
+      ]
+    }
+  },
+  "minio_decision": {
+    "status": "PENDING_HUMAN_OR_RFC",
+    "selected_option": null,
+    "options": [
+      "local_only_time_bounded_risk_acceptance",
+      "rfc_backed_maintained_s3_replacement",
+      "repository_patched_source_build"
+    ],
+    "required_evidence": [
+      "named_owner_and_expiry_or_accepted_rfc",
+      "exact_source_or_image_digest_and_license_receipt",
+      "S3_health_volume_identity_and_data_migration_equivalence",
+      "complete_zero_actionable_ten_image_receipt"
+    ]
+  }
+}
