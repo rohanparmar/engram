@@ -11,7 +11,6 @@ import re
 import shlex
 import subprocess
 import sys
-import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +20,7 @@ from dockerfile_contract import (  # noqa: E402
     dockerfile_instructions,
     dockerfile_instructions_sha256,
 )
+from versions_lock import VersionsLockError, load_versions_lock  # noqa: E402
 
 
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}$")
@@ -2376,8 +2376,23 @@ def main() -> int:
     parser.add_argument("--remote", action="store_true")
     args = parser.parse_args()
 
-    with (ROOT / "versions.lock").open("rb") as handle:
-        versions = tomllib.load(handle)
+    try:
+        versions = load_versions_lock(
+            ROOT / "versions.lock",
+            required_tables=(
+                "compose",
+                "containers",
+                "database",
+                "grafana",
+                "nats",
+                "otel",
+                "temporal",
+                "temporal_cli",
+            ),
+        )
+    except VersionsLockError as error:
+        print(f"FAIL: {error}", file=sys.stderr)
+        return 1
     containers = versions["containers"]
 
     failures = scan_dockerfiles()

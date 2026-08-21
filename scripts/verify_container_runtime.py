@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tomllib
 
+from versions_lock import VersionsLockError, load_versions_lock
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SAFE_IMAGE = re.compile(r"^[A-Za-z0-9._:/@-]+$")
@@ -337,14 +339,9 @@ def _main() -> int:
         return 0
     elif profile == "otel":
         try:
-            with (ROOT / "versions.lock").open("rb") as handle:
-                versions = tomllib.load(handle)
-        except (OSError, tomllib.TOMLDecodeError) as error:
-            raise RuntimeVerificationError(
-                f"OpenTelemetry versions.lock is unreadable: {error}"
-            ) from error
-        if "otel" not in versions:
-            raise RuntimeVerificationError("OpenTelemetry versions.lock missing [otel] table")
+            versions = load_versions_lock(ROOT / "versions.lock", required_tables=("otel",))
+        except VersionsLockError as error:
+            raise RuntimeVerificationError(f"OpenTelemetry {error}") from error
         otel = versions["otel"]
         validate_otel_runtime_lock(otel)
         tracked_config_sha = hashlib.sha256(

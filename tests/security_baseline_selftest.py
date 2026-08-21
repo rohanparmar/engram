@@ -12,6 +12,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import verify_container_runtime  # noqa: E402
+from versions_lock import VersionsLockError, load_versions_lock  # noqa: E402
 
 
 PLATFORMS = {"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"}
@@ -676,13 +678,16 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         )
         lock_text = (ROOT / "versions.lock").read_text()
 
-        def run_candidate(candidate: str) -> tuple[int, str]:
+        def run_candidate(candidate: str | bytes) -> tuple[int, str]:
             with tempfile.TemporaryDirectory(prefix="engram-otel-runtime-lock-") as temporary:
                 fixture_root = Path(temporary)
                 fixture_otel = fixture_root / "deploy/compose/otel"
                 fixture_otel.mkdir(parents=True)
                 shutil.copy2(ROOT / "deploy/compose/otel/collector.yaml", fixture_otel)
-                (fixture_root / "versions.lock").write_text(candidate)
+                if isinstance(candidate, bytes):
+                    (fixture_root / "versions.lock").write_bytes(candidate)
+                else:
+                    (fixture_root / "versions.lock").write_text(candidate)
                 stderr = io.StringIO()
                 with (
                     patch.object(verify_container_runtime, "ROOT", fixture_root),
@@ -747,6 +752,34 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 self.assertEqual(result, 1)
                 self.assertIn(expected, diagnostic)
                 self.assertNotIn("Traceback", diagnostic)
+
+        result, diagnostic = run_candidate(b"\xff\xfe\x00")
+        self.assertEqual(result, 1)
+        self.assertIn("versions.lock is unreadable", diagnostic)
+        self.assertNotIn("Traceback", diagnostic)
+
+    def test_shared_versions_lock_loader_rejects_hostile_root_tables(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-hostile-versions-lock-") as temporary:
+            fixture = Path(temporary) / "versions.lock"
+            for label, payload, expected in (
+                ("missing", b"[otel]\nversion = '0.159.0'\n", "missing [containers]"),
+                ("scalar", b"containers = 7\n", "malformed [containers]"),
+                ("non-UTF-8", b"\xff\xfe\x00", "versions.lock is unreadable"),
+            ):
+                with self.subTest(hostile_lock=label):
+                    fixture.write_bytes(payload)
+                    with self.assertRaisesRegex(VersionsLockError, re.escape(expected)):
+                        load_versions_lock(fixture, required_tables=("containers",))
+
+        container_gate = (ROOT / "tests/container_digests.py").read_text()
+        telemetry_gate = (ROOT / "tests/telemetry_contracts.py").read_text()
+        self.assertIn("load_versions_lock(", container_gate)
+        self.assertIn('"containers",', container_gate)
+        self.assertIn("load_versions_lock(", telemetry_gate)
+        self.assertIn(
+            'required_tables=("containers", "grafana", "otel", "telemetry")',
+            telemetry_gate,
+        )
 
     def test_osv_scans_bind_an_empty_repository_config(self) -> None:
         config = ROOT / "config/osv-scanner.toml"

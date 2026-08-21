@@ -8,7 +8,6 @@ import hashlib
 import json
 import re
 import sys
-import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -28,7 +27,10 @@ from collector_hostile_fixture import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "python"))
+
+from versions_lock import VersionsLockError, load_versions_lock  # noqa: E402
 
 from engram.telemetry.conventions import (  # noqa: E402 - bootstrap repository package path
     ADAPTER_DURATION,
@@ -363,8 +365,12 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
         failures.append("Grafana datasource must be immutable and server-proxied")
     if "basicAuth" in datasource or "secureJsonData" in datasource:
         failures.append("Grafana datasource must not carry credentials")
-    with VERSIONS.open("rb") as handle:
-        prometheus_release = tomllib.load(handle).get("compose", {}).get("prometheus")
+    try:
+        versions = load_versions_lock(VERSIONS, required_tables=("compose",))
+    except VersionsLockError as error:
+        failures.append(str(error))
+        return failures
+    prometheus_release = versions["compose"].get("prometheus")
     datasource_release = re.search(r"^\s*prometheusVersion:\s*(\S+)\s*$", datasource, re.MULTILINE)
     if datasource_release is None or datasource_release.group(1) != prometheus_release:
         failures.append("Grafana datasource Prometheus compatibility metadata is not release-bound")
@@ -388,8 +394,13 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
 
 def validate_versions() -> list[str]:
     failures: list[str] = []
-    with VERSIONS.open("rb") as handle:
-        versions = tomllib.load(handle)
+    try:
+        versions = load_versions_lock(
+            VERSIONS,
+            required_tables=("containers", "grafana", "otel", "telemetry"),
+        )
+    except VersionsLockError as error:
+        return [str(error)]
     telemetry = versions.get("telemetry", {})
     if telemetry != {
         "grpc_python": "1.82.1",
@@ -402,8 +413,11 @@ def validate_versions() -> list[str]:
         "w3c_trace_context": "2",
     }:
         failures.append("telemetry dependency/protocol version receipt drifted")
-    with PYPROJECT.open("rb") as handle:
-        dependencies = set(tomllib.load(handle).get("project", {}).get("dependencies", []))
+    try:
+        dependencies_lock = load_versions_lock(PYPROJECT, required_tables=("project",))
+    except VersionsLockError as error:
+        return [f"pyproject.toml is unreadable or malformed: {error}"]
+    dependencies = set(dependencies_lock["project"].get("dependencies", []))
     if (
         not {
             "grpcio==1.82.1",

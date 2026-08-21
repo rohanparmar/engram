@@ -13258,3 +13258,28 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   ten-image admission receipt. Authenticated minimal-graph provenance,
   remaining transitive license/notice evidence, Grafana/MinIO human decisions,
   and hosted checks after 2026-08-31 remain release-red.
+
+### 2026-08-21 — M0-011 OpenTelemetry final malformed-lock remediation
+
+- **Review and decision:** Final fixed-head review confirmed the new source
+  receipt is closed for its declared one-image scope, but found one P2 class:
+  invalid UTF-8 and scalar required tables could still crash secondary lock
+  readers. Centralize only the decode and required-table shape boundary; do not
+  expand this slice into a general lock-schema rewrite.
+- **Implementation and edge cases:** Added a shared typed `versions.lock`
+  loader and routed the OTel runtime, static container, and telemetry gates
+  through it. Hostile fixtures cover missing `[containers]`, scalar
+  `containers`, non-UTF-8 bytes, missing/scalar `[otel]`, and malformed direct
+  OTel fields. Every case now returns a controlled diagnostic without a
+  traceback or runtime asset probe.
+- **Observed validation:** Focused hostile runtime and loader tests,
+  container-digest static checks, telemetry contract checks, Ruff, formatting,
+  and diff hygiene pass. Final formatting, lint, documentation, security-policy,
+  and full root test gates also pass; the root test ends with `Foundation test
+  gate completed.` The image, scan artifacts, source commit, and receipt
+  identities are unchanged.
+- **Completion and guidance:** This closes the fixed-head P2 only. Preserve the
+  receipt as local arm64 evidence, preserve source commit `389424a` in merge
+  history, and keep authenticated generated-graph provenance, remaining
+  license/notice closure, Grafana/MinIO approvals, the complete ten-image
+  receipt, and post-pause hosted evidence release-red.
