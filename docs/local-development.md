@@ -286,12 +286,16 @@ publisher's sample-password config, and then runs as fixed UID/GID 1000 with a
 read-only root filesystem, all Linux capabilities dropped, and privilege
 escalation disabled. An isolated one-shot migrates local
 `nats_data` ownership before startup so pre-change root-owned JetStream data
-remains writable. The OpenTelemetry image is an OCB build of the full official
-0.159.0 Contrib manifest and its checksum-bound OBI source asset, using Go
-1.26.7 and the reviewed `golang.org/x/mod` 0.40.0 graph remediation. Its scratch
-final stage retains
-only the source-built collector, tracked config, source license, CA bundle, and
-BusyBox health probe; it runs as fixed UID/GID 10001 under the same read-only,
+remains writable. The OpenTelemetry image is a repository-owned minimal OCB
+0.159.0 source build containing only the health-check extension, OTLP receiver,
+batch/memory-limiter/filter/transform processors, debug/Prometheus exporters,
+and the environment/file configuration providers used by the tracked runtime
+configuration. OBI and eBPF modules are neither configured nor built. The
+builder uses Go 1.26.7 and pins `golang.org/x/mod` 0.40.0 in the generated source
+graph; that module is build-only and absent from the final binary metadata. Its
+scratch final stage retains only the source-built collector, tracked config,
+checksum-bound collector/contrib license and notice files, CA bundle, and
+BusyBox health probe. It runs as fixed UID/GID 10001 under the same read-only,
 capability-free, no-new-privileges boundary. M0 does not publish these images,
 assign release digests, or claim a multiarchitecture Engram release image.
 

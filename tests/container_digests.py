@@ -11,7 +11,6 @@ import re
 import shlex
 import subprocess
 import sys
-import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +20,7 @@ from dockerfile_contract import (  # noqa: E402
     dockerfile_instructions,
     dockerfile_instructions_sha256,
 )
+from versions_lock import VersionsLockError, load_versions_lock  # noqa: E402
 
 
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}$")
@@ -44,6 +44,7 @@ NATS_CONTEXT_ALLOWLIST = [
 OTEL_CONTEXT_ALLOWLIST = [
     "**",
     "!Dockerfile",
+    "!builder-config.yaml",
     "!collector.yaml",
 ]
 GRAFANA_CONTEXT_ALLOWLIST = [
@@ -126,28 +127,25 @@ OTEL_REVIEWED_CONTAINERS = {
 }
 OTEL_REVIEWED_LOCK = {
     "version": "0.159.0",
-    "release_source_revision": "f817832365a9a2b829bc7c25feffcf8834585dea",
-    "release_source_tree": "4dc89b1ff09a50c4c4529444f42981d604454909",
     "release_tag": "v0.159.0",
-    "release_tag_object": "27fae3a95fdb5e52f2bebb512fbf92e4964f6521",
-    "release_source_archive_url": "https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/tar.gz/f817832365a9a2b829bc7c25feffcf8834585dea",
-    "release_source_archive_sha256": "f87a7e33ece91c80aabfffd12170ffacbb91589f679651ab884839c9f5d9e112",
-    "release_source_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
-    "official_manifest_sha256": "8fd3ab37d90fe9a55169932668f8df866219df555f4d7f86d017c348469b5eda",
-    "obi_version": "0.10.0",
-    "obi_source_revision": "4a4dc7ecdb2aeba6791d02fbebb5048c0f0c1261",
-    "obi_source_tree": "7a882ba341bca95b7b246550ade30d887f5e538f",
-    "obi_tag_object": "6a921a5d667742cd0a633353f808f2032329ba04",
-    "obi_source_archive_url": "https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/releases/download/v0.10.0/obi-v0.10.0-source-generated.tar.gz",
-    "obi_source_archive_sha256": "151ef5d04bff9660743148ff20d5c833222b0b45ab15245a2968a3f7f4366dec",
+    "builder_source_revision": "f817832365a9a2b829bc7c25feffcf8834585dea",
+    "builder_source_tree": "4dc89b1ff09a50c4c4529444f42981d604454909",
+    "builder_tag_object": "27fae3a95fdb5e52f2bebb512fbf92e4964f6521",
+    "collector_source_revision": "69c0873044e80fe1f0647a0bc5afec6244bcad76",
+    "collector_source_tree": "cc4a7307e91c80494dc1efa1f787eafa8e9078c0",
+    "collector_tag_object": "b3663442020694ba79ddaade3c70a50117b1903d",
+    "collector_source_license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "contrib_source_revision": "1120cc0714bf4d14600105e5673c3b00fe87467a",
     "contrib_source_tree": "048889fe99177f7f8aa3cce131d0a44f6cdd4352",
     "contrib_tag_object": "c47e1537b827d77dc86120010ec4226d4ce4b798",
+    "contrib_source_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "contrib_source_notice_sha256": "6d7a5113049e69b6068c8304f4b2b67be17ae4a4679e1534539481cdcfda3dd9",
     "builder_version": "0.159.0",
+    "builder_manifest_sha256": "bb69be7dec2eadf31244368ce6e260588f7f67ceacf227100fd40665af7cd493",
     "go_version": "1.26.7",
     "x_mod_version": "0.40.0",
-    "generated_go_mod_sha256": "af647985b25f7167bfe3a0a380eba117a032267696def15a2e9a21f29bc83692",
-    "generated_go_sum_sha256": "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c",
+    "generated_go_mod_sha256": "2d0c87f62bf33853db61ecbb83b0665d6e4c00458d21bf73fb809b46682d279f",
+    "generated_go_sum_sha256": "ffaa0d225bc3f7651b6cc0d964406965fa18a6a525f07fd67f2072e8880a7bd7",
     "engram_config_sha256": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
 }
 TEMPORAL_REVIEWED_CONTAINERS = {
@@ -220,26 +218,6 @@ GRAFANA_REVIEWED_CONTAINERS = {
     },
     "alpine_3_23_5": TEMPORAL_REVIEWED_CONTAINERS["alpine_3_23_5"],
 }
-OTEL_ARCHIVE_PATH_SAFETY = (
-    'tar -tzf "$archive" > /tmp/engram-archive-paths || return 1; '
-    'awk \'{ count = split($0, part, "/"); '
-    'if (substr($0, 1, 1) == "/" || count < 2 || part[1] == "" || part[1] == "." '
-    '|| part[1] == "..") exit 1; for (position = 2; position <= count; position++) '
-    'if (part[position] == ".." || part[position] == "." '
-    '|| (part[position] == "" && position < count)) exit 1 } '
-    "END { if (NR == 0) exit 1 }' /tmp/engram-archive-paths || return 1"
-)
-OTEL_ARCHIVE_TYPE_SAFETY = (
-    'tar -tvzf "$archive" > /tmp/engram-archive-types || return 1; '
-    'awk \'substr($1, 1, 1) != "-" '
-    '&& substr($1, 1, 1) != "d" { exit 1 } END { if (NR == 0) exit 1 }\' '
-    "/tmp/engram-archive-types || return 1"
-)
-OTEL_ARCHIVE_SAFETY_FUNCTION = (
-    'verify_safe_archive() { archive="$1"; '
-    f"{OTEL_ARCHIVE_PATH_SAFETY}; {OTEL_ARCHIVE_TYPE_SAFETY}; "
-    "}"
-)
 DATABASE_PACKAGE_NAMES = (
     "postgresql-18-postgis-3",
     "postgresql-18-postgis-3-scripts",
@@ -277,7 +255,7 @@ M0_011_NATS_SOURCE_INPUTS = (
     "tests/container_digests.py",
     "versions.lock",
 )
-M0_011_OTEL_SOURCE_INPUTS = (
+M0_011_OTEL_LEGACY_SOURCE_INPUTS = (
     "config/container-vulnerability-policy.json",
     "config/trivy-secret.yaml",
     "deploy/compose/docker-compose.yml",
@@ -290,6 +268,19 @@ M0_011_OTEL_SOURCE_INPUTS = (
     "scripts/verify_container_scan_reports.py",
     "tests/container_digests.py",
     "versions.lock",
+)
+M0_011_OTEL_MINIMAL_BUILD_INPUTS = (
+    *M0_011_OTEL_LEGACY_SOURCE_INPUTS[:5],
+    "deploy/compose/otel/builder-config.yaml",
+    *M0_011_OTEL_LEGACY_SOURCE_INPUTS[5:],
+)
+M0_011_OTEL_MINIMAL_VERIFIER_INPUTS = (
+    "scripts/versions_lock.py",
+    "scripts/verify_container_runtime.py",
+    "tests/container_digest_selftest.py",
+    "tests/container_digests.py",
+    "tests/security_baseline_selftest.py",
+    "tests/telemetry_contracts.py",
 )
 M0_011_TEMPORAL_SOURCE_INPUTS = (
     "config/container-vulnerability-policy.json",
@@ -428,15 +419,11 @@ def verify_receipt_source_commit(root: Path, source_commit: str) -> list[str]:
     return []
 
 
-def verify_bound_receipt_manifest(
-    root: Path, path: Path, required_inputs: tuple[str, ...]
-) -> list[str]:
-    try:
-        receipt = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as error:
-        return [f"M0-011 container receipt manifest is unreadable: {error}"]
+def verify_receipt_source_bindings(
+    root: Path, receipt: object, required_inputs: tuple[str, ...]
+) -> tuple[list[str], dict[str, bytes] | None]:
     if not isinstance(receipt, dict):
-        return ["M0-011 container receipt manifest is not an object"]
+        return ["M0-011 container receipt manifest is not an object"], None
     source_commit = receipt.get("source_commit")
     source_tree = receipt.get("source_tree")
     source_inputs = receipt.get("source_inputs")
@@ -447,9 +434,9 @@ def verify_bound_receipt_manifest(
         or re.fullmatch(r"[0-9a-f]{40}", source_tree) is None
         or not isinstance(source_inputs, dict)
     ):
-        return ["M0-011 container receipt has malformed source bindings"]
+        return ["M0-011 container receipt has malformed source bindings"], None
     if failures := verify_receipt_source_commit(root, source_commit):
-        return failures
+        return failures, None
     try:
         tree = subprocess.run(
             ["git", "-C", str(root), "rev-parse", f"{source_commit}^{{tree}}"],
@@ -466,11 +453,44 @@ def verify_bound_receipt_manifest(
             for source_path in required_inputs
         }
     except (OSError, subprocess.CalledProcessError) as error:
-        return [f"M0-011 container receipt source commit is unavailable: {error}"]
+        return [f"M0-011 container receipt source commit is unavailable: {error}"], None
     failures: list[str] = []
     if tree != source_tree:
         failures.append("M0-011 container receipt source tree differs from its commit")
     failures.extend(verify_receipt_source_inputs(source_inputs, source_files, required_inputs))
+    return failures, source_files
+
+
+def verify_receipt_verifier_bindings(
+    root: Path, receipt: object, required_inputs: tuple[str, ...]
+) -> list[str]:
+    if not isinstance(receipt, dict):
+        return ["M0-011 container receipt manifest is not an object"]
+    binding_fields = ("verifier_commit", "verifier_tree", "verifier_inputs")
+    present_fields = [field for field in binding_fields if field in receipt]
+    if not present_fields:
+        return []
+    if len(present_fields) != len(binding_fields):
+        return ["M0-011 container receipt has incomplete verifier bindings"]
+    verifier_receipt = {
+        "source_commit": receipt["verifier_commit"],
+        "source_tree": receipt["verifier_tree"],
+        "source_inputs": receipt["verifier_inputs"],
+    }
+    failures, _ = verify_receipt_source_bindings(root, verifier_receipt, required_inputs)
+    return [failure.replace("source", "verifier", 1) for failure in failures]
+
+
+def verify_bound_receipt_manifest(
+    root: Path, path: Path, required_inputs: tuple[str, ...]
+) -> list[str]:
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 container receipt manifest is unreadable: {error}"]
+    failures, source_files = verify_receipt_source_bindings(root, receipt, required_inputs)
+    if source_files is None:
+        return failures
     policy_bytes = source_files["config/container-vulnerability-policy.json"]
     try:
         policy = json.loads(policy_bytes)
@@ -840,7 +860,7 @@ def verify_otel_receipt_evidence(receipt: object) -> list[str]:
 
 def verify_m0_011_otel_receipt_manifest(root: Path = ROOT) -> list[str]:
     path = root / "docs/security/receipts/M0-011-otel-arm64.json"
-    failures = verify_bound_receipt_manifest(root, path, M0_011_OTEL_SOURCE_INPUTS)
+    failures = verify_bound_receipt_manifest(root, path, M0_011_OTEL_LEGACY_SOURCE_INPUTS)
     if failures:
         return failures
     try:
@@ -848,6 +868,124 @@ def verify_m0_011_otel_receipt_manifest(root: Path = ROOT) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 OpenTelemetry receipt manifest is unreadable: {error}"]
     failures.extend(verify_otel_receipt_evidence(receipt))
+    return failures
+
+
+def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
+    prefix = "M0-011 minimal OpenTelemetry receipt"
+    if not isinstance(receipt, dict):
+        return [f"{prefix} evidence is not an object"]
+    failures: list[str] = []
+    if set(receipt) != {
+        "schema_version",
+        "task_id",
+        "scope",
+        "platform",
+        "source_commit",
+        "source_tree",
+        "source_inputs",
+        "source_note",
+        "verifier_commit",
+        "verifier_tree",
+        "verifier_inputs",
+        "verifier_note",
+        "image_id",
+        "scanner",
+        "reports",
+        "sbom",
+        "raw_report_retention",
+        "verification_boundary",
+    }:
+        failures.append(f"{prefix} top-level field set differs")
+    if receipt.get("schema_version") != 2 or receipt.get("task_id") != "M0-011":
+        failures.append(f"{prefix} schema or task identity differs")
+    expected_scalars = {
+        "scope": "one-image OpenTelemetry minimal OCB native arm64 candidate",
+        "platform": "linux/arm64",
+        "source_commit": "389424aec19a86fae2847c4a691ade7246b85015",
+        "source_note": (
+            "The local image build and one-image scan used the exact source bytes captured "
+            "by this DCO-signed commit; the follow-up receipt adds evidence without changing "
+            "those inputs."
+        ),
+        "verifier_note": (
+            "The receipt verifier, runtime reader, static gates, hostile fixtures, and shared "
+            "versions.lock loader are frozen by this separate DCO-signed verifier commit."
+        ),
+        "image_id": "sha256:77ec15404164923d594f68d5e29d9ac72fcdee95c9ff1316425062a74de66615",
+    }
+    for field, expected in expected_scalars.items():
+        if receipt.get(field) != expected:
+            failures.append(f"{prefix} {field} differs")
+    if (
+        not isinstance(receipt.get("verifier_commit"), str)
+        or re.fullmatch(r"[0-9a-f]{40}", receipt["verifier_commit"]) is None
+    ):
+        failures.append(f"{prefix} verifier_commit is not a canonical commit")
+    if receipt.get("scanner") != {
+        "name": "Trivy",
+        "version": "0.70.0",
+        "database_updated_at": "2026-08-21T07:04:30.810065873Z",
+        "database_downloaded_at": "2026-08-21T12:48:56.045246Z",
+    }:
+        failures.append(f"{prefix} scanner identity differs")
+    expected_reports = {
+        "vulnerability_inventory": {
+            "occurrences": 0,
+            "sha256": "d87f712abeefeca98e36a8cd4f1abd858e9291f0f9eb2f2ef4b17ecaa816b494",
+        },
+        "actionable_vulnerabilities": {
+            "occurrences": 0,
+            "sha256": "a598dbdaf98d08d2a64c4177adf39aa2d6c4fd4af8bc5d8624b85ff6588eb388",
+        },
+        "secret_findings": {
+            "occurrences": 0,
+            "sha256": "84c83b254029e745767876cde2f4c7447483e2a53c7cb36e7b1af47f6fafb5ee",
+        },
+        "misconfigurations": {
+            "occurrences": 0,
+            "sha256": "368db3272bb4d8a105268c6c6ee8121d9490fd82482bbf91597da45b12f22d37",
+        },
+        "image_inspect": {
+            "sha256": "858babdada1b7034ed1f431aeb0745d291c5688a0a67e6591ee9c5ec9bc1fc28"
+        },
+    }
+    if receipt.get("reports") != expected_reports:
+        failures.append(f"{prefix} report evidence differs")
+    if receipt.get("sbom") != {
+        "components": 242,
+        "dependencies": 243,
+        "serial_number": "urn:uuid:6fe6ba39-b024-49b7-8ce5-16819466b202",
+        "sha256": "87d80ee87489c10d4e8f473d161a87f285acffec8f766d71e443f8f9d6705fb8",
+    }:
+        failures.append(f"{prefix} SBOM evidence differs")
+    if receipt.get("raw_report_retention") != {
+        "committed": False,
+        "location": ".cache/ci/security/otel-minimal-final.L7Ir2m",
+    }:
+        failures.append(f"{prefix} raw report retention differs")
+    if receipt.get("verification_boundary") != {
+        "source_inputs_recomputed_from_git": True,
+        "verifier_inputs_recomputed_from_git": True,
+        "raw_artifacts_committed": False,
+        "recorded_artifact_identities_recomputed_by_this_gate": False,
+        "complete_ten_image_receipt": False,
+    }:
+        failures.append(f"{prefix} verification boundary differs")
+    return failures
+
+
+def verify_m0_011_otel_minimal_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-otel-minimal-arm64.json"
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 minimal OpenTelemetry receipt is unreadable: {error}"]
+    failures, _ = verify_receipt_source_bindings(root, receipt, M0_011_OTEL_MINIMAL_BUILD_INPUTS)
+    failures.extend(
+        verify_receipt_verifier_bindings(root, receipt, M0_011_OTEL_MINIMAL_VERIFIER_INPUTS)
+    )
+    failures.extend(verify_otel_minimal_receipt_evidence(receipt))
     return failures
 
 
@@ -1100,43 +1238,36 @@ def verify_nats_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
 
 
 def expected_otel_build_run(otel: dict[str, object]) -> str:
-    archive_url = str(otel["release_source_archive_url"])
-    archive_sha = str(otel["release_source_archive_sha256"])
-    license_sha = str(otel["release_source_license_sha256"])
-    manifest_sha = str(otel["official_manifest_sha256"])
-    obi_archive_url = str(otel["obi_source_archive_url"])
-    obi_archive_sha = str(otel["obi_source_archive_sha256"])
+    builder_manifest_sha = str(otel["builder_manifest_sha256"])
+    collector_revision = str(otel["collector_source_revision"])
+    collector_license_sha = str(otel["collector_source_license_sha256"])
+    contrib_revision = str(otel["contrib_source_revision"])
+    contrib_license_sha = str(otel["contrib_source_license_sha256"])
+    contrib_notice_sha = str(otel["contrib_source_notice_sha256"])
     config_sha = str(otel["engram_config_sha256"])
     x_mod_version = str(otel["x_mod_version"])
     go_mod_sha = str(otel["generated_go_mod_sha256"])
     go_sum_sha = str(otel["generated_go_sum_sha256"])
     return (
-        f"set -eux; {OTEL_ARCHIVE_SAFETY_FUNCTION}; "
-        f"wget -O /tmp/collector-release.tar.gz '{archive_url}'; "
-        f"echo '{archive_sha}  /tmp/collector-release.tar.gz' | sha256sum -c -; "
-        "verify_safe_archive /tmp/collector-release.tar.gz; "
-        "mkdir -p /tmp/collector-release /out; "
-        "tar -xzf /tmp/collector-release.tar.gz -C /tmp/collector-release "
-        "--strip-components=1; "
-        f"echo '{license_sha}  /tmp/collector-release/LICENSE' | sha256sum -c -; "
-        f"echo '{manifest_sha}  /tmp/collector-release/distributions/otelcol-contrib/manifest.yaml' "
-        "| sha256sum -c -; "
-        f"wget -O /tmp/obi-source.tar.gz '{obi_archive_url}'; "
-        f"echo '{obi_archive_sha}  /tmp/obi-source.tar.gz' | sha256sum -c -; "
-        "verify_safe_archive /tmp/obi-source.tar.gz; "
-        "mkdir -p /tmp/collector-release/internal/obi-src; "
-        "tar -xzf /tmp/obi-source.tar.gz -C "
-        "/tmp/collector-release/internal/obi-src --strip-components=1; "
-        "cd /tmp/collector-release/distributions/otelcol-contrib; "
-        "/usr/local/bin/ocb --skip-compilation --config manifest.yaml; "
-        "cd _build; "
+        f"set -eux; echo '{builder_manifest_sha}  /src/builder-config.yaml' | sha256sum -c -; "
+        "mkdir -p /out/licenses; "
+        "wget -O /out/licenses/collector-LICENSE "
+        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/{collector_revision}/LICENSE'; "
+        f"echo '{collector_license_sha}  /out/licenses/collector-LICENSE' | sha256sum -c -; "
+        "wget -O /out/licenses/contrib-LICENSE "
+        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector-contrib/{contrib_revision}/LICENSE'; "
+        f"echo '{contrib_license_sha}  /out/licenses/contrib-LICENSE' | sha256sum -c -; "
+        "wget -O /out/licenses/contrib-NOTICE "
+        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector-contrib/{contrib_revision}/NOTICE'; "
+        f"echo '{contrib_notice_sha}  /out/licenses/contrib-NOTICE' | sha256sum -c -; "
+        "/usr/local/bin/ocb --skip-compilation --config /src/builder-config.yaml; "
+        "cd /src/_build; "
         f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/mod@v{x_mod_version}; "
-        "GOTOOLCHAIN=local go mod tidy; GOTOOLCHAIN=local go mod download; "
+        "GOTOOLCHAIN=local go mod tidy; GOTOOLCHAIN=local go mod download all; "
         "GOTOOLCHAIN=local go mod verify; "
         f"echo '{go_mod_sha}  go.mod' | sha256sum -c -; "
         f"echo '{go_sum_sha}  go.sum' | sha256sum -c -; "
         f"echo '{config_sha}  /src/collector.yaml' | sha256sum -c -; "
-        "install -m 0444 /tmp/collector-release/LICENSE /out/LICENSE; "
         "install -D -m 0444 /src/collector.yaml "
         "/out/etc/otelcol-contrib/engram-local.yaml"
     )
@@ -1148,16 +1279,15 @@ def expected_otel_compile_run(otel: dict[str, object]) -> str:
     x_mod_version = str(otel["x_mod_version"])
     return (
         "set -eux; "
-        "cd /tmp/collector-release/distributions/otelcol-contrib/_build; "
+        "cd /src/_build; "
         "CGO_ENABLED=0 GOMAXPROCS=1 GOTOOLCHAIN=local go build -p=1 "
         "-buildvcs=false -trimpath "
         "-tags grpcnotrace -ldflags '-s -w' -o /out/otelcol-contrib .; "
         "test \"$(GOTOOLCHAIN=local go list -m -f '{{.Version}}' golang.org/x/mod)\" "
         f"= 'v{x_mod_version}'; "
         f"go version -m /out/otelcol-contrib | grep -F 'go{go_version}'; "
-        "go version -m /out/otelcol-contrib | grep -F 'golang.org/x/mod' "
-        f"| grep -F 'v{x_mod_version}' "
-        "| grep -F 'h1:hUv+3cXcdRHz08UmSiOob7sadHig73uo5bkXxQ/tvUs='; "
+        "if go version -m /out/otelcol-contrib | grep -F 'golang.org/x/mod'; "
+        "then exit 1; fi; "
         f"test \"$(/out/otelcol-contrib --version)\" = 'otelcol-contrib version {version}'"
     )
 
@@ -1176,7 +1306,12 @@ def expected_otel_instructions(versions: dict[str, object]) -> list[tuple[str, s
             f"{containers['go_1_26_7_alpine_3_24']['reference']} AS build",
         ),
         ("WORKDIR", "/src"),
+        (
+            "ENV",
+            "GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GOTOOLCHAIN=local",
+        ),
         ("COPY", "--from=ocb /usr/local/bin/ocb /usr/local/bin/ocb"),
+        ("COPY", "--chmod=0444 builder-config.yaml /src/builder-config.yaml"),
         ("COPY", "--chmod=0444 collector.yaml /src/collector.yaml"),
         ("RUN", expected_otel_build_run(otel)),
         ("RUN", expected_otel_compile_run(otel)),
@@ -1193,11 +1328,11 @@ def expected_otel_instructions(versions: dict[str, object]) -> list[tuple[str, s
         (
             "LABEL",
             'org.opencontainers.image.title="Engram local OpenTelemetry Collector" '
-            'org.opencontainers.image.description="Official Contrib manifest source build for Engram local Compose" '
+            'org.opencontainers.image.description="Minimal OCB source build for Engram local Compose" '
             'org.opencontainers.image.url="https://opentelemetry.io" '
             'org.opencontainers.image.documentation="https://opentelemetry.io/docs/collector" '
-            'org.opencontainers.image.source="https://github.com/open-telemetry/opentelemetry-collector-releases" '
-            'org.opencontainers.image.vendor="OpenTelemetry Authors" '
+            'org.opencontainers.image.source="https://github.com/generalrobotics/engram" '
+            'org.opencontainers.image.vendor="Engram Authors" '
             'org.opencontainers.image.licenses="NOASSERTION" '
             f'org.opencontainers.image.version="{version}"',
         ),
@@ -1209,7 +1344,7 @@ def expected_otel_instructions(versions: dict[str, object]) -> list[tuple[str, s
         ("COPY", "--from=build /out/otelcol-contrib /otelcol-contrib"),
         (
             "COPY",
-            "--from=build /out/LICENSE /usr/share/licenses/opentelemetry-collector/LICENSE",
+            "--from=build /out/licenses /usr/share/licenses/opentelemetry-collector",
         ),
         (
             "COPY",
@@ -1229,25 +1364,31 @@ def verify_otel_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
         otel = versions["otel"]
     except (KeyError, TypeError):
         return ["OpenTelemetry source rebuild lock is incomplete"]
+    if not isinstance(containers, dict) or not isinstance(otel, dict):
+        return ["OpenTelemetry source rebuild lock is incomplete"]
     if otel != OTEL_REVIEWED_LOCK:
         failures.append("OpenTelemetry source provenance differs from the reviewed lock")
     for name, expected_container in OTEL_REVIEWED_CONTAINERS.items():
         if containers.get(name) != expected_container:
             failures.append(f"OpenTelemetry {name} image identity differs from the reviewed lock")
-    revision = otel.get("release_source_revision")
-    archive_url = otel.get("release_source_archive_url")
-    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None:
-        failures.append("OpenTelemetry release source revision is not an immutable Git commit")
-    if archive_url != (
-        "https://codeload.github.com/open-telemetry/opentelemetry-collector-releases/"
-        f"tar.gz/{revision}"
-    ):
-        failures.append("OpenTelemetry source archive URL differs from its immutable revision")
     for label in (
-        "release_source_archive_sha256",
-        "release_source_license_sha256",
-        "official_manifest_sha256",
-        "obi_source_archive_sha256",
+        "builder_source_revision",
+        "builder_source_tree",
+        "builder_tag_object",
+        "collector_source_revision",
+        "collector_source_tree",
+        "collector_tag_object",
+        "contrib_source_revision",
+        "contrib_source_tree",
+        "contrib_tag_object",
+    ):
+        if re.fullmatch(r"[0-9a-f]{40}", str(otel.get(label))) is None:
+            failures.append(f"OpenTelemetry {label} is not an immutable Git object")
+    for label in (
+        "builder_manifest_sha256",
+        "collector_source_license_sha256",
+        "contrib_source_license_sha256",
+        "contrib_source_notice_sha256",
         "generated_go_mod_sha256",
         "generated_go_sum_sha256",
         "engram_config_sha256",
@@ -1277,6 +1418,28 @@ def verify_otel_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
     else:
         if actual_sha != otel.get("engram_config_sha256"):
             failures.append("OpenTelemetry collector config differs from the reviewed lock")
+    builder_path = root / "deploy/compose/otel/builder-config.yaml"
+    try:
+        actual_builder_sha = hashlib.sha256(builder_path.read_bytes()).hexdigest()
+    except OSError as error:
+        failures.append(f"OpenTelemetry builder manifest is unreadable: {error}")
+    else:
+        if actual_builder_sha != otel.get("builder_manifest_sha256"):
+            failures.append("OpenTelemetry builder manifest differs from the reviewed lock")
+        forbidden_modules = (
+            "go.opentelemetry.io/obi",
+            "go.opentelemetry.io/ebpf-profiler",
+            "github.com/cilium/ebpf",
+        )
+        try:
+            builder_source = builder_path.read_text()
+        except (OSError, UnicodeDecodeError) as error:
+            failures.append(f"OpenTelemetry builder manifest is unreadable: {error}")
+        else:
+            if any(module in builder_source for module in forbidden_modules):
+                failures.append(
+                    "OpenTelemetry builder manifest includes an unconfigured eBPF module"
+                )
     ignore_file = root / "deploy/compose/otel/Dockerfile.dockerignore"
     if not ignore_file.is_file():
         failures.append("OpenTelemetry build context has no Dockerfile-specific allowlist")
@@ -2258,8 +2421,26 @@ def main() -> int:
     parser.add_argument("--remote", action="store_true")
     args = parser.parse_args()
 
-    with (ROOT / "versions.lock").open("rb") as handle:
-        versions = tomllib.load(handle)
+    try:
+        versions = load_versions_lock(
+            ROOT / "versions.lock",
+            required_tables=(
+                "compose",
+                "containers",
+                "database",
+                "grafana",
+                "nats",
+                "otel",
+                "temporal",
+                "temporal_cli",
+            ),
+            mapping_entry_tables=("containers",),
+            mapping_entry_string_fields=("reference", "index_digest"),
+            mapping_entry_platform_digest_fields=("platform_digests",),
+        )
+    except VersionsLockError as error:
+        print(f"FAIL: {error}", file=sys.stderr)
+        return 1
     containers = versions["containers"]
 
     failures = scan_dockerfiles()
@@ -2273,6 +2454,7 @@ def main() -> int:
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
     failures.extend(verify_m0_011_otel_receipt_manifest())
+    failures.extend(verify_m0_011_otel_minimal_receipt_manifest())
     failures.extend(verify_m0_011_temporal_receipt_manifest())
     failures.extend(verify_m0_011_grafana_vex_receipt_manifest())
     for name, container in containers.items():

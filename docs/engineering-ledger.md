@@ -13169,3 +13169,124 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   license/notice closure, final-image notice evidence, and the MinIO service
   decision remain release-red. Actions remain disabled through 2026-08-31, so
   no hosted result is inferred or claimed.
+
+### 2026-08-21 — M0-011 OpenTelemetry minimal OCB candidate
+
+- **Decision and implementation:** Replaced the overbuilt full-Contrib/OBI
+  collector build with a repository-owned OCB manifest containing only the
+  eight modules and two configuration providers used by Engram. The exact
+  runtime config is unchanged. Builder/core/contrib Git identities, direct
+  license/notice hashes, builder/config hashes, generated `go.mod`/`go.sum`
+  hashes, Go
+  1.26.7, and `x/mod` 0.40.0 are locked; OBI/eBPF is rejected by the hostile
+  contract. The image now truthfully identifies Engram as the distribution
+  builder and retains all three direct attribution assets.
+- **TDD and evidence:** Red runtime, fixture, and telemetry seams exposed the
+  obsolete single-license/full-manifest assumptions. After correction, the
+  telemetry, container-digest hostile/static, Compose, runtime, and diff gates
+  pass. Native arm64 image
+  `sha256:35ca30ae6c249a3b7bba1508e569c068c9d4fd005c648efa91a52a347d0594da`
+  passes version/config/component checks as UID 10001. Pinned Trivy 0.70.0 and
+  the repository verifier report 0 inventory, 0 actionable, 0 secret, and 0
+  high/critical Dockerfile findings with 242 SBOM components and 243 dependency
+  rows; ignored raw evidence remains at
+  `.cache/ci/security/otel-minimal.Q4nfwA`.
+- **Completion, edge cases, and guidance:** This supersedes the local build but
+  preserves the historical full-manifest receipt as historical evidence. It
+  does not claim complete transitive source/license/notice provenance, hosted
+  evidence, publication clearance, a final ten-image result, or M0-011
+  completion. Add the minimal generated-graph provenance in the next bounded
+  slice; do not restore unconfigured OBI/eBPF scope. Grafana/MinIO decisions and
+  Actions-after-2026-08-31 receipts remain separate gates.
+
+### 2026-08-21 — M0-011 OpenTelemetry pre-commit review remediation
+
+- **Review and decisions:** Standards and Spec found no P0 runtime defect and
+  confirmed the exact minimal component set. Four bounded defects were fixed:
+  canonical repository identity, controlled invalid-UTF-8 manifest handling,
+  controlled missing/malformed attribution-lock handling, and precise
+  `go.mod`/`go.sum` evidence wording. The separate authenticated transitive
+  provenance/license replay remains release-red and is not collapsed into this
+  build slice.
+- **Implementation and edge cases:** Red fixtures reproduced
+  `UnicodeDecodeError` and `KeyError`. The generated module and OCI source now
+  use `generalrobotics/engram`. Exact pinned OCB/Go replay binds builder
+  manifest `bb69be7d`, generated `go.mod` `2d0c87f6`, and unchanged `go.sum`
+  `ffaa0d22`. A partial disposable generation produced a non-authoritative hash
+  that the real Docker build rejected before compilation, preserving the full
+  builder-tidy boundary.
+- **Observed evidence:** Rebuilt native arm64 image `sha256:77ec1540...66615`
+  passes the focused runtime and contract gates. Fresh pinned Trivy 0.70.0
+  reports zero current high/critical inventory findings, zero actionable
+  findings, zero all-severity secrets, zero high/critical Dockerfile findings,
+  and a 242-component/243-dependency SBOM. The exact raw receipt and hashes are
+  recorded in the M0-011 report under
+  `.cache/ci/security/otel-minimal-final.L7Ir2m`.
+- **Completion and future guidance:** Focused hostile/static/runtime gates,
+  `just fmt`, `just lint`, `just docs-check`, `just ci-security-policy`, `just
+  test`, and diff hygiene pass. The full test ends with `Foundation test gate
+  completed.` DCO commit, fixed-head review, ready PR, and merge receipt remain.
+  Keep M0-011 `TODO` for authenticated minimal Go provenance, remaining
+  Temporal/Grafana license/notice closure, explicit Grafana/MinIO decisions, a
+  complete ten-image receipt, and hosted evidence only after Actions resume.
+
+### 2026-08-21 — M0-011 OpenTelemetry fixed-head receipt remediation
+
+- **Review and decision:** Standards review of exact source commit `389424a`
+  was clean. Spec and adversarial review found that the minimal OCB build's
+  graph-defining `builder-config.yaml` was absent from the source-bound receipt
+  contract; adversarial review also found uncontrolled missing or wrong-type
+  OTel lock shapes. Preserve the old full-Contrib receipt as historical
+  evidence and bind the new graph through a distinct receipt rather than
+  rewriting history.
+- **Implementation and edge cases:** Added a one-image minimal-arm64 receipt
+  bound to source commit `389424a` and its complete input set, including the
+  builder manifest. The verifier recomputes those inputs from Git and rejects
+  artifact substitutions or a false ten-image claim. Runtime and static lock
+  readers now reject absent `version` or config hashes, missing `[otel]`, and
+  scalar `[otel]` or `[containers]` values with controlled diagnostics instead
+  of `KeyError` or `AttributeError`.
+- **Observed validation:** Container receipt hostile/static checks, the full
+  26-case security baseline, telemetry and Compose contracts, real local image
+  runtime verification, formatting, lint, docs, security policy, full root
+  tests, and diff hygiene pass. The full test includes disposable PostgreSQL,
+  all language suites, four-language conformance, and property smoke and ends
+  with `Foundation test gate completed.`
+- **Completion and future guidance:** This closes the reviewed receipt and
+  malformed-input defects only. The receipt truthfully remains local,
+  one-image, arm64, and raw-artifact-noncommitted. Do not use it as the frozen
+  ten-image admission receipt. Authenticated minimal-graph provenance,
+  remaining transitive license/notice evidence, Grafana/MinIO human decisions,
+  and hosted checks after 2026-08-31 remain release-red.
+
+### 2026-08-21 — M0-011 OpenTelemetry final malformed-lock remediation
+
+- **Review and decision:** Final fixed-head review confirmed the image evidence
+  for its declared one-image scope, but found two P2 classes: invalid UTF-8 or
+  scalar root/nested entries could crash secondary lock readers, and the new
+  shared reader was not itself source-bound. Centralize only the consumed
+  shape boundary and use separate build/verifier commits to avoid circular
+  attestation; do not expand this slice into a general lock-schema rewrite.
+- **Implementation and edge cases:** Added a shared typed `versions.lock`
+  loader and routed the OTel runtime, static container, and telemetry gates
+  through it. Hostile fixtures cover missing `[containers]`, scalar
+  `containers`, scalar container entries and platform maps, non-string digest
+  values, missing platform keys, non-UTF-8 bytes, missing/scalar `[otel]`, and
+  malformed direct OTel fields. Every case now returns a controlled diagnostic
+  without a traceback or runtime asset probe. Version-2 receipt fields bind
+  verifier commit `3fe9dd7`, tree `3c5d9759`,
+  and the complete six-file verifier input set separately from image source
+  commit `389424a`; hostile evidence rejects omission of the shared loader.
+  The final receipt-and-documentation commit changes no verifier code, avoiding
+  self-attestation through a post-bound entrypoint edit.
+- **Observed validation:** Focused hostile runtime and loader tests,
+  container-digest static checks, telemetry contract checks, Ruff, formatting,
+  and diff hygiene pass. Final formatting, lint, documentation, security-policy,
+  and full root test gates also pass; the root test ends with `Foundation test
+  gate completed.` The image, scan artifacts, source commit, and receipt
+  identities are unchanged.
+- **Completion and guidance:** This closes the fixed-head P2 only. Preserve the
+  receipt as local arm64 evidence, preserve source commit `389424a` in merge
+  history, and keep authenticated generated-graph provenance, remaining
+  license/notice closure, Grafana/MinIO approvals, the complete ten-image
+  receipt, and post-pause hosted evidence release-red.

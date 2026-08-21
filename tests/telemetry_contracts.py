@@ -8,7 +8,6 @@ import hashlib
 import json
 import re
 import sys
-import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -28,7 +27,10 @@ from collector_hostile_fixture import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "python"))
+
+from versions_lock import VersionsLockError, load_versions_lock  # noqa: E402
 
 from engram.telemetry.conventions import (  # noqa: E402 - bootstrap repository package path
     ADAPTER_DURATION,
@@ -44,6 +46,7 @@ from engram.telemetry.conventions import (  # noqa: E402 - bootstrap repository 
 
 CONVENTIONS = ROOT / "config/otel/conventions.json"
 COLLECTOR = ROOT / "deploy/compose/otel/collector.yaml"
+COLLECTOR_BUILDER = ROOT / "deploy/compose/otel/builder-config.yaml"
 COLLECTOR_HOSTILE_FIXTURE = ROOT / "tests/collector_hostile_fixture.py"
 RUST_HELLO = ROOT / "crates/engram-telemetry/src/hello.rs"
 RUST_PROPAGATION = ROOT / "crates/engram-telemetry/src/propagation.rs"
@@ -362,8 +365,12 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
         failures.append("Grafana datasource must be immutable and server-proxied")
     if "basicAuth" in datasource or "secureJsonData" in datasource:
         failures.append("Grafana datasource must not carry credentials")
-    with VERSIONS.open("rb") as handle:
-        prometheus_release = tomllib.load(handle).get("compose", {}).get("prometheus")
+    try:
+        versions = load_versions_lock(VERSIONS, required_tables=("compose",))
+    except VersionsLockError as error:
+        failures.append(str(error))
+        return failures
+    prometheus_release = versions["compose"].get("prometheus")
     datasource_release = re.search(r"^\s*prometheusVersion:\s*(\S+)\s*$", datasource, re.MULTILINE)
     if datasource_release is None or datasource_release.group(1) != prometheus_release:
         failures.append("Grafana datasource Prometheus compatibility metadata is not release-bound")
@@ -387,8 +394,16 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
 
 def validate_versions() -> list[str]:
     failures: list[str] = []
-    with VERSIONS.open("rb") as handle:
-        versions = tomllib.load(handle)
+    try:
+        versions = load_versions_lock(
+            VERSIONS,
+            required_tables=("containers", "grafana", "otel", "telemetry"),
+            mapping_entry_tables=("containers",),
+            mapping_entry_string_fields=("reference", "index_digest"),
+            mapping_entry_platform_digest_fields=("platform_digests",),
+        )
+    except VersionsLockError as error:
+        return [str(error)]
     telemetry = versions.get("telemetry", {})
     if telemetry != {
         "grpc_python": "1.82.1",
@@ -401,8 +416,11 @@ def validate_versions() -> list[str]:
         "w3c_trace_context": "2",
     }:
         failures.append("telemetry dependency/protocol version receipt drifted")
-    with PYPROJECT.open("rb") as handle:
-        dependencies = set(tomllib.load(handle).get("project", {}).get("dependencies", []))
+    try:
+        dependencies_lock = load_versions_lock(PYPROJECT, required_tables=("project",))
+    except VersionsLockError as error:
+        return [f"pyproject.toml is unreadable or malformed: {error}"]
+    dependencies = set(dependencies_lock["project"].get("dependencies", []))
     if (
         not {
             "grpcio==1.82.1",
@@ -439,46 +457,36 @@ def validate_versions() -> list[str]:
     otel_source = versions.get("otel", {})
     expected_otel_source = {
         "version": "0.159.0",
-        "release_source_revision": "f817832365a9a2b829bc7c25feffcf8834585dea",
-        "release_source_tree": "4dc89b1ff09a50c4c4529444f42981d604454909",
         "release_tag": "v0.159.0",
-        "release_tag_object": "27fae3a95fdb5e52f2bebb512fbf92e4964f6521",
-        "release_source_archive_url": (
-            "https://codeload.github.com/open-telemetry/"
-            "opentelemetry-collector-releases/tar.gz/"
-            "f817832365a9a2b829bc7c25feffcf8834585dea"
-        ),
-        "release_source_archive_sha256": (
-            "f87a7e33ece91c80aabfffd12170ffacbb91589f679651ab884839c9f5d9e112"
-        ),
-        "release_source_license_sha256": (
-            "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-        ),
-        "official_manifest_sha256": (
-            "8fd3ab37d90fe9a55169932668f8df866219df555f4d7f86d017c348469b5eda"
-        ),
-        "obi_version": "0.10.0",
-        "obi_source_revision": "4a4dc7ecdb2aeba6791d02fbebb5048c0f0c1261",
-        "obi_source_tree": "7a882ba341bca95b7b246550ade30d887f5e538f",
-        "obi_tag_object": "6a921a5d667742cd0a633353f808f2032329ba04",
-        "obi_source_archive_url": (
-            "https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/"
-            "releases/download/v0.10.0/obi-v0.10.0-source-generated.tar.gz"
-        ),
-        "obi_source_archive_sha256": (
-            "151ef5d04bff9660743148ff20d5c833222b0b45ab15245a2968a3f7f4366dec"
+        "builder_source_revision": "f817832365a9a2b829bc7c25feffcf8834585dea",
+        "builder_source_tree": "4dc89b1ff09a50c4c4529444f42981d604454909",
+        "builder_tag_object": "27fae3a95fdb5e52f2bebb512fbf92e4964f6521",
+        "collector_source_revision": "69c0873044e80fe1f0647a0bc5afec6244bcad76",
+        "collector_source_tree": "cc4a7307e91c80494dc1efa1f787eafa8e9078c0",
+        "collector_tag_object": "b3663442020694ba79ddaade3c70a50117b1903d",
+        "collector_source_license_sha256": (
+            "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         ),
         "contrib_source_revision": "1120cc0714bf4d14600105e5673c3b00fe87467a",
         "contrib_source_tree": "048889fe99177f7f8aa3cce131d0a44f6cdd4352",
         "contrib_tag_object": "c47e1537b827d77dc86120010ec4226d4ce4b798",
+        "contrib_source_license_sha256": (
+            "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        ),
+        "contrib_source_notice_sha256": (
+            "6d7a5113049e69b6068c8304f4b2b67be17ae4a4679e1534539481cdcfda3dd9"
+        ),
         "builder_version": "0.159.0",
+        "builder_manifest_sha256": (
+            "bb69be7dec2eadf31244368ce6e260588f7f67ceacf227100fd40665af7cd493"
+        ),
         "go_version": "1.26.7",
         "x_mod_version": "0.40.0",
         "generated_go_mod_sha256": (
-            "af647985b25f7167bfe3a0a380eba117a032267696def15a2e9a21f29bc83692"
+            "2d0c87f62bf33853db61ecbb83b0665d6e4c00458d21bf73fb809b46682d279f"
         ),
         "generated_go_sum_sha256": (
-            "dd2152fd91626f41158ca6888cd3712b7fd27bf2359a42d31e5effb9f0f2769c"
+            "ffaa0d225bc3f7651b6cc0d964406965fa18a6a525f07fd67f2072e8880a7bd7"
         ),
         "engram_config_sha256": (
             "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88"
@@ -488,6 +496,7 @@ def validate_versions() -> list[str]:
         failures.append("OpenTelemetry source-build provenance receipt drifted")
     for label, path, expected_hash in (
         ("runtime config", COLLECTOR, otel_source.get("engram_config_sha256")),
+        ("builder manifest", COLLECTOR_BUILDER, otel_source.get("builder_manifest_sha256")),
     ):
         if (
             not isinstance(expected_hash, str)

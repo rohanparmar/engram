@@ -502,6 +502,16 @@ raw reports remain
 ignored local evidence, so this manifest does not substitute for the required
 hosted frozen-head receipt.
 
+The later minimal-OCB candidate supersedes the collector build shape without
+rewriting that historical receipt. It removes unconfigured OBI/eBPF modules,
+retains the exact runtime configuration's eight collector modules and two
+providers, and passes a fresh isolated arm64 runtime, vulnerability, actionable
+vulnerability, all-severity secret, Dockerfile-misconfiguration, and CycloneDX
+gate. This is candidate evidence only: the current minimal source graph still
+requires checksum-bound transitive source/license/notice provenance, a new
+frozen complete-image receipt, hosted evidence after the accepted Actions
+pause, and legal/publication review.
+
 The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
 adjudication, then traverses the complete image inventory and aggregates failed
