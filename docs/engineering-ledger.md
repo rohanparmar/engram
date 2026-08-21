@@ -13312,3 +13312,52 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   transitive attribution, obtain Grafana/MinIO human decisions, produce the
   complete ten-image receipt, and collect hosted exact-head evidence after the
   Actions pause. No hosted result is inferred.
+
+### 2026-08-22 — M0-011 OpenTelemetry generated-closure provenance
+
+- **Decision:** Preserve the repository-owned minimal OCB component graph and
+  authenticate its actual generated closure. Separate 399 source/build modules
+  from 85 graph-only identities; explicitly download the latter through the
+  pinned Go toolchain, proxy, and checksum database for exact `Sum`/`GoModSum`,
+  `go.mod`, and semantic `.info` evidence without treating their uncompiled
+  source or legal files as runtime content.
+- **Red sequence:** Ordinary `go mod tidy`, no-argument download, module list,
+  source download, graph, and offline replay did not materialize
+  `cel.dev/expr@v0.25.2.mod`, even though the identity remained in the graph.
+  Earlier runs also exposed a missing Envoy `GoModSum`, order-dependent Azure
+  `.info` hashing, and a non-Go-compatible `go.mod` h1 calculation. One OCB run
+  was killed by environmental resource pressure. None of these red attempts is
+  counted as successful evidence.
+- **Implementation and edge cases:** Require exact identity/no replacement,
+  returned h1 sums, recomputed GoModSum, retained `go.sum` agreement, raw
+  `go.mod`, and canonical semantic `.info` for every graph-only module. Read
+  cache evidence through one `O_NOFOLLOW`/`O_NONBLOCK` regular-file descriptor;
+  hostile tests bind unlink-after-open behavior and reject symlinks, FIFOs, and
+  non-regular streaming hashes without blocking.
+- **Exact closure:** Source `399 /
+  1d66cc758aa65b64fc533d039d41720dfe178005f9bcfdf5a9c0387b2c7ecc7e`;
+  graph-only `85`; resolved `485 /
+  24a068571094139a140308dc8e212963b4f6826b48e540c713998c32a8f3c649`;
+  graph `5,067 /
+  311e578b7de7530e8c6477b2bf412e326c804c44081ef612ae1f0460eb7772f5`;
+  amd64 `1,256 packages / 240 modules`; arm64 `1,252 packages / 239
+  modules`; runtime legal files `483 /
+  35e30f23781cfd34c2ab985323dc8f3432dc84dd02fd8c30b200d308176f5198`;
+  legal-name collisions `25 /
+  caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13`.
+- **Observed validation:** Authoritative generated replay regenerated OCB,
+  authenticated 399 source and 85 graph-only identities, checked both compiled
+  architectures and legal evidence, cross-built, and passed for 400 modules.
+  Static/focused checks, 37 security tests, 42 workflow tests, container and 45
+  telemetry checks, shell syntax, formatting, lint, docs, security policy,
+  diff hygiene, and full root tests passed; the root gate ended with
+  `Foundation test gate completed.` A first missing-pnpm lint attempt and a
+  correctly rejected external Corepack shim are retained as environment
+  observations; pinned pnpm 11.20.0 under the Engram mise boundary produced
+  the final green result.
+- **Completion and future guidance:** This closes the OTel generated-closure
+  sub-gate only. M0-011 remains `TODO`; preserve the 399/85 classification and
+  fail-closed sum/cache semantics. Grafana/Tempo and MinIO human decisions,
+  remaining vendor remediation, the final ten-image aggregate scan and notice
+  receipt, fixed-head merges, and hosted exact-head evidence after the
+  2026-08-31 Actions pause remain release-red.
