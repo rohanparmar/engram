@@ -567,14 +567,14 @@ def validate_versions() -> list[str]:
             "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
         ),
         "dockerfile_instructions_sha256": (
-            "654f6462074108de6ed492921327d7387bccde1f9047be08f647472ed2e396eb"
+            "cda81fc05f17f3d4001f6e5e2d6dbe8ea4f8d988e2426391e3ab5366ebd2de92"
         ),
         "source_go_graph_sha256": (
-            "b64dab090de64f2ecbeb5ec8eebd30683e6f170e25a984b3b7bbd9c0a908d243"
+            "54ac7bfaf8c5ed7d05cb6008b0d440c3160d05d0907b644478dc16c8c10cdd03"
         ),
-        "source_go_graph_module_count": 1492,
+        "source_go_graph_module_count": 1467,
         "source_go_workspace_module_count": 35,
-        "source_go_graph_edge_count": 33725,
+        "source_go_graph_edge_count": 38589,
         "source_yarn_descriptor_count": 3127,
         "source_yarn_checksum_count": 2891,
         "tempo_module_version": "v1.5.1-0.20260427112133-525d1bab07e0",

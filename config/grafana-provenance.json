@@ -37,10 +37,11 @@
       "patched_webpack_config_sha256": "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
     },
     "go_graph": {
-      "resolved_module_count": 1492,
+      "mode": "workspace",
+      "resolved_module_count": 1467,
       "workspace_module_count": 35,
-      "edge_count": 33725,
-      "sha256": "b64dab090de64f2ecbeb5ec8eebd30683e6f170e25a984b3b7bbd9c0a908d243"
+      "edge_count": 38589,
+      "sha256": "54ac7bfaf8c5ed7d05cb6008b0d440c3160d05d0907b644478dc16c8c10cdd03"
     },
     "yarn_graph": {
       "descriptor_count": 3127,
@@ -50,6 +51,12 @@
       {
         "path": "LICENSE",
         "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "kind": "license",
+        "spdx_expression": "AGPL-3.0-only"
+      },
+      {
+        "path": "LICENSING.md",
+        "sha256": "26c2be4f150d276dd179fc2b67d936409868795924b81df39c45b8dd89ec43a1",
         "kind": "license",
         "spdx_expression": "AGPL-3.0-only"
       },

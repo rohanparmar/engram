@@ -17,8 +17,19 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import tarfile
+import tempfile
 import tomllib
 from typing import Any
+
+from dockerfile_contract import (
+    dockerfile_instruction_failures,
+)
+from verify_go_module_provenance import (
+    GoReplayContext,
+    ProvenanceError as GoReplayError,
+    ensure_builder_image,
+    run_go,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +44,9 @@ MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 MAX_ARCHIVE_MEMBERS = 50_000
 MAX_ARCHIVE_REGULAR_BYTES = 512 * 1024 * 1024
 MAX_REQUIRED_FILE_BYTES = 32 * 1024 * 1024
+LEGAL_ASSET_BASENAME = re.compile(
+    r"^(?:LICENSE|LICENCE|LICENSING|COPYING|NOTICE|COPYRIGHT)(?:$|[._-])"
+)
 
 SOURCE_FILE_PATHS = {
     "license_sha256": "LICENSE",
@@ -54,6 +68,7 @@ LOCK_FILE_FIELDS["yarn_release_sha256"] = "source_yarn_cjs_sha256"
 
 EXPECTED_ASSET_EXPRESSIONS = {
     "LICENSE": "AGPL-3.0-only",
+    "LICENSING.md": "AGPL-3.0-only",
     "packages/get-document/LICENSE": "MIT",
     "packages/grafana-alerting/LICENSE_APACHE2": "Apache-2.0",
     "packages/grafana-api-clients/LICENSE_APACHE2": "Apache-2.0",
@@ -298,10 +313,12 @@ def _validate_source(source: dict[str, Any], versions: dict[str, Any], failures:
     go_graph = _mapping(source.get("go_graph"), "source.go_graph", failures)
     _exact_keys(
         go_graph,
-        {"resolved_module_count", "workspace_module_count", "edge_count", "sha256"},
+        {"mode", "resolved_module_count", "workspace_module_count", "edge_count", "sha256"},
         "source.go_graph",
         failures,
     )
+    if go_graph.get("mode") != "workspace":
+        failures.append("source.go_graph.mode must explicitly select the go.work workspace")
     for field in ("resolved_module_count", "workspace_module_count", "edge_count"):
         _positive_int(go_graph.get(field), f"source.go_graph.{field}", failures)
     graph_sha = _sha(go_graph.get("sha256"), "source.go_graph.sha256", failures)
@@ -378,20 +395,42 @@ def _validate_source(source: dict[str, Any], versions: dict[str, Any], failures:
         failures.append("source.license/notice assets must be sorted and unique")
     if set(observed_paths) != EXPECTED_ASSET_PATHS:
         failures.append(
-            "source.license/notice asset discovery differs from the reviewed 30-file set: "
+            "source.license/notice asset discovery differs from the reviewed legal-file set: "
             f"missing={sorted(EXPECTED_ASSET_PATHS - set(observed_paths))}, "
             f"extra={sorted(set(observed_paths) - EXPECTED_ASSET_PATHS)}"
         )
 
 
-def _validate_dockerfile(root: Path, source: dict[str, Any], failures: list[str]) -> None:
+def _validate_dockerfile(
+    root: Path,
+    source: dict[str, Any],
+    versions: dict[str, Any],
+    failures: list[str],
+) -> None:
     path = root / DOCKERFILE_PATH
     try:
         dockerfile = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as error:
         failures.append(f"Grafana Dockerfile is unreadable: {error}")
         return
+    lock_grafana = versions.get("grafana", {})
+    if not isinstance(lock_grafana, dict):
+        failures.append("versions.lock.grafana must be an object for Dockerfile receipt validation")
+    else:
+        failures.extend(
+            dockerfile_instruction_failures(
+                dockerfile, lock_grafana.get("dockerfile_instructions_sha256")
+            )
+        )
     files = source.get("files", {})
+    if not isinstance(files, dict):
+        files = {}
+    go_graph = source.get("go_graph", {})
+    if not isinstance(go_graph, dict):
+        go_graph = {}
+    yarn_graph = source.get("yarn_graph", {})
+    if not isinstance(yarn_graph, dict):
+        yarn_graph = {}
     fragments = [
         f"wget -O /tmp/grafana.tar.gz '{source.get('archive_url')}'",
         f"echo '{source.get('archive_sha256')}  /tmp/grafana.tar.gz' | sha256sum -c -",
@@ -401,13 +440,13 @@ def _validate_dockerfile(root: Path, source: dict[str, Any], failures: list[str]
         "GOTOOLCHAIN=local go mod verify",
         "go mod graph",
         "LC_ALL=C sort | sha256sum",
-        str(source.get("go_graph", {}).get("sha256")),
-        str(source.get("go_graph", {}).get("edge_count")),
+        str(go_graph.get("sha256")),
+        str(go_graph.get("edge_count")),
         "go.work",
         "go.work.sum",
         "yarn.lock",
-        str(source.get("yarn_graph", {}).get("descriptor_count")),
-        str(source.get("yarn_graph", {}).get("checksum_count")),
+        str(yarn_graph.get("descriptor_count")),
+        str(yarn_graph.get("checksum_count")),
         "node .yarn/releases/yarn-4.15.0.cjs install --immutable",
         'org.opencontainers.image.licenses="NOASSERTION"',
         "USER 472:0",
@@ -569,7 +608,12 @@ def validate_manifest(root: Path, manifest: dict[str, Any]) -> list[str]:
         failures.append("manifest.status must remain SOURCE_BOUND_LOCAL_ONLY")
     versions = _load_versions(root, failures)
     _validate_source(_mapping(manifest.get("source"), "source", failures), versions, failures)
-    _validate_dockerfile(root, _mapping(manifest.get("source"), "source", failures), failures)
+    _validate_dockerfile(
+        root,
+        _mapping(manifest.get("source"), "source", failures),
+        versions,
+        failures,
+    )
     _validate_license_decision(
         root, _mapping(manifest.get("license_decision"), "license_decision", failures), failures
     )
@@ -618,11 +662,233 @@ def _safe_archive_member(
     return relative_text
 
 
-def validate_source_archive(root: Path, manifest: dict[str, Any], archive_path: Path) -> list[str]:
+def discover_license_notice_paths(members: list[tarfile.TarInfo], root_name: str) -> set[str]:
+    """Enumerate every regular archive member with an upstream legal-file name."""
+
+    discovered: set[str] = set()
+    root = PurePosixPath(root_name)
+    for member in members:
+        if not member.isfile():
+            continue
+        path = PurePosixPath(member.name.rstrip("/"))
+        try:
+            relative = path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if LEGAL_ASSET_BASENAME.match(PurePosixPath(relative).name):
+            discovered.add(relative)
+    return discovered
+
+
+def compute_yarn_graph(lock_text: str) -> dict[str, int]:
+    """Recompute the descriptor/checksum evidence from the authenticated lock text."""
+
+    lines = [line.rstrip("\r") for line in lock_text.splitlines()]
+    return {
+        "descriptor_count": sum(
+            1 for line in lines if line and not line.startswith((" ", "#")) and line.endswith(":")
+        ),
+        "checksum_count": sum(1 for line in lines if line.startswith("  checksum: ")),
+    }
+
+
+def _json_stream(stdout: str) -> list[dict[str, Any]]:
+    decoder = json.JSONDecoder()
+    records: list[dict[str, Any]] = []
+    offset = 0
+    while offset < len(stdout):
+        while offset < len(stdout) and stdout[offset].isspace():
+            offset += 1
+        if offset >= len(stdout):
+            break
+        value, offset = decoder.raw_decode(stdout, offset)
+        if not isinstance(value, dict):
+            raise ProvenanceError("Grafana Go module replay returned a non-object module record")
+        records.append(value)
+    return records
+
+
+def _workspace_module_count(go_work_text: str) -> int:
+    count = 0
+    in_use_block = False
+    for raw_line in go_work_text.splitlines():
+        line = raw_line.split("//", 1)[0].strip()
+        if not line:
+            continue
+        if line == "use (":
+            in_use_block = True
+            continue
+        if in_use_block:
+            if line == ")":
+                in_use_block = False
+            else:
+                count += 1
+            continue
+        if line.startswith("use "):
+            count += 1
+    return count
+
+
+def compute_go_graph(
+    source_root: Path,
+    module_cache: Path,
+    builder_image: str,
+    expected_go_version: str | None = None,
+) -> dict[str, int | str]:
+    """Recompute the workspace module graph from authenticated Go metadata."""
+
+    runner_source = {
+        "builder_image": builder_image,
+        "proxy": "https://proxy.golang.org",
+        "sumdb": "sum.golang.org",
+    }
+    try:
+        ensure_builder_image(runner_source)
+    except GoReplayError as error:
+        raise ProvenanceError(f"Grafana Go builder is unavailable: {error}") from error
+    context = GoReplayContext(
+        runner="docker",
+        source_root=source_root,
+        module_cache=module_cache,
+        source=runner_source,
+    )
+    workspace_environment = {"GOWORK": "/source/go.work"}
+    try:
+        version_output = run_go(
+            ["version"],
+            context=context,
+            extra_environment=workspace_environment,
+        )
+    except GoReplayError as error:
+        raise ProvenanceError(f"Grafana Go version probe failed: {error}") from error
+    if expected_go_version:
+        expected = f"go{expected_go_version}"
+        if not re.search(rf"\b{re.escape(expected)}\b", version_output):
+            raise ProvenanceError(
+                f"Grafana Go replay requires {expected}, got {version_output.strip()!r}"
+            )
+    try:
+        run_go(
+            ["mod", "download"],
+            context=context,
+            network=True,
+            extra_environment=workspace_environment,
+        )
+        run_go(
+            ["mod", "verify"],
+            context=context,
+            extra_environment=workspace_environment,
+        )
+        graph_output = run_go(
+            ["mod", "graph"],
+            context=context,
+            network=True,
+            extra_environment=workspace_environment,
+        )
+        modules_output = run_go(
+            ["list", "-m", "-json", "all"],
+            context=context,
+            network=True,
+            extra_environment=workspace_environment,
+        )
+    except GoReplayError as error:
+        raise ProvenanceError(f"Grafana Go workspace replay failed: {error}") from error
+    graph_lines = [line for line in graph_output.splitlines() if line]
+    normalized_graph = "\n".join(sorted(graph_lines)) + "\n"
+    records = _json_stream(modules_output)
+    go_work = source_root / "go.work"
+    try:
+        workspace_module_count = _workspace_module_count(go_work.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError) as error:
+        raise ProvenanceError(f"Grafana Go workspace metadata is unreadable: {error}") from error
+    main_module_count = sum(1 for record in records if record.get("Main") is True)
+    if not records or main_module_count != workspace_module_count:
+        raise ProvenanceError(
+            "Grafana Go module replay workspace count differs: "
+            f"workspace={workspace_module_count}, main={main_module_count}"
+        )
+    return {
+        "mode": "workspace",
+        "resolved_module_count": len(records) - main_module_count,
+        "workspace_module_count": workspace_module_count,
+        "edge_count": len(graph_lines),
+        "sha256": hashlib.sha256(normalized_graph.encode("utf-8")).hexdigest(),
+    }
+
+
+def validate_computed_evidence(source_root: Path, source: dict[str, Any]) -> list[str]:
+    """Compare recomputed Go/Yarn evidence with the reviewed source contract."""
+
+    failures: list[str] = []
+    builder_images = source.get("builder_images", {})
+    expected_go_version: str | None = None
+    builder_image: str | None = None
+    if isinstance(builder_images, dict):
+        builder = builder_images.get("go")
+        if isinstance(builder, str):
+            builder_image = builder
+            match = re.search(r"golang:(\d+\.\d+\.\d+)-", builder)
+            if match:
+                expected_go_version = match.group(1)
+    if builder_image is None:
+        return ["authenticated Grafana Go replay requires a digest-pinned builder image"]
+    module_cache = source_root.parent / "go-module-cache"
+    module_cache.mkdir()
+    try:
+        go_graph = compute_go_graph(
+            source_root,
+            module_cache,
+            builder_image,
+            expected_go_version,
+        )
+    except ProvenanceError as error:
+        return [str(error)]
+    expected_go = source.get("go_graph", {})
+    if go_graph != expected_go:
+        failures.append(
+            "authenticated Grafana Go graph differs from the manifest: "
+            f"expected={expected_go!r}, actual={go_graph!r}"
+        )
+    try:
+        yarn_text = (source_root / "yarn.lock").read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        failures.append(f"authenticated Grafana Yarn lock is unreadable: {error}")
+    else:
+        actual_yarn = compute_yarn_graph(yarn_text)
+        expected_yarn = source.get("yarn_graph", {})
+        if actual_yarn != expected_yarn:
+            failures.append(
+                "authenticated Grafana Yarn graph differs from the manifest: "
+                f"expected={expected_yarn!r}, actual={actual_yarn!r}"
+            )
+    return failures
+
+
+def _replay_file(relative: str) -> bool:
+    return (
+        relative in {"go.mod", "go.sum", "go.work", "go.work.sum", "yarn.lock"}
+        or relative.endswith("/go.mod")
+        or relative.endswith("/go.sum")
+    )
+
+
+def validate_source_archive(
+    root: Path,
+    manifest: dict[str, Any],
+    archive_path: Path,
+    verify_computations: bool = False,
+) -> list[str]:
     """Recompute archive and source-file evidence from an official codeload archive."""
 
     failures = validate_manifest(root, manifest)
-    source = manifest["source"]
+    source = manifest.get("source")
+    if not isinstance(source, dict):
+        return [*failures, "source archive validation requires a valid source mapping"]
+    if failures:
+        return failures
+    archive_sha = source.get("archive_sha256")
+    if not isinstance(archive_sha, str):
+        return [*failures, "source archive validation requires source.archive_sha256"]
     if not archive_path.is_file():
         return [*failures, f"source archive is not a regular file: {archive_path}"]
     try:
@@ -632,7 +898,7 @@ def validate_source_archive(root: Path, manifest: dict[str, Any], archive_path: 
     if archive_size > MAX_ARCHIVE_BYTES:
         return [*failures, f"source archive exceeds the {MAX_ARCHIVE_BYTES}-byte safety bound"]
     actual_sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
-    if actual_sha != source["archive_sha256"]:
+    if actual_sha != archive_sha:
         failures.append("source archive SHA-256 differs from the manifest")
         return failures
     root_name = f"grafana-{source['revision']}"
@@ -640,6 +906,7 @@ def validate_source_archive(root: Path, manifest: dict[str, Any], archive_path: 
     regular_bytes = 0
     symlinks = 0
     required: dict[str, bytes] = {}
+    replay_files: dict[str, bytes] = {}
     members: list[tarfile.TarInfo] = []
     try:
         with tarfile.open(archive_path, "r:gz") as archive:
@@ -665,7 +932,11 @@ def validate_source_archive(root: Path, manifest: dict[str, Any], archive_path: 
                             f"source archive exceeds the {MAX_ARCHIVE_REGULAR_BYTES}-byte regular-file safety bound"
                         )
                         return failures
-                    if relative in set(SOURCE_FILE_PATHS.values()) | EXPECTED_ASSET_PATHS:
+                    if (
+                        relative in set(SOURCE_FILE_PATHS.values())
+                        or LEGAL_ASSET_BASENAME.match(PurePosixPath(relative).name)
+                        or _replay_file(relative)
+                    ):
                         handle = archive.extractfile(member)
                         if handle is None:
                             failures.append(f"source archive member cannot be read: {member.name}")
@@ -674,7 +945,10 @@ def validate_source_archive(root: Path, manifest: dict[str, Any], archive_path: 
                                 f"required source archive member exceeds the {MAX_REQUIRED_FILE_BYTES}-byte safety bound: {member.name}"
                             )
                         else:
-                            required[relative] = handle.read()
+                            content = handle.read()
+                            required[relative] = content
+                            if _replay_file(relative):
+                                replay_files[relative] = content
     except (OSError, tarfile.TarError) as error:
         failures.append(f"source archive cannot be inspected: {error}")
         return failures
@@ -684,6 +958,18 @@ def validate_source_archive(root: Path, manifest: dict[str, Any], archive_path: 
         failures.append("source archive regular-file byte count differs from the manifest")
     if symlinks != source["archive_symlinks"]:
         failures.append("source archive symlink count differs from the manifest")
+    discovered_paths = discover_license_notice_paths(members, root_name)
+    declared_paths = {
+        asset.get("path")
+        for asset in source["discovered_license_notice_assets"]
+        if isinstance(asset, dict)
+    }
+    if discovered_paths != declared_paths:
+        failures.append(
+            "source archive license/notice discovery differs from the manifest: "
+            f"missing={sorted(declared_paths - discovered_paths)}, "
+            f"extra={sorted(discovered_paths - declared_paths)}"
+        )
     files = source["files"]
     for field, relative in SOURCE_FILE_PATHS.items():
         content = required.get(relative)
@@ -698,6 +984,14 @@ def validate_source_archive(root: Path, manifest: dict[str, Any], archive_path: 
             failures.append(f"source archive is missing discovered license/notice {relative}")
         elif hashlib.sha256(content).hexdigest() != asset["sha256"]:
             failures.append(f"source archive license/notice hash differs for {relative}")
+    if verify_computations:
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-go-replay-") as directory:
+            replay_root = Path(directory)
+            for relative, content in replay_files.items():
+                path = replay_root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            failures.extend(validate_computed_evidence(replay_root, source))
     return failures
 
 
@@ -705,13 +999,19 @@ def release_admission_failures(manifest: dict[str, Any]) -> list[str]:
     """Return blockers for publication/release use without choosing them here."""
 
     failures: list[str] = []
-    if manifest.get("license_decision", {}).get("status") != "APPROVED_BY_HUMAN_OR_RFC":
+    license_decision = manifest.get("license_decision", {})
+    license_status = license_decision.get("status") if isinstance(license_decision, dict) else None
+    if license_status != "APPROVED_BY_HUMAN_OR_RFC":
         failures.append(
             "Grafana release admission is blocked: AGPL license decision is not approved"
         )
     closure = manifest.get("closure", {})
-    go = closure.get("go", {})
-    node = closure.get("node_yarn", {})
+    go = closure.get("go", {}) if isinstance(closure, dict) else {}
+    node = closure.get("node_yarn", {}) if isinstance(closure, dict) else {}
+    if not isinstance(go, dict):
+        go = {}
+    if not isinstance(node, dict):
+        node = {}
     if (
         go.get("transitive_license_inventory") != "complete"
         or go.get("transitive_notice_bundle") != "complete"
@@ -727,12 +1027,19 @@ def release_admission_failures(manifest: dict[str, Any]) -> list[str]:
         failures.append(
             "Grafana release admission is blocked: Node/Yarn provenance/license/notice closure is incomplete"
         )
-    if closure.get("final_image_notices", {}).get("status") != "complete":
+    final_image_notices = (
+        closure.get("final_image_notices", {}) if isinstance(closure, dict) else {}
+    )
+    if not isinstance(final_image_notices, dict) or final_image_notices.get("status") != "complete":
         failures.append(
             "Grafana release admission is blocked: final-image notice bundle is incomplete"
         )
     minio = manifest.get("minio_decision", {})
-    if minio.get("status") != "APPROVED_BY_HUMAN_OR_RFC" or not minio.get("selected_option"):
+    if (
+        not isinstance(minio, dict)
+        or minio.get("status") != "APPROVED_BY_HUMAN_OR_RFC"
+        or not minio.get("selected_option")
+    ):
         failures.append("M0-011 release admission is blocked: MinIO decision is still pending")
     return failures
 
@@ -741,12 +1048,24 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=ROOT / MANIFEST_PATH)
     parser.add_argument("--source-archive", type=Path)
+    parser.add_argument(
+        "--verify-computations",
+        action="store_true",
+        help="recompute Go workspace and Yarn lock evidence from the source archive",
+    )
     parser.add_argument("--require-release-ready", action="store_true")
     arguments = parser.parse_args()
     try:
+        if arguments.verify_computations and not arguments.source_archive:
+            raise ProvenanceError("--verify-computations requires --source-archive")
         manifest = load_manifest(arguments.manifest)
         failures = (
-            validate_source_archive(ROOT, manifest, arguments.source_archive)
+            validate_source_archive(
+                ROOT,
+                manifest,
+                arguments.source_archive,
+                verify_computations=arguments.verify_computations,
+            )
             if arguments.source_archive
             else validate_manifest(ROOT, manifest)
         )

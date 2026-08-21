@@ -34,8 +34,8 @@ FROM source AS go-build
 RUN set -eux; \
     GOTOOLCHAIN=local go mod download; \
     GOTOOLCHAIN=local go mod verify; \
-    test "$(GOTOOLCHAIN=local go mod graph | LC_ALL=C sort | sha256sum | awk '{print $1}')" = 'b64dab090de64f2ecbeb5ec8eebd30683e6f170e25a984b3b7bbd9c0a908d243'; \
-    test "$(GOTOOLCHAIN=local go mod graph | wc -l | tr -d ' ')" = '33725'; \
+    test "$(GOWORK=go.work GOTOOLCHAIN=local go mod graph | LC_ALL=C sort | sha256sum | awk '{print $1}')" = '54ac7bfaf8c5ed7d05cb6008b0d440c3160d05d0907b644478dc16c8c10cdd03'; \
+    test "$(GOWORK=go.work GOTOOLCHAIN=local go mod graph | wc -l | tr -d ' ')" = '38589'; \
     CGO_ENABLED=0 GOMAXPROCS=2 GOTOOLCHAIN=local go build -p=2 -buildvcs=false -trimpath -tags oss \
       -ldflags '-s -w -X main.version=13.1.4 -X main.commit=afdab62868c728d60df3f87657e68c8ed6dbb926 -X main.buildBranch=v13.1.x -X main.buildstamp=1786721587' \
       -o /out/grafana ./pkg/cmd/grafana; \

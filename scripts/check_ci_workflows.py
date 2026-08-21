@@ -259,6 +259,27 @@ NATS_SOURCE_REPLAY_CONTRACT = (
     '--source-archive "$nats_source_dir/nats-server.tar.gz"',
 )
 
+GRAFANA_SOURCE_REPLAY_CONTRACT = (
+    "- name: Replay authenticated Grafana source and provenance",
+    "run: |",
+    'grafana_source_dir="$(mktemp -d "${RUNNER_TEMP}/engram-grafana-source.XXXXXX")"',
+    "cleanup_grafana_source() {",
+    'python3 scripts/remove_temp_dir.py --target "$grafana_source_dir" --allowed-parent '
+    '"$RUNNER_TEMP" --required-prefix engram-grafana-source.',
+    "}",
+    "trap cleanup_grafana_source EXIT",
+    "curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' "
+    "--tlsv1.2 --connect-timeout 20 --max-time 300 --retry 2 --retry-all-errors "
+    "'https://codeload.github.com/grafana/grafana/tar.gz/"
+    "afdab62868c728d60df3f87657e68c8ed6dbb926' "
+    '--output "$grafana_source_dir/grafana.tar.gz"',
+    "printf '%s  %s\\n' "
+    "'59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e' "
+    '"$grafana_source_dir/grafana.tar.gz" | sha256sum -c -',
+    "./scripts/mise.sh exec -- python3 scripts/verify_grafana_provenance.py "
+    '--source-archive "$grafana_source_dir/grafana.tar.gz" --verify-computations',
+)
+
 NIGHTLY_PROPERTY_JOB_CONTRACT = (
     "run: ./scripts/bootstrap.sh",
     "SEED_MATERIAL: engram.claims-beliefs-property.seed.v1:${{ github.sha }}:${{ github.run_id }}",
@@ -729,6 +750,20 @@ def validate_workflow(path: Path, root: Path, action_locks: dict[str, dict]) -> 
             if replay_lines != NATS_SOURCE_REPLAY_CONTRACT:
                 errors.append(
                     f"{relative}: job 'policy' lost required authenticated NATS source/build replay"
+                )
+            grafana_replay_steps = [
+                step
+                for step in policy_steps
+                if has_contract_line(step, GRAFANA_SOURCE_REPLAY_CONTRACT[0])
+            ]
+            grafana_replay_lines = (
+                tuple(line.strip() for line in grafana_replay_steps[0].splitlines() if line.strip())
+                if len(grafana_replay_steps) == 1
+                else ()
+            )
+            if grafana_replay_lines != GRAFANA_SOURCE_REPLAY_CONTRACT:
+                errors.append(
+                    f"{relative}: job 'policy' lost required authenticated Grafana source/graph replay"
                 )
         if relative == ".github/workflows/ci.yml":
             language_block = jobs.get("language-unit", "")

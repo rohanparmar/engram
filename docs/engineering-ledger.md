@@ -13060,8 +13060,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Evidence:** Static manifest and exact local Grafana archive checks pass;
   archive SHA is
   `59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e`, with
-  26,405 members, 192,229,208 regular bytes, seven symlinks, 1,492 external
-  Go modules/33,725 edges, and 3,127 Yarn descriptors/2,891 checksums. Release
+  26,405 members, 192,229,208 regular bytes, seven symlinks, 1,467 external
+  Go modules/38,589 edges, and 3,127 Yarn descriptors/2,891 checksums. Release
   admission is intentionally red until the explicit AGPL, transitive
   license/notice, final-image notice, and MinIO decisions close.
 - **Decision guidance and edge cases:** Grafana's root/default AGPL-3.0-only
@@ -13073,3 +13073,36 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   external service and findings; never silently replace, suppress, or infer a
   choice. `/tmp/engram-grafana-minio-research.md` contains the primary-source
   brief and required human inputs.
+
+### 2026-08-21 — M0-011 Grafana fixed-head provenance review remediation
+
+- **Boundary and findings:** Resumed `task/M0-011-grafana-provenance` at old
+  head `000a0f5`/tree `2cb70c2` from base `046f6557`; no push, PR, merge, or
+  AGPL/MinIO decision. Red-first hostile tests reproduced the four actionable
+  findings: no authenticated Grafana archive step in CI, expected-path-only
+  legal discovery, traceback-prone malformed mappings, and substring-only
+  Dockerfile verification.
+- **Implementation:** The security workflow now downloads the exact codeload
+  archive with the repository's bounded HTTPS contract, verifies its SHA, and
+  invokes the verifier through the pinned mise Python environment with
+  `--source-archive --verify-computations`. The verifier reuses the audited
+  digest-pinned Docker runner, requires Go 1.26.7 without trusting host Go,
+  safely materializes authenticated Go metadata, recomputes workspace-mode Go
+  evidence, and recomputes Yarn lock counts. The normalized Dockerfile
+  parser/receipt is shared by the standalone verifier and container gate.
+- **Evidence and corrections:** The exact workspace replay proves 35 workspace
+  modules, 1,467 external modules, 38,589 edges, and graph SHA
+  `54ac7bfaf8c5ed7d05cb6008b0d440c3160d05d0907b644478dc16c8c10cdd03`; Yarn
+  remains 3,127 descriptors/2,891 checksums. Legal discovery now enumerates
+  LICENSE, LICENCE, LICENSING, COPYING, NOTICE, and COPYRIGHT families and
+  binds root `LICENSING.md`, producing 31 exact assets. Independent AST
+  comparison confirmed the shared parser is behavior-equivalent to the former
+  27-instruction implementation; the corrected lock receipt is
+  `cda81fc05f17f3d4001f6e5e2d6dbe8ea4f8d988e2426391e3ab5366ebd2de92`.
+- **Validation and guidance:** Thirteen Grafana hostile tests, workflow
+  contract checks, static archive replay, and the pinned Go 1.26.7 authenticated
+  archive replay pass. A missing host Go tool is irrelevant because the replay
+  uses the exact builder; unavailable Docker or builder identity fails closed.
+  Release admission remains red for the existing AGPL,
+  transitive license/notice, final-image notice, and MinIO decision blockers;
+  Actions remain disabled through 2026-08-31 and no hosted result is claimed.

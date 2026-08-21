@@ -227,10 +227,13 @@ checked-in source-bound receipt records MinIO as the sole failed image; the
 MinIO decision and final zero-actionable receipt remain pending.
 
 The distinct `python3 scripts/verify_grafana_provenance.py` gate validates the
-committed Grafana manifest and, when given the official codeload archive,
-recomputes the archive, source-file, discovered license/notice, Go workspace
-graph, and Yarn descriptor/checksum evidence. `scripts/security.sh grafana-provenance`
-adds the publication admission check; it intentionally
+committed Grafana manifest. With the official codeload archive and
+`--verify-computations`, it recomputes the archive, source-file, discovered
+license/notice, Go workspace graph under exact Go 1.26.7, and Yarn
+descriptor/checksum evidence. The security workflow performs this authenticated
+replay through the digest-pinned Go builder and never trusts a host Go binary;
+unavailable Docker or builder identity fails closed. The
+`scripts/security.sh grafana-provenance` command adds the publication admission check; it intentionally
 fails closed while Grafana's AGPL decision, transitive Go/Node/Yarn license and
 notice receipts, final-image notice bundle, and MinIO decision are pending.
 This gate does not select a license exception, service replacement, or risk
@@ -405,7 +408,7 @@ just ci-security-policy
 just ci-fast-local
 just dependency-scan
 just dependency-vulnerability-fixture
-python3 scripts/verify_grafana_provenance.py --source-archive <grafana-13.1.4.tar.gz>
+python3 scripts/verify_grafana_provenance.py --source-archive <grafana-13.1.4.tar.gz> --verify-computations
 scripts/security.sh grafana-provenance
 just container-security
 just security-all
