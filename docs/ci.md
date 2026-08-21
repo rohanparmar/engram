@@ -179,7 +179,7 @@ The CLI source suite passes; the selected server source suite excludes the
 upstream `tools/tests` lane because it requires a live MySQL service, so that
 lane is not claimed as green.
 
-The Grafana candidate fetches the official v13.1.4 source commit archive,
+The Grafana source build fetches the official v13.1.4 source commit archive,
 verifies its exact archive, source-manifest, license, notice, sample-config,
 Go, package, and Yarn-release hashes, runs `go mod download`/`go mod verify`,
 builds the Go binary with Go 1.26.7, and builds the React 18/19 frontends with
@@ -192,11 +192,20 @@ and redistribution receipt. A source-only webpack edit sets
 builder was memory-constrained; the original and patched config hashes are
 locked, and this workaround is neither a product behavior change nor a
 reproducibility claim. The arm64 build and runtime proof now pass, and a
-Grafana-only Trivy run observes two inventory/actionable findings across two
+Grafana-only Trivy run observes two raw inventory/actionable findings across two
 Tempo-module IDs (`CVE-2026-21728` and `CVE-2026-28377`), zero secrets, zero
-high/critical misconfigurations, and a 600-component/601-dependency SBOM. The
-two findings remain formally blocked pending reviewed VEX/reachability
-adjudication, and the frozen ten-image source-bound receipt remains pending.
+high/critical misconfigurations, and a 600-component/601-dependency SBOM.
+`config/grafana-tempo.openvex.json` records two exact-PURL `fixed` decisions:
+the resolved Tempo commit is after and contains both named upstream fixes.
+Trivy's VEX-applied report is an additional receipt, never a replacement for
+the raw actionable report. The verifier requires the raw report to contain
+exactly those two CVEs on the locked Tempo PURL, requires Trivy to retain the
+same complete findings under `ExperimentalModifiedFindings`, and requires zero
+ordinary residual findings. Changed/extra/missing findings, document hash,
+status, PURL, source, image, SBOM component, or report metadata fail closed.
+This closes Grafana's scanner disposition only for that repository build. The
+checked-in source-bound receipt records MinIO as the sole failed image; the
+MinIO decision and final zero-actionable receipt remain pending.
 
 Before inventory traversal, the container runner executes
 `tests/temporal_archive_guard.py`. This hostile test runs the same executable
@@ -241,7 +250,8 @@ overrides cannot satisfy source-, registry-, runtime-, or scan-level evidence.
 
 Trivy JSON receipts require canonical lowercase UUIDv7 report IDs and RFC3339
 creation times, with distinct report identities for the inventory, actionable,
-and secret scans. Every report, including one with nonempty results, must carry
+secret, and optional VEX-applied scans. Every report, including one with
+nonempty or VEX-modified results, must carry
 the same complete reference, positive image size, immutable image ID, runtime
 image config, and consistent ordered layer diff-ID inventory. One minimized
 Docker-inspect receipt per image independently supplies the image ID, repository
@@ -273,8 +283,8 @@ vulnerability or license mapping, malware analysis, reproducible release
 attestation, or production artifact approval. `config/ci-source-gaps.json`
 records those residual limits and the absence of an executable benchmark
 contract; CI does not advertise an echo or synthetic benchmark as a smoke test.
-The Grafana source-rebuild candidate leaves M0-011 `TODO` and does not claim
-hosted CI, a frozen final ten-image receipt, or task completion. Repository
+The Grafana VEX slice leaves M0-011 `TODO` and does not claim hosted CI, a
+frozen final ten-image receipt, MinIO acceptance, or task completion. Repository
 Actions are intentionally disabled through 2026-08-31 because the available
 Actions quota is exhausted; local evidence is not a hosted result. Re-enable
 and rerun the exact-head gates after that pause rather than backfilling a

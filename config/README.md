@@ -44,6 +44,16 @@
   sorted, unique set of public advisory IDs. Production/release use and
   wildcard advisory sets are invalid. Activating schema 4 is a separate human-
   reviewed policy change; validator support is not approval.
+- `grafana-tempo.openvex.json` is the exact OpenVEX 0.2 decision for the two
+  scanner findings on Grafana's embedded Tempo pseudo-version. Both statements
+  are `fixed` because that resolved commit descends from the named upstream fix
+  commits. The container runner preserves the raw actionable report, runs a
+  second Trivy scan with `--show-suppressed`, and accepts the result only when
+  Trivy's two modified findings are byte-for-byte equivalent to the raw
+  findings and no ordinary finding remains. Its SHA-256, Tempo version/source,
+  fix commits, and issue time are locked in `versions.lock`. It applies only to
+  the repository-built Grafana scan identity; it is not a wildcard ignore,
+  MinIO acceptance, release approval, or transitive-license clearance.
 - `osv-scanner.toml` is the intentionally empty, repository-bound OSV policy;
   source scans reject caller configs so adjacent manifests cannot suppress an
   advisory.

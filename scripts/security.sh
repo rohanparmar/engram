@@ -416,6 +416,26 @@ scan_security_image() {
     "$image_id"; then
     scan_status=1
   fi
+  if [ "$slug" = "grafana" ]; then
+    if ! run_tool trivy image \
+      --config /dev/null \
+      --cache-dir "$trivy_cache" \
+      --image-src docker \
+      --scanners vuln \
+      --severity HIGH,CRITICAL \
+      --ignore-unfixed \
+      --vex config/grafana-tempo.openvex.json \
+      --show-suppressed \
+      --exit-code 0 \
+      --ignorefile .trivyignore \
+      --skip-db-update \
+      --skip-version-check \
+      --format json \
+      --output "$container_report_dir/$slug-vex-adjudicated-vulnerabilities.json" \
+      "$image_id"; then
+      scan_status=1
+    fi
+  fi
   set --
   if ! run_tool trivy image \
     --config /dev/null \
@@ -470,6 +490,12 @@ scan_security_image() {
   if [ "$dockerfile" != "-" ]; then
     verifier_args+=(
       --misconfigurations "$container_report_dir/$slug-misconfigurations.json"
+    )
+  fi
+  if [ "$slug" = "grafana" ]; then
+    verifier_args+=(
+      --vex-document config/grafana-tempo.openvex.json
+      --vex-adjudicated-vulnerabilities "$container_report_dir/$slug-vex-adjudicated-vulnerabilities.json"
     )
   fi
   if [ "$scan_status" -eq 0 ]; then

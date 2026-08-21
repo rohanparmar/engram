@@ -12611,3 +12611,138 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   reachability/VEX evidence and obtain human/RFC direction for MinIO before
   rerunning the final complete traversal. Keep Actions disabled through
   2026-08-31, then collect hosted exact-head receipts after re-enabling.
+
+### 2026-08-21 — M0-011 Grafana Tempo OpenVEX candidate
+
+- **Status and completion:** The bounded candidate adds an OpenVEX 0.2
+  document for Grafana's two embedded Tempo findings, a second native Trivy
+  `--show-suppressed` report, exact raw-to-modified receipt verification, and
+  immutable Tempo/fix/document locks. M0-011 remains `TODO`; this is not yet a
+  merged or source-bound receipt.
+- **Decision:** Use `fixed` for both CVEs. Grafana resolves Tempo to
+  `v1.5.1-0.20260427112133-525d1bab07e0`; exact commit
+  `525d1bab07e0257b7b9dc73189eaa6b9d32059e8` descends from query-limit fix
+  `650eb1985a0776789c8564122990f588a742356f` and S3 secret-redaction fix
+  `bb8ca663db34a0980c9758b40d918fda3b4dbec3`. `fixed` is narrower and more
+  durable than claiming runtime non-reachability. The VEX product is the exact
+  Tempo PURL, and the verifier restricts use to the repository-built Grafana
+  security-scan identity.
+- **Machine contract:** The raw actionable report is never filtered or
+  replaced. The VEX-applied report must carry two `fixed`
+  `ExperimentalModifiedFindings` whose complete finding objects and
+  target/class/type identities equal the raw report, with no residual ordinary
+  vulnerability or secret. The VEX SHA-256 is
+  `b6a9192867713b6e740f2d1d1176e45188ad839e1ec97ce9f8d23d37bf26a12b`;
+  document structure, PURL, source, image, report metadata, inspect identity,
+  and SBOM component are all fail-closed.
+- **Tests:** TDD first observed the verifier rejecting the new arguments. The
+  green seam plus hostile mutations covers missing/extra findings, changed raw
+  fields, wrong PURL/source/status, residual findings, document hash drift,
+  wrong image, and incomplete evidence pairs. All 24 security self-tests,
+  container digest hostile tests, and static container digest checks passed.
+- **Observed real evidence:** Complete arm64 traversal
+  `.cache/ci/security/container-run.1X2VB1` built Grafana image
+  `sha256:2ed3fc4da8d6460153fa0adb79f541d09603872bfa414c20baa59e75773f1523`.
+  The raw inventory/actionable reports each retain 2 findings; the VEX-applied
+  report retains 2 fixed modified findings and 0 residuals; secrets and
+  high/critical misconfigurations are 0; the SBOM has 600 components and 601
+  dependencies. Exact replay through the corrected verifier passed.
+- **Edge case:** The first aggregate run named Grafana alongside the real
+  MinIO blocker because the candidate verifier bound the Compose runtime tag
+  instead of the security runner's distinct `engram-security-grafana:local`
+  build tag. The test and verifier now bind the correct tag. Do not rewrite
+  that aggregate exit as a one-failure receipt; obtain a post-commit rerun.
+- **Guidance and future work:** Preserve raw findings and keep the VEX path
+  separate from dormant schema-v4 risk acceptance. Any Grafana/Tempo source,
+  module, PURL, CVE, or Trivy behavior change must invalidate and re-review the
+  decision. MinIO remains the sole unadjudicated image and still requires
+  human/RFC direction. Complete the frozen ten-image receipt, transitive
+  Go/Node/Yarn license/provenance mapping, and hosted exact-head checks after
+  Actions are re-enabled on 2026-09-01.
+
+### 2026-08-21 — M0-011 Grafana Tempo OpenVEX source-bound receipt
+
+- **Completion:** DCO-signed source commit
+  `5257b1a20bf2936cec07a28a135046fc19b44bc5`, tree
+  `b7c1e3610452831519de7f8e1f4bf230c9afd3e6`, passed `just fmt`, `just
+  lint`, `just test`, `just docs-check`, diff hygiene, the 24-case security
+  hostile suite, container receipt hostile tests, and static container digest
+  verification. The complete arm64 container traversal ran all ten images and
+  exited 1 with only `minio`; this is the expected partial-remediation result,
+  not a zero-actionable acceptance receipt.
+- **Frozen evidence:** Grafana image
+  `sha256:efbf2f8f6c8eb1a733242e6b33eca619e8d4fd23ce0d1d5a7b2c9f5e0b336d88`
+  retained 2 raw inventory/actionable findings across 2 IDs. The additional
+  OpenVEX report retained both as `fixed` modified findings and 0 residual
+  vulnerabilities; secrets and high/critical misconfigurations were 0 and the
+  SBOM had 600 components. MinIO alone retained 64 actionable occurrences
+  across 54 IDs. Scanner database identity was
+  `UpdatedAt=2026-08-21T01:31:14.037676497Z`,
+  `DownloadedAt=2026-08-21T02:10:46.326649Z`.
+- **Receipt and hostile cases:**
+  `docs/security/receipts/M0-011-grafana-vex-arm64.json` has SHA-256
+  `73f7be48bca2fcb8b593a722cda5c3fdb7fb9cde2d096ecdbd14267ea9751a7f`
+  and binds all ten image, inspect, report, and SBOM identities plus frozen Git
+  source inputs. TDD first failed on the absent Grafana receipt verifier, then
+  passed. Negative cases reject image substitution, missing VEX evidence, raw
+  or modified finding disappearance, a residual vulnerability, and aggregate
+  failure drift. Raw reports remain ignored local artifacts; their hashes are
+  frozen observations and are not falsely described as recomputable.
+- **Decision and edge cases:** Preserve both raw Grafana findings and the
+  exact source-fixed VEX disposition. This is neither a suppression nor a
+  MinIO risk acceptance. Any Grafana/Tempo revision, PURL, CVE, VEX source, or
+  Trivy behavior change invalidates the decision and receipt. M0-011 remains
+  `TODO`; no release, legal, or hosted-CI clearance is claimed.
+- **Future guidance:** Obtain explicit human/RFC direction for MinIO, then
+  produce the final zero-actionable ten-image receipt. Complete transitive
+  Go/Node/Yarn license, provenance, and redistribution mapping. Keep Actions
+  disabled through 2026-08-31 and collect hosted exact-head receipts after
+  re-enabling.
+
+### 2026-08-21 — M0-011 Grafana VEX fixed-head review remediation
+
+- **Completion and exact-tree evidence:** The remediated verifier, tests, and
+  documentation were committed with DCO as head
+  `34edd7cbb95cd31dbb760f1f35ffc0cfdf1f2321`, tree
+  `ab55fef01c76508473c44e8f03699f294f86994f`. Its exact pre-commit tree content
+  passed `just fmt`, `just lint`, `just docs-check`, `just test`, and `git diff
+  --check`; the post-commit DCO gate passed all three contribution commits. The
+  full test gate included disposable PostgreSQL acceptance, all
+  Rust/TypeScript/Python/C++ suites, cross-language conformance, and property
+  smoke. The focused 24-case security baseline, container receipt hostile
+  suite, static container digest verification, repository-structure checks,
+  and retained-real-report replay also passed. Hosted checks were unavailable
+  because Actions remain disabled through 2026-08-31; no hosted result is
+  claimed.
+- **Review findings:** The frozen Spec axis was clean. Standards found the
+  missing final-tree ledger evidence above and stale local-development guidance;
+  the guide now records the exact-source VEX decision and MinIO-only partial
+  receipt. Adversarial review found that inventory could mutate or gain a
+  finding while unchanged actionable/VEX reports still passed.
+- **TDD and remediation:** New hostile cases first reproduced exit 0 for an
+  inventory PURL substitution and an inventory-only third advisory. The
+  Grafana VEX verifier now requires exact multiset equality of complete
+  inventory/actionable findings before matching the two actionable findings to
+  Trivy's two `fixed` modified findings. The focused test is green, and the
+  retained source-bound Grafana raw artifacts replay through the corrected
+  verifier with 2 inventory, 2 actionable, 2 modified, 0 residual, 0 secret,
+  passing Dockerfile, and 600-component SBOM results.
+- **Tooling diagnostic:** The first remediation `just fmt` completed the
+  Rust/Python/TypeScript formatters and then failed because this shell no longer
+  exposed the pinned `.venv/bin/clang-format`. The binary remained present as
+  clang-format 20.1.8. Restoring that pinned directory to `PATH` made the same
+  gate pass without changing files; the initial environment-only failure is
+  recorded and is not treated as a product result.
+- **Edge case and decision:** Inventory normally includes unfixed findings that
+  an actionable report omits. This stricter equality is deliberately limited
+  to the exact Grafana VEX seam: any new or changed high/critical inventory
+  finding invalidates this source-specific decision and forces re-review rather
+  than being silently carried past the two fixed statements.
+- **Review completion and future guidance:** Final Spec and adversarial
+  re-review were clean at exact head `34edd7c`, tree `ab55fef`. Standards
+  confirmed the stale local-development guidance was fixed and found no new
+  code or smell issue; this evidence-only follow-up corrects its remaining
+  request to name the remediated commit instead of predecessor `0d1a1c3`.
+  Preserve MinIO as the sole failed image until its separately authorized
+  decision; do not infer release, legal, hosted-CI, or M0-011 completion from
+  this remediation.

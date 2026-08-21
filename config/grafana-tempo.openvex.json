@@ -1,0 +1,58 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://engram.dev/security/vex/grafana/13.1.4/tempo",
+  "author": "Engram project",
+  "role": "Downstream integrator",
+  "timestamp": "2026-08-21T02:01:30Z",
+  "last_updated": "2026-08-21T02:01:30Z",
+  "version": 1,
+  "tooling": "Trivy 0.70.0; Engram container scan receipt verifier",
+  "statements": [
+    {
+      "@id": "https://engram.dev/security/vex/grafana/13.1.4/tempo/CVE-2026-21728",
+      "version": 1,
+      "timestamp": "2026-08-21T02:01:30Z",
+      "last_updated": "2026-08-21T02:01:30Z",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2026-21728",
+        "name": "CVE-2026-21728",
+        "aliases": ["GHSA-p4r4-xvrq-gvmc", "GO-2026-5528"],
+        "description": "Tempo query limit results in unbounded memory allocation"
+      },
+      "products": [
+        {
+          "@id": "pkg:golang/github.com/grafana/tempo@v1.5.1-0.20260427112133-525d1bab07e0",
+          "identifiers": {
+            "purl": "pkg:golang/github.com/grafana/tempo@v1.5.1-0.20260427112133-525d1bab07e0"
+          }
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "The exact embedded Tempo revision 525d1bab07e0257b7b9dc73189eaa6b9d32059e8 descends from upstream fix 650eb1985a0776789c8564122990f588a742356f and contains the bounded default.",
+      "impact_statement": "This statement applies only to the exact Tempo PURL and must be revalidated when Grafana's resolved module version or source input changes."
+    },
+    {
+      "@id": "https://engram.dev/security/vex/grafana/13.1.4/tempo/CVE-2026-28377",
+      "version": 1,
+      "timestamp": "2026-08-21T02:01:30Z",
+      "last_updated": "2026-08-21T02:01:30Z",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2026-28377",
+        "name": "CVE-2026-28377",
+        "aliases": ["GHSA-ffqx-q65f-36jf", "GO-2026-5359"],
+        "description": "Tempo S3 SSE-C encryption key exposed in plaintext through the configuration endpoint"
+      },
+      "products": [
+        {
+          "@id": "pkg:golang/github.com/grafana/tempo@v1.5.1-0.20260427112133-525d1bab07e0",
+          "identifiers": {
+            "purl": "pkg:golang/github.com/grafana/tempo@v1.5.1-0.20260427112133-525d1bab07e0"
+          }
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "The exact embedded Tempo revision 525d1bab07e0257b7b9dc73189eaa6b9d32059e8 descends from upstream fix bb8ca663db34a0980c9758b40d918fda3b4dbec3 and contains secret redaction.",
+      "impact_statement": "This statement applies only to the exact Tempo PURL and must be revalidated when Grafana's resolved module version or source input changes."
+    }
+  ]
+}
