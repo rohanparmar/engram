@@ -475,12 +475,14 @@ The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
 adjudication, then traverses the complete image inventory and aggregates failed
 image IDs. Misconfiguration and runtime-source proof applies to the six
-repository-built images; the four external images are bound instead to their
-exact publisher references and local image identities. The 2026-08-20 receipt
-is a complete red ten-image traversal, not a passing zero-actionable acceptance
-run, and the current Temporal candidate has not produced a replacement final
-receipt. This changes evidence completeness, not the schema-v3 outcome: the
-current policy still fails on the known actionable findings.
+repository-built images in the historical Temporal receipt; its four external
+images are bound instead to their exact publisher references and local image
+identities. The current Grafana candidate changes that topology to seven
+repository builds and three external images. The 2026-08-20 receipt is a
+complete red ten-image traversal, not a passing zero-actionable acceptance run,
+and the Grafana candidate has not produced a replacement frozen receipt. This
+changes evidence completeness, not the schema-v3 outcome: the current policy
+still fails on the known actionable findings.
 
 Residual work includes production key lifecycle and signatures, signed release
 artifacts/containers, provenance attestations, reproducible builds, malware
