@@ -270,8 +270,11 @@ build outputs. Grafana is rebuilt from the exact official v13.1.4 source archive
 with a bundled-plugin-free final layout and fixed UID 472. Its targeted arm64 build and
 runtime proof pass; a Grafana-only Trivy run records two actionable Tempo-module
 findings across two IDs, zero secrets, zero high/critical misconfigurations, and
-a 600-component/601-dependency SBOM. The two findings still require reviewed
-VEX/reachability adjudication, and the final ten-image receipt remains pending.
+a 600-component/601-dependency SBOM. Both raw findings are retained and have
+exact-source OpenVEX `fixed` decisions with two matching Trivy modified findings
+and zero residuals. The source-bound ten-image receipt records MinIO as the sole
+failed image; the final zero-actionable receipt, hosted evidence, and transitive
+Go/Node/Yarn license and provenance review remain pending.
 The source-only webpack change serializes CSS minimization because the local
 Docker Desktop builder is memory-constrained; the original and patched hashes
 are locked, and the workaround is not a release reproducibility claim.

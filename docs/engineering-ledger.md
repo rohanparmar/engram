@@ -12698,3 +12698,44 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Go/Node/Yarn license, provenance, and redistribution mapping. Keep Actions
   disabled through 2026-08-31 and collect hosted exact-head receipts after
   re-enabling.
+
+### 2026-08-21 — M0-011 Grafana VEX fixed-head review remediation
+
+- **Completion and exact-tree evidence:** The receipt/verifier worktree content
+  committed as head `0d1a1c3c71f0e049fd02574b152687253bc20a4f`, tree
+  `26a041bd16e707403085b44e00054d13f8de370a`, passed `just fmt`, `just lint`,
+  `just docs-check`, `just test`, and `git diff --check`. The full test gate
+  included disposable PostgreSQL acceptance, all Rust/TypeScript/Python/C++
+  suites, cross-language conformance, and property smoke. The focused
+  24-case security baseline, container receipt hostile suite, static container
+  digest verification, and repository-structure checks also passed. Hosted
+  checks were unavailable because Actions remain disabled through 2026-08-31;
+  no hosted result is claimed.
+- **Review findings:** The frozen Spec axis was clean. Standards found the
+  missing final-tree ledger evidence above and stale local-development guidance;
+  the guide now records the exact-source VEX decision and MinIO-only partial
+  receipt. Adversarial review found that inventory could mutate or gain a
+  finding while unchanged actionable/VEX reports still passed.
+- **TDD and remediation:** New hostile cases first reproduced exit 0 for an
+  inventory PURL substitution and an inventory-only third advisory. The
+  Grafana VEX verifier now requires exact multiset equality of complete
+  inventory/actionable findings before matching the two actionable findings to
+  Trivy's two `fixed` modified findings. The focused test is green, and the
+  retained source-bound Grafana raw artifacts replay through the corrected
+  verifier with 2 inventory, 2 actionable, 2 modified, 0 residual, 0 secret,
+  passing Dockerfile, and 600-component SBOM results.
+- **Tooling diagnostic:** The first remediation `just fmt` completed the
+  Rust/Python/TypeScript formatters and then failed because this shell no longer
+  exposed the pinned `.venv/bin/clang-format`. The binary remained present as
+  clang-format 20.1.8. Restoring that pinned directory to `PATH` made the same
+  gate pass without changing files; the initial environment-only failure is
+  recorded and is not treated as a product result.
+- **Edge case and decision:** Inventory normally includes unfixed findings that
+  an actionable report omits. This stricter equality is deliberately limited
+  to the exact Grafana VEX seam: any new or changed high/critical inventory
+  finding invalidates this source-specific decision and forces re-review rather
+  than being silently carried past the two fixed statements.
+- **Future guidance:** Re-run the narrow/root gates and fixed-head Standards,
+  Spec, and adversarial review before integration. Preserve MinIO as the sole
+  failed image until its separately authorized decision; do not infer release,
+  legal, hosted-CI, or M0-011 completion from this remediation.

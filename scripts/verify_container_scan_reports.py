@@ -442,6 +442,7 @@ def validate_grafana_vex(
     *,
     document_path: Path,
     adjudicated_path: Path,
+    inventory: dict,
     actionable: dict,
     expected_version: str,
     expected_artifact_name: str,
@@ -475,6 +476,11 @@ def validate_grafana_vex(
         expected_artifact_name=expected_artifact_name,
         allow_experimental_modified_findings=True,
     )
+    inventory_receipts: Counter[str] = Counter()
+    for result in inventory["Results"]:
+        for finding in result.get("Vulnerabilities", []):
+            inventory_receipts[finding_receipt(result, finding)] += 1
+
     raw_receipts: Counter[str] = Counter()
     raw_advisories: set[str] = set()
     tempo_purl = f"pkg:golang/github.com/grafana/tempo@{grafana['tempo_module_version']}"
@@ -487,6 +493,8 @@ def validate_grafana_vex(
                 raise ValueError("raw Grafana actionable finding differs from the exact Tempo PURL")
             raw_advisories.add(advisory_id)
             raw_receipts[finding_receipt(result, finding)] += 1
+    if inventory_receipts != raw_receipts:
+        raise ValueError("raw Grafana inventory differs from the actionable report")
     if raw_advisories != set(GRAFANA_VEX_ADVISORIES) or sum(raw_receipts.values()) != 2:
         raise ValueError("raw Grafana actionable report differs from the two reviewed Tempo CVEs")
 
@@ -790,6 +798,7 @@ def main() -> int:
             vex_adjudicated, vex_fixed_count, vex_tempo_purl = validate_grafana_vex(
                 document_path=arguments.vex_document,
                 adjudicated_path=arguments.vex_adjudicated_vulnerabilities,
+                inventory=inventory,
                 actionable=actionable,
                 expected_version=expected_version,
                 expected_artifact_name=expected_artifact_name,

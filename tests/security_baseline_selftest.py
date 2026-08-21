@@ -1829,12 +1829,14 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertIn("2 VEX-fixed actionable vulnerabilities", completed.stdout)
 
+            base_inventory = json.loads(paths["inventory"].read_text(encoding="utf-8"))
             base_actionable = json.loads(paths["actionable"].read_text(encoding="utf-8"))
             base_vex_report = json.loads(paths["vex_adjudicated"].read_text(encoding="utf-8"))
             base_document = paths["vex_document"].read_bytes()
 
             def verify_mutation(
                 *,
+                inventory: dict = base_inventory,
                 actionable: dict = base_actionable,
                 vex_report: dict = base_vex_report,
                 document: bytes = base_document,
@@ -1842,6 +1844,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 include_document: bool = True,
                 include_adjudicated: bool = True,
             ) -> subprocess.CompletedProcess[str]:
+                paths["inventory"].write_text(json.dumps(inventory), encoding="utf-8")
                 paths["actionable"].write_text(json.dumps(actionable), encoding="utf-8")
                 paths["vex_adjudicated"].write_text(json.dumps(vex_report), encoding="utf-8")
                 paths["vex_document"].write_bytes(document)
@@ -1859,6 +1862,16 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             missing_modified["Results"][0]["ExperimentalModifiedFindings"].pop()
             changed_raw = copy.deepcopy(base_actionable)
             changed_raw["Results"][0]["Vulnerabilities"][0]["FixedVersion"] = "attacker"
+            changed_inventory = copy.deepcopy(base_inventory)
+            changed_inventory["Results"][0]["Vulnerabilities"][0]["PkgIdentifier"]["PURL"] = (
+                "pkg:golang/example.com/attacker@1"
+            )
+            extra_inventory = copy.deepcopy(base_inventory)
+            extra_inventory_finding = copy.deepcopy(
+                extra_inventory["Results"][0]["Vulnerabilities"][0]
+            )
+            extra_inventory_finding["VulnerabilityID"] = "CVE-2026-99999"
+            extra_inventory["Results"][0]["Vulnerabilities"].append(extra_inventory_finding)
             wrong_source = copy.deepcopy(base_vex_report)
             wrong_source["Results"][0]["ExperimentalModifiedFindings"][0]["Source"] = (
                 "config/unreviewed.openvex.json"
@@ -1883,7 +1896,21 @@ class SecurityBaselineSelfTest(unittest.TestCase):
 
             hostile_cases = (
                 ("missing modified finding", {"vex_report": missing_modified}, "both exact"),
-                ("raw finding drift", {"actionable": changed_raw}, "differ from the retained raw"),
+                (
+                    "raw finding drift",
+                    {"actionable": changed_raw},
+                    "inventory differs from the actionable report",
+                ),
+                (
+                    "inventory PURL drift",
+                    {"inventory": changed_inventory},
+                    "inventory differs from the actionable report",
+                ),
+                (
+                    "inventory-only advisory",
+                    {"inventory": extra_inventory},
+                    "inventory differs from the actionable report",
+                ),
                 ("wrong VEX source", {"vex_report": wrong_source}, "malformed Trivy VEX"),
                 ("wrong VEX status", {"vex_report": wrong_status}, "malformed Trivy VEX"),
                 ("wrong package PURL", {"vex_report": wrong_purl}, "exact Tempo PURL"),
