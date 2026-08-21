@@ -12861,3 +12861,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   pre-review format attempt stopped only because the shell omitted the present
   pinned `.venv/bin/clang-format`; the explicit-path rerun passed. No hosted
   result is claimed while Actions remain disabled through 2026-08-31.
+- **Final fixed-head evidence:** Exact head `dbb4564`, tree `4da8371`, base
+  `9998816`, passed local `just fmt`, `just lint`, `just test`, docs, and diff
+  hygiene. The full gate included disposable PostgreSQL, four-language
+  conformance, security negatives, and property smoke. Standards, Spec, and
+  adversarial reviewers each returned no actionable P0-P2 finding on that
+  exact tree.
+- **Merge evidence:** PR
+  [#153](https://github.com/rohanparmar/engram/pull/153) was ready,
+  `MERGEABLE` / `CLEAN`, and had zero review threads before merge. GitHub merged
+  it at `2026-08-21T05:54:20Z` as verified squash `1bf08c0`, exact parent
+  `9998816`, exact reviewed tree `4da8371`, with a DCO trailer. The status
+  rollup was empty because Actions remain disabled, so no hosted pass is
+  claimed. The remote topic branch was deleted after proof.
+- **Completion and next work:** This closes the final-image package/SBOM
+  consistency slice, not M0-011. MinIO human/RFC direction, checksum-bound Go
+  and Yarn source/license provenance, a final ten-image zero-actionable
+  receipt, hosted exact-head checks after the Actions pause, and
+  publication/legal/release approvals remain open.
