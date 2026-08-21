@@ -474,6 +474,8 @@ def main() -> int:
             inventory = resolved_inventory(root)
         if not isinstance(inventory, list) or not all(isinstance(item, dict) for item in inventory):
             raise LicensePolicyError("dependency inventory must be an array of objects")
+        if not inventory:
+            raise LicensePolicyError("dependency inventory is empty")
         failures = policy_failures(inventory, policy)
     except (
         OSError,

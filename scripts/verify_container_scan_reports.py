@@ -33,6 +33,34 @@ CYCLONEDX_SERIAL_NUMBER = re.compile(
 CYCLONEDX_COMPONENT_UUID = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
 )
+CYCLONEDX_HASH_LENGTHS = {
+    "MD-5": 32,
+    "SHA-1": 40,
+    "SHA-256": 64,
+    "SHA-384": 96,
+    "SHA-512": 128,
+    "SHA3-256": 64,
+    "SHA3-384": 96,
+    "SHA3-512": 128,
+    "BLAKE2b-256": 64,
+    "BLAKE2b-384": 96,
+    "BLAKE2b-512": 128,
+    "BLAKE3": 64,
+}
+TRIVY_DIGEST_ALGORITHMS = {
+    "md5": "MD-5",
+    "sha1": "SHA-1",
+    "sha256": "SHA-256",
+    "sha384": "SHA-384",
+    "sha512": "SHA-512",
+    "sha3-256": "SHA3-256",
+    "sha3-384": "SHA3-384",
+    "sha3-512": "SHA3-512",
+    "blake2b-256": "BLAKE2b-256",
+    "blake2b-384": "BLAKE2b-384",
+    "blake2b-512": "BLAKE2b-512",
+    "blake3": "BLAKE3",
+}
 RESULT_LIST_FIELDS = (
     "Packages",
     "Vulnerabilities",
@@ -554,6 +582,481 @@ def require_single_component_property(component: dict, name: str, expected: str)
         raise ValueError(f"CycloneDX root component has invalid {name} binding")
 
 
+def trivy_package_digest(
+    package: dict, *, result_index: int, package_index: int
+) -> tuple[str, str] | None:
+    digest = package.get("Digest")
+    if digest is None:
+        return None
+    if not isinstance(digest, str) or ":" not in digest:
+        raise ValueError(
+            f"inventory result {result_index} package {package_index} has malformed digest"
+        )
+    algorithm, content = digest.split(":", maxsplit=1)
+    cyclonedx_algorithm = TRIVY_DIGEST_ALGORITHMS.get(algorithm)
+    expected_length = (
+        CYCLONEDX_HASH_LENGTHS.get(cyclonedx_algorithm) if cyclonedx_algorithm is not None else None
+    )
+    if expected_length is None or re.fullmatch(f"[0-9a-f]{{{expected_length}}}", content) is None:
+        raise ValueError(
+            f"inventory result {result_index} package {package_index} has malformed digest"
+        )
+    return cyclonedx_algorithm, content
+
+
+def trivy_package_inventory(
+    report: dict,
+) -> dict[str, dict[tuple[str, ...], dict]]:
+    targeted_scopes: dict[tuple[str, ...], dict] = {}
+    direct_scopes: dict[tuple[str, ...], dict] = {}
+    for result_index, result in enumerate(report["Results"]):
+        result_class = result["Class"]
+        result_type = result["Type"]
+        if result_class not in {"os-pkgs", "lang-pkgs"}:
+            if result.get("Packages"):
+                raise ValueError(
+                    f"inventory result {result_index} has packages in unsupported class {result_class}"
+                )
+            continue
+        packages = result.get("Packages")
+        if not isinstance(packages, list) or not packages:
+            raise ValueError(
+                f"inventory result {result_index} has no complete Trivy package inventory"
+            )
+        if result_class == "os-pkgs":
+            os_metadata = report["Metadata"].get("OS")
+            if (
+                not isinstance(os_metadata, dict)
+                or not isinstance(os_metadata.get("Family"), str)
+                or not os_metadata["Family"]
+                or not isinstance(os_metadata.get("Name"), str)
+                or not os_metadata["Name"]
+            ):
+                raise ValueError("inventory OS package result has no complete OS metadata")
+            target = (
+                result_class,
+                result_type,
+                "operating-system",
+                os_metadata["Family"],
+                os_metadata["Name"],
+            )
+        else:
+            target = (
+                result_class,
+                result_type,
+                "application",
+                result["Target"],
+                "",
+            )
+        packages_by_id: dict[str, dict] = {}
+        for package_index, package in enumerate(packages):
+            if not isinstance(package, dict):
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} is malformed"
+                )
+            identifier = package.get("Identifier")
+            purl = identifier.get("PURL") if isinstance(identifier, dict) else None
+            uid = identifier.get("UID") if isinstance(identifier, dict) else None
+            package_id = package.get("ID")
+            name = package.get("Name")
+            version = package.get("Version")
+            if (
+                not isinstance(uid, str)
+                or not uid
+                or not isinstance(package_id, str)
+                or not package_id
+                or not isinstance(name, str)
+                or not name
+                or (version is not None and (not isinstance(version, str) or not version))
+            ):
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has incomplete identity"
+                )
+            if purl is not None and (not isinstance(purl, str) or not purl.startswith("pkg:")):
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has malformed purl"
+                )
+            if purl is None and result_type != "gobinary":
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has no purl"
+                )
+            component_group = ""
+            component_name = name
+            if result_type == "node-pkg" and name.startswith("@") and "/" in name:
+                component_group, component_name = name.split("/", maxsplit=1)
+            licenses = package.get("Licenses")
+            if licenses is None:
+                normalized_licenses: tuple[str, ...] = ()
+            elif (
+                isinstance(licenses, list)
+                and all(isinstance(license_name, str) and license_name for license_name in licenses)
+                and len(licenses) == len(set(licenses))
+            ):
+                normalized_licenses = tuple(sorted(licenses))
+            else:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has malformed licenses"
+                )
+            file_path = package.get("FilePath")
+            if file_path is not None and (
+                not isinstance(file_path, str)
+                or not file_path
+                or file_path.startswith("/")
+                or any(part in {"", ".", ".."} for part in file_path.split("/"))
+            ):
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has malformed file path"
+                )
+            if result_type == "node-pkg" and file_path is None:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has no Node package file path"
+                )
+            relationship = package.get("Relationship")
+            if relationship not in {None, "direct", "root"}:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has unknown relationship"
+                )
+            depends_on = package.get("DependsOn")
+            if depends_on is None:
+                normalized_dependency_ids: tuple[str, ...] = ()
+            elif (
+                isinstance(depends_on, list)
+                and all(isinstance(item, str) and item for item in depends_on)
+                and len(depends_on) == len(set(depends_on))
+            ):
+                normalized_dependency_ids = tuple(sorted(depends_on))
+            else:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has malformed dependencies"
+                )
+            layer = package.get("Layer")
+            if not isinstance(layer, dict):
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has no package layer"
+                )
+            layer_digest = layer.get("Digest", "")
+            layer_diff_id = layer.get("DiffID", "")
+            if (
+                not isinstance(layer_digest, str)
+                or SHA256_ID.fullmatch(layer_digest) is None
+                or not isinstance(layer_diff_id, str)
+                or SHA256_ID.fullmatch(layer_diff_id) is None
+            ):
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has incomplete layer identity"
+                )
+            digest = trivy_package_digest(
+                package, result_index=result_index, package_index=package_index
+            )
+            if result_type in {"alpine", "node-pkg"} and digest is None:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has no package digest"
+                )
+            if result_type == "alpine" and not normalized_licenses:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_index} has no package license"
+                )
+            record = {
+                "id": package_id,
+                "purl": purl,
+                "name": component_name,
+                "group": component_group,
+                "version": version,
+                "licenses": normalized_licenses,
+                "package_type": result_type,
+                "result_class": result_class,
+                "layer_digest": layer_digest,
+                "layer_diff_id": layer_diff_id,
+                "file_path": file_path,
+                "digest": digest,
+                "uid": uid,
+                "relationship": relationship,
+                "dependency_ids": normalized_dependency_ids,
+            }
+            if package_id in packages_by_id:
+                raise ValueError(
+                    f"inventory result {result_index} has duplicate package ID {package_id}"
+                )
+            packages_by_id[package_id] = record
+
+        if result_class == "os-pkgs" or result_type == "node-pkg":
+            if not any(record["licenses"] for record in packages_by_id.values()):
+                raise ValueError(f"inventory result {result_index} has no package license evidence")
+
+        root_packages: list[str] = []
+        depended_on_packages: set[str] = set()
+        for package_id, record in packages_by_id.items():
+            unknown_dependencies = set(record["dependency_ids"]) - set(packages_by_id)
+            if unknown_dependencies:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_id} depends on unknown "
+                    f"package ID {sorted(unknown_dependencies)[0]}"
+                )
+            if package_id in record["dependency_ids"]:
+                raise ValueError(
+                    f"inventory result {result_index} package {package_id} depends on itself"
+                )
+            depended_on_packages.update(record["dependency_ids"])
+            if record["relationship"] == "root":
+                root_packages.append(package_id)
+
+        if result_class == "os-pkgs":
+            root_packages = sorted(set(packages_by_id) - depended_on_packages)
+        elif root_packages:
+            root_packages.sort()
+        else:
+            if result_type != "node-pkg":
+                raise ValueError(
+                    f"inventory result {result_index} has packages without a supported scan target"
+                )
+            if target in direct_scopes:
+                raise ValueError("inventory contains a duplicate direct package scan scope")
+            direct_scopes[target] = {
+                "packages": packages_by_id,
+                "roots": tuple(sorted(packages_by_id)),
+            }
+            continue
+        if not root_packages:
+            raise ValueError(f"inventory result {result_index} has no package graph roots")
+        if target in targeted_scopes:
+            raise ValueError("inventory contains a duplicate Trivy package scan target")
+        targeted_scopes[target] = {"packages": packages_by_id, "roots": tuple(root_packages)}
+    return {"targeted": targeted_scopes, "direct": direct_scopes}
+
+
+def cyclonedx_license_names(component: dict) -> tuple[str, ...]:
+    licenses = component.get("licenses")
+    if licenses is None:
+        return ()
+    if not isinstance(licenses, list):
+        raise ValueError("Container SBOM package has malformed licenses")
+    names: list[str] = []
+    for entry in licenses:
+        if not isinstance(entry, dict) or set(entry) != {"license"}:
+            raise ValueError("Container SBOM package has malformed licenses")
+        license_data = entry["license"]
+        if not isinstance(license_data, dict):
+            raise ValueError("Container SBOM package has malformed licenses")
+        values = [license_data.get(field) for field in ("id", "name") if field in license_data]
+        if len(values) != 1 or not isinstance(values[0], str) or not values[0]:
+            raise ValueError("Container SBOM package has malformed licenses")
+        names.append(values[0])
+    if len(names) != len(set(names)):
+        raise ValueError("Container SBOM package has duplicate licenses")
+    return tuple(sorted(names))
+
+
+def validate_cyclonedx_package_inventory(
+    components: list[dict],
+    dependencies: dict[str, tuple[str, ...]],
+    root_reference: str,
+    inventory: dict,
+) -> None:
+    expected = trivy_package_inventory(inventory)
+    package_components: dict[str, dict] = {}
+    observed_targets: dict[tuple[str, ...], str] = {}
+    for component in components:
+        package_ids = component_property_values(component, "aquasecurity:trivy:PkgID")
+        if package_ids:
+            reference = component.get("bom-ref")
+            purl = component.get("purl")
+            if (
+                len(package_ids) != 1
+                or not isinstance(reference, str)
+                or (purl is not None and (not isinstance(purl, str) or not purl.startswith("pkg:")))
+            ):
+                raise ValueError("Container SBOM package inventory has malformed identity")
+            package_components[reference] = component
+            continue
+
+        result_classes = component_property_values(component, "aquasecurity:trivy:Class")
+        result_types = component_property_values(component, "aquasecurity:trivy:Type")
+        if len(result_classes) != 1 or len(result_types) != 1:
+            raise ValueError("Container SBOM package inventory has an unknown component")
+        version = component.get("version", "")
+        reference = component.get("bom-ref")
+        if (
+            not isinstance(version, str)
+            or not isinstance(reference, str)
+            or CYCLONEDX_COMPONENT_UUID.fullmatch(reference) is None
+            or "purl" in component
+        ):
+            raise ValueError("Container SBOM package inventory has a malformed scan target")
+        target = (
+            result_classes[0],
+            result_types[0],
+            str(component.get("type", "")),
+            str(component.get("name", "")),
+            version,
+        )
+        if target in observed_targets:
+            raise ValueError("Container SBOM package inventory has a duplicate scan target")
+        observed_targets[target] = reference
+
+    if set(observed_targets) != set(expected["targeted"]):
+        raise ValueError("Container SBOM package inventory differs from the Trivy inventory")
+
+    purl_counts = Counter(
+        component.get("purl") for component in package_components.values() if component.get("purl")
+    )
+    for reference, component in package_components.items():
+        purl = component.get("purl")
+        if purl is None:
+            if CYCLONEDX_COMPONENT_UUID.fullmatch(reference) is None:
+                raise ValueError("Container SBOM no-purl package has no occurrence UUID")
+        elif purl_counts[purl] == 1:
+            if reference != purl:
+                raise ValueError("Container SBOM unique package reference differs from its purl")
+        elif CYCLONEDX_COMPONENT_UUID.fullmatch(reference) is None:
+            raise ValueError("Container SBOM repeated package purl has no occurrence UUID")
+
+    def reachable_package_refs(start: tuple[str, ...]) -> set[str]:
+        reachable: set[str] = set()
+        pending = list(start)
+        while pending:
+            reference = pending.pop()
+            if reference in reachable:
+                continue
+            if reference not in package_components:
+                raise ValueError("Container SBOM package graph reaches a non-package component")
+            reachable.add(reference)
+            pending.extend(dependencies[reference])
+        return reachable
+
+    def validate_scope(
+        scope: dict,
+        candidate_refs: set[str],
+        *,
+        target_reference: str | None,
+    ) -> set[str]:
+        expected_packages = scope["packages"]
+        observed_by_identity: dict[tuple[str | None, str], str] = {}
+        for reference in candidate_refs:
+            component = package_components[reference]
+            package_ids = component_property_values(component, "aquasecurity:trivy:PkgID")
+            identity = (component.get("purl"), package_ids[0])
+            if identity in observed_by_identity:
+                raise ValueError("Container SBOM package scope has duplicate occurrence identity")
+            observed_by_identity[identity] = reference
+        expected_identities = {
+            (record["purl"], package_id) for package_id, record in expected_packages.items()
+        }
+        if set(observed_by_identity) != expected_identities:
+            raise ValueError("Container SBOM package scope differs from the Trivy inventory")
+
+        mapped_refs: dict[str, str] = {}
+        for package_id, package in expected_packages.items():
+            reference = observed_by_identity[(package["purl"], package_id)]
+            mapped_refs[package_id] = reference
+            component = package_components[reference]
+            package_types = component_property_values(component, "aquasecurity:trivy:PkgType")
+            layer_digests = component_property_values(component, "aquasecurity:trivy:LayerDigest")
+            layer_diff_ids = component_property_values(component, "aquasecurity:trivy:LayerDiffID")
+            file_paths = component_property_values(component, "aquasecurity:trivy:FilePath")
+            if (
+                component.get("type") != "library"
+                or component.get("name") != package["name"]
+                or component.get("group", "") != package["group"]
+                or component.get("version") != package["version"]
+                or package_types != [package["package_type"]]
+                or cyclonedx_license_names(component) != package["licenses"]
+                or layer_digests != [package["layer_digest"]]
+                or layer_diff_ids != [package["layer_diff_id"]]
+                or file_paths != ([package["file_path"]] if package["file_path"] else [])
+            ):
+                raise ValueError(f"Container SBOM package inventory differs for {package_id}")
+            hashes = component.get("hashes")
+            if hashes is not None and not isinstance(hashes, list):
+                raise ValueError(
+                    f"Container SBOM package inventory has malformed hashes for {package_id}"
+                )
+            hash_pairs: list[tuple[str, str]] = []
+            if isinstance(hashes, list):
+                for item in hashes:
+                    if not isinstance(item, dict) or set(item) != {"alg", "content"}:
+                        raise ValueError(
+                            f"Container SBOM package inventory has malformed hashes for {package_id}"
+                        )
+                    algorithm = item["alg"]
+                    content = item["content"]
+                    expected_length = (
+                        CYCLONEDX_HASH_LENGTHS.get(algorithm)
+                        if isinstance(algorithm, str)
+                        else None
+                    )
+                    if (
+                        expected_length is None
+                        or not isinstance(content, str)
+                        or re.fullmatch(f"[0-9a-f]{{{expected_length}}}", content) is None
+                    ):
+                        raise ValueError(
+                            f"Container SBOM package inventory has malformed hashes for {package_id}"
+                        )
+                    hash_pairs.append((algorithm, content))
+                if len(hash_pairs) != len(set(hash_pairs)):
+                    raise ValueError(
+                        f"Container SBOM package inventory has duplicate hashes for {package_id}"
+                    )
+            expected_hashes = [package["digest"]] if package["digest"] is not None else []
+            if sorted(hash_pairs) != expected_hashes:
+                raise ValueError(
+                    f"Container SBOM package inventory has mismatched hashes for {package_id}"
+                )
+
+        for package_id, package in expected_packages.items():
+            expected_dependencies = tuple(
+                sorted(mapped_refs[dependency_id] for dependency_id in package["dependency_ids"])
+            )
+            if dependencies[mapped_refs[package_id]] != expected_dependencies:
+                raise ValueError(
+                    f"Container SBOM package dependency graph differs for {package_id}"
+                )
+        expected_roots = tuple(sorted(mapped_refs[package_id] for package_id in scope["roots"]))
+        if target_reference is not None and dependencies[target_reference] != expected_roots:
+            raise ValueError("Container SBOM scan-target dependency graph differs")
+        return set(mapped_refs.values())
+
+    assigned_refs: set[str] = set()
+    for target, scope in expected["targeted"].items():
+        target_reference = observed_targets[target]
+        scope_refs = reachable_package_refs(dependencies[target_reference])
+        if assigned_refs & scope_refs:
+            raise ValueError("Container SBOM package occurrence belongs to multiple scan targets")
+        assigned_refs.update(validate_scope(scope, scope_refs, target_reference=target_reference))
+
+    target_refs = set(observed_targets.values())
+    root_dependencies = set(dependencies[root_reference])
+    if not target_refs.issubset(root_dependencies):
+        raise ValueError("Container SBOM root omits a package scan target")
+    direct_refs = root_dependencies - target_refs
+    direct_expected_count = sum(len(scope["packages"]) for scope in expected["direct"].values())
+    if len(direct_refs) != direct_expected_count:
+        raise ValueError("Container SBOM direct package inventory differs from Trivy")
+    remaining_direct_refs = set(direct_refs)
+    for scope in expected["direct"].values():
+        identities = {
+            (record["purl"], package_id) for package_id, record in scope["packages"].items()
+        }
+        scope_refs = {
+            reference
+            for reference in remaining_direct_refs
+            if (
+                package_components[reference].get("purl"),
+                component_property_values(
+                    package_components[reference], "aquasecurity:trivy:PkgID"
+                )[0],
+            )
+            in identities
+        }
+        validated = validate_scope(scope, scope_refs, target_reference=None)
+        assigned_refs.update(validated)
+        remaining_direct_refs -= validated
+    if remaining_direct_refs:
+        raise ValueError("Container SBOM contains unmatched direct package occurrences")
+    if assigned_refs != set(package_components):
+        raise ValueError("Container SBOM contains unassigned package occurrences")
+
+
 def validate_cyclonedx_sbom(
     payload: object,
     *,
@@ -592,14 +1095,18 @@ def validate_cyclonedx_sbom(
         or tool.get("name") != "trivy"
         or tool.get("version") != expected_version
         or tool.get("manufacturer") != {"name": "Aqua Security Software Ltd."}
+        or "components" in tool
     ):
-        raise ValueError("Container SBOM does not identify the locked Trivy tool envelope")
+        raise ValueError(
+            "Container SBOM does not identify the locked Trivy tool envelope component"
+        )
 
     root = metadata.get("component")
     if (
         not isinstance(root, dict)
         or root.get("type") != "container"
         or root.get("name") != expected_artifact_name
+        or "components" in root
     ):
         raise ValueError("Container SBOM has no expected root container component")
     require_single_component_property(root, "aquasecurity:trivy:ImageID", expected_image_id)
@@ -646,9 +1153,9 @@ def validate_cyclonedx_sbom(
 
     components = payload.get("components")
     if not isinstance(components, list) or any(
-        not isinstance(component, dict) for component in components
+        not isinstance(component, dict) or "components" in component for component in components
     ):
-        raise ValueError("Container SBOM has no valid component inventory array")
+        raise ValueError("Container SBOM has no valid flat component inventory array")
     component_refs = [component.get("bom-ref") for component in components]
     if any(not isinstance(reference, str) or not reference for reference in component_refs):
         raise ValueError("Container SBOM contains a component without a reference")
@@ -660,7 +1167,7 @@ def validate_cyclonedx_sbom(
         not isinstance(dependency, dict) for dependency in dependencies
     ):
         raise ValueError("Container SBOM has no valid dependency inventory array")
-    dependency_refs: list[str] = []
+    dependency_inventory: dict[str, tuple[str, ...]] = {}
     known_refs = {root_reference, *component_refs}
     for index, dependency in enumerate(dependencies):
         reference = dependency.get("ref")
@@ -670,10 +1177,14 @@ def validate_cyclonedx_sbom(
             or reference not in known_refs
             or not isinstance(depends_on, list)
             or any(not isinstance(target, str) or target not in known_refs for target in depends_on)
+            or len(depends_on) != len(set(depends_on))
+            or reference in depends_on
         ):
             raise ValueError(f"Container SBOM dependency {index} is malformed")
-        dependency_refs.append(reference)
-    if set(dependency_refs) != known_refs or len(dependency_refs) != len(known_refs):
+        if reference in dependency_inventory:
+            raise ValueError("Container SBOM dependencies contain a duplicate reference")
+        dependency_inventory[reference] = tuple(sorted(depends_on))
+    if set(dependency_inventory) != known_refs:
         raise ValueError("Container SBOM dependencies do not cover the exact component graph")
 
     vulnerabilities = payload.get("vulnerabilities")
@@ -684,6 +1195,9 @@ def validate_cyclonedx_sbom(
 
     if not components and any(report["Results"] for report in scan_reports):
         raise ValueError("Zero-component SBOM is not backed by three zero-package Trivy reports")
+    validate_cyclonedx_package_inventory(
+        components, dependency_inventory, root_reference, scan_reports[0]
+    )
     return components
 
 
@@ -693,6 +1207,7 @@ def main() -> int:
     parser.add_argument("--actionable-vulnerabilities", type=Path, required=True)
     parser.add_argument("--secrets", type=Path, required=True)
     parser.add_argument("--misconfigurations", type=Path)
+    parser.add_argument("--expected-dockerfile")
     parser.add_argument("--sbom", type=Path, required=True)
     parser.add_argument("--image-inspect", type=Path, required=True)
     parser.add_argument("--image-source", choices=("repository-build", "external"), required=True)
@@ -712,6 +1227,12 @@ def main() -> int:
             raise ValueError("repository-built image has no Dockerfile misconfiguration report")
         if arguments.image_source == "external" and arguments.misconfigurations is not None:
             raise ValueError("external image must not claim a repository Dockerfile report")
+        if (arguments.misconfigurations is None) != (arguments.expected_dockerfile is None):
+            raise ValueError(
+                "Dockerfile misconfiguration report and exact source must be supplied together"
+            )
+        if arguments.expected_dockerfile == "":
+            raise ValueError("expected Dockerfile source is empty")
         image_inspect_payload = load_json(arguments.image_inspect)
         (
             inspected_image_id,
@@ -768,7 +1289,15 @@ def main() -> int:
                 label="misconfiguration",
                 expected_version=expected_version,
                 expected_artifact_type="filesystem",
+                expected_artifact_name=arguments.expected_dockerfile,
             )
+        inventory_packages = trivy_package_inventory(inventory)
+        if trivy_package_inventory(actionable) != inventory_packages:
+            raise ValueError("actionable package inventory differs from the full inventory")
+        secret_packages = trivy_package_inventory(secret_report)
+        if secret_packages["targeted"] or secret_packages["direct"]:
+            if secret_packages != inventory_packages:
+                raise ValueError("secret package inventory differs from the full inventory")
         inventory_vulnerabilities, _ = findings(inventory, label="inventory")
         actionable_vulnerabilities, actionable_secrets = findings(
             actionable, label="actionable vulnerability"
@@ -807,6 +1336,10 @@ def main() -> int:
                 image_reference=arguments.expected_image_reference,
                 grafana=versions["grafana"],
             )
+            if trivy_package_inventory(vex_adjudicated) != inventory_packages:
+                raise ValueError(
+                    "VEX-adjudicated package inventory differs from the full inventory"
+                )
     except ValueError as error:
         print(f"Container scan receipt failed closed: {error}", file=sys.stderr)
         return 1
@@ -966,20 +1499,27 @@ def main() -> int:
         print("Container inventory contains severity outside the policy scope.", file=sys.stderr)
         return 1
     if misconfigurations is not None:
-        dockerfile_results = [
-            result
-            for result in misconfigurations["Results"]
-            if isinstance(result, dict)
-            and result.get("Class") == "config"
-            and result.get("Type") == "dockerfile"
-        ]
-        if len(dockerfile_results) != 1:
+        results = misconfigurations["Results"]
+        allowed_dockerfile_fields = {
+            "Target",
+            "Class",
+            "Type",
+            "MisconfSummary",
+            "Misconfigurations",
+        }
+        if (
+            len(results) != 1
+            or results[0].get("Target") != Path(arguments.expected_dockerfile).name
+            or results[0].get("Class") != "config"
+            or results[0].get("Type") != "dockerfile"
+            or not set(results[0]).issubset(allowed_dockerfile_fields)
+        ):
             print(
-                "Container misconfiguration report has no unique Dockerfile result.",
+                "Container misconfiguration report does not contain exactly one Dockerfile result.",
                 file=sys.stderr,
             )
             return 1
-        summary = dockerfile_results[0].get("MisconfSummary")
+        summary = results[0].get("MisconfSummary")
         if (
             not isinstance(summary, dict)
             or summary.get("Failures") != 0

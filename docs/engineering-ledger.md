@@ -12774,3 +12774,90 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   MinIO, publication, legal, hosted-CI, transitive provenance/license, final
   zero-actionable receipt, or M0-011 completion gates. Resolve MinIO through
   separately authorized human/RFC direction before the next complete scan.
+
+### 2026-08-21 — M0-011 final-image SBOM completeness candidate
+
+- **Completion:** This is a bounded candidate from merged main `9998816`, not
+  M0-011 completion. It closes the known cross-format package-inventory gap:
+  both vulnerability lanes now retain all packages, and the receipt verifier
+  requires exact Trivy JSON to CycloneDX package and graph consistency.
+- **TDD and evidence:** Hostile tests first proved that dropped, extra, and
+  mutated components could pass. The green contract now rejects package-set,
+  PkgID/PkgType, purl/bom-ref, name/group/version, license, layer, digest,
+  Node FilePath, scan-target, root-attachment, dependency-edge, unsupported
+  result-class, and VEX package-inventory drift.
+  Focused security tests passed 25 cases; CI security passed 16; container
+  digest negative/static gates passed. A retained real NATS receipt replay
+  passed with 29 components, and the real Grafana inventory matched its full
+  600-component graph.
+- **Decision choices:** Preserve Trivy's actual 0.70 shape: OS and Go package
+  graphs have target nodes, while Grafana's isolated Node packages attach
+  directly to the container root. A PURL repeated across binary targets has a
+  distinct UUID component occurrence per target and is never globally merged.
+  The real 676-component Temporal admin-tools receipt proves five independent
+  `stdlib` occurrences plus the no-PURL `./cliext` occurrence; no-PURL Go
+  packages are valid only inside their represented binary target. A non-Node
+  graph with no target fails closed.
+- **Edge cases and limitations:** This binds mutually generated final-image
+  scanner artifacts to the immutable image receipt; it is not signed
+  provenance. Trivy omits build-only Yarn packages and provides incomplete
+  Go/Node license evidence. Do not describe this as source closure,
+  redistribution clearance, multiarchitecture proof, hosted CI, or M0-011
+  completion.
+- **Future guidance:** Add checksum-bound Go and Yarn graph/license manifests
+  as separate reviewable slices. Preserve MinIO as the explicit human/RFC
+  choice, then run the final ten-image zero-actionable receipt. Keep Actions
+  disabled through 2026-08-31 and collect hosted exact-head evidence only
+  after re-enabling them.
+- **Fixed-head review and remediation:** The first candidate was exact head
+  `8f3ac0d`, tree `e1340cb`, on base `9998816`. Adversarial review found that
+  its global-PURL model rejected the real Temporal multi-target graph and that
+  aligned package-evidence stripping could pass. Standards found package
+  inventories outside supported result classes and Grafana's VEX lane were
+  unbound; Spec independently found those two gaps plus the no-root binary
+  fallback. Remediation commit `0d130f4`, tree `c4bc9f9`, adds target-scoped
+  occurrence matching, no-PURL Go support inside one target, required emitted
+  evidence, canonical VEX equality, and fail-closed unsupported classes. It
+  addresses every P0-P2 finding from that first review.
+- **Second review and remediation:** Review of exact head `011b728`, tree
+  `be10807`, found two additional P2 hostile shapes: nested CycloneDX
+  components were not compared, and an otherwise valid filesystem report
+  could carry an appended package-bearing result. Red tests reproduced both.
+  Commit `b863c7b`, tree `56ac9e1`, rejects nested components and constrains the
+  filesystem lane to exactly the locked `config/dockerfile` result and field
+  shape. Removing `SrcName`/`SrcVersion` remained a clean adversarial probe:
+  source provenance is a separately tracked open artifact, not evidence this
+  final-image receipt claims to bind. Focused security and retained NATS replay
+  passed after remediation. On exact implementation head `c1b60e6`, tree
+  `1cbcd49`, local `just fmt`, `just lint`, `just test`, `just docs-check`, and
+  `git diff --check` passed; the full test gate included disposable PostgreSQL,
+  four-language conformance, security negatives, and property smoke. Final
+  fixed-head re-review remains to be recorded after observation; no hosted
+  result is claimed while Actions remain disabled.
+- **Third review and remediation:** Standards review of exact head `f00b189`,
+  tree `fcd5324`, found one P2 outside the earlier flatness guards: a package
+  could be nested under the Trivy tool metadata component. A hostile test first
+  reproduced the acceptance. Commit `440f8d5`, tree `632676c`, now rejects a
+  nested tool component graph. Focused security passed 25 cases, CI security
+  passed 16, and the container digest, formatting, and diff-hygiene gates
+  passed after remediation. A fresh immutable-head review remains required;
+  this entry does not pre-claim it or any hosted result.
+- **Fourth review and remediation:** Spec review of exact head `a26d1f4`, tree
+  `502efbe`, found that Dockerfile misconfiguration evidence was shape-valid
+  but not bound to the source scanned. Pinned Trivy 0.70.0 replay confirmed the
+  native split: full input path in `ArtifactName`, basename in result `Target`.
+  Independent hostile cases first showed each field could drift. Commit
+  `b2ece63`, tree `12388a7`, carries the exact scan source into the verifier,
+  binds both native identities, and rejects missing or unpaired source
+  arguments. The real-shaped Grafana fixture, 25 focused security cases, 16 CI
+  security cases, container digest, formatting, and diff hygiene passed.
+  Exact-final root gates and all review lanes remain to be rerun before merge;
+  no hosted result is claimed.
+- **Remediated validation:** Focused security passed 25 cases, CI security 16,
+  and container digest hostile/static gates passed. Real NATS 29-component,
+  Temporal 676-component, and Grafana 600-component receipts replayed; a fresh
+  Grafana VEX scan retained the exact package inventory. Root `just fmt`,
+  `just lint`, `just test`, docs/diff hygiene all passed locally. The first
+  pre-review format attempt stopped only because the shell omitted the present
+  pinned `.venv/bin/clang-format`; the explicit-path rerun passed. No hosted
+  result is claimed while Actions remain disabled through 2026-08-31.
