@@ -12817,8 +12817,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   unbound; Spec independently found those two gaps plus the no-root binary
   fallback. Remediation commit `0d130f4`, tree `c4bc9f9`, adds target-scoped
   occurrence matching, no-PURL Go support inside one target, required emitted
-  evidence, canonical VEX equality, and fail-closed unsupported classes. All
-  reported P0-P2 findings are addressed in that tree.
+  evidence, canonical VEX equality, and fail-closed unsupported classes. It
+  addresses every P0-P2 finding from that first review.
+- **Second review and remediation:** Review of exact head `011b728`, tree
+  `be10807`, found two additional P2 hostile shapes: nested CycloneDX
+  components were not compared, and an otherwise valid filesystem report
+  could carry an appended package-bearing result. Red tests reproduced both.
+  Commit `b863c7b`, tree `56ac9e1`, rejects nested components and constrains the
+  filesystem lane to exactly the locked `config/dockerfile` result and field
+  shape. Removing `SrcName`/`SrcVersion` remained a clean adversarial probe:
+  source provenance is a separately tracked open artifact, not evidence this
+  final-image receipt claims to bind. Focused security and retained NATS replay
+  passed after remediation; exact-final root gates and re-review remain to be
+  recorded after observation.
 - **Remediated validation:** Focused security passed 25 cases, CI security 16,
   and container digest hostile/static gates passed. Real NATS 29-component,
   Temporal 676-component, and Grafana 600-component receipts replayed; a fresh
