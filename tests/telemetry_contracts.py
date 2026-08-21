@@ -400,7 +400,7 @@ def validate_versions() -> list[str]:
             required_tables=("containers", "grafana", "otel", "telemetry"),
             mapping_entry_tables=("containers",),
             mapping_entry_string_fields=("reference", "index_digest"),
-            mapping_entry_mapping_fields=("platform_digests",),
+            mapping_entry_platform_digest_fields=("platform_digests",),
         )
     except VersionsLockError as error:
         return [str(error)]

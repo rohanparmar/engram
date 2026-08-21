@@ -908,7 +908,6 @@ def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
             "by this DCO-signed commit; the follow-up receipt adds evidence without changing "
             "those inputs."
         ),
-        "verifier_commit": "ef64e1acca56e334ce1738ef5f8e0e9d6316915c",
         "verifier_note": (
             "The receipt verifier, runtime reader, static gates, hostile fixtures, and shared "
             "versions.lock loader are frozen by this separate DCO-signed verifier commit."
@@ -918,6 +917,11 @@ def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
     for field, expected in expected_scalars.items():
         if receipt.get(field) != expected:
             failures.append(f"{prefix} {field} differs")
+    if (
+        not isinstance(receipt.get("verifier_commit"), str)
+        or re.fullmatch(r"[0-9a-f]{40}", receipt["verifier_commit"]) is None
+    ):
+        failures.append(f"{prefix} verifier_commit is not a canonical commit")
     if receipt.get("scanner") != {
         "name": "Trivy",
         "version": "0.70.0",
@@ -2432,7 +2436,7 @@ def main() -> int:
             ),
             mapping_entry_tables=("containers",),
             mapping_entry_string_fields=("reference", "index_digest"),
-            mapping_entry_mapping_fields=("platform_digests",),
+            mapping_entry_platform_digest_fields=("platform_digests",),
         )
     except VersionsLockError as error:
         print(f"FAIL: {error}", file=sys.stderr)

@@ -4,11 +4,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import tomllib
 
 
 class VersionsLockError(ValueError):
     """The lock could not be decoded or lacks a required mapping table."""
+
+
+PLATFORM_DIGEST_KEYS = frozenset({"linux_amd64", "linux_arm64"})
+LOWER_SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def load_versions_lock(
@@ -17,7 +22,7 @@ def load_versions_lock(
     required_tables: tuple[str, ...] = (),
     mapping_entry_tables: tuple[str, ...] = (),
     mapping_entry_string_fields: tuple[str, ...] = (),
-    mapping_entry_mapping_fields: tuple[str, ...] = (),
+    mapping_entry_platform_digest_fields: tuple[str, ...] = (),
 ) -> dict[str, object]:
     try:
         with path.open("rb") as handle:
@@ -42,9 +47,17 @@ def load_versions_lock(
                     raise VersionsLockError(
                         f"{path.name} malformed [{table_name}.{entry_name}].{field_name}"
                     )
-            for field_name in mapping_entry_mapping_fields:
-                if not isinstance(entry.get(field_name), dict):
+            for field_name in mapping_entry_platform_digest_fields:
+                digests = entry.get(field_name)
+                if not isinstance(digests, dict):
                     raise VersionsLockError(
                         f"{path.name} malformed [{table_name}.{entry_name}].{field_name}"
+                    )
+                if set(digests) != PLATFORM_DIGEST_KEYS or any(
+                    not isinstance(digest, str) or LOWER_SHA256.fullmatch(digest) is None
+                    for digest in digests.values()
+                ):
+                    raise VersionsLockError(
+                        f"{path.name} malformed [{table_name}.{entry_name}].{field_name} values"
                     )
     return versions

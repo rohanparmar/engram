@@ -777,6 +777,25 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     b"platform_digests = 7\n",
                     "malformed [containers.otel_collector_contrib_0_159_0].platform_digests",
                 ),
+                (
+                    "scalar platform digest value",
+                    b"[containers.otel_collector_contrib_0_159_0]\n"
+                    b"reference = 'example.invalid/otel@sha256:0000'\n"
+                    b"index_digest = '0000'\n"
+                    b"[containers.otel_collector_contrib_0_159_0.platform_digests]\n"
+                    b"linux_amd64 = 7\n"
+                    b"linux_arm64 = '0000000000000000000000000000000000000000000000000000000000000000'\n",
+                    "malformed [containers.otel_collector_contrib_0_159_0].platform_digests values",
+                ),
+                (
+                    "missing platform digest",
+                    b"[containers.otel_collector_contrib_0_159_0]\n"
+                    b"reference = 'example.invalid/otel@sha256:0000'\n"
+                    b"index_digest = '0000'\n"
+                    b"[containers.otel_collector_contrib_0_159_0.platform_digests]\n"
+                    b"linux_arm64 = '0000000000000000000000000000000000000000000000000000000000000000'\n",
+                    "malformed [containers.otel_collector_contrib_0_159_0].platform_digests values",
+                ),
                 ("non-UTF-8", b"\xff\xfe\x00", "versions.lock is unreadable"),
             ):
                 with self.subTest(hostile_lock=label):
@@ -787,7 +806,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                             required_tables=("containers",),
                             mapping_entry_tables=("containers",),
                             mapping_entry_string_fields=("reference", "index_digest"),
-                            mapping_entry_mapping_fields=("platform_digests",),
+                            mapping_entry_platform_digest_fields=("platform_digests",),
                         )
 
         container_gate = (ROOT / "tests/container_digests.py").read_text()
