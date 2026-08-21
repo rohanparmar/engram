@@ -203,8 +203,9 @@ exactly those two CVEs on the locked Tempo PURL, requires Trivy to retain the
 same complete findings under `ExperimentalModifiedFindings`, and requires zero
 ordinary residual findings. Changed/extra/missing findings, document hash,
 status, PURL, source, image, SBOM component, or report metadata fail closed.
-This closes Grafana's scanner disposition only for that repository build; the
-frozen ten-image source-bound receipt and MinIO decision remain pending.
+This closes Grafana's scanner disposition only for that repository build. The
+checked-in source-bound receipt records MinIO as the sole failed image; the
+MinIO decision and final zero-actionable receipt remain pending.
 
 Before inventory traversal, the container runner executes
 `tests/temporal_archive_guard.py`. This hostile test runs the same executable

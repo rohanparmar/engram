@@ -31,6 +31,7 @@ config/actions.lock.json
 config/ci-source-gaps.json
 config/container-vulnerability-policy.json
 config/grafana-tempo.openvex.json
+docs/security/receipts/M0-011-grafana-vex-arm64.json
 config/license-policy.json
 config/osv-scanner.toml
 config/property-tests.json

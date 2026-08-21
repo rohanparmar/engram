@@ -298,6 +298,20 @@ M0_011_TEMPORAL_SOURCE_INPUTS = (
     "tests/container_digests.py",
     "versions.lock",
 )
+M0_011_GRAFANA_VEX_SOURCE_INPUTS = (
+    "config/container-vulnerability-policy.json",
+    "config/grafana-tempo.openvex.json",
+    "config/trivy-secret.yaml",
+    "deploy/compose/docker-compose.yml",
+    "deploy/compose/grafana/Dockerfile",
+    "deploy/compose/grafana/Dockerfile.dockerignore",
+    "scripts/security.sh",
+    "scripts/verify_container_image_inventory.py",
+    "scripts/verify_container_runtime.py",
+    "scripts/verify_container_scan_reports.py",
+    "tests/container_digests.py",
+    "versions.lock",
+)
 
 
 def util_linux_security_packages(versions: dict[str, object]) -> list[str]:
@@ -481,8 +495,10 @@ def verify_partial_remediation_receipt_evidence(
     scope: str,
     source_note: str,
     raw_report_location: str,
+    vex_fixed_images: dict[str, tuple[str, int]] | None = None,
 ) -> list[str]:
     prefix = f"M0-011 {subject} receipt"
+    vex_fixed_images = vex_fixed_images or {}
     if not isinstance(receipt, dict):
         return [f"{prefix} evidence is not an object"]
     failures: list[str] = []
@@ -598,6 +614,8 @@ def verify_partial_remediation_receipt_evidence(
         }
         if image_source == "repository-build":
             expected_reports.add("misconfigurations")
+        if slug in vex_fixed_images:
+            expected_reports.add("vex_adjudicated_vulnerabilities")
         if not isinstance(reports, dict) or set(reports) != expected_reports:
             failures.append(f"{prefix} {slug} report set is incomplete")
             continue
@@ -611,10 +629,13 @@ def verify_partial_remediation_receipt_evidence(
             vulnerability_report = report_name in {
                 "vulnerability_inventory",
                 "actionable_vulnerabilities",
+                "vex_adjudicated_vulnerabilities",
             }
             expected_report_fields = {"occurrences", "report_id", "sha256"}
             if vulnerability_report:
                 expected_report_fields.add("unique_ids")
+            if report_name == "vex_adjudicated_vulnerabilities":
+                expected_report_fields.update({"modified_occurrences", "modified_unique_ids"})
             if set(report) != expected_report_fields:
                 failures.append(f"{prefix} {slug} {report_name} field set differs")
             if (
@@ -647,7 +668,28 @@ def verify_partial_remediation_receipt_evidence(
                         failures.append(
                             f"{prefix} {slug} {report_name} unique ID count exceeds occurrences"
                         )
-        actionable = reports["actionable_vulnerabilities"].get("occurrences")
+            if report_name == "vex_adjudicated_vulnerabilities":
+                modified_occurrences = report.get("modified_occurrences")
+                modified_unique_ids = report.get("modified_unique_ids")
+                if (
+                    isinstance(modified_occurrences, bool)
+                    or not isinstance(modified_occurrences, int)
+                    or modified_occurrences < 0
+                    or isinstance(modified_unique_ids, bool)
+                    or not isinstance(modified_unique_ids, int)
+                    or modified_unique_ids < 0
+                ):
+                    failures.append(f"{prefix} {slug} {report_name} modified count is malformed")
+                elif modified_unique_ids > modified_occurrences:
+                    failures.append(
+                        f"{prefix} {slug} {report_name} modified unique ID count exceeds occurrences"
+                    )
+        actionable_report_name = (
+            "vex_adjudicated_vulnerabilities"
+            if slug in vex_fixed_images
+            else "actionable_vulnerabilities"
+        )
+        actionable = reports[actionable_report_name].get("occurrences")
         if isinstance(actionable, int) and actionable > 0:
             observed_failed.append(slug)
         if reports["secret_findings"].get("occurrences") != 0:
@@ -689,6 +731,32 @@ def verify_partial_remediation_receipt_evidence(
             noun = "images" if len(clean_images) > 1 else "image"
             failures.append(f"{prefix} does not bind the clean rebuilt {noun}")
             break
+    for vex_slug, (vex_image_id, fixed_count) in vex_fixed_images.items():
+        vex_image = images.get(vex_slug, {})
+        vex_reports = vex_image.get("reports", {}) if isinstance(vex_image, dict) else {}
+        raw_inventory = vex_reports.get("vulnerability_inventory", {})
+        raw_actionable = vex_reports.get("actionable_vulnerabilities", {})
+        adjudicated = vex_reports.get("vex_adjudicated_vulnerabilities", {})
+        if (
+            not isinstance(vex_image, dict)
+            or vex_image.get("image_id") != vex_image_id
+            or not isinstance(raw_inventory, dict)
+            or raw_inventory.get("occurrences") != fixed_count
+            or raw_inventory.get("unique_ids") != fixed_count
+            or not isinstance(raw_actionable, dict)
+            or raw_actionable.get("occurrences") != fixed_count
+            or raw_actionable.get("unique_ids") != fixed_count
+            or not isinstance(adjudicated, dict)
+            or adjudicated.get("occurrences") != 0
+            or adjudicated.get("unique_ids") != 0
+            or adjudicated.get("modified_occurrences") != fixed_count
+            or adjudicated.get("modified_unique_ids") != fixed_count
+            or not isinstance(vex_reports.get("secret_findings"), dict)
+            or vex_reports["secret_findings"].get("occurrences") != 0
+            or not isinstance(vex_reports.get("misconfigurations"), dict)
+            or vex_reports["misconfigurations"].get("occurrences") != 0
+        ):
+            failures.append(f"{prefix} does not bind the VEX-fixed Grafana image")
     return failures
 
 
@@ -811,6 +879,48 @@ def verify_m0_011_temporal_receipt_manifest(root: Path = ROOT) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 Temporal receipt manifest is unreadable: {error}"]
     failures.extend(verify_temporal_receipt_evidence(receipt))
+    return failures
+
+
+def verify_grafana_vex_receipt_evidence(receipt: object) -> list[str]:
+    return verify_partial_remediation_receipt_evidence(
+        receipt,
+        subject="Grafana VEX",
+        source_commit="5257b1a20bf2936cec07a28a135046fc19b44bc5",
+        receipt_id="local-arm64-container-run-2026-08-21-tuQxCF",
+        database_updated_at="2026-08-21T01:31:14.037676497Z",
+        database_downloaded_at="2026-08-21T02:10:46.326649Z",
+        expected_failed=["minio"],
+        clean_images={},
+        image_evidence_sha256="5a2e659800282f625ae3d29621155567d2e7d99f352376191221390db6ac977d",
+        scope=(
+            "complete ten-image traversal; Grafana Tempo exact-source OpenVEX fixed-status "
+            "remediation evidence"
+        ),
+        source_note=(
+            "The complete local scan ran against this DCO-signed-off source commit; the "
+            "evidence-only follow-up adds this receipt without changing the scanned inputs."
+        ),
+        raw_report_location=".cache/ci/security/container-run.tuQxCF",
+        vex_fixed_images={
+            "grafana": (
+                "sha256:efbf2f8f6c8eb1a733242e6b33eca619e8d4fd23ce0d1d5a7b2c9f5e0b336d88",
+                2,
+            )
+        },
+    )
+
+
+def verify_m0_011_grafana_vex_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-grafana-vex-arm64.json"
+    failures = verify_bound_receipt_manifest(root, path, M0_011_GRAFANA_VEX_SOURCE_INPUTS)
+    if failures:
+        return failures
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 Grafana VEX receipt manifest is unreadable: {error}"]
+    failures.extend(verify_grafana_vex_receipt_evidence(receipt))
     return failures
 
 
@@ -2173,6 +2283,7 @@ def main() -> int:
     failures.extend(verify_m0_011_nats_receipt_manifest())
     failures.extend(verify_m0_011_otel_receipt_manifest())
     failures.extend(verify_m0_011_temporal_receipt_manifest())
+    failures.extend(verify_m0_011_grafana_vex_receipt_manifest())
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]

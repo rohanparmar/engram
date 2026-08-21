@@ -305,8 +305,9 @@ two `fixed` statements scoped to that exact Tempo PURL. A second native Trivy
 scan retains both complete raw findings as modified findings; the verifier
 accepts only exact raw/modified equality and zero ordinary residual findings.
 This is neither `.trivyignore` nor the schema-v4 MinIO risk-acceptance seam.
-The frozen ten-image source-bound receipt remains pending. The prior external
-Grafana observation of 22 occurrences across 13 IDs is now reduced by 20
+The checked-in exact-source ten-image receipt records MinIO as the sole failed
+image. The prior external Grafana observation of 22 occurrences across 13 IDs
+is now reduced by 20
 occurrences and 11 IDs in the targeted run. The raw findings remain visible;
 only their exact fixed disposition is machine-enforced.
 
@@ -466,9 +467,11 @@ residual findings; the initial aggregate run still named Grafana because the
 new verifier incorrectly expected the Compose runtime tag instead of the
 security runner's distinct build tag, a candidate-only defect corrected before
 publication. Every image had zero secret findings and every repository build
-had zero high/critical misconfigurations. This local evidence is not yet the
-frozen source-bound receipt. MinIO, hosted CI, and authority to change M0-011
-from `TODO` remain open.
+had zero high/critical misconfigurations. The later checked-in receipt binds
+the corrected post-commit rerun to source commit
+`5257b1a20bf2936cec07a28a135046fc19b44bc5` and records only MinIO as
+failed. MinIO, hosted CI, and authority to change M0-011 from `TODO` remain
+open.
 Repository Actions remain disabled through 2026-08-31 because the available
 quota is exhausted; local evidence cannot be promoted to hosted evidence.
 
@@ -495,10 +498,11 @@ repository-built images in the historical Temporal receipt; its four external
 images are bound instead to their exact publisher references and local image
 identities. The current Grafana candidate changes that topology to seven
 repository builds and three external images. The 2026-08-20 receipt is a
-complete red ten-image traversal, not a passing zero-actionable acceptance run,
-and the Grafana candidate has not produced a replacement frozen receipt. This
-changes evidence completeness, not the schema-v3 outcome: the current policy
-still fails on the known actionable findings.
+complete red ten-image traversal, not a passing zero-actionable acceptance run.
+The Grafana VEX follow-on now supplies a replacement exact-source receipt whose
+only failed image is MinIO. This changes evidence completeness, not the
+schema-v3 outcome: the current policy still fails on MinIO's known actionable
+findings.
 
 Residual work includes production key lifecycle and signatures, signed release
 artifacts/containers, provenance attestations, reproducible builds, malware

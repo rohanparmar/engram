@@ -12659,3 +12659,42 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   human/RFC direction. Complete the frozen ten-image receipt, transitive
   Go/Node/Yarn license/provenance mapping, and hosted exact-head checks after
   Actions are re-enabled on 2026-09-01.
+
+### 2026-08-21 — M0-011 Grafana Tempo OpenVEX source-bound receipt
+
+- **Completion:** DCO-signed source commit
+  `5257b1a20bf2936cec07a28a135046fc19b44bc5`, tree
+  `b7c1e3610452831519de7f8e1f4bf230c9afd3e6`, passed `just fmt`, `just
+  lint`, `just test`, `just docs-check`, diff hygiene, the 24-case security
+  hostile suite, container receipt hostile tests, and static container digest
+  verification. The complete arm64 container traversal ran all ten images and
+  exited 1 with only `minio`; this is the expected partial-remediation result,
+  not a zero-actionable acceptance receipt.
+- **Frozen evidence:** Grafana image
+  `sha256:efbf2f8f6c8eb1a733242e6b33eca619e8d4fd23ce0d1d5a7b2c9f5e0b336d88`
+  retained 2 raw inventory/actionable findings across 2 IDs. The additional
+  OpenVEX report retained both as `fixed` modified findings and 0 residual
+  vulnerabilities; secrets and high/critical misconfigurations were 0 and the
+  SBOM had 600 components. MinIO alone retained 64 actionable occurrences
+  across 54 IDs. Scanner database identity was
+  `UpdatedAt=2026-08-21T01:31:14.037676497Z`,
+  `DownloadedAt=2026-08-21T02:10:46.326649Z`.
+- **Receipt and hostile cases:**
+  `docs/security/receipts/M0-011-grafana-vex-arm64.json` has SHA-256
+  `73f7be48bca2fcb8b593a722cda5c3fdb7fb9cde2d096ecdbd14267ea9751a7f`
+  and binds all ten image, inspect, report, and SBOM identities plus frozen Git
+  source inputs. TDD first failed on the absent Grafana receipt verifier, then
+  passed. Negative cases reject image substitution, missing VEX evidence, raw
+  or modified finding disappearance, a residual vulnerability, and aggregate
+  failure drift. Raw reports remain ignored local artifacts; their hashes are
+  frozen observations and are not falsely described as recomputable.
+- **Decision and edge cases:** Preserve both raw Grafana findings and the
+  exact source-fixed VEX disposition. This is neither a suppression nor a
+  MinIO risk acceptance. Any Grafana/Tempo revision, PURL, CVE, VEX source, or
+  Trivy behavior change invalidates the decision and receipt. M0-011 remains
+  `TODO`; no release, legal, or hosted-CI clearance is claimed.
+- **Future guidance:** Obtain explicit human/RFC direction for MinIO, then
+  produce the final zero-actionable ten-image receipt. Complete transitive
+  Go/Node/Yarn license, provenance, and redistribution mapping. Keep Actions
+  disabled through 2026-08-31 and collect hosted exact-head receipts after
+  re-enabling.

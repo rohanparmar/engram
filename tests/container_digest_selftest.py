@@ -38,6 +38,7 @@ from container_digests import (
     scan_dockerfiles,
     verify_database_dockerfile,
     verify_grafana_dockerfile,
+    verify_grafana_vex_receipt_evidence,
     verify_migrator_dockerfile,
     verify_nats_dockerfile,
     verify_nats_receipt_evidence,
@@ -402,6 +403,58 @@ def main() -> int:
             failures = verify_temporal_receipt_evidence(candidate)
             if not any(expected in failure for failure in failures):
                 raise AssertionError(f"Temporal receipt {label} was not rejected: {failures}")
+
+        grafana_vex_receipt = json.loads(
+            (repository_root / "docs/security/receipts/M0-011-grafana-vex-arm64.json").read_text()
+        )
+        grafana_vex_receipt_cases = (
+            (
+                "image substitution",
+                lambda item: item["images"]["grafana"].update({"image_id": "sha256:" + "0" * 64}),
+                "VEX-fixed Grafana image",
+            ),
+            (
+                "missing VEX report",
+                lambda item: item["images"]["grafana"]["reports"].pop(
+                    "vex_adjudicated_vulnerabilities"
+                ),
+                "report set is incomplete",
+            ),
+            (
+                "raw finding disappearance",
+                lambda item: item["images"]["grafana"]["reports"][
+                    "actionable_vulnerabilities"
+                ].update({"occurrences": 0, "unique_ids": 0}),
+                "VEX-fixed Grafana image",
+            ),
+            (
+                "modified finding disappearance",
+                lambda item: item["images"]["grafana"]["reports"][
+                    "vex_adjudicated_vulnerabilities"
+                ].update({"modified_occurrences": 1, "modified_unique_ids": 1}),
+                "VEX-fixed Grafana image",
+            ),
+            (
+                "residual vulnerability",
+                lambda item: item["images"]["grafana"]["reports"][
+                    "vex_adjudicated_vulnerabilities"
+                ].update({"occurrences": 1, "unique_ids": 1}),
+                "actionable counts differ",
+            ),
+            (
+                "Grafana failure reintroduced",
+                lambda item: item["result"]["failed_slugs"].append("grafana"),
+                "observed partial gate",
+            ),
+        )
+        if failures := verify_grafana_vex_receipt_evidence(grafana_vex_receipt):
+            raise AssertionError(f"valid Grafana VEX receipt evidence failed: {failures}")
+        for label, mutate, expected in grafana_vex_receipt_cases:
+            candidate = copy.deepcopy(grafana_vex_receipt)
+            mutate(candidate)
+            failures = verify_grafana_vex_receipt_evidence(candidate)
+            if not any(expected in failure for failure in failures):
+                raise AssertionError(f"Grafana VEX receipt {label} was not rejected: {failures}")
 
         nats_root = root / "nats-fixture"
         nats_container = nats_root / "deploy/compose/nats"
