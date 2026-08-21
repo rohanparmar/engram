@@ -12746,3 +12746,31 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Preserve MinIO as the sole failed image until its separately authorized
   decision; do not infer release, legal, hosted-CI, or M0-011 completion from
   this remediation.
+
+### 2026-08-21 — M0-011 Grafana VEX PR #151 merge receipt
+
+- **Completion:** Ready, non-draft PR #151 used exact reviewed head
+  `90045cf6c62da25e9051fd43ce1d3c7eb7bb4e44`, tree
+  `82de2b96639de6029a6835a8fd9310b6c3e722f6`, and exact base
+  `48b55d4c48f8eceeb3c56d462e51a040fc731790`. Live pre-merge state was
+  `MERGEABLE` / `CLEAN` with zero review threads. The status rollup was absent
+  because Actions were disabled; no hosted pass is claimed.
+- **Merge evidence:** GitHub merged the PR at `2026-08-21T03:35:38Z` as
+  verified squash `361dee40aa587b2dbbf169e6b723ab24a4c98764`, exact parent
+  `48b55d4`, exact reviewed tree `82de2b9`, and a standalone DCO trailer. The
+  post-merge remote topic ref and open-PR queue are empty; `origin/main` equals
+  the merge commit.
+- **Operational state:** Repository Actions remain `enabled: false`; all eight
+  checked-in workflows remain `disabled_manually` through the accepted
+  2026-08-31 pause. The local topic worktree was removed safely with Git's
+  worktree command; no raw recursive deletion was used. In the fresh receipt
+  worktree, the first format/docs attempts stopped before repository gates on
+  untrusted `mise.toml` and then missing pnpm workspace dependencies. After an
+  explicit `mise` trust and `just bootstrap`, `just fmt`, `just docs-check`,
+  and `git diff --check` all passed.
+- **Decision, edge cases, and future guidance:** This closes Grafana's two raw
+  Tempo findings only through exact-source `fixed` VEX evidence while retaining
+  the raw findings and invalidating on any inventory drift. It does not clear
+  MinIO, publication, legal, hosted-CI, transitive provenance/license, final
+  zero-actionable receipt, or M0-011 completion gates. Resolve MinIO through
+  separately authorized human/RFC direction before the next complete scan.
