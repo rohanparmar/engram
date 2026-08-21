@@ -12784,16 +12784,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **TDD and evidence:** Hostile tests first proved that dropped, extra, and
   mutated components could pass. The green contract now rejects package-set,
   PkgID/PkgType, purl/bom-ref, name/group/version, license, layer, digest,
-  Node FilePath, scan-target, root-attachment, and dependency-edge drift.
+  Node FilePath, scan-target, root-attachment, dependency-edge, unsupported
+  result-class, and VEX package-inventory drift.
   Focused security tests passed 25 cases; CI security passed 16; container
   digest negative/static gates passed. A retained real NATS receipt replay
   passed with 29 components, and the real Grafana inventory matched its full
   600-component graph.
 - **Decision choices:** Preserve Trivy's actual 0.70 shape: OS and Go package
   graphs have target nodes, while Grafana's isolated Node packages attach
-  directly to the container root. A purl repeated across binary targets is
-  accepted only if its component identity and edges agree; a repeated direct
-  package with no representable target fails closed.
+  directly to the container root. A PURL repeated across binary targets has a
+  distinct UUID component occurrence per target and is never globally merged.
+  The real 676-component Temporal admin-tools receipt proves five independent
+  `stdlib` occurrences plus the no-PURL `./cliext` occurrence; no-PURL Go
+  packages are valid only inside their represented binary target. A non-Node
+  graph with no target fails closed.
 - **Edge cases and limitations:** This binds mutually generated final-image
   scanner artifacts to the immutable image receipt; it is not signed
   provenance. Trivy omits build-only Yarn packages and provides incomplete

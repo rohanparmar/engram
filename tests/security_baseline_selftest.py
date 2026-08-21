@@ -1764,7 +1764,9 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             "ID": "example@1.0.0",
             "Name": "example",
             "Version": "1.0.0",
+            "Digest": "sha1:" + "b" * 40,
             "FilePath": "usr/share/example/package.json",
+            "Licenses": ["MIT"],
             "Identifier": {"PURL": node_purl, "UID": "6fddbe2bdd143464"},
             "Layer": {
                 "Digest": "sha256:" + "c" * 64,
@@ -1783,6 +1785,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             "name": "example",
             "version": "1.0.0",
             "purl": node_purl,
+            "licenses": [{"license": {"id": "MIT"}}],
+            "hashes": [{"alg": "SHA-1", "content": "b" * 40}],
             "properties": [
                 {
                     "name": "aquasecurity:trivy:FilePath",
@@ -1809,6 +1813,149 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             {"ref": node_purl, "dependsOn": []},
         ]
 
+        go_purl = "pkg:golang/stdlib@v1.26.7"
+        go_targets = (
+            ("usr/local/bin/first", "github.com/example/first@v1.0.0", "first"),
+            ("usr/local/bin/second", "github.com/example/second@v1.0.0", "second"),
+        )
+        go_target_refs = (
+            "6e5a9323-c9fb-4638-9429-88788b900681",
+            "6229e0aa-2a8f-4325-94c7-5fbcf2491b4f",
+        )
+        go_root_purls = (
+            "pkg:golang/github.com/example/first@v1.0.0",
+            "pkg:golang/github.com/example/second@v1.0.0",
+        )
+        go_occurrence_refs = (
+            "346b3789-e2a4-4b6c-87b6-a93086d0a368",
+            "5b570494-3e5d-43d4-bf70-176635320710",
+        )
+        go_results: list[dict] = []
+        go_components: list[dict] = []
+        go_dependencies: list[dict] = []
+        for index, ((target, package_id, name), target_ref, root_purl, occurrence_ref) in enumerate(
+            zip(go_targets, go_target_refs, go_root_purls, go_occurrence_refs, strict=True)
+        ):
+            root_id = package_id
+            packages = [
+                {
+                    "ID": root_id,
+                    "Name": f"github.com/example/{name}",
+                    "Version": "v1.0.0",
+                    "Relationship": "root",
+                    "DependsOn": ["stdlib@v1.26.7"],
+                    "Identifier": {"PURL": root_purl, "UID": f"root-{index}"},
+                    "Layer": {
+                        "Digest": "sha256:" + "c" * 64,
+                        "DiffID": TEST_DIFF_ID,
+                    },
+                },
+                {
+                    "ID": "stdlib@v1.26.7",
+                    "Name": "stdlib",
+                    "Version": "v1.26.7",
+                    "Identifier": {"PURL": go_purl, "UID": f"stdlib-{index}"},
+                    "Layer": {
+                        "Digest": "sha256:" + "c" * 64,
+                        "DiffID": TEST_DIFF_ID,
+                    },
+                },
+            ]
+            if index == 0:
+                packages[0]["DependsOn"].append("./cliext")
+                packages.append(
+                    {
+                        "ID": "./cliext",
+                        "Name": "./cliext",
+                        "Identifier": {"UID": "cliext-0"},
+                        "Layer": {
+                            "Digest": "sha256:" + "c" * 64,
+                            "DiffID": TEST_DIFF_ID,
+                        },
+                    }
+                )
+            go_results.append(
+                {"Target": target, "Class": "lang-pkgs", "Type": "gobinary", "Packages": packages}
+            )
+            go_components.extend(
+                [
+                    {
+                        "bom-ref": target_ref,
+                        "type": "application",
+                        "name": target,
+                        "properties": [
+                            {"name": "aquasecurity:trivy:Class", "value": "lang-pkgs"},
+                            {"name": "aquasecurity:trivy:Type", "value": "gobinary"},
+                        ],
+                    },
+                    {
+                        "bom-ref": root_purl,
+                        "type": "library",
+                        "name": f"github.com/example/{name}",
+                        "version": "v1.0.0",
+                        "purl": root_purl,
+                        "properties": [
+                            {"name": "aquasecurity:trivy:LayerDiffID", "value": TEST_DIFF_ID},
+                            {
+                                "name": "aquasecurity:trivy:LayerDigest",
+                                "value": "sha256:" + "c" * 64,
+                            },
+                            {"name": "aquasecurity:trivy:PkgID", "value": root_id},
+                            {"name": "aquasecurity:trivy:PkgType", "value": "gobinary"},
+                        ],
+                    },
+                    {
+                        "bom-ref": occurrence_ref,
+                        "type": "library",
+                        "name": "stdlib",
+                        "version": "v1.26.7",
+                        "purl": go_purl,
+                        "properties": [
+                            {"name": "aquasecurity:trivy:LayerDiffID", "value": TEST_DIFF_ID},
+                            {
+                                "name": "aquasecurity:trivy:LayerDigest",
+                                "value": "sha256:" + "c" * 64,
+                            },
+                            {"name": "aquasecurity:trivy:PkgID", "value": "stdlib@v1.26.7"},
+                            {"name": "aquasecurity:trivy:PkgType", "value": "gobinary"},
+                        ],
+                    },
+                ]
+            )
+            target_dependencies = [root_purl]
+            root_dependencies = [occurrence_ref]
+            if index == 0:
+                go_components.append(
+                    {
+                        "bom-ref": "1522ec6f-817a-4088-90a2-5588ec0085c1",
+                        "type": "library",
+                        "name": "./cliext",
+                        "properties": [
+                            {"name": "aquasecurity:trivy:LayerDiffID", "value": TEST_DIFF_ID},
+                            {
+                                "name": "aquasecurity:trivy:LayerDigest",
+                                "value": "sha256:" + "c" * 64,
+                            },
+                            {"name": "aquasecurity:trivy:PkgID", "value": "./cliext"},
+                            {"name": "aquasecurity:trivy:PkgType", "value": "gobinary"},
+                        ],
+                    }
+                )
+                root_dependencies.append("1522ec6f-817a-4088-90a2-5588ec0085c1")
+                go_dependencies.append(
+                    {"ref": "1522ec6f-817a-4088-90a2-5588ec0085c1", "dependsOn": []}
+                )
+            go_dependencies.extend(
+                [
+                    {"ref": target_ref, "dependsOn": target_dependencies},
+                    {"ref": root_purl, "dependsOn": root_dependencies},
+                    {"ref": occurrence_ref, "dependsOn": []},
+                ]
+            )
+        valid_sbom["components"].extend(go_components)
+        valid_sbom["dependencies"].extend(go_dependencies)
+        valid_sbom["dependencies"][0]["dependsOn"].extend(go_target_refs)
+
         with tempfile.TemporaryDirectory(prefix="engram-sbom-package-inventory-") as temporary:
             root = Path(temporary)
             paths = {
@@ -1819,7 +1966,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 json.dumps(
                     report(
                         report_id=TEST_REPORT_IDS["inventory"],
-                        results=[package_result, node_result],
+                        results=[package_result, node_result, *go_results],
                     )
                 ),
                 encoding="utf-8",
@@ -1828,7 +1975,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 json.dumps(
                     report(
                         report_id=TEST_REPORT_IDS["actionable"],
-                        results=[package_result, node_result],
+                        results=[package_result, node_result, *go_results],
                     )
                 ),
                 encoding="utf-8",
@@ -1867,6 +2014,18 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "direct package moved behind target": lambda candidate: candidate["dependencies"][
                     0
                 ].update({"dependsOn": [target_component["bom-ref"]]}),
+                "dropped duplicate Go occurrence": lambda candidate: candidate["components"].pop(
+                    next(
+                        index
+                        for index, component in enumerate(candidate["components"])
+                        if component.get("bom-ref") == go_occurrence_refs[1]
+                    )
+                ),
+                "mutated no-PURL package ID": lambda candidate: next(
+                    component
+                    for component in candidate["components"]
+                    if component.get("bom-ref") == "1522ec6f-817a-4088-90a2-5588ec0085c1"
+                )["properties"][2].update({"value": "./attacker"}),
             }
             for label, mutate in exact_binding_mutations.items():
                 with self.subTest(label=label):
@@ -1874,7 +2033,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     mutate(candidate)
                     completed = verify(candidate)
                     self.assertNotEqual(completed.returncode, 0)
-                    self.assertRegex(completed.stderr.lower(), r"package|dependency graph")
+                    self.assertRegex(completed.stderr.lower(), r"package|dependenc")
 
             hostile_sboms = {
                 "dropped package": cyclonedx_sbom(
@@ -1960,6 +2119,17 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                         ],
                     }
                 ],
+                "package-bearing unsupported class": [
+                    package_result,
+                    node_result,
+                    *go_results,
+                    {
+                        "Target": "custom",
+                        "Class": "custom",
+                        "Type": "custom",
+                        "Packages": [package],
+                    },
+                ],
             }
             for label, results in hostile_inventories.items():
                 with self.subTest(label=label):
@@ -1973,6 +2143,52 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             paths["inventory"].write_text(json.dumps(base_inventory), encoding="utf-8")
 
             base_actionable = json.loads(paths["actionable"].read_text(encoding="utf-8"))
+            aligned_evidence_mutations = {
+                "stripped layer": (
+                    lambda candidate: candidate["Results"][1]["Packages"][0].pop("Layer"),
+                    lambda candidate: candidate["components"][2].update(
+                        {
+                            "properties": [
+                                item
+                                for item in candidate["components"][2]["properties"]
+                                if item["name"]
+                                not in {
+                                    "aquasecurity:trivy:LayerDigest",
+                                    "aquasecurity:trivy:LayerDiffID",
+                                }
+                            ]
+                        }
+                    ),
+                ),
+                "stripped Alpine digest": (
+                    lambda candidate: candidate["Results"][0]["Packages"][0].pop("Digest"),
+                    lambda candidate: candidate["components"][1].pop("hashes"),
+                ),
+                "stripped Node license evidence": (
+                    lambda candidate: candidate["Results"][1]["Packages"][0].pop("Licenses"),
+                    lambda candidate: candidate["components"][2].pop("licenses"),
+                ),
+                "erased Go root relationship": (
+                    lambda candidate: candidate["Results"][2]["Packages"][0].pop("Relationship"),
+                    lambda _candidate: None,
+                ),
+            }
+            for label, (mutate_report, mutate_sbom) in aligned_evidence_mutations.items():
+                with self.subTest(label=label):
+                    inventory = copy.deepcopy(base_inventory)
+                    actionable = copy.deepcopy(base_actionable)
+                    sbom = copy.deepcopy(valid_sbom)
+                    mutate_report(inventory)
+                    mutate_report(actionable)
+                    mutate_sbom(sbom)
+                    paths["inventory"].write_text(json.dumps(inventory), encoding="utf-8")
+                    paths["actionable"].write_text(json.dumps(actionable), encoding="utf-8")
+                    completed = verify(sbom)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertRegex(completed.stderr.lower(), r"inventory|package|target")
+            paths["inventory"].write_text(json.dumps(base_inventory), encoding="utf-8")
+            paths["actionable"].write_text(json.dumps(base_actionable), encoding="utf-8")
+
             drifted_actionable = json.loads(json.dumps(base_actionable))
             drifted_actionable["Results"][0]["Packages"][0]["Version"] = "1.37.0-r19"
             paths["actionable"].write_text(json.dumps(drifted_actionable), encoding="utf-8")
@@ -2171,6 +2387,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                                     "Target": finding_result["Target"],
                                     "Class": finding_result["Class"],
                                     "Type": finding_result["Type"],
+                                    "Packages": finding_result["Packages"],
                                     "ExperimentalModifiedFindings": [
                                         {
                                             "Type": "vulnerability",
@@ -2264,6 +2481,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             extra_finding = copy.deepcopy(extra_raw["Results"][0]["Vulnerabilities"][0])
             extra_finding["VulnerabilityID"] = "CVE-2026-99999"
             extra_raw["Results"][0]["Vulnerabilities"].append(extra_finding)
+            vex_package_drift = copy.deepcopy(base_vex_report)
+            vex_package_drift["Results"][0]["Packages"][0]["Version"] = "v0.0.0-attacker"
 
             hostile_cases = (
                 ("missing modified finding", {"vex_report": missing_modified}, "both exact"),
@@ -2286,6 +2505,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 ("wrong VEX status", {"vex_report": wrong_status}, "malformed Trivy VEX"),
                 ("wrong package PURL", {"vex_report": wrong_purl}, "exact Tempo PURL"),
                 ("residual finding", {"vex_report": residual}, "retains ordinary findings"),
+                (
+                    "VEX package drift",
+                    {"vex_report": vex_package_drift},
+                    "VEX-adjudicated package inventory differs",
+                ),
                 ("new raw advisory", {"actionable": extra_raw}, "absent from the inventory"),
                 (
                     "mutated VEX document",
