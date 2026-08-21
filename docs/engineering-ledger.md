@@ -13151,3 +13151,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   immutable Standards and Spec review before push. AGPL, transitive
   license/notice, final-image notice, and MinIO choices remain open; Actions
   stay disabled through 2026-08-31.
+
+### 2026-08-21 — M0-011 Grafana provenance PR #156 merge receipt
+
+- **Review and publication:** Independent Standards and Spec review froze
+  `77b4ba8af1d26759cae799b27375438127b5f9c0` / tree `5471922a75be38dfd3257160d4299f434ece1891`
+  against base `046f6557e6f7718056af0e8ed5e264f499d32beb` and found no actionable P0-P2
+  issues. Ready, non-draft PR #156 exposed that exact range with zero review
+  threads, no queued checks, and live `MERGEABLE` / `CLEAN` state.
+- **Merge receipt:** PR #156 merged at `2026-08-21T11:31:38Z` as
+  `7980e4faf901c6795c1f7450bfdf81211c69bef1`. Fetched `origin/main` proves the
+  expected sole parent, the exact reviewed tree, DCO sign-off, and a GitHub
+  `valid` signature. The open PR queue was empty afterward; the remote topic
+  branch and merged worktree were removed without raw filesystem deletion.
+- **Decision and remaining gates:** The merge closes the Grafana provenance
+  implementation slice, not parent M0-011. AGPL approval, transitive
+  license/notice closure, final-image notice evidence, and the MinIO service
+  decision remain release-red. Actions remain disabled through 2026-08-31, so
+  no hosted result is inferred or claimed.
