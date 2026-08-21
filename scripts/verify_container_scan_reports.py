@@ -1103,6 +1103,7 @@ def validate_cyclonedx_sbom(
         not isinstance(root, dict)
         or root.get("type") != "container"
         or root.get("name") != expected_artifact_name
+        or "components" in root
     ):
         raise ValueError("Container SBOM has no expected root container component")
     require_single_component_property(root, "aquasecurity:trivy:ImageID", expected_image_id)
@@ -1149,9 +1150,9 @@ def validate_cyclonedx_sbom(
 
     components = payload.get("components")
     if not isinstance(components, list) or any(
-        not isinstance(component, dict) for component in components
+        not isinstance(component, dict) or "components" in component for component in components
     ):
-        raise ValueError("Container SBOM has no valid component inventory array")
+        raise ValueError("Container SBOM has no valid flat component inventory array")
     component_refs = [component.get("bom-ref") for component in components]
     if any(not isinstance(reference, str) or not reference for reference in component_refs):
         raise ValueError("Container SBOM contains a component without a reference")
@@ -1487,20 +1488,26 @@ def main() -> int:
         print("Container inventory contains severity outside the policy scope.", file=sys.stderr)
         return 1
     if misconfigurations is not None:
-        dockerfile_results = [
-            result
-            for result in misconfigurations["Results"]
-            if isinstance(result, dict)
-            and result.get("Class") == "config"
-            and result.get("Type") == "dockerfile"
-        ]
-        if len(dockerfile_results) != 1:
+        results = misconfigurations["Results"]
+        allowed_dockerfile_fields = {
+            "Target",
+            "Class",
+            "Type",
+            "MisconfSummary",
+            "Misconfigurations",
+        }
+        if (
+            len(results) != 1
+            or results[0].get("Class") != "config"
+            or results[0].get("Type") != "dockerfile"
+            or not set(results[0]).issubset(allowed_dockerfile_fields)
+        ):
             print(
-                "Container misconfiguration report has no unique Dockerfile result.",
+                "Container misconfiguration report does not contain exactly one Dockerfile result.",
                 file=sys.stderr,
             )
             return 1
-        summary = dockerfile_results[0].get("MisconfSummary")
+        summary = results[0].get("MisconfSummary")
         if (
             not isinstance(summary, dict)
             or summary.get("Failures") != 0

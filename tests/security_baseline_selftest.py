@@ -2026,6 +2026,12 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     for component in candidate["components"]
                     if component.get("bom-ref") == "1522ec6f-817a-4088-90a2-5588ec0085c1"
                 )["properties"][2].update({"value": "./attacker"}),
+                "nested attacker package": lambda candidate: candidate["components"][1].update(
+                    {"components": [{**package_component, "name": "nested-attacker"}]}
+                ),
+                "nested root package": lambda candidate: candidate["metadata"]["component"].update(
+                    {"components": [{**package_component, "name": "nested-attacker"}]}
+                ),
             }
             for label, mutate in exact_binding_mutations.items():
                 with self.subTest(label=label):
@@ -2033,7 +2039,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     mutate(candidate)
                     completed = verify(candidate)
                     self.assertNotEqual(completed.returncode, 0)
-                    self.assertRegex(completed.stderr.lower(), r"package|dependenc")
+                    self.assertRegex(completed.stderr.lower(), r"package|dependenc|component")
 
             hostile_sboms = {
                 "dropped package": cyclonedx_sbom(
@@ -2427,6 +2433,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 inventory: dict = base_inventory,
                 actionable: dict = base_actionable,
                 vex_report: dict = base_vex_report,
+                misconfiguration_report: dict = misconfigurations,
                 document: bytes = base_document,
                 verifier_image_id: str = "grafana",
                 include_document: bool = True,
@@ -2435,6 +2442,9 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 paths["inventory"].write_text(json.dumps(inventory), encoding="utf-8")
                 paths["actionable"].write_text(json.dumps(actionable), encoding="utf-8")
                 paths["vex_adjudicated"].write_text(json.dumps(vex_report), encoding="utf-8")
+                paths["misconfigurations"].write_text(
+                    json.dumps(misconfiguration_report), encoding="utf-8"
+                )
                 paths["vex_document"].write_bytes(document)
                 return run_container_report_verifier(
                     paths,
@@ -2483,6 +2493,15 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             extra_raw["Results"][0]["Vulnerabilities"].append(extra_finding)
             vex_package_drift = copy.deepcopy(base_vex_report)
             vex_package_drift["Results"][0]["Packages"][0]["Version"] = "v0.0.0-attacker"
+            package_bearing_misconfiguration = copy.deepcopy(misconfigurations)
+            package_bearing_misconfiguration["Results"].append(
+                {
+                    "Target": finding_result["Target"],
+                    "Class": finding_result["Class"],
+                    "Type": finding_result["Type"],
+                    "Packages": finding_result["Packages"],
+                }
+            )
 
             hostile_cases = (
                 ("missing modified finding", {"vex_report": missing_modified}, "both exact"),
@@ -2509,6 +2528,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "VEX package drift",
                     {"vex_report": vex_package_drift},
                     "VEX-adjudicated package inventory differs",
+                ),
+                (
+                    "package-bearing misconfiguration result",
+                    {"misconfiguration_report": package_bearing_misconfiguration},
+                    "exactly one Dockerfile result",
                 ),
                 ("new raw advisory", {"actionable": extra_raw}, "absent from the inventory"),
                 (
