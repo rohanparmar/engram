@@ -779,10 +779,14 @@ def verify_nats_receipt_evidence(receipt: object) -> list[str]:
             "nats": "sha256:b4d32889475df7f2fa3cd899c9a94dcf0c4f429b2b144541fc8ad5f66a1ef535"
         },
         image_evidence_sha256="6d893c7e1b24594943aa8fa54be893ca2c6788da5659966fda6a10f752149cbe",
-        scope="complete ten-image traversal; NATS Go source-rebuild remediation evidence",
+        scope=(
+            "complete ten-image traversal; NATS rebuilt-image scan evidence only; "
+            "excludes the later Go provenance manifest and verifier authority"
+        ),
         source_note=(
             "The complete local scan ran against this signed source commit; the evidence-only "
-            "follow-up adds this receipt without changing the scanned inputs."
+            "follow-up adds this receipt without changing the scanned inputs. The receipt "
+            "does not bind the later Go provenance manifest or verifier."
         ),
         raw_report_location=".cache/ci/security/container-run.hVlpRz",
     )

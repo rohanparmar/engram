@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "task_id": "M0-011",
-  "scope": "complete ten-image traversal; NATS Go source-rebuild remediation evidence",
+  "scope": "complete ten-image traversal; NATS rebuilt-image scan evidence only; excludes the later Go provenance manifest and verifier authority",
   "command": "./scripts/mise.sh exec -- ./scripts/security.sh container",
   "platform": "linux/arm64",
   "source_commit": "0f7db102ff509a89478af6d43a5577ac8606c639",
@@ -20,7 +20,7 @@
     "tests/container_digests.py": "6b7066119293756d4615ba81dd2993af83839a2cea0e558f9d8b8efeb0b81df4",
     "versions.lock": "b75a9ff451af2472e28587c354a973f56c60d3e5439a962cff0be4fdc7b72d36"
   },
-  "source_note": "The complete local scan ran against this signed source commit; the evidence-only follow-up adds this receipt without changing the scanned inputs.",
+  "source_note": "The complete local scan ran against this signed source commit; the evidence-only follow-up adds this receipt without changing the scanned inputs. The receipt does not bind the later Go provenance manifest or verifier.",
   "receipt_id": "local-arm64-container-run-2026-08-20-hVlpRz",
   "result": {
     "exit_code": 1,

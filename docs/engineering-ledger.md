@@ -12879,3 +12879,165 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and Yarn source/license provenance, a final ten-image zero-actionable
   receipt, hosted exact-head checks after the Actions pause, and
   publication/legal/release approvals remain open.
+
+### 2026-08-21 — M0-011 NATS Go source-provenance candidate
+
+- **Completion:** Added a schema-closed, fail-closed manifest and verifier for
+  the exact NATS 2.14.5 source build based on merged main `5fb26de`. The
+  contract binds source/Dockerfile/policy bytes, Go 1.26.7 builder digest,
+  eleven downloaded dependency modules, all discovered license/notice files,
+  and the complete 24-module/49-edge resolved graph. It records technical
+  policy success without claiming legal approval, publication clearance,
+  hosted CI, release, or M0-011 completion.
+- **Observed evidence:** Exact codeload archive SHA-256
+  `f8987be0f99c560e18730651561d36600ce026b7561947670a4653f9815ed06f`
+  replayed revision `d3bc0453384d00d37991b084263e59af828fa90d` through the
+  digest-pinned builder and passed for 12 root-plus-downloaded modules. Four
+  focused tests, 20 CI security self-tests, repository structure, the static
+  verifier, and the license lane passed; the license lane also evaluated 360
+  resolved repository packages. Root `just fmt`, `just lint`, `just test`,
+  docs, and diff hygiene passed locally, including disposable PostgreSQL,
+  four-language conformance, security negatives, and property smoke.
+- **Decision choices:** Keep the fast license gate dependency-free and offline;
+  make authenticated source replay an explicit second seam with bounded
+  network access. Mirror the Dockerfile's no-argument `go mod download` rather
+  than changing upstream `go.sum` with `download all`. Bind the complete
+  resolved graph separately, and do not describe pruned `go.mod`-only modules
+  as redistributed build inputs. Reuse the active SPDX policy rather than
+  create a second allowlist.
+- **Edge cases:** Replacements, toolchain drift, Go command errors, cache-path
+  escape, symlink license evidence, unknown fields, ordering/duplicate drift,
+  repository/policy byte drift, and denied license expressions all fail
+  closed. Fresh-worktree `mise` trust/Corepack setup initially stopped root
+  gates before repository validation; `just bootstrap` repaired the
+  environment. A cleanup-helper call without explicit target/parent/prefix was
+  rejected safely, then the bounded `/tmp` tree was removed with all guards.
+- **Limitations and guidance:** The final NATS image carries the upstream NATS
+  license, not a complete transitive notice bundle. Extend the same source seam
+  to OpenTelemetry and both Temporal builds, then address Grafana Go and Yarn.
+  The pinned Grafana Tempo module is AGPL-3.0-only and conflicts with the
+  active `AGPL-*` deny policy: never silently allowlist it; require a
+  human/legal choice or reviewed source/architecture change. MinIO remains a
+  separate human/RFC choice. Only after source closure should the final
+  ten-image zero-actionable receipt, hosted exact-head checks after 2026-08-31,
+  and legal/publication/release approvals be collected.
+
+### 2026-08-21 — M0-011 NATS provenance fixed-head remediation
+
+- **Review boundary and completion:** Standards, Spec, and adversarial review
+  independently inspected base `5fb26de10e8f18fa648137ef4c7429255fefeab7`,
+  initial head `ec575171937f4568a7d3ecb8a124e05f0e5860e8`, and tree
+  `ae12241ed6b15768ac8f5c26c69e3de7afa1031d`. They found no P0, but correctly
+  rejected the initial slice as merge-ready: the caller-supplied extracted tree
+  was not cryptographically bound to the authenticated archive; the replay did
+  not reproduce the Dockerfile's build/version contract; the local runner could
+  masquerade as authoritative; the hosted workflow omitted replay; policy and
+  repository identities were too self-directed; British-spelling licence files
+  were missed; and Docker/source path containment was incomplete.
+- **Decision and remediation:** The public verifier now accepts only an archive
+  whose exact SHA-256 is in the manifest, extracts only bounded regular members
+  under the exact revision root, and rejects traversal, duplicates, links, and
+  special files. Authoritative replay is Docker-only on a validated local Unix
+  socket, uses the digest-pinned Go builder, sanitizes Go proxy/private-module
+  environment, reproduces the CGO-disabled `go build` flags, and checks both
+  `nats-server --version` and `go version -m`. The hidden local path requires a
+  test-only environment token and labels every success non-authoritative. The
+  hosted policy workflow now requires the authoritative replay when enabled;
+  Actions remain disabled through 2026-08-31 and no hosted pass is claimed.
+- **Hostile evidence and edge cases:** TDD first demonstrated that changing an
+  external extracted tree did not alter the archive replay. Focused positives
+  and negatives now cover source/hash/graph drift, build-version drift, an
+  unlisted `LICENCE` file, a symlink archive member, canonical-policy
+  substitution, invented module repositories, builder/Dockerfile drift, remote
+  Docker endpoints, and local-runner misuse. The real codeload archive
+  `f8987be0f99c560e18730651561d36600ce026b7561947670a4653f9815ed06f`
+  passed the complete 12-module source, exact-build, binary-version, embedded-Go,
+  license, and resolved-graph replay.
+- **Validation:** The remediated tree passed the full 24-case CI security suite,
+  38 workflow mutation cases, repository structure, the static verifier, and
+  the license lane over 360 repository packages plus the NATS manifest. `just
+  fmt`, `just lint`, `just test`, `just docs-check`, and diff hygiene passed;
+  the full test gate included disposable PostgreSQL, four-language conformance,
+  security negatives, and property smoke and ended with `Foundation test gate
+  completed.` An initial format invocation could not resolve the already-
+  installed worktree `.venv/bin/clang-format` from this shell; the exact rerun
+  with that directory on `PATH` passed.
+- **Evidence boundary and future guidance:** Repository URLs are derived from
+  module paths, but SPDX expressions remain checksum-bound primary-source
+  review assertions rather than automated legal classifications. The NATS
+  final image still lacks a complete transitive notice bundle. Keep M0-011
+  `TODO`; OpenTelemetry, both Temporal builds, Grafana Go/Yarn, the human/legal
+  Grafana Tempo choice, the separate MinIO human/RFC choice, final
+  zero-actionable ten-image receipt, hosted post-pause receipts, and
+  legal/publication/release approvals remain open. A new immutable review is
+  required after final validation; this entry does not pre-claim that verdict.
+
+### 2026-08-21 — M0-011 NATS provenance second-review remediation
+
+- **Review boundary:** Standards, Spec, and adversarial review inspected exact
+  base `5fb26de10e8f18fa648137ef4c7429255fefeab7`, head
+  `858e59e4ade3ca068bf16685d72bf5e746a3f840`, and tree
+  `257825956741c806d448dcc99c94a975c65b0df7`. Spec was clean. The other axes
+  found an unprotected hosted replay step, fallback proxy acceptance,
+  boolean-as-integer schema/count acceptance, missing direct archive-hostile
+  tests, and network-enabled resolved-module enumeration.
+- **TDD and remediation:** Four hostile manifest variants and five workflow
+  mutations first returned success; traversal, duplicate, and FIFO archives
+  already failed closed. The verifier now pins the sole Go proxy, rejects
+  boolean schema/count values and an empty module closure, and directly tests
+  hostile tar members. The workflow contract requires the exact revision,
+  manifest, archive argument, HTTPS redirect restriction, and guarded cleanup
+  in one policy step. Removal or drift now fails the local contract checker.
+- **Network edge case and decision:** An initial authoritative replay with the
+  first `go list -m all` forced offline failed because no-argument `go mod
+  download` intentionally omits metadata for twelve graph-only modules. The
+  verifier now permits one pinned-proxy/checksum-database resolution, then
+  requires an identical second module-list result with Docker networking
+  disabled. The final list, build, verification, version, and graph operations
+  are isolated without changing the Dockerfile's downloaded build closure.
+- **Observed validation:** The exact codeload archive passed the complete
+  12-module authoritative source/build replay. The amended surface passed 26
+  CI security tests, 40 workflow mutation tests, repository structure, static
+  manifest validation, and the license lane over 360 repository packages plus
+  the NATS manifest. Root `just fmt`, `just lint`, `just test`, `just
+  docs-check`, and diff hygiene also pass before the next immutable freeze; the
+  full test gate includes disposable PostgreSQL, four-language conformance,
+  security negatives, and property smoke.
+- **Completion and guidance:** This closes the second-review findings, not
+  M0-011. A new fixed-head three-axis review and ready PR remain required. No
+  hosted result is claimed while Actions are disabled through 2026-08-31, and
+  no legal, publication, release, MinIO, Grafana Tempo, final ten-image, or
+  overall task decision changes.
+
+### 2026-08-21 — M0-011 NATS provenance third-review remediation
+
+- **Review boundary and findings:** Standards, Spec, and adversarial review
+  inspected exact base `5fb26de10e8f18fa648137ef4c7429255fefeab7`, head
+  `5de4cb9b19b479321c9865bf38049b8fc7a17661`, and tree
+  `1bb0fcaba170ad46bbec7948a933ac6476b07fa6`. They reproduced a hosted-step
+  skip/early-exit/test-runner downgrade, missing TLS/time/retry download bounds,
+  undiscovered `COPYRIGHT` evidence, an overstated fast static-seam claim, and
+  a historical scan receipt whose scope could be read as binding the newer Go
+  provenance authority.
+- **Decision and remediation:** The workflow checker now compares the entire
+  significant replay step to one canonical sequence, so conditions, extra
+  commands, local-runner flags, and test environment exports fail closed. The
+  HTTPS-only codeload uses TLS 1.2, bounded connect/total time, and bounded
+  all-error retries. License discovery includes `COPYRIGHT`. Documentation
+  separates committed-manifest validation from authoritative archive/graph
+  recomputation, while the old scan receipt explicitly excludes the later
+  manifest and verifier instead of pretending a new authority existed during
+  the historical scan.
+- **Observed focused evidence:** Hostile-first fixtures failed before the fixes.
+  After remediation, 27 CI security tests, 41 workflow mutation tests, the
+  container receipt/static checks, and the authenticated 12-module codeload
+  source/build replay passed. Root `just fmt`, `just lint`, and `just test`
+  passed; the full test gate exercised disposable PostgreSQL, four-language
+  conformance, security negatives, and property smoke. Final documentation and
+  diff hygiene plus a fresh immutable three-axis review remain required before
+  the ready PR.
+- **Completion and future guidance:** This is another M0-011 sub-slice, not task
+  completion. Actions remain disabled through 2026-08-31 and no hosted pass is
+  claimed. Remaining OpenTelemetry/Temporal/Grafana closures, Grafana legal
+  choice, MinIO RFC/human choice, final zero-actionable scan, and
+  legal/publication/release approvals stay open.

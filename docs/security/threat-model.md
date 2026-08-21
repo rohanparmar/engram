@@ -235,6 +235,18 @@ network-isolated BusyBox one-shot recursively migrates only
 `nats_data` ownership before NATS starts, preserving pre-change root-owned
 JetStream data; the upgrade fixture proves the old marker becomes writable by
 the non-root broker.
+The NATS source-provenance manifest separately binds the exact 11 downloaded
+modules plus the root, Go checksum-database identities, module archive and
+metadata SHA-256 values, complete discovered license-file sets, and the full
+24-module/49-edge resolved graph hash. Static policy rejects unknown or denied
+SPDX evidence and any Dockerfile/policy drift; source replay verifies the exact
+archive, rejects links/special files/traversal, and rebuilds the exact
+CGO-disabled NATS binary through the digest-pinned Go builder before checking
+its NATS and embedded Go versions. The authoritative runner accepts only a
+local Unix-socket Docker daemon; its local runner is fixture-only and reports a
+non-authoritative result. Repository URLs are derived from module paths, but
+SPDX classifications remain checksum-bound review assertions. This is a
+technical intake control, not legal approval or an aggregate image license.
 Acceptance mode rejects all security-image override environment variables,
 always rebuilds its seven fixed local tags from the current Dockerfiles, and
 always pulls the three external references by exact digest, so a prebuilt or

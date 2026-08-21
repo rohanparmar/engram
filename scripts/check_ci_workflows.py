@@ -240,6 +240,25 @@ QUALITY_JOB_CONTRACTS = {
     },
 }
 
+NATS_SOURCE_REPLAY_CONTRACT = (
+    "- name: Replay authenticated NATS source and build provenance",
+    "run: |",
+    'nats_source_dir="$(mktemp -d "${RUNNER_TEMP}/engram-nats-source.XXXXXX")"',
+    "cleanup_nats_source() {",
+    'python3 scripts/remove_temp_dir.py --target "$nats_source_dir" --allowed-parent '
+    '"$RUNNER_TEMP" --required-prefix engram-nats-source.',
+    "}",
+    "trap cleanup_nats_source EXIT",
+    "curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' "
+    "--tlsv1.2 --connect-timeout 20 --max-time 300 --retry 2 --retry-all-errors "
+    "'https://codeload.github.com/nats-io/nats-server/tar.gz/"
+    "d3bc0453384d00d37991b084263e59af828fa90d' "
+    '--output "$nats_source_dir/nats-server.tar.gz"',
+    "python3 scripts/verify_go_module_provenance.py "
+    "--manifest config/go-module-provenance/nats.json "
+    '--source-archive "$nats_source_dir/nats-server.tar.gz"',
+)
+
 NIGHTLY_PROPERTY_JOB_CONTRACT = (
     "run: ./scripts/bootstrap.sh",
     "SEED_MATERIAL: engram.claims-beliefs-property.seed.v1:${{ github.sha }}:${{ github.run_id }}",
@@ -695,6 +714,22 @@ def validate_workflow(path: Path, root: Path, action_locks: dict[str, dict]) -> 
                         f"{relative}: job {job_id!r} lost required command or sentinel "
                         f"fragment: {fragment}"
                     )
+        if relative == ".github/workflows/security.yml":
+            policy_steps = workflow_step_blocks(jobs.get("policy", ""))
+            replay_steps = [
+                step
+                for step in policy_steps
+                if has_contract_line(step, NATS_SOURCE_REPLAY_CONTRACT[0])
+            ]
+            replay_lines = (
+                tuple(line.strip() for line in replay_steps[0].splitlines() if line.strip())
+                if len(replay_steps) == 1
+                else ()
+            )
+            if replay_lines != NATS_SOURCE_REPLAY_CONTRACT:
+                errors.append(
+                    f"{relative}: job 'policy' lost required authenticated NATS source/build replay"
+                )
         if relative == ".github/workflows/ci.yml":
             language_block = jobs.get("language-unit", "")
             matrix_section = indented_section(language_block, "matrix:", 6)

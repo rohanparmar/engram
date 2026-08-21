@@ -114,6 +114,25 @@ expressions are parsed with a strict full-string grammar; missing, malformed,
 custom, unknown, or denied licenses fail closed. Checksum-pinned cargo-deny
 independently enforces Cargo license, source-registry, Git-source, duplicate,
 and wildcard rules. This is an executable intake policy, not legal advice.
+The same fast gate validates the committed
+`config/go-module-provenance/nats.json` contract: its closed schema, canonical
+repository inputs, well-formed Go and SHA-256 assertions, source repositories,
+declared license-file sets, and SPDX decisions. It does not independently
+recompute module archives or graph identity. The authoritative source replay
+checks the exact 12-module closure fetched by the NATS Dockerfile (root plus 11
+downloads), every declared checksum and discovered license file, and the
+24-module/49-edge resolved graph. That networked replay also checks the exact upstream
+archive, extracts only bounded regular members beneath its revision root, and
+checks immutable `go.mod`/`go.sum` through the pinned Go 1.26.7 builder. It
+replays the Dockerfile's exact CGO-disabled build and verifies both the NATS
+version output and embedded Go toolchain. The `policy` job requires that
+authoritative Docker replay when Actions are enabled; its hidden local runner
+exists only for hostile fixtures and labels its result non-authoritative.
+Module repository URLs are deterministically derived from module paths, while
+SPDX classifications remain hash-bound review assertions rather than automated
+legal conclusions. This does not claim legal approval, publication clearance,
+or coverage of the remaining OTel, Temporal, Grafana Go, or Grafana Yarn
+graphs.
 
 The dependency job downloads the OSV-Scanner asset named in `versions.lock`,
 verifies its exact byte size and SHA-256 on every invocation, and recursively

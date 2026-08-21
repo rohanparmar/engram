@@ -273,8 +273,10 @@ findings across two IDs, zero secrets, zero high/critical misconfigurations, and
 a 600-component/601-dependency SBOM. Both raw findings are retained and have
 exact-source OpenVEX `fixed` decisions with two matching Trivy modified findings
 and zero residuals. The source-bound ten-image receipt records MinIO as the sole
-failed image; the final zero-actionable receipt, hosted evidence, and transitive
-Go/Node/Yarn license and provenance review remain pending.
+failed image. NATS now has a checksum-bound, source-replayed 12-module Go
+provenance/license manifest; OTel, Temporal, Grafana Go, Grafana Yarn, the final
+zero-actionable receipt, hosted evidence, and aggregate legal/publication
+review remain pending.
 The source-only webpack change serializes CSS minimization because the local
 Docker Desktop builder is memory-constrained; the original and patched hashes
 are locked, and the workaround is not a release reproducibility claim.
@@ -298,8 +300,9 @@ database and migrator combine PostgreSQL and operating-system components; the
 collector combines the Apache-licensed collector with BusyBox; NATS, Temporal,
 and Grafana embed Go module graphs, while Grafana also embeds a Node/Yarn
 package graph. Component license files remain authoritative. The current
-repository license gate does not yet map transitive Go or Node/Yarn licenses,
-package provenance, or redistribution terms, so these local remediations are
-not publication license conclusions. Hosted GitHub Actions remain intentionally
-disabled through 2026-08-31; local Compose checks do not substitute for hosted
-receipts.
+repository license gate now maps and replays the exact NATS Dockerfile-downloaded
+Go closure, but it does not yet map the OTel, Temporal, or Grafana Go closures
+or Grafana's Node/Yarn graph, package notice bundle, and aggregate
+redistribution terms. These local remediations are not publication license
+conclusions. Hosted GitHub Actions remain intentionally disabled through
+2026-08-31; local Compose checks do not substitute for hosted receipts.
