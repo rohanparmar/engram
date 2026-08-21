@@ -12842,6 +12842,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   passed 16, and the container digest, formatting, and diff-hygiene gates
   passed after remediation. A fresh immutable-head review remains required;
   this entry does not pre-claim it or any hosted result.
+- **Fourth review and remediation:** Spec review of exact head `a26d1f4`, tree
+  `502efbe`, found that Dockerfile misconfiguration evidence was shape-valid
+  but not bound to the source scanned. Pinned Trivy 0.70.0 replay confirmed the
+  native split: full input path in `ArtifactName`, basename in result `Target`.
+  Independent hostile cases first showed each field could drift. Commit
+  `b2ece63`, tree `12388a7`, carries the exact scan source into the verifier,
+  binds both native identities, and rejects missing or unpaired source
+  arguments. The real-shaped Grafana fixture, 25 focused security cases, 16 CI
+  security cases, container digest, formatting, and diff hygiene passed.
+  Exact-final root gates and all review lanes remain to be rerun before merge;
+  no hosted result is claimed.
 - **Remediated validation:** Focused security passed 25 cases, CI security 16,
   and container digest hostile/static gates passed. Real NATS 29-component,
   Temporal 676-component, and Grafana 600-component receipts replayed; a fresh
