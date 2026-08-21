@@ -31,6 +31,7 @@ config/actions.lock.json
 config/ci-source-gaps.json
 config/container-vulnerability-policy.json
 config/grafana-tempo.openvex.json
+config/go-module-provenance/nats.json
 docs/security/receipts/M0-011-grafana-vex-arm64.json
 config/license-policy.json
 config/osv-scanner.toml
@@ -78,6 +79,7 @@ scripts/security.sh
 scripts/verify_container_image_inventory.py
 scripts/verify_container_runtime.py
 scripts/verify_container_scan_reports.py
+scripts/verify_go_module_provenance.py
 scripts/verify_vulnerability_fixture.py
 scripts/resolve_ci_base.py
 scripts/version.sh

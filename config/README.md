@@ -54,6 +54,16 @@
   fix commits, and issue time are locked in `versions.lock`. It applies only to
   the repository-built Grafana scan identity; it is not a wildcard ignore,
   MinIO acceptance, release approval, or transitive-license clearance.
+- `go-module-provenance/nats.json` binds the exact Go modules fetched by the
+  NATS source Dockerfile to their Go and SHA-256 checksums, source repositories,
+  complete license-file sets, SPDX policy decisions, and the full resolved
+  module-graph hash. The fast license gate validates its immutable repository
+  inputs and policy; `scripts/verify_go_module_provenance.py` can additionally
+  safely extract the authenticated source archive and replay the exact build
+  through the pinned Go builder. The hosted security workflow requires that
+  authoritative replay when enabled. Module repository identities are derived
+  from their paths; SPDX expressions remain reviewed assertions. This is
+  technical evidence, not legal approval or publication clearance.
 - `osv-scanner.toml` is the intentionally empty, repository-bound OSV policy;
   source scans reject caller configs so adjacent manifests cannot suppress an
   advisory.

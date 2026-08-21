@@ -164,6 +164,85 @@ class WorkflowContractSelfTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         self.assert_rejected(root, "job 'security-gate' lost required")
 
+    def test_nats_source_replay_cannot_be_removed(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/security.yml"
+        text = path.read_text(encoding="utf-8")
+        replay_start = text.index(
+            "      - name: Replay authenticated NATS source and build provenance\n"
+        )
+        next_job = text.index("\n  dependency-vulnerabilities:\n", replay_start)
+        path.write_text(text[:replay_start] + text[next_job:], encoding="utf-8")
+        self.assert_rejected(root, "job 'policy' lost required")
+
+    def test_nats_source_replay_authority_cannot_be_mutated(self) -> None:
+        cases = (
+            (
+                "https://codeload.github.com/nats-io/nats-server/tar.gz/"
+                "d3bc0453384d00d37991b084263e59af828fa90d",
+                "https://attacker.invalid/source.tar.gz",
+            ),
+            (
+                "--manifest config/go-module-provenance/nats.json",
+                "--manifest config/ci-source-gaps.json",
+            ),
+            ("--source-archive", "--ignored-archive"),
+            ("--proto '=https'", "--proto '=http,https'"),
+            ("--proto-redir '=https'", "--proto-redir '=http,https'"),
+            ("--tlsv1.2", "--tlsv1.0"),
+            ("--connect-timeout 20", "--connect-timeout 0"),
+            ("--max-time 300", "--max-time 0"),
+            ("--retry 2", "--retry 0"),
+            ("--retry-all-errors", "--retry-connrefused"),
+        )
+        for required, hostile in cases:
+            with self.subTest(required=required):
+                root = self.fixture()
+                path = root / ".github/workflows/security.yml"
+                original = path.read_text(encoding="utf-8")
+                mutated = original.replace(required, hostile, 1)
+                self.assertNotEqual(mutated, original)
+                path.write_text(mutated, encoding="utf-8")
+                self.assert_rejected(root, "job 'policy' lost required")
+
+    def test_nats_source_replay_cannot_be_skipped_or_downgraded(self) -> None:
+        cases = (
+            (
+                "      - name: Replay authenticated NATS source and build provenance\n",
+                "      - name: Replay authenticated NATS source and build provenance\n"
+                "        if: ${{ false }}\n",
+            ),
+            (
+                "        run: |\n"
+                '          nats_source_dir="$(mktemp -d "${RUNNER_TEMP}/engram-nats-source.XXXXXX")"\n',
+                "        run: |\n"
+                "          exit 0\n"
+                '          nats_source_dir="$(mktemp -d "${RUNNER_TEMP}/engram-nats-source.XXXXXX")"\n',
+            ),
+            (
+                "          python3 scripts/verify_go_module_provenance.py "
+                "--manifest config/go-module-provenance/nats.json ",
+                "          python3 scripts/verify_go_module_provenance.py "
+                "--test-local-runner --manifest config/go-module-provenance/nats.json ",
+            ),
+            (
+                "          python3 scripts/verify_go_module_provenance.py "
+                "--manifest config/go-module-provenance/nats.json ",
+                "          export ENGRAM_GO_PROVENANCE_TEST_LOCAL_RUNNER=1\n"
+                "          python3 scripts/verify_go_module_provenance.py "
+                "--manifest config/go-module-provenance/nats.json ",
+            ),
+        )
+        for required, hostile in cases:
+            with self.subTest(hostile=hostile):
+                root = self.fixture()
+                path = root / ".github/workflows/security.yml"
+                original = path.read_text(encoding="utf-8")
+                mutated = original.replace(required, hostile, 1)
+                self.assertNotEqual(mutated, original)
+                path.write_text(mutated, encoding="utf-8")
+                self.assert_rejected(root, "job 'policy' lost required")
+
     def test_container_security_sentinel_dependency_cannot_be_removed(self) -> None:
         root = self.fixture()
         path = root / ".github/workflows/security.yml"

@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "task_id": "M0-011",
+  "artifact": "engram-nats:m0-011-local",
+  "ecosystem": "go",
+  "scope": "NATS v2.14.5 exact Dockerfile-downloaded Go module closure and source-license evidence",
+  "source": {
+    "repository": "https://github.com/nats-io/nats-server",
+    "revision": "d3bc0453384d00d37991b084263e59af828fa90d",
+    "archive_url": "https://codeload.github.com/nats-io/nats-server/tar.gz/d3bc0453384d00d37991b084263e59af828fa90d",
+    "archive_root": "nats-server-d3bc0453384d00d37991b084263e59af828fa90d",
+    "archive_sha256": "f8987be0f99c560e18730651561d36600ce026b7561947670a4653f9815ed06f",
+    "builder_image": "docker.io/library/golang:1.26.7-alpine3.24@sha256:28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468",
+    "go_version": "go1.26.7",
+    "proxy": "https://proxy.golang.org",
+    "sumdb": "sum.golang.org",
+    "files": {
+      "go.mod": "6e2b614dcd07da70ed0aff6a45395cb8dd5efa831bb120094d6bed2dd50655e7",
+      "go.sum": "140796bc69c34b6624a3c36470e84d08fc318d305dd92659fdc4288b531642cc"
+    }
+  },
+  "build": {
+    "package": ".",
+    "cgo_enabled": false,
+    "ldflags": "-s -w -X github.com/nats-io/nats-server/v2/server.gitCommit=d3bc0453384d00d37991b084263e59af828fa90d -X github.com/nats-io/nats-server/v2/server.serverVersion=v2.14.5",
+    "version_arguments": ["--version"],
+    "expected_version": "nats-server: v2.14.5"
+  },
+  "repository_inputs": {
+    "deploy/compose/nats/Dockerfile": "e3a080233657cbf38b2f0024aca9f0d40517ccd70f6871e4cf714f0493cec909"
+  },
+  "license_policy": {
+    "path": "config/license-policy.json",
+    "sha256": "8909c75b1d682d57eb0b9f51992a73b7c6ad96bf1b6a26d384c1ef963a334e0a",
+    "evaluation": "pass",
+    "legal_approval": "not_claimed",
+    "publication_clearance": "not_claimed"
+  },
+  "root_module": {
+    "path": "github.com/nats-io/nats-server/v2",
+    "version": "v2.14.5",
+    "source_repository": "https://github.com/nats-io/nats-server",
+    "declared_license_expression": "Apache-2.0",
+    "license_files": [
+      {
+        "path": "LICENSE",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "spdx_expression": "Apache-2.0"
+      },
+      {
+        "path": "internal/fastrand/LICENSE",
+        "sha256": "5e0f0806dea4532c309cf989699e7f1df59b7dce4a68a7bc8c4470131ee996c9",
+        "spdx_expression": "BSD-3-Clause"
+      }
+    ]
+  },
+  "graph": {
+    "resolved_module_count": 24,
+    "downloaded_module_count": 12,
+    "edge_count": 49,
+    "sha256": "9f59c77a0b399a1c6f26f45abe53b9cf2a832ba5b82c935dcbbcfc61e49a1d40"
+  },
+  "modules": [
+    {
+      "path": "github.com/antithesishq/antithesis-sdk-go",
+      "version": "v0.7.2-default-no-op",
+      "sum": "h1:p2zFsAzvhIpFya8AIOHIbWf7NGvO34QpLGclyf7nXj8=",
+      "go_mod_sum": "h1:FQyySiasQQM8735Ddel3MRojmy4dA1IqCeyJ5jmPMbI=",
+      "info_sha256": "fe099951c9a56d58cd73cdfe4c8283f4565f0e9701b0ec60e2dfb65654b08b21",
+      "go_mod_sha256": "e9b26b6f3aa2c70c7f457e140f87c870cda85145013c07fb90fc7c62fb96bd5a",
+      "zip_sha256": "60c95898e25c661d358d1cc99505d858e2a0d566089c75d852b335fee636c7fa",
+      "source_repository": "https://github.com/antithesishq/antithesis-sdk-go",
+      "declared_license_expression": "MIT",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c83c984b103721df0fbbab8b2d9a8d03453476e543003b00f1d0e67f94fed425",
+          "spdx_expression": "MIT"
+        }
+      ]
+    },
+    {
+      "path": "github.com/google/go-tpm",
+      "version": "v0.9.8",
+      "sum": "h1:slArAR9Ft+1ybZu0lBwpSmpwhRXaa85hWtMinMyRAWo=",
+      "go_mod_sum": "h1:h9jEsEECg7gtLis0upRBQU+GhYVH6jMjrFxI8u6bVUY=",
+      "info_sha256": "789c1f9f6a71578895e82457c4ac6a29ffdc54e947e2a7cee2d3e2579eb74a06",
+      "go_mod_sha256": "356b36889e4a391711d858bc6232b174b0dc9f6c527f7702f82dbf58a0fc5931",
+      "zip_sha256": "3b26b46c32cfc9adfc6859da0ce1aef87170fd26f1e87d1d4c4c3cfc2a7cab49",
+      "source_repository": "https://github.com/google/go-tpm",
+      "declared_license_expression": "Apache-2.0",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "spdx_expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "path": "github.com/klauspost/compress",
+      "version": "v1.19.2",
+      "sum": "h1:hMRETovs/pu/dVWN7zIT1PGG8t509MwT6bO7XSi26R8=",
+      "go_mod_sum": "h1:cwPg85FWrGar70rWktvGQj8/hthj3wpl0PGDogxkrSQ=",
+      "info_sha256": "5e3b5cb3043d2d29baa88fc57b9119461897f05805cd72d506e68540d40b50a8",
+      "go_mod_sha256": "0d66d6069d9e2fb875c5b464d15b2c80232cfc8991e6f88336ce461ca810e0cf",
+      "zip_sha256": "3b3a3540125ad9b3ae1ab0f5df06ac32d11b8330c3140f977d213e0f6df482e9",
+      "source_repository": "https://github.com/klauspost/compress",
+      "declared_license_expression": "BSD-3-Clause",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "0d9e582ee4bff57bf1189c9e514e6da7ce277f9cd3bc2d488b22fbb39a6d87cf",
+          "spdx_expression": "BSD-3-Clause"
+        },
+        {
+          "path": "gzhttp/LICENSE",
+          "sha256": "2252a5b1e2b1d3663b53ea77051b8ed065cb9270a3d1174d5d6ead8a2de051b6",
+          "spdx_expression": "Apache-2.0"
+        },
+        {
+          "path": "internal/lz4ref/LICENSE",
+          "sha256": "6a358d2540ca14048f02d366f23787c0a480157e58f058113f0e27168dd4e447",
+          "spdx_expression": "BSD-3-Clause"
+        },
+        {
+          "path": "internal/snapref/LICENSE",
+          "sha256": "f69f157b0be75da373605dbc8bbf142e8924ee82d8f44f11bcaf351335bf98cf",
+          "spdx_expression": "BSD-3-Clause"
+        },
+        {
+          "path": "s2/LICENSE",
+          "sha256": "08683b14bda8ae3538abf19e1879e853a39e3b8276a8d673363b529d15a61c1a",
+          "spdx_expression": "BSD-3-Clause"
+        },
+        {
+          "path": "s2/cmd/internal/filepathx/LICENSE",
+          "sha256": "8582c87d9a6baa28f7827c5205b7d16c3179bc794ebd4c7cc287c49a89b7eaa1",
+          "spdx_expression": "MIT"
+        },
+        {
+          "path": "s2/cmd/internal/readahead/LICENSE",
+          "sha256": "10fa24a602fde465db603cd5d546e37e33642a73cd24ddf5910be81724fec8b2",
+          "spdx_expression": "MIT"
+        },
+        {
+          "path": "snappy/LICENSE",
+          "sha256": "f69f157b0be75da373605dbc8bbf142e8924ee82d8f44f11bcaf351335bf98cf",
+          "spdx_expression": "BSD-3-Clause"
+        },
+        {
+          "path": "snappy/xerial/LICENSE",
+          "sha256": "d4ff111fa30ac75e28dca3868de957a3b73ff50b76bc4b8fe5c3a1f008d26703",
+          "spdx_expression": "MIT"
+        },
+        {
+          "path": "zstd/internal/xxhash/LICENSE.txt",
+          "sha256": "f566a9f97bacdaf00d9f21dd991e81dc11201c4e016c86b470799429a1c9a79c",
+          "spdx_expression": "MIT"
+        }
+      ]
+    },
+    {
+      "path": "github.com/minio/highwayhash",
+      "version": "v1.0.4",
+      "sum": "h1:asJizugGgchQod2ja9NJlGOWq4s7KsAWr5XUc9Clgl4=",
+      "go_mod_sum": "h1:GGYsuwP/fPD6Y9hMiXuapVvlIUEhFhMTh0rxU3ik1LQ=",
+      "info_sha256": "2e048c0cd8e342d54c30f49c21603771208af8a98246df5738f12f565745f484",
+      "go_mod_sha256": "540181a1384cadac75ddcc1558a97ed16d8713966df50f0b24e01a53bc87b7ee",
+      "zip_sha256": "7161afca7e587e4e3b5f76f6b7b9422eb14b2246c13cc1e7d6a7ac374f5f219b",
+      "source_repository": "https://github.com/minio/highwayhash",
+      "declared_license_expression": "Apache-2.0",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "spdx_expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "path": "github.com/nats-io/jwt/v2",
+      "version": "v2.8.2",
+      "sum": "h1:XXRgB60MSTnqsRwejQurVDs/hcv2dkt+86GjI+I/bMc=",
+      "go_mod_sum": "h1:Ag/56sq9OblL4JgdYufDd16Egb17Kr/8WwwuO/forVc=",
+      "info_sha256": "6b500d08d927c6789408784e9c7491215b6aa078571a6d1f1130e4c8cff1b329",
+      "go_mod_sha256": "64391374e10776e12c1e2e96a6e973bb1aa85b798b6fe1248db4126b305555cc",
+      "zip_sha256": "5e0760f093da6da081edf1940adba0d8bb03634075c8cbdc83639e6dab7713d0",
+      "source_repository": "https://github.com/nats-io/jwt",
+      "declared_license_expression": "Apache-2.0",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx_expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "path": "github.com/nats-io/nats.go",
+      "version": "v1.51.0",
+      "sum": "h1:ByW84XTz6W03GSSsygsZcA+xgKK8vPGaa/FCAAEHnAI=",
+      "go_mod_sum": "h1:26HypzazeOkyO3/mqd1zZd53STJN0EjCYF9Uy2ZOBno=",
+      "info_sha256": "b3af664f1ca1372cb91cbfd85c1794ebef09fdb8298d181d672441d17b6e8dd1",
+      "go_mod_sha256": "6ffc8b972ce9bee8945193549451d6e980e5b6288a490cc16b527ec1b465e25c",
+      "zip_sha256": "893ed7ebc6953c05de29e56334676151ac33c4d6d7f3ba18378bfadba0239893",
+      "source_repository": "https://github.com/nats-io/nats.go",
+      "declared_license_expression": "Apache-2.0",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx_expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "path": "github.com/nats-io/nkeys",
+      "version": "v0.4.16",
+      "sum": "h1:rd5oAuLOb8mnAycB0xleuEBNS1pVVnN0fv/FF34Eypg=",
+      "go_mod_sum": "h1:llLgWoI0o4z/Q57q2R1kHfmocyhGV6VG/U18Glg1Afs=",
+      "info_sha256": "2588ca0f87f6d67fe6908c806cffb160bcab6a05136380b61b5c05e27f8f7bc2",
+      "go_mod_sha256": "c5b9a84b813a2659a6898bdd8c7e6c1b603e8076ee6e4aff64175b3a57c19acc",
+      "zip_sha256": "622f43893c8136fae2ee5a3b4375e5e6812ad564fde63fc80b806c1438428a31",
+      "source_repository": "https://github.com/nats-io/nkeys",
+      "declared_license_expression": "Apache-2.0",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx_expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "path": "github.com/nats-io/nuid",
+      "version": "v1.0.1",
+      "sum": "h1:5iA8DT8V7q8WK2EScv2padNa/rTESc1KdnPw4TC2paw=",
+      "go_mod_sum": "h1:19wcPz3Ph3q0Jbyiqsd0kePYG7A95tJPxeL+1OSON2c=",
+      "info_sha256": "93f8bebae69d49e45ebfd1ff692624a84890d9e772cebaff3e36ef4c7338c21e",
+      "go_mod_sha256": "378731d5cd58fb77d06d08e2fb908405ce3ae82176b7c52a7214c132803fdfb5",
+      "zip_sha256": "809d144fbd16f91651a433e28d2008d339e19dafc450c5995e2ed92f1c17c1f3",
+      "source_repository": "https://github.com/nats-io/nuid",
+      "declared_license_expression": "Apache-2.0",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx_expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "path": "golang.org/x/crypto",
+      "version": "v0.55.0",
+      "sum": "h1:+KWHjbgOaAQ66dh/YlkZKHlz9ZUlq61AFirAR9ntP8M=",
+      "go_mod_sum": "h1:uq0V9dE/fzQuJtbnL+2EhWOE63vo164FY8xqEnV9xis=",
+      "info_sha256": "0d9e60eabe2e015585684bc89f7f93626ae793dc6433509bed37d6f1010f293f",
+      "go_mod_sha256": "5eae01dcf016744fb3c97f482ee226dbf9ee780e2faf2890d5b3b37840fbd168",
+      "zip_sha256": "0660bba47b3643fe1beb1b97af93b6a4d2bf2ed069d9e52a2b1bdf6f17cf3e79",
+      "source_repository": "https://go.googlesource.com/crypto",
+      "declared_license_expression": "BSD-3-Clause",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+          "spdx_expression": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "path": "golang.org/x/sys",
+      "version": "v0.47.0",
+      "sum": "h1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=",
+      "go_mod_sum": "h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=",
+      "info_sha256": "2f567627966f180616deee8874e9547fe34b2271f17ce14901979890510fc959",
+      "go_mod_sha256": "57f4393ea18d5446a12363b35c23a616d843fa1669c7121a70a2bc3a9677d665",
+      "zip_sha256": "cdac013ddced0262926ec29ffcda645da39670e61c7e5b761e572b6b1809bb1b",
+      "source_repository": "https://go.googlesource.com/sys",
+      "declared_license_expression": "BSD-3-Clause",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+          "spdx_expression": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "path": "golang.org/x/time",
+      "version": "v0.15.0",
+      "sum": "h1:bbrp8t3bGUeFOx08pvsMYRTCVSMk89u4tKbNOZbp88U=",
+      "go_mod_sum": "h1:Y4YMaQmXwGQZoFaVFk4YpCt4FLQMYKZe9oeV/f4MSno=",
+      "info_sha256": "89fe02bf3456a353438b3d1c84f7b2d3cb8aaadf5bd7ab81ddd530b52c8838b2",
+      "go_mod_sha256": "6149b2491c92f67545fc5da0083a791e369b3f99670d30f52bde0604c48c9e69",
+      "zip_sha256": "8cfb20e915fa5d6c3fd264304233f8d71a3385e48a37819239c532ad9da27f84",
+      "source_repository": "https://go.googlesource.com/time",
+      "declared_license_expression": "BSD-3-Clause",
+      "license_files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+          "spdx_expression": "BSD-3-Clause"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "This is technical source, checksum, and license-policy evidence; it is not legal approval or publication clearance.",
+    "The manifest covers the exact modules fetched by the pinned Dockerfile go mod download command and separately binds the complete resolved Go graph hash; go.mod-only test/tool modules are not redistributed build inputs.",
+    "This slice covers only the NATS Go closure, not the remaining OTel, Temporal, Grafana Go, or Grafana Yarn closures.",
+    "The final NATS image retains the upstream NATS license but does not yet carry every transitive module license file as a notice bundle.",
+    "Module source repositories are deterministically derived from module paths; SPDX expressions are checksum-bound review assertions, not automated legal classifications.",
+    "The hosted workflow requires authoritative source/build replay when enabled, but no hosted receipt exists while repository Actions are intentionally disabled through 2026-08-31."
+  ]
+}

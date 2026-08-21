@@ -22,6 +22,8 @@ run_licenses() {
   pnpm install --frozen-lockfile --ignore-scripts
   uv run --frozen --all-groups python scripts/check_dependency_licenses.py \
     --output .cache/ci/security/licenses.json
+  python3 scripts/verify_go_module_provenance.py \
+    --manifest config/go-module-provenance/nats.json
 }
 
 case "$mode" in
