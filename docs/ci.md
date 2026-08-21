@@ -278,6 +278,28 @@ bindings. A legitimate zero-package image may retain a zero-component SBOM only
 when all three image reports have zero results and those root properties bind
 the same inspected image. An empty receipt is never evidence by itself.
 
+Both vulnerability scans use Trivy's explicit `--list-all-pkgs` mode. The
+receipt verifier requires the inventory and actionable reports to retain the
+same complete package inventory, then binds that inventory to the CycloneDX
+document. Package components must match the exact purl/bom-ref, Trivy package
+ID and type, name/version, licenses, layer digest/diff ID, package digest, and
+Node package path supplied by the JSON report. OS and binary scan-target nodes,
+packages attached directly to the container root, and every Trivy dependency
+edge must match exactly; missing, extra, rewritten, self-referential, or
+unknown nodes and edges fail closed. Trivy collapses a package purl shared by
+multiple binary scans into one CycloneDX component, so the verifier permits
+that shape only when every occurrence has identical component identity and
+dependency edges and each represented binary retains its own target/root
+binding. A repeated package that has no representable scan target, including a
+duplicate directly attached Node package, is rejected rather than silently
+collapsed.
+
+This proves consistency among the locked scanner's final-image JSON,
+CycloneDX, and immutable image receipts. It does not authenticate a forged
+report, reconstruct build-only dependencies, or establish source, checksum,
+license-file, notice, or redistribution provenance for Go or Grafana's Yarn
+graph. Those remain separate publication gates.
+
 M0-011 still does not claim signed provenance, transitive C++/Go/Node/Yarn
 vulnerability or license mapping, malware analysis, reproducible release
 attestation, or production artifact approval. `config/ci-source-gaps.json`

@@ -12774,3 +12774,34 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   MinIO, publication, legal, hosted-CI, transitive provenance/license, final
   zero-actionable receipt, or M0-011 completion gates. Resolve MinIO through
   separately authorized human/RFC direction before the next complete scan.
+
+### 2026-08-21 — M0-011 final-image SBOM completeness candidate
+
+- **Completion:** This is a bounded candidate from merged main `9998816`, not
+  M0-011 completion. It closes the known cross-format package-inventory gap:
+  both vulnerability lanes now retain all packages, and the receipt verifier
+  requires exact Trivy JSON to CycloneDX package and graph consistency.
+- **TDD and evidence:** Hostile tests first proved that dropped, extra, and
+  mutated components could pass. The green contract now rejects package-set,
+  PkgID/PkgType, purl/bom-ref, name/group/version, license, layer, digest,
+  Node FilePath, scan-target, root-attachment, and dependency-edge drift.
+  Focused security tests passed 25 cases; CI security passed 16; container
+  digest negative/static gates passed. A retained real NATS receipt replay
+  passed with 29 components, and the real Grafana inventory matched its full
+  600-component graph.
+- **Decision choices:** Preserve Trivy's actual 0.70 shape: OS and Go package
+  graphs have target nodes, while Grafana's isolated Node packages attach
+  directly to the container root. A purl repeated across binary targets is
+  accepted only if its component identity and edges agree; a repeated direct
+  package with no representable target fails closed.
+- **Edge cases and limitations:** This binds mutually generated final-image
+  scanner artifacts to the immutable image receipt; it is not signed
+  provenance. Trivy omits build-only Yarn packages and provides incomplete
+  Go/Node license evidence. Do not describe this as source closure,
+  redistribution clearance, multiarchitecture proof, hosted CI, or M0-011
+  completion.
+- **Future guidance:** Add checksum-bound Go and Yarn graph/license manifests
+  as separate reviewable slices. Preserve MinIO as the explicit human/RFC
+  choice, then run the final ten-image zero-actionable receipt. Keep Actions
+  disabled through 2026-08-31 and collect hosted exact-head evidence only
+  after re-enabling them.

@@ -164,6 +164,25 @@ class CiSecuritySelfTest(unittest.TestCase):
         self.assertNotEqual(completed.returncode, 0)
         self.assertIn("denied license token GPL-3.0-only", completed.stderr)
 
+    def test_empty_dependency_inventory_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            inventory = Path(temporary) / "inventory.json"
+            inventory.write_text("[]\n", encoding="utf-8")
+            completed = subprocess.run(
+                [
+                    "python3",
+                    "scripts/check_dependency_licenses.py",
+                    "--inventory-file",
+                    str(inventory),
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("dependency inventory is empty", completed.stderr)
+
     def test_spdx_or_accepts_a_selectable_permissive_branch(self) -> None:
         completed = self.run_license_expression("MIT OR Apache-2.0 OR LGPL-2.1-or-later")
         self.assertEqual(completed.returncode, 0, completed.stderr)

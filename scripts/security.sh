@@ -383,6 +383,7 @@ scan_security_image() {
     --cache-dir "$trivy_cache" \
     --image-src docker \
     --scanners vuln \
+    --list-all-pkgs \
     --severity HIGH,CRITICAL \
     --exit-code 0 \
     --ignorefile .trivyignore \
@@ -404,6 +405,7 @@ scan_security_image() {
     --cache-dir "$trivy_cache" \
     --image-src docker \
     --scanners vuln \
+    --list-all-pkgs \
     --severity HIGH,CRITICAL \
     --ignore-unfixed \
     --exit-code 0 \
@@ -422,6 +424,7 @@ scan_security_image() {
       --cache-dir "$trivy_cache" \
       --image-src docker \
       --scanners vuln \
+      --list-all-pkgs \
       --severity HIGH,CRITICAL \
       --ignore-unfixed \
       --vex config/grafana-tempo.openvex.json \

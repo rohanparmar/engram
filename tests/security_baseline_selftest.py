@@ -229,6 +229,7 @@ def trivy_image_command(script: str, output_name: str) -> str:
 def container_scan_contract_failures(script: str) -> list[str]:
     failures: list[str] = []
     try:
+        inventory = trivy_image_command(script, "$slug-vulnerability-inventory.json")
         actionable = trivy_image_command(script, "$slug-actionable-vulnerabilities.json")
         secrets = trivy_image_command(script, "$slug-secret-findings.json")
         vex_adjudicated = trivy_image_command(script, "$slug-vex-adjudicated-vulnerabilities.json")
@@ -277,6 +278,13 @@ def container_scan_contract_failures(script: str) -> list[str]:
         failures.append("actionable vulnerability command also scans secrets")
     if "--vex" in actionable or "--show-suppressed" in actionable:
         failures.append("raw actionable vulnerability command applies VEX")
+    for label, command in (
+        ("inventory", inventory),
+        ("actionable", actionable),
+        ("VEX-adjudicated", vex_adjudicated),
+    ):
+        if "--list-all-pkgs" not in command:
+            failures.append(f"{label} vulnerability command omits the complete package inventory")
 
     for required in (
         "--scanners vuln",
@@ -701,6 +709,9 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "    --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \\\n",
                 '    --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \\\n    "$@" \\\n',
                 1,
+            ),
+            "package inventory disabled": security_script.replace(
+                "    --list-all-pkgs \\\n", "", 1
             ),
         }
         for label, mutated in hostile_mutations.items():
@@ -1568,12 +1579,31 @@ class SecurityBaselineSelfTest(unittest.TestCase):
 
             contentful_report = {
                 **base_report,
+                "Metadata": {
+                    **complete_image_metadata(),
+                    "OS": {"Family": "alpine", "Name": "3.22.5"},
+                },
                 "Results": [
                     {
                         "Target": TEST_ARTIFACT_NAME,
                         "Class": "os-pkgs",
                         "Type": "linux",
-                        "Packages": [{"Name": "busybox", "Version": "1.37.0"}],
+                        "Packages": [
+                            {
+                                "ID": "busybox@1.37.0",
+                                "Name": "busybox",
+                                "Version": "1.37.0",
+                                "Identifier": {
+                                    "PURL": "pkg:generic/busybox@1.37.0",
+                                    "UID": "18b157406ef90a65",
+                                },
+                                "Licenses": ["GPL-2.0-only"],
+                                "Layer": {
+                                    "Digest": "sha256:" + "c" * 64,
+                                    "DiffID": TEST_DIFF_ID,
+                                },
+                            }
+                        ],
                     }
                 ],
             }
@@ -1658,6 +1688,299 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn(expected, completed.stderr)
 
+    def test_sbom_must_exactly_match_trivy_package_inventory(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        package_purl = "pkg:apk/alpine/busybox@1.37.0-r20?arch=aarch64&distro=3.22.5"
+        package = {
+            "ID": "busybox@1.37.0-r20",
+            "Name": "busybox",
+            "Version": "1.37.0-r20",
+            "Digest": "sha1:" + "a" * 40,
+            "Identifier": {"PURL": package_purl, "UID": "6fddbe2bdd143463"},
+            "Licenses": ["GPL-2.0-only"],
+            "Layer": {
+                "Digest": "sha256:" + "c" * 64,
+                "DiffID": TEST_DIFF_ID,
+            },
+        }
+        package_result = {
+            "Target": f"{TEST_ARTIFACT_NAME} (alpine 3.22.5)",
+            "Class": "os-pkgs",
+            "Type": "alpine",
+            "Packages": [package],
+        }
+        metadata = {
+            **complete_image_metadata(),
+            "OS": {"Family": "alpine", "Name": "3.22.5"},
+        }
+
+        def report(*, report_id: str, results: list[dict]) -> dict:
+            return {
+                "SchemaVersion": 2,
+                "ArtifactName": TEST_ARTIFACT_NAME,
+                "ArtifactType": "container_image",
+                "ArtifactID": TEST_IMAGE_ID,
+                "Metadata": metadata,
+                "Results": results,
+                "ReportID": report_id,
+                "CreatedAt": TEST_CREATED_AT,
+                "Trivy": {"Version": trivy_version},
+            }
+
+        target_component = {
+            "bom-ref": "4d843a3d-382f-4ff0-a376-23f0c4fcb69d",
+            "type": "operating-system",
+            "name": "alpine",
+            "version": "3.22.5",
+            "properties": [
+                {"name": "aquasecurity:trivy:Class", "value": "os-pkgs"},
+                {"name": "aquasecurity:trivy:Type", "value": "alpine"},
+            ],
+        }
+        package_component = {
+            "bom-ref": package_purl,
+            "type": "library",
+            "name": "busybox",
+            "version": "1.37.0-r20",
+            "purl": package_purl,
+            "licenses": [{"license": {"id": "GPL-2.0-only"}}],
+            "hashes": [{"alg": "SHA-1", "content": "a" * 40}],
+            "properties": [
+                {"name": "aquasecurity:trivy:LayerDiffID", "value": TEST_DIFF_ID},
+                {
+                    "name": "aquasecurity:trivy:LayerDigest",
+                    "value": "sha256:" + "c" * 64,
+                },
+                {
+                    "name": "aquasecurity:trivy:PkgID",
+                    "value": "busybox@1.37.0-r20",
+                },
+                {"name": "aquasecurity:trivy:PkgType", "value": "alpine"},
+            ],
+        }
+        node_purl = "pkg:npm/example@1.0.0"
+        node_package = {
+            "ID": "example@1.0.0",
+            "Name": "example",
+            "Version": "1.0.0",
+            "FilePath": "usr/share/example/package.json",
+            "Identifier": {"PURL": node_purl, "UID": "6fddbe2bdd143464"},
+            "Layer": {
+                "Digest": "sha256:" + "c" * 64,
+                "DiffID": TEST_DIFF_ID,
+            },
+        }
+        node_result = {
+            "Target": "Node.js",
+            "Class": "lang-pkgs",
+            "Type": "node-pkg",
+            "Packages": [node_package],
+        }
+        node_component = {
+            "bom-ref": node_purl,
+            "type": "library",
+            "name": "example",
+            "version": "1.0.0",
+            "purl": node_purl,
+            "properties": [
+                {
+                    "name": "aquasecurity:trivy:FilePath",
+                    "value": "usr/share/example/package.json",
+                },
+                {"name": "aquasecurity:trivy:LayerDiffID", "value": TEST_DIFF_ID},
+                {
+                    "name": "aquasecurity:trivy:LayerDigest",
+                    "value": "sha256:" + "c" * 64,
+                },
+                {"name": "aquasecurity:trivy:PkgID", "value": "example@1.0.0"},
+                {"name": "aquasecurity:trivy:PkgType", "value": "node-pkg"},
+            ],
+        }
+        valid_sbom = cyclonedx_sbom(
+            trivy_version=trivy_version,
+            components=[target_component, package_component, node_component],
+        )
+        root_reference = valid_sbom["metadata"]["component"]["bom-ref"]
+        valid_sbom["dependencies"] = [
+            {"ref": root_reference, "dependsOn": [target_component["bom-ref"], node_purl]},
+            {"ref": target_component["bom-ref"], "dependsOn": [package_purl]},
+            {"ref": package_purl, "dependsOn": []},
+            {"ref": node_purl, "dependsOn": []},
+        ]
+
+        with tempfile.TemporaryDirectory(prefix="engram-sbom-package-inventory-") as temporary:
+            root = Path(temporary)
+            paths = {
+                name: root / f"{name}.json"
+                for name in ("inventory", "actionable", "secrets", "sbom", "inspect")
+            }
+            paths["inventory"].write_text(
+                json.dumps(
+                    report(
+                        report_id=TEST_REPORT_IDS["inventory"],
+                        results=[package_result, node_result],
+                    )
+                ),
+                encoding="utf-8",
+            )
+            paths["actionable"].write_text(
+                json.dumps(
+                    report(
+                        report_id=TEST_REPORT_IDS["actionable"],
+                        results=[package_result, node_result],
+                    )
+                ),
+                encoding="utf-8",
+            )
+            paths["secrets"].write_text(
+                json.dumps(report(report_id=TEST_REPORT_IDS["secrets"], results=[])),
+                encoding="utf-8",
+            )
+            paths["inspect"].write_text(json.dumps(docker_inspect_payload()), encoding="utf-8")
+
+            def verify(sbom: dict) -> subprocess.CompletedProcess[str]:
+                paths["sbom"].write_text(json.dumps(sbom), encoding="utf-8")
+                return run_container_report_verifier(
+                    paths, image_source="external", include_misconfigurations=False
+                )
+
+            completed = verify(valid_sbom)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            exact_binding_mutations = {
+                "mutated package digest": lambda candidate: candidate["components"][1].update(
+                    {"hashes": [{"alg": "SHA-1", "content": "b" * 40}]}
+                ),
+                "removed Node file path": lambda candidate: candidate["components"][2].update(
+                    {
+                        "properties": [
+                            item
+                            for item in candidate["components"][2]["properties"]
+                            if item["name"] != "aquasecurity:trivy:FilePath"
+                        ]
+                    }
+                ),
+                "dropped package edge": lambda candidate: candidate["dependencies"][1].update(
+                    {"dependsOn": []}
+                ),
+                "direct package moved behind target": lambda candidate: candidate["dependencies"][
+                    0
+                ].update({"dependsOn": [target_component["bom-ref"]]}),
+            }
+            for label, mutate in exact_binding_mutations.items():
+                with self.subTest(label=label):
+                    candidate = copy.deepcopy(valid_sbom)
+                    mutate(candidate)
+                    completed = verify(candidate)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertRegex(completed.stderr.lower(), r"package|dependency graph")
+
+            hostile_sboms = {
+                "dropped package": cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[target_component],
+                ),
+                "extra package": cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[
+                        target_component,
+                        package_component,
+                        {
+                            **package_component,
+                            "bom-ref": "pkg:apk/alpine/attacker@1.0",
+                            "name": "attacker",
+                            "version": "1.0",
+                            "purl": "pkg:apk/alpine/attacker@1.0",
+                            "properties": [
+                                *package_component["properties"][:-2],
+                                {
+                                    "name": "aquasecurity:trivy:PkgID",
+                                    "value": "attacker@1.0",
+                                },
+                                {
+                                    "name": "aquasecurity:trivy:PkgType",
+                                    "value": "alpine",
+                                },
+                            ],
+                        },
+                    ],
+                ),
+                "mutated version": cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[
+                        target_component,
+                        {**package_component, "version": "1.37.0-r19"},
+                    ],
+                ),
+                "mutated license": cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[
+                        target_component,
+                        {
+                            **package_component,
+                            "licenses": [{"license": {"id": "MIT"}}],
+                        },
+                    ],
+                ),
+                "malformed package hash": cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[
+                        target_component,
+                        {
+                            **package_component,
+                            "hashes": [{"alg": "SHA-1", "content": "not-a-hash"}],
+                        },
+                    ],
+                ),
+                "dropped scan target": cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[package_component],
+                ),
+            }
+            for label, candidate in hostile_sboms.items():
+                with self.subTest(label=label):
+                    completed = verify(candidate)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("package inventory", completed.stderr)
+
+            base_inventory = json.loads(paths["inventory"].read_text(encoding="utf-8"))
+            hostile_inventories = {
+                "missing package list": [
+                    {key: value for key, value in package_result.items() if key != "Packages"}
+                ],
+                "missing package UID": [
+                    {
+                        **package_result,
+                        "Packages": [
+                            {
+                                **package,
+                                "Identifier": {"PURL": package_purl},
+                            }
+                        ],
+                    }
+                ],
+            }
+            for label, results in hostile_inventories.items():
+                with self.subTest(label=label):
+                    paths["inventory"].write_text(
+                        json.dumps({**base_inventory, "Results": results}),
+                        encoding="utf-8",
+                    )
+                    completed = verify(valid_sbom)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("inventory result", completed.stderr)
+            paths["inventory"].write_text(json.dumps(base_inventory), encoding="utf-8")
+
+            base_actionable = json.loads(paths["actionable"].read_text(encoding="utf-8"))
+            drifted_actionable = json.loads(json.dumps(base_actionable))
+            drifted_actionable["Results"][0]["Packages"][0]["Version"] = "1.37.0-r19"
+            paths["actionable"].write_text(json.dumps(drifted_actionable), encoding="utf-8")
+            completed = verify(valid_sbom)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("actionable package inventory differs", completed.stderr)
+            paths["actionable"].write_text(json.dumps(base_actionable), encoding="utf-8")
+
     def test_grafana_vex_retains_exact_raw_findings_and_fails_closed(self) -> None:
         with (ROOT / "versions.lock").open("rb") as handle:
             trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
@@ -1702,6 +2025,19 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             "Target": "usr/share/grafana/bin/grafana",
             "Class": "lang-pkgs",
             "Type": "gobinary",
+            "Packages": [
+                {
+                    "ID": f"github.com/grafana/tempo@{tempo_version}",
+                    "Name": "github.com/grafana/tempo",
+                    "Version": tempo_version,
+                    "Relationship": "root",
+                    "Identifier": {"PURL": tempo_purl, "UID": "18b157406ef90a65"},
+                    "Layer": {
+                        "Digest": "sha256:" + "c" * 64,
+                        "DiffID": TEST_DIFF_ID,
+                    },
+                }
+            ],
             "Vulnerabilities": vulnerabilities,
         }
         misconfigurations = {
@@ -1758,27 +2094,62 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 encoding="utf-8",
             )
             paths["misconfigurations"].write_text(json.dumps(misconfigurations), encoding="utf-8")
-            paths["sbom"].write_text(
-                json.dumps(
-                    cyclonedx_sbom(
-                        trivy_version=trivy_version,
-                        image_reference=image_reference,
-                        repo_tags=[image_reference],
-                        repo_digests=[],
-                        components=[
+            grafana_sbom = cyclonedx_sbom(
+                trivy_version=trivy_version,
+                image_reference=image_reference,
+                repo_tags=[image_reference],
+                repo_digests=[],
+                components=[
+                    {
+                        "bom-ref": "4d843a3d-382f-4ff0-a376-23f0c4fcb69e",
+                        "type": "application",
+                        "name": finding_result["Target"],
+                        "properties": [
                             {
-                                "bom-ref": tempo_purl,
-                                "type": "library",
-                                "group": "github.com/grafana",
-                                "name": "tempo",
-                                "version": tempo_version,
-                                "purl": tempo_purl,
-                            }
+                                "name": "aquasecurity:trivy:Class",
+                                "value": finding_result["Class"],
+                            },
+                            {
+                                "name": "aquasecurity:trivy:Type",
+                                "value": finding_result["Type"],
+                            },
                         ],
-                    )
-                ),
-                encoding="utf-8",
+                    },
+                    {
+                        "bom-ref": tempo_purl,
+                        "type": "library",
+                        "name": "github.com/grafana/tempo",
+                        "version": tempo_version,
+                        "purl": tempo_purl,
+                        "properties": [
+                            {
+                                "name": "aquasecurity:trivy:LayerDiffID",
+                                "value": TEST_DIFF_ID,
+                            },
+                            {
+                                "name": "aquasecurity:trivy:LayerDigest",
+                                "value": "sha256:" + "c" * 64,
+                            },
+                            {
+                                "name": "aquasecurity:trivy:PkgID",
+                                "value": f"github.com/grafana/tempo@{tempo_version}",
+                            },
+                            {
+                                "name": "aquasecurity:trivy:PkgType",
+                                "value": "gobinary",
+                            },
+                        ],
+                    },
+                ],
             )
+            grafana_root = grafana_sbom["metadata"]["component"]["bom-ref"]
+            grafana_target = grafana_sbom["components"][0]["bom-ref"]
+            grafana_sbom["dependencies"] = [
+                {"ref": grafana_root, "dependsOn": [grafana_target]},
+                {"ref": grafana_target, "dependsOn": [tempo_purl]},
+                {"ref": tempo_purl, "dependsOn": []},
+            ]
+            paths["sbom"].write_text(json.dumps(grafana_sbom), encoding="utf-8")
             paths["inspect"].write_text(
                 json.dumps(
                     docker_inspect_payload(
@@ -1996,6 +2367,20 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         metadata = complete_image_metadata(
             repo_digests=[repository_digest],
         )
+        metadata["OS"] = {"Family": "alpine", "Name": "3.20.8"}
+        synthetic_purl = "pkg:apk/alpine/synthetic-package@1.0?arch=aarch64&distro=3.20.8"
+        synthetic_package = {
+            "ID": "synthetic-package@1.0",
+            "Name": "synthetic-package",
+            "Version": "1.0",
+            "Digest": "sha1:" + "a" * 40,
+            "Identifier": {"PURL": synthetic_purl, "UID": "18b157406ef90a65"},
+            "Licenses": ["MIT"],
+            "Layer": {
+                "Digest": "sha256:" + "c" * 64,
+                "DiffID": TEST_DIFF_ID,
+            },
+        }
 
         def report(*, vulnerabilities: list[dict] | None = None) -> dict:
             results = []
@@ -2005,6 +2390,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                         "Target": TEST_ARTIFACT_NAME,
                         "Class": "os-pkgs",
                         "Type": "alpine",
+                        "Packages": [synthetic_package],
                         "Vulnerabilities": vulnerabilities,
                     }
                 ]
@@ -2037,13 +2423,45 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             repo_digests=[repository_digest],
             components=[
                 {
-                    "bom-ref": "pkg:generic/synthetic-package@1.0",
+                    "bom-ref": "4d843a3d-382f-4ff0-a376-23f0c4fcb69f",
+                    "type": "operating-system",
+                    "name": "alpine",
+                    "version": "3.20.8",
+                    "properties": [
+                        {"name": "aquasecurity:trivy:Class", "value": "os-pkgs"},
+                        {"name": "aquasecurity:trivy:Type", "value": "alpine"},
+                    ],
+                },
+                {
+                    "bom-ref": synthetic_purl,
                     "type": "library",
                     "name": "synthetic-package",
                     "version": "1.0",
-                }
+                    "purl": synthetic_purl,
+                    "licenses": [{"license": {"id": "MIT"}}],
+                    "hashes": [{"alg": "SHA-1", "content": "a" * 40}],
+                    "properties": [
+                        {"name": "aquasecurity:trivy:LayerDiffID", "value": TEST_DIFF_ID},
+                        {
+                            "name": "aquasecurity:trivy:LayerDigest",
+                            "value": "sha256:" + "c" * 64,
+                        },
+                        {
+                            "name": "aquasecurity:trivy:PkgID",
+                            "value": "synthetic-package@1.0",
+                        },
+                        {"name": "aquasecurity:trivy:PkgType", "value": "alpine"},
+                    ],
+                },
             ],
         )
+        sbom_root = sbom["metadata"]["component"]["bom-ref"]
+        sbom_target = sbom["components"][0]["bom-ref"]
+        sbom["dependencies"] = [
+            {"ref": sbom_root, "dependsOn": [sbom_target]},
+            {"ref": sbom_target, "dependsOn": [synthetic_purl]},
+            {"ref": synthetic_purl, "dependsOn": []},
+        ]
 
         with tempfile.TemporaryDirectory(prefix="engram-risk-acceptance-") as temporary:
             fixture_root = Path(temporary)
@@ -2735,14 +3153,6 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         sbom = cyclonedx_sbom(
             image_id=image_id,
             trivy_version=trivy_version,
-            components=[
-                {
-                    "bom-ref": "pkg:generic/fixture@1",
-                    "type": "library",
-                    "name": "fixture",
-                    "version": "1",
-                }
-            ],
         )
         with tempfile.TemporaryDirectory(prefix="engram-medium-secret-report-") as temporary:
             root = Path(temporary)
