@@ -13369,3 +13369,66 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `Foundation test gate completed.` Formal M1-011 remains `TODO`;
   clean-machine acceptance and dependency reconciliation are still explicit
   future gates.
+
+### 2026-08-22 — Real local VLM proposal candidate
+
+- **Product decision:** Advance the real-perception MVP before further
+  supply-chain or formal-roadmap closeout. Reuse a pinned loopback llama.cpp
+  endpoint and the canonical Claim module; do not add a second orchestrator,
+  remote model dependency, validator DAG, or belief-write path.
+- **Implementation:** Added the proposal-only Python Adapter, versioned prompt
+  and schema, exact image/Entity context, bounded retry, hostile response
+  validation, model/projector/input/prompt/schema provenance, CLI, recorded
+  real-model fixture, and Rust translation to a deterministic canonical
+  `NewClaim` with `Proposer::Model`, no Authority, and `PROPOSED` status.
+- **Observed evidence:** A hash-verified llama.cpp `b10567` runtime with the
+  pinned SmolVLM-500M Q8_0 model and projector processed the generated red-mug
+  image and returned exactly one `blue table supports red ceramic mug`
+  proposal. The emitted confidence remains the observed uncalibrated `1 ppm`.
+  Fourteen Python contracts and three Rust proposal-boundary tests pass. The live
+  server was stopped after the receipt was captured.
+- **Edge cases and guidance:** The local runtime does not enforce its `strict`
+  flag, so Engram post-validates every field and permits only supplied UUIDs
+  and predicates. The successful repair instruction changes the recorded
+  prompt hash. The current tiny-model schema deliberately permits one Claim,
+  no alternatives, and a full-frame region after broader live output exposed
+  duplicates and zero-area boxes. Do not inflate model confidence or infer a
+  benchmark, Belief, Authority, physical effect, or safety result.
+- **Completion boundary:** This is a bounded M4-006/M4-007 preparation slice;
+  both formal tasks and their dependencies remain `TODO`. The next product
+  slice atomically appends the proposed Claim and exact Evidence relation and
+  exposes them in Inspector. Root `just fmt`, `just lint`, and `just test`
+  passed; the full test ended with `Foundation test gate completed.` The first
+  isolated-worktree test attempt stopped only because its ignored pinned
+  `mise` cache entry was absent; copying the already checksum-verified binary
+  from the main checkout made the complete rerun pass. Fixed-head review, PR,
+  and merge receipts remain to be appended after observation.
+- **Fixed-head review remediation:** Initial review of DCO head `f0fcc5a`
+  found that deterministic Claim identity omitted prompt, Evidence ordinal,
+  model registry/version/name provenance; the Rust translator did not enforce
+  the Python request's one-Claim, zero-alternative, full-frame, Entity,
+  predicate, or schema restrictions; generated-image provenance was
+  incomplete; and activation guidance omitted the human license/use gate. New
+  red/green Rust regressions bind every immutable provenance axis and enforce a
+  trusted request contract. The fixture now has a manifest-bound provenance
+  record, and runtime guidance states that weights/plugins are unsupported by
+  default pending site-specific human approval and required reviews.
+- **Second fixed-head review remediation:** Review of DCO head `0be16bf` found
+  that model/artifact/input/prompt identities were still batch-attested, output
+  confidence was not bound to Claim identity, Python/Rust admission validators
+  drifted, and llama.cpp runtime source/license/redistribution provenance was
+  incomplete. The trusted Rust contract now carries every expected model-run
+  identity, rejects self-attested substitutions, recomputes a normalized
+  output digest retained in metadata and Claim identity, and has red/green
+  regressions for substitutions and confidence changes. Python now matches the
+  Rust two-Entity minimum and ASCII-graphic model identity. The runtime record
+  pins official pre-release `b10567`, commit `d7fa69b7`, the exact asset,
+  upstream MIT terms, retained notice requirement, and the remaining
+  third-party-notice source gap.
+- **Final local gate note:** Post-remediation `just fmt`, `just lint`, 14 Python
+  tests, and three Rust proposal tests passed. The first `just test` rerun
+  stopped after successful migration tests when the next PostgreSQL lane hit
+  the image entrypoint's temporary-to-final-server socket gap. Its exact
+  acceptance case then passed in isolation, and the unchanged full rerun passed
+  through disposable PostgreSQL, all language suites, four-language
+  conformance, and property smoke, ending `Foundation test gate completed.`

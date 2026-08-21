@@ -11,6 +11,7 @@ pub mod evidence;
 pub mod grpc;
 pub mod http;
 pub mod identity;
+pub mod proposals;
 pub mod query;
 pub mod replay;
 pub mod robots;

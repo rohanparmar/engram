@@ -1,0 +1,13 @@
+{
+  "entities": [
+    {
+      "entity_id": "019c8f20-0000-7000-8000-000000000001",
+      "label": "red ceramic mug"
+    },
+    {
+      "entity_id": "019c8f20-0000-7000-8000-000000000002",
+      "label": "blue table"
+    }
+  ],
+  "predicates": ["supports"]
+}
