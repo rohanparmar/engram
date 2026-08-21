@@ -12701,16 +12701,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 ### 2026-08-21 — M0-011 Grafana VEX fixed-head review remediation
 
-- **Completion and exact-tree evidence:** The receipt/verifier worktree content
-  committed as head `0d1a1c3c71f0e049fd02574b152687253bc20a4f`, tree
-  `26a041bd16e707403085b44e00054d13f8de370a`, passed `just fmt`, `just lint`,
-  `just docs-check`, `just test`, and `git diff --check`. The full test gate
-  included disposable PostgreSQL acceptance, all Rust/TypeScript/Python/C++
-  suites, cross-language conformance, and property smoke. The focused
-  24-case security baseline, container receipt hostile suite, static container
-  digest verification, and repository-structure checks also passed. Hosted
-  checks were unavailable because Actions remain disabled through 2026-08-31;
-  no hosted result is claimed.
+- **Completion and exact-tree evidence:** The remediated verifier, tests, and
+  documentation were committed with DCO as head
+  `34edd7cbb95cd31dbb760f1f35ffc0cfdf1f2321`, tree
+  `ab55fef01c76508473c44e8f03699f294f86994f`. Its exact pre-commit tree content
+  passed `just fmt`, `just lint`, `just docs-check`, `just test`, and `git diff
+  --check`; the post-commit DCO gate passed all three contribution commits. The
+  full test gate included disposable PostgreSQL acceptance, all
+  Rust/TypeScript/Python/C++ suites, cross-language conformance, and property
+  smoke. The focused 24-case security baseline, container receipt hostile
+  suite, static container digest verification, repository-structure checks,
+  and retained-real-report replay also passed. Hosted checks were unavailable
+  because Actions remain disabled through 2026-08-31; no hosted result is
+  claimed.
 - **Review findings:** The frozen Spec axis was clean. Standards found the
   missing final-tree ledger evidence above and stale local-development guidance;
   the guide now records the exact-source VEX decision and MinIO-only partial
@@ -12735,7 +12738,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   to the exact Grafana VEX seam: any new or changed high/critical inventory
   finding invalidates this source-specific decision and forces re-review rather
   than being silently carried past the two fixed statements.
-- **Future guidance:** Re-run the narrow/root gates and fixed-head Standards,
-  Spec, and adversarial review before integration. Preserve MinIO as the sole
-  failed image until its separately authorized decision; do not infer release,
-  legal, hosted-CI, or M0-011 completion from this remediation.
+- **Review completion and future guidance:** Final Spec and adversarial
+  re-review were clean at exact head `34edd7c`, tree `ab55fef`. Standards
+  confirmed the stale local-development guidance was fixed and found no new
+  code or smell issue; this evidence-only follow-up corrects its remaining
+  request to name the remediated commit instead of predecessor `0d1a1c3`.
+  Preserve MinIO as the sole failed image until its separately authorized
+  decision; do not infer release, legal, hosted-CI, or M0-011 completion from
+  this remediation.
