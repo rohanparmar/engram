@@ -12350,10 +12350,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **History boundary:** This is an append-only correction to the preceding
   Temporal candidate entry. Its earlier pending source-suite, Compose, and
   root-gate wording remains untouched as historical ledger history. The report's
-  older baseline rows likewise remain as-of their recorded scans. Current
-  topology is six repository-built images (`database`, `migrator`, `otel`,
-  `nats`, `temporal-admin-tools`, and `temporal-server`) plus four external
-  images (`busybox`, `minio`, `prometheus`, and `grafana`), not the historical
+  older baseline rows likewise remain as-of their recorded scans. At the time
+  of that historical receipt, topology was six repository-built images
+  (`database`, `migrator`, `otel`, `nats`, `temporal-admin-tools`, and
+  `temporal-server`) plus four external images (`busybox`, `minio`,
+  `prometheus`, and `grafana`), not the historical
   four/six split. Current negative-control evidence is 23 security tests and
   53/9/2 Compose/lifecycle/dev cases.
 - **Complete candidate changed-file list:**
@@ -12491,3 +12492,77 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the human/RFC gate. Preserve the frozen Temporal receipt and do not rerun
   already closed image families except as part of the final complete
   ten-image traversal.
+
+### 2026-08-21 — M0-011 Grafana source-owned image candidate
+
+- **Status:** In progress; M0-011 remains `TODO`. This is a working-tree
+  candidate based on `origin/main` commit
+  `4af363c5d597ac98c2d36c3367865bd63eceb646`; it is not a merge, release, or
+  acceptance receipt.
+- **Scope/completion:** Reclassified Grafana v13.1.4 from an external image to
+  a repository-owned source build. The intended Compose inventory remains ten
+  images but becomes seven repository builds (database, migrator, NATS,
+  OpenTelemetry, Temporal admin-tools, Temporal server, Grafana) and three
+  external images (BusyBox, MinIO, Prometheus). The Grafana Dockerfile binds
+  the official source archive, exact archive member/type/byte/symlink counts,
+  source/license/notice/config and package hashes, Go 1.26.7, Node 24.19.0,
+  Yarn 4.15.0, and a bundled-plugin-free final image running as UID 472.
+- **Observed evidence:** Static container, telemetry, security-selftest, and
+  Compose-contract checks passed on this working tree, along with
+  `git diff --check`. The arm64 build passed in 253.0s and produced
+  `sha256:c976b810f643f52f1d1a2cefdd2eb57c77ed70780511cdbcefd7a92b7b46f039`
+  for `linux/arm64` (183899019 bytes, 10 DiffIDs, USER `472:0`, no VOLUME,
+  direct entrypoint/CMD). Grafana runtime proof and the hardened
+  read-only/cap-drop/no-new-privileges/tmpfs `/api/health` check passed with the
+  exact source commit, database status, and version 13.1.4. Targeted Trivy
+  0.70.0 evidence under `.cache/ci/security/grafana-targeted.WZNCeZ` found
+  2 inventory/actionable occurrences across 2 IDs (`CVE-2026-21728` and
+  `CVE-2026-28377`) in the embedded Tempo module, zero secrets, zero
+  high/critical misconfigurations, and a 600-component/601-dependency SBOM.
+  This reduces the prior external observation by 20 occurrences, 11 IDs, and
+  196 components. The two findings remain a formal blocker pending reviewed
+  VEX/reachability adjudication; no zero-actionable result is claimed. MinIO
+  is unchanged and remains a separate blocker. A complete current-tree Trivy
+  0.70.0 traversal under `.cache/ci/security/container-run.rdLR09` then ran all
+  scan modes for all ten image IDs. Eight passed the actionable gate; MinIO
+  retained 64 actionable occurrences and Grafana retained the same two Tempo
+  occurrences. Every image had zero secrets, every repository build had zero
+  high/critical misconfigurations, and the Grafana scan image was
+  `sha256:eb380f33b01ea7e52fc4f8fd772b129f183fd21c91b93e4526db4f1432bf0f5f`
+  with the same 600-component/601-dependency SBOM. This is complete ignored red
+  traversal evidence, not a frozen or zero-actionable receipt. Canonical
+  `just fmt`, `just lint`, `just test`, and `just docs-check` passed. The
+  pinned-mise `just compose-test` also passed clean start, Grafana/Prometheus
+  telemetry queries, retained-volume restart, failure detection,
+  project-scoped reset, foreign-volume preservation, and final empty-namespace
+  proof. A prior noncanonical lifecycle attempt failed closed and cleaned its
+  project because prepending Apple's Command Line Tools directory shadowed the
+  pinned Python with an interpreter lacking `tomllib`; the canonical rerun is
+  the recorded result and no source repair was needed.
+- **Decision:** Serialize CSS minimization in the source-only webpack patch
+  (`CssMinimizerPlugin({ parallel: false })`) because the local Docker Desktop
+  builder reached its approximately 8.2 GB memory ceiling and killed the
+  upstream parallel build. The original and patched webpack hashes are locked
+  in `versions.lock`. This is a bounded build-resource workaround, not a
+  product, benchmark, performance, or reproducibility claim; revisit it on a
+  native CI builder.
+- **Security/provenance edge cases:** `NOASSERTION` remains the final OCI
+  license label. Pinned Go/Node/Yarn inputs and `go mod verify` do not complete
+  transitive Go-module or Node/Yarn package license, provenance, or
+  redistribution mapping. No plugin license or activation authority is
+  implied. The targeted run removed the prior bundled Elasticsearch/Zipkin
+  findings, but the two remaining Tempo-module findings require reviewed
+  VEX/reachability adjudication and a complete source-bound receipt. A local
+  build cannot satisfy hosted evidence.
+- **Future guidance:** Complete and record the reviewed VEX/reachability
+  decision for the two Tempo findings and the source-bound Grafana receipt;
+  then rerun the complete ten-image traversal only after the MinIO path has
+  human/RFC direction. Keep
+  Actions disabled through 2026-08-31 because quota is exhausted, and collect
+  exact-head hosted security/dependency/container receipts after re-enabling.
+  Complete Go and Node/Yarn transitive license/provenance review and establish
+  a permanent source-suite lane before release or legal clearance.
+- **Rollback:** Revert the candidate's Grafana source/build integration and
+  remove only reproducible ignored local build/scan caches. Do not suppress
+  findings, rewrite prior receipts, or silently restore the external image as
+  a release decision.

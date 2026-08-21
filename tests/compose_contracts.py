@@ -107,7 +107,6 @@ LOCKED_SERVICE_IMAGES = {
     "engram-inspector": "busybox_1_37_0_uclibc",
     "engram-model-gateway": "busybox_1_37_0_uclibc",
     "engram-temporal-worker": "busybox_1_37_0_uclibc",
-    "grafana": "grafana_13_1_4",
     "prometheus": "prometheus_3_14_0_distroless",
 }
 
@@ -647,6 +646,13 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("prometheus administrative web mutation APIs must remain disabled")
 
     grafana = services.get("grafana", {})
+    grafana_build = grafana.get("build", {})
+    if grafana.get("image") != "engram-grafana:m0-011-local":
+        failures.append("grafana must use the canonical local source-rebuilt image")
+    if not str(grafana_build.get("context", "")).endswith("/deploy/compose/grafana"):
+        failures.append("grafana build context must be deploy/compose/grafana")
+    if grafana_build.get("dockerfile") != "Dockerfile":
+        failures.append("grafana must use deploy/compose/grafana/Dockerfile")
     if grafana.get("read_only") is not True:
         failures.append("grafana root filesystem must be read-only")
     if grafana.get("user") != "472:0":
@@ -952,6 +958,34 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         if not re.search(r"(?m)^\s{6}pull:\s*false\s*$", service_source):
             failures.append(f"{service_name} local build must disable remote pulls")
 
+    grafana_match = re.search(
+        r"(?ms)^  grafana:\n(?P<body>.*?)(?=^  [a-z0-9][a-z0-9-]*:\n|\Z)", raw
+    )
+    if grafana_match is None:
+        failures.append("grafana source block is missing")
+    else:
+        grafana_source = grafana_match.group("body")
+        for pattern, message in (
+            (
+                r"(?m)^\s+image:\s+\$\{ENGRAM_GRAFANA_IMAGE:-engram-grafana:m0-011-local\}\s*$",
+                "grafana source image binding is not the reviewed local variable",
+            ),
+            (
+                r"(?m)^\s{6}context:\s+\./grafana\s*$",
+                "grafana source build context is not ./grafana",
+            ),
+            (
+                r"(?m)^\s+dockerfile:\s+Dockerfile\s*$",
+                "grafana source Dockerfile binding is not the reviewed local file",
+            ),
+            (
+                r"(?m)^\s{6}pull:\s*false\s*$",
+                "grafana local build must disable remote pulls",
+            ),
+        ):
+            if re.search(pattern, grafana_source) is None:
+                failures.append(message)
+
     env_example = COMPOSE.parent / ".env.example"
     try:
         env_source = env_example.read_text()
@@ -959,6 +993,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("Compose .env.example is not readable")
     else:
         for name, expected in (
+            ("ENGRAM_GRAFANA_IMAGE", "engram-grafana:m0-011-local"),
             (
                 "ENGRAM_TEMPORAL_ADMIN_IMAGE",
                 "engram-temporal-admin-tools:m0-011-local",
@@ -977,6 +1012,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         ROOT / "deploy/compose/migrator/Dockerfile",
         ROOT / "deploy/compose/otel/Dockerfile",
         ROOT / "deploy/compose/nats/Dockerfile",
+        ROOT / "deploy/compose/grafana/Dockerfile",
     ):
         dockerfile = dockerfile_path.read_text()
         if 'org.opencontainers.image.licenses="NOASSERTION"' not in dockerfile:

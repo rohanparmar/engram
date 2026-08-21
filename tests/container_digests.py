@@ -38,6 +38,10 @@ OTEL_CONTEXT_ALLOWLIST = [
     "!Dockerfile",
     "!collector.yaml",
 ]
+GRAFANA_CONTEXT_ALLOWLIST = [
+    "**",
+    "!Dockerfile",
+]
 TEMPORAL_SERVER_CONTEXT_ALLOWLIST = [
     "*",
     "!server.Dockerfile",
@@ -195,6 +199,18 @@ TEMPORAL_CLI_REVIEWED_LOCK = {
     "x_net_version": "0.56.0",
     "x_text_version": "0.39.0",
     "grpc_version": "1.82.1",
+}
+GRAFANA_REVIEWED_CONTAINERS = {
+    "go_1_26_7_alpine_3_24": NATS_REVIEWED_CONTAINERS["go_1_26_7_alpine_3_24"],
+    "node_24_19_0_alpine_3_23": {
+        "reference": "docker.io/library/node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995",
+        "index_digest": "244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995",
+        "platform_digests": {
+            "linux_amd64": "5098ee4035c58ce842bf97c2f55222ed9cb6c5b293cfaf0d4d27dbfa74d968a7",
+            "linux_arm64": "0bec8ae3de29fa4871b6795ee7810f712997aa1102684791ae00bb786f64efdf",
+        },
+    },
+    "alpine_3_23_5": TEMPORAL_REVIEWED_CONTAINERS["alpine_3_23_5"],
 }
 OTEL_ARCHIVE_PATH_SAFETY = (
     'tar -tzf "$archive" > /tmp/engram-archive-paths || return 1; '
@@ -1913,6 +1929,143 @@ def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -
     return failures
 
 
+def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    failures: list[str] = []
+    try:
+        containers = versions["containers"]
+        grafana = versions["grafana"]
+        revision = str(grafana["source_revision"])
+        archive_url = str(grafana["source_archive_url"])
+        archive_sha = str(grafana["source_archive_sha256"])
+    except (KeyError, TypeError) as error:
+        return [f"Grafana source rebuild lock is incomplete: {error}"]
+    expected_fields = {
+        "version",
+        "source_revision",
+        "source_tree",
+        "release_tag",
+        "release_tag_object",
+        "source_archive_url",
+        "source_archive_sha256",
+        "source_archive_members",
+        "source_archive_regular_bytes",
+        "source_archive_symlinks",
+        "source_license_sha256",
+        "source_licensing_sha256",
+        "source_notice_sha256",
+        "source_go_mod_sha256",
+        "source_go_sum_sha256",
+        "source_package_json_sha256",
+        "source_yarn_lock_sha256",
+        "source_yarnrc_sha256",
+        "source_yarn_cjs_sha256",
+        "source_sample_ini_sha256",
+        "source_webpack_config_sha256",
+        "patched_webpack_config_sha256",
+        "go_version",
+        "node_version",
+        "yarn_version",
+        "source_date_epoch",
+        "build_packages",
+        "runtime_packages",
+    }
+    if set(grafana) != expected_fields:
+        failures.append("Grafana source provenance fields differ from the exact lock schema")
+    if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        failures.append("Grafana source revision is not an immutable Git commit")
+    if archive_url != f"https://codeload.github.com/grafana/grafana/tar.gz/{revision}":
+        failures.append("Grafana source archive URL differs from its immutable revision")
+    for field, value in grafana.items():
+        if field.endswith("_sha256") and (
+            not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
+        ):
+            failures.append(f"Grafana {field} is not a SHA-256 digest")
+    for name, expected_container in GRAFANA_REVIEWED_CONTAINERS.items():
+        if containers.get(name) != expected_container:
+            failures.append(f"Grafana {name} image identity differs from the reviewed lock")
+
+    dockerfile = root / "deploy/compose/grafana/Dockerfile"
+    try:
+        source = dockerfile.read_text()
+    except OSError as error:
+        return [f"Grafana Dockerfile contract is unreadable: {error}"]
+    instructions = dockerfile_instructions(source)
+    from_values = [value for keyword, value in instructions if keyword == "FROM"]
+    expected_from = [
+        f"{containers['go_1_26_7_alpine_3_24']['reference']} AS source",
+        "source AS go-build",
+        f"{containers['node_24_19_0_alpine_3_23']['reference']} AS js-build",
+        str(containers["alpine_3_23_5"]["reference"]),
+    ]
+    if from_values != expected_from:
+        failures.append("Grafana Dockerfile stages differ from the reviewed source-build bases")
+    required_fragments = (
+        f"wget -O /tmp/grafana.tar.gz '{archive_url}'",
+        f"echo '{archive_sha}  /tmp/grafana.tar.gz' | sha256sum -c -",
+        f"root='grafana-{revision}'",
+        f"NR != {grafana['source_archive_members']}",
+        f"regular_bytes != {grafana['source_archive_regular_bytes']}",
+        f"symlinks != {grafana['source_archive_symlinks']}",
+        'if (type != "-" && type != "d" && type != "l") exit 1',
+        "GOTOOLCHAIN=local go mod verify",
+        "CGO_ENABLED=0 GOMAXPROCS=2 GOTOOLCHAIN=local go build",
+        "-buildvcs=false -trimpath -tags oss",
+        "node .yarn/releases/yarn-4.15.0.cjs install --immutable",
+        "new CssMinimizerPlugin({ parallel: false })",
+        "node .yarn/releases/yarn-4.15.0.cjs build",
+        "test -z \"$(find public/build -type f -name '*.map' -print -quit)\"",
+        "install -d -o root -g root -m 0555 /usr/share/grafana/data/plugins-bundled",
+        'org.opencontainers.image.licenses="NOASSERTION"',
+        "USER 472:0",
+        'ENTRYPOINT ["/usr/share/grafana/bin/grafana"]',
+        'CMD ["server", "--homepath=/usr/share/grafana", "--config=/etc/grafana/grafana.ini"]',
+    )
+    for fragment in required_fragments:
+        if fragment not in source:
+            failures.append(f"Grafana Dockerfile lacks reviewed fragment {fragment!r}")
+    for field, path in (
+        ("source_license_sha256", "LICENSE"),
+        ("source_licensing_sha256", "LICENSING.md"),
+        ("source_notice_sha256", "NOTICE.md"),
+        ("source_go_mod_sha256", "go.mod"),
+        ("source_go_sum_sha256", "go.sum"),
+        ("source_package_json_sha256", "package.json"),
+        ("source_yarn_lock_sha256", "yarn.lock"),
+        ("source_yarnrc_sha256", ".yarnrc.yml"),
+        ("source_yarn_cjs_sha256", ".yarn/releases/yarn-4.15.0.cjs"),
+        ("source_sample_ini_sha256", "conf/sample.ini"),
+        ("source_webpack_config_sha256", "scripts/webpack/webpack.prod.ts"),
+        ("patched_webpack_config_sha256", "scripts/webpack/webpack.prod.ts"),
+    ):
+        if f"{grafana[field]}  {path}" not in source:
+            failures.append(f"Grafana Dockerfile does not bind {field}")
+    lowered = source.lower()
+    for forbidden in (
+        "from docker.io/grafana/",
+        "gf_install_plugins",
+        "gf_plugins_preinstall",
+        "grafana_tgz",
+        "trivy:ignore",
+        "curl ",
+    ):
+        if forbidden in lowered:
+            failures.append(f"Grafana Dockerfile contains forbidden {forbidden!r}")
+    if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
+        failures.append("Grafana build locks must not be caller-overridable arguments")
+    ignore_file = root / "deploy/compose/grafana/Dockerfile.dockerignore"
+    if not ignore_file.is_file():
+        failures.append("Grafana build context has no Dockerfile-specific allowlist")
+    else:
+        active_patterns = [
+            line.strip()
+            for line in ignore_file.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if active_patterns != GRAFANA_CONTEXT_ALLOWLIST:
+            failures.append("Grafana Dockerfile context allowlist differs from the exact policy")
+    return failures
+
+
 def verify_remote(name: str, container: dict[str, object]) -> list[str]:
     reference = str(container["reference"])
     try:
@@ -1969,6 +2122,7 @@ def main() -> int:
     failures.extend(verify_nats_dockerfile(versions))
     failures.extend(verify_otel_dockerfile(versions))
     failures.extend(verify_temporal_dockerfile(versions))
+    failures.extend(verify_grafana_dockerfile(versions))
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
     failures.extend(verify_m0_011_otel_receipt_manifest())

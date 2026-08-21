@@ -133,20 +133,21 @@ release and `tests/toolchain_conformance.py` binds every platform URL, checksum,
 flavor, and provenance entry in `mise.lock` to that authority. Updating the
 Python runtime therefore requires an explicit reviewed change to both pins.
 
-The independent container job covers every unique canonical Compose image. It
-builds the six repository-owned images—database, migration runner, local
-OpenTelemetry collector, NATS broker, Temporal admin-tools, and Temporal
-server—from current Dockerfiles, freshly pulls only the four exact
-digest-pinned external references—BusyBox, MinIO, Prometheus, and Grafana—and
-invokes the checksum-pinned Trivy release. The canonical inventory is ten unique
-images: repository builds `database`, `migrator`, `otel`, `nats`,
-`temporal-admin-tools`, and `temporal-server`, plus external `busybox`, `minio`,
-`prometheus`, and `grafana`. Repeated Compose use of one reference is scanned
-once. It retains a high/critical inventory complete within the explicit policy
-scope per image, independently fails on fix-available high/critical
-vulnerabilities, fails on secret findings at every Trivy severity, and emits one
-CycloneDX SBOM per image. Repository-built images additionally receive exact
-runtime-identity and high/critical Dockerfile-misconfiguration proof.
+The independent container job covers every unique canonical Compose image. The
+current M0-011 Grafana candidate builds seven repository-owned images—database,
+migration runner, local OpenTelemetry collector, NATS broker, Temporal
+admin-tools, Temporal server, and Grafana—from current Dockerfiles, and freshly
+pulls only the three exact digest-pinned external references—BusyBox, MinIO, and
+Prometheus. The canonical inventory remains ten unique images:
+`database`, `migrator`, `otel`, `nats`, `temporal-admin-tools`,
+`temporal-server`, and `grafana` are repository builds, while `busybox`,
+`minio`, and `prometheus` remain external. Repeated Compose use of one
+reference is scanned once. It retains a high/critical inventory complete within
+the explicit policy scope per image, independently fails on fix-available
+high/critical vulnerabilities, fails on secret findings at every Trivy
+severity, and emits one CycloneDX SBOM per image. Repository-built images
+additionally receive exact runtime-identity and high/critical
+Dockerfile-misconfiguration proof.
 The collector build consumes and binds the release commit, source archive and
 checksum, source license, official distribution manifest, OCB builder, the
 manifest-required OBI source asset and checksum, Go toolchain, exact generated
@@ -177,6 +178,25 @@ symlinks.
 The CLI source suite passes; the selected server source suite excludes the
 upstream `tools/tests` lane because it requires a live MySQL service, so that
 lane is not claimed as green.
+
+The Grafana candidate fetches the official v13.1.4 source commit archive,
+verifies its exact archive, source-manifest, license, notice, sample-config,
+Go, package, and Yarn-release hashes, runs `go mod download`/`go mod verify`,
+builds the Go binary with Go 1.26.7, and builds the React 18/19 frontends with
+Node 24.19.0 and Yarn 4.15.0. Its final image contains no bundled Grafana
+plugins and runs as UID 472 with a direct Grafana entrypoint. The final image
+label is `NOASSERTION`; this is not license clearance. The Go module graph and
+Node/Yarn package graph still lack a complete transitive license, provenance,
+and redistribution receipt. A source-only webpack edit sets
+`CssMinimizerPlugin({ parallel: false })` because the local Docker Desktop
+builder was memory-constrained; the original and patched config hashes are
+locked, and this workaround is neither a product behavior change nor a
+reproducibility claim. The arm64 build and runtime proof now pass, and a
+Grafana-only Trivy run observes two inventory/actionable findings across two
+Tempo-module IDs (`CVE-2026-21728` and `CVE-2026-28377`), zero secrets, zero
+high/critical misconfigurations, and a 600-component/601-dependency SBOM. The
+two findings remain formally blocked pending reviewed VEX/reachability
+adjudication, and the frozen ten-image source-bound receipt remains pending.
 
 Before inventory traversal, the container runner executes
 `tests/temporal_archive_guard.py`. This hostile test runs the same executable
@@ -248,15 +268,26 @@ bindings. A legitimate zero-package image may retain a zero-component SBOM only
 when all three image reports have zero results and those root properties bind
 the same inspected image. An empty receipt is never evidence by itself.
 
-M0-011 still does not claim signed provenance, transitive C++ vulnerability
-mapping, malware analysis, reproducible release attestation, or production
-artifact approval. `config/ci-source-gaps.json` records those residual limits
-and the absence of an executable benchmark contract; CI does not advertise an
-echo or synthetic benchmark as a smoke test. The Temporal source-rebuild
-candidate leaves M0-011 `TODO` and does not claim hosted CI, a frozen final
-ten-image receipt, or task completion.
+M0-011 still does not claim signed provenance, transitive C++/Go/Node/Yarn
+vulnerability or license mapping, malware analysis, reproducible release
+attestation, or production artifact approval. `config/ci-source-gaps.json`
+records those residual limits and the absence of an executable benchmark
+contract; CI does not advertise an echo or synthetic benchmark as a smoke test.
+The Grafana source-rebuild candidate leaves M0-011 `TODO` and does not claim
+hosted CI, a frozen final ten-image receipt, or task completion. Repository
+Actions are intentionally disabled through 2026-08-31 because the available
+Actions quota is exhausted; local evidence is not a hosted result. Re-enable
+and rerun the exact-head gates after that pause rather than backfilling a
+hosted claim from local output.
 
 ## Action and cache boundary
+
+As of 2026-08-21, all repository GitHub Actions workflows remain manually
+disabled through 2026-08-31. The pause is an operational quota decision, not a
+waiver of the required checks: local runs may establish implementation evidence
+but cannot satisfy the hosted CI portion of M0-011. After the pause, restore the
+workflow state and collect exact-head security, dependency, container, and
+related required-check receipts.
 
 Every third-party action is pinned by a full commit SHA and must match
 `config/actions.lock.json`. Cache keys include operating system, architecture,

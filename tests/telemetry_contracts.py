@@ -494,18 +494,88 @@ def validate_versions() -> list[str]:
             or hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash
         ):
             failures.append(f"OpenTelemetry {label} differs from its source-build receipt")
-    grafana = versions.get("containers", {}).get("grafana_13_1_4", {})
-    if grafana.get("reference") != (
-        "docker.io/grafana/grafana:13.1.4@sha256:"
-        "9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043"
-    ):
-        failures.append("Grafana image differs from its exact immutable receipt")
-    platform_digests = grafana.get("platform_digests", {})
-    if platform_digests != {
-        "linux_amd64": "64a6b833bc62e3727f72028106c7a80e0845e01aed7112f099c48b238c1a9841",
-        "linux_arm64": "c5aaabe74ac17ba3c399c3d07aaecad1d4c9003636fc0667b02ca2cc7243abb4",
+    node_builder = versions.get("containers", {}).get("node_24_19_0_alpine_3_23", {})
+    if node_builder != {
+        "reference": (
+            "docker.io/library/node:24.19.0-alpine3.23@sha256:"
+            "244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995"
+        ),
+        "index_digest": "244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995",
+        "platform_digests": {
+            "linux_amd64": "5098ee4035c58ce842bf97c2f55222ed9cb6c5b293cfaf0d4d27dbfa74d968a7",
+            "linux_arm64": "0bec8ae3de29fa4871b6795ee7810f712997aa1102684791ae00bb786f64efdf",
+        },
     }:
-        failures.append("Grafana image lacks exact amd64 and arm64 child receipts")
+        failures.append("Grafana Node builder differs from its exact multiarch receipt")
+    grafana = versions.get("grafana", {})
+    expected_grafana = {
+        "version": "13.1.4",
+        "source_revision": "afdab62868c728d60df3f87657e68c8ed6dbb926",
+        "source_tree": "2a0b816441eae02442b35d6f00d0f8edfcef01ce",
+        "release_tag": "v13.1.4",
+        "release_tag_object": "39ca15a5540498652803c9bb3c4e76b87f931040",
+        "source_archive_url": (
+            "https://codeload.github.com/grafana/grafana/tar.gz/"
+            "afdab62868c728d60df3f87657e68c8ed6dbb926"
+        ),
+        "source_archive_sha256": (
+            "59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e"
+        ),
+        "source_archive_members": 26405,
+        "source_archive_regular_bytes": 192229208,
+        "source_archive_symlinks": 7,
+        "source_license_sha256": (
+            "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+        ),
+        "source_licensing_sha256": (
+            "26c2be4f150d276dd179fc2b67d936409868795924b81df39c45b8dd89ec43a1"
+        ),
+        "source_notice_sha256": (
+            "78cf8b70fbfde43dbc26e91f9b9039b52afcbc5ca0b5b3dcdfb226d275849ee4"
+        ),
+        "source_go_mod_sha256": (
+            "b669e1d9117852ee7326a58efd1b374008611ab2bb5dca44f647e13926cf0053"
+        ),
+        "source_go_sum_sha256": (
+            "6b0ccec1509f39bff8ed87b7e3a8189f195a33e1bab9732fdb85d9216b788c13"
+        ),
+        "source_package_json_sha256": (
+            "b0add0dfe62158b7ed39ce8584c98de0f75fae299668fe3dc4b4c095fb4ec5ef"
+        ),
+        "source_yarn_lock_sha256": (
+            "13cf30424845e28122d4eca6315f87fcc2d307dbc0e182a44ee628b3f51fcb19"
+        ),
+        "source_yarnrc_sha256": (
+            "d7e9bb2f44b949ffdd9a26ba1e828cfcd6b11693fa721f9c831eb546b3821606"
+        ),
+        "source_yarn_cjs_sha256": (
+            "31cb07af197fac43b14bf97a8a03a7010dda364ec8d8b78b0d3d437fdf41a072"
+        ),
+        "source_sample_ini_sha256": (
+            "561c88cf127457a9a8c8a7d0fa8c30b9950c703e1ff63e75247b5cd7126fc93f"
+        ),
+        "source_webpack_config_sha256": (
+            "87ff9943d0bcfd691b29783a5f8263f8833b612ff77664539f269f1719875aed"
+        ),
+        "patched_webpack_config_sha256": (
+            "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
+        ),
+        "go_version": "1.26.7",
+        "node_version": "24.19.0",
+        "yarn_version": "4.15.0",
+        "source_date_epoch": 1786721587,
+        "build_packages": {
+            "build_base": "0.5-r3",
+            "make": "4.4.1-r3",
+            "python": "3.12.14-r0",
+        },
+        "runtime_packages": {
+            "ca_certificates": "20260611-r0",
+            "tzdata": "2026c-r0",
+        },
+    }
+    if grafana != expected_grafana:
+        failures.append("Grafana source-build provenance receipt drifted")
     prometheus = versions.get("containers", {}).get("prometheus_3_14_0_distroless", {})
     if prometheus.get("reference") != (
         "docker.io/prom/prometheus:v3.14.0-distroless@sha256:"

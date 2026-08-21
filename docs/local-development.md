@@ -17,11 +17,11 @@ placeholders, not product runtimes.
 - `just` for the convenience commands. Run `./scripts/bootstrap.sh` first if it
   is not installed.
 
-The first start may pull the digest-locked third-party images and build four
+The first start may pull the digest-locked third-party images and build seven
 repository-local images. It therefore needs registry access, Debian/PGDG
 package-repository access for a cold database-image build, and GitHub/Go module
-access for cold NATS and OpenTelemetry Collector source builds unless all
-inputs and layers are cached.
+and Node/Yarn package-registry access for cold NATS, OpenTelemetry Collector,
+Temporal, and Grafana source builds unless all inputs and layers are cached.
 
 ## Start and inspect the stack
 
@@ -262,9 +262,19 @@ the unauthenticated broker a local-development-only tradeoff. The stack must
 not be exposed to an untrusted network or used for production data.
 
 Third-party service images and every Dockerfile base are immutable digest pins
-recorded in `versions.lock`, including amd64 and arm64 child manifests. This now
-includes the Grafana OSS and Prometheus distroless images used by M0-009. The
-four `engram-*:*-local` images are mutable names for native local build outputs.
+recorded in `versions.lock`, including amd64 and arm64 child manifests. The
+current candidate keeps BusyBox, MinIO, and Prometheus as external references;
+database, migrator, NATS, OpenTelemetry, Temporal, and Grafana are seven
+repository-built local images with mutable `engram-*:*-local` names for native
+build outputs. Grafana is rebuilt from the exact official v13.1.4 source archive
+with a bundled-plugin-free final layout and fixed UID 472. Its targeted arm64 build and
+runtime proof pass; a Grafana-only Trivy run records two actionable Tempo-module
+findings across two IDs, zero secrets, zero high/critical misconfigurations, and
+a 600-component/601-dependency SBOM. The two findings still require reviewed
+VEX/reachability adjudication, and the final ten-image receipt remains pending.
+The source-only webpack change serializes CSS minimization because the local
+Docker Desktop builder is memory-constrained; the original and patched hashes
+are locked, and the workaround is not a release reproducibility claim.
 The NATS image is rebuilt from an immutable 2.14.5 source archive with Go
 1.26.7, bakes the repository's credential-free config instead of the
 publisher's sample-password config, and then runs as fixed UID/GID 1000 with a
@@ -282,7 +292,11 @@ assign release digests, or claim a multiarchitecture Engram release image.
 
 The derived images carry aggregate OCI license metadata of `NOASSERTION`. The
 database and migrator combine PostgreSQL and operating-system components; the
-collector combines the Apache-licensed collector with BusyBox; and the NATS
-build embeds a Go module graph. Component license files remain authoritative.
-The current repository license gate does not yet map transitive Go module
-licenses, so this local remediation is not a publication license conclusion.
+collector combines the Apache-licensed collector with BusyBox; NATS, Temporal,
+and Grafana embed Go module graphs, while Grafana also embeds a Node/Yarn
+package graph. Component license files remain authoritative. The current
+repository license gate does not yet map transitive Go or Node/Yarn licenses,
+package provenance, or redistribution terms, so these local remediations are
+not publication license conclusions. Hosted GitHub Actions remain intentionally
+disabled through 2026-08-31; local Compose checks do not substitute for hosted
+receipts.

@@ -39,6 +39,7 @@ def main() -> int:
         "--profile",
         choices=(
             "database",
+            "grafana",
             "migrator",
             "otel",
             "nats",
@@ -56,6 +57,7 @@ def main() -> int:
     profile = arguments.profile
     expected_users = {
         "database": "postgres",
+        "grafana": "472:0",
         "migrator": "postgres",
         "otel": "10001:10001",
         "nats": "1000:1000",
@@ -129,6 +131,82 @@ def main() -> int:
                 print(f"Final migrator image cannot execute {executable}.", file=sys.stderr)
                 return 1
         uid = docker_run(image, "id", "-u")
+    elif profile == "grafana":
+        with (ROOT / "versions.lock").open("rb") as handle:
+            grafana = tomllib.load(handle)["grafana"]
+        for path, expected in (
+            ("/etc/grafana/grafana.ini", grafana["source_sample_ini_sha256"]),
+            ("/usr/share/licenses/grafana/LICENSE", grafana["source_license_sha256"]),
+            ("/usr/share/licenses/grafana/LICENSING.md", grafana["source_licensing_sha256"]),
+            ("/usr/share/licenses/grafana/NOTICE.md", grafana["source_notice_sha256"]),
+        ):
+            receipt = docker_run(image, "sha256sum", path)
+            actual = receipt.stdout.partition(" ")[0] if receipt.returncode == 0 else ""
+            if actual != expected:
+                print(f"Final Grafana image asset digest mismatch for {path}.", file=sys.stderr)
+                return 1
+        version = docker_run(image, "/usr/share/grafana/bin/grafana", "-v")
+        if version.returncode != 0 or version.stdout.strip() != (
+            f"grafana version {grafana['version']}"
+        ):
+            print("Final Grafana image version differs from versions.lock.", file=sys.stderr)
+            return 1
+        runtime_packages = grafana["runtime_packages"]
+        runtime = docker_run(
+            image,
+            "/bin/sh",
+            "-eu",
+            "-c",
+            "apk info -e 'ca-certificates="
+            f"{runtime_packages['ca_certificates']}'; "
+            f"apk info -e 'tzdata={runtime_packages['tzdata']}'; "
+            "test -s /etc/ssl/certs/ca-certificates.crt; "
+            "wget --help >/dev/null 2>&1; "
+            "test ! -e /run.sh; "
+            'test -z "$(find /usr/share/grafana/data/plugins-bundled -mindepth 1 -print -quit)"',
+        )
+        if runtime.returncode != 0:
+            print(
+                "Final Grafana runtime or bundled-plugin-free boundary differs from the lock.",
+                file=sys.stderr,
+            )
+            return 1
+        configured_command = subprocess.run(
+            [
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                "{{json .Config.Entrypoint}} {{json .Config.Cmd}}",
+                image,
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        expected_command = (
+            '["/usr/share/grafana/bin/grafana"] '
+            '["server","--homepath=/usr/share/grafana",'
+            '"--config=/etc/grafana/grafana.ini"]'
+        )
+        if configured_command.returncode != 0 or configured_command.stdout.strip() != (
+            expected_command
+        ):
+            print(
+                "Final Grafana entrypoint or command differs from the reviewed contract.",
+                file=sys.stderr,
+            )
+            return 1
+        uid = docker_run(image, "id", "-u")
+        if uid.returncode != 0 or uid.stdout.strip() != "472":
+            print("Final Grafana image did not execute as UID 472.", file=sys.stderr)
+            return 1
+        print(
+            "Final Grafana version, source notices, command, bundled-plugin-free runtime, health "
+            "probe, and non-root identity passed."
+        )
+        return 0
     elif profile == "nats":
         with (ROOT / "versions.lock").open("rb") as handle:
             nats = tomllib.load(handle)["nats"]

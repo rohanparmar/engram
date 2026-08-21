@@ -71,6 +71,7 @@ validate_local_images() {
   local -a names=(
     ENGRAM_DATABASE_IMAGE
     ENGRAM_DATABASE_MIGRATOR_IMAGE
+    ENGRAM_GRAFANA_IMAGE
     ENGRAM_NATS_IMAGE
     ENGRAM_OTEL_IMAGE
     ENGRAM_TEMPORAL_ADMIN_IMAGE
@@ -79,6 +80,7 @@ validate_local_images() {
   local -a defaults=(
     engram-db:m0-008-local
     engram-db-migrator:m0-008-local
+    engram-grafana:m0-011-local
     engram-nats:m0-011-local
     engram-otel-collector:m0-011-local
     engram-temporal-admin-tools:m0-011-local

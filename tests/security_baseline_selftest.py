@@ -467,7 +467,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 ),
                 "temporal-server": ("repository-build", ["temporal"]),
                 "prometheus": ("external", ["prometheus"]),
-                "grafana": ("external", ["grafana"]),
+                "grafana": ("repository-build", ["grafana"]),
             },
         )
         self.assertEqual(
@@ -500,6 +500,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "engram-nats:m0-011-local",
                     "deploy/compose/nats/Dockerfile",
                     "deploy/compose/nats",
+                ),
+                "grafana": (
+                    "engram-grafana:m0-011-local",
+                    "deploy/compose/grafana/Dockerfile",
+                    "deploy/compose/grafana",
                 ),
                 "temporal-admin-tools": (
                     "engram-temporal-admin-tools:m0-011-local",
@@ -726,7 +731,6 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "busybox",
                 "minio",
                 "prometheus",
-                "grafana",
             ],
         )
         self.assertEqual(len(entries), 10)
@@ -743,6 +747,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "migrator": "migrator",
                 "otel": "otel",
                 "nats": "nats",
+                "grafana": "grafana",
                 "temporal-admin-tools": "temporal-admin-tools",
                 "temporal-server": "temporal-server",
             },
