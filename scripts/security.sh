@@ -493,6 +493,7 @@ scan_security_image() {
   if [ "$dockerfile" != "-" ]; then
     verifier_args+=(
       --misconfigurations "$container_report_dir/$slug-misconfigurations.json"
+      --expected-dockerfile "$dockerfile"
     )
   fi
   if [ "$slug" = "grafana" ]; then

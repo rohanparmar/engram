@@ -264,6 +264,8 @@ def container_scan_contract_failures(script: str) -> list[str]:
     else:
         if '"$dockerfile"' not in misconfigurations:
             failures.append("misconfiguration command does not target the exact Dockerfile")
+    if '--expected-dockerfile "$dockerfile"' not in script:
+        failures.append("misconfiguration verifier is not bound to the exact Dockerfile")
 
     for required in (
         "--scanners vuln",
@@ -327,6 +329,7 @@ def run_container_report_verifier(
     *,
     image_source: str = "repository-build",
     include_misconfigurations: bool = True,
+    expected_dockerfile: str = "Dockerfile",
     include_image_inspect: bool = True,
     expected_image_reference: str | None = None,
     image_id: str = "nats",
@@ -365,7 +368,14 @@ def run_container_report_verifier(
     if include_image_inspect:
         command.extend(("--image-inspect", str(paths["inspect"])))
     if include_misconfigurations:
-        command.extend(("--misconfigurations", str(paths["misconfigurations"])))
+        command.extend(
+            (
+                "--misconfigurations",
+                str(paths["misconfigurations"]),
+                "--expected-dockerfile",
+                expected_dockerfile,
+            )
+        )
     return subprocess.run(
         command,
         cwd=ROOT,
@@ -712,6 +722,9 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             ),
             "package inventory disabled": security_script.replace(
                 "    --list-all-pkgs \\\n", "", 1
+            ),
+            "Dockerfile verifier target removed": security_script.replace(
+                '      --expected-dockerfile "$dockerfile"\n', "", 1
             ),
         }
         for label, mutated in hostile_mutations.items():
@@ -2265,9 +2278,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             ],
             "Vulnerabilities": vulnerabilities,
         }
+        expected_dockerfile = "deploy/compose/grafana/Dockerfile"
         misconfigurations = {
             **image_report(),
-            "ArtifactName": "Dockerfile",
+            "ArtifactName": expected_dockerfile,
             "ArtifactType": "filesystem",
             "ArtifactID": "",
             "Metadata": {},
@@ -2420,6 +2434,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 paths,
                 expected_image_reference=image_reference,
                 image_id="grafana",
+                expected_dockerfile=expected_dockerfile,
                 vex_document_path=paths["vex_document"],
                 vex_adjudicated_path=paths["vex_adjudicated"],
             )
@@ -2453,6 +2468,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     paths,
                     expected_image_reference=image_reference,
                     image_id=verifier_image_id,
+                    expected_dockerfile=expected_dockerfile,
                     vex_document_path=(paths["vex_document"] if include_document else None),
                     vex_adjudicated_path=(
                         paths["vex_adjudicated"] if include_adjudicated else None
@@ -2505,6 +2521,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "Packages": finding_result["Packages"],
                 }
             )
+            wrong_misconfiguration_artifact = copy.deepcopy(misconfigurations)
+            wrong_misconfiguration_artifact["ArtifactName"] = "attacker/Dockerfile"
+            wrong_misconfiguration_target = copy.deepcopy(misconfigurations)
+            wrong_misconfiguration_target["Results"][0]["Target"] = "attacker/Dockerfile"
 
             hostile_cases = (
                 ("missing modified finding", {"vex_report": missing_modified}, "both exact"),
@@ -2536,6 +2556,16 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "package-bearing misconfiguration result",
                     {"misconfiguration_report": package_bearing_misconfiguration},
                     "exactly one Dockerfile result",
+                ),
+                (
+                    "wrong misconfiguration artifact",
+                    {"misconfiguration_report": wrong_misconfiguration_artifact},
+                    "expected image reference",
+                ),
+                (
+                    "wrong misconfiguration target",
+                    {"misconfiguration_report": wrong_misconfiguration_target},
+                    "Dockerfile",
                 ),
                 ("new raw advisory", {"actionable": extra_raw}, "absent from the inventory"),
                 (
@@ -3389,6 +3419,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         }
         misconfigurations = {
             **base_report,
+            "ArtifactName": "Dockerfile",
             "ArtifactType": "filesystem",
             "ArtifactID": "",
             "Metadata": {},

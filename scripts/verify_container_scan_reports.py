@@ -1207,6 +1207,7 @@ def main() -> int:
     parser.add_argument("--actionable-vulnerabilities", type=Path, required=True)
     parser.add_argument("--secrets", type=Path, required=True)
     parser.add_argument("--misconfigurations", type=Path)
+    parser.add_argument("--expected-dockerfile")
     parser.add_argument("--sbom", type=Path, required=True)
     parser.add_argument("--image-inspect", type=Path, required=True)
     parser.add_argument("--image-source", choices=("repository-build", "external"), required=True)
@@ -1226,6 +1227,12 @@ def main() -> int:
             raise ValueError("repository-built image has no Dockerfile misconfiguration report")
         if arguments.image_source == "external" and arguments.misconfigurations is not None:
             raise ValueError("external image must not claim a repository Dockerfile report")
+        if (arguments.misconfigurations is None) != (arguments.expected_dockerfile is None):
+            raise ValueError(
+                "Dockerfile misconfiguration report and exact source must be supplied together"
+            )
+        if arguments.expected_dockerfile == "":
+            raise ValueError("expected Dockerfile source is empty")
         image_inspect_payload = load_json(arguments.image_inspect)
         (
             inspected_image_id,
@@ -1282,6 +1289,7 @@ def main() -> int:
                 label="misconfiguration",
                 expected_version=expected_version,
                 expected_artifact_type="filesystem",
+                expected_artifact_name=arguments.expected_dockerfile,
             )
         inventory_packages = trivy_package_inventory(inventory)
         if trivy_package_inventory(actionable) != inventory_packages:
@@ -1501,6 +1509,7 @@ def main() -> int:
         }
         if (
             len(results) != 1
+            or results[0].get("Target") != Path(arguments.expected_dockerfile).name
             or results[0].get("Class") != "config"
             or results[0].get("Type") != "dockerfile"
             or not set(results[0]).issubset(allowed_dockerfile_fields)
