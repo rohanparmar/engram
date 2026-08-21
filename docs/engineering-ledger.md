@@ -13261,17 +13261,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 ### 2026-08-21 — M0-011 OpenTelemetry final malformed-lock remediation
 
-- **Review and decision:** Final fixed-head review confirmed the new source
-  receipt is closed for its declared one-image scope, but found one P2 class:
-  invalid UTF-8 and scalar required tables could still crash secondary lock
-  readers. Centralize only the decode and required-table shape boundary; do not
-  expand this slice into a general lock-schema rewrite.
+- **Review and decision:** Final fixed-head review confirmed the image evidence
+  for its declared one-image scope, but found two P2 classes: invalid UTF-8 or
+  scalar root/nested entries could crash secondary lock readers, and the new
+  shared reader was not itself source-bound. Centralize only the consumed
+  shape boundary and use separate build/verifier commits to avoid circular
+  attestation; do not expand this slice into a general lock-schema rewrite.
 - **Implementation and edge cases:** Added a shared typed `versions.lock`
   loader and routed the OTel runtime, static container, and telemetry gates
   through it. Hostile fixtures cover missing `[containers]`, scalar
-  `containers`, non-UTF-8 bytes, missing/scalar `[otel]`, and malformed direct
-  OTel fields. Every case now returns a controlled diagnostic without a
-  traceback or runtime asset probe.
+  `containers`, scalar container entries and platform maps, non-UTF-8 bytes,
+  missing/scalar `[otel]`, and malformed direct OTel fields. Every case now
+  returns a controlled diagnostic without a traceback or runtime asset probe.
+  Version-2 receipt fields bind verifier commit `ef64e1a`, tree `0391ae1d`,
+  and the complete six-file verifier input set separately from image source
+  commit `389424a`; hostile evidence rejects omission of the shared loader.
 - **Observed validation:** Focused hostile runtime and loader tests,
   container-digest static checks, telemetry contract checks, Ruff, formatting,
   and diff hygiene pass. Final formatting, lint, documentation, security-policy,

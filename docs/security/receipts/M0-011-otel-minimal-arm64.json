@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "task_id": "M0-011",
   "scope": "one-image OpenTelemetry minimal OCB native arm64 candidate",
   "platform": "linux/arm64",
@@ -21,6 +21,17 @@
     "versions.lock": "e02c9380dfc658a408c9ef034ce58dc47ba75f41a2d34f45aa5588ac298b9197"
   },
   "source_note": "The local image build and one-image scan used the exact source bytes captured by this DCO-signed commit; the follow-up receipt adds evidence without changing those inputs.",
+  "verifier_commit": "ef64e1acca56e334ce1738ef5f8e0e9d6316915c",
+  "verifier_tree": "0391ae1d628ba5b59af20030440efc4348f91945",
+  "verifier_inputs": {
+    "scripts/versions_lock.py": "158eab784231de8b8a81d1cf6c2aeebb1371626d3f9abebfb3fa247401a99b35",
+    "scripts/verify_container_runtime.py": "107c8df7e9d7dc0d4b2ffebfd43a69591aa4fb5c77578e6cb834b97b3efc82c1",
+    "tests/container_digest_selftest.py": "052f681b09bd85d315af78b299dee160d52423f9046d7e0320f7a2708cacd19b",
+    "tests/container_digests.py": "229ac743a5ab6a5f74afdadeeee96b35069e06f5cab1080b776826f9d92a7dc4",
+    "tests/security_baseline_selftest.py": "cfdffcc0787e51e061b92e9e6617c2b059f384624c1672b63b2906cc0ec57c8f",
+    "tests/telemetry_contracts.py": "673af910bdf8a24ce0b18fb3733ccf875bb32c3da0fcec5003f4d5800dde4f4f"
+  },
+  "verifier_note": "The receipt verifier, runtime reader, static gates, hostile fixtures, and shared versions.lock loader are frozen by this separate DCO-signed verifier commit.",
   "image_id": "sha256:77ec15404164923d594f68d5e29d9ac72fcdee95c9ff1316425062a74de66615",
   "scanner": {
     "name": "Trivy",
@@ -61,6 +72,7 @@
   },
   "verification_boundary": {
     "source_inputs_recomputed_from_git": true,
+    "verifier_inputs_recomputed_from_git": true,
     "raw_artifacts_committed": false,
     "recorded_artifact_identities_recomputed_by_this_gate": false,
     "complete_ten_image_receipt": false

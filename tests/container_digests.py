@@ -885,6 +885,10 @@ def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
         "source_tree",
         "source_inputs",
         "source_note",
+        "verifier_commit",
+        "verifier_tree",
+        "verifier_inputs",
+        "verifier_note",
         "image_id",
         "scanner",
         "reports",
@@ -893,7 +897,7 @@ def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
         "verification_boundary",
     }:
         failures.append(f"{prefix} top-level field set differs")
-    if receipt.get("schema_version") != 1 or receipt.get("task_id") != "M0-011":
+    if receipt.get("schema_version") != 2 or receipt.get("task_id") != "M0-011":
         failures.append(f"{prefix} schema or task identity differs")
     expected_scalars = {
         "scope": "one-image OpenTelemetry minimal OCB native arm64 candidate",
@@ -903,6 +907,11 @@ def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
             "The local image build and one-image scan used the exact source bytes captured "
             "by this DCO-signed commit; the follow-up receipt adds evidence without changing "
             "those inputs."
+        ),
+        "verifier_commit": "ef64e1acca56e334ce1738ef5f8e0e9d6316915c",
+        "verifier_note": (
+            "The receipt verifier, runtime reader, static gates, hostile fixtures, and shared "
+            "versions.lock loader are frozen by this separate DCO-signed verifier commit."
         ),
         "image_id": "sha256:77ec15404164923d594f68d5e29d9ac72fcdee95c9ff1316425062a74de66615",
     }
@@ -953,6 +962,7 @@ def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
         failures.append(f"{prefix} raw report retention differs")
     if receipt.get("verification_boundary") != {
         "source_inputs_recomputed_from_git": True,
+        "verifier_inputs_recomputed_from_git": True,
         "raw_artifacts_committed": False,
         "recorded_artifact_identities_recomputed_by_this_gate": False,
         "complete_ten_image_receipt": False,
