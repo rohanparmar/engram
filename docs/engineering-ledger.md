@@ -13270,12 +13270,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Implementation and edge cases:** Added a shared typed `versions.lock`
   loader and routed the OTel runtime, static container, and telemetry gates
   through it. Hostile fixtures cover missing `[containers]`, scalar
-  `containers`, scalar container entries and platform maps, non-UTF-8 bytes,
-  missing/scalar `[otel]`, and malformed direct OTel fields. Every case now
-  returns a controlled diagnostic without a traceback or runtime asset probe.
-  Version-2 receipt fields bind verifier commit `ef64e1a`, tree `0391ae1d`,
+  `containers`, scalar container entries and platform maps, non-string digest
+  values, missing platform keys, non-UTF-8 bytes, missing/scalar `[otel]`, and
+  malformed direct OTel fields. Every case now returns a controlled diagnostic
+  without a traceback or runtime asset probe. Version-2 receipt fields bind
+  verifier commit `3fe9dd7`, tree `3c5d9759`,
   and the complete six-file verifier input set separately from image source
   commit `389424a`; hostile evidence rejects omission of the shared loader.
+  The final receipt-and-documentation commit changes no verifier code, avoiding
+  self-attestation through a post-bound entrypoint edit.
 - **Observed validation:** Focused hostile runtime and loader tests,
   container-digest static checks, telemetry contract checks, Ruff, formatting,
   and diff hygiene pass. Final formatting, lint, documentation, security-policy,
