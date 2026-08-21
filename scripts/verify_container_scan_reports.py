@@ -1095,8 +1095,11 @@ def validate_cyclonedx_sbom(
         or tool.get("name") != "trivy"
         or tool.get("version") != expected_version
         or tool.get("manufacturer") != {"name": "Aqua Security Software Ltd."}
+        or "components" in tool
     ):
-        raise ValueError("Container SBOM does not identify the locked Trivy tool envelope")
+        raise ValueError(
+            "Container SBOM does not identify the locked Trivy tool envelope component"
+        )
 
     root = metadata.get("component")
     if (

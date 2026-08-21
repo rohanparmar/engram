@@ -2032,6 +2032,9 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "nested root package": lambda candidate: candidate["metadata"]["component"].update(
                     {"components": [{**package_component, "name": "nested-attacker"}]}
                 ),
+                "nested tool package": lambda candidate: candidate["metadata"]["tools"][
+                    "components"
+                ][0].update({"components": [{**package_component, "name": "nested-attacker"}]}),
             }
             for label, mutate in exact_binding_mutations.items():
                 with self.subTest(label=label):
