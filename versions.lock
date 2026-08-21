@@ -186,6 +186,14 @@ index_digest = "28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468
 linux_amd64 = "bf9573d7c1d2b09992e4f893ea1ef30842854846bdb8ae390468f95ea6b09062"
 linux_arm64 = "c9bc58ef02c419539a6bab6f970844ece1dd9953baf409264f2fa429378e12a7"
 
+[containers.node_24_19_0_alpine_3_23]
+reference = "docker.io/library/node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995"
+index_digest = "244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995"
+
+[containers.node_24_19_0_alpine_3_23.platform_digests]
+linux_amd64 = "5098ee4035c58ce842bf97c2f55222ed9cb6c5b293cfaf0d4d27dbfa74d968a7"
+linux_arm64 = "0bec8ae3de29fa4871b6795ee7810f712997aa1102684791ae00bb786f64efdf"
+
 [containers.nats_2_14_5_alpine]
 reference = "docker.io/library/nats:2.14.5-alpine@sha256:d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da"
 index_digest = "d4ac35882ac65aff236cd65b9d3fa4d24332c681e1a85f94eedccd3cdd65b1da"
@@ -234,14 +242,6 @@ index_digest = "9a6e1bab23e0e57cd29d344d01ec4ebbb7bb79d3ad34b8040265a38a291eb0ca
 linux_amd64 = "a60dee61ea035dd769e82a710703bc425c080aa5905a22c78c5937bc7f3162cb"
 linux_arm64 = "7a1cbd88fdb22b6616cd92a07717ec5201bf0662e8bc8401c3d6ae931b1f1345"
 
-[containers.grafana_13_1_4]
-reference = "docker.io/grafana/grafana:13.1.4@sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043"
-index_digest = "9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043"
-
-[containers.grafana_13_1_4.platform_digests]
-linux_amd64 = "64a6b833bc62e3727f72028106c7a80e0845e01aed7112f099c48b238c1a9841"
-linux_arm64 = "c5aaabe74ac17ba3c399c3d07aaecad1d4c9003636fc0667b02ca2cc7243abb4"
-
 [containers.prometheus_3_14_0_distroless]
 reference = "docker.io/prom/prometheus:v3.14.0-distroless@sha256:50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a"
 index_digest = "50c707e96da5ade383cb1707790576480485e93de06aa60ad8802cb5f744bd0a"
@@ -271,6 +271,45 @@ prometheus = "3.14.0"
 busybox = "1.37.0-uclibc"
 migrator_git = "1:2.47.3-0+deb13u1"
 migrator_python = "3.13.5-1"
+
+[grafana]
+version = "13.1.4"
+source_revision = "afdab62868c728d60df3f87657e68c8ed6dbb926"
+source_tree = "2a0b816441eae02442b35d6f00d0f8edfcef01ce"
+release_tag = "v13.1.4"
+release_tag_object = "39ca15a5540498652803c9bb3c4e76b87f931040"
+source_archive_url = "https://codeload.github.com/grafana/grafana/tar.gz/afdab62868c728d60df3f87657e68c8ed6dbb926"
+source_archive_sha256 = "59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e"
+source_archive_members = 26405
+source_archive_regular_bytes = 192229208
+source_archive_symlinks = 7
+source_license_sha256 = "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+source_licensing_sha256 = "26c2be4f150d276dd179fc2b67d936409868795924b81df39c45b8dd89ec43a1"
+source_notice_sha256 = "78cf8b70fbfde43dbc26e91f9b9039b52afcbc5ca0b5b3dcdfb226d275849ee4"
+source_go_mod_sha256 = "b669e1d9117852ee7326a58efd1b374008611ab2bb5dca44f647e13926cf0053"
+source_go_sum_sha256 = "6b0ccec1509f39bff8ed87b7e3a8189f195a33e1bab9732fdb85d9216b788c13"
+source_package_json_sha256 = "b0add0dfe62158b7ed39ce8584c98de0f75fae299668fe3dc4b4c095fb4ec5ef"
+source_yarn_lock_sha256 = "13cf30424845e28122d4eca6315f87fcc2d307dbc0e182a44ee628b3f51fcb19"
+source_yarnrc_sha256 = "d7e9bb2f44b949ffdd9a26ba1e828cfcd6b11693fa721f9c831eb546b3821606"
+source_yarn_cjs_sha256 = "31cb07af197fac43b14bf97a8a03a7010dda364ec8d8b78b0d3d437fdf41a072"
+source_sample_ini_sha256 = "561c88cf127457a9a8c8a7d0fa8c30b9950c703e1ff63e75247b5cd7126fc93f"
+source_webpack_config_sha256 = "87ff9943d0bcfd691b29783a5f8263f8833b612ff77664539f269f1719875aed"
+patched_webpack_config_sha256 = "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
+dockerfile_instructions_sha256 = "e15709a43ac5eb2e15191032f783764cdf1e823c45fe0970f4623b6c10d2d06f"
+go_version = "1.26.7"
+node_version = "24.19.0"
+yarn_version = "4.15.0"
+source_date_epoch = 1786721587
+build_branch = "v13.1.x"
+
+[grafana.build_packages]
+build_base = "0.5-r3"
+make = "4.4.1-r3"
+python = "3.12.14-r0"
+
+[grafana.runtime_packages]
+ca_certificates = "20260611-r0"
+tzdata = "2026c-r0"
 
 [nats]
 version = "2.14.5"
@@ -525,6 +564,7 @@ osv_scanner = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
 nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.5"
 nats_image = "https://github.com/nats-io/nats-docker/tree/aa0caa57b71c01566a100b47b2ed94de6ef6cf80"
 nats_go_builder = "https://github.com/docker-library/golang/tree/8f8c1839e68613b498251ed13e6e1c80c6eddbfa/1.26/alpine3.24"
+grafana_node_builder = "https://github.com/docker-library/official-images/blob/66486471b8d625310e680c0d725d3f1ec919fc97/library/node"
 alpine_3_22_image = "https://github.com/docker-library/official-images/blob/edde679d579b7857e6784dcb19e7a3dfdaa8c56d/library/alpine"
 minio = "https://github.com/minio/minio/releases/tag/RELEASE.2025-10-15T17-29-55Z"
 minio_image = "https://github.com/alpine-docker/minio/tree/951e1468353ee69da88142c9e082777751820c25"

@@ -188,15 +188,16 @@ The repository security workflow has three independent fail-closed lanes:
    Policy must exactly match every rendered image, its complete
    service reuse set, repository/external classification, and, for a repository
    build, its normalized context and Dockerfile. Raw image declarations remain
-   an independent plain-scalar pin check. The gate rebuilds the database,
-   migration runner, local OpenTelemetry collector, NATS broker, Temporal
-   admin-tools, and Temporal server from their current repository Dockerfiles,
-   and freshly pulls only the digest-pinned BusyBox, MinIO, Prometheus, and
-   Grafana references. The canonical inventory is therefore six repository
-   builds (`database`, `migrator`, `otel`, `nats`, `temporal-admin-tools`, and
-   `temporal-server`) plus four external images (`busybox`, `minio`,
-   `prometheus`, and `grafana`), for ten unique images. Repeated service use of
-   BusyBox or Temporal admin-tools maps to one scan. Checksum-pinned Trivy
+   an independent plain-scalar pin check. The current candidate rebuilds the
+   database, migration runner, local OpenTelemetry collector, NATS broker,
+   Temporal admin-tools, Temporal server, and Grafana from their repository
+   Dockerfiles, and freshly pulls only the digest-pinned BusyBox, MinIO, and
+   Prometheus references. The intended candidate inventory is therefore seven
+   repository builds (`database`, `migrator`, `otel`, `nats`,
+   `temporal-admin-tools`, `temporal-server`, and `grafana`) plus three external
+   images (`busybox`, `minio`, and `prometheus`), for ten unique images.
+   Repeated service use of BusyBox or Temporal admin-tools maps to one scan.
+   Checksum-pinned Trivy
    produces a high/critical vulnerability inventory including unfixed
    findings, a separate fix-available high/critical gate, a separate
    all-severity secret gate, and a CycloneDX SBOM for each image.
@@ -210,7 +211,7 @@ The repository security workflow has three independent fail-closed lanes:
    classification mismatch, or unpinned external reference fails before build,
    pull, or scan. Each repository build is independently bound to its exact
    runtime proof profile (`database`, `migrator`, `otel`, `nats`,
-   `temporal-admin-tools`, or `temporal-server`); exchanging otherwise valid
+   `temporal-admin-tools`, `temporal-server`, or `grafana`); exchanging otherwise valid
    profile names also fails before build or scan.
 
 The migrator uses the repository root only because its final image copies two
@@ -235,8 +236,8 @@ network-isolated BusyBox one-shot recursively migrates only
 JetStream data; the upgrade fixture proves the old marker becomes writable by
 the non-root broker.
 Acceptance mode rejects all security-image override environment variables,
-always rebuilds its six fixed local tags from the current Dockerfiles, and
-always pulls the four external references by exact digest, so a prebuilt or
+always rebuilds its seven fixed local tags from the current Dockerfiles, and
+always pulls the three external references by exact digest, so a prebuilt or
 stale image cannot masquerade as source-to-image or registry-to-image scan
 evidence. Repository builds emit their authoritative immutable ID through
 `docker build --iidfile` and are inspected by that ID; external images are
@@ -274,6 +275,35 @@ result. Separately, Engram's disposable Compose lifecycle passed real
 PostgreSQL migration/schema setup, Temporal server/admin behavior, and
 namespace behavior. At CLI source revision
 `1d8f321f3fccdca740d359a8ae5704b5bb35ff01`, `go test -p=2 ./...` exited 0.
+
+The Grafana source-rebuild candidate is also a repository build, not a fresh
+pull of the publisher image. It binds Grafana v13.1.4 commit
+`afdab62868c728d60df3f87657e68c8ed6dbb926`, source tree
+`2a0b816441eae02442b35d6f00d0f8edfcef01ce`, the archive SHA-256, exact source
+manifest/license/notice/config hashes, Go 1.26.7, Node 24.19.0, and Yarn
+4.15.0. The source archive guard admits only the recorded rooted member/type,
+byte, and symlink counts; the final image retains no bundled plugins and runs
+as UID 472 with a direct Grafana entrypoint. The build proceeds only after the
+complete normalized Dockerfile instruction
+stream, build branch, source-date epoch, and exact build package pins match
+`versions.lock`; appended instructions cannot inherit trust from matching
+source fragments. Runtime proof checks the binary's embedded
+version/commit/branch/timestamp. Endpoint health remains separate Compose and
+hardened-container evidence rather than a claim made by the one-shot metadata
+verifier. The Go and Node/Yarn dependency
+graphs still need a complete transitive license, provenance, and redistribution
+mapping. The serial CSS-minimizer edit is a source-only, hash-bound build
+resource workaround (`parallel: false`) for the memory-constrained local
+Docker Desktop builder; it is not a security, performance, or reproducibility
+result. Targeted arm64 build and runtime proof pass. A Grafana-only Trivy run
+observes two inventory/actionable findings across two Tempo-module IDs
+(`CVE-2026-21728` and `CVE-2026-28377`), zero secrets, zero high/critical
+misconfigurations, and a 600-component/601-dependency SBOM. The two findings
+remain formally blocked pending reviewed VEX/reachability adjudication, and the
+frozen ten-image source-bound receipt remains pending. The prior external
+Grafana observation of 22 occurrences across 13 IDs is now reduced by 20
+occurrences and 11 IDs in the targeted run; no zero-actionable result is
+claimed.
 
 `tests/temporal_archive_guard.py` is an executable hostile-archive test run by
 the container gate before inventory traversal. In a network-disabled pinned
@@ -420,16 +450,23 @@ historical receipt recorded fix-available findings for MinIO, both then-external
 Temporal images, and Grafana; Grafana 13.2.0 was explicitly rejected after its
 real scan increased the actionable surface.
 
-The current Temporal candidate changes the canonical split to six repository
-builds and four external images. Preliminary ignored local arm64 reports and
-runtime proof pass for both source-built Temporal images, leaving MinIO and
-Grafana as the observed candidate blockers. Those reports are not a frozen
-ten-image receipt, hosted CI evidence, or an authorization to change M0-011
-from `TODO`; the candidate evidence supersedes neither the historical receipt
-nor the required final integration run.
+The current Grafana candidate changes the intended canonical split to seven
+repository builds and three external images. Its arm64 build and runtime proof
+pass. A complete current-tree traversal at
+`.cache/ci/security/container-run.rdLR09` ran all scan modes over all ten image
+IDs: eight images passed the actionable gate, MinIO retained 64 actionable
+occurrences, and source-built Grafana retained two actionable Tempo-module
+occurrences across two IDs. Every image had zero secret findings and every
+repository build had zero high/critical misconfigurations. This ignored local
+run is red evidence, not a frozen ten-image acceptance receipt. No Grafana
+VEX decision, zero-actionable result, hosted CI evidence, or authorization to
+change M0-011 from `TODO` is claimed.
+Repository Actions remain disabled through 2026-08-31 because the available
+quota is exhausted; local evidence cannot be promoted to hosted evidence.
 
-The current local run's committed
-[receipt manifest](receipts/M0-011-otel-arm64.json) binds its source
+The historical 2026-08-20 OpenTelemetry run's committed
+[receipt manifest](receipts/M0-011-otel-arm64.json), bound to source commit
+`44835b3be305664525a8da4e8380d34dd00967bf`, binds its source
 commit/tree and input hashes, scanner database, all image/inspect identities,
 their distinct Compose and scan references, report UUIDs and hashes, and SBOM
 serials and hashes. The static container contract derives every repository
@@ -446,12 +483,14 @@ The candidate runner attempts vulnerability inventory, actionable
 vulnerability, all-severity secret, configuration, and SBOM reports before
 adjudication, then traverses the complete image inventory and aggregates failed
 image IDs. Misconfiguration and runtime-source proof applies to the six
-repository-built images; the four external images are bound instead to their
-exact publisher references and local image identities. The 2026-08-20 receipt
-is a complete red ten-image traversal, not a passing zero-actionable acceptance
-run, and the current Temporal candidate has not produced a replacement final
-receipt. This changes evidence completeness, not the schema-v3 outcome: the
-current policy still fails on the known actionable findings.
+repository-built images in the historical Temporal receipt; its four external
+images are bound instead to their exact publisher references and local image
+identities. The current Grafana candidate changes that topology to seven
+repository builds and three external images. The 2026-08-20 receipt is a
+complete red ten-image traversal, not a passing zero-actionable acceptance run,
+and the Grafana candidate has not produced a replacement frozen receipt. This
+changes evidence completeness, not the schema-v3 outcome: the current policy
+still fails on the known actionable findings.
 
 Residual work includes production key lifecycle and signatures, signed release
 artifacts/containers, provenance attestations, reproducible builds, malware

@@ -422,7 +422,11 @@ services:
       io.engram.data-scope: local-development-only
 
   grafana:
-    image: docker.io/grafana/grafana:13.1.4@sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043
+    image: ${ENGRAM_GRAFANA_IMAGE:-engram-grafana:m0-011-local}
+    build:
+      context: ./grafana
+      dockerfile: Dockerfile
+      pull: false
     restart: unless-stopped
     read_only: true
     user: "472:0"

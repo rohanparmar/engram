@@ -62,6 +62,11 @@ REPOSITORY_RUNTIME_PROFILES = {
         ("nats",),
     ): "nats",
     (
+        "deploy/compose/grafana",
+        "deploy/compose/grafana/Dockerfile",
+        ("grafana",),
+    ): "grafana",
+    (
         "deploy/compose/temporal",
         "deploy/compose/temporal/admin-tools.Dockerfile",
         ("temporal-admin", "temporal-schema"),

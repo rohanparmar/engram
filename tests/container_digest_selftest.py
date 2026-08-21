@@ -9,8 +9,11 @@ import json
 import subprocess
 import tarfile
 import tempfile
+import tomllib
 
 from container_digests import (
+    GRAFANA_CONTEXT_ALLOWLIST,
+    GRAFANA_REVIEWED_CONTAINERS,
     MIGRATOR_CONTEXT_ALLOWLIST,
     NATS_CONTEXT_ALLOWLIST,
     NATS_REVIEWED_CONTAINERS,
@@ -34,6 +37,7 @@ from container_digests import (
     expected_temporal_server_instructions,
     scan_dockerfiles,
     verify_database_dockerfile,
+    verify_grafana_dockerfile,
     verify_migrator_dockerfile,
     verify_nats_dockerfile,
     verify_nats_receipt_evidence,
@@ -814,6 +818,152 @@ def main() -> int:
         if not any("context allowlist" in failure for failure in failures):
             raise AssertionError("expanded Temporal context allowlist was not rejected")
         write_temporal_fixture()
+
+        grafana_root = root / "grafana-fixture"
+        grafana_container = grafana_root / "deploy/compose/grafana"
+        grafana_container.mkdir(parents=True)
+        with (repository_root / "versions.lock").open("rb") as handle:
+            grafana_lock = tomllib.load(handle)["grafana"]
+        grafana_versions = {
+            "containers": copy.deepcopy(GRAFANA_REVIEWED_CONTAINERS),
+            "grafana": grafana_lock,
+        }
+        grafana_dockerfile = grafana_container / "Dockerfile"
+        grafana_ignore = grafana_container / "Dockerfile.dockerignore"
+        locked_grafana = (repository_root / "deploy/compose/grafana/Dockerfile").read_text()
+        grafana_dockerfile.write_text(locked_grafana)
+        grafana_ignore.write_text("\n".join(GRAFANA_CONTEXT_ALLOWLIST) + "\n")
+        if failures := verify_grafana_dockerfile(grafana_versions, grafana_root):
+            raise AssertionError(f"locked Grafana fixture failed: {failures}")
+
+        def reject_grafana_mutations(
+            mutations: tuple[tuple[str, str, str, str], ...],
+        ) -> None:
+            for label, old, new, expected in mutations:
+                mutated = locked_grafana.replace(old, new)
+                if mutated == locked_grafana:
+                    raise AssertionError(f"Grafana self-test mutation did not match: {label}")
+                grafana_dockerfile.write_text(mutated)
+                failures = verify_grafana_dockerfile(grafana_versions, grafana_root)
+                if not any(expected in failure for failure in failures):
+                    raise AssertionError(f"Grafana {label} mutation was not rejected: {failures}")
+                grafana_dockerfile.write_text(locked_grafana)
+
+        reject_grafana_mutations(
+            (
+                (
+                    "upstream image substitution",
+                    "FROM docker.io/library/golang:1.26.7-alpine3.24@sha256:"
+                    "28d89ee9cc0ff9fec75c82ca201e6bf7fdf9a679d4b7b24dfa04f2bb766bb468 AS source",
+                    "FROM docker.io/grafana/grafana:13.1.4@sha256:" + digest + " AS source",
+                    "forbidden 'from docker.io/grafana/'",
+                ),
+                (
+                    "release artifact substitution",
+                    "https://codeload.github.com/grafana/grafana/tar.gz/"
+                    "afdab62868c728d60df3f87657e68c8ed6dbb926",
+                    "https://attacker.invalid/grafana.tar.gz",
+                    "lacks reviewed fragment",
+                ),
+                (
+                    "archive hash substitution",
+                    "59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e",
+                    "0" * 64,
+                    "lacks reviewed fragment",
+                ),
+                (
+                    "archive root guard",
+                    "root='grafana-afdab62868c728d60df3f87657e68c8ed6dbb926'",
+                    "root='grafana-attacker'",
+                    "lacks reviewed fragment",
+                ),
+                (
+                    "archive member count guard",
+                    "NR != 26405",
+                    "NR != 1",
+                    "lacks reviewed fragment",
+                ),
+                (
+                    "archive type guard",
+                    'if (type != "-" && type != "d" && type != "l") exit 1',
+                    'if (type != "-") exit 1',
+                    "lacks reviewed fragment",
+                ),
+                (
+                    "mutable Node builder",
+                    "FROM docker.io/library/node:24.19.0-alpine3.23@sha256:"
+                    "244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995 AS js-build",
+                    "FROM node:24.19.0-alpine3.23 AS js-build",
+                    "stages differ",
+                ),
+                (
+                    "runtime user substitution",
+                    "USER 472:0",
+                    "USER root",
+                    "lacks reviewed fragment",
+                ),
+                (
+                    "entrypoint substitution",
+                    'ENTRYPOINT ["/usr/share/grafana/bin/grafana"]',
+                    'ENTRYPOINT ["/bin/sh"]',
+                    "lacks reviewed fragment",
+                ),
+                (
+                    "extra runtime instruction",
+                    "USER 472:0\n",
+                    "RUN touch /tmp/unreviewed\nUSER 472:0\n",
+                    "instruction sequence differs",
+                ),
+                (
+                    "extra runtime copy",
+                    "USER 472:0\n",
+                    "COPY attacker /usr/share/grafana/public/attacker\nUSER 472:0\n",
+                    "instruction sequence differs",
+                ),
+            )
+        )
+
+        for directive in (
+            "# syntax=docker/dockerfile:1.7@sha256:" + digest,
+            "# escape=`",
+        ):
+            grafana_dockerfile.write_text(f"{directive}\n{locked_grafana}")
+            failures = verify_grafana_dockerfile(grafana_versions, grafana_root)
+            if not any("parser directives are forbidden" in failure for failure in failures):
+                raise AssertionError(
+                    f"Grafana parser directive was not rejected: {directive}: {failures}"
+                )
+        grafana_dockerfile.write_text(locked_grafana)
+
+        for label, field, value in (
+            ("source date epoch", "source_date_epoch", 1),
+            ("build branch", "build_branch", "attacker"),
+        ):
+            mutated_versions = copy.deepcopy(grafana_versions)
+            mutated_versions["grafana"][field] = value
+            failures = verify_grafana_dockerfile(mutated_versions, grafana_root)
+            if not any("build metadata differs" in failure for failure in failures):
+                raise AssertionError(f"Grafana {label} lock mutation was not rejected: {failures}")
+
+        mutated_versions = copy.deepcopy(grafana_versions)
+        mutated_versions["grafana"]["build_packages"]["build_base"] = "0.5-r2"
+        failures = verify_grafana_dockerfile(mutated_versions, grafana_root)
+        if not any("build package pins differ" in failure for failure in failures):
+            raise AssertionError(
+                f"Grafana build package lock mutation was not rejected: {failures}"
+            )
+
+        grafana_dockerfile.write_text(locked_grafana + "ENV GF_INSTALL_PLUGINS=attacker/plugin\n")
+        failures = verify_grafana_dockerfile(grafana_versions, grafana_root)
+        if not any("forbidden 'gf_install_plugins'" in failure for failure in failures):
+            raise AssertionError("remote Grafana plugin installation was not rejected")
+        grafana_dockerfile.write_text(locked_grafana)
+
+        grafana_ignore.write_text("\n".join([*GRAFANA_CONTEXT_ALLOWLIST, "!.env"]) + "\n")
+        failures = verify_grafana_dockerfile(grafana_versions, grafana_root)
+        if not any("context allowlist differs" in failure for failure in failures):
+            raise AssertionError("expanded Grafana context allowlist was not rejected")
+        grafana_ignore.write_text("\n".join(GRAFANA_CONTEXT_ALLOWLIST) + "\n")
 
         database_root = root / "database-fixture"
         database_container = database_root / "db/container"

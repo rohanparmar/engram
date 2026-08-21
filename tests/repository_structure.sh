@@ -189,6 +189,8 @@ deploy/compose/temporal/admin-tools.Dockerfile.dockerignore
 deploy/compose/temporal/server.Dockerfile
 deploy/compose/temporal/server.Dockerfile.dockerignore
 deploy/compose/prometheus/prometheus.yml
+deploy/compose/grafana/Dockerfile
+deploy/compose/grafana/Dockerfile.dockerignore
 deploy/compose/grafana/provisioning/datasources/engram.yaml
 deploy/compose/grafana/provisioning/dashboards/engram.yaml
 deploy/compose/grafana/dashboards/engram-foundation.json
