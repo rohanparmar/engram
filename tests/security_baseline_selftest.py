@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+from contextlib import redirect_stderr
 import copy
 import hashlib
+import io
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -12,13 +14,20 @@ from pathlib import Path, PurePosixPath
 import platform
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import verify_container_runtime  # noqa: E402
+
+
 PLATFORMS = {"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"}
 TEST_IMAGE_ID = "sha256:" + "a" * 64
 TEST_ARTIFACT_NAME = TEST_IMAGE_ID
@@ -654,6 +663,70 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertEqual(source.count(f"FROM {base}"), 1)
             self.assertNotIn("FROM docker.io/temporalio/", source)
             self.assertIn(f"apk add --no-cache {expected_packages}", flattened)
+
+    def test_otel_runtime_lock_hashes_fail_closed_without_traceback(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            versions = tomllib.load(handle)
+        fields = (
+            "collector_source_license_sha256",
+            "contrib_source_license_sha256",
+            "contrib_source_notice_sha256",
+        )
+        lock_text = (ROOT / "versions.lock").read_text()
+
+        def run_candidate(candidate: str) -> tuple[int, str]:
+            with tempfile.TemporaryDirectory(prefix="engram-otel-runtime-lock-") as temporary:
+                fixture_root = Path(temporary)
+                fixture_otel = fixture_root / "deploy/compose/otel"
+                fixture_otel.mkdir(parents=True)
+                shutil.copy2(ROOT / "deploy/compose/otel/collector.yaml", fixture_otel)
+                (fixture_root / "versions.lock").write_text(candidate)
+                stderr = io.StringIO()
+                with (
+                    patch.object(verify_container_runtime, "ROOT", fixture_root),
+                    patch.object(
+                        verify_container_runtime.sys,
+                        "argv",
+                        [
+                            "verify_container_runtime.py",
+                            "--image",
+                            "engram-otel-collector:test",
+                            "--profile",
+                            "otel",
+                        ],
+                    ),
+                    patch.object(
+                        verify_container_runtime.subprocess,
+                        "run",
+                        return_value=subprocess.CompletedProcess(
+                            ["docker", "image", "inspect"], 0, "10001:10001\n", ""
+                        ),
+                    ),
+                    patch.object(
+                        verify_container_runtime,
+                        "docker_run",
+                        side_effect=AssertionError("runtime asset probe ran with an invalid lock"),
+                    ),
+                    redirect_stderr(stderr),
+                ):
+                    result = verify_container_runtime.main()
+                return result, stderr.getvalue()
+
+        for field in fields:
+            needle = f'{field} = "{versions["otel"][field]}"\n'
+            result, diagnostic = run_candidate(lock_text.replace(needle, "", 1))
+            self.assertEqual(result, 1)
+            self.assertIn(f"missing {field}", diagnostic)
+            self.assertNotIn("Traceback", diagnostic)
+
+        for field in fields:
+            needle = f'{field} = "{versions["otel"][field]}"\n'
+            result, diagnostic = run_candidate(
+                lock_text.replace(needle, f'{field} = "not-a-sha"\n', 1)
+            )
+            self.assertEqual(result, 1)
+            self.assertIn(f"malformed {field}", diagnostic)
+            self.assertNotIn("Traceback", diagnostic)
 
     def test_osv_scans_bind_an_empty_repository_config(self) -> None:
         config = ROOT / "config/osv-scanner.toml"

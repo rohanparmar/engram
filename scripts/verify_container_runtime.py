@@ -14,6 +14,35 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 SAFE_IMAGE = re.compile(r"^[A-Za-z0-9._:/@-]+$")
+OTEL_SHA256_FIELDS = (
+    "collector_source_license_sha256",
+    "contrib_source_license_sha256",
+    "contrib_source_notice_sha256",
+)
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+class RuntimeVerificationError(RuntimeError):
+    pass
+
+
+def validate_otel_lock_hashes(otel: object) -> None:
+    if not isinstance(otel, dict):
+        raise RuntimeVerificationError("OpenTelemetry versions.lock [otel] table is malformed")
+    missing = [field for field in OTEL_SHA256_FIELDS if field not in otel]
+    malformed = []
+    for field in OTEL_SHA256_FIELDS:
+        if field in otel:
+            value = otel[field]
+            if not isinstance(value, str) or SHA256.fullmatch(value) is None:
+                malformed.append(field)
+    if missing or malformed:
+        details = []
+        if missing:
+            details.append("missing " + ", ".join(missing))
+        if malformed:
+            details.append("malformed " + ", ".join(malformed))
+        raise RuntimeVerificationError("OpenTelemetry versions.lock " + "; ".join(details))
 
 
 def docker_run(
@@ -33,6 +62,16 @@ def docker_run(
 
 
 def main() -> int:
+    try:
+        return _main()
+    except RuntimeVerificationError as error:
+        print(
+            f"Container runtime verification rejected the reviewed lock: {error}.", file=sys.stderr
+        )
+        return 1
+
+
+def _main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--image", required=True)
     parser.add_argument(
@@ -291,6 +330,7 @@ def main() -> int:
     elif profile == "otel":
         with (ROOT / "versions.lock").open("rb") as handle:
             otel = tomllib.load(handle)["otel"]
+        validate_otel_lock_hashes(otel)
         tracked_config_sha = hashlib.sha256(
             (ROOT / "deploy/compose/otel/collector.yaml").read_bytes()
         ).hexdigest()
@@ -300,8 +340,16 @@ def main() -> int:
         for path, expected in (
             ("/etc/otelcol-contrib/engram-local.yaml", tracked_config_sha),
             (
-                "/usr/share/licenses/opentelemetry-collector/LICENSE",
-                otel["release_source_license_sha256"],
+                "/usr/share/licenses/opentelemetry-collector/collector-LICENSE",
+                otel["collector_source_license_sha256"],
+            ),
+            (
+                "/usr/share/licenses/opentelemetry-collector/contrib-LICENSE",
+                otel["contrib_source_license_sha256"],
+            ),
+            (
+                "/usr/share/licenses/opentelemetry-collector/contrib-NOTICE",
+                otel["contrib_source_notice_sha256"],
             ),
         ):
             receipt = docker_run(image, "/engram/bin/busybox", "sha256sum", path)
@@ -362,8 +410,8 @@ def main() -> int:
             print("Final OpenTelemetry image did not execute as UID 10001.", file=sys.stderr)
             return 1
         print(
-            "Final OpenTelemetry version, tracked config, source license, command, config "
-            "validation, and non-root identity passed."
+            "Final OpenTelemetry version, tracked config, source licenses/notice, command, "
+            "config validation, and non-root identity passed."
         )
         return 0
     elif profile in {"temporal-admin-tools", "temporal-server"}:

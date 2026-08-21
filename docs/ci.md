@@ -167,19 +167,20 @@ high/critical vulnerabilities, fails on secret findings at every Trivy
 severity, and emits one CycloneDX SBOM per image. Repository-built images
 additionally receive exact runtime-identity and high/critical
 Dockerfile-misconfiguration proof.
-The collector build consumes and binds the release commit, source archive and
-checksum, source license, official distribution manifest, OCB builder, the
-manifest-required OBI source asset and checksum, Go toolchain, exact generated
-module graph, module remediation, and active runtime config. Recorded tree and
-annotated tag-object IDs are review metadata rather than independently derived
-build inputs or attestations. Both source archives are rejected before
-extraction if they contain absolute, parent-traversing, malformed, link, device,
-or other special members; each tar listing must itself exit successfully before
-the archive can be extracted. Its scratch final stage cannot inherit the vulnerable
-official collector binary; the publisher image supplies only the reviewed CA
-bundle. M0 does not authorize publication, and the collector cannot be
-published until transitive module licenses and redistribution terms are mapped
-to a durable receipt.
+The collector build consumes the digest-pinned OCB builder, a repository-owned
+builder manifest, exact core/contrib release revisions and direct license/notice
+hashes, Go 1.26.7, the exact generated `go.mod`/`go.sum`, the reviewed
+`golang.org/x/mod` remediation, and the active runtime config. The builder
+manifest admits only the eight configured collector modules plus the required
+environment and file providers; OBI and eBPF modules are absent. Recorded trees
+and annotated tag-object IDs remain review metadata rather than independent
+build attestations. The scratch final stage cannot inherit the publisher's
+collector binary; that image supplies only the reviewed CA bundle. Runtime
+proof verifies the three direct attribution assets, exact config and version,
+config acceptance, command, and fixed non-root identity. M0 does not authorize
+publication, and the collector cannot be published until its transitive module
+sources, licenses, notices, and redistribution terms are bound to a durable
+receipt.
 
 Temporal admin-tools and server are repository builds, not fresh-pulled external
 images. Their Dockerfiles fetch the official Temporal v1.31.2 and CLI v1.7.3
