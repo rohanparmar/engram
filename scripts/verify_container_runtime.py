@@ -151,6 +151,24 @@ def main() -> int:
         ):
             print("Final Grafana image version differs from versions.lock.", file=sys.stderr)
             return 1
+        metadata = docker_run(image, "/usr/share/grafana/bin/grafana", "server", "--vv")
+        expected_metadata = (
+            f"Version {grafana['version']} (commit: {grafana['source_revision']}, "
+            f"branch: {grafana['build_branch']})"
+        )
+        if metadata.returncode != 0 or metadata.stdout.splitlines()[:1] != [expected_metadata]:
+            print("Final Grafana embedded source metadata differs from the lock.", file=sys.stderr)
+            return 1
+        buildstamp = docker_run(
+            image,
+            "/bin/sh",
+            "-eu",
+            "-c",
+            f"strings /usr/share/grafana/bin/grafana | grep -Fqx '{grafana['source_date_epoch']}'",
+        )
+        if buildstamp.returncode != 0:
+            print("Final Grafana embedded build timestamp differs from the lock.", file=sys.stderr)
+            return 1
         runtime_packages = grafana["runtime_packages"]
         runtime = docker_run(
             image,
@@ -203,8 +221,8 @@ def main() -> int:
             print("Final Grafana image did not execute as UID 472.", file=sys.stderr)
             return 1
         print(
-            "Final Grafana version, source notices, command, bundled-plugin-free runtime, health "
-            "probe, and non-root identity passed."
+            "Final Grafana version, embedded source metadata, source notices, command, "
+            "bundled-plugin-free runtime, and non-root identity passed."
         )
         return 0
     elif profile == "nats":

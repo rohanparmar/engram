@@ -12539,6 +12539,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   project because prepending Apple's Command Line Tools directory shadowed the
   pinned Python with an interpreter lacking `tomllib`; the canonical rerun is
   the recorded result and no source repair was needed.
+- **Fixed-head review/remediation:** Standards review found one P1 and three P2
+  contract/evidence gaps before publication. The Grafana verifier now hashes
+  and binds the complete normalized Dockerfile instruction stream and hostile
+  tests reject appended `RUN` and `COPY` instructions. It also binds the build
+  branch, source-date epoch, and Alpine build packages to `versions.lock`;
+  runtime proof checks the binary's embedded version/commit/branch/timestamp.
+  Its summary no longer claims an HTTP health probe that the verifier did not
+  perform; the separately observed hardened `/api/health` and Compose query
+  receipts remain the endpoint evidence. The threat model now labels the
+  OpenTelemetry manifest as the historical 2026-08-20 receipt at source commit
+  `9855f2a3bc9bee2f2a986eb9d073a33684295496`. Hostile/static tests and the real
+  Grafana runtime proof passed after remediation. Final immutable-head
+  Standards and Spec re-review remain the publication gate.
 - **Decision:** Serialize CSS minimization in the source-only webpack patch
   (`CssMinimizerPlugin({ parallel: false })`) because the local Docker Desktop
   builder reached its approximately 8.2 GB memory ceiling and killed the

@@ -908,8 +908,38 @@ def main() -> int:
                     'ENTRYPOINT ["/bin/sh"]',
                     "lacks reviewed fragment",
                 ),
+                (
+                    "extra runtime instruction",
+                    "USER 472:0\n",
+                    "RUN touch /tmp/unreviewed\nUSER 472:0\n",
+                    "instruction sequence differs",
+                ),
+                (
+                    "extra runtime copy",
+                    "USER 472:0\n",
+                    "COPY attacker /usr/share/grafana/public/attacker\nUSER 472:0\n",
+                    "instruction sequence differs",
+                ),
             )
         )
+
+        for label, field, value in (
+            ("source date epoch", "source_date_epoch", 1),
+            ("build branch", "build_branch", "attacker"),
+        ):
+            mutated_versions = copy.deepcopy(grafana_versions)
+            mutated_versions["grafana"][field] = value
+            failures = verify_grafana_dockerfile(mutated_versions, grafana_root)
+            if not any("build metadata differs" in failure for failure in failures):
+                raise AssertionError(f"Grafana {label} lock mutation was not rejected: {failures}")
+
+        mutated_versions = copy.deepcopy(grafana_versions)
+        mutated_versions["grafana"]["build_packages"]["build_base"] = "0.5-r2"
+        failures = verify_grafana_dockerfile(mutated_versions, grafana_root)
+        if not any("build package pins differ" in failure for failure in failures):
+            raise AssertionError(
+                f"Grafana build package lock mutation was not rejected: {failures}"
+            )
 
         grafana_dockerfile.write_text(locked_grafana + "ENV GF_INSTALL_PLUGINS=attacker/plugin\n")
         failures = verify_grafana_dockerfile(grafana_versions, grafana_root)

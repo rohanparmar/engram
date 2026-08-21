@@ -1962,10 +1962,12 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
         "source_sample_ini_sha256",
         "source_webpack_config_sha256",
         "patched_webpack_config_sha256",
+        "dockerfile_instructions_sha256",
         "go_version",
         "node_version",
         "yarn_version",
         "source_date_epoch",
+        "build_branch",
         "build_packages",
         "runtime_packages",
     }
@@ -1990,6 +1992,11 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
     except OSError as error:
         return [f"Grafana Dockerfile contract is unreadable: {error}"]
     instructions = dockerfile_instructions(source)
+    instruction_receipt = hashlib.sha256(
+        json.dumps(instructions, separators=(",", ":")).encode()
+    ).hexdigest()
+    if instruction_receipt != grafana["dockerfile_instructions_sha256"]:
+        failures.append("Grafana Dockerfile instruction sequence differs from the exact lock")
     from_values = [value for keyword, value in instructions if keyword == "FROM"]
     expected_from = [
         f"{containers['go_1_26_7_alpine_3_24']['reference']} AS source",
@@ -1999,6 +2006,22 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
     ]
     if from_values != expected_from:
         failures.append("Grafana Dockerfile stages differ from the reviewed source-build bases")
+    build_metadata = (
+        f"-X main.version={grafana['version']} "
+        f"-X main.commit={revision} "
+        f"-X main.buildBranch={grafana['build_branch']} "
+        f"-X main.buildstamp={grafana['source_date_epoch']}'"
+    )
+    if build_metadata not in source:
+        failures.append("Grafana build metadata differs from the provenance lock")
+    build_packages = grafana["build_packages"]
+    expected_build_packages = (
+        "apk add --no-cache "
+        f"build-base={build_packages['build_base']} "
+        f"make={build_packages['make']} python3={build_packages['python']}"
+    )
+    if expected_build_packages not in source:
+        failures.append("Grafana build package pins differ from the provenance lock")
     required_fragments = (
         f"wget -O /tmp/grafana.tar.gz '{archive_url}'",
         f"echo '{archive_sha}  /tmp/grafana.tar.gz' | sha256sum -c -",
@@ -2010,6 +2033,8 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
         "GOTOOLCHAIN=local go mod verify",
         "CGO_ENABLED=0 GOMAXPROCS=2 GOTOOLCHAIN=local go build",
         "-buildvcs=false -trimpath -tags oss",
+        f"test \"$(node --version)\" = 'v{grafana['node_version']}'",
+        f"test \"$(node .yarn/releases/yarn-{grafana['yarn_version']}.cjs --version)\" = '{grafana['yarn_version']}'",
         "node .yarn/releases/yarn-4.15.0.cjs install --immutable",
         "new CssMinimizerPlugin({ parallel: false })",
         "node .yarn/releases/yarn-4.15.0.cjs build",

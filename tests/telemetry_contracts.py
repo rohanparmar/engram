@@ -560,10 +560,14 @@ def validate_versions() -> list[str]:
         "patched_webpack_config_sha256": (
             "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
         ),
+        "dockerfile_instructions_sha256": (
+            "e15709a43ac5eb2e15191032f783764cdf1e823c45fe0970f4623b6c10d2d06f"
+        ),
         "go_version": "1.26.7",
         "node_version": "24.19.0",
         "yarn_version": "4.15.0",
         "source_date_epoch": 1786721587,
+        "build_branch": "v13.1.x",
         "build_packages": {
             "build_base": "0.5-r3",
             "make": "4.4.1-r3",

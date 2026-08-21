@@ -295,10 +295,12 @@ source_yarn_cjs_sha256 = "31cb07af197fac43b14bf97a8a03a7010dda364ec8d8b78b0d3d43
 source_sample_ini_sha256 = "561c88cf127457a9a8c8a7d0fa8c30b9950c703e1ff63e75247b5cd7126fc93f"
 source_webpack_config_sha256 = "87ff9943d0bcfd691b29783a5f8263f8833b612ff77664539f269f1719875aed"
 patched_webpack_config_sha256 = "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
+dockerfile_instructions_sha256 = "e15709a43ac5eb2e15191032f783764cdf1e823c45fe0970f4623b6c10d2d06f"
 go_version = "1.26.7"
 node_version = "24.19.0"
 yarn_version = "4.15.0"
 source_date_epoch = 1786721587
+build_branch = "v13.1.x"
 
 [grafana.build_packages]
 build_base = "0.5-r3"

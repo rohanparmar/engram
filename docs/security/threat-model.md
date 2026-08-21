@@ -283,7 +283,14 @@ pull of the publisher image. It binds Grafana v13.1.4 commit
 manifest/license/notice/config hashes, Go 1.26.7, Node 24.19.0, and Yarn
 4.15.0. The source archive guard admits only the recorded rooted member/type,
 byte, and symlink counts; the final image retains no bundled plugins and runs
-as UID 472 with a direct Grafana entrypoint. The Go and Node/Yarn dependency
+as UID 472 with a direct Grafana entrypoint. The build proceeds only after the
+complete normalized Dockerfile instruction
+stream, build branch, source-date epoch, and exact build package pins match
+`versions.lock`; appended instructions cannot inherit trust from matching
+source fragments. Runtime proof checks the binary's embedded
+version/commit/branch/timestamp. Endpoint health remains separate Compose and
+hardened-container evidence rather than a claim made by the one-shot metadata
+verifier. The Go and Node/Yarn dependency
 graphs still need a complete transitive license, provenance, and redistribution
 mapping. The serial CSS-minimizer edit is a source-only, hash-bound build
 resource workaround (`parallel: false`) for the memory-constrained local
@@ -457,8 +464,9 @@ change M0-011 from `TODO` is claimed.
 Repository Actions remain disabled through 2026-08-31 because the available
 quota is exhausted; local evidence cannot be promoted to hosted evidence.
 
-The current local run's committed
-[receipt manifest](receipts/M0-011-otel-arm64.json) binds its source
+The historical 2026-08-20 OpenTelemetry run's committed
+[receipt manifest](receipts/M0-011-otel-arm64.json), bound to source commit
+`9855f2a3bc9bee2f2a986eb9d073a33684295496`, binds its source
 commit/tree and input hashes, scanner database, all image/inspect identities,
 their distinct Compose and scan references, report UUIDs and hashes, and SBOM
 serials and hashes. The static container contract derives every repository
