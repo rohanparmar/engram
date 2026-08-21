@@ -232,7 +232,13 @@ committed Grafana manifest. With the official codeload archive and
 license/notice, Go workspace graph under exact Go 1.26.7, and Yarn
 descriptor/checksum evidence. The security workflow performs this authenticated
 replay through the digest-pinned Go builder and never trusts a host Go binary;
-unavailable Docker or builder identity fails closed. The
+it rejects `DOCKER_HOST` or active contexts that are not local Unix sockets.
+Network access primes the disposable Go module cache, then the graph and
+module inventory are repeated without a container network. The networked and
+offline outputs must be byte-identical, and only the offline result becomes
+authoritative evidence. Each invocation owns and removes a unique cache, so
+consecutive replays do not share state. Unavailable Docker or builder identity
+fails closed without a traceback. The
 `scripts/security.sh grafana-provenance` command adds the publication admission check; it intentionally
 fails closed while Grafana's AGPL decision, transitive Go/Node/Yarn license and
 notice receipts, final-image notice bundle, and MinIO decision are pending.

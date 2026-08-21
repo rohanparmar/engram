@@ -29,6 +29,7 @@ from verify_go_module_provenance import (
     ProvenanceError as GoReplayError,
     ensure_builder_image,
     run_go,
+    validate_local_docker,
 )
 
 
@@ -743,9 +744,10 @@ def compute_go_graph(
         "sumdb": "sum.golang.org",
     }
     try:
+        validate_local_docker()
         ensure_builder_image(runner_source)
     except GoReplayError as error:
-        raise ProvenanceError(f"Grafana Go builder is unavailable: {error}") from error
+        raise ProvenanceError(f"Grafana Go replay environment is unavailable: {error}") from error
     context = GoReplayContext(
         runner="docker",
         source_root=source_root,
@@ -779,20 +781,32 @@ def compute_go_graph(
             context=context,
             extra_environment=workspace_environment,
         )
-        graph_output = run_go(
+        network_graph_output = run_go(
             ["mod", "graph"],
             context=context,
             network=True,
             extra_environment=workspace_environment,
         )
-        modules_output = run_go(
+        network_modules_output = run_go(
             ["list", "-m", "-json", "all"],
             context=context,
             network=True,
             extra_environment=workspace_environment,
         )
+        graph_output = run_go(
+            ["mod", "graph"],
+            context=context,
+            extra_environment=workspace_environment,
+        )
+        modules_output = run_go(
+            ["list", "-m", "-json", "all"],
+            context=context,
+            extra_environment=workspace_environment,
+        )
     except GoReplayError as error:
         raise ProvenanceError(f"Grafana Go workspace replay failed: {error}") from error
+    if (network_graph_output, network_modules_output) != (graph_output, modules_output):
+        raise ProvenanceError("Grafana Go online and offline workspace replay results differ")
     graph_lines = [line for line in graph_output.splitlines() if line]
     normalized_graph = "\n".join(sorted(graph_lines)) + "\n"
     records = _json_stream(modules_output)
@@ -832,16 +846,17 @@ def validate_computed_evidence(source_root: Path, source: dict[str, Any]) -> lis
                 expected_go_version = match.group(1)
     if builder_image is None:
         return ["authenticated Grafana Go replay requires a digest-pinned builder image"]
-    module_cache = source_root.parent / "go-module-cache"
-    module_cache.mkdir()
     try:
-        go_graph = compute_go_graph(
-            source_root,
-            module_cache,
-            builder_image,
-            expected_go_version,
-        )
-    except ProvenanceError as error:
+        with tempfile.TemporaryDirectory(
+            prefix="engram-grafana-go-cache-", dir=source_root.parent
+        ) as directory:
+            go_graph = compute_go_graph(
+                source_root,
+                Path(directory),
+                builder_image,
+                expected_go_version,
+            )
+    except (OSError, ProvenanceError) as error:
         return [str(error)]
     expected_go = source.get("go_graph", {})
     if go_graph != expected_go:

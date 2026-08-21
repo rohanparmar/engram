@@ -10,8 +10,10 @@ import tarfile
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
 
 import verify_grafana_provenance
+import verify_go_module_provenance
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -171,6 +173,164 @@ class GrafanaProvenanceSelfTest(unittest.TestCase):
             "__metadata:\nfoo@npm:1.0.0:\n  checksum: abc\nbar@npm:2.0.0:\n"
         )
         self.assertEqual(counts, {"descriptor_count": 3, "checksum_count": 1})
+
+    def test_go_replay_validates_local_docker_before_builder_acquisition(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-provenance-") as directory:
+            root = Path(directory)
+            (root / "go.work").write_text("go 1.26.7\nuse .\n", encoding="utf-8")
+            module_cache = root / "cache"
+            module_cache.mkdir()
+            with (
+                patch.object(
+                    verify_grafana_provenance,
+                    "validate_local_docker",
+                    side_effect=verify_go_module_provenance.ProvenanceError(
+                        "remote Docker endpoint is not allowed"
+                    ),
+                ) as validate_docker,
+                patch.object(verify_grafana_provenance, "ensure_builder_image") as ensure,
+            ):
+                with self.assertRaisesRegex(
+                    verify_grafana_provenance.ProvenanceError,
+                    "remote Docker endpoint is not allowed",
+                ):
+                    verify_grafana_provenance.compute_go_graph(
+                        root,
+                        module_cache,
+                        "docker.io/library/golang:1.26.7@sha256:" + "a" * 64,
+                    )
+            validate_docker.assert_called_once_with()
+            ensure.assert_not_called()
+
+    def test_go_graph_is_compared_online_and_offline_and_hashes_offline_result(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-provenance-") as directory:
+            root = Path(directory)
+            (root / "go.work").write_text("go 1.26.7\nuse .\n", encoding="utf-8")
+            module_cache = root / "cache"
+            module_cache.mkdir()
+            calls: list[tuple[tuple[str, ...], bool]] = []
+
+            def fake_run_go(
+                arguments: list[str],
+                *,
+                context: object,
+                network: bool = False,
+                extra_environment: dict[str, str] | None = None,
+            ) -> str:
+                del context, extra_environment
+                command = tuple(arguments)
+                calls.append((command, network))
+                if command == ("version",):
+                    return "go version go1.26.7 linux/amd64\n"
+                if command == ("mod", "graph"):
+                    return "main dep@v1.0.0\n"
+                if command == ("list", "-m", "-json", "all"):
+                    return '{"Path":"main","Main":true}\n{"Path":"dep","Version":"v1.0.0"}\n'
+                return ""
+
+            with (
+                patch.object(verify_grafana_provenance, "validate_local_docker"),
+                patch.object(verify_grafana_provenance, "ensure_builder_image"),
+                patch.object(verify_grafana_provenance, "run_go", side_effect=fake_run_go),
+            ):
+                result = verify_grafana_provenance.compute_go_graph(
+                    root,
+                    module_cache,
+                    "docker.io/library/golang:1.26.7@sha256:" + "a" * 64,
+                    "1.26.7",
+                )
+
+        self.assertEqual(result["edge_count"], 1)
+        self.assertEqual(
+            calls,
+            [
+                (("version",), False),
+                (("mod", "download"), True),
+                (("mod", "verify"), False),
+                (("mod", "graph"), True),
+                (("list", "-m", "-json", "all"), True),
+                (("mod", "graph"), False),
+                (("list", "-m", "-json", "all"), False),
+            ],
+        )
+
+    def test_go_graph_replay_rejects_online_offline_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-provenance-") as directory:
+            root = Path(directory)
+            (root / "go.work").write_text("go 1.26.7\nuse .\n", encoding="utf-8")
+            module_cache = root / "cache"
+            module_cache.mkdir()
+            graph_outputs = iter(("main dep@v1.0.0\n", "main other@v1.0.0\n"))
+
+            def fake_run_go(
+                arguments: list[str],
+                *,
+                context: object,
+                network: bool = False,
+                extra_environment: dict[str, str] | None = None,
+            ) -> str:
+                del context, network, extra_environment
+                command = tuple(arguments)
+                if command == ("version",):
+                    return "go version go1.26.7 linux/amd64\n"
+                if command == ("mod", "graph"):
+                    return next(graph_outputs)
+                if command == ("list", "-m", "-json", "all"):
+                    return '{"Path":"main","Main":true}\n'
+                return ""
+
+            with (
+                patch.object(verify_grafana_provenance, "validate_local_docker"),
+                patch.object(verify_grafana_provenance, "ensure_builder_image"),
+                patch.object(verify_grafana_provenance, "run_go", side_effect=fake_run_go),
+            ):
+                with self.assertRaisesRegex(
+                    verify_grafana_provenance.ProvenanceError,
+                    "online and offline",
+                ):
+                    verify_grafana_provenance.compute_go_graph(
+                        root,
+                        module_cache,
+                        "docker.io/library/golang:1.26.7@sha256:" + "a" * 64,
+                        "1.26.7",
+                    )
+
+    def test_missing_docker_executable_is_a_controlled_provenance_failure(self) -> None:
+        with patch.object(
+            verify_go_module_provenance.subprocess,
+            "run",
+            side_effect=FileNotFoundError("docker"),
+        ):
+            with self.assertRaisesRegex(
+                verify_go_module_provenance.ProvenanceError,
+                "cannot acquire the digest-pinned Go builder",
+            ):
+                verify_go_module_provenance.ensure_builder_image(
+                    {"builder_image": "docker.io/library/golang:1.26.7@sha256:" + "a" * 64}
+                )
+
+    def test_computed_evidence_is_repeatable_in_the_same_parent_directory(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-provenance-") as directory:
+            source_root = Path(directory) / "source"
+            source_root.mkdir()
+            (source_root / "yarn.lock").write_text("__metadata:\n", encoding="utf-8")
+            source = {
+                "builder_images": {"go": "docker.io/library/golang:1.26.7@sha256:" + "a" * 64},
+                "go_graph": {},
+                "yarn_graph": {},
+            }
+            with (
+                patch.object(verify_grafana_provenance, "compute_go_graph", return_value={}),
+                patch.object(verify_grafana_provenance, "compute_yarn_graph", return_value={}),
+            ):
+                self.assertEqual(
+                    verify_grafana_provenance.validate_computed_evidence(source_root, source),
+                    [],
+                )
+                self.assertEqual(
+                    verify_grafana_provenance.validate_computed_evidence(source_root, source),
+                    [],
+                )
 
 
 if __name__ == "__main__":

@@ -13099,10 +13099,36 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   comparison confirmed the shared parser is behavior-equivalent to the former
   27-instruction implementation; the corrected lock receipt is
   `cda81fc05f17f3d4001f6e5e2d6dbe8ea4f8d988e2426391e3ab5366ebd2de92`.
-- **Validation and guidance:** Thirteen Grafana hostile tests, workflow
+- **Validation and guidance:** Eighteen Grafana hostile tests, workflow
   contract checks, static archive replay, and the pinned Go 1.26.7 authenticated
   archive replay pass. A missing host Go tool is irrelevant because the replay
   uses the exact builder; unavailable Docker or builder identity fails closed.
   Release admission remains red for the existing AGPL,
   transitive license/notice, final-image notice, and MinIO decision blockers;
   Actions remain disabled through 2026-08-31 and no hosted result is claimed.
+
+### 2026-08-21 — M0-011 Grafana second fixed-head review remediation
+
+- **Boundary and review result:** Independent Standards and Spec review froze
+  `7fdd4bc`/tree `d6c0587` against base `046f6557`. It found four actionable
+  replay-hardening gaps and no product/release-decision regression: remote
+  Docker could reach the Grafana replay, final graph evidence remained
+  network-enabled, missing Docker could traceback, and a fixed sibling cache
+  made same-parent reruns fail.
+- **Implementation and edge cases:** Added red-first hostile coverage, then
+  reused the shared local-Unix Docker guard before builder acquisition. The Go
+  cache is network-primed once; module verification and the final graph/list
+  run with no container network. Networked and offline graph/list bytes must
+  match exactly, while counts and SHA use only the offline result. Missing
+  Docker is a controlled provenance failure. Each validation call owns a
+  managed unique cache, so two consecutive calls neither collide nor share
+  cache state.
+- **Observed validation:** The focused 18-case suite and exact authenticated
+  source/computation replay pass. `just fmt`, `just lint`, `just docs-check`,
+  `just ci-security-policy`, `just test`, and diff hygiene pass; the full gate
+  includes disposable PostgreSQL/site-ledger acceptance, all language suites,
+  four-language golden conformance, and deterministic property smoke.
+- **Completion and next gates:** DCO commit and a fresh immutable two-axis
+  review remain required before push. Grafana AGPL, transitive license/notice,
+  final-image notice, and MinIO human decisions remain unchanged. Actions stay
+  disabled through 2026-08-31; do not infer hosted or publication approval.
