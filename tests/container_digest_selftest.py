@@ -17,7 +17,8 @@ from container_digests import (
     NATS_REVIEWED_CONTAINERS,
     NATS_REVIEWED_LOCK,
     OTEL_CONTEXT_ALLOWLIST,
-    M0_011_OTEL_SOURCE_INPUTS,
+    M0_011_OTEL_MINIMAL_BUILD_INPUTS,
+    M0_011_OTEL_MINIMAL_VERIFIER_INPUTS,
     OTEL_REVIEWED_CONTAINERS,
     OTEL_REVIEWED_LOCK,
     TEMPORAL_ADMIN_CONTEXT_ALLOWLIST,
@@ -45,6 +46,7 @@ from container_digests import (
     verify_temporal_dockerfile,
     verify_receipt_source_commit,
     verify_receipt_source_inputs,
+    verify_receipt_verifier_bindings,
     verify_receipt_scan_references,
 )
 
@@ -319,6 +321,26 @@ def main() -> int:
         )
         if failures := verify_otel_minimal_receipt_evidence(minimal_otel_receipt):
             raise AssertionError(f"valid minimal OpenTelemetry receipt failed: {failures}")
+        if minimal_otel_receipt.get("schema_version") == 2:
+            if failures := verify_receipt_verifier_bindings(
+                repository_root,
+                minimal_otel_receipt,
+                M0_011_OTEL_MINIMAL_VERIFIER_INPUTS,
+            ):
+                raise AssertionError(
+                    f"valid minimal OpenTelemetry verifier binding failed: {failures}"
+                )
+            candidate = copy.deepcopy(minimal_otel_receipt)
+            candidate["verifier_inputs"].pop("scripts/versions_lock.py", None)
+            failures = verify_receipt_verifier_bindings(
+                repository_root,
+                candidate,
+                M0_011_OTEL_MINIMAL_VERIFIER_INPUTS,
+            )
+            if not any("input set differs" in failure for failure in failures):
+                raise AssertionError(
+                    "minimal OpenTelemetry receipt accepted an omitted verifier dependency"
+                )
         for label, mutate, expected in (
             (
                 "image substitution",
@@ -501,8 +523,10 @@ def main() -> int:
         otel_ignore.write_text("\n".join(OTEL_CONTEXT_ALLOWLIST) + "\n")
         if failures := verify_otel_dockerfile(otel_versions, otel_root):
             raise AssertionError(f"locked OTel fixture failed: {failures}")
-        if "deploy/compose/otel/builder-config.yaml" not in M0_011_OTEL_SOURCE_INPUTS:
+        if "deploy/compose/otel/builder-config.yaml" not in M0_011_OTEL_MINIMAL_BUILD_INPUTS:
             raise AssertionError("OpenTelemetry source receipt omitted the builder manifest")
+        if "scripts/versions_lock.py" not in M0_011_OTEL_MINIMAL_VERIFIER_INPUTS:
+            raise AssertionError("OpenTelemetry verifier receipt omitted its shared lock loader")
         for label, candidate in (
             ("containers table", {"containers": None, "otel": dict(OTEL_REVIEWED_LOCK)}),
             ("otel table", {"containers": {}, "otel": None}),

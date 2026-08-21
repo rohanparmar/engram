@@ -269,10 +269,18 @@ M0_011_OTEL_LEGACY_SOURCE_INPUTS = (
     "tests/container_digests.py",
     "versions.lock",
 )
-M0_011_OTEL_SOURCE_INPUTS = (
+M0_011_OTEL_MINIMAL_BUILD_INPUTS = (
     *M0_011_OTEL_LEGACY_SOURCE_INPUTS[:5],
     "deploy/compose/otel/builder-config.yaml",
     *M0_011_OTEL_LEGACY_SOURCE_INPUTS[5:],
+)
+M0_011_OTEL_MINIMAL_VERIFIER_INPUTS = (
+    "scripts/versions_lock.py",
+    "scripts/verify_container_runtime.py",
+    "tests/container_digest_selftest.py",
+    "tests/container_digests.py",
+    "tests/security_baseline_selftest.py",
+    "tests/telemetry_contracts.py",
 )
 M0_011_TEMPORAL_SOURCE_INPUTS = (
     "config/container-vulnerability-policy.json",
@@ -451,6 +459,26 @@ def verify_receipt_source_bindings(
         failures.append("M0-011 container receipt source tree differs from its commit")
     failures.extend(verify_receipt_source_inputs(source_inputs, source_files, required_inputs))
     return failures, source_files
+
+
+def verify_receipt_verifier_bindings(
+    root: Path, receipt: object, required_inputs: tuple[str, ...]
+) -> list[str]:
+    if not isinstance(receipt, dict):
+        return ["M0-011 container receipt manifest is not an object"]
+    binding_fields = ("verifier_commit", "verifier_tree", "verifier_inputs")
+    present_fields = [field for field in binding_fields if field in receipt]
+    if not present_fields:
+        return []
+    if len(present_fields) != len(binding_fields):
+        return ["M0-011 container receipt has incomplete verifier bindings"]
+    verifier_receipt = {
+        "source_commit": receipt["verifier_commit"],
+        "source_tree": receipt["verifier_tree"],
+        "source_inputs": receipt["verifier_inputs"],
+    }
+    failures, _ = verify_receipt_source_bindings(root, verifier_receipt, required_inputs)
+    return [failure.replace("source", "verifier", 1) for failure in failures]
 
 
 def verify_bound_receipt_manifest(
@@ -939,7 +967,10 @@ def verify_m0_011_otel_minimal_receipt_manifest(root: Path = ROOT) -> list[str]:
         receipt = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 minimal OpenTelemetry receipt is unreadable: {error}"]
-    failures, _ = verify_receipt_source_bindings(root, receipt, M0_011_OTEL_SOURCE_INPUTS)
+    failures, _ = verify_receipt_source_bindings(root, receipt, M0_011_OTEL_MINIMAL_BUILD_INPUTS)
+    failures.extend(
+        verify_receipt_verifier_bindings(root, receipt, M0_011_OTEL_MINIMAL_VERIFIER_INPUTS)
+    )
     failures.extend(verify_otel_minimal_receipt_evidence(receipt))
     return failures
 
@@ -2389,6 +2420,9 @@ def main() -> int:
                 "temporal",
                 "temporal_cli",
             ),
+            mapping_entry_tables=("containers",),
+            mapping_entry_string_fields=("reference", "index_digest"),
+            mapping_entry_mapping_fields=("platform_digests",),
         )
     except VersionsLockError as error:
         print(f"FAIL: {error}", file=sys.stderr)

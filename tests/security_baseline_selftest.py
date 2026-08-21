@@ -764,12 +764,31 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             for label, payload, expected in (
                 ("missing", b"[otel]\nversion = '0.159.0'\n", "missing [containers]"),
                 ("scalar", b"containers = 7\n", "malformed [containers]"),
+                (
+                    "scalar entry",
+                    b"[containers]\notel_collector_contrib_0_159_0 = 7\n",
+                    "malformed [containers.otel_collector_contrib_0_159_0]",
+                ),
+                (
+                    "scalar platform digests",
+                    b"[containers.otel_collector_contrib_0_159_0]\n"
+                    b"reference = 'example.invalid/otel@sha256:0000'\n"
+                    b"index_digest = '0000'\n"
+                    b"platform_digests = 7\n",
+                    "malformed [containers.otel_collector_contrib_0_159_0].platform_digests",
+                ),
                 ("non-UTF-8", b"\xff\xfe\x00", "versions.lock is unreadable"),
             ):
                 with self.subTest(hostile_lock=label):
                     fixture.write_bytes(payload)
                     with self.assertRaisesRegex(VersionsLockError, re.escape(expected)):
-                        load_versions_lock(fixture, required_tables=("containers",))
+                        load_versions_lock(
+                            fixture,
+                            required_tables=("containers",),
+                            mapping_entry_tables=("containers",),
+                            mapping_entry_string_fields=("reference", "index_digest"),
+                            mapping_entry_mapping_fields=("platform_digests",),
+                        )
 
         container_gate = (ROOT / "tests/container_digests.py").read_text()
         telemetry_gate = (ROOT / "tests/telemetry_contracts.py").read_text()
@@ -777,7 +796,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertIn('"containers",', container_gate)
         self.assertIn("load_versions_lock(", telemetry_gate)
         self.assertIn(
-            'required_tables=("containers", "grafana", "otel", "telemetry")',
+            'mapping_entry_tables=("containers",)',
             telemetry_gate,
         )
 
