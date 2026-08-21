@@ -539,6 +539,12 @@ def validate_versions() -> list[str]:
         "source_go_sum_sha256": (
             "6b0ccec1509f39bff8ed87b7e3a8189f195a33e1bab9732fdb85d9216b788c13"
         ),
+        "source_go_work_sha256": (
+            "9866e69a60551cafd0815b4cdbeffde88f5c0b4dfe944ad54b29c695a2f65146"
+        ),
+        "source_go_work_sum_sha256": (
+            "0519186c572010eae745d062ec1a00fb993bd8ac6108e4053c647cbe0bfb640b"
+        ),
         "source_package_json_sha256": (
             "b0add0dfe62158b7ed39ce8584c98de0f75fae299668fe3dc4b4c095fb4ec5ef"
         ),
@@ -561,8 +567,16 @@ def validate_versions() -> list[str]:
             "7c59bf6d10c5ddf3888bfb18fbeab7f9c800d52d85b8b150302c5476f6f39313"
         ),
         "dockerfile_instructions_sha256": (
-            "e15709a43ac5eb2e15191032f783764cdf1e823c45fe0970f4623b6c10d2d06f"
+            "654f6462074108de6ed492921327d7387bccde1f9047be08f647472ed2e396eb"
         ),
+        "source_go_graph_sha256": (
+            "b64dab090de64f2ecbeb5ec8eebd30683e6f170e25a984b3b7bbd9c0a908d243"
+        ),
+        "source_go_graph_module_count": 1492,
+        "source_go_workspace_module_count": 35,
+        "source_go_graph_edge_count": 33725,
+        "source_yarn_descriptor_count": 3127,
+        "source_yarn_checksum_count": 2891,
         "tempo_module_version": "v1.5.1-0.20260427112133-525d1bab07e0",
         "tempo_source_revision": "525d1bab07e0257b7b9dc73189eaa6b9d32059e8",
         "tempo_query_limit_fix_revision": "650eb1985a0776789c8564122990f588a742356f",

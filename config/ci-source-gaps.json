@@ -42,6 +42,20 @@
       "reason": "GitHub documents Dependabot support for pnpm 7 through 10, while this repository intentionally pins pnpm 11.20.0. The npm ecosystem configuration is repository-side desired automation, not proof that Dependabot can update this lockfile version.",
       "ci_behavior": "The local sentinel requires cargo, uv, npm, and github-actions entries at the repository root. Until GitHub supports the pinned pnpm major, maintainers must use pnpm outdated plus a reviewed targeted pnpm update and run the complete gates.",
       "blocks_m0_006": false
+    },
+    {
+      "id": "grafana-transitive-license-notice-closure",
+      "status": "SOURCE_GAP",
+      "reason": "The pinned Grafana 13.1.4 archive, Go workspace graph (1,492 external modules; 33,725 edges), Yarn lock (3,127 descriptors; 2,891 checksums), and 30 discovered source license/notice assets are checksum-bound. Complete transitive Go and Node/Yarn package provenance, license expressions, notice texts, and final-image redistribution receipts are not yet present. Grafana's root/default AGPL-3.0-only license also conflicts with the active AGPL deny policy.",
+      "ci_behavior": "The dedicated Grafana provenance verifier recomputes the pinned archive and source evidence when supplied, while the release-admission mode fails closed until human/RFC license approval, transitive receipts, and a complete final-image notice bundle exist. No AGPL exception is inferred from NOASSERTION or scanner/VEX evidence.",
+      "blocks_m0_006": false
+    },
+    {
+      "id": "minio-service-decision",
+      "status": "SOURCE_GAP",
+      "reason": "MinIO remains an explicit external Compose service with 64 actionable occurrences across 54 IDs in the latest recorded scan. Its official repository is archived/read-only and community distribution is source-only; no service replacement, risk acceptance, or patched repository build has been selected.",
+      "ci_behavior": "Keep the current service and its findings visible; do not silently replace or suppress it. M0-011 release admission remains blocked until a human/RFC selects time-bounded local-only risk acceptance, an RFC-backed maintained S3 replacement with migration/equivalence proof, or a repository-owned patched source build with durable license and security evidence.",
+      "blocks_m0_006": false
     }
   ]
 }

@@ -17,7 +17,7 @@ committed branch.
 | Context | Workflow | Purpose |
 |---|---|---|
 | `ci-quality-gate` | `ci.yml` | Formatting, lint, contracts, docs, all native unit-matrix jobs, and the deterministic claims/beliefs property smoke |
-| `security-supply-chain` | `security.yml` | Secret/license policy, networked OSV query, and complete unique-Compose-image scan/SBOM gate |
+| `security-supply-chain` | `security.yml` | Secret/license policy, checksum-bound source contracts, networked OSV query, and complete unique-Compose-image scan/SBOM gate |
 | `locked-toolchain` | `toolchain-locks.yml` | Existing exact toolchain, root lint/test, and lock gate |
 | `protobuf-contracts` | `proto.yml` | Existing EMP schema, compatibility, and generated-output gate |
 | `database-migrations` | `database.yml` | Existing migration history and database acceptance gate |
@@ -226,6 +226,16 @@ This closes Grafana's scanner disposition only for that repository build. The
 checked-in source-bound receipt records MinIO as the sole failed image; the
 MinIO decision and final zero-actionable receipt remain pending.
 
+The distinct `python3 scripts/verify_grafana_provenance.py` gate validates the
+committed Grafana manifest and, when given the official codeload archive,
+recomputes the archive, source-file, discovered license/notice, Go workspace
+graph, and Yarn descriptor/checksum evidence. `scripts/security.sh grafana-provenance`
+adds the publication admission check; it intentionally
+fails closed while Grafana's AGPL decision, transitive Go/Node/Yarn license and
+notice receipts, final-image notice bundle, and MinIO decision are pending.
+This gate does not select a license exception, service replacement, or risk
+acceptance, and it does not convert `NOASSERTION` into license clearance.
+
 Before inventory traversal, the container runner executes
 `tests/temporal_archive_guard.py`. This hostile test runs the same executable
 `tar -tzf`/`tar -tvzf` path/type guard in a network-disabled pinned Alpine
@@ -395,6 +405,8 @@ just ci-security-policy
 just ci-fast-local
 just dependency-scan
 just dependency-vulnerability-fixture
+python3 scripts/verify_grafana_provenance.py --source-archive <grafana-13.1.4.tar.gz>
+scripts/security.sh grafana-provenance
 just container-security
 just security-all
 just ci-secrets

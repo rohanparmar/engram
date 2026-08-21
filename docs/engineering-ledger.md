@@ -13041,3 +13041,35 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   claimed. Remaining OpenTelemetry/Temporal/Grafana closures, Grafana legal
   choice, MinIO RFC/human choice, final zero-actionable scan, and
   legal/publication/release approvals stay open.
+
+### 2026-08-21 — M0-011 Grafana provenance and MinIO decision brief
+
+- **Boundary and status:** Worked only in sibling branch
+  `task/M0-011-grafana-provenance` from `origin/main`
+  `046f6557e6f7718056af0e8ed5e264f499d32beb`; no main, push, PR, merge, or
+  locked license/service decision. This is partial evidence, not M0-011
+  completion.
+- **Implemented:** Added the checksum-bound Grafana 13.1.4 manifest and
+  independent verifier, exact codeload archive recomputation, safe rooted
+  symlink handling, archive/member safety bounds, Go workspace/graph bindings,
+  Yarn descriptor/checksum bindings, and seven hostile selftests. Updated the
+  Grafana source Dockerfile/lock with the graph and Yarn metrics, and added a
+  dedicated fail-closed `scripts/security.sh grafana-provenance` admission
+  mode. Corrected all discovered Apache notice hashes from the pinned archive;
+  the Yarn release maps to the actual `source_yarn_cjs_sha256` lock field.
+- **Evidence:** Static manifest and exact local Grafana archive checks pass;
+  archive SHA is
+  `59b0200efb84a58af857aa252cebeb696ca725c503bae0384c20759cb951035e`, with
+  26,405 members, 192,229,208 regular bytes, seven symlinks, 1,492 external
+  Go modules/33,725 edges, and 3,127 Yarn descriptors/2,891 checksums. Release
+  admission is intentionally red until the explicit AGPL, transitive
+  license/notice, final-image notice, and MinIO decisions close.
+- **Decision guidance and edge cases:** Grafana's root/default AGPL-3.0-only
+  terms conflict with the active AGPL deny policy; `NOASSERTION`, scanner VEX,
+  or source checksums do not grant legal/publication clearance. MinIO remains
+  unchanged pending one of three human/RFC choices: time-bounded local-only
+  risk acceptance, maintained S3 replacement with equivalence/migration proof,
+  or repository-patched source build with full receipts. Preserve the current
+  external service and findings; never silently replace, suppress, or infer a
+  choice. `/tmp/engram-grafana-minio-research.md` contains the primary-source
+  brief and required human inputs.

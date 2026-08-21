@@ -24,6 +24,7 @@ Modes:
   policy              Secret, resolved-license, and Rust source/license policy
   dependencies        Networked OSV audit of committed dependency locks
   dependency-fixture  Prove a known-vulnerable disposable lock is rejected
+  grafana-provenance  Validate Grafana source evidence and release admission
   container           Build/pull, scan, and SBOM every unique Compose image
   all                 Run policy, dependencies, fixture, and container gates
   tool-version TOOL   Verify and print the locked cargo-deny or Trivy version
@@ -251,6 +252,8 @@ run_cargo_policy() {
 run_policy() {
   ./scripts/ci_security.sh policy
   run_cargo_policy
+  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts python3 tests/grafana_provenance_selftest.py
+  python3 scripts/verify_grafana_provenance.py
 }
 
 run_dependencies() {
@@ -300,6 +303,10 @@ run_dependency_fixture() {
     --allowed-parent "$fixture_parent" \
     --required-prefix engram-vulnerable-dependency.
   printf 'Dependency-vulnerability negative fixture passed.\n'
+}
+
+run_grafana_provenance() {
+  python3 scripts/verify_grafana_provenance.py --require-release-ready
 }
 
 container_platform() {
@@ -709,6 +716,10 @@ case "$mode" in
   dependency-fixture)
     [ "$#" -eq 0 ] || { usage; exit 2; }
     run_dependency_fixture
+    ;;
+  grafana-provenance)
+    [ "$#" -eq 0 ] || { usage; exit 2; }
+    run_grafana_provenance
     ;;
   container)
     [ "$#" -eq 0 ] || { usage; exit 2; }
