@@ -563,6 +563,13 @@ def validate_versions() -> list[str]:
         "dockerfile_instructions_sha256": (
             "e15709a43ac5eb2e15191032f783764cdf1e823c45fe0970f4623b6c10d2d06f"
         ),
+        "tempo_module_version": "v1.5.1-0.20260427112133-525d1bab07e0",
+        "tempo_source_revision": "525d1bab07e0257b7b9dc73189eaa6b9d32059e8",
+        "tempo_query_limit_fix_revision": "650eb1985a0776789c8564122990f588a742356f",
+        "tempo_ssec_fix_revision": "bb8ca663db34a0980c9758b40d918fda3b4dbec3",
+        "tempo_vex_document": "config/grafana-tempo.openvex.json",
+        "tempo_vex_sha256": ("b6a9192867713b6e740f2d1d1176e45188ad839e1ec97ce9f8d23d37bf26a12b"),
+        "tempo_vex_issued_at": "2026-08-21T02:01:30Z",
         "go_version": "1.26.7",
         "node_version": "24.19.0",
         "yarn_version": "4.15.0",

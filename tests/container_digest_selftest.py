@@ -822,6 +822,8 @@ def main() -> int:
         grafana_root = root / "grafana-fixture"
         grafana_container = grafana_root / "deploy/compose/grafana"
         grafana_container.mkdir(parents=True)
+        grafana_config = grafana_root / "config"
+        grafana_config.mkdir(parents=True)
         with (repository_root / "versions.lock").open("rb") as handle:
             grafana_lock = tomllib.load(handle)["grafana"]
         grafana_versions = {
@@ -833,6 +835,9 @@ def main() -> int:
         locked_grafana = (repository_root / "deploy/compose/grafana/Dockerfile").read_text()
         grafana_dockerfile.write_text(locked_grafana)
         grafana_ignore.write_text("\n".join(GRAFANA_CONTEXT_ALLOWLIST) + "\n")
+        (grafana_config / "grafana-tempo.openvex.json").write_bytes(
+            (repository_root / "config/grafana-tempo.openvex.json").read_bytes()
+        )
         if failures := verify_grafana_dockerfile(grafana_versions, grafana_root):
             raise AssertionError(f"locked Grafana fixture failed: {failures}")
 

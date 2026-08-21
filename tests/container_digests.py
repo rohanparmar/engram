@@ -1963,6 +1963,13 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
         "source_webpack_config_sha256",
         "patched_webpack_config_sha256",
         "dockerfile_instructions_sha256",
+        "tempo_module_version",
+        "tempo_source_revision",
+        "tempo_query_limit_fix_revision",
+        "tempo_ssec_fix_revision",
+        "tempo_vex_document",
+        "tempo_vex_sha256",
+        "tempo_vex_issued_at",
         "go_version",
         "node_version",
         "yarn_version",
@@ -1982,6 +1989,18 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
             not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
         ):
             failures.append(f"Grafana {field} is not a SHA-256 digest")
+    if not grafana["tempo_source_revision"].startswith(
+        grafana["tempo_module_version"].rsplit("-", 1)[1]
+    ):
+        failures.append("Grafana Tempo module version differs from its exact source revision")
+    vex_path = root / str(grafana["tempo_vex_document"])
+    try:
+        vex_sha = hashlib.sha256(vex_path.read_bytes()).hexdigest()
+    except OSError as error:
+        failures.append(f"Grafana OpenVEX document is unreadable: {error}")
+    else:
+        if vex_sha != grafana["tempo_vex_sha256"]:
+            failures.append("Grafana OpenVEX document differs from its exact SHA-256 lock")
     for name, expected_container in GRAFANA_REVIEWED_CONTAINERS.items():
         if containers.get(name) != expected_container:
             failures.append(f"Grafana {name} image identity differs from the reviewed lock")

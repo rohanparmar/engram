@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -39,6 +41,22 @@ RESULT_LIST_FIELDS = (
     "Licenses",
     "CustomResources",
 )
+GRAFANA_VEX_ADVISORIES = {
+    "CVE-2026-21728": {
+        "aliases": ["GHSA-p4r4-xvrq-gvmc", "GO-2026-5528"],
+        "description": "Tempo query limit results in unbounded memory allocation",
+        "fix_field": "tempo_query_limit_fix_revision",
+        "fixed_behavior": "the bounded default",
+    },
+    "CVE-2026-28377": {
+        "aliases": ["GHSA-ffqx-q65f-36jf", "GO-2026-5359"],
+        "description": (
+            "Tempo S3 SSE-C encryption key exposed in plaintext through the configuration endpoint"
+        ),
+        "fix_field": "tempo_ssec_fix_revision",
+        "fixed_behavior": "secret redaction",
+    },
+}
 
 
 def load_json(path: Path) -> object:
@@ -246,7 +264,13 @@ def image_eosl(metadata: dict) -> object:
     return os_metadata.get("EOSL", EOSL_MISSING)
 
 
-def validate_result_content(result: dict, *, label: str, result_index: int) -> None:
+def validate_result_content(
+    result: dict,
+    *,
+    label: str,
+    result_index: int,
+    allow_experimental_modified_findings: bool = False,
+) -> None:
     content_count = 0
     for field in RESULT_LIST_FIELDS:
         if field not in result:
@@ -273,6 +297,18 @@ def validate_result_content(result: dict, *, label: str, result_index: int) -> N
             raise ValueError(f"{label} result {result_index} has a malformed summary")
         content_count += successes + failures
 
+    if "ExperimentalModifiedFindings" in result:
+        if not allow_experimental_modified_findings:
+            raise ValueError(
+                f"{label} result {result_index} contains unexpected experimental findings"
+            )
+        modified = result["ExperimentalModifiedFindings"]
+        if not isinstance(modified, list) or any(
+            not isinstance(item, dict) or not item for item in modified
+        ):
+            raise ValueError(f"{label} result {result_index} has malformed experimental findings")
+        content_count += len(modified)
+
     if content_count == 0:
         raise ValueError(f"{label} result {result_index} has no substantive scan content")
 
@@ -284,6 +320,7 @@ def validate_trivy_report(
     expected_version: str,
     expected_artifact_type: str,
     expected_artifact_name: str | None = None,
+    allow_experimental_modified_findings: bool = False,
 ) -> dict:
     if not isinstance(payload, dict):
         raise ValueError(f"{label} report is not an object")
@@ -320,8 +357,171 @@ def validate_trivy_report(
         for field in ("Target", "Class", "Type"):
             if not isinstance(result.get(field), str) or not result[field]:
                 raise ValueError(f"{label} result {result_index} has no {field}")
-        validate_result_content(result, label=label, result_index=result_index)
+        validate_result_content(
+            result,
+            label=label,
+            result_index=result_index,
+            allow_experimental_modified_findings=allow_experimental_modified_findings,
+        )
     return payload
+
+
+def grafana_openvex_contract(grafana: dict) -> dict:
+    version = grafana["version"]
+    issued_at = grafana["tempo_vex_issued_at"]
+    tempo_revision = grafana["tempo_source_revision"]
+    tempo_purl = f"pkg:golang/github.com/grafana/tempo@{grafana['tempo_module_version']}"
+    document_id = f"https://engram.dev/security/vex/grafana/{version}/tempo"
+    statements = []
+    for advisory_id, advisory in GRAFANA_VEX_ADVISORIES.items():
+        fix = grafana[advisory["fix_field"]]
+        statements.append(
+            {
+                "@id": f"{document_id}/{advisory_id}",
+                "version": 1,
+                "timestamp": issued_at,
+                "last_updated": issued_at,
+                "vulnerability": {
+                    "@id": f"https://nvd.nist.gov/vuln/detail/{advisory_id}",
+                    "name": advisory_id,
+                    "aliases": advisory["aliases"],
+                    "description": advisory["description"],
+                },
+                "products": [
+                    {
+                        "@id": tempo_purl,
+                        "identifiers": {"purl": tempo_purl},
+                    }
+                ],
+                "status": "fixed",
+                "status_notes": (
+                    f"The exact embedded Tempo revision {tempo_revision} descends from "
+                    f"upstream fix {fix} and contains {advisory['fixed_behavior']}."
+                ),
+                "impact_statement": (
+                    "This statement applies only to the exact Tempo PURL and must be "
+                    "revalidated when Grafana's resolved module version or source input changes."
+                ),
+            }
+        )
+    return {
+        "@context": "https://openvex.dev/ns/v0.2.0",
+        "@id": document_id,
+        "author": "Engram project",
+        "role": "Downstream integrator",
+        "timestamp": issued_at,
+        "last_updated": issued_at,
+        "version": 1,
+        "tooling": "Trivy 0.70.0; Engram container scan receipt verifier",
+        "statements": statements,
+    }
+
+
+def finding_purl(finding: dict, *, label: str) -> str:
+    identifier = finding.get("PkgIdentifier")
+    purl = identifier.get("PURL") if isinstance(identifier, dict) else finding.get("PURL")
+    if not isinstance(purl, str) or not purl:
+        raise ValueError(f"{label} has no package PURL")
+    return purl
+
+
+def finding_receipt(result: dict, finding: dict) -> str:
+    return json.dumps(
+        {
+            "Target": result.get("Target"),
+            "Class": result.get("Class"),
+            "Type": result.get("Type"),
+            "Finding": finding,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def validate_grafana_vex(
+    *,
+    document_path: Path,
+    adjudicated_path: Path,
+    actionable: dict,
+    expected_version: str,
+    expected_artifact_name: str,
+    image_id: str,
+    image_source: str,
+    image_reference: str,
+    grafana: dict,
+) -> tuple[dict, int, str]:
+    if image_id != "grafana" or image_source != "repository-build":
+        raise ValueError("VEX adjudication is restricted to the repository-built Grafana image")
+    if image_reference != "engram-security-grafana:local":
+        raise ValueError(
+            "Grafana VEX image reference differs from the exact security-build identity"
+        )
+    try:
+        document_bytes = document_path.read_bytes()
+    except OSError as error:
+        raise ValueError(f"cannot read {document_path}: {error}") from error
+    if hashlib.sha256(document_bytes).hexdigest() != grafana["tempo_vex_sha256"]:
+        raise ValueError("Grafana OpenVEX document differs from its exact SHA-256 lock")
+    document = load_json(document_path)
+    validate_created_at(grafana["tempo_vex_issued_at"], label="Grafana OpenVEX")
+    if document != grafana_openvex_contract(grafana):
+        raise ValueError("Grafana OpenVEX document differs from the exact reviewed contract")
+
+    adjudicated = validate_trivy_report(
+        load_json(adjudicated_path),
+        label="VEX-adjudicated vulnerability",
+        expected_version=expected_version,
+        expected_artifact_type="container_image",
+        expected_artifact_name=expected_artifact_name,
+        allow_experimental_modified_findings=True,
+    )
+    raw_receipts: Counter[str] = Counter()
+    raw_advisories: set[str] = set()
+    tempo_purl = f"pkg:golang/github.com/grafana/tempo@{grafana['tempo_module_version']}"
+    for result in actionable["Results"]:
+        for finding in result.get("Vulnerabilities", []):
+            advisory_id = finding.get("VulnerabilityID")
+            if not isinstance(advisory_id, str):
+                raise ValueError("raw Grafana actionable finding has no advisory ID")
+            if finding_purl(finding, label=f"raw {advisory_id} finding") != tempo_purl:
+                raise ValueError("raw Grafana actionable finding differs from the exact Tempo PURL")
+            raw_advisories.add(advisory_id)
+            raw_receipts[finding_receipt(result, finding)] += 1
+    if raw_advisories != set(GRAFANA_VEX_ADVISORIES) or sum(raw_receipts.values()) != 2:
+        raise ValueError("raw Grafana actionable report differs from the two reviewed Tempo CVEs")
+
+    modified_receipts: Counter[str] = Counter()
+    modified_advisories: set[str] = set()
+    residual_vulnerabilities, residual_secrets = findings(
+        adjudicated, label="VEX-adjudicated vulnerability"
+    )
+    if residual_vulnerabilities or residual_secrets:
+        raise ValueError("VEX-adjudicated Grafana report retains ordinary findings")
+    for result_index, result in enumerate(adjudicated["Results"]):
+        for modified_index, modified in enumerate(result.get("ExperimentalModifiedFindings", [])):
+            label = f"VEX-adjudicated result {result_index} finding {modified_index}"
+            if (
+                modified.get("Type") != "vulnerability"
+                or modified.get("Status") != "fixed"
+                or modified.get("Statement") != ""
+                or modified.get("Source") != str(document_path)
+            ):
+                raise ValueError(f"{label} has a malformed Trivy VEX disposition")
+            finding = modified.get("Finding")
+            if not isinstance(finding, dict):
+                raise ValueError(f"{label} does not retain the raw finding")
+            advisory_id = finding.get("VulnerabilityID")
+            if not isinstance(advisory_id, str):
+                raise ValueError(f"{label} has no advisory ID")
+            if finding_purl(finding, label=label) != tempo_purl:
+                raise ValueError(f"{label} differs from the exact Tempo PURL")
+            modified_advisories.add(advisory_id)
+            modified_receipts[finding_receipt(result, finding)] += 1
+    if modified_advisories != set(GRAFANA_VEX_ADVISORIES):
+        raise ValueError("Trivy did not apply both exact Grafana Tempo VEX statements")
+    if modified_receipts != raw_receipts:
+        raise ValueError("VEX-modified Grafana findings differ from the retained raw report")
+    return adjudicated, sum(modified_receipts.values()), tempo_purl
 
 
 def component_property_values(component: dict, name: str) -> list[str]:
@@ -353,7 +553,7 @@ def validate_cyclonedx_sbom(
     expected_artifact_name: str,
     expected_image_id: str,
     image_metadata: dict,
-    scan_reports: tuple[dict, dict, dict],
+    scan_reports: tuple[dict, ...],
 ) -> list[dict]:
     if not isinstance(payload, dict) or payload.get("bomFormat") != "CycloneDX":
         raise ValueError("Container SBOM is not a CycloneDX document")
@@ -490,6 +690,8 @@ def main() -> int:
     parser.add_argument("--image-source", choices=("repository-build", "external"), required=True)
     parser.add_argument("--image-id", required=True)
     parser.add_argument("--expected-image-reference", required=True)
+    parser.add_argument("--vex-document", type=Path)
+    parser.add_argument("--vex-adjudicated-vulnerabilities", type=Path)
     parser.add_argument(
         "--policy",
         type=Path,
@@ -517,6 +719,10 @@ def main() -> int:
                 raise ValueError("external image identity checks disagree")
         if not arguments.expected_image_reference:
             raise ValueError("expected image reference is empty")
+        if (arguments.vex_document is None) != (arguments.vex_adjudicated_vulnerabilities is None):
+            raise ValueError(
+                "Grafana VEX document and adjudicated report must be supplied together"
+            )
         acceptance = local_development_risk_acceptance(arguments.policy)
         expected_artifact_name = inspected_image_id
         inventory_payload = load_json(arguments.inventory)
@@ -524,7 +730,8 @@ def main() -> int:
         secret_payload = load_json(arguments.secrets)
         sbom = load_json(arguments.sbom)
         with (ROOT / "versions.lock").open("rb") as handle:
-            expected_version = tomllib.load(handle)["security"]["trivy"]["version"]
+            versions = tomllib.load(handle)
+        expected_version = versions["security"]["trivy"]["version"]
         inventory = validate_trivy_report(
             inventory_payload,
             label="inventory",
@@ -574,6 +781,23 @@ def main() -> int:
             image_reference=arguments.expected_image_reference,
             observed=actionable_advisory_ids,
         )
+        vex_adjudicated = None
+        vex_fixed_count = 0
+        vex_tempo_purl = None
+        if arguments.vex_document is not None:
+            if acceptance is not None:
+                raise ValueError("VEX adjudication cannot be combined with risk acceptance")
+            vex_adjudicated, vex_fixed_count, vex_tempo_purl = validate_grafana_vex(
+                document_path=arguments.vex_document,
+                adjudicated_path=arguments.vex_adjudicated_vulnerabilities,
+                actionable=actionable,
+                expected_version=expected_version,
+                expected_artifact_name=expected_artifact_name,
+                image_id=arguments.image_id,
+                image_source=arguments.image_source,
+                image_reference=arguments.expected_image_reference,
+                grafana=versions["grafana"],
+            )
     except ValueError as error:
         print(f"Container scan receipt failed closed: {error}", file=sys.stderr)
         return 1
@@ -581,25 +805,21 @@ def main() -> int:
         print(f"Container scan receipt failed closed: {error}", file=sys.stderr)
         return 1
 
-    artifact_ids = {
-        inventory.get("ArtifactID"),
-        actionable.get("ArtifactID"),
-        secret_report.get("ArtifactID"),
-    }
+    image_reports = [inventory, actionable, secret_report]
+    if vex_adjudicated is not None:
+        image_reports.append(vex_adjudicated)
+    artifact_ids = {report.get("ArtifactID") for report in image_reports}
     if len(artifact_ids) != 1:
         print(
             "Container vulnerability and secret reports describe different artifacts.",
             file=sys.stderr,
         )
         return 1
-    report_ids = {
-        inventory.get("ReportID"),
-        actionable.get("ReportID"),
-        secret_report.get("ReportID"),
-    }
-    if len(report_ids) != 3:
+    report_ids = {report.get("ReportID") for report in image_reports}
+    if len(report_ids) != len(image_reports):
         print(
-            "Container inventory, actionable, and secret reports must have distinct identities.",
+            "Container inventory, actionable, secret, and optional VEX reports must have "
+            "distinct identities.",
             file=sys.stderr,
         )
         return 1
@@ -624,6 +844,10 @@ def main() -> int:
             "Container vulnerability and secret reports have different image IDs.", file=sys.stderr
         )
         return 1
+    vex_metadata = vex_adjudicated.get("Metadata") if vex_adjudicated is not None else None
+    if vex_metadata is not None and vex_metadata.get("ImageID") != image_id:
+        print("VEX-adjudicated report has a different image ID.", file=sys.stderr)
+        return 1
     immutable_inventory = immutable_image_metadata(inventory_metadata)
     inventory_eosl = image_eosl(inventory_metadata)
     actionable_eosl = image_eosl(actionable_metadata)
@@ -633,6 +857,13 @@ def main() -> int:
         or immutable_image_metadata(secret_metadata) != immutable_inventory
         or actionable_eosl != inventory_eosl
         or (secret_eosl is not EOSL_MISSING and secret_eosl != inventory_eosl)
+        or (
+            vex_metadata is not None
+            and (
+                immutable_image_metadata(vex_metadata) != immutable_inventory
+                or image_eosl(vex_metadata) != inventory_eosl
+            )
+        )
     ):
         print("Container reports have different immutable image metadata.", file=sys.stderr)
         return 1
@@ -687,7 +918,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    if actionable_vulnerabilities and not accepted_advisory_ids:
+    if actionable_vulnerabilities and not accepted_advisory_ids and vex_fixed_count == 0:
         print(
             "Actionable vulnerability report is not empty after a successful gate.",
             file=sys.stderr,
@@ -703,11 +934,24 @@ def main() -> int:
             expected_artifact_name=expected_artifact_name,
             expected_image_id=image_id,
             image_metadata=inventory_metadata,
-            scan_reports=(inventory, actionable, secret_report),
+            scan_reports=tuple(image_reports),
         )
     except ValueError as error:
         print(f"Container scan receipt failed closed: {error}", file=sys.stderr)
         return 1
+    if vex_tempo_purl is not None:
+        matching_components = [
+            component
+            for component in components
+            if component.get("purl") == vex_tempo_purl
+            and component.get("version") == versions["grafana"]["tempo_module_version"]
+        ]
+        if len(matching_components) != 1:
+            print(
+                "Container SBOM does not contain the exact VEX-adjudicated Tempo component.",
+                file=sys.stderr,
+            )
+            return 1
     severities = {str(item.get("Severity", "")).upper() for item in inventory_vulnerabilities}
     if not severities.issubset({"HIGH", "CRITICAL"}):
         print("Container inventory contains severity outside the policy scope.", file=sys.stderr)
@@ -744,7 +988,11 @@ def main() -> int:
     actionable_status = (
         f"{len(accepted_advisory_ids)} accepted local-development-only advisory IDs"
         if accepted_advisory_ids
-        else "zero actionable vulnerabilities"
+        else (
+            f"{vex_fixed_count} VEX-fixed actionable vulnerabilities and zero residual findings"
+            if vex_fixed_count
+            else "zero actionable vulnerabilities"
+        )
     )
     print(
         f"Container reports validated for {inventory['ArtifactName']}: "

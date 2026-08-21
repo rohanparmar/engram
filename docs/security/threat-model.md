@@ -296,14 +296,19 @@ mapping. The serial CSS-minimizer edit is a source-only, hash-bound build
 resource workaround (`parallel: false`) for the memory-constrained local
 Docker Desktop builder; it is not a security, performance, or reproducibility
 result. Targeted arm64 build and runtime proof pass. A Grafana-only Trivy run
-observes two inventory/actionable findings across two Tempo-module IDs
+observes two raw inventory/actionable findings across two Tempo-module IDs
 (`CVE-2026-21728` and `CVE-2026-28377`), zero secrets, zero high/critical
-misconfigurations, and a 600-component/601-dependency SBOM. The two findings
-remain formally blocked pending reviewed VEX/reachability adjudication, and the
-frozen ten-image source-bound receipt remains pending. The prior external
+misconfigurations, and a 600-component/601-dependency SBOM. The exact embedded
+Tempo commit `525d1bab07e0257b7b9dc73189eaa6b9d32059e8` descends from the
+upstream fixes for both findings. The checksum-locked OpenVEX document records
+two `fixed` statements scoped to that exact Tempo PURL. A second native Trivy
+scan retains both complete raw findings as modified findings; the verifier
+accepts only exact raw/modified equality and zero ordinary residual findings.
+This is neither `.trivyignore` nor the schema-v4 MinIO risk-acceptance seam.
+The frozen ten-image source-bound receipt remains pending. The prior external
 Grafana observation of 22 occurrences across 13 IDs is now reduced by 20
-occurrences and 11 IDs in the targeted run; no zero-actionable result is
-claimed.
+occurrences and 11 IDs in the targeted run. The raw findings remain visible;
+only their exact fixed disposition is machine-enforced.
 
 `tests/temporal_archive_guard.py` is an executable hostile-archive test run by
 the container gate before inventory traversal. In a network-disabled pinned
@@ -450,17 +455,20 @@ historical receipt recorded fix-available findings for MinIO, both then-external
 Temporal images, and Grafana; Grafana 13.2.0 was explicitly rejected after its
 real scan increased the actionable surface.
 
-The current Grafana candidate changes the intended canonical split to seven
+The current Grafana source build changes the intended canonical split to seven
 repository builds and three external images. Its arm64 build and runtime proof
 pass. A complete current-tree traversal at
 `.cache/ci/security/container-run.rdLR09` ran all scan modes over all ten image
-IDs: eight images passed the actionable gate, MinIO retained 64 actionable
-occurrences, and source-built Grafana retained two actionable Tempo-module
-occurrences across two IDs. Every image had zero secret findings and every
-repository build had zero high/critical misconfigurations. This ignored local
-run is red evidence, not a frozen ten-image acceptance receipt. No Grafana
-VEX decision, zero-actionable result, hosted CI evidence, or authorization to
-change M0-011 from `TODO` is claimed.
+IDs. The VEX-enabled traversal retained MinIO's 64 actionable occurrences and
+the source-built Grafana's two raw Tempo occurrences. Exact replay of Grafana's
+immutable reports passed with both findings recorded as VEX-fixed and zero
+residual findings; the initial aggregate run still named Grafana because the
+new verifier incorrectly expected the Compose runtime tag instead of the
+security runner's distinct build tag, a candidate-only defect corrected before
+publication. Every image had zero secret findings and every repository build
+had zero high/critical misconfigurations. This local evidence is not yet the
+frozen source-bound receipt. MinIO, hosted CI, and authority to change M0-011
+from `TODO` remain open.
 Repository Actions remain disabled through 2026-08-31 because the available
 quota is exhausted; local evidence cannot be promoted to hosted evidence.
 

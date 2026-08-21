@@ -31,6 +31,7 @@ TEST_REPORT_IDS = {
     "inventory": "019fcfc4-69a7-7318-9196-4995748389f9",
     "actionable": "019fcfc4-69a8-7318-9196-4995748389f9",
     "secrets": "019fcfc4-69a9-7318-9196-4995748389f9",
+    "vex": "019fcfc4-69aa-7318-9196-4995748389f9",
 }
 TEST_CREATED_AT = "2026-08-05T08:03:03.655204+05:30"
 TEST_DIFF_ID = "sha256:" + "b" * 64
@@ -230,12 +231,14 @@ def container_scan_contract_failures(script: str) -> list[str]:
     try:
         actionable = trivy_image_command(script, "$slug-actionable-vulnerabilities.json")
         secrets = trivy_image_command(script, "$slug-secret-findings.json")
+        vex_adjudicated = trivy_image_command(script, "$slug-vex-adjudicated-vulnerabilities.json")
     except ValueError as error:
         return [str(error)]
 
     for output_name in (
         "$slug-vulnerability-inventory.json",
         "$slug-actionable-vulnerabilities.json",
+        "$slug-vex-adjudicated-vulnerabilities.json",
         "$slug-secret-findings.json",
         "$slug-misconfigurations.json",
         "$slug-image.cdx.json",
@@ -272,6 +275,21 @@ def container_scan_contract_failures(script: str) -> list[str]:
             failures.append(f"actionable vulnerability command lacks {required}")
     if "--scanners vuln,secret" in actionable:
         failures.append("actionable vulnerability command also scans secrets")
+    if "--vex" in actionable or "--show-suppressed" in actionable:
+        failures.append("raw actionable vulnerability command applies VEX")
+
+    for required in (
+        "--scanners vuln",
+        "--severity HIGH,CRITICAL",
+        "--ignore-unfixed",
+        "--vex config/grafana-tempo.openvex.json",
+        "--show-suppressed",
+        "--exit-code 0",
+    ):
+        if required not in vex_adjudicated:
+            failures.append(f"VEX-adjudicated vulnerability command lacks {required}")
+    if "--ignore-status" in vex_adjudicated:
+        failures.append("VEX-adjudicated vulnerability command overrides ignore-unfixed")
 
     for required in (
         "--scanners secret",
@@ -305,6 +323,8 @@ def run_container_report_verifier(
     expected_image_reference: str | None = None,
     image_id: str = "nats",
     policy_path: Path | None = None,
+    vex_document_path: Path | None = None,
+    vex_adjudicated_path: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     if expected_image_reference is None:
         expected_image_reference = (
@@ -330,6 +350,10 @@ def run_container_report_verifier(
     ]
     if policy_path is not None:
         command.extend(("--policy", str(policy_path)))
+    if vex_document_path is not None:
+        command.extend(("--vex-document", str(vex_document_path)))
+    if vex_adjudicated_path is not None:
+        command.extend(("--vex-adjudicated-vulnerabilities", str(vex_adjudicated_path)))
     if include_image_inspect:
         command.extend(("--image-inspect", str(paths["inspect"])))
     if include_misconfigurations:
@@ -1631,6 +1655,264 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                         if item["name"] != property_name
                     ]
                     completed = verify(base_report, candidate_sbom)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+    def test_grafana_vex_retains_exact_raw_findings_and_fails_closed(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        image_reference = "engram-security-grafana:local"
+        tempo_version = "v1.5.1-0.20260427112133-525d1bab07e0"
+        tempo_purl = f"pkg:golang/github.com/grafana/tempo@{tempo_version}"
+        metadata = complete_image_metadata(
+            reference=image_reference,
+            repo_tags=[image_reference],
+            repo_digests=[],
+        )
+        vulnerabilities = [
+            {
+                "VulnerabilityID": advisory_id,
+                "PkgName": "github.com/grafana/tempo",
+                "PkgID": f"github.com/grafana/tempo@{tempo_version}",
+                "PkgIdentifier": {"PURL": tempo_purl, "UID": "18b157406ef90a65"},
+                "InstalledVersion": tempo_version,
+                "FixedVersion": fixed_version,
+                "Status": "fixed",
+                "Severity": "HIGH",
+            }
+            for advisory_id, fixed_version in (
+                ("CVE-2026-21728", "2.8.4, 2.9.2, 2.10.2"),
+                ("CVE-2026-28377", "2.10.3"),
+            )
+        ]
+
+        def image_report(*, results: list[dict] | None = None) -> dict:
+            return {
+                "SchemaVersion": 2,
+                "ArtifactName": TEST_ARTIFACT_NAME,
+                "ArtifactType": "container_image",
+                "ArtifactID": TEST_IMAGE_ID,
+                "Metadata": metadata,
+                "Results": [] if results is None else results,
+                "CreatedAt": TEST_CREATED_AT,
+                "Trivy": {"Version": trivy_version},
+            }
+
+        finding_result = {
+            "Target": "usr/share/grafana/bin/grafana",
+            "Class": "lang-pkgs",
+            "Type": "gobinary",
+            "Vulnerabilities": vulnerabilities,
+        }
+        misconfigurations = {
+            **image_report(),
+            "ArtifactName": "Dockerfile",
+            "ArtifactType": "filesystem",
+            "ArtifactID": "",
+            "Metadata": {},
+            "ReportID": "019fcfc4-69ab-7318-9196-4995748389f9",
+            "Results": [
+                {
+                    "Target": "Dockerfile",
+                    "Class": "config",
+                    "Type": "dockerfile",
+                    "MisconfSummary": {"Successes": 1, "Failures": 0},
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-vex-") as temporary:
+            fixture_root = Path(temporary)
+            paths = {
+                name: fixture_root / f"{name}.json"
+                for name in (
+                    "inventory",
+                    "actionable",
+                    "secrets",
+                    "misconfigurations",
+                    "sbom",
+                    "inspect",
+                    "vex_document",
+                    "vex_adjudicated",
+                )
+            }
+            paths["inventory"].write_text(
+                json.dumps(
+                    {
+                        **image_report(results=[finding_result]),
+                        "ReportID": TEST_REPORT_IDS["inventory"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            paths["actionable"].write_text(
+                json.dumps(
+                    {
+                        **image_report(results=[finding_result]),
+                        "ReportID": TEST_REPORT_IDS["actionable"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            paths["secrets"].write_text(
+                json.dumps({**image_report(), "ReportID": TEST_REPORT_IDS["secrets"]}),
+                encoding="utf-8",
+            )
+            paths["misconfigurations"].write_text(json.dumps(misconfigurations), encoding="utf-8")
+            paths["sbom"].write_text(
+                json.dumps(
+                    cyclonedx_sbom(
+                        trivy_version=trivy_version,
+                        image_reference=image_reference,
+                        repo_tags=[image_reference],
+                        repo_digests=[],
+                        components=[
+                            {
+                                "bom-ref": tempo_purl,
+                                "type": "library",
+                                "group": "github.com/grafana",
+                                "name": "tempo",
+                                "version": tempo_version,
+                                "purl": tempo_purl,
+                            }
+                        ],
+                    )
+                ),
+                encoding="utf-8",
+            )
+            paths["inspect"].write_text(
+                json.dumps(
+                    docker_inspect_payload(
+                        repo_tags=[image_reference],
+                        repo_digests=[],
+                    )
+                ),
+                encoding="utf-8",
+            )
+            paths["vex_document"].write_bytes(
+                (ROOT / "config/grafana-tempo.openvex.json").read_bytes()
+            )
+            paths["vex_adjudicated"].write_text(
+                json.dumps(
+                    {
+                        **image_report(
+                            results=[
+                                {
+                                    "Target": finding_result["Target"],
+                                    "Class": finding_result["Class"],
+                                    "Type": finding_result["Type"],
+                                    "ExperimentalModifiedFindings": [
+                                        {
+                                            "Type": "vulnerability",
+                                            "Status": "fixed",
+                                            "Statement": "",
+                                            "Source": str(paths["vex_document"]),
+                                            "Finding": finding,
+                                        }
+                                        for finding in vulnerabilities
+                                    ],
+                                }
+                            ]
+                        ),
+                        "ReportID": TEST_REPORT_IDS["vex"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            completed = run_container_report_verifier(
+                paths,
+                expected_image_reference=image_reference,
+                image_id="grafana",
+                vex_document_path=paths["vex_document"],
+                vex_adjudicated_path=paths["vex_adjudicated"],
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("2 VEX-fixed actionable vulnerabilities", completed.stdout)
+
+            base_actionable = json.loads(paths["actionable"].read_text(encoding="utf-8"))
+            base_vex_report = json.loads(paths["vex_adjudicated"].read_text(encoding="utf-8"))
+            base_document = paths["vex_document"].read_bytes()
+
+            def verify_mutation(
+                *,
+                actionable: dict = base_actionable,
+                vex_report: dict = base_vex_report,
+                document: bytes = base_document,
+                verifier_image_id: str = "grafana",
+                include_document: bool = True,
+                include_adjudicated: bool = True,
+            ) -> subprocess.CompletedProcess[str]:
+                paths["actionable"].write_text(json.dumps(actionable), encoding="utf-8")
+                paths["vex_adjudicated"].write_text(json.dumps(vex_report), encoding="utf-8")
+                paths["vex_document"].write_bytes(document)
+                return run_container_report_verifier(
+                    paths,
+                    expected_image_reference=image_reference,
+                    image_id=verifier_image_id,
+                    vex_document_path=(paths["vex_document"] if include_document else None),
+                    vex_adjudicated_path=(
+                        paths["vex_adjudicated"] if include_adjudicated else None
+                    ),
+                )
+
+            missing_modified = copy.deepcopy(base_vex_report)
+            missing_modified["Results"][0]["ExperimentalModifiedFindings"].pop()
+            changed_raw = copy.deepcopy(base_actionable)
+            changed_raw["Results"][0]["Vulnerabilities"][0]["FixedVersion"] = "attacker"
+            wrong_source = copy.deepcopy(base_vex_report)
+            wrong_source["Results"][0]["ExperimentalModifiedFindings"][0]["Source"] = (
+                "config/unreviewed.openvex.json"
+            )
+            wrong_status = copy.deepcopy(base_vex_report)
+            wrong_status["Results"][0]["ExperimentalModifiedFindings"][0]["Status"] = "not_affected"
+            wrong_purl = copy.deepcopy(base_vex_report)
+            wrong_purl["Results"][0]["ExperimentalModifiedFindings"][0]["Finding"]["PkgIdentifier"][
+                "PURL"
+            ] = "pkg:golang/example.com/attacker@1"
+            residual = copy.deepcopy(base_vex_report)
+            residual["Results"][0]["Vulnerabilities"] = [
+                {
+                    "VulnerabilityID": "CVE-2026-99999",
+                    "PkgIdentifier": {"PURL": "pkg:golang/example.com/attacker@1"},
+                }
+            ]
+            extra_raw = copy.deepcopy(base_actionable)
+            extra_finding = copy.deepcopy(extra_raw["Results"][0]["Vulnerabilities"][0])
+            extra_finding["VulnerabilityID"] = "CVE-2026-99999"
+            extra_raw["Results"][0]["Vulnerabilities"].append(extra_finding)
+
+            hostile_cases = (
+                ("missing modified finding", {"vex_report": missing_modified}, "both exact"),
+                ("raw finding drift", {"actionable": changed_raw}, "differ from the retained raw"),
+                ("wrong VEX source", {"vex_report": wrong_source}, "malformed Trivy VEX"),
+                ("wrong VEX status", {"vex_report": wrong_status}, "malformed Trivy VEX"),
+                ("wrong package PURL", {"vex_report": wrong_purl}, "exact Tempo PURL"),
+                ("residual finding", {"vex_report": residual}, "retains ordinary findings"),
+                ("new raw advisory", {"actionable": extra_raw}, "absent from the inventory"),
+                (
+                    "mutated VEX document",
+                    {"document": base_document.replace(b"Engram project", b"Attacker project")},
+                    "SHA-256 lock",
+                ),
+                (
+                    "wrong image",
+                    {"verifier_image_id": "nats"},
+                    "restricted to the repository-built Grafana",
+                ),
+                (
+                    "missing adjudicated pair",
+                    {"include_adjudicated": False},
+                    "must be supplied together",
+                ),
+                (
+                    "missing document pair",
+                    {"include_document": False},
+                    "must be supplied together",
+                ),
+            )
+            for label, keyword_arguments, expected in hostile_cases:
+                with self.subTest(hostile=label):
+                    completed = verify_mutation(**keyword_arguments)
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn(expected, completed.stderr)
 
