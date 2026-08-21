@@ -12809,3 +12809,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   choice, then run the final ten-image zero-actionable receipt. Keep Actions
   disabled through 2026-08-31 and collect hosted exact-head evidence only
   after re-enabling them.
+- **Fixed-head review and remediation:** The first candidate was exact head
+  `8f3ac0d`, tree `e1340cb`, on base `9998816`. Adversarial review found that
+  its global-PURL model rejected the real Temporal multi-target graph and that
+  aligned package-evidence stripping could pass. Standards found package
+  inventories outside supported result classes and Grafana's VEX lane were
+  unbound; Spec independently found those two gaps plus the no-root binary
+  fallback. Remediation commit `0d130f4`, tree `c4bc9f9`, adds target-scoped
+  occurrence matching, no-PURL Go support inside one target, required emitted
+  evidence, canonical VEX equality, and fail-closed unsupported classes. All
+  reported P0-P2 findings are addressed in that tree.
+- **Remediated validation:** Focused security passed 25 cases, CI security 16,
+  and container digest hostile/static gates passed. Real NATS 29-component,
+  Temporal 676-component, and Grafana 600-component receipts replayed; a fresh
+  Grafana VEX scan retained the exact package inventory. Root `just fmt`,
+  `just lint`, `just test`, docs/diff hygiene all passed locally. The first
+  pre-review format attempt stopped only because the shell omitted the present
+  pinned `.venv/bin/clang-format`; the explicit-path rerun passed. No hosted
+  result is claimed while Actions remain disabled through 2026-08-31.
