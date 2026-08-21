@@ -1150,7 +1150,8 @@ if (( action_loop )); then
   "$subject_id" \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
-  "$event_id" "$memory_task_id" "$world_at" "$action_loop" "$product_spine" \
+  "$event_id" "$memory_inspector_capability" "$memory_task_id" "$world_at" \
+  "$action_loop" "$product_spine" \
   "$two_robot_pilot" "$process_pilot" \
   "$demo_dir/action-receipt.json" \
   "$demo_dir/process-adapter-journal.sqlite" \
@@ -1179,6 +1180,7 @@ from uuid import UUID
     bob_claim_id,
     alice_late_claim_id,
     event_id,
+    memory_inspector_capability,
     memory_task_id,
     world_at,
     action_loop,
@@ -1292,6 +1294,26 @@ assert alice["source_event_id"] == alice_late["source_event_id"] == event_id
 assert bob["source_event_id"] == event_id
 assert "SUPERSEDED_AT_LATER_WORLD_TIME" in alice["reason_codes"], alice
 assert "VALID_OWNERSHIP_TRANSFER" in bob["reason_codes"], bob
+
+event_detail = request_json(
+    Request(
+        f"{api_url}/v1/events/{event_id}",
+        headers={
+            "Accept": "application/json",
+            "X-Engram-Memory-Capability": memory_inspector_capability,
+        },
+    )
+)
+assert event_detail["contract_version"] == "engram.inspector-event-detail/draft-v1"
+assert event_detail["authority_evaluated"] is False
+assert event_detail["access_profile"] == "engram.local-memory-inspector-capability/v1"
+assert event_detail["rerun_available"] is False
+assert event_detail["event"]["event_id"] == event_id
+assert event_detail["event"]["event_type"] == "engram.prototype.ownership_transfer"
+assert len(event_detail["event"]["content_hash"]) == 64
+assert event_detail["event"]["signature"]["algorithm"] == "Ed25519"
+assert event_detail["event"]["evidence_refs"] == []
+print("event_inspector=SIGNED_SOURCE_EVENT_WITH_CLAIM_LINEAGE")
 
 projected_without_outcome = dict(projected)
 projected_without_outcome.pop("outcome")
@@ -2790,7 +2812,8 @@ else
 fi
 printf 'inspector_overview_url=%s\n' "$overview_url"
 printf 'ownership_inspector_url=%s\n' "$ownership_url"
-printf 'event_inspector_url=%s\n' "$event_url"
+printf 'event_inspector_url=%s?event_id=%s\n' "$event_url" "$event_id"
+printf 'memory_inspector_capability=%s\n' "$memory_inspector_capability"
 if (( action_loop && ! two_robot_pilot )); then
   printf 'bob_proposal_id=%s\n' "$bob_proposal_id"
   printf 'bob_decision_id=%s\n' "$bob_decision_id"

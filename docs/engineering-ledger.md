@@ -13351,3 +13351,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Authority, safety, benchmark or release acceptance. Next close fixed-head
   review and DCO publication, then use the merged MVP—not supply-chain
   busywork—to choose the next user-visible product gap.
+- **Fixed-head review and remediation:** Independent Standards and Spec review
+  of initial DCO head `18bd0d8` found that lexical path comparison still let a
+  relative, symlink, or hardlink alias target the Event ledger, and that the
+  printed Event page was static rather than a verified Event stage. The
+  assessment Adapter now requires an absolute path, compares canonical
+  locations plus supported-host device/inode identity, and rejects missing,
+  exact, relative, symlink, and hardlink reuse before journal open. Hostile
+  tests were observed red against the old guard and green after remediation.
+  The demo now prints the exact Event target and Draft memory capability, while
+  smoke reads the protected signed Event and binds its identity to every source
+  Claim. The fresh full smoke emits
+  `event_inspector=SIGNED_SOURCE_EVENT_WITH_CLAIM_LINEAGE`, `mvp=PASS`, and
+  `smoke=PASS`. Post-remediation `just fmt`, `just lint`, and `just test` all
+  exited zero; the full gate included disposable PostgreSQL, every language
+  lane, four-language golden conformance, and property smoke, and ended with
+  `Foundation test gate completed.` Formal M1-011 remains `TODO`;
+  clean-machine acceptance and dependency reconciliation are still explicit
+  future gates.

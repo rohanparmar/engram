@@ -444,9 +444,10 @@ a fresh snapshot after acquiring those locks and reports a stale cursor or
 idempotency conflict instead of a serialization failure. Setting
 `ENGRAM_ASSESSMENT_STORE=sqlite` substitutes a `STRICT` edge-local journal at
 the separate `ENGRAM_ASSESSMENT_SQLITE_PATH`; the path is required and must
-differ from the Event ledger passed as `--database`. This preserves each
-Module's exact owned schema. The assessment journal uses `BEGIN IMMEDIATE`, the
-same logical uniqueness rules, append-only triggers, WAL, and
+be absolute and resolve to a different filesystem object from the Event ledger
+passed as `--database`. Relative paths plus symlink and hardlink aliases are
+rejected. This preserves each Module's exact owned schema. The assessment
+journal uses `BEGIN IMMEDIATE`, the same logical uniqueness rules, append-only triggers, WAL, and
 `synchronous = FULL`. SQLite mode still uses PostgreSQL to scope and load the
 immutable terminal receipt and revision 0. Both Adapters use the same command
 codec, projection hash, validation, and fold. No replication,

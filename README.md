@@ -330,7 +330,9 @@ PostgreSQL is the default journal. `ENGRAM_ASSESSMENT_STORE=sqlite` selects an
 edge-local journal at the separate path required by
 `ENGRAM_ASSESSMENT_SQLITE_PATH`; PostgreSQL still owns the immutable terminal
 receipt and revision 0, and the two journals are not replicas and do not
-synchronize. The separate file preserves the Event ledger's exact owned schema.
+synchronize. The path must be absolute and resolve to a different filesystem
+object from the Event ledger; relative, symlink, and hardlink aliases are
+rejected. The separate file preserves the Event ledger's exact owned schema.
 This bounded private Draft slice may refine
 only an existing effect's verdict, required reason, and revision-0
 evidence-reference set. It cannot change execution history, termination, the

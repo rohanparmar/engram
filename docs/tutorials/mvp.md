@@ -26,8 +26,12 @@ stopped with Ctrl-C.
 
 ## Five-minute presentation
 
-1. Open `event_inspector_url`. Show the signed source Event and its immutable
-   evidence lineage. The Event is history, not current truth.
+1. Open `event_inspector_url`, enter the printed
+   `memory_inspector_capability`, and load the exact target. Show the signed
+   source Event and immutable admission receipt, then follow its `event_id`
+   through each Claim's `source_event_id`. The Event is history, not current
+   truth; this synthetic ownership Event deliberately has no Evidence
+   references.
 2. Open `ownership_inspector_url`. Show the Claims and the projected current
    Belief that the blue mug belongs to Bob. Point out that the late Alice Claim
    remains preserved rather than being deleted or winning by arrival order.
@@ -52,6 +56,7 @@ The detailed receipt stream includes these stable facts:
 
 ```text
 current_owner=Bob
+event_inspector=SIGNED_SOURCE_EVENT_WITH_CLAIM_LINEAGE
 memory_compile_current_owner=Bob
 memory_compile_actionable=true
 memory_compile_views=STRUCTURED,PLANNER_TEXT,BEHAVIOR_TREE_BLACKBOARD

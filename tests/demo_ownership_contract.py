@@ -81,6 +81,19 @@ class OwnershipDemoPackagingContract(unittest.TestCase):
             script,
         )
         self.assertIn("if (( action_loop && ! two_robot_pilot )); then", script)
+        self.assertIn(
+            'printf \'event_inspector_url=%s?event_id=%s\\n\' "$event_url" "$event_id"',
+            script,
+        )
+        self.assertIn(
+            "printf 'memory_inspector_capability=%s\\n' \"$memory_inspector_capability\"",
+            script,
+        )
+        self.assertIn('f"{api_url}/v1/events/{event_id}"', script)
+        self.assertIn(
+            'assert event_detail["event"]["event_id"] == event_id',
+            script,
+        )
         for receipt in (
             "mvp=PASS",
             "mvp_story=EVENT->CLAIM->BELIEF->MEMORY->DECISION->EXECUTION->OUTCOME",

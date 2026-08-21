@@ -91,6 +91,76 @@ fn sqlite_assessment_adapter_does_not_mutate_the_event_ledger_schema() {
 }
 
 #[test]
+fn sqlite_assessment_adapter_rejects_missing_or_aliased_event_ledger_paths() {
+    let missing_database = TestDatabase::new();
+    assert_eq!(
+        assessment_startup_error(missing_database.path(), None, None),
+        "ENGRAM_ASSESSMENT_SQLITE_PATH is required when ENGRAM_ASSESSMENT_STORE=sqlite",
+    );
+
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let database = TestDatabase::new();
+    let manifest = TestManifest::new();
+    drop(Server::start(
+        database.path(),
+        &repo.join("adapters/mcap/fixtures"),
+        manifest.path(),
+    ));
+
+    let alias_error =
+        "ENGRAM_ASSESSMENT_SQLITE_PATH must resolve to a different file from --database";
+    assert_eq!(
+        assessment_startup_error(database.path(), Some(database.path()), None),
+        alias_error,
+    );
+
+    let relative = PathBuf::from(database.path().file_name().unwrap());
+    assert_eq!(
+        assessment_startup_error(database.path(), Some(&relative), database.path().parent(),),
+        "ENGRAM_ASSESSMENT_SQLITE_PATH must be absolute",
+    );
+
+    let symlink = TestDatabase::new();
+    std::os::unix::fs::symlink(database.path(), symlink.path()).unwrap();
+    assert_eq!(
+        assessment_startup_error(database.path(), Some(symlink.path()), None),
+        alias_error,
+    );
+
+    let hardlink = TestDatabase::new();
+    fs::hard_link(database.path(), hardlink.path()).unwrap();
+    assert_eq!(
+        assessment_startup_error(database.path(), Some(hardlink.path()), None),
+        alias_error,
+    );
+}
+
+fn assessment_startup_error(
+    database: &Path,
+    assessment_database: Option<&Path>,
+    current_dir: Option<&Path>,
+) -> String {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_engram-http"));
+    command
+        .env_clear()
+        .args(["--listen", "127.0.0.1:0", "--database"])
+        .arg(database)
+        .env("ENGRAM_ASSESSMENT_STORE", "sqlite");
+    if let Some(assessment_database) = assessment_database {
+        command.env("ENGRAM_ASSESSMENT_SQLITE_PATH", assessment_database);
+    }
+    if let Some(current_dir) = current_dir {
+        command.current_dir(current_dir);
+    }
+    let output = command.output().unwrap();
+    assert!(
+        !output.status.success(),
+        "invalid SQLite path unexpectedly started the server"
+    );
+    String::from_utf8(output.stderr).unwrap().trim().to_owned()
+}
+
+#[test]
 fn localhost_inspector_proxies_exact_hub_evidence_without_disclosing_hub_capability() {
     let database = TestDatabase::new();
     let hub = FakeHub::start();
