@@ -255,7 +255,7 @@ M0_011_NATS_SOURCE_INPUTS = (
     "tests/container_digests.py",
     "versions.lock",
 )
-M0_011_OTEL_SOURCE_INPUTS = (
+M0_011_OTEL_LEGACY_SOURCE_INPUTS = (
     "config/container-vulnerability-policy.json",
     "config/trivy-secret.yaml",
     "deploy/compose/docker-compose.yml",
@@ -268,6 +268,11 @@ M0_011_OTEL_SOURCE_INPUTS = (
     "scripts/verify_container_scan_reports.py",
     "tests/container_digests.py",
     "versions.lock",
+)
+M0_011_OTEL_SOURCE_INPUTS = (
+    *M0_011_OTEL_LEGACY_SOURCE_INPUTS[:5],
+    "deploy/compose/otel/builder-config.yaml",
+    *M0_011_OTEL_LEGACY_SOURCE_INPUTS[5:],
 )
 M0_011_TEMPORAL_SOURCE_INPUTS = (
     "config/container-vulnerability-policy.json",
@@ -406,15 +411,11 @@ def verify_receipt_source_commit(root: Path, source_commit: str) -> list[str]:
     return []
 
 
-def verify_bound_receipt_manifest(
-    root: Path, path: Path, required_inputs: tuple[str, ...]
-) -> list[str]:
-    try:
-        receipt = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as error:
-        return [f"M0-011 container receipt manifest is unreadable: {error}"]
+def verify_receipt_source_bindings(
+    root: Path, receipt: object, required_inputs: tuple[str, ...]
+) -> tuple[list[str], dict[str, bytes] | None]:
     if not isinstance(receipt, dict):
-        return ["M0-011 container receipt manifest is not an object"]
+        return ["M0-011 container receipt manifest is not an object"], None
     source_commit = receipt.get("source_commit")
     source_tree = receipt.get("source_tree")
     source_inputs = receipt.get("source_inputs")
@@ -425,9 +426,9 @@ def verify_bound_receipt_manifest(
         or re.fullmatch(r"[0-9a-f]{40}", source_tree) is None
         or not isinstance(source_inputs, dict)
     ):
-        return ["M0-011 container receipt has malformed source bindings"]
+        return ["M0-011 container receipt has malformed source bindings"], None
     if failures := verify_receipt_source_commit(root, source_commit):
-        return failures
+        return failures, None
     try:
         tree = subprocess.run(
             ["git", "-C", str(root), "rev-parse", f"{source_commit}^{{tree}}"],
@@ -444,11 +445,24 @@ def verify_bound_receipt_manifest(
             for source_path in required_inputs
         }
     except (OSError, subprocess.CalledProcessError) as error:
-        return [f"M0-011 container receipt source commit is unavailable: {error}"]
+        return [f"M0-011 container receipt source commit is unavailable: {error}"], None
     failures: list[str] = []
     if tree != source_tree:
         failures.append("M0-011 container receipt source tree differs from its commit")
     failures.extend(verify_receipt_source_inputs(source_inputs, source_files, required_inputs))
+    return failures, source_files
+
+
+def verify_bound_receipt_manifest(
+    root: Path, path: Path, required_inputs: tuple[str, ...]
+) -> list[str]:
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 container receipt manifest is unreadable: {error}"]
+    failures, source_files = verify_receipt_source_bindings(root, receipt, required_inputs)
+    if source_files is None:
+        return failures
     policy_bytes = source_files["config/container-vulnerability-policy.json"]
     try:
         policy = json.loads(policy_bytes)
@@ -818,7 +832,7 @@ def verify_otel_receipt_evidence(receipt: object) -> list[str]:
 
 def verify_m0_011_otel_receipt_manifest(root: Path = ROOT) -> list[str]:
     path = root / "docs/security/receipts/M0-011-otel-arm64.json"
-    failures = verify_bound_receipt_manifest(root, path, M0_011_OTEL_SOURCE_INPUTS)
+    failures = verify_bound_receipt_manifest(root, path, M0_011_OTEL_LEGACY_SOURCE_INPUTS)
     if failures:
         return failures
     try:
@@ -826,6 +840,107 @@ def verify_m0_011_otel_receipt_manifest(root: Path = ROOT) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"M0-011 OpenTelemetry receipt manifest is unreadable: {error}"]
     failures.extend(verify_otel_receipt_evidence(receipt))
+    return failures
+
+
+def verify_otel_minimal_receipt_evidence(receipt: object) -> list[str]:
+    prefix = "M0-011 minimal OpenTelemetry receipt"
+    if not isinstance(receipt, dict):
+        return [f"{prefix} evidence is not an object"]
+    failures: list[str] = []
+    if set(receipt) != {
+        "schema_version",
+        "task_id",
+        "scope",
+        "platform",
+        "source_commit",
+        "source_tree",
+        "source_inputs",
+        "source_note",
+        "image_id",
+        "scanner",
+        "reports",
+        "sbom",
+        "raw_report_retention",
+        "verification_boundary",
+    }:
+        failures.append(f"{prefix} top-level field set differs")
+    if receipt.get("schema_version") != 1 or receipt.get("task_id") != "M0-011":
+        failures.append(f"{prefix} schema or task identity differs")
+    expected_scalars = {
+        "scope": "one-image OpenTelemetry minimal OCB native arm64 candidate",
+        "platform": "linux/arm64",
+        "source_commit": "389424aec19a86fae2847c4a691ade7246b85015",
+        "source_note": (
+            "The local image build and one-image scan used the exact source bytes captured "
+            "by this DCO-signed commit; the follow-up receipt adds evidence without changing "
+            "those inputs."
+        ),
+        "image_id": "sha256:77ec15404164923d594f68d5e29d9ac72fcdee95c9ff1316425062a74de66615",
+    }
+    for field, expected in expected_scalars.items():
+        if receipt.get(field) != expected:
+            failures.append(f"{prefix} {field} differs")
+    if receipt.get("scanner") != {
+        "name": "Trivy",
+        "version": "0.70.0",
+        "database_updated_at": "2026-08-21T07:04:30.810065873Z",
+        "database_downloaded_at": "2026-08-21T12:48:56.045246Z",
+    }:
+        failures.append(f"{prefix} scanner identity differs")
+    expected_reports = {
+        "vulnerability_inventory": {
+            "occurrences": 0,
+            "sha256": "d87f712abeefeca98e36a8cd4f1abd858e9291f0f9eb2f2ef4b17ecaa816b494",
+        },
+        "actionable_vulnerabilities": {
+            "occurrences": 0,
+            "sha256": "a598dbdaf98d08d2a64c4177adf39aa2d6c4fd4af8bc5d8624b85ff6588eb388",
+        },
+        "secret_findings": {
+            "occurrences": 0,
+            "sha256": "84c83b254029e745767876cde2f4c7447483e2a53c7cb36e7b1af47f6fafb5ee",
+        },
+        "misconfigurations": {
+            "occurrences": 0,
+            "sha256": "368db3272bb4d8a105268c6c6ee8121d9490fd82482bbf91597da45b12f22d37",
+        },
+        "image_inspect": {
+            "sha256": "858babdada1b7034ed1f431aeb0745d291c5688a0a67e6591ee9c5ec9bc1fc28"
+        },
+    }
+    if receipt.get("reports") != expected_reports:
+        failures.append(f"{prefix} report evidence differs")
+    if receipt.get("sbom") != {
+        "components": 242,
+        "dependencies": 243,
+        "serial_number": "urn:uuid:6fe6ba39-b024-49b7-8ce5-16819466b202",
+        "sha256": "87d80ee87489c10d4e8f473d161a87f285acffec8f766d71e443f8f9d6705fb8",
+    }:
+        failures.append(f"{prefix} SBOM evidence differs")
+    if receipt.get("raw_report_retention") != {
+        "committed": False,
+        "location": ".cache/ci/security/otel-minimal-final.L7Ir2m",
+    }:
+        failures.append(f"{prefix} raw report retention differs")
+    if receipt.get("verification_boundary") != {
+        "source_inputs_recomputed_from_git": True,
+        "raw_artifacts_committed": False,
+        "recorded_artifact_identities_recomputed_by_this_gate": False,
+        "complete_ten_image_receipt": False,
+    }:
+        failures.append(f"{prefix} verification boundary differs")
+    return failures
+
+
+def verify_m0_011_otel_minimal_receipt_manifest(root: Path = ROOT) -> list[str]:
+    path = root / "docs/security/receipts/M0-011-otel-minimal-arm64.json"
+    try:
+        receipt = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"M0-011 minimal OpenTelemetry receipt is unreadable: {error}"]
+    failures, _ = verify_receipt_source_bindings(root, receipt, M0_011_OTEL_SOURCE_INPUTS)
+    failures.extend(verify_otel_minimal_receipt_evidence(receipt))
     return failures
 
 
@@ -1203,6 +1318,8 @@ def verify_otel_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
         containers = versions["containers"]
         otel = versions["otel"]
     except (KeyError, TypeError):
+        return ["OpenTelemetry source rebuild lock is incomplete"]
+    if not isinstance(containers, dict) or not isinstance(otel, dict):
         return ["OpenTelemetry source rebuild lock is incomplete"]
     if otel != OTEL_REVIEWED_LOCK:
         failures.append("OpenTelemetry source provenance differs from the reviewed lock")
@@ -2274,6 +2391,7 @@ def main() -> int:
     failures.extend(verify_m0_011_receipt_manifest())
     failures.extend(verify_m0_011_nats_receipt_manifest())
     failures.extend(verify_m0_011_otel_receipt_manifest())
+    failures.extend(verify_m0_011_otel_minimal_receipt_manifest())
     failures.extend(verify_m0_011_temporal_receipt_manifest())
     failures.extend(verify_m0_011_grafana_vex_receipt_manifest())
     for name, container in containers.items():

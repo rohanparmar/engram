@@ -15,27 +15,35 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 SAFE_IMAGE = re.compile(r"^[A-Za-z0-9._:/@-]+$")
 OTEL_SHA256_FIELDS = (
+    "engram_config_sha256",
     "collector_source_license_sha256",
     "contrib_source_license_sha256",
     "contrib_source_notice_sha256",
 )
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
+OTEL_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 class RuntimeVerificationError(RuntimeError):
     pass
 
 
-def validate_otel_lock_hashes(otel: object) -> None:
+def validate_otel_runtime_lock(otel: object) -> None:
     if not isinstance(otel, dict):
-        raise RuntimeVerificationError("OpenTelemetry versions.lock [otel] table is malformed")
-    missing = [field for field in OTEL_SHA256_FIELDS if field not in otel]
+        raise RuntimeVerificationError("OpenTelemetry versions.lock malformed [otel] table")
+    required_fields = ("version", *OTEL_SHA256_FIELDS)
+    missing = [field for field in required_fields if field not in otel]
     malformed = []
     for field in OTEL_SHA256_FIELDS:
         if field in otel:
             value = otel[field]
             if not isinstance(value, str) or SHA256.fullmatch(value) is None:
                 malformed.append(field)
+    version = otel.get("version")
+    if "version" in otel and (
+        not isinstance(version, str) or OTEL_VERSION.fullmatch(version) is None
+    ):
+        malformed.append("version")
     if missing or malformed:
         details = []
         if missing:
@@ -328,9 +336,17 @@ def _main() -> int:
         )
         return 0
     elif profile == "otel":
-        with (ROOT / "versions.lock").open("rb") as handle:
-            otel = tomllib.load(handle)["otel"]
-        validate_otel_lock_hashes(otel)
+        try:
+            with (ROOT / "versions.lock").open("rb") as handle:
+                versions = tomllib.load(handle)
+        except (OSError, tomllib.TOMLDecodeError) as error:
+            raise RuntimeVerificationError(
+                f"OpenTelemetry versions.lock is unreadable: {error}"
+            ) from error
+        if "otel" not in versions:
+            raise RuntimeVerificationError("OpenTelemetry versions.lock missing [otel] table")
+        otel = versions["otel"]
+        validate_otel_runtime_lock(otel)
         tracked_config_sha = hashlib.sha256(
             (ROOT / "deploy/compose/otel/collector.yaml").read_bytes()
         ).hexdigest()

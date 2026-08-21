@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "task_id": "M0-011",
+  "scope": "one-image OpenTelemetry minimal OCB native arm64 candidate",
+  "platform": "linux/arm64",
+  "source_commit": "389424aec19a86fae2847c4a691ade7246b85015",
+  "source_tree": "06233951e3d57d8c14c04c858fcb1108983eeed7",
+  "source_inputs": {
+    "config/container-vulnerability-policy.json": "b64fe5a59be2e545811fd1c888891d16feb5aef097b49005dd0a64de06af0daa",
+    "config/trivy-secret.yaml": "4c3f3ebedfd44819eebd469e1aadc80bd1a9cd37b921f9b7ebace59713c55658",
+    "deploy/compose/docker-compose.yml": "c44a9b8da5fc598b233b897bc34386e3fc5b64dd94ac61aa0ca9e4d81bbbdb70",
+    "deploy/compose/otel/Dockerfile": "1e8988ed3405213b8c2b03ba0b2f15da70aedd8c121f323b070b9f65d53762a5",
+    "deploy/compose/otel/Dockerfile.dockerignore": "7134c842f1df6041508ef38574ef252ae61bb857a8a24256b60d02e8b80b6afd",
+    "deploy/compose/otel/builder-config.yaml": "bb69be7dec2eadf31244368ce6e260588f7f67ceacf227100fd40665af7cd493",
+    "deploy/compose/otel/collector.yaml": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
+    "scripts/security.sh": "08a544774ec6d2635ec184f09be022a01f58b433647fd3667432d10a29da89ad",
+    "scripts/verify_container_image_inventory.py": "ea11e22e40fd69c087172fd3d27db102db87aa9b35875100d632e20a3e6b34c4",
+    "scripts/verify_container_runtime.py": "314daf73fe7dac82992d447bb4d3c293062d048ea1ab22f02ac7c1248c1978c8",
+    "scripts/verify_container_scan_reports.py": "75a1a1d8aaf019e8ca1b8dfae1712d7948e36e7c4c6e6173b242cd65e1d391cf",
+    "tests/container_digests.py": "ad357235d41de621bf73dd1a2c8710f4356e0dfcc0adbba8e158f5b864eef239",
+    "versions.lock": "e02c9380dfc658a408c9ef034ce58dc47ba75f41a2d34f45aa5588ac298b9197"
+  },
+  "source_note": "The local image build and one-image scan used the exact source bytes captured by this DCO-signed commit; the follow-up receipt adds evidence without changing those inputs.",
+  "image_id": "sha256:77ec15404164923d594f68d5e29d9ac72fcdee95c9ff1316425062a74de66615",
+  "scanner": {
+    "name": "Trivy",
+    "version": "0.70.0",
+    "database_updated_at": "2026-08-21T07:04:30.810065873Z",
+    "database_downloaded_at": "2026-08-21T12:48:56.045246Z"
+  },
+  "reports": {
+    "vulnerability_inventory": {
+      "occurrences": 0,
+      "sha256": "d87f712abeefeca98e36a8cd4f1abd858e9291f0f9eb2f2ef4b17ecaa816b494"
+    },
+    "actionable_vulnerabilities": {
+      "occurrences": 0,
+      "sha256": "a598dbdaf98d08d2a64c4177adf39aa2d6c4fd4af8bc5d8624b85ff6588eb388"
+    },
+    "secret_findings": {
+      "occurrences": 0,
+      "sha256": "84c83b254029e745767876cde2f4c7447483e2a53c7cb36e7b1af47f6fafb5ee"
+    },
+    "misconfigurations": {
+      "occurrences": 0,
+      "sha256": "368db3272bb4d8a105268c6c6ee8121d9490fd82482bbf91597da45b12f22d37"
+    },
+    "image_inspect": {
+      "sha256": "858babdada1b7034ed1f431aeb0745d291c5688a0a67e6591ee9c5ec9bc1fc28"
+    }
+  },
+  "sbom": {
+    "components": 242,
+    "dependencies": 243,
+    "serial_number": "urn:uuid:6fe6ba39-b024-49b7-8ce5-16819466b202",
+    "sha256": "87d80ee87489c10d4e8f473d161a87f285acffec8f766d71e443f8f9d6705fb8"
+  },
+  "raw_report_retention": {
+    "committed": false,
+    "location": ".cache/ci/security/otel-minimal-final.L7Ir2m"
+  },
+  "verification_boundary": {
+    "source_inputs_recomputed_from_git": true,
+    "raw_artifacts_committed": false,
+    "recorded_artifact_identities_recomputed_by_this_gate": false,
+    "complete_ten_image_receipt": false
+  }
+}

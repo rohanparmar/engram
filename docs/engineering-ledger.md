@@ -13229,3 +13229,32 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Keep M0-011 `TODO` for authenticated minimal Go provenance, remaining
   Temporal/Grafana license/notice closure, explicit Grafana/MinIO decisions, a
   complete ten-image receipt, and hosted evidence only after Actions resume.
+
+### 2026-08-21 — M0-011 OpenTelemetry fixed-head receipt remediation
+
+- **Review and decision:** Standards review of exact source commit `389424a`
+  was clean. Spec and adversarial review found that the minimal OCB build's
+  graph-defining `builder-config.yaml` was absent from the source-bound receipt
+  contract; adversarial review also found uncontrolled missing or wrong-type
+  OTel lock shapes. Preserve the old full-Contrib receipt as historical
+  evidence and bind the new graph through a distinct receipt rather than
+  rewriting history.
+- **Implementation and edge cases:** Added a one-image minimal-arm64 receipt
+  bound to source commit `389424a` and its complete input set, including the
+  builder manifest. The verifier recomputes those inputs from Git and rejects
+  artifact substitutions or a false ten-image claim. Runtime and static lock
+  readers now reject absent `version` or config hashes, missing `[otel]`, and
+  scalar `[otel]` or `[containers]` values with controlled diagnostics instead
+  of `KeyError` or `AttributeError`.
+- **Observed validation:** Container receipt hostile/static checks, the full
+  26-case security baseline, telemetry and Compose contracts, real local image
+  runtime verification, formatting, lint, docs, security policy, full root
+  tests, and diff hygiene pass. The full test includes disposable PostgreSQL,
+  all language suites, four-language conformance, and property smoke and ends
+  with `Foundation test gate completed.`
+- **Completion and future guidance:** This closes the reviewed receipt and
+  malformed-input defects only. The receipt truthfully remains local,
+  one-image, arm64, and raw-artifact-noncommitted. Do not use it as the frozen
+  ten-image admission receipt. Authenticated minimal-graph provenance,
+  remaining transitive license/notice evidence, Grafana/MinIO human decisions,
+  and hosted checks after 2026-08-31 remain release-red.

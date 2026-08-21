@@ -668,6 +668,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         with (ROOT / "versions.lock").open("rb") as handle:
             versions = tomllib.load(handle)
         fields = (
+            "version",
+            "engram_config_sha256",
             "collector_source_license_sha256",
             "contrib_source_license_sha256",
             "contrib_source_notice_sha256",
@@ -727,6 +729,24 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertEqual(result, 1)
             self.assertIn(f"malformed {field}", diagnostic)
             self.assertNotIn("Traceback", diagnostic)
+
+        for label, candidate, expected in (
+            (
+                "missing table",
+                lock_text.replace("[otel]\n", "[removed_otel]\n", 1),
+                "missing [otel]",
+            ),
+            (
+                "scalar table",
+                "otel = 7\n" + lock_text.replace("[otel]\n", "[removed_otel]\n", 1),
+                "malformed [otel]",
+            ),
+        ):
+            with self.subTest(otel_runtime_lock=label):
+                result, diagnostic = run_candidate(candidate)
+                self.assertEqual(result, 1)
+                self.assertIn(expected, diagnostic)
+                self.assertNotIn("Traceback", diagnostic)
 
     def test_osv_scans_bind_an_empty_repository_config(self) -> None:
         config = ROOT / "config/osv-scanner.toml"
