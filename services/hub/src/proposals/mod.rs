@@ -30,6 +30,19 @@ pub struct ProposalRequestContract {
     schema_sha256: Sha256Digest,
     allowed_entities: BTreeSet<EntityId>,
     allowed_predicates: BTreeSet<Predicate>,
+    expected_model_run: ExpectedModelRun,
+}
+
+/// Trusted model-run identity supplied by the local orchestration boundary.
+#[derive(Clone, Eq, PartialEq)]
+pub struct ExpectedModelRun {
+    model_registry_id: ModelId,
+    model_name: String,
+    model_version: ProposerVersion,
+    model_sha256: Sha256Digest,
+    vision_projector_sha256: Sha256Digest,
+    input_sha256: Sha256Digest,
+    prompt_sha256: Sha256Digest,
 }
 
 /// Trusted scope and world-valid time applied to one proposal batch.
@@ -96,6 +109,7 @@ impl ProposalRequestContract {
         schema_sha256: Sha256Digest,
         entities: Vec<EntityId>,
         predicates: Vec<Predicate>,
+        expected_model_run: ExpectedModelRun,
     ) -> Result<Self, ProposalIngestError> {
         let entity_count = entities.len();
         let allowed_entities: BTreeSet<_> = entities.into_iter().collect();
@@ -114,6 +128,41 @@ impl ProposalRequestContract {
             schema_sha256,
             allowed_entities,
             allowed_predicates,
+            expected_model_run,
+        })
+    }
+}
+
+impl ExpectedModelRun {
+    /// Retains the exact authenticated model, artifacts, input, and prompt.
+    ///
+    /// # Errors
+    ///
+    /// Rejects a non-graphic or over-budget local model name.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "each independent model-run provenance axis is explicit"
+    )]
+    pub fn new(
+        model_registry_id: ModelId,
+        model_name: String,
+        model_version: ProposerVersion,
+        model_sha256: Sha256Digest,
+        vision_projector_sha256: Sha256Digest,
+        input_sha256: Sha256Digest,
+        prompt_sha256: Sha256Digest,
+    ) -> Result<Self, ProposalIngestError> {
+        if !valid_token(&model_name, 256) {
+            return Err(ProposalIngestError::InvalidBatch);
+        }
+        Ok(Self {
+            model_registry_id,
+            model_name,
+            model_version,
+            model_sha256,
+            vision_projector_sha256,
+            input_sha256,
+            prompt_sha256,
         })
     }
 }
@@ -134,6 +183,7 @@ struct RawBatch {
     input_sha256: String,
     prompt_sha256: String,
     schema_sha256: String,
+    output_sha256: String,
     claims: Vec<RawClaim>,
 }
 
@@ -209,10 +259,20 @@ pub fn prepare_proposal_batch(
     let input_sha256 = digest(&batch.input_sha256)?;
     let prompt_sha256 = digest(&batch.prompt_sha256)?;
     let schema_sha256 = digest(&batch.schema_sha256)?;
+    let output_sha256 = digest(&batch.output_sha256)?;
+    let expected = &context.request_contract.expected_model_run;
     if source_event_id != context.request_contract.source_event_id
         || batch.evidence_reference_ordinal != context.request_contract.evidence_reference_ordinal
         || Sha256Digest::from_bytes(schema_sha256) != context.request_contract.schema_sha256
+        || model_id != expected.model_registry_id
+        || batch.model_id != expected.model_name
+        || model_version != expected.model_version
+        || Sha256Digest::from_bytes(model_sha256) != expected.model_sha256
+        || Sha256Digest::from_bytes(vision_projector_sha256) != expected.vision_projector_sha256
+        || Sha256Digest::from_bytes(input_sha256) != expected.input_sha256
+        || Sha256Digest::from_bytes(prompt_sha256) != expected.prompt_sha256
         || model_content_sha256 != model_artifact_set_digest(model_sha256, vision_projector_sha256)
+        || output_sha256 != model_output_digest(&batch.claims)?
     {
         return Err(ProposalIngestError::InvalidBatch);
     }
@@ -274,6 +334,7 @@ pub fn prepare_proposal_batch(
                 model_content_sha256,
                 prompt_sha256,
                 schema_sha256,
+                output_sha256,
                 index,
                 subject,
                 &raw.predicate,
@@ -285,6 +346,7 @@ pub fn prepare_proposal_batch(
                 model_sha256,
                 vision_projector_sha256,
                 schema_sha256,
+                output_sha256,
             )?;
             NewClaim::new(
                 claim_id,
@@ -315,6 +377,7 @@ fn proposal_metadata(
     model_sha256: [u8; 32],
     vision_projector_sha256: [u8; 32],
     schema_sha256: [u8; 32],
+    output_sha256: [u8; 32],
 ) -> Result<StructuredValue, ProposalIngestError> {
     let region = Struct {
         fields: BTreeMap::from([
@@ -355,6 +418,7 @@ fn proposal_metadata(
                 string(hex(vision_projector_sha256)),
             ),
             ("schema_sha256".to_owned(), string(hex(schema_sha256))),
+            ("output_sha256".to_owned(), string(hex(output_sha256))),
             (
                 "evidence_reference_ordinal".to_owned(),
                 number(u32::from(batch.evidence_reference_ordinal)),
@@ -392,6 +456,7 @@ fn derived_claim_id(
     model_content_sha256: [u8; 32],
     prompt_sha256: [u8; 32],
     schema_sha256: [u8; 32],
+    output_sha256: [u8; 32],
     index: usize,
     subject: EntityId,
     predicate: &str,
@@ -408,6 +473,7 @@ fn derived_claim_id(
     hasher.update(model_content_sha256);
     hasher.update(prompt_sha256);
     hasher.update(schema_sha256);
+    hasher.update(output_sha256);
     hasher.update(
         u64::try_from(index)
             .map_err(|_| ProposalIngestError::InvalidBatch)?
@@ -442,6 +508,40 @@ fn model_artifact_set_digest(model: [u8; 32], projector: [u8; 32]) -> [u8; 32] {
     hasher.update(model);
     hasher.update(projector);
     hasher.finalize().into()
+}
+
+fn model_output_digest(claims: &[RawClaim]) -> Result<[u8; 32], ProposalIngestError> {
+    let mut hasher = Sha256::new();
+    hasher.update(b"engram.vlm-output/v1\0");
+    hasher.update(
+        u64::try_from(claims.len())
+            .map_err(|_| ProposalIngestError::InvalidBatch)?
+            .to_be_bytes(),
+    );
+    for claim in claims {
+        hasher.update(parse_uuid(&claim.subject_entity_id)?);
+        update_token(&mut hasher, &claim.predicate)?;
+        hasher.update(parse_uuid(&claim.object_entity_id)?);
+        hasher.update(claim.confidence_ppm.to_be_bytes());
+        hasher.update(
+            u64::try_from(claim.alternatives.len())
+                .map_err(|_| ProposalIngestError::InvalidBatch)?
+                .to_be_bytes(),
+        );
+        for alternative in &claim.alternatives {
+            hasher.update(parse_uuid(&alternative.object_entity_id)?);
+            hasher.update(alternative.confidence_ppm.to_be_bytes());
+        }
+        for coordinate in [
+            claim.evidence_region.x_min,
+            claim.evidence_region.y_min,
+            claim.evidence_region.x_max,
+            claim.evidence_region.y_max,
+        ] {
+            hasher.update(coordinate.to_be_bytes());
+        }
+    }
+    Ok(hasher.finalize().into())
 }
 
 fn digest(value: &str) -> Result<[u8; 32], ProposalIngestError> {

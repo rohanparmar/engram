@@ -13385,7 +13385,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   pinned SmolVLM-500M Q8_0 model and projector processed the generated red-mug
   image and returned exactly one `blue table supports red ceramic mug`
   proposal. The emitted confidence remains the observed uncalibrated `1 ppm`.
-  Thirteen Python contracts and the Rust recorded-response test pass. The live
+  Fourteen Python contracts and three Rust proposal-boundary tests pass. The live
   server was stopped after the receipt was captured.
 - **Edge cases and guidance:** The local runtime does not enforce its `strict`
   flag, so Engram post-validates every field and permits only supplied UUIDs
@@ -13413,3 +13413,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   trusted request contract. The fixture now has a manifest-bound provenance
   record, and runtime guidance states that weights/plugins are unsupported by
   default pending site-specific human approval and required reviews.
+- **Second fixed-head review remediation:** Review of DCO head `0be16bf` found
+  that model/artifact/input/prompt identities were still batch-attested, output
+  confidence was not bound to Claim identity, Python/Rust admission validators
+  drifted, and llama.cpp runtime source/license/redistribution provenance was
+  incomplete. The trusted Rust contract now carries every expected model-run
+  identity, rejects self-attested substitutions, recomputes a normalized
+  output digest retained in metadata and Claim identity, and has red/green
+  regressions for substitutions and confidence changes. Python now matches the
+  Rust two-Entity minimum and ASCII-graphic model identity. The runtime record
+  pins official pre-release `b10567`, commit `d7fa69b7`, the exact asset,
+  upstream MIT terms, retained notice requirement, and the remaining
+  third-party-notice source gap.
+- **Final local gate note:** Post-remediation `just fmt`, `just lint`, 14 Python
+  tests, and three Rust proposal tests passed. The first `just test` rerun
+  stopped after successful migration tests when the next PostgreSQL lane hit
+  the image entrypoint's temporary-to-final-server socket gap. Its exact
+  acceptance case then passed in isolation, and the unchanged full rerun passed
+  through disposable PostgreSQL, all language suites, four-language
+  conformance, and property smoke, ending `Foundation test gate completed.`

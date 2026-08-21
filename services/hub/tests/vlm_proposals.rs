@@ -1,11 +1,12 @@
 use engram_core::claim::{
-    ClaimStatus, ExactTimestamp, Predicate, PrivacyClass, ScalarValue, ScopeId, Sha256Digest,
-    WorldValidInterval,
+    ClaimStatus, ExactTimestamp, ModelId, Predicate, PrivacyClass, ProposerVersion, ScalarValue,
+    ScopeId, Sha256Digest, WorldValidInterval,
 };
 use engram_core::entity::{ActorId, EntityId, EventId, ScopeValue, SiteId};
 use engram_hub::proposals::{
-    prepare_proposal_batch, ProposalIngestContext, ProposalRequestContract,
+    prepare_proposal_batch, ExpectedModelRun, ProposalIngestContext, ProposalRequestContract,
 };
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 const RECORDED_SMOLVLM_RESPONSE: &[u8] = include_bytes!(concat!(
@@ -72,6 +73,10 @@ fn recorded_local_model_response_prepares_only_a_proposed_canonical_claim() {
         string_field(metadata, "schema_sha256"),
         "5bf166ae90f19b88c42c995280d2c290d3452eef854d4e3e6929196a218edcf5"
     );
+    assert_eq!(
+        string_field(metadata, "output_sha256"),
+        "26d7235e1f1ca4d25decb01538b44d5f808a6a482c0d047ff42fa487fff2050f"
+    );
     assert!(number_field(metadata, "evidence_reference_ordinal").abs() < f64::EPSILON);
 }
 
@@ -123,7 +128,7 @@ fn rust_boundary_rejects_output_outside_the_specialized_request_contract() {
 }
 
 #[test]
-fn deterministic_claim_identity_changes_with_each_immutable_provenance_axis() {
+fn rust_boundary_rejects_self_attested_provenance_and_binds_output_identity() {
     let context = proposal_context();
     let original: serde_json::Value = serde_json::from_slice(RECORDED_SMOLVLM_RESPONSE).unwrap();
     let baseline =
@@ -133,10 +138,6 @@ fn deterministic_claim_identity_changes_with_each_immutable_provenance_axis() {
     let mut prompt = original.clone();
     prompt["prompt_sha256"] = ("33".repeat(32)).into();
     variants.push(("prompt", prompt));
-
-    let mut evidence = original.clone();
-    evidence["evidence_reference_ordinal"] = 1.into();
-    variants.push(("evidence ordinal", evidence));
 
     let mut registry = original.clone();
     registry["model_registry_id"] = "019c8f20-0000-7000-8000-000000000011".into();
@@ -150,16 +151,37 @@ fn deterministic_claim_identity_changes_with_each_immutable_provenance_axis() {
     model_name["model_id"] = "another-local-model".into();
     variants.push(("model name", model_name));
 
+    let mut input: serde_json::Value = serde_json::from_slice(RECORDED_SMOLVLM_RESPONSE).unwrap();
+    input["input_sha256"] = ("44".repeat(32)).into();
+    variants.push(("input", input));
+
+    let mut model: serde_json::Value = serde_json::from_slice(RECORDED_SMOLVLM_RESPONSE).unwrap();
+    model["model_sha256"] = ("55".repeat(32)).into();
+    model["model_content_sha256"] = artifact_sha256(&model).into();
+    variants.push(("model artifact", model));
+
+    let mut projector: serde_json::Value =
+        serde_json::from_slice(RECORDED_SMOLVLM_RESPONSE).unwrap();
+    projector["vision_projector_sha256"] = ("66".repeat(32)).into();
+    projector["model_content_sha256"] = artifact_sha256(&projector).into();
+    variants.push(("vision projector", projector));
+
     for (name, value) in variants {
         let input = serde_json::to_vec(&value).unwrap();
-        let variant_context = if name == "evidence ordinal" {
-            proposal_context_with_ordinal(1)
-        } else {
-            context.clone()
-        };
-        let changed = prepare_proposal_batch(&variant_context, &input).unwrap()[0].claim_id();
-        assert_ne!(baseline, changed, "identity omitted {name}");
+        assert!(
+            prepare_proposal_batch(&context, &input).is_err(),
+            "accepted self-attested {name}"
+        );
     }
+
+    let mut changed_output: serde_json::Value =
+        serde_json::from_slice(RECORDED_SMOLVLM_RESPONSE).unwrap();
+    changed_output["claims"][0]["confidence_ppm"] = 2.into();
+    changed_output["output_sha256"] = output_sha256(&changed_output["claims"]).into();
+    let changed = prepare_proposal_batch(&context, &serde_json::to_vec(&changed_output).unwrap())
+        .unwrap()[0]
+        .claim_id();
+    assert_ne!(baseline, changed, "identity omitted canonical model output");
 }
 
 fn proposal_context() -> ProposalIngestContext {
@@ -185,6 +207,25 @@ fn proposal_context_with_ordinal(evidence_reference_ordinal: u8) -> ProposalInge
                 entity_id("019c8f20-0000-7000-8000-000000000002"),
             ],
             vec![Predicate::new("supports").unwrap()],
+            ExpectedModelRun::new(
+                model_id("019c8f20-0000-7000-8000-000000000010"),
+                "smolvlm-local".to_owned(),
+                ProposerVersion::new("72e986006ef53e37cdd3f6d4241c90b0f01df376+llama.cpp-b10567")
+                    .unwrap(),
+                Sha256Digest::from_bytes(hex_bytes(
+                    "9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4",
+                )),
+                Sha256Digest::from_bytes(hex_bytes(
+                    "d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150",
+                )),
+                Sha256Digest::from_bytes(hex_bytes(
+                    "bae0f351abe07886e863f27200dd5a97fd33b444c17ef228662579462db52adb",
+                )),
+                Sha256Digest::from_bytes(hex_bytes(
+                    "7f6cba5c162894fbc015ee0095fdb1833ad66d4f2f87df865ede0d1d15076a59",
+                )),
+            )
+            .unwrap(),
         )
         .unwrap(),
     )
@@ -212,6 +253,52 @@ fn event_id(value: &str) -> EventId {
 
 fn entity_id(value: &str) -> EntityId {
     EntityId::from_bytes(bytes(value)).expect("entity UUIDv7")
+}
+
+fn model_id(value: &str) -> ModelId {
+    ModelId::from_bytes(bytes(value)).expect("model UUIDv7")
+}
+
+fn output_sha256(claims: &serde_json::Value) -> String {
+    let claims = claims.as_array().unwrap();
+    let mut hasher = Sha256::new();
+    hasher.update(b"engram.vlm-output/v1\0");
+    hasher.update(u64::try_from(claims.len()).unwrap().to_be_bytes());
+    for claim in claims {
+        hasher.update(bytes(claim["subject_entity_id"].as_str().unwrap()));
+        let predicate = claim["predicate"].as_str().unwrap();
+        hasher.update(u64::try_from(predicate.len()).unwrap().to_be_bytes());
+        hasher.update(predicate.as_bytes());
+        hasher.update(bytes(claim["object_entity_id"].as_str().unwrap()));
+        hasher.update(
+            u32::try_from(claim["confidence_ppm"].as_u64().unwrap())
+                .unwrap()
+                .to_be_bytes(),
+        );
+        hasher.update(
+            u64::try_from(claim["alternatives"].as_array().unwrap().len())
+                .unwrap()
+                .to_be_bytes(),
+        );
+        for axis in ["x_min_ppm", "y_min_ppm", "x_max_ppm", "y_max_ppm"] {
+            hasher.update(
+                u32::try_from(claim["evidence_region"][axis].as_u64().unwrap())
+                    .unwrap()
+                    .to_be_bytes(),
+            );
+        }
+    }
+    hex(&hasher.finalize())
+}
+
+fn artifact_sha256(batch: &serde_json::Value) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"engram.vlm-artifact-set/v1\0");
+    hasher.update(hex_bytes(batch["model_sha256"].as_str().unwrap()));
+    hasher.update(hex_bytes(
+        batch["vision_projector_sha256"].as_str().unwrap(),
+    ));
+    hex(&hasher.finalize())
 }
 
 fn hex_bytes(value: &str) -> [u8; 32] {

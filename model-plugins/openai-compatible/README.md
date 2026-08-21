@@ -14,6 +14,22 @@ The current observed fixture uses:
 | SmolVLM model | `ggml-org/SmolVLM-500M-Instruct-GGUF@72e986006ef53e37cdd3f6d4241c90b0f01df376`, `SmolVLM-500M-Instruct-Q8_0.gguf` | `9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4` |
 | Vision projector | same repository and revision, `mmproj-SmolVLM-500M-Instruct-Q8_0.gguf` | `d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150` |
 
+The observed runtime is the official llama.cpp
+[`b10567` GitHub pre-release](https://github.com/ggml-org/llama.cpp/releases/tag/b10567)
+at commit
+[`d7fa69b7de2186b16c1024572273130d631038d7`](https://github.com/ggml-org/llama.cpp/commit/d7fa69b7de2186b16c1024572273130d631038d7).
+The exact official
+[`llama-b10567-bin-macos-arm64.tar.gz`](https://github.com/ggml-org/llama.cpp/releases/download/b10567/llama-b10567-bin-macos-arm64.tar.gz)
+asset came from that release. Its immutable
+[source tree](https://github.com/ggml-org/llama.cpp/tree/d7fa69b7de2186b16c1024572273130d631038d7)
+uses the
+[MIT license](https://github.com/ggml-org/llama.cpp/blob/d7fa69b7de2186b16c1024572273130d631038d7/LICENSE),
+which permits redistribution when its copyright and permission notices are
+retained; the official archive includes `llama-b10567/LICENSE`. Engram keeps
+the archive ignored and does not redistribute it. Any future redistribution
+must preserve that notice and complete review of applicable third-party
+notices; upstream does not provide an exhaustive binary SBOM/notice mapping.
+
 The model and projector are Apache-2.0 according to the
 [original model card](https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct)
 and the [official llama.cpp conversion](https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF).
@@ -66,5 +82,8 @@ inflate confidence or materialize a Belief.
 `strict` in the llama.cpp request is not trusted as enforcement. Engram parses
 and bounds the response again, permits only supplied Entity IDs and predicates,
 rejects unknown fields or repeated propositions, and allows one repair retry.
-The successful attempt's effective prompt hash is recorded. Run the offline
+The successful attempt's effective prompt hash and normalized admitted-output
+hash are recorded. The Rust boundary requires every model, artifact, input,
+prompt, schema, Event, Evidence, Entity, and predicate identity to match a
+trusted request contract, then recomputes the output hash. Run the offline
 contract suite with `just vlm-proposer-test`.

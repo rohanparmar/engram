@@ -75,7 +75,9 @@ class VlmConfig:
             or endpoint.path != "/v1/chat/completions"
         ):
             raise VlmError("INVALID_LOCAL_ENDPOINT")
-        if not _bounded_text(self.model_id, 256) or not _bounded_text(self.model_version, 256):
+        if not _ascii_graphic_token(self.model_id, 256) or not _ascii_graphic_token(
+            self.model_version, 256
+        ):
             raise VlmError("INVALID_MODEL_IDENTITY")
         if self.model_registry_id.version != 7:
             raise VlmError("INVALID_MODEL_IDENTITY")
@@ -105,7 +107,7 @@ class ProposalRequest:
         ):
             raise VlmError("INVALID_EVIDENCE_CONTEXT")
         entity_ids = [entity.entity_id for entity in self.entities]
-        if not 1 <= len(entity_ids) <= 64 or len(entity_ids) != len(set(entity_ids)):
+        if not 2 <= len(entity_ids) <= 64 or len(entity_ids) != len(set(entity_ids)):
             raise VlmError("INVALID_ENTITY_CONTEXT")
         if (
             not 1 <= len(self.predicates) <= 32
@@ -153,6 +155,7 @@ class ProposalBatch:
     input_sha256: str
     prompt_sha256: str
     schema_sha256: str
+    output_sha256: str
     claims: tuple[ProposedClaim, ...]
     contract_version: str = "engram.vlm-proposal-batch/v1"
     disposition: str = "PROPOSED_ONLY"
@@ -229,7 +232,7 @@ class OpenAICompatibleVlm:
         prompt_sha256 = hashlib.sha256(self._prompt).hexdigest()
         for attempt in range(2):
             try:
-                claims = _decode_response(self._post(encoded_body), request)
+                claims, output_sha256 = _decode_response(self._post(encoded_body), request)
                 break
             except VlmError as error:
                 if attempt == 0 and error.code in {
@@ -260,6 +263,7 @@ class OpenAICompatibleVlm:
             input_sha256=input_sha256,
             prompt_sha256=prompt_sha256,
             schema_sha256=hashlib.sha256(request_schema_bytes).hexdigest(),
+            output_sha256=output_sha256,
             claims=claims,
         )
 
@@ -283,7 +287,9 @@ class OpenAICompatibleVlm:
         return payload
 
 
-def _decode_response(response: bytes, request: ProposalRequest) -> tuple[ProposedClaim, ...]:
+def _decode_response(
+    response: bytes, request: ProposalRequest
+) -> tuple[tuple[ProposedClaim, ...], str]:
     try:
         outer = json.loads(
             response,
@@ -318,7 +324,7 @@ def _decode_response(response: bytes, request: ProposalRequest) -> tuple[Propose
     }
     if len(propositions) != len(claims):
         raise VlmError("INVALID_MODEL_OUTPUT")
-    return claims
+    return claims, _model_output_sha256(claims)
 
 
 def _decode_claim(
@@ -437,6 +443,13 @@ def _bounded_text(value: str, max_bytes: int) -> bool:
     return isinstance(value, str) and 1 <= len(value.encode("utf-8")) <= max_bytes
 
 
+def _ascii_graphic_token(value: str, max_bytes: int) -> bool:
+    if not isinstance(value, str):
+        return False
+    encoded = value.encode("utf-8")
+    return 1 <= len(encoded) <= max_bytes and all(0x21 <= byte <= 0x7E for byte in encoded)
+
+
 def _sha256_hex(value: str) -> bool:
     return len(value) == 64 and all(character in "0123456789abcdef" for character in value)
 
@@ -447,6 +460,31 @@ def _model_content_sha256(model_sha256: str, vision_projector_sha256: str) -> st
         + bytes.fromhex(model_sha256)
         + bytes.fromhex(vision_projector_sha256)
     ).hexdigest()
+
+
+def _model_output_sha256(claims: tuple[ProposedClaim, ...]) -> str:
+    hasher = hashlib.sha256()
+    hasher.update(b"engram.vlm-output/v1\0")
+    hasher.update(len(claims).to_bytes(8, "big"))
+    for claim in claims:
+        hasher.update(claim.subject_entity_id.bytes)
+        predicate = claim.predicate.encode("ascii")
+        hasher.update(len(predicate).to_bytes(8, "big"))
+        hasher.update(predicate)
+        hasher.update(claim.object_entity_id.bytes)
+        hasher.update(claim.confidence_ppm.to_bytes(4, "big"))
+        hasher.update(len(claim.alternatives).to_bytes(8, "big"))
+        for alternative in claim.alternatives:
+            hasher.update(alternative.object_entity_id.bytes)
+            hasher.update(alternative.confidence_ppm.to_bytes(4, "big"))
+        for coordinate in (
+            claim.evidence_region.x_min_ppm,
+            claim.evidence_region.y_min_ppm,
+            claim.evidence_region.x_max_ppm,
+            claim.evidence_region.y_max_ppm,
+        ):
+            hasher.update(coordinate.to_bytes(4, "big"))
+    return hasher.hexdigest()
 
 
 def _reject_json_constant(_value: str) -> NoReturn:

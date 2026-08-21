@@ -152,6 +152,10 @@ class VlmProposalContractTest(unittest.TestCase):
         self.assertEqual(result.model_sha256, MODEL_SHA256)
         self.assertEqual(result.vision_projector_sha256, VISION_PROJECTOR_SHA256)
         self.assertEqual(result.model_content_sha256, MODEL_CONTENT_SHA256)
+        self.assertEqual(
+            result.output_sha256,
+            "ccb66889589b462ecab62897421451d3c629d09e4134a57af6dad891f1253603",
+        )
         self.assertEqual(result.prompt_sha256, BASE_PROMPT_SHA256)
         self.assertEqual(len(result.input_sha256), 64)
         self.assertEqual(len(result.prompt_sha256), 64)
@@ -405,6 +409,41 @@ class VlmProposalContractTest(unittest.TestCase):
                 MODEL_SHA256,
                 VISION_PROJECTOR_SHA256,
             )
+
+    def test_cross_language_request_contract_rejects_one_entity_and_non_ascii_identity(
+        self,
+    ) -> None:
+        _, request = self._proposer_and_request("smolvlm-local")
+        endpoint = f"http://127.0.0.1:{self.server.server_port}/v1/chat/completions"
+
+        with self.assertRaisesRegex(VlmError, "INVALID_ENTITY_CONTEXT"):
+            ProposalRequest(
+                request.image,
+                request.media_type,
+                request.source_event_id,
+                request.evidence_reference_ordinal,
+                request.entities[:1],
+                request.predicates,
+            )
+        for model_id, model_version in (
+            ("model name", "pinned-test-revision"),
+            ("mødel", "pinned-test-revision"),
+            ("smolvlm-local", "version with spaces"),
+            ("smolvlm-local", "revisiøn"),
+        ):
+            with (
+                self.subTest(model_id=model_id, model_version=model_version),
+                self.assertRaisesRegex(VlmError, "INVALID_MODEL_IDENTITY"),
+            ):
+                VlmConfig(
+                    endpoint,
+                    MODEL_REGISTRY_ID,
+                    model_id,
+                    model_version,
+                    MODEL_SHA256,
+                    VISION_PROJECTOR_SHA256,
+                    2,
+                )
 
     def test_model_swap_preserves_the_typed_proposal_contract(self) -> None:
         proposer, request = self._proposer_and_request("model-family-a")
