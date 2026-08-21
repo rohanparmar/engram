@@ -1991,6 +1991,8 @@ def verify_grafana_dockerfile(versions: dict[str, object], root: Path = ROOT) ->
         source = dockerfile.read_text()
     except OSError as error:
         return [f"Grafana Dockerfile contract is unreadable: {error}"]
+    if re.search(r"(?im)^\s*#\s*(?:syntax|escape)\s*=", source):
+        failures.append("Grafana Dockerfile parser directives are forbidden")
     instructions = dockerfile_instructions(source)
     instruction_receipt = hashlib.sha256(
         json.dumps(instructions, separators=(",", ":")).encode()

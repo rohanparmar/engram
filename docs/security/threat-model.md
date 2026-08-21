@@ -466,7 +466,7 @@ quota is exhausted; local evidence cannot be promoted to hosted evidence.
 
 The historical 2026-08-20 OpenTelemetry run's committed
 [receipt manifest](receipts/M0-011-otel-arm64.json), bound to source commit
-`9855f2a3bc9bee2f2a986eb9d073a33684295496`, binds its source
+`44835b3be305664525a8da4e8380d34dd00967bf`, binds its source
 commit/tree and input hashes, scanner database, all image/inspect identities,
 their distinct Compose and scan references, report UUIDs and hashes, and SBOM
 serials and hashes. The static container contract derives every repository

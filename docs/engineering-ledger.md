@@ -12549,9 +12549,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   perform; the separately observed hardened `/api/health` and Compose query
   receipts remain the endpoint evidence. The threat model now labels the
   OpenTelemetry manifest as the historical 2026-08-20 receipt at source commit
-  `9855f2a3bc9bee2f2a986eb9d073a33684295496`. Hostile/static tests and the real
+  `44835b3be305664525a8da4e8380d34dd00967bf`. Hostile/static tests and the real
   Grafana runtime proof passed after remediation. Final immutable-head
-  Standards and Spec re-review remain the publication gate.
+  Standards and Spec re-review remain the publication gate. A subsequent
+  Standards pass found that comment-only Dockerfile parser directives were not
+  covered by the normalized instruction receipt and that the historical
+  OpenTelemetry receipt named the Temporal source commit. The Grafana verifier
+  now forbids `syntax` and `escape` parser directives with hostile coverage,
+  and the receipt citation now uses its recorded OpenTelemetry source commit
+  `44835b3be305664525a8da4e8380d34dd00967bf`.
 - **Decision:** Serialize CSS minimization in the source-only webpack patch
   (`CssMinimizerPlugin({ parallel: false })`) because the local Docker Desktop
   builder reached its approximately 8.2 GB memory ceiling and killed the

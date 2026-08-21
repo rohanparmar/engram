@@ -923,6 +923,18 @@ def main() -> int:
             )
         )
 
+        for directive in (
+            "# syntax=docker/dockerfile:1.7@sha256:" + digest,
+            "# escape=`",
+        ):
+            grafana_dockerfile.write_text(f"{directive}\n{locked_grafana}")
+            failures = verify_grafana_dockerfile(grafana_versions, grafana_root)
+            if not any("parser directives are forbidden" in failure for failure in failures):
+                raise AssertionError(
+                    f"Grafana parser directive was not rejected: {directive}: {failures}"
+                )
+        grafana_dockerfile.write_text(locked_grafana)
+
         for label, field, value in (
             ("source date epoch", "source_date_epoch", 1),
             ("build branch", "build_branch", "attacker"),
