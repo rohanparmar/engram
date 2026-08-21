@@ -12828,8 +12828,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   shape. Removing `SrcName`/`SrcVersion` remained a clean adversarial probe:
   source provenance is a separately tracked open artifact, not evidence this
   final-image receipt claims to bind. Focused security and retained NATS replay
-  passed after remediation; exact-final root gates and re-review remain to be
-  recorded after observation.
+  passed after remediation. On exact implementation head `c1b60e6`, tree
+  `1cbcd49`, local `just fmt`, `just lint`, `just test`, `just docs-check`, and
+  `git diff --check` passed; the full test gate included disposable PostgreSQL,
+  four-language conformance, security negatives, and property smoke. Final
+  fixed-head re-review remains to be recorded after observation; no hosted
+  result is claimed while Actions remain disabled.
 - **Remediated validation:** Focused security passed 25 cases, CI security 16,
   and container digest hostile/static gates passed. Real NATS 29-component,
   Temporal 676-component, and Grafana 600-component receipts replayed; a fresh
