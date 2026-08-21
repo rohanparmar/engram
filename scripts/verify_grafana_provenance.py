@@ -702,7 +702,10 @@ def _json_stream(stdout: str) -> list[dict[str, Any]]:
             offset += 1
         if offset >= len(stdout):
             break
-        value, offset = decoder.raw_decode(stdout, offset)
+        try:
+            value, offset = decoder.raw_decode(stdout, offset)
+        except json.JSONDecodeError as error:
+            raise ProvenanceError("Grafana Go module replay returned invalid JSON") from error
         if not isinstance(value, dict):
             raise ProvenanceError("Grafana Go module replay returned a non-object module record")
         records.append(value)

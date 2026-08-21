@@ -735,14 +735,17 @@ def run_go(
             ]
         )
         cwd = ROOT
-    completed = subprocess.run(
-        command,
-        cwd=cwd,
-        check=False,
-        capture_output=True,
-        text=True,
-        env=environment,
-    )
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=cwd,
+            check=False,
+            capture_output=True,
+            text=True,
+            env=environment,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ProvenanceError(f"cannot execute Go {' '.join(arguments)}") from error
     if completed.returncode != 0:
         diagnostic = completed.stderr.strip() or completed.stdout.strip()
         raise ProvenanceError(f"Go {' '.join(arguments)} failed: {diagnostic}")

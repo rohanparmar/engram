@@ -238,7 +238,8 @@ module inventory are repeated without a container network. The networked and
 offline outputs must be byte-identical, and only the offline result becomes
 authoritative evidence. Each invocation owns and removes a unique cache, so
 consecutive replays do not share state. Unavailable Docker or builder identity
-fails closed without a traceback. The
+fails closed without a traceback, including process disappearance after
+preflight and malformed/truncated Go module inventory output. The
 `scripts/security.sh grafana-provenance` command adds the publication admission check; it intentionally
 fails closed while Grafana's AGPL decision, transitive Go/Node/Yarn license and
 notice receipts, final-image notice bundle, and MinIO decision are pending.

@@ -295,6 +295,72 @@ class GrafanaProvenanceSelfTest(unittest.TestCase):
                         "1.26.7",
                     )
 
+    def test_go_graph_replay_rejects_malformed_module_json_without_traceback(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-provenance-") as directory:
+            root = Path(directory)
+            (root / "go.work").write_text("go 1.26.7\nuse .\n", encoding="utf-8")
+            module_cache = root / "cache"
+            module_cache.mkdir()
+
+            def fake_run_go(
+                arguments: list[str],
+                *,
+                context: object,
+                network: bool = False,
+                extra_environment: dict[str, str] | None = None,
+            ) -> str:
+                del context, network, extra_environment
+                command = tuple(arguments)
+                if command == ("version",):
+                    return "go version go1.26.7 linux/amd64\n"
+                if command == ("mod", "graph"):
+                    return "main dep@v1.0.0\n"
+                if command == ("list", "-m", "-json", "all"):
+                    return '{"Path":'
+                return ""
+
+            with (
+                patch.object(verify_grafana_provenance, "validate_local_docker"),
+                patch.object(verify_grafana_provenance, "ensure_builder_image"),
+                patch.object(verify_grafana_provenance, "run_go", side_effect=fake_run_go),
+            ):
+                with self.assertRaisesRegex(
+                    verify_grafana_provenance.ProvenanceError,
+                    "invalid JSON",
+                ):
+                    verify_grafana_provenance.compute_go_graph(
+                        root,
+                        module_cache,
+                        "docker.io/library/golang:1.26.7@sha256:" + "a" * 64,
+                        "1.26.7",
+                    )
+
+    def test_go_replay_maps_docker_disappearance_after_preflight(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-grafana-provenance-") as directory:
+            root = Path(directory)
+            (root / "go.work").write_text("go 1.26.7\nuse .\n", encoding="utf-8")
+            module_cache = root / "cache"
+            module_cache.mkdir()
+            with (
+                patch.object(verify_grafana_provenance, "validate_local_docker"),
+                patch.object(verify_grafana_provenance, "ensure_builder_image"),
+                patch.object(
+                    verify_go_module_provenance.subprocess,
+                    "run",
+                    side_effect=FileNotFoundError("docker"),
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    verify_grafana_provenance.ProvenanceError,
+                    "Grafana Go version probe failed.*cannot execute Go version",
+                ):
+                    verify_grafana_provenance.compute_go_graph(
+                        root,
+                        module_cache,
+                        "docker.io/library/golang:1.26.7@sha256:" + "a" * 64,
+                        "1.26.7",
+                    )
+
     def test_missing_docker_executable_is_a_controlled_provenance_failure(self) -> None:
         with patch.object(
             verify_go_module_provenance.subprocess,

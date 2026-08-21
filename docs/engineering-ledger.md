@@ -13132,3 +13132,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   review remain required before push. Grafana AGPL, transitive license/notice,
   final-image notice, and MinIO human decisions remain unchanged. Actions stay
   disabled through 2026-08-31; do not infer hosted or publication approval.
+
+### 2026-08-21 — M0-011 Grafana final fixed-head review remediation
+
+- **Boundary and findings:** Standards review of `be8f052`/tree `1b8ae77`
+  found two P2 controlled-error gaps after all evidence checks passed:
+  malformed/truncated Go module JSON and Docker process disappearance after
+  preflight could still emit tracebacks. Spec review was otherwise clean.
+- **Implementation and edge cases:** Red tests exercise the actual Grafana
+  compute seam. The JSON stream parser now wraps decode failures as stable
+  provenance errors, and the shared Go runner wraps `OSError` and subprocess
+  failures before phase-specific Grafana handling. The 20-case hostile suite
+  passes; neither change affects the authenticated graph, archive, or release
+  admission decision.
+- **Observed validation and next gates:** Exact authenticated archive and
+  computation replay, `just fmt`, `just lint`, `just docs-check`, `just
+  ci-security-policy`, `just test`, and diff hygiene pass. DCO-commit and rerun
+  immutable Standards and Spec review before push. AGPL, transitive
+  license/notice, final-image notice, and MinIO choices remain open; Actions
+  stay disabled through 2026-08-31.
