@@ -13,6 +13,7 @@ ed25519-dalek = "=3.0.0"
 engram-core = { path = "../engram-core", version = "=0.1.0-dev.0" }
 engram-hub = { path = "../../services/hub", version = "=0.1.0-dev.0" }
 engram-ledger = { path = "../engram-ledger", version = "=0.1.0-dev.0" }
+engram-mcap-adapter = { path = "../../adapters/mcap", version = "=0.1.0-dev.0" }
 engram-projection-engine = { path = "../../services/projection-engine", version = "=0.1.0-dev.0" }
 engram-state = { path = "../engram-state", version = "=0.1.0-dev.0" }
 engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
@@ -39,6 +40,10 @@ path = "src/main.rs"
 [[example]]
 name = "engram-correction-demo"
 path = "examples/ownership_correction_local.rs"
+
+[[example]]
+name = "engram-vlm-proposal-demo"
+path = "examples/vlm_proposal_local.rs"
 
 [lints]
 workspace = true

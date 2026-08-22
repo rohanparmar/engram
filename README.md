@@ -64,14 +64,16 @@ Run Engram's complete local product story with one command:
 just demo-mvp
 ```
 
-From fresh disposable state, the command admits a signed synthetic Event,
-preserves immutable Claims, projects the current Belief, compiles scoped memory,
-records Decisions, binds one semantic procedure to two different Robot
-Manifests, executes both bindings through the bundled out-of-process software
-fixture, and persists their Executions and Outcomes. It then leaves the
-Inspector running so the Event, ownership, Decision, and procedure lineage can
-be followed in order. Every identifier and local URL needed for the walkthrough
-is printed to the terminal.
+From fresh disposable state, the command proves two related but deliberately
+separate traces. The core trace admits a signed synthetic Event, preserves
+immutable Claims, projects the current Belief, compiles scoped memory, records
+Decisions, binds one semantic procedure to two Robot Manifests, executes both
+bindings through the bundled out-of-process software fixture, and persists the
+Executions and Outcomes. In parallel, the perception trace packages a checked-
+in frame into deterministic MCAP, ingests a recorded SmolVLM response as one
+traceable `PROPOSED` Claim, and proves that no Belief was written. The Inspector
+is then left running with the identifiers and local URLs needed to present the
+supported views.
 
 For unattended proof with exact cleanup, run:
 
@@ -79,17 +81,22 @@ For unattended proof with exact cleanup, run:
 just demo-mvp-smoke
 ```
 
+`just demo-mvp-clean-state-test` repeats the complete MVP twice from independent
+build/runtime state and requires byte-identical receipts.
+
 A pass ends with the stable receipts
 `mvp_story=EVENT->CLAIM->BELIEF->MEMORY->DECISION->EXECUTION->OUTCOME`,
-`mvp=PASS`, and `smoke=PASS`. See the
+`vlm_proposal_story=MODEL_EVENT->PROPOSED_CLAIM->DERIVED_FROM->SOURCE_EVIDENCE`,
+`vlm_proposal_evidence=EXACT_MCAP_VERIFIED`, `mvp=PASS`, and `smoke=PASS`. See the
 [five-minute MVP walkthrough](docs/tutorials/mvp.md) for the presentation order,
 expected screens, and exact trust boundary.
 
-This is the capability-first software MVP. It uses synthetic local evidence,
-Draft localhost policy/Authority adapters, PostgreSQL in a disposable
-container, and two deterministic software robot profiles. It does not command
-physical hardware, establish production authorization, or claim safety,
-benchmark, or release acceptance.
+This is the capability-first software MVP. It uses a checked-in model response
+and frame, Draft localhost policy/Authority adapters, PostgreSQL in a disposable
+container, and two deterministic software robot profiles. It downloads no
+model weights, does not command physical hardware, establish production
+authorization, or claim live-model quality, safety, benchmark, or release
+acceptance.
 
 ## Real local VLM candidate
 

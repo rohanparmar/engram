@@ -1,5 +1,8 @@
 //! Synthetic localhost-only ownership-correction adapter for the M2-012 demo.
 
+#[path = "support/mvp_source_policy.rs"]
+mod mvp_source_policy;
+
 use std::env;
 use std::error::Error;
 use std::process::ExitCode;
@@ -27,7 +30,6 @@ use engram_core::proto::{
     ScalarValue, Scope, TimeInterval,
 };
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
-use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::claims::{
     scope_claim_transaction, ClaimAppendStatus, ClaimStore, ClaimStoreContext, LineageAppendStatus,
 };
@@ -50,6 +52,8 @@ use prost_types::{Any, Timestamp};
 use serde_json::json;
 use tokio_postgres::NoTls;
 use uuid::Uuid;
+
+use mvp_source_policy::demo_source_policy;
 
 type DemoResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -907,20 +911,6 @@ fn validate_ownership_payload(
             "ownership_demo_payload_invalid",
         ))
     }
-}
-
-fn demo_source_policy() -> DemoResult<SourceAdmissionPolicySnapshot> {
-    let policy = format!(
-        r#"{{"profile":"engram.event-source-admission/draft-m1-002-v1","status":"draft-candidate-not-approved","policy_epoch":1,"integrity_profile":"engram.event-integrity/draft-m1-002-v1","integrity_profile_sha256":"b69f10334dea3e9535108e45cce48ba57d35a1e9a0588039f05eb6ec374e066d","effective_at":{{"seconds":1800000000,"nanos":0}},"sources":[{{"tenant_id":"{}","site_id":"{}","source_actor_id":"{}","allowed_event_types":["{}","{}"],"keys":[{{"public_key":"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a","not_before":{{"seconds":1700000000,"nanos":0}},"not_after":{{"seconds":1900000000,"nanos":0}},"lifecycle":"ACTIVE"}}]}}]}}"#,
-        uuid(TENANT_ID).simple(),
-        uuid(SITE_ID).simple(),
-        uuid(ACTOR_ID).simple(),
-        CORRECTION_EVENT_TYPE,
-        OWNERSHIP_EVENT_TYPE,
-    );
-    Ok(SourceAdmissionPolicySnapshot::compile(
-        policy.into_bytes().into_boxed_slice(),
-    )?)
 }
 
 const fn correction_error_code(error: CorrectionError) -> &'static str {
