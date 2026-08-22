@@ -52,7 +52,11 @@ impl DecodedModelProposal {
         evidence: SourceEvidenceDto,
     ) -> ModelProposalEnvelope {
         let claim_materialization = if self.durable_disposition == "PROPOSED" {
-            "MATERIALIZED_AS_PROPOSED_CLAIM"
+            if self.output.claims.is_empty() {
+                "NO_CANDIDATE_CLAIMS"
+            } else {
+                "PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED"
+            }
         } else {
             "QUARANTINED_NO_CLAIM"
         };
@@ -113,7 +117,7 @@ struct ModelRunDto {
     observed_at_ns: String,
     recorded_at_ns: String,
     trace_id: String,
-    content_sha256: String,
+    content_blake3: String,
     input_sha256: String,
     privacy_class: String,
 }
@@ -259,7 +263,7 @@ pub(crate) fn decode_model_proposal(
             observed_at_ns,
             recorded_at_ns,
             trace_id: lower_hex(&event.trace_id)?,
-            content_sha256: lower_hex_32(&event.content_hash)?,
+            content_blake3: lower_hex_32(&event.content_hash)?,
             input_sha256: batch.input_sha256,
             privacy_class,
         },
@@ -629,21 +633,7 @@ mod tests {
 
         let envelope = decoded.into_envelope(
             "engram.local-memory-inspector-capability/v1",
-            SourceEvidenceDto {
-                event_id: uuid::Uuid::parse_str("019c8f20-0000-7000-8000-000000000020")
-                    .expect("source Event ID"),
-                reference_ordinal: 0,
-                evidence_id: "019c8f20-0000-7000-8000-000000000040".to_owned(),
-                start_time_ns: Some("1787321600000000000".to_owned()),
-                end_time_ns: Some("1787321601000000000".to_owned()),
-                frame_start: Some("0".to_owned()),
-                frame_end: Some("29".to_owned()),
-                coordinate_frame: "camera_optical".to_owned(),
-                channel_or_topic: "/camera/rgb".to_owned(),
-                transcript_span: String::new(),
-                exact_mcap_available: true,
-                rerun_available: true,
-            },
+            source_evidence(),
         );
         let value = serde_json::to_value(envelope).expect("serializable envelope");
         assert_eq!(value["truth_boundary"]["model_output_kind"], "PROPOSAL");
@@ -652,8 +642,73 @@ mod tests {
             value["truth_boundary"]["direct_belief_materialization_allowed"],
             false
         );
+        assert_eq!(
+            value["truth_boundary"]["claim_materialization"],
+            "PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED"
+        );
+        assert_eq!(value["run"]["content_blake3"], "55".repeat(32));
+        assert!(value["run"].get("content_sha256").is_none());
+        assert_eq!(
+            value["model"]["content_sha256"],
+            "639bc0add778b4e962c208683ef890347c46340687b2dcae8076aaebdb878e1d"
+        );
+        assert_eq!(
+            value["output"]["sha256"],
+            "26d7235e1f1ca4d25decb01538b44d5f808a6a482c0d047ff42fa487fff2050f"
+        );
         assert_eq!(value["evidence"]["exact_mcap_available"], true);
         assert_eq!(value["output"]["claims"][0]["status"], "PROPOSED");
+    }
+
+    #[test]
+    fn proposed_model_run_with_empty_output_is_legal_and_reports_no_candidate_claims() {
+        let mut batch: Value = serde_json::from_slice(RECORDED_BATCH).expect("batch fixture");
+        batch["claims"] = Value::Array(Vec::new());
+        batch["output_sha256"] = Value::String(
+            "9d47c499fb94a94e2ec0f60db2d46f5658aee26f2079711fbd65149a002c8d09".to_owned(),
+        );
+
+        let decoded = decode_model_proposal(&model_run_event_with_batch(&batch))
+            .expect("empty model output is legal");
+        let value = serde_json::to_value(decoded.into_envelope(
+            "engram.local-memory-inspector-capability/v1",
+            source_evidence(),
+        ))
+        .expect("serializable envelope");
+
+        assert!(value["output"]["claims"]
+            .as_array()
+            .expect("claims array")
+            .is_empty());
+        assert_eq!(
+            value["truth_boundary"]["claim_materialization"],
+            "NO_CANDIDATE_CLAIMS"
+        );
+    }
+
+    #[test]
+    fn quarantined_model_run_reports_no_claim_even_when_output_contains_candidates() {
+        let batch: Value = serde_json::from_slice(RECORDED_BATCH).expect("batch fixture");
+        let decoded = decode_model_proposal(&model_run_event_with_disposition(
+            &batch,
+            "QUARANTINED_CALIBRATION_DOMAIN",
+        ))
+        .expect("quarantined model run");
+        let value = serde_json::to_value(decoded.into_envelope(
+            "engram.local-memory-inspector-capability/v1",
+            source_evidence(),
+        ))
+        .expect("serializable envelope");
+
+        assert_eq!(
+            value["durable_disposition"],
+            "QUARANTINED_CALIBRATION_DOMAIN"
+        );
+        assert_eq!(value["output"]["claims"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            value["truth_boundary"]["claim_materialization"],
+            "QUARANTINED_NO_CLAIM"
+        );
     }
 
     #[test]
@@ -674,6 +729,10 @@ mod tests {
     }
 
     fn model_run_event_with_batch(batch: &Value) -> Vec<u8> {
+        model_run_event_with_disposition(batch, "PROPOSED")
+    }
+
+    fn model_run_event_with_disposition(batch: &Value, disposition: &str) -> Vec<u8> {
         let payload = Struct {
             fields: BTreeMap::from([
                 string_value("contract_version", "engram.model-proposal-run/v1"),
@@ -697,7 +756,7 @@ mod tests {
                 string_value("media_units", "1"),
                 string_value("cache_status", "MISS"),
                 string_value("safety_filters_json", r#"{"enabled":true}"#),
-                string_value("disposition", "PROPOSED"),
+                string_value("disposition", disposition),
             ]),
         };
         EventEnvelope {
@@ -738,6 +797,24 @@ mod tests {
             retention_class: RetentionClass::AuditRequired as i32,
         }
         .encode_to_vec()
+    }
+
+    fn source_evidence() -> SourceEvidenceDto {
+        SourceEvidenceDto {
+            event_id: uuid::Uuid::parse_str("019c8f20-0000-7000-8000-000000000020")
+                .expect("source Event ID"),
+            reference_ordinal: 0,
+            evidence_id: "019c8f20-0000-7000-8000-000000000040".to_owned(),
+            start_time_ns: Some("1787321600000000000".to_owned()),
+            end_time_ns: Some("1787321601000000000".to_owned()),
+            frame_start: Some("0".to_owned()),
+            frame_end: Some("29".to_owned()),
+            coordinate_frame: "camera_optical".to_owned(),
+            channel_or_topic: "/camera/rgb".to_owned(),
+            transcript_span: String::new(),
+            exact_mcap_available: true,
+            rerun_available: true,
+        }
     }
 
     fn string_value(key: &str, value: &str) -> (String, ProtoValue) {

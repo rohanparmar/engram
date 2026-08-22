@@ -160,14 +160,16 @@ versions and schema hash, sampling parameters, token/media usage, latency,
 direct provider cost in micro-US dollars, cache status, safety-filter receipt,
 policy epoch/digest, and immutable Event identity. The Proposals view renders
 the model output separately, including its initial confidence, explicit empty
-alternatives under the current one-Claim profile, full-frame evidence region,
+alternatives under the current at-most-one-Claim profile, full-frame evidence region,
 and the signed source Event/Evidence window.
 
 Both views fail closed unless the response says `model_output_kind: PROPOSAL`,
 `belief_status: NOT_A_BELIEF`, and
-`direct_belief_materialization_allowed: false`. An in-domain run is labelled as
-materialized only as a `PROPOSED` Claim. A quarantine remains inspectable model
-output but is labelled `QUARANTINED_NO_CLAIM`. Neither page asserts that a
+`direct_belief_materialization_allowed: false`. An in-domain run with candidate
+output explicitly says that Claim materialization is not independently verified
+by this Event read view; an empty output reports no candidate Claims. A
+quarantine remains inspectable model output but is labelled
+`QUARANTINED_NO_CLAIM`. Neither page asserts that a
 Belief exists. “Open exact source Evidence” navigates only to the canonical
 source Event and signed ordinal handled by the existing Event view; the model
 region remains visible in the Proposal page and is not silently promoted into

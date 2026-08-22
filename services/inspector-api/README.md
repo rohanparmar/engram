@@ -715,8 +715,8 @@ canonical UUIDv7 must resolve to one exact admitted
 `engram.model.proposal.recorded` Event in the current RLS Scope. Unlike generic
 Event detail, this narrower projection revalidates the current `draft-0001`
 model-run schema, exact field set, proposal-batch shape, UUIDs, bounded
-one-Claim/no-alternative/full-frame profile, artifact-set digest, and normalized
-output digest. A non-model Event returns 404; malformed stored model state fails
+at-most-one-Claim/no-alternative/full-frame profile, artifact-set digest, and
+normalized output digest. A non-model Event returns 404; malformed stored model state fails
 closed with 500.
 
 The response includes exact model/projector/input/prompt/schema/output
@@ -730,10 +730,11 @@ and normalized-MCAP/Rerun availability.
 The truth boundary is part of the machine contract, not decorative UI copy:
 `model_output_kind` is always `PROPOSAL`, `belief_status` is always
 `NOT_A_BELIEF`, and `direct_belief_materialization_allowed` is always `false`.
-Disposition `PROPOSED` maps only to
-`MATERIALIZED_AS_PROPOSED_CLAIM`; either quarantine maps to
-`QUARANTINED_NO_CLAIM`. This endpoint reads no Belief and asserts no
-adjudication or Authority. The current path performs two immutable exact-Event
+Disposition `PROPOSED` with candidate output maps to
+`PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED`; an empty output maps to
+`NO_CANDIDATE_CLAIMS`; either quarantine maps to `QUARANTINED_NO_CLAIM`. This
+Event read view does not independently inspect the Claim/edge aggregate. It
+reads no Belief and asserts no adjudication or Authority. The current path performs two immutable exact-Event
 reads; it does not claim a released cross-snapshot API, model-registry health,
 decoded Evidence semantics, or production authorization.
 

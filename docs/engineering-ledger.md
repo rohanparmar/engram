@@ -13514,11 +13514,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   materialization visually and structurally explicit.
 - **Trust-boundary decision:** Authorize the exact memory target before parsing,
   revalidate the admitted stored Event, recompute artifact-set and normalized
-  output digests, enforce the current one-Claim/no-alternative/full-frame
+  output digests, enforce the current at-most-one-Claim/no-alternative/full-frame
   profile, and fail closed on any malformed aggregate. The Evidence link carries
   only the source Event UUIDv7 and exact ordinal; the capability remains in page
   memory and a dedicated header.
-- **Observed evidence:** Four focused Rust tests, nine browser contracts, the
+- **Observed evidence:** Six focused Rust tests, thirteen browser contracts, the
   representative OpenAPI validator, and the full Inspector accessibility
   contract pass. Chromium desktop and 390-pixel mobile renders were visually
   inspected; the primary truth warning remains dominant and the layout reflows
@@ -13538,3 +13538,37 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   make the exact Proposal/Model URLs part of `just demo-mvp` and its clean-state
   smoke receipt. Formal M4-008 remains `TODO` until its graph dependencies and
   full acceptance process are satisfied.
+- **Fixed-head contract decision:** Name the run Event integrity projection
+  `content_blake3` and identify it as BLAKE3-256. Keep model, artifact, input,
+  prompt, schema, policy, and normalized-output receipt fields as their existing
+  SHA-256 fields. The truth tokens are now exactly
+  `PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED`, `NO_CANDIDATE_CLAIMS`, and
+  `QUARANTINED_NO_CLAIM`; the first explicitly avoids claiming that this view
+  verified durable Claim/edge materialization.
+- **Fixed-head completion evidence:** Six focused Rust tests, thirteen browser
+  contracts, the focused model-proposal OpenAPI fixture suite, existing OpenAPI
+  suite, Inspector accessibility suite, and `git diff --check` passed. The
+  schema freezes the exact run/output/schema
+  proposer constants, keeps the template identifier bounded for future prompt
+  revisions, and enforces the full-frame profile, canonical Timestamp/u64
+  representations, and optional Evidence time/frame end-with-start ordering;
+  hostile fixtures cover stale integrity names, weakened truth tokens,
+  noncanonical/out-of-range values, missing or reversed pairs, and non-full-
+  frame regions. Final `just fmt`, `just lint`, and bytecode-disabled
+  `just test` all passed; the full test ended with
+  `Foundation test gate completed.`
+- **Fixed-head provenance:** `sha2 = "=0.10.9"` was already present in the
+  locked graph before M4-008. `Cargo.lock` records the crates.io registry source
+  and checksum
+  `a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283`; the
+  local registry `sha2-0.10.9/Cargo.toml` records `MIT OR Apache-2.0`.
+- **Fixed-head edge case:** A nonempty Proposed output is still only a report
+  of model output in this read-only slice. It does not independently verify the
+  Claim row or Evidence edge aggregate, even when the exact source Event and
+  ordinal resolve successfully; quarantined and empty outputs remain distinct.
+- **Fixed-head future guidance:** Preserve these truth and integrity names in
+  any generated client or later released contract. If the Inspector later
+  verifies Claim/edge persistence or adds bounded regions/alternatives, extend
+  the canonical proposer and aggregate-verification contracts first, then
+  update this read model and its evidence rather than inferring state from UI
+  output.

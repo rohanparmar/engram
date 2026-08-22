@@ -1,14 +1,23 @@
 const CONTRACT = "engram.inspector-model-proposal/draft-v1";
 const ACCESS = "engram.local-memory-inspector-capability/v1";
+const RUN_CONTRACT = "engram.model-proposal-run/v1";
+const OUTPUT_CONTRACT = "engram.vlm-proposal-batch/v1";
+const EVENT_SCHEMA = "draft-0001";
+const PROPOSED_CLAIM_TOKEN = "PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED";
+const NO_CANDIDATE_TOKEN = "NO_CANDIDATE_CLAIMS";
+const QUARANTINED_TOKEN = "QUARANTINED_NO_CLAIM";
 const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const TRACE_ID = /^[0-9a-f]{32}$/;
-const UNSIGNED_DECIMAL = /^(?:0|[1-9][0-9]*)$/;
-const SIGNED_DECIMAL = /^(?:0|-?[1-9][0-9]*)$/;
+const UNSIGNED_DECIMAL = /^(?:0|[1-9][0-9]{0,19})$/;
+const SIGNED_DECIMAL = /^(?:0|-?[1-9][0-9]{0,20})$/;
 const LOCAL_CAPABILITY = /^[\x21-\x7e]{32,256}$/;
 const PRINTABLE_ASCII = /^[\x20-\x7e]+$/;
+const BOUNDED_ASCII = /^[\x20-\x7e]*$/;
 const UINT64_MAX = 18_446_744_073_709_551_615n;
+const TIMESTAMP_MIN_NS = -62_135_596_800_000_000_000n;
+const TIMESTAMP_MAX_NS = 253_402_300_799_999_999_999n;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "[::1]", "localhost"]);
 const DISPOSITIONS = new Set([
   "PROPOSED",
@@ -55,11 +64,6 @@ function string(value, label, maximum = 256) {
   return value;
 }
 
-function optionalString(value, label, maximum = 256) {
-  if (value === null) return null;
-  return string(value, label, maximum);
-}
-
 function uuid(value, label) {
   if (typeof value !== "string" || !UUID_V7.test(value)) {
     throw new Error(`${label} must be a canonical UUIDv7.`);
@@ -67,11 +71,15 @@ function uuid(value, label) {
   return value;
 }
 
-function digest(value, label) {
+function digest(value, label, algorithm = "SHA-256") {
   if (typeof value !== "string" || !SHA256.test(value)) {
-    throw new Error(`${label} must be lowercase SHA-256.`);
+    throw new Error(`${label} must be lowercase ${algorithm}.`);
   }
   return value;
+}
+
+function blake3(value, label) {
+  return digest(value, label, "BLAKE3-256");
 }
 
 function uint64(value, label) {
@@ -86,7 +94,12 @@ function uint64(value, label) {
 }
 
 function exactNanoseconds(value, label) {
-  if (typeof value !== "string" || !SIGNED_DECIMAL.test(value)) {
+  if (
+    typeof value !== "string" ||
+    !SIGNED_DECIMAL.test(value) ||
+    BigInt(value) < TIMESTAMP_MIN_NS ||
+    BigInt(value) > TIMESTAMP_MAX_NS
+  ) {
     throw new Error(`${label} must be canonical exact nanoseconds.`);
   }
   return value;
@@ -100,7 +113,7 @@ function boundedJsonObject(value, label) {
   return value;
 }
 
-function validateTruthBoundary(value, disposition) {
+function validateTruthBoundary(value, disposition, claimCount) {
   exactKeys(
     value,
     [
@@ -112,9 +125,11 @@ function validateTruthBoundary(value, disposition) {
     "truth_boundary",
   );
   const expectedMaterialization =
-    disposition === "PROPOSED"
-      ? "MATERIALIZED_AS_PROPOSED_CLAIM"
-      : "QUARANTINED_NO_CLAIM";
+    disposition !== "PROPOSED"
+      ? QUARANTINED_TOKEN
+      : claimCount === 0
+        ? NO_CANDIDATE_TOKEN
+        : PROPOSED_CLAIM_TOKEN;
   if (
     value.model_output_kind !== "PROPOSAL" ||
     value.belief_status !== "NOT_A_BELIEF" ||
@@ -134,7 +149,7 @@ function validateRun(value) {
       "observed_at_ns",
       "recorded_at_ns",
       "trace_id",
-      "content_sha256",
+      "content_blake3",
       "input_sha256",
       "privacy_class",
     ],
@@ -146,7 +161,7 @@ function validateRun(value) {
   exactNanoseconds(value.recorded_at_ns, "run.recorded_at_ns");
   if (!TRACE_ID.test(value.trace_id))
     throw new Error("run.trace_id is invalid.");
-  digest(value.content_sha256, "run.content_sha256");
+  blake3(value.content_blake3, "run.content_blake3");
   digest(value.input_sha256, "run.input_sha256");
   if (!PRIVACY_CLASSES.has(value.privacy_class)) {
     throw new Error("run.privacy_class is invalid.");
@@ -193,9 +208,13 @@ function validatePrompt(value) {
     "prompt",
   );
   string(value.template_id, "prompt.template_id");
-  string(value.run_contract_version, "prompt.run_contract_version");
-  string(value.output_contract_version, "prompt.output_contract_version");
-  string(value.event_schema_version, "prompt.event_schema_version");
+  if (
+    value.run_contract_version !== RUN_CONTRACT ||
+    value.output_contract_version !== OUTPUT_CONTRACT ||
+    value.event_schema_version !== EVENT_SCHEMA
+  ) {
+    throw new Error("Prompt contract constants are invalid.");
+  }
   digest(value.prompt_sha256, "prompt.prompt_sha256");
   digest(value.schema_sha256, "prompt.schema_sha256");
   boundedJsonObject(value.sampling_parameters, "prompt.sampling_parameters");
@@ -213,10 +232,12 @@ function validateRegion(value, label) {
     }
   }
   if (
-    value.x_min_ppm >= value.x_max_ppm ||
-    value.y_min_ppm >= value.y_max_ppm
+    value.x_min_ppm !== 0 ||
+    value.y_min_ppm !== 0 ||
+    value.x_max_ppm !== 1_000_000 ||
+    value.y_max_ppm !== 1_000_000
   ) {
-    throw new Error(`${label} must have positive area.`);
+    throw new Error(`${label} must be the exact full-frame region.`);
   }
 }
 
@@ -309,15 +330,34 @@ function validateEvidence(value) {
   ) {
     throw new Error("evidence.reference_ordinal is invalid.");
   }
-  if (value.start_time_ns !== null)
+  if (value.start_time_ns === null) {
+    if (value.end_time_ns !== null) {
+      throw new Error("evidence.end_time_ns requires start_time_ns.");
+    }
+  } else {
     exactNanoseconds(value.start_time_ns, "evidence.start_time_ns");
-  if (value.end_time_ns !== null)
-    exactNanoseconds(value.end_time_ns, "evidence.end_time_ns");
-  if (value.frame_start !== null)
+    if (value.end_time_ns !== null) {
+      exactNanoseconds(value.end_time_ns, "evidence.end_time_ns");
+      if (BigInt(value.end_time_ns) < BigInt(value.start_time_ns)) {
+        throw new Error("Evidence time window is out of order.");
+      }
+    }
+  }
+  if (value.frame_start === null) {
+    if (value.frame_end !== null) {
+      throw new Error("evidence.frame_end requires frame_start.");
+    }
+  } else {
     uint64(value.frame_start, "evidence.frame_start");
-  if (value.frame_end !== null) uint64(value.frame_end, "evidence.frame_end");
-  optionalString(value.coordinate_frame || null, "evidence.coordinate_frame");
-  optionalString(value.channel_or_topic || null, "evidence.channel_or_topic");
+    if (value.frame_end !== null) {
+      uint64(value.frame_end, "evidence.frame_end");
+      if (BigInt(value.frame_end) < BigInt(value.frame_start)) {
+        throw new Error("Evidence frame window is out of order.");
+      }
+    }
+  }
+  boundedAscii(value.coordinate_frame, "evidence.coordinate_frame");
+  boundedAscii(value.channel_or_topic, "evidence.channel_or_topic");
   if (value.transcript_span !== "")
     string(value.transcript_span, "evidence.transcript_span", 4096);
   if (
@@ -326,6 +366,17 @@ function validateEvidence(value) {
   ) {
     throw new Error("Evidence availability flags must be boolean.");
   }
+}
+
+function boundedAscii(value, label, maximum = 256) {
+  if (
+    typeof value !== "string" ||
+    !BOUNDED_ASCII.test(value) ||
+    new TextEncoder().encode(value).byteLength > maximum
+  ) {
+    throw new Error(`${label} must be bounded printable ASCII.`);
+  }
+  return value;
 }
 
 function validateUsage(value) {
@@ -383,11 +434,15 @@ export function validateModelProposal(value) {
   ) {
     throw new Error("Model proposal response authority contract is invalid.");
   }
-  validateTruthBoundary(value.truth_boundary, value.durable_disposition);
   validateRun(value.run);
   validateModel(value.model);
   validatePrompt(value.prompt);
   validateOutput(value.output);
+  validateTruthBoundary(
+    value.truth_boundary,
+    value.durable_disposition,
+    value.output.claims.length,
+  );
   validateEvidence(value.evidence);
   validateUsage(value.usage);
   boundedJsonObject(value.safety_filters, "safety_filters");
@@ -441,7 +496,13 @@ export async function loadModelProposal(
         `Model proposal request failed with HTTP ${response.status}.`,
     );
   }
-  return validateModelProposal(payload);
+  const receipt = validateModelProposal(payload);
+  if (receipt.run.event_id !== eventId) {
+    throw new Error(
+      "run.event_id does not match requested Model-run Event ID.",
+    );
+  }
+  return receipt;
 }
 
 function escapeHtml(value) {
@@ -536,12 +597,12 @@ export function renderProposal(value) {
   const receipt = validateModelProposal(value);
   const claims = receipt.output.claims.length
     ? receipt.output.claims.map(renderClaim).join("")
-    : '<div class="state-card"><strong>No candidate assertions</strong><span>The model run produced an empty bounded proposal set.</span></div>';
+    : `<div class="state-card"><strong>${escapeHtml(receipt.truth_boundary.claim_materialization)}</strong><span>No candidate assertions were returned by this model run.</span></div>`;
   return `<section class="truth-boundary" aria-label="Proposal truth boundary">
       <div><p class="eyebrow">TRUTH BOUNDARY</p><h2>PROPOSED is not BELIEF</h2></div>
       <div class="semantic-pair"><span class="semantic-badge proposed">PROPOSED</span><span aria-hidden="true">≠</span><span class="semantic-badge belief">NOT A BELIEF</span></div>
       <p>No accepted Belief is asserted by this model-run receipt. Direct Belief materialization is forbidden; adjudication is a separate process.</p>
-      <p class="disposition">Durable disposition: <strong>${escapeHtml(receipt.durable_disposition)}</strong> · ${escapeHtml(receipt.truth_boundary.claim_materialization.replaceAll("_", " "))}</p>
+      <p class="disposition">Durable disposition: <strong>${escapeHtml(receipt.durable_disposition)}</strong> · Truth token: <code>${escapeHtml(receipt.truth_boundary.claim_materialization)}</code></p>
     </section>
     <section class="proposal-stack" aria-label="Model proposal output">${claims}</section>
     ${evidenceWindow(receipt)}`;
@@ -586,11 +647,12 @@ export function renderModelTrace(value) {
       ${field("Observed", `${receipt.run.observed_at_ns} ns`)}
       ${field("Recorded", `${receipt.run.recorded_at_ns} ns`)}
       ${field("Trace ID", receipt.run.trace_id, "digest-field")}
-      ${digestField("Event content SHA-256", receipt.run.content_sha256)}
+      ${digestField("Event content BLAKE3-256", receipt.run.content_blake3)}
       ${digestField("Input SHA-256", receipt.run.input_sha256)}
       ${digestField("Output SHA-256", receipt.output.sha256)}
       ${field("Domain policy epoch", receipt.policy.epoch)}
       ${digestField("Domain policy SHA-256", receipt.policy.sha256)}
+      ${field("Truth token", receipt.truth_boundary.claim_materialization)}
     </dl></section>
   </article>`;
 }
@@ -598,6 +660,10 @@ export function renderModelTrace(value) {
 function setStatus(element, message, kind = "") {
   element.textContent = message;
   element.dataset.kind = kind;
+}
+
+export function clearReceipt(element) {
+  element.innerHTML = "";
 }
 
 function initialEventId() {
@@ -623,8 +689,19 @@ function init() {
     setStatus(status, error.message, "error");
   }
   let requestSequence = 0;
+  const clearStaleReceipt = () => {
+    requestSequence += 1;
+    clearReceipt(results);
+    form.setAttribute("aria-busy", "false");
+    results.setAttribute("aria-busy", "false");
+  };
+  for (const input of [apiBase, capability, eventId]) {
+    input.addEventListener("input", clearStaleReceipt);
+    input.addEventListener("change", clearStaleReceipt);
+  }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    clearReceipt(results);
     const current = ++requestSequence;
     form.setAttribute("aria-busy", "true");
     results.setAttribute("aria-busy", "true");

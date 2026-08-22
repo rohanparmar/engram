@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  clearReceipt,
   evidenceTargetUrl,
   loadModelProposal,
   renderModelTrace,
   renderProposal,
+  validateModelProposal,
 } from "../app/proposals/app.js";
 
 const MODEL_EVENT_ID = "019c8f20-0000-7000-8000-000000000021";
@@ -24,7 +26,7 @@ function fixture() {
     truth_boundary: {
       model_output_kind: "PROPOSAL",
       belief_status: "NOT_A_BELIEF",
-      claim_materialization: "MATERIALIZED_AS_PROPOSED_CLAIM",
+      claim_materialization: "PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED",
       direct_belief_materialization_allowed: false,
     },
     durable_disposition: "PROPOSED",
@@ -34,15 +36,14 @@ function fixture() {
       observed_at_ns: "1787321600123000000",
       recorded_at_ns: "1787321601456000000",
       trace_id: "44".repeat(16),
-      content_sha256: "55".repeat(32),
+      content_blake3: "55".repeat(32),
       input_sha256: "ba".repeat(32),
       privacy_class: "SITE_INTERNAL",
     },
     model: {
       registry_id: "019c8f20-0000-7000-8000-000000000010",
       model_id: "smolvlm-local",
-      version:
-        "72e986006ef53e37cdd3f6d4241c90b0f01df376+llama.cpp-b10567",
+      version: "72e986006ef53e37cdd3f6d4241c90b0f01df376+llama.cpp-b10567",
       model_sha256: "9d".repeat(32),
       vision_projector_sha256: "d1".repeat(32),
       content_sha256: "63".repeat(32),
@@ -140,11 +141,130 @@ test("model proposal read uses only the memory capability and exact Event path",
   ]);
 });
 
+test("model proposal reads reject a response for a different requested Event", async () => {
+  const mismatched = fixture();
+  mismatched.run.event_id = SOURCE_EVENT_ID;
+  await assert.rejects(
+    () =>
+      loadModelProposal(
+        "http://127.0.0.1:8081/",
+        CAPABILITY,
+        MODEL_EVENT_ID,
+        async () => ({
+          ok: true,
+          status: 200,
+          async json() {
+            return mismatched;
+          },
+        }),
+      ),
+    /run\.event_id does not match requested Model-run Event ID/,
+  );
+});
+
+test("prompt contracts are exact and model evidence remains full-frame", () => {
+  for (const field of [
+    "run_contract_version",
+    "output_contract_version",
+    "event_schema_version",
+  ]) {
+    const malformed = fixture();
+    malformed.prompt[field] = "wrong-version";
+    assert.throws(() => validateModelProposal(malformed));
+  }
+
+  for (const field of ["x_min_ppm", "y_min_ppm", "x_max_ppm", "y_max_ppm"]) {
+    const malformed = fixture();
+    malformed.output.claims[0].evidence_region[field] = field.endsWith(
+      "min_ppm",
+    )
+      ? 1
+      : 999999;
+    assert.throws(() => validateModelProposal(malformed));
+  }
+});
+
+test("timestamps and uint64 values stay exact bounded decimal strings", () => {
+  for (const value of ["-62135596800000000000", "253402300799999999999"]) {
+    const boundary = fixture();
+    boundary.run.observed_at_ns = value;
+    assert.doesNotThrow(() => validateModelProposal(boundary));
+  }
+  for (const value of ["-62135596800000000001", "253402300800000000000"]) {
+    const outside = fixture();
+    outside.run.observed_at_ns = value;
+    assert.throws(() => validateModelProposal(outside));
+  }
+
+  for (const value of ["01", "-0", "+1", "1e3", "1".repeat(22), 1]) {
+    const malformed = fixture();
+    malformed.run.observed_at_ns = value;
+    assert.throws(() => validateModelProposal(malformed));
+  }
+
+  for (const value of ["01", "-1", "1".repeat(21), 1, null]) {
+    const malformed = fixture();
+    malformed.usage.prompt_tokens = value;
+    assert.throws(() => validateModelProposal(malformed));
+  }
+  const uint64Boundary = fixture();
+  uint64Boundary.usage.prompt_tokens = "18446744073709551615";
+  assert.doesNotThrow(() => validateModelProposal(uint64Boundary));
+  const uint64Overflow = fixture();
+  uint64Overflow.usage.prompt_tokens = "18446744073709551616";
+  assert.throws(() => validateModelProposal(uint64Overflow));
+});
+
+test("Evidence selectors enforce backend time/frame pairing, ordering, and strings", () => {
+  for (const mutate of [
+    (value) => {
+      value.evidence.start_time_ns = null;
+    },
+    (value) => {
+      value.evidence.start_time_ns = "1787321601000000001";
+    },
+    (value) => {
+      value.evidence.frame_start = null;
+    },
+    (value) => {
+      value.evidence.frame_start = "30";
+    },
+  ]) {
+    const malformed = fixture();
+    mutate(malformed);
+    assert.throws(() => validateModelProposal(malformed));
+  }
+
+  const openTime = fixture();
+  openTime.evidence.end_time_ns = null;
+  assert.doesNotThrow(() => validateModelProposal(openTime));
+  const openFrame = fixture();
+  openFrame.evidence.frame_end = null;
+  assert.doesNotThrow(() => validateModelProposal(openFrame));
+
+  for (const field of ["coordinate_frame", "channel_or_topic"]) {
+    for (const invalid of [null, false, 0, undefined]) {
+      const malformed = fixture();
+      malformed.evidence[field] = invalid;
+      assert.throws(() => validateModelProposal(malformed));
+    }
+    const empty = fixture();
+    empty.evidence[field] = "";
+    assert.doesNotThrow(() => validateModelProposal(empty));
+    const oversized = fixture();
+    oversized.evidence[field] = "x".repeat(257);
+    assert.throws(() => validateModelProposal(oversized));
+  }
+});
+
 test("proposal rendering cannot visually conflate model output with Belief", () => {
   const html = renderProposal(fixture());
   assert.match(html, />PROPOSED</);
   assert.match(html, /NOT A BELIEF/);
-  assert.match(html, /No accepted Belief is asserted by this model-run receipt/);
+  assert.match(
+    html,
+    /No accepted Belief is asserted by this model-run receipt/,
+  );
   assert.match(html, /85\.0000%/);
   assert.match(html, /No alternatives returned by this bounded model profile/);
   assert.match(html, new RegExp(SUBJECT_ID));
@@ -169,11 +289,67 @@ test("model trace renders identity, prompt, schema, runtime, usage, cost, and st
     "visual-relation-demo",
     "PROPOSED",
   ]) {
-    assert.match(html, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(
+      html,
+      new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
   }
   assert.match(html, /Prompt SHA-256/);
   assert.match(html, /Schema SHA-256/);
   assert.match(html, /Safety filters/);
+});
+
+test("only the run Event integrity field is BLAKE3-256", () => {
+  const html = renderModelTrace(fixture());
+  assert.match(html, /Event content BLAKE3-256/);
+  assert.doesNotMatch(html, /Event content SHA-256/);
+  for (const expected of [
+    "Input SHA-256",
+    "Output SHA-256",
+    "Model SHA-256",
+    "Prompt SHA-256",
+    "Schema SHA-256",
+  ]) {
+    assert.match(html, new RegExp(expected));
+  }
+
+  const malformed = fixture();
+  malformed.run.content_sha256 = "55".repeat(32);
+  assert.throws(() => validateModelProposal(malformed));
+  const invalidDigest = fixture();
+  invalidDigest.run.content_blake3 = "not-a-digest";
+  assert.throws(() => validateModelProposal(invalidDigest), /BLAKE3-256/);
+});
+
+test("truth tokens distinguish proposed, empty, and quarantined output", () => {
+  const proposed = fixture();
+  assert.match(
+    renderProposal(proposed),
+    /PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED/,
+  );
+
+  const empty = fixture();
+  empty.output.claims = [];
+  empty.truth_boundary.claim_materialization = "NO_CANDIDATE_CLAIMS";
+  assert.doesNotThrow(() => validateModelProposal(empty));
+  assert.match(renderProposal(empty), /NO_CANDIDATE_CLAIMS/);
+
+  const quarantined = fixture();
+  quarantined.durable_disposition = "QUARANTINED_CALIBRATION_DOMAIN";
+  quarantined.truth_boundary.claim_materialization = "QUARANTINED_NO_CLAIM";
+  assert.doesNotThrow(() => validateModelProposal(quarantined));
+  assert.match(renderProposal(quarantined), /QUARANTINED_NO_CLAIM/);
+
+  const legacy = fixture();
+  legacy.truth_boundary.claim_materialization =
+    "MATERIALIZED_AS_PROPOSED_CLAIM";
+  assert.throws(() => validateModelProposal(legacy));
+});
+
+test("clearReceipt removes stale rendered output without requiring browser globals", () => {
+  const results = { innerHTML: "<article>stale receipt</article>" };
+  clearReceipt(results);
+  assert.equal(results.innerHTML, "");
 });
 
 test("evidence jump retains only the exact signed Event and ordinal", () => {
@@ -231,5 +407,8 @@ test("Models and Proposals views are reachable and name their distinct semantics
   assert.match(proposals, /PROPOSED is not BELIEF/);
   assert.match(overview, /href="\.\/app\/models\/"/);
   assert.match(overview, /href="\.\/app\/proposals\/"/);
-  assert.match(overview, /What did the model propose—and why is it not truth\?/);
+  assert.match(
+    overview,
+    /What did the model propose—and why is it not truth\?/,
+  );
 });
