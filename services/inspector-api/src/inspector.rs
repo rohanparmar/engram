@@ -55,6 +55,9 @@ use tokio_postgres::{IsolationLevel, Row, Transaction};
 use uuid::{Uuid, Variant};
 
 use crate::event_evidence::{constant_time_eq, valid_local_capability};
+use crate::model_proposals::{
+    decode_model_proposal, ModelProposalDecodeError, ModelProposalEnvelope, SourceEvidenceDto,
+};
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
 use crate::EventJson;
 
@@ -506,6 +509,7 @@ pub(crate) fn router(state: InspectorHttpState) -> Router {
         .route("/v1/entities/{id}", get(get_entity))
         .route("/v1/claims/{id}", get(get_claim))
         .route("/v1/beliefs/{id}", get(get_belief))
+        .route("/v1/model-proposals/{event_id}", get(get_model_proposal))
         .route("/v1/events/{event_id}", get(get_event))
         .with_state(state)
 }
@@ -737,6 +741,67 @@ async fn get_event(
         .ok_or_else(InspectorHttpError::not_found)?;
     event.rerun_available = rerun_available;
     Ok(Json(event))
+}
+
+async fn get_model_proposal(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+) -> Result<Json<ModelProposalEnvelope>, InspectorHttpError> {
+    let capability = one_capability(&headers)?;
+    if !state.authorize(capability) {
+        return Err(InspectorHttpError::access_denied());
+    }
+    let rerun_available = state.rerun_opener.is_some();
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    if uri.query().is_some() {
+        return Err(InspectorHttpError::invalid());
+    }
+    let event_id = parse_exact_uuid_path(uri.path(), "/v1/model-proposals/")?;
+    let model_event = data
+        .read_event(event_id)
+        .await
+        .map_err(InspectorHttpError::from_read)?
+        .ok_or_else(InspectorHttpError::not_found)?;
+    let decoded = match decode_model_proposal(model_event.exact_event_wire.as_ref()) {
+        Ok(decoded) => decoded,
+        Err(ModelProposalDecodeError::NotModelProposal) => {
+            return Err(InspectorHttpError::not_found());
+        }
+        Err(ModelProposalDecodeError::InvalidStoredState) => {
+            return Err(InspectorHttpError::from_read(
+                InspectorReadError::InvalidStoredState,
+            ));
+        }
+    };
+    let source_event_id = decoded.source_event_id();
+    let reference_ordinal = decoded.evidence_reference_ordinal();
+    let source_event = data
+        .read_event(source_event_id)
+        .await
+        .map_err(InspectorHttpError::from_read)?
+        .ok_or_else(|| InspectorHttpError::from_read(InspectorReadError::InvalidStoredState))?;
+    let reference = source_event
+        .event
+        .evidence_refs
+        .get(usize::from(reference_ordinal))
+        .filter(|reference| reference.reference_ordinal == reference_ordinal)
+        .ok_or_else(|| InspectorHttpError::from_read(InspectorReadError::InvalidStoredState))?;
+    let evidence = SourceEvidenceDto {
+        event_id: source_event_id,
+        reference_ordinal,
+        evidence_id: reference.evidence_id.clone(),
+        start_time_ns: reference.start_time_ns.clone(),
+        end_time_ns: reference.end_time_ns.clone(),
+        frame_start: reference.frame_start.clone(),
+        frame_end: reference.frame_end.clone(),
+        coordinate_frame: reference.coordinate_frame.clone(),
+        channel_or_topic: reference.channel_or_topic.clone(),
+        transcript_span: reference.transcript_span.clone(),
+        exact_mcap_available: reference.exact_mcap_available,
+        rerun_available,
+    };
+    Ok(Json(decoded.into_envelope(ACCESS_PROFILE, evidence)))
 }
 
 #[cfg(test)]
@@ -5273,7 +5338,7 @@ pub(crate) enum InspectorReadError {
 #[derive(Clone)]
 struct FixtureInspectorData {
     envelope: InspectorEnvelope,
-    event: Option<(Uuid, EventJson)>,
+    events: Vec<(Uuid, EventJson, Arc<[u8]>)>,
     robot_history: Option<RobotManifestHistory>,
     sync_entries: Vec<SyncRobotIndexEntry>,
     sync_list_calls: Arc<AtomicUsize>,
@@ -5288,16 +5353,17 @@ impl InspectorData for FixtureInspectorData {
 
     fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_> {
         let event = self
-            .event
-            .clone()
-            .filter(|(stored_event_id, _)| *stored_event_id == event_id)
-            .map(|(_, event)| EventDetailEnvelope {
+            .events
+            .iter()
+            .find(|(stored_event_id, _, _)| *stored_event_id == event_id)
+            .cloned()
+            .map(|(_, event, exact_event_wire)| EventDetailEnvelope {
                 contract_version: EVENT_DETAIL_CONTRACT_VERSION,
                 authority_evaluated: false,
                 access_profile: ACCESS_PROFILE,
                 rerun_available: false,
                 event,
-                exact_event_wire: fixture_event_wire(event_id),
+                exact_event_wire,
             });
         Box::pin(async move { Ok(event) })
     }
@@ -5575,7 +5641,7 @@ fn test_router(capability: &str, envelope: InspectorEnvelope) -> Router {
             capability,
             Arc::new(FixtureInspectorData {
                 envelope,
-                event: None,
+                events: Vec::new(),
                 robot_history: None,
                 sync_entries: Vec::new(),
                 sync_list_calls: Arc::new(AtomicUsize::new(0)),
@@ -5595,7 +5661,7 @@ fn test_router_with_sync_counter(
         capability,
         Arc::new(FixtureInspectorData {
             envelope,
-            event: None,
+            events: Vec::new(),
             robot_history: None,
             sync_entries: Vec::new(),
             sync_list_calls: Arc::clone(&sync_list_calls),
@@ -5617,7 +5683,7 @@ fn test_router_with_event(
             capability,
             Arc::new(FixtureInspectorData {
                 envelope,
-                event: Some((event_id, event)),
+                events: vec![(event_id, event, fixture_event_wire(event_id))],
                 robot_history: None,
                 sync_entries: Vec::new(),
                 sync_list_calls: Arc::new(AtomicUsize::new(0)),
@@ -5652,7 +5718,7 @@ fn test_rerun_router(
         capability,
         Arc::new(FixtureInspectorData {
             envelope,
-            event: Some((event_id, event)),
+            events: vec![(event_id, event, fixture_event_wire(event_id))],
             robot_history: None,
             sync_entries: Vec::new(),
             sync_list_calls: Arc::new(AtomicUsize::new(0)),
@@ -5691,7 +5757,7 @@ fn test_rerun_router_without_authorizer(
         capability,
         Arc::new(FixtureInspectorData {
             envelope,
-            event: Some((event_id, event)),
+            events: vec![(event_id, event, fixture_event_wire(event_id))],
             robot_history: None,
             sync_entries: Vec::new(),
             sync_list_calls: Arc::new(AtomicUsize::new(0)),
@@ -5726,7 +5792,7 @@ mod tests {
         RobotBootSyncSnapshot, SyncEventResultCounts, SyncEvidenceCounts, SYNC_EVENT_ERROR_QUERY,
         SYNC_INDEX_BOUNDS_QUERY,
     };
-    use prost_types::{Struct, Timestamp};
+    use prost_types::{value::Kind, Any, Struct, Timestamp, Value as ProtoValue};
     use serde_json::{json, Value};
     use tokio_postgres::NoTls;
     use tower::ServiceExt as _;
@@ -5739,6 +5805,7 @@ mod tests {
     const ALICE_ID: &str = "01950000-0000-7000-8000-000000000602";
     const BOB_ID: &str = "01950000-0000-7000-8000-000000000603";
     const EVENT_ID: &str = "0195abcd-0000-7000-8000-abcdef000604";
+    const MODEL_RUN_EVENT_ID: &str = "019c8f20-0000-7000-8000-000000000021";
 
     fn validated_robot_fixture(robot_id: Uuid, version: &str) -> ValidatedRobotManifest {
         ValidatedRobotManifest::try_from_proto(RobotManifest {
@@ -5793,6 +5860,192 @@ mod tests {
     struct FixtureRerunOpener {
         calls: Arc<Mutex<Vec<(Uuid, u8)>>>,
         result: Result<(), RerunOpenError>,
+    }
+
+    #[tokio::test]
+    async fn model_proposal_authorizes_before_parsing_the_exact_event_target() {
+        let app = test_router(CAPABILITY, fixture());
+        let unauthorized = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/model-proposals/not-a-uuid?probe=1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
+
+        for uri in [
+            "/v1/model-proposals/not-a-uuid",
+            "/v1/model-proposals/0195abcd-0000-7000-8000-abcdef000604?probe=1",
+        ] {
+            let malformed = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(uri)
+                        .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(malformed.status(), StatusCode::BAD_REQUEST, "{uri}");
+        }
+
+        let missing = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/model-proposals/0195abcd-0000-7000-8000-abcdef000604")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn model_proposal_route_projects_the_exact_run_and_signed_evidence_window() {
+        let model_event_id = Uuid::parse_str(MODEL_RUN_EVENT_ID).unwrap();
+        let source_event_id = Uuid::parse_str(EVENT_ID).unwrap();
+        let exact_model_wire = model_run_fixture_wire();
+        let model_event = EventEnvelope::decode(exact_model_wire.as_ref()).unwrap();
+        let model_event_json = EventJson::from_envelope(LOCAL_ADMISSION_SCOPE, model_event)
+            .unwrap_or_else(|_| panic!("model-run fixture must project"));
+        let state = InspectorHttpState::enabled(
+            CAPABILITY,
+            Arc::new(FixtureInspectorData {
+                envelope: fixture(),
+                events: vec![
+                    (model_event_id, model_event_json, exact_model_wire),
+                    (
+                        source_event_id,
+                        event_fixture(),
+                        fixture_event_wire(source_event_id),
+                    ),
+                ],
+                robot_history: None,
+                sync_entries: Vec::new(),
+                sync_list_calls: Arc::new(AtomicUsize::new(0)),
+            }),
+        )
+        .unwrap();
+        let response = router(state)
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/v1/model-proposals/{MODEL_RUN_EVENT_ID}"))
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        assert_eq!(body["run"]["event_id"], MODEL_RUN_EVENT_ID);
+        assert_eq!(body["truth_boundary"]["model_output_kind"], "PROPOSAL");
+        assert_eq!(body["truth_boundary"]["belief_status"], "NOT_A_BELIEF");
+        assert_eq!(body["output"]["claims"][0]["status"], "PROPOSED");
+        assert_eq!(body["evidence"]["event_id"], EVENT_ID);
+        assert_eq!(body["evidence"]["reference_ordinal"], 0);
+        assert_eq!(body["evidence"]["exact_mcap_available"], true);
+        assert_eq!(body["evidence"]["rerun_available"], false);
+    }
+
+    fn model_run_fixture_wire() -> Arc<[u8]> {
+        let mut batch: Value = serde_json::from_slice(include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/fixtures/model/smolvlm-red-mug-proposal.json"
+        )))
+        .unwrap();
+        batch["source_event_id"] = EVENT_ID.into();
+        let payload = Struct {
+            fields: BTreeMap::from([
+                model_run_string("contract_version", "engram.model-proposal-run/v1"),
+                model_run_string(
+                    "proposal_batch_json",
+                    &serde_json::to_string(&batch).unwrap(),
+                ),
+                model_run_string("calibration_domain", "visual-relation-demo"),
+                model_run_string("domain_policy_epoch", "1"),
+                model_run_string("domain_policy_sha256", &"a3".repeat(32)),
+                model_run_string("serving_runtime", "llama.cpp-b10567"),
+                model_run_string("prompt_template_id", "vlm-claim-proposals-v1"),
+                model_run_string("sampling_parameters_json", r#"{"temperature":0}"#),
+                model_run_string("latency_us", "125000"),
+                model_run_string("cost_microusd", "0"),
+                model_run_string("prompt_tokens", "128"),
+                model_run_string("completion_tokens", "32"),
+                model_run_string("media_units", "1"),
+                model_run_string("cache_status", "MISS"),
+                model_run_string("safety_filters_json", r#"{"enabled":true}"#),
+                model_run_string("disposition", "PROPOSED"),
+            ]),
+        };
+        EventEnvelope {
+            event_id: Uuid::parse_str(MODEL_RUN_EVENT_ID)
+                .unwrap()
+                .as_bytes()
+                .to_vec(),
+            tenant_id: Uuid::parse_str("019c8f20-0000-7000-8000-000000000030")
+                .unwrap()
+                .as_bytes()
+                .to_vec(),
+            site_id: Uuid::parse_str("019c8f20-0000-7000-8000-000000000031")
+                .unwrap()
+                .as_bytes()
+                .to_vec(),
+            source_actor_id: Uuid::parse_str("019c8f20-0000-7000-8000-000000000032")
+                .unwrap()
+                .as_bytes()
+                .to_vec(),
+            robot_id: Vec::new(),
+            robot_boot_id: Vec::new(),
+            source_sequence: None,
+            observed_at: Some(Timestamp {
+                seconds: 1_787_321_600,
+                nanos: 123_000_000,
+            }),
+            recorded_at: Some(Timestamp {
+                seconds: 1_787_321_601,
+                nanos: 456_000_000,
+            }),
+            clock_uncertainty_ms: 0,
+            hlc: Some(engram_core::proto::HybridLogicalClock {
+                physical_time_ms: 1_787_321_600_123,
+                logical_counter: 0,
+                node_id: b"model-proposer".to_vec(),
+                source_clock_uncertainty_ms: 0,
+            }),
+            event_type: "engram.model.proposal.recorded".to_owned(),
+            schema_version: "draft-0001".to_owned(),
+            payload: Some(Any {
+                type_url: "type.googleapis.com/google.protobuf.Struct".to_owned(),
+                value: payload.encode_to_vec(),
+            }),
+            causal_parent_ids: vec![Uuid::parse_str(EVENT_ID).unwrap().as_bytes().to_vec()],
+            evidence_refs: Vec::new(),
+            trace_id: vec![0x44; 16],
+            content_hash: vec![0x55; 32],
+            signature: None,
+            privacy_class: PrivacyClass::SiteInternal as i32,
+            retention_class: RetentionClass::AuditRequired as i32,
+        }
+        .encode_to_vec()
+        .into()
+    }
+
+    fn model_run_string(key: &str, value: &str) -> (String, ProtoValue) {
+        (
+            key.to_owned(),
+            ProtoValue {
+                kind: Some(Kind::StringValue(value.to_owned())),
+            },
+        )
     }
 
     impl RerunOpener for FixtureRerunOpener {
@@ -6919,7 +7172,7 @@ mod tests {
                 CAPABILITY,
                 Arc::new(FixtureInspectorData {
                     envelope: fixture(),
-                    event: None,
+                    events: Vec::new(),
                     robot_history: Some(history),
                     sync_entries: Vec::new(),
                     sync_list_calls: Arc::new(AtomicUsize::new(0)),
@@ -7164,7 +7417,7 @@ mod tests {
                 CAPABILITY,
                 Arc::new(FixtureInspectorData {
                     envelope: fixture(),
-                    event: None,
+                    events: Vec::new(),
                     robot_history: None,
                     sync_entries: vec![entry],
                     sync_list_calls: Arc::new(AtomicUsize::new(0)),

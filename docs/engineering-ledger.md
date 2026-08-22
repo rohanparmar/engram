@@ -13499,3 +13499,42 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   full root gate included the same seven cases and ended with
   `Foundation test gate completed.` Fresh fixed-head review, publication, and
   merge receipts remain pending.
+
+### 2026-08-22 — Model proposal and trace Inspector candidate
+
+- **Product decision:** Complete the real-perception story before expanding the
+  formal roadmap. Reuse the existing Inspector and memory capability to read one
+  exact retained model-run Event; do not add a mutable model-run store, model
+  registry dashboard, browser inference, or Belief-write path.
+- **Working capability:** `GET /v1/model-proposals/{event_id}` now projects the
+  exact run, model/runtime/artifact receipt, prompt/schema/sampling inputs,
+  proposal output, usage/latency/direct-cost/cache/safety/policy details, and
+  exact signed source-Evidence window. Distinct Models and Proposals pages make
+  `PROPOSED != TRUTH`, `NOT_A_BELIEF`, and the absence of direct Belief
+  materialization visually and structurally explicit.
+- **Trust-boundary decision:** Authorize the exact memory target before parsing,
+  revalidate the admitted stored Event, recompute artifact-set and normalized
+  output digests, enforce the current one-Claim/no-alternative/full-frame
+  profile, and fail closed on any malformed aggregate. The Evidence link carries
+  only the source Event UUIDv7 and exact ordinal; the capability remains in page
+  memory and a dedicated header.
+- **Observed evidence:** Four focused Rust tests, nine browser contracts, the
+  representative OpenAPI validator, and the full Inspector accessibility
+  contract pass. Chromium desktop and 390-pixel mobile renders were visually
+  inspected; the primary truth warning remains dominant and the layout reflows
+  without horizontal clipping. Final `just fmt` and `just lint` pass. The full
+  bytecode-disabled root test passes through disposable PostgreSQL, all seven
+  proposal-ingestion cases, every language suite, four-language golden
+  conformance, and property smoke, ending with
+  `Foundation test gate completed.`
+- **Edge cases:** This view describes one immutable run, not current model
+  health or calibrated quality. Zero direct provider cost is not zero total
+  cost. Exact MCAP/Rerun availability is reported rather than inferred. The two
+  immutable Event reads do not claim a released cross-snapshot transaction.
+  The Draft localhost capability is not production authentication.
+- **Guidance and next task:** Preserve the response as a strict read model and
+  extend the canonical proposer contract before adding alternatives or region
+  shapes. Next close root gates and fixed-head review, merge sequentially, then
+  make the exact Proposal/Model URLs part of `just demo-mvp` and its clean-state
+  smoke receipt. Formal M4-008 remains `TODO` until its graph dependencies and
+  full acceptance process are satisfied.

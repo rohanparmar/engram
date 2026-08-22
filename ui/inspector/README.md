@@ -107,6 +107,8 @@ The linked memory-lineage views are available at:
 
 - `http://127.0.0.1:4173/app/robots/`
 - `http://127.0.0.1:4173/app/sync/`
+- `http://127.0.0.1:4173/app/models/`
+- `http://127.0.0.1:4173/app/proposals/`
 - `http://127.0.0.1:4173/app/entities/`
 - `http://127.0.0.1:4173/app/claims/`
 - `http://127.0.0.1:4173/app/beliefs/`
@@ -142,6 +144,34 @@ transport is restricted to literal loopback hosts; changing scope cancels and
 clears both reads, and older overlapping registry or history responses cannot
 replace the latest result. Protobuf `uint64` values remain exact decimal
 strings in the browser contract.
+
+The Model trace and Proposal Inspector are two presentations of the same exact
+query-free Draft read:
+
+```text
+GET /v1/model-proposals/{model_run_event_id}
+X-Engram-Memory-Capability: <local capability>
+```
+
+The Models view is deliberately a run trace, not a model-registry or live-health
+claim. It shows the exact model and projector artifacts, input hash, serving
+runtime, calibration domain, prompt template and hash, Event/output schema
+versions and schema hash, sampling parameters, token/media usage, latency,
+direct provider cost in micro-US dollars, cache status, safety-filter receipt,
+policy epoch/digest, and immutable Event identity. The Proposals view renders
+the model output separately, including its initial confidence, explicit empty
+alternatives under the current one-Claim profile, full-frame evidence region,
+and the signed source Event/Evidence window.
+
+Both views fail closed unless the response says `model_output_kind: PROPOSAL`,
+`belief_status: NOT_A_BELIEF`, and
+`direct_belief_materialization_allowed: false`. An in-domain run is labelled as
+materialized only as a `PROPOSED` Claim. A quarantine remains inspectable model
+output but is labelled `QUARANTINED_NO_CLAIM`. Neither page asserts that a
+Belief exists. “Open exact source Evidence” navigates only to the canonical
+source Event and signed ordinal handled by the existing Event view; the model
+region remains visible in the Proposal page and is not silently promoted into
+a decoded media or spatial-semantics claim.
 
 The Sync Inspector is a query-free fleet read over `GET /v2/sync`. It renders
 bounded persisted Hub heads, exact session/cursor facts, durable Event-result

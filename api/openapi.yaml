@@ -587,6 +587,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InspectorProblemEnvelope"
+  /v1/model-proposals/{event_id}:
+    get:
+      operationId: getModelProposal
+      summary: Inspect one exact admitted model-proposal run and its signed Evidence target
+      description: >-
+        Local-development Inspector read. The memory capability is authorized
+        before path or query interpretation. The canonical UUIDv7 identifies
+        one exact admitted engram.model.proposal.recorded Event in the current
+        tenant/site Scope. The endpoint accepts no query parameters and no
+        request body. It decodes the bounded proposal and model-run receipts,
+        then resolves the immutable source Event and signed Evidence ordinal.
+        The response labels model output as a Proposal, never a Belief; direct
+        Belief materialization is forbidden and no adjudication or Authority is
+        asserted. A quarantined run retains its model output for inspection but
+        materializes no Claim.
+      parameters:
+        - name: event_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ModelProposalUuidV7"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: Exact model-run, Proposal output, trace receipts, and signed source Evidence window.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelProposalEnvelope"
+        "400":
+          description: Malformed/noncanonical UUIDv7 or any query string.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "403":
+          description: Missing, duplicate, or invalid memory capability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "404":
+          description: The Event is absent/hidden or is not an exact model-proposal run.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "500":
+          description: The admitted run or its signed source Evidence relation failed closed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "503":
+          description: Scoped PostgreSQL storage is unavailable or the Inspector is not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
   /v1/events:append:
     post:
       operationId: appendEvents
@@ -2188,3 +2263,297 @@ components:
           description: >-
             Latest persisted occurrence time used by the deterministic group
             ordering.
+    ModelProposalUuidV7:
+      type: string
+      format: uuid
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    ModelProposalExactNanoseconds:
+      type: string
+      minLength: 1
+      maxLength: 21
+      pattern: "^(?:0|-?[1-9][0-9]{0,20})$"
+      description: Canonical signed decimal nanoseconds retained from an exact Protobuf Timestamp.
+    ModelProposalTruthBoundary:
+      type: object
+      additionalProperties: false
+      description: >-
+        Semantic boundary rendered before any model output. claim_materialization
+        is MATERIALIZED_AS_PROPOSED_CLAIM only for durable disposition PROPOSED;
+        quarantined dispositions use QUARANTINED_NO_CLAIM.
+      x-engram-invariants:
+        - id: proposal-never-belief
+          kind: prohibition
+          fields:
+            [
+              model_output_kind,
+              belief_status,
+              direct_belief_materialization_allowed,
+            ]
+          rule: The output is a Proposal, is not a Belief, and cannot directly materialize one.
+      required:
+        - model_output_kind
+        - belief_status
+        - claim_materialization
+        - direct_belief_materialization_allowed
+      properties:
+        model_output_kind: { type: string, const: PROPOSAL }
+        belief_status: { type: string, const: NOT_A_BELIEF }
+        claim_materialization:
+          type: string
+          enum: [MATERIALIZED_AS_PROPOSED_CLAIM, QUARANTINED_NO_CLAIM]
+        direct_belief_materialization_allowed: { type: boolean, const: false }
+    ModelProposalRun:
+      type: object
+      additionalProperties: false
+      required:
+        - event_id
+        - source_actor_id
+        - observed_at_ns
+        - recorded_at_ns
+        - trace_id
+        - content_sha256
+        - input_sha256
+        - privacy_class
+      properties:
+        event_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        source_actor_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        observed_at_ns:
+          { $ref: "#/components/schemas/ModelProposalExactNanoseconds" }
+        recorded_at_ns:
+          { $ref: "#/components/schemas/ModelProposalExactNanoseconds" }
+        trace_id:
+          type: string
+          minLength: 32
+          maxLength: 32
+          pattern: "^[0-9a-f]{32}$"
+        content_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        input_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        privacy_class:
+          type: string
+          enum:
+            - PUBLIC
+            - SITE_INTERNAL
+            - PERSONAL
+            - SENSITIVE_PERSONAL
+            - RESTRICTED_OPERATIONAL
+            - SAFETY_CRITICAL
+    ModelProposalModelTrace:
+      type: object
+      additionalProperties: false
+      required:
+        - registry_id
+        - model_id
+        - version
+        - model_sha256
+        - vision_projector_sha256
+        - content_sha256
+        - serving_runtime
+        - calibration_domain
+      properties:
+        registry_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        model_id:
+          { type: string, minLength: 1, maxLength: 256, pattern: "^[ -~]+$" }
+        version:
+          { type: string, minLength: 1, maxLength: 256, pattern: "^[ -~]+$" }
+        model_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        vision_projector_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        content_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        serving_runtime:
+          { type: string, minLength: 1, maxLength: 256, pattern: "^[ -~]+$" }
+        calibration_domain:
+          { type: string, minLength: 1, maxLength: 128, pattern: "^[ -~]+$" }
+    ModelProposalPromptTrace:
+      type: object
+      additionalProperties: false
+      required:
+        - run_contract_version
+        - output_contract_version
+        - event_schema_version
+        - template_id
+        - prompt_sha256
+        - schema_sha256
+        - sampling_parameters
+      properties:
+        run_contract_version:
+          { type: string, const: engram.model-proposal-run/v1 }
+        output_contract_version:
+          { type: string, const: engram.vlm-proposal-batch/v1 }
+        event_schema_version: { type: string, const: draft-0001 }
+        template_id:
+          { type: string, minLength: 1, maxLength: 256, pattern: "^[ -~]+$" }
+        prompt_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        schema_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        sampling_parameters:
+          type: object
+          maxProperties: 256
+          additionalProperties: true
+          description: Bounded JSON receipt; encoded source is limited to 4 KiB.
+    ModelProposalEvidenceRegion:
+      type: object
+      additionalProperties: false
+      required: [x_min_ppm, y_min_ppm, x_max_ppm, y_max_ppm]
+      properties:
+        x_min_ppm: { type: integer, const: 0 }
+        y_min_ppm: { type: integer, const: 0 }
+        x_max_ppm: { type: integer, const: 1000000 }
+        y_max_ppm: { type: integer, const: 1000000 }
+      description: Full-frame evidence region in the current bounded proposal profile.
+    ModelProposalClaim:
+      type: object
+      additionalProperties: false
+      required:
+        - subject_entity_id
+        - predicate
+        - object_entity_id
+        - confidence_ppm
+        - alternatives
+        - evidence_region
+        - status
+      properties:
+        subject_entity_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        predicate:
+          { type: string, minLength: 1, maxLength: 256, pattern: "^[ -~]+$" }
+        object_entity_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        confidence_ppm:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        alternatives:
+          type: array
+          maxItems: 0
+          description: Explicitly empty in the current constrained local-model profile.
+          items: false
+        evidence_region:
+          { $ref: "#/components/schemas/ModelProposalEvidenceRegion" }
+        status: { type: string, const: PROPOSED }
+    ModelProposalOutput:
+      type: object
+      additionalProperties: false
+      required: [sha256, claims]
+      properties:
+        sha256: { $ref: "#/components/schemas/LowerSha256" }
+        claims:
+          type: array
+          maxItems: 1
+          items: { $ref: "#/components/schemas/ModelProposalClaim" }
+    ModelProposalEvidence:
+      type: object
+      additionalProperties: false
+      required:
+        - event_id
+        - reference_ordinal
+        - evidence_id
+        - start_time_ns
+        - end_time_ns
+        - frame_start
+        - frame_end
+        - coordinate_frame
+        - channel_or_topic
+        - transcript_span
+        - exact_mcap_available
+        - rerun_available
+      properties:
+        event_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        reference_ordinal: { type: integer, minimum: 0, maximum: 255 }
+        evidence_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        start_time_ns:
+          oneOf:
+            - $ref: "#/components/schemas/ModelProposalExactNanoseconds"
+            - type: "null"
+        end_time_ns:
+          oneOf:
+            - $ref: "#/components/schemas/ModelProposalExactNanoseconds"
+            - type: "null"
+        frame_start:
+          oneOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        frame_end:
+          oneOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        coordinate_frame: { type: string, maxLength: 256, pattern: "^[ -~]*$" }
+        channel_or_topic: { type: string, maxLength: 256, pattern: "^[ -~]*$" }
+        transcript_span: { type: string, maxLength: 4096, pattern: "^[ -~]*$" }
+        exact_mcap_available: { type: boolean }
+        rerun_available: { type: boolean }
+    ModelProposalUsage:
+      type: object
+      additionalProperties: false
+      required:
+        - prompt_tokens
+        - completion_tokens
+        - media_units
+        - latency_us
+        - cost_microusd
+        - cache_status
+      properties:
+        prompt_tokens: { $ref: "#/components/schemas/UInt64Decimal" }
+        completion_tokens: { $ref: "#/components/schemas/UInt64Decimal" }
+        media_units: { $ref: "#/components/schemas/UInt64Decimal" }
+        latency_us: { $ref: "#/components/schemas/UInt64Decimal" }
+        cost_microusd: { $ref: "#/components/schemas/UInt64Decimal" }
+        cache_status:
+          { type: string, minLength: 1, maxLength: 32, pattern: "^[ -~]+$" }
+    ModelProposalPolicy:
+      type: object
+      additionalProperties: false
+      required: [epoch, sha256]
+      properties:
+        epoch: { $ref: "#/components/schemas/PositiveUInt64Decimal" }
+        sha256: { $ref: "#/components/schemas/LowerSha256" }
+    ModelProposalEnvelope:
+      type: object
+      additionalProperties: false
+      description: >-
+        Exact local-development projection of one admitted model-proposal run.
+        durable_disposition and truth_boundary.claim_materialization must agree:
+        PROPOSED maps to MATERIALIZED_AS_PROPOSED_CLAIM; either quarantine maps
+        to QUARANTINED_NO_CLAIM. No response asserts a Belief.
+      x-engram-invariants:
+        - id: disposition-materialization
+          kind: cross-field-equality
+          fields: [durable_disposition, truth_boundary.claim_materialization]
+          rule: PROPOSED maps to a Proposed Claim; quarantine maps to no Claim.
+      required:
+        - contract_version
+        - authority_evaluated
+        - access_profile
+        - receipt_authority
+        - truth_boundary
+        - durable_disposition
+        - run
+        - model
+        - prompt
+        - output
+        - evidence
+        - usage
+        - safety_filters
+        - policy
+      properties:
+        contract_version:
+          { type: string, const: engram.inspector-model-proposal/draft-v1 }
+        authority_evaluated: { type: boolean, const: false }
+        access_profile:
+          { type: string, const: engram.local-memory-inspector-capability/v1 }
+        receipt_authority: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
+        truth_boundary:
+          { $ref: "#/components/schemas/ModelProposalTruthBoundary" }
+        durable_disposition:
+          type: string
+          enum:
+            - PROPOSED
+            - QUARANTINED_CALIBRATION_DOMAIN
+            - QUARANTINED_PRIVACY_DOMAIN
+        run: { $ref: "#/components/schemas/ModelProposalRun" }
+        model: { $ref: "#/components/schemas/ModelProposalModelTrace" }
+        prompt: { $ref: "#/components/schemas/ModelProposalPromptTrace" }
+        output: { $ref: "#/components/schemas/ModelProposalOutput" }
+        evidence: { $ref: "#/components/schemas/ModelProposalEvidence" }
+        usage: { $ref: "#/components/schemas/ModelProposalUsage" }
+        safety_filters:
+          type: object
+          maxProperties: 256
+          additionalProperties: true
+          description: Bounded JSON receipt; encoded source is limited to 4 KiB.
+        policy: { $ref: "#/components/schemas/ModelProposalPolicy" }

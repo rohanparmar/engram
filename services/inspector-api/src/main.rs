@@ -6,6 +6,7 @@ mod event_timeline;
 mod identity_workflow;
 mod inspector;
 mod memory;
+mod model_proposals;
 mod ownership;
 mod procedure_assessment_postgres;
 mod procedure_assessment_sqlite;
@@ -720,6 +721,7 @@ async fn cors(request: Request, next: Next) -> Response {
         "/v1/entities/",
         "/v1/claims/",
         "/v1/beliefs/",
+        "/v1/model-proposals/",
         "/v1/robots/",
         "/v1/sync/",
     ]
@@ -2797,6 +2799,10 @@ mod tests {
                 "/v1/entities/{id}",
                 get(|| async { StatusCode::NO_CONTENT }),
             )
+            .route(
+                "/v1/model-proposals/{event_id}",
+                get(|| async { StatusCode::NO_CONTENT }),
+            )
             .layer(middleware::from_fn(cors));
         for path in [
             "/v1/entities",
@@ -2806,6 +2812,7 @@ mod tests {
             "/v2/sync",
             "/v1/sync/01950000-0000-7000-8000-000000000601/boots/01950000-0000-7000-8000-000000000602/event-errors",
             "/v1/entities/01950000-0000-7000-8000-000000000601",
+            "/v1/model-proposals/01950000-0000-7000-8000-000000000604",
         ] {
             let response = app
                 .clone()

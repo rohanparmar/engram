@@ -707,6 +707,36 @@ returns HTTP 503; and mismatched durable Event/admission/projection state return
 HTTP 500 `ENGRAM_INVALID_STORED_STATE`. The route returns one complete Event or
 fails; it has no partial/truncation response.
 
+### `GET /v1/model-proposals/{event_id}`
+
+This query-free private Draft route requires the same
+`X-Engram-Memory-Capability`, authorized before path interpretation. The
+canonical UUIDv7 must resolve to one exact admitted
+`engram.model.proposal.recorded` Event in the current RLS Scope. Unlike generic
+Event detail, this narrower projection revalidates the current `draft-0001`
+model-run schema, exact field set, proposal-batch shape, UUIDs, bounded
+one-Claim/no-alternative/full-frame profile, artifact-set digest, and normalized
+output digest. A non-model Event returns 404; malformed stored model state fails
+closed with 500.
+
+The response includes exact model/projector/input/prompt/schema/output
+identities, prompt and schema versions, runtime, calibration domain, sampling
+and safety JSON receipts, token/media counters, latency, micro-US-dollar direct
+cost, cache status, domain-policy epoch/digest, and the immutable model-run
+Event receipt. It then reads the exact causal-parent Event and requires the
+declared signed Evidence ordinal before returning its time/frame/topic window
+and normalized-MCAP/Rerun availability.
+
+The truth boundary is part of the machine contract, not decorative UI copy:
+`model_output_kind` is always `PROPOSAL`, `belief_status` is always
+`NOT_A_BELIEF`, and `direct_belief_materialization_allowed` is always `false`.
+Disposition `PROPOSED` maps only to
+`MATERIALIZED_AS_PROPOSED_CLAIM`; either quarantine maps to
+`QUARANTINED_NO_CLAIM`. This endpoint reads no Belief and asserts no
+adjudication or Authority. The current path performs two immutable exact-Event
+reads; it does not claim a released cross-snapshot API, model-registry health,
+decoded Evidence semantics, or production authorization.
+
 One server-owned RLS context and one read-only repeatable-read transaction
 assemble the entire envelope. Normalized Belief history membership is checked
 against the stored snapshot before return. A `DISPUTED` segment must have no
