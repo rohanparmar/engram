@@ -13668,3 +13668,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   former `vlm_evidence_inspector_url` name. The walkthrough now uses
   `vlm_evidence_reference_url` and repeats the explicit
   `UNVERIFIED_EDGE_ROUTE` status; fresh immutable-head review remains required.
+- **Recorded-VLM MVP completion receipt:** Final immutable DCO head `dd5aaf5`
+  and tree `b36c19d` passed independent Standards and Spec review with no
+  actionable P0-P2 findings. The exact-head bytecode-disabled `just test` gate
+  passed and ended with `Foundation test gate completed.` Ready PR `#164` was
+  the sole open PR, reported `MERGEABLE` / `CLEAN` with zero review threads,
+  and merged to `main` as `1cd7558` on 2026-08-22. The remote topic branch was
+  deleted, local `main` was fast-forwarded to match `origin/main`, and the live
+  open-PR queue was empty. GitHub Actions remained intentionally disabled, so
+  no hosted result is claimed. The capability-first recorded-response MVP is
+  complete; live model inference, hardware execution, and production release
+  remain separate future work.
