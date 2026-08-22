@@ -13432,3 +13432,36 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   acceptance case then passed in isolation, and the unchanged full rerun passed
   through disposable PostgreSQL, all language suites, four-language
   conformance, and property smoke, ending `Foundation test gate completed.`
+
+### 2026-08-22 — Durable VLM proposal ingestion candidate
+
+- **Product decision:** Move the real local perception result into Engram's
+  durable graph before expanding model quality or infrastructure. Reuse the
+  signed Event, canonical Claim, and Evidence-edge stores in one transaction;
+  do not add a parallel model-run database or allow the model to write Belief.
+- **Implementation:** Added the signed model-run Event schema and deterministic
+  Python payload builder, trusted model/domain/privacy admission, atomic
+  PostgreSQL Event + `PROPOSED` Claim + exact `DERIVED_FROM` append, idempotent
+  retry, and an explicit Event-only quarantine disposition for out-of-domain
+  runs. Claim metadata retains the exact runtime, prompt, sampling, latency,
+  direct cost, usage, cache, safety, calibration, and output provenance.
+- **Observed evidence:** Sixteen Python proposal contracts and five Rust
+  admission contracts pass. Two disposable-PostgreSQL cases pass: in-domain
+  admission leaves exactly one Event, one Claim, one Evidence edge, and zero
+  Beliefs with an effect-free retry; out-of-domain admission leaves exactly one
+  signed quarantine Event and zero Claims, edges, or Beliefs.
+- **Edge cases and guidance:** Non-finite JSON, noncanonical unsigned values,
+  Scope/privacy drift, wrong parent Event or Evidence ordinal, model/provenance
+  substitutions, missing Evidence, and durable identity conflicts fail closed.
+  The current one-Claim/no-alternative profile has no Claim-to-Claim dependency;
+  its signed Event parent and exact Evidence edge carry the real lineage.
+  `cost_microusd=0` means no direct local provider charge, not zero total cost.
+- **Completion boundary:** Formal M4-007 remains `TODO` because M4-006, M2-002,
+  and M2-003 are not formally complete. This library seam is not a released
+  API, the calibration allowlist is not yet a versioned persisted policy, and
+  Inspector presentation remains M4-008. Root formatting and lint passed. The
+  first full-test run stopped on an ignored generated Python bytecode cache;
+  that exact cache was moved without a recursive deletion command, and the
+  unchanged bytecode-disabled rerun passed every lane and ended with
+  `Foundation test gate completed.` Fixed-head review, PR, and merge receipts
+  remain to be appended after observation.

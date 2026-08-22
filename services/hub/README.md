@@ -17,6 +17,30 @@ retry content explicit, while immutable event identity prevents duplicate
 effects. It is not yet a durable key-to-response journal, so a successful retry
 may report `DUPLICATE` rather than replaying the first `ACCEPTED` response.
 
+## Durable model proposal candidate
+
+`src/proposals/postgres.rs` composes the existing Event, Claim, and Evidence
+stores into one PostgreSQL transaction. It admits one signed
+`engram.model.proposal.recorded` Event from a trusted model Actor, independently
+checks the exact model, prompt, input, output, source Event, Evidence ordinal,
+Scope, privacy class, and calibration disposition, then appends only canonical
+`PROPOSED` Claims with exact `DERIVED_FROM` Evidence edges. It never projects a
+Belief.
+
+A valid run outside the server-owned calibration-domain or privacy allowlist
+commits its immutable model-run Event with an explicit quarantine disposition
+and creates no Claim or edge. Exact retries are idempotent; conflicts or a
+missing/mismatched Evidence parent roll back the whole operation. This is a
+library-level local candidate, not yet an HTTP/gRPC ingestion endpoint or a
+production calibration-policy registry.
+
+Focused checks are:
+
+```text
+just proposal-ingestion-test
+just proposal-ingestion-postgres-test
+```
+
 `RequestContext` remains an untrusted assertion. The adapters compare its
 tenant, site, principal, robot, and purpose with a server-owned
 `TrustedEventScope`; non-empty delegation assertions fail closed because the

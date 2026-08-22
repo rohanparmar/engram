@@ -76,6 +76,10 @@ test_target_for() {
     workload_certificate_rotation_preserves_edge_and_hub_sync_state)
       printf 'edge_sync_local_service\n'
       ;;
+    model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence \
+      |out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief)
+      printf 'proposal_ingestion_postgres\n'
+      ;;
     *)
       return 1
       ;;
@@ -238,6 +242,8 @@ default_tests=(
   edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect
   wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation
   workload_certificate_rotation_preserves_edge_and_hub_sync_state
+  model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence
+  out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief
 )
 if (( $# > 0 )); then
   acceptance_tests=("$@")

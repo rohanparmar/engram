@@ -50,6 +50,10 @@ const ROBOT_OBSERVATION_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/schema-registry/robot-observation-draft-0001-validator.json"
 ));
+const MODEL_PROPOSAL_RUN_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/schema-registry/model-proposal-run-draft-0001-validator.json"
+));
 
 /// Exact event type used by the frozen M0-005 evidence fixture.
 pub const EVIDENCE_OBJECT_EVENT_TYPE: &str = "engram.evidence.image.observed";
@@ -96,6 +100,15 @@ pub const ROBOT_OBSERVATION_DESCRIPTOR_SHA256: [u8; 32] = [
     0x29, 0xe9, 0x69, 0xea, 0x1b, 0x8c, 0x7c, 0xc7, 0x84, 0xb3, 0xb6, 0x65, 0xd6, 0x51, 0x56, 0xbb,
     0x1c, 0x54, 0x20, 0x42, 0xcb, 0xe8, 0xa2, 0x02, 0x73, 0x73, 0xfb, 0xe9, 0xc5, 0x58, 0x04, 0xbd,
 ];
+
+/// Internal-only Event type for one immutable model-proposal run receipt.
+pub const MODEL_PROPOSAL_RUN_EVENT_TYPE: &str = "engram.model.proposal.recorded";
+/// The bounded run receipt uses `google.protobuf.Struct` without releasing a new EMP message.
+pub const MODEL_PROPOSAL_RUN_TYPE_URL: &str = "type.googleapis.com/google.protobuf.Struct";
+/// Internal candidate schema version; it is not a released EMP version.
+pub const MODEL_PROPOSAL_RUN_SCHEMA_VERSION: &str = "draft-0001";
+/// The frozen Draft descriptor set already contains `google.protobuf.Struct`.
+pub const MODEL_PROPOSAL_RUN_DESCRIPTOR_SHA256: [u8; 32] = EVIDENCE_OBJECT_DESCRIPTOR_SHA256;
 
 const MAX_CORRECTION_REASON_BYTES: usize = 4096;
 const MAX_OUTCOME_EFFECTS: usize = 256;
@@ -938,6 +951,136 @@ pub fn robot_observation_schema_registration() -> EventSchemaRegistration<'stati
         validator_manifest_sha256: sha256(ROBOT_OBSERVATION_VALIDATOR_MANIFEST),
         validator: validate_robot_observation_payload,
     }
+}
+
+/// Returns the bounded internal Draft registration for model-proposal run receipts.
+#[must_use]
+pub fn model_proposal_run_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: MODEL_PROPOSAL_RUN_EVENT_TYPE,
+        payload_type_url: MODEL_PROPOSAL_RUN_TYPE_URL,
+        schema_version: MODEL_PROPOSAL_RUN_SCHEMA_VERSION,
+        descriptor_sha256: MODEL_PROPOSAL_RUN_DESCRIPTOR_SHA256,
+        validator_manifest_sha256: sha256(MODEL_PROPOSAL_RUN_VALIDATOR_MANIFEST),
+        validator: validate_model_proposal_run_payload,
+    }
+}
+
+/// Validates the compact, exact model-run receipt carried by proposal Events.
+///
+/// # Errors
+///
+/// Rejects malformed or recursively unbounded Structs, unknown/missing fields,
+/// noncanonical counters, invalid JSON subreceipts, or unbounded tokens.
+pub fn validate_model_proposal_run_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    const FIELDS: [&str; 14] = [
+        "cache_status",
+        "calibration_domain",
+        "completion_tokens",
+        "contract_version",
+        "cost_microusd",
+        "disposition",
+        "latency_us",
+        "media_units",
+        "prompt_template_id",
+        "prompt_tokens",
+        "proposal_batch_json",
+        "safety_filters_json",
+        "sampling_parameters_json",
+        "serving_runtime",
+    ];
+    let mut budget = WireBudget::new(limits.max_collection_items, limits.max_nesting_depth);
+    scan_struct(wire, 1, &mut budget).map_err(payload_preflight_error)?;
+    let payload = Struct::decode(wire).map_err(|_| PayloadValidationError::Malformed)?;
+    if payload.fields.len() != FIELDS.len()
+        || FIELDS
+            .iter()
+            .any(|field| !payload.fields.contains_key(*field))
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "model_run_fields_must_be_exact",
+        ));
+    }
+    let string = |field| {
+        payload
+            .fields
+            .get(field)
+            .and_then(|value| value.kind.as_ref())
+            .and_then(|kind| match kind {
+                Kind::StringValue(value) => Some(value.as_str()),
+                _ => None,
+            })
+            .ok_or(PayloadValidationError::SchemaViolation(
+                "model_run_string_field_required",
+            ))
+    };
+    if string("contract_version")? != "engram.model-proposal-run/v1"
+        || !valid_model_run_token(string("calibration_domain")?, 128)
+        || !valid_model_run_token(string("serving_runtime")?, 256)
+        || !valid_model_run_token(string("prompt_template_id")?, 256)
+        || !valid_model_run_token(string("cache_status")?, 32)
+        || !matches!(
+            string("disposition")?,
+            "PROPOSED" | "QUARANTINED_CALIBRATION_DOMAIN" | "QUARANTINED_PRIVACY_DOMAIN"
+        )
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "invalid_model_run_identity",
+        ));
+    }
+    for field in [
+        "latency_us",
+        "cost_microusd",
+        "prompt_tokens",
+        "completion_tokens",
+        "media_units",
+    ] {
+        if !canonical_u64(string(field)?) {
+            return Err(PayloadValidationError::SchemaViolation(
+                "invalid_model_run_counter",
+            ));
+        }
+    }
+    let batch = string("proposal_batch_json")?;
+    if batch.is_empty()
+        || batch.len() > MAX_EVENT_ENVELOPE_BYTES
+        || !matches!(
+            serde_json::from_str::<serde_json::Value>(batch),
+            Ok(serde_json::Value::Object(_))
+        )
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "invalid_model_proposal_batch",
+        ));
+    }
+    for field in ["sampling_parameters_json", "safety_filters_json"] {
+        let value = string(field)?;
+        if value.len() > 4096
+            || !matches!(
+                serde_json::from_str::<serde_json::Value>(value),
+                Ok(serde_json::Value::Object(_))
+            )
+        {
+            return Err(PayloadValidationError::SchemaViolation(
+                "invalid_model_run_json_receipt",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn canonical_u64(value: &str) -> bool {
+    !value.is_empty()
+        && (value == "0" || !value.starts_with('0'))
+        && value.bytes().all(|byte| byte.is_ascii_digit())
+        && value.parse::<u64>().is_ok()
+}
+
+fn valid_model_run_token(value: &str, maximum: usize) -> bool {
+    !value.is_empty() && value.len() <= maximum && value.as_bytes().iter().all(u8::is_ascii_graphic)
 }
 
 /// Validates the bounded canonical `RobotObservation` event profile.

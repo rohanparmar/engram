@@ -94,18 +94,23 @@ benchmark, or release acceptance.
 ## Real local VLM candidate
 
 The first real-perception slice runs a pinned SmolVLM model through a pinned
-local llama.cpp server and returns a typed, provenance-bound `PROPOSED` Claim.
-It cannot write a Belief or Authority. The checked-in recorded-response and
-hostile-output suite runs without downloading model weights:
+local llama.cpp server and returns a typed, provenance-bound proposal. Hub can
+atomically retain the signed model-run Event, one canonical `PROPOSED` Claim,
+and a `DERIVED_FROM` edge to the exact source Event Evidence reference. A run
+outside the trusted calibration or privacy domain retains only its signed
+quarantine Event and creates no Claim or Belief. Neither path can write a
+Belief or Authority. The checked-in recorded-response and hostile-output suite
+runs without downloading model weights:
 
 ```bash
-just vlm-proposer-test
+just proposal-ingestion-test
+just proposal-ingestion-postgres-test
 ```
 
 See the [local VLM proposer guide](model-plugins/openai-compatible/README.md)
 for the exact observed model/runtime artifacts, real-image command, trust
-boundary, and retained output. Durable append and Inspector presentation are
-the next capability-first slice.
+boundary, and retained output. Inspector presentation is the next
+capability-first slice.
 
 ## Event-ledger localhost demo
 
