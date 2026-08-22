@@ -13603,3 +13603,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   155/155. Final formatting, lint, and bytecode-disabled root tests pass, with
   the full test ending in `Foundation test gate completed.` Fresh immutable-head
   review, publication, and merge receipts remain pending.
+- **Final-review provenance remediation:** Spec review of exact head `50fd5f8`
+  was clean. Standards review found one P2: canonical admission enforced the
+  new 256-property receipt bound while the hash-bound validator manifest still
+  named only the 4 KiB byte limit. The manifest now records
+  `json_receipt_properties: 256`; its exact SHA-256 is
+  `9b229e444e1aedd21fccd3ffa64791f5a661af6e837fb820f9cdff563bc4c326`,
+  and the canonical admission regression pins that digest. The focused
+  hash/admission check, formatting, lint, and bytecode-disabled full test gate
+  pass; the full gate ended with `Foundation test gate completed.` Fresh
+  immutable-head Standards/Spec review remains required before publication.

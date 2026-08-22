@@ -15,6 +15,7 @@
     "metadata_nodes": 4096,
     "metadata_depth": 32,
     "token_bytes": 256,
-    "json_receipt_bytes": 4096
+    "json_receipt_bytes": 4096,
+    "json_receipt_properties": 256
   }
 }

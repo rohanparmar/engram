@@ -2634,6 +2634,14 @@ mod tests {
 
     #[test]
     fn model_run_json_receipts_reject_more_than_256_properties_at_admission() {
+        assert_eq!(
+            model_proposal_run_schema_registration().validator_manifest_sha256,
+            [
+                0x9b, 0x22, 0x9e, 0x44, 0x4e, 0x1a, 0xed, 0xd2, 0x1f, 0xcc, 0xd3, 0xff, 0xa6, 0x47,
+                0x91, 0xf5, 0xa6, 0x61, 0xaf, 0x6e, 0x83, 0x7f, 0xb8, 0x20, 0xf9, 0xcd, 0xff, 0x56,
+                0x3b, 0xc4, 0xc3, 0x26,
+            ]
+        );
         let oversized = model_run_json_object(257);
         for field in ["sampling_parameters_json", "safety_filters_json"] {
             let (sampling_parameters, safety_filters) = if field == "sampling_parameters_json" {
