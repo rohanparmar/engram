@@ -346,6 +346,20 @@ test("truth tokens distinguish proposed, empty, and quarantined output", () => {
   assert.throws(() => validateModelProposal(legacy));
 });
 
+test("bounded JSON receipts reject more than 256 properties", () => {
+  const hostileReceipt = Object.fromEntries(
+    Array.from({ length: 257 }, (_, index) => [`k${index}`, index]),
+  );
+
+  const hostileSampling = fixture();
+  hostileSampling.prompt.sampling_parameters = hostileReceipt;
+  assert.throws(() => validateModelProposal(hostileSampling));
+
+  const hostileSafety = fixture();
+  hostileSafety.safety_filters = hostileReceipt;
+  assert.throws(() => validateModelProposal(hostileSafety));
+});
+
 test("clearReceipt removes stale rendered output without requiring browser globals", () => {
   const results = { innerHTML: "<article>stale receipt</article>" };
   clearReceipt(results);

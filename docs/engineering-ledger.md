@@ -13591,3 +13591,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   remains recorded as future deepening guidance rather than expanding this
   capability-first fix into a cross-crate refactor. Fresh exact-head
   Standards/Spec review, publication, and merge receipts remain pending.
+- **Second fixed-head review remediation:** Independent Standards and Spec
+  re-review of DCO head `615a233` confirmed the earlier findings closed and
+  converged on one remaining P2: the OpenAPI 256-property cap for sampling and
+  safety JSON receipts was not enforced by canonical admission, retained
+  projection, or the browser. All three boundaries now enforce the published
+  maximum while retaining the existing object and 4 KiB limits. Red/green
+  hostile fixtures cover 257-property values in both fields. The canonical
+  admission regression passes 1/1, the focused Inspector Rust suite passes
+  8/8, the focused browser suite passes 15/15, and the full browser suite passes
+  155/155. Final formatting, lint, and bytecode-disabled root tests pass, with
+  the full test ending in `Foundation test gate completed.` Fresh immutable-head
+  review, publication, and merge receipts remain pending.

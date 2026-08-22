@@ -1056,13 +1056,13 @@ pub fn validate_model_proposal_run_payload(
         ));
     }
     let batch = string("proposal_batch_json")?;
-    if !valid_model_run_json_object(batch, MAX_EVENT_ENVELOPE_BYTES) {
+    if !valid_model_run_json_object(batch, MAX_EVENT_ENVELOPE_BYTES, None) {
         return Err(PayloadValidationError::SchemaViolation(
             "invalid_model_proposal_batch",
         ));
     }
     for field in ["sampling_parameters_json", "safety_filters_json"] {
-        if !valid_model_run_json_object(string(field)?, 4096) {
+        if !valid_model_run_json_object(string(field)?, 4096, Some(256)) {
             return Err(PayloadValidationError::SchemaViolation(
                 "invalid_model_run_json_receipt",
             ));
@@ -1082,12 +1082,17 @@ fn valid_model_run_policy_receipt(epoch: &str, sha256: &str) -> bool {
     epoch != "0" && valid_model_run_sha256(sha256)
 }
 
-fn valid_model_run_json_object(value: &str, maximum: usize) -> bool {
+fn valid_model_run_json_object(
+    value: &str,
+    maximum: usize,
+    maximum_properties: Option<usize>,
+) -> bool {
     !value.is_empty()
         && value.len() <= maximum
         && matches!(
             serde_json::from_str::<serde_json::Value>(value),
-            Ok(serde_json::Value::Object(_))
+            Ok(serde_json::Value::Object(object))
+                if maximum_properties.is_none_or(|maximum| object.len() <= maximum)
         )
 }
 
@@ -2625,6 +2630,72 @@ mod tests {
             evidence_refs: vec![],
             reason: "corrected after direct inspection".to_owned(),
         }
+    }
+
+    #[test]
+    fn model_run_json_receipts_reject_more_than_256_properties_at_admission() {
+        let oversized = model_run_json_object(257);
+        for field in ["sampling_parameters_json", "safety_filters_json"] {
+            let (sampling_parameters, safety_filters) = if field == "sampling_parameters_json" {
+                (oversized.as_str(), r#"{"enabled":true}"#)
+            } else {
+                (r#"{"temperature":0}"#, oversized.as_str())
+            };
+            assert_eq!(
+                validate_model_proposal_run_payload(
+                    &model_run_payload(sampling_parameters, safety_filters),
+                    DEFAULT_PAYLOAD_RESOURCE_LIMITS,
+                ),
+                Err(PayloadValidationError::SchemaViolation(
+                    "invalid_model_run_json_receipt"
+                )),
+                "{field} must be bounded by property count"
+            );
+        }
+    }
+
+    fn model_run_payload(sampling_parameters: &str, safety_filters: &str) -> Vec<u8> {
+        Struct {
+            fields: BTreeMap::from([
+                string_value("cache_status", "MISS"),
+                string_value("calibration_domain", "visual-relation-demo"),
+                string_value("completion_tokens", "32"),
+                string_value("contract_version", "engram.model-proposal-run/v1"),
+                string_value("cost_microusd", "0"),
+                string_value("disposition", "PROPOSED"),
+                string_value("domain_policy_epoch", "1"),
+                string_value(
+                    "domain_policy_sha256",
+                    "a3138468c29488980e99a19cd74172cad11d499cb857dbc0170d1839dce38ee0",
+                ),
+                string_value("latency_us", "125000"),
+                string_value("media_units", "1"),
+                string_value("prompt_template_id", "vlm-claim-proposals-v1"),
+                string_value("prompt_tokens", "128"),
+                string_value("proposal_batch_json", "{}"),
+                string_value("safety_filters_json", safety_filters),
+                string_value("sampling_parameters_json", sampling_parameters),
+                string_value("serving_runtime", "llama.cpp-b10567"),
+            ]),
+        }
+        .encode_to_vec()
+    }
+
+    fn model_run_json_object(properties: usize) -> String {
+        let mut object = serde_json::Map::new();
+        for index in 0..properties {
+            object.insert(format!("key{index}"), serde_json::Value::Bool(true));
+        }
+        serde_json::to_string(&serde_json::Value::Object(object)).unwrap()
+    }
+
+    fn string_value(key: &str, value: &str) -> (String, Value) {
+        (
+            key.to_owned(),
+            Value {
+                kind: Some(Kind::StringValue(value.to_owned())),
+            },
+        )
     }
 
     #[test]

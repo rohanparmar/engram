@@ -573,7 +573,9 @@ fn string_field<'a>(payload: &'a Struct, name: &str) -> Result<&'a str, ModelPro
 
 fn json_object(value: &str) -> Result<Value, ModelProposalDecodeError> {
     let value: Value = serde_json::from_str(value).map_err(|_| invalid())?;
-    value.is_object().then_some(value).ok_or_else(invalid)
+    matches!(&value, Value::Object(object) if object.len() <= 256)
+        .then_some(value)
+        .ok_or_else(invalid)
 }
 
 fn uuid_text_v7(value: &str) -> Result<Uuid, ModelProposalDecodeError> {
@@ -769,6 +771,33 @@ mod tests {
         );
     }
 
+    #[test]
+    fn stored_model_run_receipts_with_257_properties_fail_closed() {
+        let batch: Value = serde_json::from_slice(RECORDED_BATCH).expect("batch fixture");
+        let oversized = oversized_json_object(257);
+        let normal_sampling = r#"{"temperature":0}"#;
+        let normal_safety = r#"{"enabled":true}"#;
+
+        for field in ["sampling_parameters_json", "safety_filters_json"] {
+            let (sampling_parameters, safety_filters) = if field == "sampling_parameters_json" {
+                (oversized.as_str(), normal_safety)
+            } else {
+                (normal_sampling, oversized.as_str())
+            };
+            assert!(
+                matches!(
+                    decode_model_proposal(&model_run_event_with_receipts(
+                        &batch,
+                        sampling_parameters,
+                        safety_filters,
+                    )),
+                    Err(ModelProposalDecodeError::InvalidStoredState)
+                ),
+                "{field} must be bounded by property count"
+            );
+        }
+    }
+
     fn model_run_event() -> Vec<u8> {
         let batch: Value = serde_json::from_slice(RECORDED_BATCH).expect("batch fixture");
         model_run_event_with_batch(&batch)
@@ -779,6 +808,33 @@ mod tests {
     }
 
     fn model_run_event_with_disposition(batch: &Value, disposition: &str) -> Vec<u8> {
+        model_run_event_with_receipts_and_disposition(
+            batch,
+            disposition,
+            r#"{"temperature":0}"#,
+            r#"{"enabled":true}"#,
+        )
+    }
+
+    fn model_run_event_with_receipts(
+        batch: &Value,
+        sampling_parameters: &str,
+        safety_filters: &str,
+    ) -> Vec<u8> {
+        model_run_event_with_receipts_and_disposition(
+            batch,
+            "PROPOSED",
+            sampling_parameters,
+            safety_filters,
+        )
+    }
+
+    fn model_run_event_with_receipts_and_disposition(
+        batch: &Value,
+        disposition: &str,
+        sampling_parameters: &str,
+        safety_filters: &str,
+    ) -> Vec<u8> {
         let payload = Struct {
             fields: BTreeMap::from([
                 string_value("contract_version", "engram.model-proposal-run/v1"),
@@ -794,14 +850,14 @@ mod tests {
                 ),
                 string_value("serving_runtime", "llama.cpp-b10567"),
                 string_value("prompt_template_id", "vlm-claim-proposals-v1"),
-                string_value("sampling_parameters_json", r#"{"temperature":0}"#),
+                string_value("sampling_parameters_json", sampling_parameters),
                 string_value("latency_us", "125000"),
                 string_value("cost_microusd", "0"),
                 string_value("prompt_tokens", "128"),
                 string_value("completion_tokens", "32"),
                 string_value("media_units", "1"),
                 string_value("cache_status", "MISS"),
-                string_value("safety_filters_json", r#"{"enabled":true}"#),
+                string_value("safety_filters_json", safety_filters),
                 string_value("disposition", disposition),
             ]),
         };
@@ -843,6 +899,14 @@ mod tests {
             retention_class: RetentionClass::AuditRequired as i32,
         }
         .encode_to_vec()
+    }
+
+    fn oversized_json_object(properties: usize) -> String {
+        let mut object = serde_json::Map::new();
+        for index in 0..properties {
+            object.insert(format!("key{index}"), Value::Bool(true));
+        }
+        serde_json::to_string(&Value::Object(object)).expect("oversized JSON object")
     }
 
     fn source_evidence() -> SourceEvidenceDto {

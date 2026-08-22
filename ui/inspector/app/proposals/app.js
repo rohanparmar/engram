@@ -107,7 +107,10 @@ function exactNanoseconds(value, label) {
 
 function boundedJsonObject(value, label) {
   object(value, label);
-  if (new TextEncoder().encode(JSON.stringify(value)).byteLength > 4096) {
+  if (
+    Object.keys(value).length > 256 ||
+    new TextEncoder().encode(JSON.stringify(value)).byteLength > 4096
+  ) {
     throw new Error(`${label} exceeds its bounded JSON receipt.`);
   }
   return value;
