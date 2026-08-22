@@ -707,12 +707,42 @@ returns HTTP 503; and mismatched durable Event/admission/projection state return
 HTTP 500 `ENGRAM_INVALID_STORED_STATE`. The route returns one complete Event or
 fails; it has no partial/truncation response.
 
-One server-owned RLS context and one read-only repeatable-read transaction
-assemble the entire envelope. Normalized Belief history membership is checked
-against the stored snapshot before return. A `DISPUTED` segment must have no
-selected value and at least two alternatives. An Entity or Claim that resolves
-to multiple Beliefs returns HTTP 409 `ENGRAM_AMBIGUOUS_RESULT` rather than
-choosing one; open an exact Belief UUID to disambiguate.
+### `GET /v1/model-proposals/{event_id}`
+
+This query-free private Draft route requires the same
+`X-Engram-Memory-Capability`, authorized before path interpretation. The
+canonical UUIDv7 must resolve to one exact admitted
+`engram.model.proposal.recorded` Event in the current RLS Scope. Unlike generic
+Event detail, this narrower projection revalidates the current `draft-0001`
+model-run schema, exact field set, proposal-batch shape, UUIDs, bounded
+at-most-one-Claim/no-alternative/full-frame profile, artifact-set digest, and
+normalized output digest. A non-model Event returns 404; malformed stored model state fails
+closed with 500.
+
+The response includes exact model/projector/input/prompt/schema/output
+identities, prompt and schema versions, runtime, calibration domain, sampling
+and safety JSON receipts, token/media counters, latency, micro-US-dollar direct
+cost, cache status, domain-policy epoch/digest, and the immutable model-run
+Event receipt. It then reads the exact causal-parent Event and requires the
+declared signed Evidence ordinal before returning its time/frame/topic window
+and normalized-MCAP/Rerun availability.
+
+The truth boundary is part of the machine contract, not decorative UI copy:
+`model_output_kind` is always `PROPOSAL`, `belief_status` is always
+`NOT_A_BELIEF`, and `direct_belief_materialization_allowed` is always `false`.
+Disposition `PROPOSED` with candidate output maps to
+`PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED`; an empty output maps to
+`NO_CANDIDATE_CLAIMS`; either quarantine maps to `QUARANTINED_NO_CLAIM`. This
+Event read view does not independently inspect the Claim/edge aggregate. It
+reads no Belief and asserts no adjudication or Authority. It does not claim a
+released cross-snapshot API, model-registry health, decoded Evidence semantics,
+or production authorization.
+
+The route performs two immutable exact-Event reads: the requested model-run
+Event and its declared causal-parent source Event. It performs no Belief or
+Belief-history read, lineage-membership check, or ambiguity resolution. Each
+read is independent, so this Draft route makes no released cross-snapshot
+consistency claim.
 
 For the three lineage routes, the raw query is limited to 4,096 bytes. Results
 are limited to 256 Claims, 1,024 lineage Edges, 128 Belief revisions, and 256

@@ -415,3 +415,88 @@ require(
 )
 
 print("M3-007B Robot history accessibility contract checks passed.")
+
+for proposal_view in ("models", "proposals"):
+    proposal_path = VIEW_ROOT / proposal_view / "index.html"
+    require(proposal_path.is_file(), f"{proposal_path.relative_to(ROOT)} is missing")
+    proposal = InspectorHTML()
+    proposal.feed(proposal_path.read_text(encoding="utf-8"))
+    require(proposal._open_labels == 0, f"{proposal_view}: unclosed label element")
+    require(
+        len(proposal.ids) == len(set(proposal.ids)),
+        f"{proposal_view}: duplicate element id",
+    )
+    proposal_ids = set(proposal.ids)
+    required = {
+        "model-proposal-form",
+        "api-base",
+        "memory-capability",
+        "model-event-id",
+        "model-proposal-status",
+        "model-proposal-results",
+    }
+    missing = sorted(required - proposal_ids)
+    require(
+        not missing,
+        f"{proposal_view}: missing required accessible controls: {missing}",
+    )
+    require(
+        sum(tag == "main" for tag, _ in proposal.elements) == 1,
+        f"{proposal_view}: document needs exactly one main landmark",
+    )
+    require(
+        any(tag == "h1" for tag, _ in proposal.elements),
+        f"{proposal_view}: document needs an h1",
+    )
+    require(
+        any(tag == "a" and attrs.get("aria-current") == "page" for tag, attrs in proposal.elements),
+        f"{proposal_view}: current navigation item must expose aria-current=page",
+    )
+    for position, (tag, attrs) in enumerate(proposal.elements):
+        element_id = attrs.get("id", f"{tag} at position {position}")
+        if tag in CONTROLS and attrs.get("type") != "hidden":
+            require(
+                has_accessible_name(position, attrs, proposal),
+                f"{proposal_view}: {element_id} has no accessible name",
+            )
+        if tag == "button":
+            require(
+                attrs.get("type") in {"button", "submit", "reset"},
+                f"{proposal_view}: {element_id} needs an explicit button type",
+            )
+        if "tabindex" in attrs:
+            require(
+                int(attrs["tabindex"]) <= 0,
+                f"{proposal_view}: {element_id} uses a positive tabindex",
+            )
+    by_id = {attrs["id"]: (tag, attrs) for tag, attrs in proposal.elements if attrs.get("id")}
+    capability_tag, capability = by_id["memory-capability"]
+    require(
+        capability_tag == "input" and capability.get("type") == "password",
+        f"{proposal_view}: memory capability must be a password input",
+    )
+    require(
+        capability.get("autocomplete") == "off",
+        f"{proposal_view}: memory capability must disable autocomplete",
+    )
+    _, status = by_id["model-proposal-status"]
+    require(status.get("role") == "status", f"{proposal_view}: status needs role=status")
+    require(
+        status.get("aria-live") == "polite",
+        f"{proposal_view}: status needs aria-live=polite",
+    )
+    _, results = by_id["model-proposal-results"]
+    require(
+        results.get("aria-live") == "polite",
+        f"{proposal_view}: results need aria-live=polite",
+    )
+    require(
+        results.get("aria-busy") == "false",
+        f"{proposal_view}: results need idle aria-busy",
+    )
+    require(
+        results.get("tabindex") == "-1",
+        f"{proposal_view}: results need tabindex=-1",
+    )
+
+print("M4-008 Model proposal Inspector accessibility checks passed.")

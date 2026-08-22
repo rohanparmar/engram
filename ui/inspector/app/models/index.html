@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect exact model, prompt, schema, runtime, usage, cost, and safety receipts for one Engram proposal run."
+    />
+    <title>Model trace · Engram Inspector</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../styles.css" />
+    <link rel="stylesheet" href="../proposals/styles.css" />
+  </head>
+  <body data-model-proposal-view="models">
+    <main class="shell proposal-shell">
+      <nav class="proposal-nav" aria-label="Inspector views">
+        <a href="../../">Overview</a>
+        <a href="../events/">Events</a>
+        <a href="./" aria-current="page">Models</a>
+        <a href="../proposals/">Proposals</a>
+        <a href="../claims/">Claims</a>
+        <a href="../beliefs/">Beliefs</a>
+      </nav>
+
+      <header class="proposal-hero model-hero">
+        <div>
+          <p class="product-mark">ENGRAM / MODEL TRACE</p>
+          <h1>Every output has<br /><span>a machine receipt.</span></h1>
+          <p class="lede">
+            Inspect model identity and artifacts, prompt and schema hashes,
+            runtime, tokens, latency, cost, cache, safety filters, and policy.
+          </p>
+        </div>
+        <div class="hero-boundary trace-boundary" aria-label="Trace completeness summary">
+          <span>MODEL</span><strong aria-hidden="true">→</strong><span>RECEIPT</span>
+        </div>
+      </header>
+
+      <section class="query-panel" aria-labelledby="query-title">
+        <div>
+          <p class="eyebrow">01 / EXACT RECEIPT</p>
+          <h2 id="query-title">Load a model-run Event</h2>
+          <p>This view describes one run. It does not claim a model registry health assessment.</p>
+        </div>
+        <form id="model-proposal-form" aria-busy="false">
+          <label>
+            <span>API base URL</span>
+            <input id="api-base" name="api_base" type="url" value="http://127.0.0.1:8081" autocomplete="url" spellcheck="false" required />
+          </label>
+          <label>
+            <span>Memory capability</span>
+            <input id="memory-capability" name="memory_capability" type="password" autocomplete="off" spellcheck="false" required />
+          </label>
+          <label>
+            <span>Model-run Event ID</span>
+            <input id="model-event-id" name="model_event_id" type="text" autocomplete="off" spellcheck="false" placeholder="UUIDv7" required />
+          </label>
+          <button type="submit">Load trace <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+
+      <section class="results-panel" aria-labelledby="results-title">
+        <div class="results-heading">
+          <div><p class="eyebrow">02 / RUN PROVENANCE</p><h2 id="results-title">Model trace</h2></div>
+          <a href="../proposals/">Open proposal output</a>
+        </div>
+        <p id="model-proposal-status" class="status" role="status" aria-live="polite">Enter the exact model-run Event UUIDv7 and local memory capability.</p>
+        <div id="model-proposal-results" aria-live="polite" aria-busy="false" tabindex="-1">
+          <div class="state-card"><strong>No model trace loaded</strong><span>Identity, prompt, schema, usage, cost, and policy receipts will appear here.</span></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="../proposals/app.js"></script>
+  </body>
+</html>

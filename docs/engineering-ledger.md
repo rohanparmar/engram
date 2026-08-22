@@ -13499,3 +13499,117 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   full root gate included the same seven cases and ended with
   `Foundation test gate completed.` Fresh fixed-head review, publication, and
   merge receipts remain pending.
+
+### 2026-08-22 — Model proposal and trace Inspector candidate
+
+- **Product decision:** Complete the real-perception story before expanding the
+  formal roadmap. Reuse the existing Inspector and memory capability to read one
+  exact retained model-run Event; do not add a mutable model-run store, model
+  registry dashboard, browser inference, or Belief-write path.
+- **Working capability:** `GET /v1/model-proposals/{event_id}` now projects the
+  exact run, model/runtime/artifact receipt, prompt/schema/sampling inputs,
+  proposal output, usage/latency/direct-cost/cache/safety/policy details, and
+  exact signed source-Evidence window. Distinct Models and Proposals pages make
+  `PROPOSED != TRUTH`, `NOT_A_BELIEF`, and the absence of direct Belief
+  materialization visually and structurally explicit.
+- **Trust-boundary decision:** Authorize the exact memory target before parsing,
+  revalidate the admitted stored Event, recompute artifact-set and normalized
+  output digests, enforce the current at-most-one-Claim/no-alternative/full-frame
+  profile, and fail closed on any malformed aggregate. The Evidence link carries
+  only the source Event UUIDv7 and exact ordinal; the capability remains in page
+  memory and a dedicated header.
+- **Observed evidence:** Seven focused Rust tests, fourteen browser contracts, the
+  representative OpenAPI validator, and the full Inspector accessibility
+  contract pass. Chromium desktop and 390-pixel mobile renders were visually
+  inspected; the primary truth warning remains dominant and the layout reflows
+  without horizontal clipping. Final `just fmt` and `just lint` pass. The full
+  bytecode-disabled root test passes through disposable PostgreSQL, all seven
+  proposal-ingestion cases, every language suite, four-language golden
+  conformance, and property smoke, ending with
+  `Foundation test gate completed.`
+- **Edge cases:** This view describes one immutable run, not current model
+  health or calibrated quality. Zero direct provider cost is not zero total
+  cost. Exact MCAP/Rerun availability is reported rather than inferred. The two
+  immutable Event reads do not claim a released cross-snapshot transaction.
+  The Draft localhost capability is not production authentication.
+- **Guidance and next task:** Preserve the response as a strict read model and
+  extend the canonical proposer contract before adding alternatives or region
+  shapes. Next close root gates and fixed-head review, merge sequentially, then
+  make the exact Proposal/Model URLs part of `just demo-mvp` and its clean-state
+  smoke receipt. Formal M4-008 remains `TODO` until its graph dependencies and
+  full acceptance process are satisfied.
+- **Fixed-head contract decision:** Name the run Event integrity projection
+  `content_blake3` and identify it as BLAKE3-256. Keep model, artifact, input,
+  prompt, schema, policy, and normalized-output receipt fields as their existing
+  SHA-256 fields. The truth tokens are now exactly
+  `PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED`, `NO_CANDIDATE_CLAIMS`, and
+  `QUARANTINED_NO_CLAIM`; the first explicitly avoids claiming that this view
+  verified durable Claim/edge materialization.
+- **Fixed-head completion evidence:** Seven focused Rust tests, fourteen browser
+  contracts, the focused model-proposal OpenAPI fixture suite, existing OpenAPI
+  suite, Inspector accessibility suite, and `git diff --check` passed. The
+  schema freezes the exact run/output/schema
+  proposer constants, keeps the template identifier bounded for future prompt
+  revisions, and enforces the full-frame profile, canonical Timestamp/u64
+  representations, and optional Evidence time/frame end-with-start ordering;
+  hostile fixtures cover stale integrity names, weakened truth tokens,
+  noncanonical/out-of-range values, missing or reversed pairs, and non-full-
+  frame regions. Final `just fmt`, `just lint`, and bytecode-disabled
+  `just test` all passed; the full test ended with
+  `Foundation test gate completed.`
+- **Fixed-head provenance:** `sha2 = "=0.10.9"` was already present in the
+  locked graph before M4-008. `Cargo.lock` records the crates.io registry source
+  and checksum
+  `a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283`; the
+  local registry `sha2-0.10.9/Cargo.toml` records `MIT OR Apache-2.0`.
+- **Fixed-head edge case:** A nonempty Proposed output is still only a report
+  of model output in this read-only slice. It does not independently verify the
+  Claim row or Evidence edge aggregate, even when the exact source Event and
+  ordinal resolve successfully; quarantined and empty outputs remain distinct.
+- **Fixed-head future guidance:** Preserve these truth and integrity names in
+  any generated client or later released contract. If the Inspector later
+  verifies Claim/edge persistence or adds bounded regions/alternatives, extend
+  the canonical proposer and aggregate-verification contracts first, then
+  update this read model and its evidence rather than inferring state from UI
+  output.
+- **Initial fixed-head review remediation:** Independent Standards and Spec
+  review of DCO head `c6690b9` reported no P0, one P1, and three P2 findings.
+  Reference-only Evidence now opens the signed source Event without advertising
+  an unavailable ordinal; exact MCAP links retain the ordinal. Retained
+  coordinate-frame, channel/topic, and transcript strings now fail closed before
+  response projection unless they satisfy the OpenAPI/browser printable-ASCII
+  byte bounds. The service and UI documentation now distinguish lineage
+  bitemporal/Belief behavior from the query-free two-Event proposal read.
+- **Remediation evidence and decision:** The red reference-only navigation test
+  failed before the link correction and now passes; the hostile retained-string
+  route test returned 200 before validation and now returns
+  `ENGRAM_INVALID_STORED_STATE`. The focused Rust suite passes 7/7, the focused
+  browser suite passes 14/14, the full Inspector binary suite passes 149 with 2
+  PostgreSQL-only cases ignored, the full Inspector browser suite passes
+  154/154, the OpenAPI fixture suite passes, and final formatting, lint, and
+  bytecode-disabled root test gates pass. Duplicated Draft proposal parsing
+  remains recorded as future deepening guidance rather than expanding this
+  capability-first fix into a cross-crate refactor. Fresh exact-head
+  Standards/Spec review, publication, and merge receipts remain pending.
+- **Second fixed-head review remediation:** Independent Standards and Spec
+  re-review of DCO head `615a233` confirmed the earlier findings closed and
+  converged on one remaining P2: the OpenAPI 256-property cap for sampling and
+  safety JSON receipts was not enforced by canonical admission, retained
+  projection, or the browser. All three boundaries now enforce the published
+  maximum while retaining the existing object and 4 KiB limits. Red/green
+  hostile fixtures cover 257-property values in both fields. The canonical
+  admission regression passes 1/1, the focused Inspector Rust suite passes
+  8/8, the focused browser suite passes 15/15, and the full browser suite passes
+  155/155. Final formatting, lint, and bytecode-disabled root tests pass, with
+  the full test ending in `Foundation test gate completed.` Fresh immutable-head
+  review, publication, and merge receipts remain pending.
+- **Final-review provenance remediation:** Spec review of exact head `50fd5f8`
+  was clean. Standards review found one P2: canonical admission enforced the
+  new 256-property receipt bound while the hash-bound validator manifest still
+  named only the 4 KiB byte limit. The manifest now records
+  `json_receipt_properties: 256`; its exact SHA-256 is
+  `9b229e444e1aedd21fccd3ffa64791f5a661af6e837fb820f9cdff563bc4c326`,
+  and the canonical admission regression pins that digest. The focused
+  hash/admission check, formatting, lint, and bytecode-disabled full test gate
+  pass; the full gate ended with `Foundation test gate completed.` Fresh
+  immutable-head Standards/Spec review remains required before publication.
