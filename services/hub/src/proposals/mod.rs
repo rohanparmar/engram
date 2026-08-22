@@ -425,6 +425,11 @@ impl ProposalRunCandidate {
         if field("contract_version")? != MODEL_RUN_CONTRACT_VERSION {
             return Err(ProposalIngestError::InvalidBatch);
         }
+        if field("domain_policy_epoch")? != policy.policy_epoch.to_string()
+            || field("domain_policy_sha256")? != hex(policy.sha256)
+        {
+            return Err(ProposalIngestError::InvalidBatch);
+        }
         let declared_disposition = disposition(field("disposition")?)?;
         let calibration_domain = field("calibration_domain")?.to_owned();
         let expected_disposition = policy.disposition(&calibration_domain, context.privacy);

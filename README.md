@@ -101,8 +101,9 @@ outside the trusted calibration or privacy domain retains only its signed
 quarantine Event and creates no Claim or Belief. Neither path can write a
 Belief or Authority. The durable store independently re-evaluates a checked-in
 exact-byte Draft domain-policy snapshot, requires a scoped `MODEL` Actor and
-the referenced Evidence object's matching privacy, and binds the policy epoch
-and digest into each admitted Claim. The checked-in recorded-response and
+the referenced Evidence object's matching privacy, and requires the signed
+model-run Event to bind the policy epoch and digest; each admitted Claim retains
+the same receipt. The checked-in recorded-response and
 hostile-output suite runs without downloading model weights:
 
 ```bash

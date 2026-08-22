@@ -6,6 +6,7 @@
     "bounded-protobuf-decode-v1",
     "bounded-struct-metadata-v1",
     "exact-model-run-fields-v1",
+    "exact-domain-policy-receipt-v1",
     "canonical-u64-counters-v1",
     "bounded-json-receipts-v1"
   ],

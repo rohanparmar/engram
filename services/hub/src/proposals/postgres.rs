@@ -13,7 +13,10 @@ use super::{
     ProposalDomainPolicy, ProposalIngestContext, ProposalRunCandidate, ProposalRunDisposition,
 };
 use crate::claims::postgres::ClaimStore;
-use crate::claims::{scope_claim_transaction, ClaimStoreContext, ClaimStoreError};
+use crate::claims::{
+    scope_claim_transaction, ClaimAppendStatus, ClaimStoreContext, ClaimStoreError,
+    LineageAppendStatus,
+};
 use crate::events::{
     append_local_candidate_event_in_transaction, EventAppendDisposition, EventAppendReason,
     SiteEventContext, SiteEventLedger, SiteEventLedgerError,
@@ -186,27 +189,36 @@ impl<'registry> ProposalStore<'registry> {
         )
         .await
         .map_err(map_event_error)?;
-        let status = durable_event_status(event_result.disposition, durable_candidate.event_id())?;
+        let event_status =
+            durable_event_status(event_result.disposition, durable_candidate.event_id())?;
+        let mut accepted = event_status == ProposalAppendStatus::Accepted;
         for claim in durable_candidate.claims() {
-            ClaimStore::append_claim_in_transaction(&transaction, &self.claim_context, claim)
-                .await
-                .map_err(map_claim_error)?;
+            let receipt =
+                ClaimStore::append_claim_in_transaction(&transaction, &self.claim_context, claim)
+                    .await
+                    .map_err(map_claim_error)?;
+            accepted |= receipt.status() == ClaimAppendStatus::Accepted;
         }
         for relation in durable_candidate.evidence_relations() {
-            crate::claims::append_claim_evidence_relation_in_transaction(
+            let receipt = crate::claims::append_claim_evidence_relation_in_transaction(
                 &transaction,
                 &self.claim_context,
                 relation,
             )
             .await
             .map_err(map_claim_error)?;
+            accepted |= receipt.status() == LineageAppendStatus::Accepted;
         }
         transaction
             .commit()
             .await
             .map_err(|_| ProposalStoreError::Database)?;
         Ok(ProposalAppendReceipt {
-            status,
+            status: if accepted {
+                ProposalAppendStatus::Accepted
+            } else {
+                ProposalAppendStatus::Duplicate
+            },
             disposition: durable_candidate.disposition(),
             claim_ids: durable_candidate
                 .claims()

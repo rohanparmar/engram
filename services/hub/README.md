@@ -26,12 +26,13 @@ checks the exact model, prompt, input, output, source Event, Evidence ordinal,
 referenced Evidence-object privacy, scoped `MODEL` Actor, Scope, and calibration
 disposition against the store's immutable domain-policy snapshot, then appends
 only canonical `PROPOSED` Claims with exact `DERIVED_FROM` Evidence edges. Claim
-metadata binds the snapshot epoch and exact-byte digest. It never projects a
-Belief.
+metadata retains the snapshot epoch and exact-byte digest already bound by the
+signed model-run Event. It never projects a Belief.
 
 A valid run outside the server-owned calibration-domain or privacy allowlist
-commits its immutable model-run Event with an explicit quarantine disposition
-and creates no Claim or edge. Exact retries are idempotent; conflicts or a
+commits its immutable model-run Event with the exact policy receipt and an
+explicit quarantine disposition, and creates no Claim or edge. Exact retries
+are idempotent; conflicts or a
 missing/mismatched Evidence parent roll back the whole operation. This is a
 library-level local candidate, not yet an HTTP/gRPC ingestion endpoint or a
 production calibration-policy registry.

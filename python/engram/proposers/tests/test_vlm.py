@@ -204,6 +204,8 @@ class VlmProposalContractTest(unittest.TestCase):
             batch,
             ModelRunFacts(
                 calibration_domain="visual-relation-demo",
+                domain_policy_epoch=1,
+                domain_policy_sha256="96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
                 serving_runtime="llama.cpp-b10567",
                 prompt_template_id="vlm-claim-proposals-v1",
                 sampling_parameters={"temperature": 0},
@@ -227,6 +229,8 @@ class VlmProposalContractTest(unittest.TestCase):
                 "contract_version",
                 "cost_microusd",
                 "disposition",
+                "domain_policy_epoch",
+                "domain_policy_sha256",
                 "latency_us",
                 "media_units",
                 "prompt_template_id",
@@ -239,6 +243,11 @@ class VlmProposalContractTest(unittest.TestCase):
         )
         self.assertEqual(payload.fields["latency_us"].string_value, "125000")
         self.assertEqual(payload.fields["cost_microusd"].string_value, "0")
+        self.assertEqual(payload.fields["domain_policy_epoch"].string_value, "1")
+        self.assertEqual(
+            payload.fields["domain_policy_sha256"].string_value,
+            "96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
+        )
         retained_batch = json.loads(payload.fields["proposal_batch_json"].string_value)
         self.assertEqual(retained_batch["source_event_id"], str(SOURCE_EVENT_ID))
         self.assertEqual(retained_batch["claims"][0]["status"], "PROPOSED")
@@ -247,6 +256,8 @@ class VlmProposalContractTest(unittest.TestCase):
         with self.assertRaisesRegex(VlmError, "INVALID_MODEL_RUN_FACTS"):
             ModelRunFacts(
                 calibration_domain="visual-relation-demo",
+                domain_policy_epoch=1,
+                domain_policy_sha256="96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
                 serving_runtime="llama.cpp-b10567",
                 prompt_template_id="vlm-claim-proposals-v1",
                 sampling_parameters={"temperature": float("nan")},
@@ -259,6 +270,31 @@ class VlmProposalContractTest(unittest.TestCase):
                 safety_filters={"enabled": True},
                 disposition="PROPOSED",
             )
+
+    def test_ingest_payload_rejects_invalid_policy_receipts(self) -> None:
+        valid = {
+            "calibration_domain": "visual-relation-demo",
+            "domain_policy_epoch": 1,
+            "domain_policy_sha256": "96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
+            "serving_runtime": "llama.cpp-b10567",
+            "prompt_template_id": "vlm-claim-proposals-v1",
+            "sampling_parameters": {"temperature": 0},
+            "latency_us": 125_000,
+            "cost_microusd": 0,
+            "prompt_tokens": 128,
+            "completion_tokens": 32,
+            "media_units": 1,
+            "cache_status": "MISS",
+            "safety_filters": {"enabled": True},
+            "disposition": "PROPOSED",
+        }
+        for invalid in (
+            {"domain_policy_epoch": 0},
+            {"domain_policy_sha256": "A" * 64},
+        ):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(VlmError, "INVALID_MODEL_RUN_FACTS"):
+                    ModelRunFacts(**(valid | invalid))
 
     def test_malformed_structured_output_gets_one_retry_only(self) -> None:
         _RecordedProvider.response_contents = ["not-json", valid_content()]

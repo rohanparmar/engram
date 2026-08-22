@@ -976,13 +976,15 @@ pub fn validate_model_proposal_run_payload(
     wire: &[u8],
     limits: PayloadResourceLimits,
 ) -> Result<(), PayloadValidationError> {
-    const FIELDS: [&str; 14] = [
+    const FIELDS: [&str; 16] = [
         "cache_status",
         "calibration_domain",
         "completion_tokens",
         "contract_version",
         "cost_microusd",
         "disposition",
+        "domain_policy_epoch",
+        "domain_policy_sha256",
         "latency_us",
         "media_units",
         "prompt_template_id",
@@ -1032,6 +1034,7 @@ pub fn validate_model_proposal_run_payload(
         ));
     }
     for field in [
+        "domain_policy_epoch",
         "latency_us",
         "cost_microusd",
         "prompt_tokens",
@@ -1044,26 +1047,22 @@ pub fn validate_model_proposal_run_payload(
             ));
         }
     }
+    if !valid_model_run_policy_receipt(
+        string("domain_policy_epoch")?,
+        string("domain_policy_sha256")?,
+    ) {
+        return Err(PayloadValidationError::SchemaViolation(
+            "invalid_model_run_policy_receipt",
+        ));
+    }
     let batch = string("proposal_batch_json")?;
-    if batch.is_empty()
-        || batch.len() > MAX_EVENT_ENVELOPE_BYTES
-        || !matches!(
-            serde_json::from_str::<serde_json::Value>(batch),
-            Ok(serde_json::Value::Object(_))
-        )
-    {
+    if !valid_model_run_json_object(batch, MAX_EVENT_ENVELOPE_BYTES) {
         return Err(PayloadValidationError::SchemaViolation(
             "invalid_model_proposal_batch",
         ));
     }
     for field in ["sampling_parameters_json", "safety_filters_json"] {
-        let value = string(field)?;
-        if value.len() > 4096
-            || !matches!(
-                serde_json::from_str::<serde_json::Value>(value),
-                Ok(serde_json::Value::Object(_))
-            )
-        {
+        if !valid_model_run_json_object(string(field)?, 4096) {
             return Err(PayloadValidationError::SchemaViolation(
                 "invalid_model_run_json_receipt",
             ));
@@ -1079,8 +1078,28 @@ fn canonical_u64(value: &str) -> bool {
         && value.parse::<u64>().is_ok()
 }
 
+fn valid_model_run_policy_receipt(epoch: &str, sha256: &str) -> bool {
+    epoch != "0" && valid_model_run_sha256(sha256)
+}
+
+fn valid_model_run_json_object(value: &str, maximum: usize) -> bool {
+    !value.is_empty()
+        && value.len() <= maximum
+        && matches!(
+            serde_json::from_str::<serde_json::Value>(value),
+            Ok(serde_json::Value::Object(_))
+        )
+}
+
 fn valid_model_run_token(value: &str, maximum: usize) -> bool {
     !value.is_empty() && value.len() <= maximum && value.as_bytes().iter().all(u8::is_ascii_graphic)
+}
+
+fn valid_model_run_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 /// Validates the bounded canonical `RobotObservation` event profile.

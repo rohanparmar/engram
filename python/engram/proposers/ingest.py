@@ -27,6 +27,8 @@ class ModelRunFacts:
     """Observed serving facts and the trusted policy disposition for one run."""
 
     calibration_domain: str
+    domain_policy_epoch: int
+    domain_policy_sha256: str
     serving_runtime: str
     prompt_template_id: str
     sampling_parameters: dict[str, object]
@@ -49,6 +51,7 @@ class ModelRunFacts:
             if not _token(value, maximum):
                 raise VlmError("INVALID_MODEL_RUN_FACTS")
         for value in (
+            self.domain_policy_epoch,
             self.latency_us,
             self.cost_microusd,
             self.prompt_tokens,
@@ -57,6 +60,8 @@ class ModelRunFacts:
         ):
             if type(value) is not int or not 0 <= value <= _U64_MAX:
                 raise VlmError("INVALID_MODEL_RUN_FACTS")
+        if self.domain_policy_epoch == 0 or not _sha256(self.domain_policy_sha256):
+            raise VlmError("INVALID_MODEL_RUN_FACTS")
         if self.disposition not in _DISPOSITIONS:
             raise VlmError("INVALID_MODEL_RUN_FACTS")
         _bounded_object(self.sampling_parameters)
@@ -73,6 +78,8 @@ def build_model_run_payload(batch: ProposalBatch, facts: ModelRunFacts) -> Struc
         "contract_version": "engram.model-proposal-run/v1",
         "proposal_batch_json": batch_json,
         "calibration_domain": facts.calibration_domain,
+        "domain_policy_epoch": str(facts.domain_policy_epoch),
+        "domain_policy_sha256": facts.domain_policy_sha256,
         "serving_runtime": facts.serving_runtime,
         "prompt_template_id": facts.prompt_template_id,
         "sampling_parameters_json": _canonical_json(facts.sampling_parameters),
@@ -109,6 +116,14 @@ def _token(value: object, maximum: int) -> bool:
         return False
     encoded = value.encode()
     return 1 <= len(encoded) <= maximum and all(0x21 <= byte <= 0x7E for byte in encoded)
+
+
+def _sha256(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(character in "0123456789abcdef" for character in value)
+    )
 
 
 def _canonical_json(value: object) -> str:

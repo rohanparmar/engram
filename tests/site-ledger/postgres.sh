@@ -81,7 +81,8 @@ test_target_for() {
       |proposal_rejects_evidence_object_outside_the_trusted_privacy_domain \
       |proposal_rejects_non_model_actor_without_durable_effect \
       |proposal_store_rejects_a_conflicting_caller_domain_policy \
-      |proposal_rejects_a_missing_exact_evidence_reference)
+      |proposal_rejects_a_missing_exact_evidence_reference \
+      |proposal_receipt_reports_partial_event_completion_as_accepted)
       printf 'proposal_ingestion_postgres\n'
       ;;
     *)
@@ -252,6 +253,7 @@ default_tests=(
   proposal_rejects_non_model_actor_without_durable_effect
   proposal_store_rejects_a_conflicting_caller_domain_policy
   proposal_rejects_a_missing_exact_evidence_reference
+  proposal_receipt_reports_partial_event_completion_as_accepted
 )
 if (( $# > 0 )); then
   acceptance_tests=("$@")

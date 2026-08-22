@@ -13443,18 +13443,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Python payload builder, trusted model/domain/privacy admission, atomic
   PostgreSQL Event + `PROPOSED` Claim + exact `DERIVED_FROM` append, idempotent
   retry, and an explicit Event-only quarantine disposition for out-of-domain
-  runs. The store owns an epoch-bearing exact-byte domain-policy snapshot and
-  re-evaluates admission independently; Claim metadata retains its epoch and
-  SHA-256 alongside the exact runtime, prompt, sampling, latency, direct cost,
-  usage, cache, safety, calibration, and output provenance.
-- **Observed evidence:** Sixteen Python proposal contracts and five Rust
+  runs. The signed Event binds the epoch and SHA-256 of the exact-byte
+  domain-policy snapshot, the store re-evaluates admission independently, and
+  Claim metadata retains the same receipt alongside the exact runtime, prompt,
+  sampling, latency, direct cost, usage, cache, safety, calibration, and output
+  provenance.
+- **Observed evidence:** Seventeen Python proposal contracts and five Rust
   admission contracts passed on the initial head. Post-review, seven Rust
-  admission contracts and six disposable-PostgreSQL cases pass: in-domain
+  admission contracts and seven disposable-PostgreSQL cases pass: in-domain
   admission leaves exactly one Event, one Claim, one Evidence edge, and zero
   Beliefs with an effect-free retry; out-of-domain admission leaves exactly one
   signed quarantine Event and zero Claims, edges, or Beliefs. Hostile cases
   prove a conflicting caller policy, non-`MODEL` Actor, missing exact Evidence
   ordinal, and Evidence-object privacy mismatch all leave zero model effect.
+  A partial-state case proves an existing Event plus newly appended Claim/edge
+  reports aggregate `Accepted`, then complete replay reports `Duplicate`.
 - **Edge cases and guidance:** Non-finite JSON, noncanonical unsigned values,
   Scope/privacy drift, wrong parent Event or Evidence ordinal, model/provenance
   substitutions, missing Evidence, and durable identity conflicts fail closed.
@@ -13483,3 +13486,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   focused contracts, all six disposable-PostgreSQL cases, and the full root
   test gate pass; the full gate ended with `Foundation test gate completed.`
   Final fixed-head review, publication, and merge remain pending.
+- **Second fixed-head remediation:** The post-remediation Standards lane found
+  that `ProposalAppendStatus` reflected only the Event append. If a generic
+  Event append had already created that Event, the atomic proposal operation
+  could create the missing Claim/edge but report `Duplicate`. The receipt now
+  aggregates accepted/duplicate status across Event, Claim, and Evidence edge;
+  a disposable-PostgreSQL regression was observed red before and green after.
+  The parallel Spec lane found that an Event-only quarantine lacked durable
+  policy provenance. The signed Event schema and producer now carry the exact
+  epoch/digest; admission requires that receipt to match the compiled policy,
+  and all seven focused PostgreSQL cases pass after both corrections. The final
+  full root gate included the same seven cases and ended with
+  `Foundation test gate completed.` Fresh fixed-head review, publication, and
+  merge receipts remain pending.

@@ -57,7 +57,7 @@ async fn model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence
     let candidate = ProposalRunCandidate::decode(
         signed_model_run("PROPOSED", "visual-relation-demo"),
         context.clone(),
-        &caller_equivalent_policy(),
+        &proposal_policy(),
     )
     .expect("proposal candidate");
     let registry = [model_proposal_run_schema_registration()];
@@ -243,10 +243,11 @@ async fn proposal_store_rejects_a_conflicting_caller_domain_policy() {
     let (database_url, admin_url) = database_urls();
     seed_evidence(&database_url, &admin_url).await;
     let context = proposal_context();
+    let caller_policy = caller_permissive_policy();
     let candidate = ProposalRunCandidate::decode(
-        signed_model_run("PROPOSED", "outside-domain"),
+        signed_model_run_for_policy("PROPOSED", "outside-domain", &caller_policy),
         context.clone(),
-        &caller_permissive_policy(),
+        &caller_policy,
     )
     .expect("caller policy admits the candidate before the durable boundary");
     let registry = [model_proposal_run_schema_registration()];
@@ -304,6 +305,74 @@ async fn proposal_rejects_a_missing_exact_evidence_reference() {
         .expect_err("missing exact Evidence ordinal must fail closed");
     assert_eq!(error, ProposalStoreError::NotFound);
     assert_no_model_effect(&admin_url).await;
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn proposal_receipt_reports_partial_event_completion_as_accepted() {
+    let (database_url, admin_url) = database_urls();
+    seed_evidence(&database_url, &admin_url).await;
+    let exact_event_wire = signed_model_run("PROPOSED", "visual-relation-demo");
+    let registry = [model_proposal_run_schema_registration()];
+    let event_context = SiteEventContext::new(
+        uuid(TENANT_ID),
+        uuid(SITE_ID),
+        uuid(MODEL_ACTOR_ID),
+        PURPOSE,
+    )
+    .expect("model Event context");
+    let mut event_ledger = SiteEventLedger::open_local_candidate(
+        &database_url,
+        event_context,
+        &registry,
+        model_source_policy(),
+    )
+    .await
+    .expect("model Event ledger opens");
+    event_ledger
+        .append_local_candidate_batch(&[&exact_event_wire])
+        .await
+        .expect("model Event pre-exists without Claim or edge");
+
+    let context = proposal_context();
+    let candidate =
+        ProposalRunCandidate::decode(exact_event_wire, context.clone(), &proposal_policy())
+            .expect("proposal candidate");
+    let mut store = ProposalStore::open_local_candidate(
+        &database_url,
+        context,
+        &registry,
+        model_source_policy(),
+        proposal_policy(),
+    )
+    .await
+    .expect("proposal store opens");
+
+    let completion = store
+        .ingest(&candidate)
+        .await
+        .expect("partial aggregate completes atomically");
+    let retry = store
+        .ingest(&candidate)
+        .await
+        .expect("completed aggregate replays exactly");
+    assert_eq!(completion.status(), ProposalAppendStatus::Accepted);
+    assert_eq!(retry.status(), ProposalAppendStatus::Duplicate);
+
+    let admin = connect(&admin_url).await;
+    let row = admin
+        .query_one(
+            "SELECT
+                (SELECT count(*) FROM engram.events WHERE event_id = $1),
+                (SELECT count(*) FROM engram.claims WHERE source_event_id = $1),
+                (SELECT count(*) FROM engram.claim_edges WHERE source_event_id = $1)",
+            &[&uuid(MODEL_EVENT_ID)],
+        )
+        .await
+        .expect("completed aggregate counts");
+    assert_eq!(row.get::<_, i64>(0), 1);
+    assert_eq!(row.get::<_, i64>(1), 1);
+    assert_eq!(row.get::<_, i64>(2), 1);
 }
 
 async fn assert_no_model_effect(admin_url: &str) {
@@ -558,28 +627,26 @@ fn caller_permissive_policy() -> ProposalDomainPolicy {
     .unwrap()
 }
 
-fn caller_equivalent_policy() -> ProposalDomainPolicy {
-    ProposalDomainPolicy::compile(
-        br#"{
-          "profile":"engram.model-proposal-domain-policy/v1",
-          "status":"draft-candidate-not-approved",
-          "policy_epoch":999,
-          "calibration_domains":["visual-relation-demo"],
-          "privacy_classes":["SENSITIVE_PERSONAL"]
-        }"#
-        .to_vec()
-        .into_boxed_slice(),
-    )
-    .unwrap()
+fn signed_model_run(disposition: &str, calibration_domain: &str) -> Vec<u8> {
+    let policy = proposal_policy();
+    signed_model_run_for_policy(disposition, calibration_domain, &policy)
 }
 
-fn signed_model_run(disposition: &str, calibration_domain: &str) -> Vec<u8> {
+fn signed_model_run_for_policy(
+    disposition: &str,
+    calibration_domain: &str,
+    policy: &ProposalDomainPolicy,
+) -> Vec<u8> {
     let batch = proposal_batch();
+    let policy_epoch = policy.policy_epoch().to_string();
+    let policy_sha256 = hex(policy.sha256());
     let payload = Struct {
         fields: BTreeMap::from([
             string_value("contract_version", "engram.model-proposal-run/v1"),
             string_value("proposal_batch_json", &batch),
             string_value("calibration_domain", calibration_domain),
+            string_value("domain_policy_epoch", &policy_epoch),
+            string_value("domain_policy_sha256", &policy_sha256),
             string_value("serving_runtime", "llama.cpp-b10567"),
             string_value("prompt_template_id", "vlm-claim-proposals-v1"),
             string_value("sampling_parameters_json", r#"{"temperature":0}"#),

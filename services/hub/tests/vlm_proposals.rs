@@ -276,7 +276,11 @@ fn privacy_domain_mismatch_is_quarantined_without_claim_or_belief_content() {
     )
     .expect("privacy-restricted domain policy");
     let candidate = ProposalRunCandidate::decode(
-        model_run_event("QUARANTINED_PRIVACY_DOMAIN", "visual-relation-demo"),
+        model_run_event_for_policy(
+            "QUARANTINED_PRIVACY_DOMAIN",
+            "visual-relation-demo",
+            &policy,
+        ),
         proposal_context(),
         &policy,
     )
@@ -373,12 +377,25 @@ fn proposal_policy() -> ProposalDomainPolicy {
 }
 
 fn model_run_event(disposition: &str, calibration_domain: &str) -> Vec<u8> {
+    let policy = proposal_policy();
+    model_run_event_for_policy(disposition, calibration_domain, &policy)
+}
+
+fn model_run_event_for_policy(
+    disposition: &str,
+    calibration_domain: &str,
+    policy: &ProposalDomainPolicy,
+) -> Vec<u8> {
     let batch_json = std::str::from_utf8(RECORDED_SMOLVLM_RESPONSE).expect("UTF-8 fixture");
+    let policy_epoch = policy.policy_epoch().to_string();
+    let policy_sha256 = hex(policy.sha256());
     let payload = Struct {
         fields: std::collections::BTreeMap::from([
             string_value("contract_version", "engram.model-proposal-run/v1"),
             string_value("proposal_batch_json", batch_json),
             string_value("calibration_domain", calibration_domain),
+            string_value("domain_policy_epoch", &policy_epoch),
+            string_value("domain_policy_sha256", &policy_sha256),
             string_value("serving_runtime", "llama.cpp-b10567"),
             string_value("prompt_template_id", "vlm-claim-proposals-v1"),
             string_value("sampling_parameters_json", r#"{"temperature":0}"#),
