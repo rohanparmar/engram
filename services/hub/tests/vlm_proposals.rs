@@ -2,10 +2,18 @@ use engram_core::claim::{
     ClaimStatus, ExactTimestamp, ModelId, Predicate, PrivacyClass, ProposerVersion, ScalarValue,
     ScopeId, Sha256Digest, WorldValidInterval,
 };
+use engram_core::claim_edge::EvidenceRelationKind;
 use engram_core::entity::{ActorId, EntityId, EventId, ScopeValue, SiteId};
-use engram_hub::proposals::{
-    prepare_proposal_batch, ExpectedModelRun, ProposalIngestContext, ProposalRequestContract,
+use engram_core::proto::{
+    EventEnvelope, HybridLogicalClock, PrivacyClass as ProtoPrivacyClass,
+    RetentionClass as ProtoRetentionClass,
 };
+use engram_hub::proposals::{
+    prepare_proposal_batch, ExpectedModelRun, ProposalDomainPolicy, ProposalIngestContext,
+    ProposalRequestContract, ProposalRunCandidate, ProposalRunDisposition,
+};
+use prost::Message;
+use prost_types::{value::Kind, Any, Struct, Timestamp, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
@@ -184,6 +192,128 @@ fn rust_boundary_rejects_self_attested_provenance_and_binds_output_identity() {
     assert_ne!(baseline, changed, "identity omitted canonical model output");
 }
 
+#[test]
+fn model_run_event_prepares_proposed_claim_and_exact_evidence_lineage() {
+    let candidate = ProposalRunCandidate::decode(
+        model_run_event("PROPOSED", "visual-relation-demo"),
+        proposal_context(),
+        &proposal_policy(),
+    )
+    .expect("in-domain model run");
+
+    assert_eq!(candidate.disposition(), ProposalRunDisposition::Proposed);
+    assert_eq!(candidate.claims().len(), 1);
+    assert_eq!(candidate.evidence_relations().len(), 1);
+    let claim = &candidate.claims()[0];
+    assert_eq!(claim.status(), ClaimStatus::Proposed);
+    assert_eq!(
+        claim.provenance().source_event_id(),
+        event_id("019c8f20-0000-7000-8000-000000000021")
+    );
+    let relation = &candidate.evidence_relations()[0];
+    assert_eq!(relation.claim_id(), claim.claim_id());
+    assert_eq!(relation.kind(), EvidenceRelationKind::DerivedFrom);
+    assert_eq!(
+        relation.evidence_reference().event_id(),
+        event_id("019c8f20-0000-7000-8000-000000000020")
+    );
+    assert_eq!(relation.evidence_reference().reference_ordinal(), 0);
+    let metadata = &claim.metadata().as_struct().fields;
+    assert_eq!(string_field(metadata, "latency_us"), "125000");
+    assert_eq!(string_field(metadata, "cost_microusd"), "0");
+    assert_eq!(string_field(metadata, "prompt_tokens"), "128");
+    assert_eq!(string_field(metadata, "completion_tokens"), "32");
+    assert_eq!(string_field(metadata, "media_units"), "1");
+    assert_eq!(
+        string_field(metadata, "serving_runtime"),
+        "llama.cpp-b10567"
+    );
+    assert_eq!(string_field(metadata, "proposal_disposition"), "PROPOSED");
+    let policy = proposal_policy();
+    assert_eq!(string_field(metadata, "domain_policy_epoch"), "1");
+    assert_eq!(
+        string_field(metadata, "domain_policy_sha256"),
+        hex(policy.sha256())
+    );
+}
+
+#[test]
+fn out_of_domain_model_run_is_quarantined_without_claim_or_belief_content() {
+    let candidate = ProposalRunCandidate::decode(
+        model_run_event("QUARANTINED_CALIBRATION_DOMAIN", "unknown-domain"),
+        proposal_context(),
+        &proposal_policy(),
+    )
+    .expect("well-formed out-of-domain model run");
+
+    assert_eq!(
+        candidate.disposition(),
+        ProposalRunDisposition::QuarantinedCalibrationDomain
+    );
+    assert!(candidate.claims().is_empty());
+    assert!(candidate.evidence_relations().is_empty());
+
+    assert!(ProposalRunCandidate::decode(
+        model_run_event("PROPOSED", "unknown-domain"),
+        proposal_context(),
+        &proposal_policy(),
+    )
+    .is_err());
+}
+
+#[test]
+fn privacy_domain_mismatch_is_quarantined_without_claim_or_belief_content() {
+    let policy = ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":2,
+          "calibration_domains":["visual-relation-demo"],
+          "privacy_classes":["PUBLIC"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
+    )
+    .expect("privacy-restricted domain policy");
+    let candidate = ProposalRunCandidate::decode(
+        model_run_event_for_policy(
+            "QUARANTINED_PRIVACY_DOMAIN",
+            "visual-relation-demo",
+            &policy,
+        ),
+        proposal_context(),
+        &policy,
+    )
+    .expect("well-formed privacy-domain quarantine");
+
+    assert_eq!(
+        candidate.disposition(),
+        ProposalRunDisposition::QuarantinedPrivacyDomain
+    );
+    assert!(candidate.claims().is_empty());
+    assert!(candidate.evidence_relations().is_empty());
+}
+
+#[test]
+fn domain_policy_snapshot_binds_exact_bytes_and_rejects_unregistered_values() {
+    let policy = proposal_policy();
+    assert_eq!(policy.policy_epoch(), 1);
+    assert!(!policy.exact_bytes().is_empty());
+    assert_eq!(policy.sha256().len(), 32);
+    assert!(ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":1,
+          "calibration_domains":["visual-relation-demo"],
+          "privacy_classes":["UNKNOWN"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
+    )
+    .is_err());
+}
+
 fn proposal_context() -> ProposalIngestContext {
     proposal_context_with_ordinal(0)
 }
@@ -228,6 +358,103 @@ fn proposal_context_with_ordinal(evidence_reference_ordinal: u8) -> ProposalInge
             .unwrap(),
         )
         .unwrap(),
+    )
+}
+
+fn proposal_policy() -> ProposalDomainPolicy {
+    ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":1,
+          "calibration_domains":["visual-relation-demo"],
+          "privacy_classes":["SITE_INTERNAL"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
+    )
+    .expect("bounded domain-policy snapshot")
+}
+
+fn model_run_event(disposition: &str, calibration_domain: &str) -> Vec<u8> {
+    let policy = proposal_policy();
+    model_run_event_for_policy(disposition, calibration_domain, &policy)
+}
+
+fn model_run_event_for_policy(
+    disposition: &str,
+    calibration_domain: &str,
+    policy: &ProposalDomainPolicy,
+) -> Vec<u8> {
+    let batch_json = std::str::from_utf8(RECORDED_SMOLVLM_RESPONSE).expect("UTF-8 fixture");
+    let policy_epoch = policy.policy_epoch().to_string();
+    let policy_sha256 = hex(policy.sha256());
+    let payload = Struct {
+        fields: std::collections::BTreeMap::from([
+            string_value("contract_version", "engram.model-proposal-run/v1"),
+            string_value("proposal_batch_json", batch_json),
+            string_value("calibration_domain", calibration_domain),
+            string_value("domain_policy_epoch", &policy_epoch),
+            string_value("domain_policy_sha256", &policy_sha256),
+            string_value("serving_runtime", "llama.cpp-b10567"),
+            string_value("prompt_template_id", "vlm-claim-proposals-v1"),
+            string_value("sampling_parameters_json", r#"{"temperature":0}"#),
+            string_value("latency_us", "125000"),
+            string_value("cost_microusd", "0"),
+            string_value("prompt_tokens", "128"),
+            string_value("completion_tokens", "32"),
+            string_value("media_units", "1"),
+            string_value("cache_status", "MISS"),
+            string_value("safety_filters_json", r#"{"enabled":true}"#),
+            string_value("disposition", disposition),
+        ]),
+    };
+    EventEnvelope {
+        event_id: bytes("019c8f20-0000-7000-8000-000000000021").to_vec(),
+        tenant_id: bytes("019c8f20-0000-7000-8000-000000000030").to_vec(),
+        site_id: bytes("019c8f20-0000-7000-8000-000000000031").to_vec(),
+        source_actor_id: bytes("019c8f20-0000-7000-8000-000000000032").to_vec(),
+        robot_id: vec![],
+        robot_boot_id: vec![],
+        source_sequence: None,
+        observed_at: Some(Timestamp {
+            seconds: 1_787_321_600,
+            nanos: 0,
+        }),
+        recorded_at: Some(Timestamp {
+            seconds: 1_787_321_600,
+            nanos: 0,
+        }),
+        clock_uncertainty_ms: 0,
+        hlc: Some(HybridLogicalClock {
+            physical_time_ms: 1_787_321_600_000,
+            logical_counter: 0,
+            node_id: b"model-proposer".to_vec(),
+            source_clock_uncertainty_ms: 0,
+        }),
+        event_type: "engram.model.proposal.recorded".to_owned(),
+        schema_version: "draft-0001".to_owned(),
+        payload: Some(Any {
+            type_url: "type.googleapis.com/google.protobuf.Struct".to_owned(),
+            value: payload.encode_to_vec(),
+        }),
+        causal_parent_ids: vec![bytes("019c8f20-0000-7000-8000-000000000020").to_vec()],
+        evidence_refs: vec![],
+        trace_id: vec![0x44; 16],
+        content_hash: vec![0x55; 32],
+        signature: None,
+        privacy_class: ProtoPrivacyClass::SiteInternal as i32,
+        retention_class: ProtoRetentionClass::AuditRequired as i32,
+    }
+    .encode_to_vec()
+}
+
+fn string_value(key: &str, value: &str) -> (String, Value) {
+    (
+        key.to_owned(),
+        Value {
+            kind: Some(Kind::StringValue(value.to_owned())),
+        },
     )
 }
 

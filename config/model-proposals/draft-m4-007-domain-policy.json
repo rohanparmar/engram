@@ -1,0 +1,7 @@
+{
+  "profile": "engram.model-proposal-domain-policy/v1",
+  "status": "draft-candidate-not-approved",
+  "policy_epoch": 1,
+  "calibration_domains": ["visual-relation-demo"],
+  "privacy_classes": ["SENSITIVE_PERSONAL"]
+}

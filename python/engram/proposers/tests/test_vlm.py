@@ -21,6 +21,7 @@ from engram.proposers.vlm import (
     VlmConfig,
     VlmError,
 )
+from engram.proposers.ingest import ModelRunFacts, build_model_run_payload
 
 
 MUG_ID = UUID("019c8f20-0000-7000-8000-000000000001")
@@ -194,6 +195,106 @@ class VlmProposalContractTest(unittest.TestCase):
         self.assertEqual(region["y_max_ppm"]["const"], 1_000_000)
         image_url = sent["messages"][1]["content"][1]["image_url"]["url"]
         self.assertTrue(image_url.startswith("data:image/png;base64,"))
+
+    def test_ingest_payload_binds_exact_batch_runtime_usage_cost_and_disposition(self) -> None:
+        proposer, request = self._proposer_and_request("smolvlm-local")
+        batch = proposer.propose(request)
+
+        payload = build_model_run_payload(
+            batch,
+            ModelRunFacts(
+                calibration_domain="visual-relation-demo",
+                domain_policy_epoch=1,
+                domain_policy_sha256="96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
+                serving_runtime="llama.cpp-b10567",
+                prompt_template_id="vlm-claim-proposals-v1",
+                sampling_parameters={"temperature": 0},
+                latency_us=125_000,
+                cost_microusd=0,
+                prompt_tokens=128,
+                completion_tokens=32,
+                media_units=1,
+                cache_status="MISS",
+                safety_filters={"enabled": True},
+                disposition="PROPOSED",
+            ),
+        )
+
+        self.assertEqual(
+            set(payload.fields),
+            {
+                "cache_status",
+                "calibration_domain",
+                "completion_tokens",
+                "contract_version",
+                "cost_microusd",
+                "disposition",
+                "domain_policy_epoch",
+                "domain_policy_sha256",
+                "latency_us",
+                "media_units",
+                "prompt_template_id",
+                "prompt_tokens",
+                "proposal_batch_json",
+                "safety_filters_json",
+                "sampling_parameters_json",
+                "serving_runtime",
+            },
+        )
+        self.assertEqual(payload.fields["latency_us"].string_value, "125000")
+        self.assertEqual(payload.fields["cost_microusd"].string_value, "0")
+        self.assertEqual(payload.fields["domain_policy_epoch"].string_value, "1")
+        self.assertEqual(
+            payload.fields["domain_policy_sha256"].string_value,
+            "96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
+        )
+        retained_batch = json.loads(payload.fields["proposal_batch_json"].string_value)
+        self.assertEqual(retained_batch["source_event_id"], str(SOURCE_EVENT_ID))
+        self.assertEqual(retained_batch["claims"][0]["status"], "PROPOSED")
+
+    def test_ingest_payload_rejects_non_finite_sampling_values(self) -> None:
+        with self.assertRaisesRegex(VlmError, "INVALID_MODEL_RUN_FACTS"):
+            ModelRunFacts(
+                calibration_domain="visual-relation-demo",
+                domain_policy_epoch=1,
+                domain_policy_sha256="96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
+                serving_runtime="llama.cpp-b10567",
+                prompt_template_id="vlm-claim-proposals-v1",
+                sampling_parameters={"temperature": float("nan")},
+                latency_us=125_000,
+                cost_microusd=0,
+                prompt_tokens=128,
+                completion_tokens=32,
+                media_units=1,
+                cache_status="MISS",
+                safety_filters={"enabled": True},
+                disposition="PROPOSED",
+            )
+
+    def test_ingest_payload_rejects_invalid_policy_receipts(self) -> None:
+        valid = {
+            "calibration_domain": "visual-relation-demo",
+            "domain_policy_epoch": 1,
+            "domain_policy_sha256": "96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
+            "serving_runtime": "llama.cpp-b10567",
+            "prompt_template_id": "vlm-claim-proposals-v1",
+            "sampling_parameters": {"temperature": 0},
+            "latency_us": 125_000,
+            "cost_microusd": 0,
+            "prompt_tokens": 128,
+            "completion_tokens": 32,
+            "media_units": 1,
+            "cache_status": "MISS",
+            "safety_filters": {"enabled": True},
+            "disposition": "PROPOSED",
+        }
+        for invalid in (
+            {"domain_policy_epoch": 0},
+            {"domain_policy_sha256": "A" * 64},
+        ):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(VlmError, "INVALID_MODEL_RUN_FACTS"):
+                    ModelRunFacts(**(valid | invalid))
 
     def test_malformed_structured_output_gets_one_retry_only(self) -> None:
         _RecordedProvider.response_contents = ["not-json", valid_content()]

@@ -13432,3 +13432,70 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   acceptance case then passed in isolation, and the unchanged full rerun passed
   through disposable PostgreSQL, all language suites, four-language
   conformance, and property smoke, ending `Foundation test gate completed.`
+
+### 2026-08-22 — Durable VLM proposal ingestion candidate
+
+- **Product decision:** Move the real local perception result into Engram's
+  durable graph before expanding model quality or infrastructure. Reuse the
+  signed Event, canonical Claim, and Evidence-edge stores in one transaction;
+  do not add a parallel model-run database or allow the model to write Belief.
+- **Implementation:** Added the signed model-run Event schema and deterministic
+  Python payload builder, trusted model/domain/privacy admission, atomic
+  PostgreSQL Event + `PROPOSED` Claim + exact `DERIVED_FROM` append, idempotent
+  retry, and an explicit Event-only quarantine disposition for out-of-domain
+  runs. The signed Event binds the epoch and SHA-256 of the exact-byte
+  domain-policy snapshot, the store re-evaluates admission independently, and
+  Claim metadata retains the same receipt alongside the exact runtime, prompt,
+  sampling, latency, direct cost, usage, cache, safety, calibration, and output
+  provenance.
+- **Observed evidence:** Seventeen Python proposal contracts and five Rust
+  admission contracts passed on the initial head. Post-review, seven Rust
+  admission contracts and seven disposable-PostgreSQL cases pass: in-domain
+  admission leaves exactly one Event, one Claim, one Evidence edge, and zero
+  Beliefs with an effect-free retry; out-of-domain admission leaves exactly one
+  signed quarantine Event and zero Claims, edges, or Beliefs. Hostile cases
+  prove a conflicting caller policy, non-`MODEL` Actor, missing exact Evidence
+  ordinal, and Evidence-object privacy mismatch all leave zero model effect.
+  A partial-state case proves an existing Event plus newly appended Claim/edge
+  reports aggregate `Accepted`, then complete replay reports `Duplicate`.
+- **Edge cases and guidance:** Non-finite JSON, noncanonical unsigned values,
+  Scope/privacy drift, wrong parent Event or Evidence ordinal, model/provenance
+  substitutions, missing Evidence, and durable identity conflicts fail closed.
+  The current one-Claim/no-alternative profile has no Claim-to-Claim dependency;
+  its signed Event parent and exact Evidence edge carry the real lineage.
+  `cost_microusd=0` means no direct local provider charge, not zero total cost.
+- **Completion boundary:** Formal M4-007 remains `TODO` because M4-006, M2-002,
+  and M2-003 are not formally complete. This library seam is not a released
+  API; the checked-in epoch-1 policy is a Draft fixture, not an authenticated
+  production activation; and Inspector presentation remains M4-008. Root
+  formatting and lint passed on the initial head. The
+  first full-test run stopped on an ignored generated Python bytecode cache;
+  that exact cache was moved without a recursive deletion command, and the
+  unchanged bytecode-disabled rerun passed every lane and ended with
+  `Foundation test gate completed.` Fixed-head review, PR, and merge receipts
+  remain to be appended after observation.
+- **Fixed-head review remediation:** Standards and Spec review of initial DCO
+  head `b166c3d` found caller-policy expansion, absent durable `MODEL` Actor
+  proof, and incomplete exact Evidence/privacy binding. The store now
+  independently recompiles the signed run against its own immutable snapshot,
+  binds epoch plus exact-byte digest into Claim metadata, requires the scoped
+  Actor row to be `MODEL`, and joins the exact Event/ordinal to its Evidence
+  object before append. The checked-in Draft policy SHA-256 is
+  `96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a`;
+  compilation is not activation. Post-remediation formatting, lint, all
+  focused contracts, all six disposable-PostgreSQL cases, and the full root
+  test gate pass; the full gate ended with `Foundation test gate completed.`
+  Final fixed-head review, publication, and merge remain pending.
+- **Second fixed-head remediation:** The post-remediation Standards lane found
+  that `ProposalAppendStatus` reflected only the Event append. If a generic
+  Event append had already created that Event, the atomic proposal operation
+  could create the missing Claim/edge but report `Duplicate`. The receipt now
+  aggregates accepted/duplicate status across Event, Claim, and Evidence edge;
+  a disposable-PostgreSQL regression was observed red before and green after.
+  The parallel Spec lane found that an Event-only quarantine lacked durable
+  policy provenance. The signed Event schema and producer now carry the exact
+  epoch/digest; admission requires that receipt to match the compiled policy,
+  and all seven focused PostgreSQL cases pass after both corrections. The final
+  full root gate included the same seven cases and ended with
+  `Foundation test gate completed.` Fresh fixed-head review, publication, and
+  merge receipts remain pending.

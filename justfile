@@ -169,6 +169,14 @@ adapter-conformance-test: generic-grpc-adapter-test lerobot-adapter-test
 vlm-proposer-test:
     PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=python ./scripts/mise.sh exec -- uv run --frozen python -m unittest -v engram.proposers.tests.test_vlm
 
+# Validate the model-run Event, Claim, Evidence, and quarantine boundary.
+proposal-ingestion-test: vlm-proposer-test
+    ./scripts/mise.sh exec -- cargo test --locked -p engram-hub --test vlm_proposals --test proposal_ingestion_postgres
+
+# Prove proposal ingestion atomically persists against disposable PostgreSQL.
+proposal-ingestion-postgres-test:
+    ./tests/site-ledger/postgres.sh model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief proposal_rejects_evidence_object_outside_the_trusted_privacy_domain proposal_rejects_non_model_actor_without_durable_effect proposal_store_rejects_a_conflicting_caller_domain_policy proposal_rejects_a_missing_exact_evidence_reference proposal_receipt_reports_partial_event_completion_as_accepted
+
 # Run the functionality-first event ledger and Inspector demo on loopback.
 demo-event-ledger:
     ./scripts/demo-event-ledger.sh
