@@ -77,7 +77,11 @@ test_target_for() {
       printf 'edge_sync_local_service\n'
       ;;
     model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence \
-      |out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief)
+      |out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief \
+      |proposal_rejects_evidence_object_outside_the_trusted_privacy_domain \
+      |proposal_rejects_non_model_actor_without_durable_effect \
+      |proposal_store_rejects_a_conflicting_caller_domain_policy \
+      |proposal_rejects_a_missing_exact_evidence_reference)
       printf 'proposal_ingestion_postgres\n'
       ;;
     *)
@@ -244,6 +248,10 @@ default_tests=(
   workload_certificate_rotation_preserves_edge_and_hub_sync_state
   model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence
   out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief
+  proposal_rejects_evidence_object_outside_the_trusted_privacy_domain
+  proposal_rejects_non_model_actor_without_durable_effect
+  proposal_store_rejects_a_conflicting_caller_domain_policy
+  proposal_rejects_a_missing_exact_evidence_reference
 )
 if (( $# > 0 )); then
   acceptance_tests=("$@")

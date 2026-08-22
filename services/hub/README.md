@@ -23,8 +23,10 @@ may report `DUPLICATE` rather than replaying the first `ACCEPTED` response.
 stores into one PostgreSQL transaction. It admits one signed
 `engram.model.proposal.recorded` Event from a trusted model Actor, independently
 checks the exact model, prompt, input, output, source Event, Evidence ordinal,
-Scope, privacy class, and calibration disposition, then appends only canonical
-`PROPOSED` Claims with exact `DERIVED_FROM` Evidence edges. It never projects a
+referenced Evidence-object privacy, scoped `MODEL` Actor, Scope, and calibration
+disposition against the store's immutable domain-policy snapshot, then appends
+only canonical `PROPOSED` Claims with exact `DERIVED_FROM` Evidence edges. Claim
+metadata binds the snapshot epoch and exact-byte digest. It never projects a
 Belief.
 
 A valid run outside the server-owned calibration-domain or privacy allowlist

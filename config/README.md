@@ -1,5 +1,14 @@
 # Configuration authorities
 
+## Draft model-proposal domain policy
+
+- `model-proposals/draft-m4-007-domain-policy.json` is the exact immutable
+  calibration/privacy snapshot compiled by the M4-007 proposal-store candidate.
+  Claims bind its epoch and exact-byte SHA-256 in immutable metadata, and the
+  durable store independently re-evaluates the signed run against its own
+  compiled copy. The document is explicitly `draft-candidate-not-approved`;
+  checking it in does not activate a production model capability or gateway.
+
 ## Draft event source-policy evaluation
 
 - `event-source-admission/draft-m1-002-source-profile.json` is the exact,

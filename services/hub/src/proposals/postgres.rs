@@ -9,7 +9,9 @@ use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio_postgres::IsolationLevel;
 use uuid::Uuid;
 
-use super::{ProposalIngestContext, ProposalRunCandidate, ProposalRunDisposition};
+use super::{
+    ProposalDomainPolicy, ProposalIngestContext, ProposalRunCandidate, ProposalRunDisposition,
+};
 use crate::claims::postgres::ClaimStore;
 use crate::claims::{scope_claim_transaction, ClaimStoreContext, ClaimStoreError};
 use crate::events::{
@@ -97,6 +99,7 @@ pub struct ProposalStore<'registry> {
     context: ProposalIngestContext,
     claim_context: ClaimStoreContext,
     local_candidate: SourceAdmissionPolicySnapshot,
+    domain_policy: ProposalDomainPolicy,
 }
 
 impl<'registry> ProposalStore<'registry> {
@@ -110,6 +113,7 @@ impl<'registry> ProposalStore<'registry> {
         context: ProposalIngestContext,
         registry: &'registry [EventSchemaRegistration<'registry>],
         local_candidate: SourceAdmissionPolicySnapshot,
+        domain_policy: ProposalDomainPolicy,
     ) -> Result<Self, ProposalStoreError> {
         let claim_context = claim_context(&context)?;
         let event_context = SiteEventContext::new(
@@ -136,6 +140,7 @@ impl<'registry> ProposalStore<'registry> {
             context,
             claim_context,
             local_candidate: candidate_copy,
+            domain_policy,
         })
     }
 
@@ -153,6 +158,12 @@ impl<'registry> ProposalStore<'registry> {
         if candidate.context() != &self.context {
             return Err(ProposalStoreError::InvalidRequest);
         }
+        let durable_candidate = ProposalRunCandidate::decode(
+            candidate.exact_event_wire().to_vec(),
+            self.context.clone(),
+            &self.domain_policy,
+        )
+        .map_err(|_| ProposalStoreError::InvalidRequest)?;
         let transaction = self
             .event_ledger
             .client
@@ -164,23 +175,24 @@ impl<'registry> ProposalStore<'registry> {
         scope_claim_transaction(&transaction, &self.claim_context)
             .await
             .map_err(map_claim_error)?;
-        require_evidence_privacy(&transaction, candidate).await?;
+        require_model_actor(&transaction, &durable_candidate).await?;
+        require_evidence_privacy(&transaction, &durable_candidate).await?;
         let event_result = append_local_candidate_event_in_transaction(
             &transaction,
             &self.event_ledger.schema_admission,
             &self.local_candidate,
             &self.event_ledger.context,
-            candidate.exact_event_wire(),
+            durable_candidate.exact_event_wire(),
         )
         .await
         .map_err(map_event_error)?;
-        let status = durable_event_status(event_result.disposition, candidate.event_id())?;
-        for claim in candidate.claims() {
+        let status = durable_event_status(event_result.disposition, durable_candidate.event_id())?;
+        for claim in durable_candidate.claims() {
             ClaimStore::append_claim_in_transaction(&transaction, &self.claim_context, claim)
                 .await
                 .map_err(map_claim_error)?;
         }
-        for relation in candidate.evidence_relations() {
+        for relation in durable_candidate.evidence_relations() {
             crate::claims::append_claim_evidence_relation_in_transaction(
                 &transaction,
                 &self.claim_context,
@@ -195,8 +207,8 @@ impl<'registry> ProposalStore<'registry> {
             .map_err(|_| ProposalStoreError::Database)?;
         Ok(ProposalAppendReceipt {
             status,
-            disposition: candidate.disposition(),
-            claim_ids: candidate
+            disposition: durable_candidate.disposition(),
+            claim_ids: durable_candidate
                 .claims()
                 .iter()
                 .map(engram_core::claim::NewClaim::claim_id)
@@ -221,6 +233,30 @@ fn claim_context(context: &ProposalIngestContext) -> Result<ClaimStoreContext, P
     .map_err(map_claim_error)
 }
 
+async fn require_model_actor(
+    transaction: &tokio_postgres::Transaction<'_>,
+    candidate: &ProposalRunCandidate,
+) -> Result<(), ProposalStoreError> {
+    let actor_id = Uuid::from_bytes(candidate.context.actor_id().into_bytes());
+    let exists = transaction
+        .query_opt(
+            "SELECT 1
+             FROM engram.actors
+             WHERE tenant_id = engram.current_tenant_id()
+               AND site_id = engram.current_site_id()
+               AND actor_id = $1
+               AND actor_type = 'MODEL'",
+            &[&actor_id],
+        )
+        .await
+        .map_err(|_| ProposalStoreError::Database)?
+        .is_some();
+    if !exists {
+        return Err(ProposalStoreError::InvalidRequest);
+    }
+    Ok(())
+}
+
 async fn require_evidence_privacy(
     transaction: &tokio_postgres::Transaction<'_>,
     candidate: &ProposalRunCandidate,
@@ -232,22 +268,42 @@ async fn require_evidence_privacy(
             .source_event_id
             .into_bytes(),
     );
+    let reference_ordinal = i32::from(
+        candidate
+            .context
+            .request_contract
+            .evidence_reference_ordinal,
+    );
     let row = transaction
         .query_opt(
-            "SELECT privacy_class::text
-             FROM engram.events
-             WHERE tenant_id = engram.current_tenant_id()
-               AND site_id = engram.current_site_id()
-               AND event_id = $1",
-            &[&evidence_event_id],
+            "SELECT event.privacy_class::text, object.privacy_class::text
+             FROM engram.events AS event
+             JOIN engram.event_mcap_evidence_references AS reference
+               ON reference.tenant_id = event.tenant_id
+              AND reference.site_id = event.site_id
+              AND reference.event_id = event.event_id
+              AND reference.reference_ordinal = $2
+             JOIN engram.evidence_objects AS object
+               ON object.tenant_id = reference.tenant_id
+              AND object.site_id = reference.site_id
+              AND object.evidence_id = reference.evidence_id
+             WHERE event.tenant_id = engram.current_tenant_id()
+               AND event.site_id = engram.current_site_id()
+               AND event.event_id = $1",
+            &[&evidence_event_id, &reference_ordinal],
         )
         .await
         .map_err(|_| ProposalStoreError::Database)?
         .ok_or(ProposalStoreError::NotFound)?;
-    let stored = row
+    let event_privacy = row
         .try_get::<_, String>(0)
         .map_err(|_| ProposalStoreError::InvalidStoredState)?;
-    if stored != candidate.context.privacy().as_str() {
+    let object_privacy = row
+        .try_get::<_, String>(1)
+        .map_err(|_| ProposalStoreError::InvalidStoredState)?;
+    if event_privacy != candidate.context.privacy().as_str()
+        || object_privacy != candidate.context.privacy().as_str()
+    {
         return Err(ProposalStoreError::InvalidRequest);
     }
     Ok(())

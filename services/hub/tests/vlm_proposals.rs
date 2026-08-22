@@ -229,6 +229,12 @@ fn model_run_event_prepares_proposed_claim_and_exact_evidence_lineage() {
         "llama.cpp-b10567"
     );
     assert_eq!(string_field(metadata, "proposal_disposition"), "PROPOSED");
+    let policy = proposal_policy();
+    assert_eq!(string_field(metadata, "domain_policy_epoch"), "1");
+    assert_eq!(
+        string_field(metadata, "domain_policy_sha256"),
+        hex(policy.sha256())
+    );
 }
 
 #[test]
@@ -251,6 +257,55 @@ fn out_of_domain_model_run_is_quarantined_without_claim_or_belief_content() {
         model_run_event("PROPOSED", "unknown-domain"),
         proposal_context(),
         &proposal_policy(),
+    )
+    .is_err());
+}
+
+#[test]
+fn privacy_domain_mismatch_is_quarantined_without_claim_or_belief_content() {
+    let policy = ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":2,
+          "calibration_domains":["visual-relation-demo"],
+          "privacy_classes":["PUBLIC"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
+    )
+    .expect("privacy-restricted domain policy");
+    let candidate = ProposalRunCandidate::decode(
+        model_run_event("QUARANTINED_PRIVACY_DOMAIN", "visual-relation-demo"),
+        proposal_context(),
+        &policy,
+    )
+    .expect("well-formed privacy-domain quarantine");
+
+    assert_eq!(
+        candidate.disposition(),
+        ProposalRunDisposition::QuarantinedPrivacyDomain
+    );
+    assert!(candidate.claims().is_empty());
+    assert!(candidate.evidence_relations().is_empty());
+}
+
+#[test]
+fn domain_policy_snapshot_binds_exact_bytes_and_rejects_unregistered_values() {
+    let policy = proposal_policy();
+    assert_eq!(policy.policy_epoch(), 1);
+    assert!(!policy.exact_bytes().is_empty());
+    assert_eq!(policy.sha256().len(), 32);
+    assert!(ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":1,
+          "calibration_domains":["visual-relation-demo"],
+          "privacy_classes":["UNKNOWN"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
     )
     .is_err());
 }
@@ -303,11 +358,18 @@ fn proposal_context_with_ordinal(evidence_reference_ordinal: u8) -> ProposalInge
 }
 
 fn proposal_policy() -> ProposalDomainPolicy {
-    ProposalDomainPolicy::new(
-        vec!["visual-relation-demo".to_owned()],
-        vec![PrivacyClass::SiteInternal],
+    ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":1,
+          "calibration_domains":["visual-relation-demo"],
+          "privacy_classes":["SITE_INTERNAL"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
     )
-    .expect("bounded domain policy")
+    .expect("bounded domain-policy snapshot")
 }
 
 fn model_run_event(disposition: &str, calibration_domain: &str) -> Vec<u8> {

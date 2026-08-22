@@ -13443,13 +13443,18 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Python payload builder, trusted model/domain/privacy admission, atomic
   PostgreSQL Event + `PROPOSED` Claim + exact `DERIVED_FROM` append, idempotent
   retry, and an explicit Event-only quarantine disposition for out-of-domain
-  runs. Claim metadata retains the exact runtime, prompt, sampling, latency,
-  direct cost, usage, cache, safety, calibration, and output provenance.
+  runs. The store owns an epoch-bearing exact-byte domain-policy snapshot and
+  re-evaluates admission independently; Claim metadata retains its epoch and
+  SHA-256 alongside the exact runtime, prompt, sampling, latency, direct cost,
+  usage, cache, safety, calibration, and output provenance.
 - **Observed evidence:** Sixteen Python proposal contracts and five Rust
-  admission contracts pass. Two disposable-PostgreSQL cases pass: in-domain
+  admission contracts passed on the initial head. Post-review, seven Rust
+  admission contracts and six disposable-PostgreSQL cases pass: in-domain
   admission leaves exactly one Event, one Claim, one Evidence edge, and zero
   Beliefs with an effect-free retry; out-of-domain admission leaves exactly one
-  signed quarantine Event and zero Claims, edges, or Beliefs.
+  signed quarantine Event and zero Claims, edges, or Beliefs. Hostile cases
+  prove a conflicting caller policy, non-`MODEL` Actor, missing exact Evidence
+  ordinal, and Evidence-object privacy mismatch all leave zero model effect.
 - **Edge cases and guidance:** Non-finite JSON, noncanonical unsigned values,
   Scope/privacy drift, wrong parent Event or Evidence ordinal, model/provenance
   substitutions, missing Evidence, and durable identity conflicts fail closed.
@@ -13458,10 +13463,23 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `cost_microusd=0` means no direct local provider charge, not zero total cost.
 - **Completion boundary:** Formal M4-007 remains `TODO` because M4-006, M2-002,
   and M2-003 are not formally complete. This library seam is not a released
-  API, the calibration allowlist is not yet a versioned persisted policy, and
-  Inspector presentation remains M4-008. Root formatting and lint passed. The
+  API; the checked-in epoch-1 policy is a Draft fixture, not an authenticated
+  production activation; and Inspector presentation remains M4-008. Root
+  formatting and lint passed on the initial head. The
   first full-test run stopped on an ignored generated Python bytecode cache;
   that exact cache was moved without a recursive deletion command, and the
   unchanged bytecode-disabled rerun passed every lane and ended with
   `Foundation test gate completed.` Fixed-head review, PR, and merge receipts
   remain to be appended after observation.
+- **Fixed-head review remediation:** Standards and Spec review of initial DCO
+  head `b166c3d` found caller-policy expansion, absent durable `MODEL` Actor
+  proof, and incomplete exact Evidence/privacy binding. The store now
+  independently recompiles the signed run against its own immutable snapshot,
+  binds epoch plus exact-byte digest into Claim metadata, requires the scoped
+  Actor row to be `MODEL`, and joins the exact Event/ordinal to its Evidence
+  object before append. The checked-in Draft policy SHA-256 is
+  `96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a`;
+  compilation is not activation. Post-remediation formatting, lint, all
+  focused contracts, all six disposable-PostgreSQL cases, and the full root
+  test gate pass; the full gate ended with `Foundation test gate completed.`
+  Final fixed-head review, publication, and merge remain pending.

@@ -20,6 +20,7 @@ use engram_hub::events::{SiteEventContext, SiteEventLedger};
 use engram_hub::proposals::{
     ExpectedModelRun, ProposalAppendStatus, ProposalDomainPolicy, ProposalIngestContext,
     ProposalRequestContract, ProposalRunCandidate, ProposalRunDisposition, ProposalStore,
+    ProposalStoreError,
 };
 use prost::Message;
 use prost_types::{value::Kind, Any, Struct, Timestamp, Value};
@@ -32,6 +33,8 @@ const GOLDEN_POLICY: &[u8] =
     include_bytes!("../../../config/event-source-admission/draft-m1-002-source-profile.json");
 const RECORDED_BATCH: &[u8] =
     include_bytes!("../../../tests/fixtures/model/smolvlm-red-mug-proposal.json");
+const DOMAIN_POLICY: &[u8] =
+    include_bytes!("../../../config/model-proposals/draft-m4-007-domain-policy.json");
 
 const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
 const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
@@ -54,7 +57,7 @@ async fn model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence
     let candidate = ProposalRunCandidate::decode(
         signed_model_run("PROPOSED", "visual-relation-demo"),
         context.clone(),
-        &proposal_policy(),
+        &caller_equivalent_policy(),
     )
     .expect("proposal candidate");
     let registry = [model_proposal_run_schema_registration()];
@@ -63,6 +66,7 @@ async fn model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence
         context,
         &registry,
         model_source_policy(),
+        proposal_policy(),
     )
     .await
     .expect("proposal store opens");
@@ -88,7 +92,11 @@ async fn model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence
                     AND target_event_id = $2
                     AND target_evidence_reference_ordinal = 1
                     AND edge_kind = 'DERIVED_FROM'),
-                (SELECT count(*) FROM engram.beliefs_current)",
+                (SELECT count(*) FROM engram.beliefs_current),
+                (SELECT metadata->>'domain_policy_epoch'
+                   FROM engram.claims WHERE source_event_id = $1),
+                (SELECT metadata->>'domain_policy_sha256'
+                   FROM engram.claims WHERE source_event_id = $1)",
             &[&uuid(MODEL_EVENT_ID), &uuid(EVIDENCE_EVENT_ID)],
         )
         .await
@@ -97,6 +105,8 @@ async fn model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence
     assert_eq!(row.get::<_, i64>(1), 1);
     assert_eq!(row.get::<_, i64>(2), 1);
     assert_eq!(row.get::<_, i64>(3), 0);
+    assert_eq!(row.get::<_, String>(4), "1");
+    assert_eq!(row.get::<_, String>(5), hex(proposal_policy().sha256()));
 }
 
 #[tokio::test]
@@ -117,6 +127,7 @@ async fn out_of_domain_proposal_persists_quarantine_event_without_claim_or_belie
         context,
         &registry,
         model_source_policy(),
+        proposal_policy(),
     )
     .await
     .expect("proposal store opens");
@@ -150,7 +161,188 @@ async fn out_of_domain_proposal_persists_quarantine_event_without_claim_or_belie
     assert_eq!(row.get::<_, i64>(3), 0);
 }
 
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn proposal_rejects_evidence_object_outside_the_trusted_privacy_domain() {
+    let (database_url, admin_url) = database_urls();
+    seed_evidence_with_actor_and_object_privacy(
+        &database_url,
+        &admin_url,
+        "MODEL",
+        "SITE_INTERNAL",
+        true,
+    )
+    .await;
+    let context = proposal_context();
+    let candidate = ProposalRunCandidate::decode(
+        signed_model_run("PROPOSED", "visual-relation-demo"),
+        context.clone(),
+        &proposal_policy(),
+    )
+    .expect("proposal candidate");
+    let registry = [model_proposal_run_schema_registration()];
+    let mut store = ProposalStore::open_local_candidate(
+        &database_url,
+        context,
+        &registry,
+        model_source_policy(),
+        proposal_policy(),
+    )
+    .await
+    .expect("proposal store opens");
+
+    let error = store
+        .ingest(&candidate)
+        .await
+        .expect_err("Evidence-object privacy mismatch must fail closed");
+    assert_eq!(error, ProposalStoreError::InvalidRequest);
+    assert_no_model_effect(&admin_url).await;
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn proposal_rejects_non_model_actor_without_durable_effect() {
+    let (database_url, admin_url) = database_urls();
+    seed_evidence_with_actor_and_object_privacy(
+        &database_url,
+        &admin_url,
+        "SERVICE",
+        "SENSITIVE_PERSONAL",
+        true,
+    )
+    .await;
+    let context = proposal_context();
+    let candidate = ProposalRunCandidate::decode(
+        signed_model_run("PROPOSED", "visual-relation-demo"),
+        context.clone(),
+        &proposal_policy(),
+    )
+    .expect("proposal candidate");
+    let registry = [model_proposal_run_schema_registration()];
+    let mut store = ProposalStore::open_local_candidate(
+        &database_url,
+        context,
+        &registry,
+        model_source_policy(),
+        proposal_policy(),
+    )
+    .await
+    .expect("proposal store opens");
+
+    let error = store
+        .ingest(&candidate)
+        .await
+        .expect_err("non-MODEL actor must fail closed");
+    assert_eq!(error, ProposalStoreError::InvalidRequest);
+    assert_no_model_effect(&admin_url).await;
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn proposal_store_rejects_a_conflicting_caller_domain_policy() {
+    let (database_url, admin_url) = database_urls();
+    seed_evidence(&database_url, &admin_url).await;
+    let context = proposal_context();
+    let candidate = ProposalRunCandidate::decode(
+        signed_model_run("PROPOSED", "outside-domain"),
+        context.clone(),
+        &caller_permissive_policy(),
+    )
+    .expect("caller policy admits the candidate before the durable boundary");
+    let registry = [model_proposal_run_schema_registration()];
+    let mut store = ProposalStore::open_local_candidate(
+        &database_url,
+        context,
+        &registry,
+        model_source_policy(),
+        proposal_policy(),
+    )
+    .await
+    .expect("proposal store opens with its own policy snapshot");
+
+    let error = store
+        .ingest(&candidate)
+        .await
+        .expect_err("durable store must independently reject caller policy expansion");
+    assert_eq!(error, ProposalStoreError::InvalidRequest);
+    assert_no_model_effect(&admin_url).await;
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn proposal_rejects_a_missing_exact_evidence_reference() {
+    let (database_url, admin_url) = database_urls();
+    seed_evidence_with_actor_and_object_privacy(
+        &database_url,
+        &admin_url,
+        "MODEL",
+        "SENSITIVE_PERSONAL",
+        false,
+    )
+    .await;
+    let context = proposal_context();
+    let candidate = ProposalRunCandidate::decode(
+        signed_model_run("PROPOSED", "visual-relation-demo"),
+        context.clone(),
+        &proposal_policy(),
+    )
+    .expect("proposal candidate");
+    let registry = [model_proposal_run_schema_registration()];
+    let mut store = ProposalStore::open_local_candidate(
+        &database_url,
+        context,
+        &registry,
+        model_source_policy(),
+        proposal_policy(),
+    )
+    .await
+    .expect("proposal store opens");
+
+    let error = store
+        .ingest(&candidate)
+        .await
+        .expect_err("missing exact Evidence ordinal must fail closed");
+    assert_eq!(error, ProposalStoreError::NotFound);
+    assert_no_model_effect(&admin_url).await;
+}
+
+async fn assert_no_model_effect(admin_url: &str) {
+    let admin = connect(admin_url).await;
+    let row = admin
+        .query_one(
+            "SELECT
+                (SELECT count(*) FROM engram.events WHERE event_id = $1),
+                (SELECT count(*) FROM engram.claims WHERE source_event_id = $1),
+                (SELECT count(*) FROM engram.claim_edges WHERE source_event_id = $1),
+                (SELECT count(*) FROM engram.beliefs_current)",
+            &[&uuid(MODEL_EVENT_ID)],
+        )
+        .await
+        .expect("absence of model effects");
+    assert_eq!(row.get::<_, i64>(0), 0);
+    assert_eq!(row.get::<_, i64>(1), 0);
+    assert_eq!(row.get::<_, i64>(2), 0);
+    assert_eq!(row.get::<_, i64>(3), 0);
+}
+
 async fn seed_evidence(database_url: &str, admin_url: &str) {
+    seed_evidence_with_actor_and_object_privacy(
+        database_url,
+        admin_url,
+        "MODEL",
+        "SENSITIVE_PERSONAL",
+        true,
+    )
+    .await;
+}
+
+async fn seed_evidence_with_actor_and_object_privacy(
+    database_url: &str,
+    admin_url: &str,
+    actor_type: &str,
+    evidence_privacy: &str,
+    include_reference: bool,
+) {
     let registry = [evidence_object_schema_registration()];
     let context = SiteEventContext::new(
         uuid(TENANT_ID),
@@ -185,21 +377,28 @@ async fn seed_evidence(database_url: &str, admin_url: &str) {
         )
         .await
         .expect("seed Scope context");
-    seed_model_actor_and_entities(&transaction).await;
-    seed_mcap_evidence_reference(&transaction).await;
+    seed_model_actor_and_entities(&transaction, actor_type).await;
+    seed_mcap_evidence_object(&transaction, evidence_privacy).await;
+    if include_reference {
+        seed_mcap_evidence_reference(&transaction).await;
+    }
     transaction.commit().await.expect("seed commits");
 }
 
-async fn seed_model_actor_and_entities(transaction: &tokio_postgres::Transaction<'_>) {
+async fn seed_model_actor_and_entities(
+    transaction: &tokio_postgres::Transaction<'_>,
+    actor_type: &str,
+) {
     transaction
         .execute(
             "INSERT INTO engram.actors (
                 actor_id, tenant_id, site_id, actor_type, display_name, purpose_scope
-             ) VALUES ($1, $2, $3, 'MODEL', 'Proposal model', ARRAY[$4])",
+             ) VALUES ($1, $2, $3, $4, 'Proposal model', ARRAY[$5])",
             &[
                 &uuid(MODEL_ACTOR_ID),
                 &uuid(TENANT_ID),
                 &uuid(SITE_ID),
+                &actor_type,
                 &PURPOSE,
             ],
         )
@@ -225,7 +424,10 @@ async fn seed_model_actor_and_entities(transaction: &tokio_postgres::Transaction
     }
 }
 
-async fn seed_mcap_evidence_reference(transaction: &tokio_postgres::Transaction<'_>) {
+async fn seed_mcap_evidence_object(
+    transaction: &tokio_postgres::Transaction<'_>,
+    evidence_privacy: &str,
+) {
     transaction
         .execute(
             "INSERT INTO engram.evidence_objects (
@@ -235,12 +437,13 @@ async fn seed_mcap_evidence_reference(transaction: &tokio_postgres::Transaction<
              ) VALUES (
                 $1, $2, $3, 'MCAP', 'mcap://fixture/audio', 'application/mcap', 0,
                 decode(repeat('11', 32), 'hex'), to_timestamp(1785853800),
-                'TASK_WINDOW', 'SENSITIVE_PERSONAL', $4, ARRAY[$5]
+                'TASK_WINDOW', $4::text::engram.privacy_class, $5, ARRAY[$6]
              )",
             &[
                 &uuid(EVIDENCE_ID),
                 &uuid(TENANT_ID),
                 &uuid(SITE_ID),
+                &evidence_privacy,
                 &uuid(EVIDENCE_ACTOR_ID),
                 &PURPOSE,
             ],
@@ -268,6 +471,9 @@ async fn seed_mcap_evidence_reference(transaction: &tokio_postgres::Transaction<
         )
         .await
         .expect("empty MCAP catalog");
+}
+
+async fn seed_mcap_evidence_reference(transaction: &tokio_postgres::Transaction<'_>) {
     transaction
         .execute(
             "INSERT INTO engram.event_mcap_evidence_references (
@@ -334,9 +540,35 @@ fn proposal_context() -> ProposalIngestContext {
 }
 
 fn proposal_policy() -> ProposalDomainPolicy {
-    ProposalDomainPolicy::new(
-        vec!["visual-relation-demo".to_owned()],
-        vec![PrivacyClass::SensitivePersonal],
+    ProposalDomainPolicy::compile(DOMAIN_POLICY.to_vec().into_boxed_slice()).unwrap()
+}
+
+fn caller_permissive_policy() -> ProposalDomainPolicy {
+    ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":999,
+          "calibration_domains":["outside-domain"],
+          "privacy_classes":["SENSITIVE_PERSONAL"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
+    )
+    .unwrap()
+}
+
+fn caller_equivalent_policy() -> ProposalDomainPolicy {
+    ProposalDomainPolicy::compile(
+        br#"{
+          "profile":"engram.model-proposal-domain-policy/v1",
+          "status":"draft-candidate-not-approved",
+          "policy_epoch":999,
+          "calibration_domains":["visual-relation-demo"],
+          "privacy_classes":["SENSITIVE_PERSONAL"]
+        }"#
+        .to_vec()
+        .into_boxed_slice(),
     )
     .unwrap()
 }

@@ -36,6 +36,9 @@ const MAX_ALLOWED_ENTITIES: usize = 64;
 const MAX_ALLOWED_PREDICATES: usize = 32;
 const MAX_CALIBRATION_DOMAINS: usize = 32;
 const MODEL_RUN_CONTRACT_VERSION: &str = "engram.model-proposal-run/v1";
+const DOMAIN_POLICY_PROFILE: &str = "engram.model-proposal-domain-policy/v1";
+const DOMAIN_POLICY_STATUS: &str = "draft-candidate-not-approved";
+const MAX_DOMAIN_POLICY_BYTES: usize = 64 * 1024;
 
 /// Trusted request dimensions that an untrusted model batch cannot broaden.
 #[derive(Clone, Eq, PartialEq)]
@@ -75,6 +78,9 @@ pub struct ProposalIngestContext {
 /// Trusted model calibration and Evidence-privacy boundary.
 #[derive(Clone, Eq, PartialEq)]
 pub struct ProposalDomainPolicy {
+    exact_bytes: Box<[u8]>,
+    sha256: [u8; 32],
+    policy_epoch: u64,
     calibration_domains: BTreeSet<String>,
     privacy_classes: Vec<PrivacyClass>,
 }
@@ -100,6 +106,8 @@ impl ProposalRunDisposition {
 
 #[derive(Clone, Eq, PartialEq)]
 struct ProposalRunMetadata {
+    domain_policy_epoch: u64,
+    domain_policy_sha256: [u8; 32],
     calibration_domain: String,
     serving_runtime: String,
     prompt_template_id: String,
@@ -173,17 +181,33 @@ impl ProposalIngestContext {
 }
 
 impl ProposalDomainPolicy {
-    /// Builds a bounded, exact allowlist for one model capability.
+    /// Compiles one exact, immutable model-domain policy snapshot.
     ///
     /// # Errors
     ///
-    /// Rejects empty, duplicate, malformed, or over-budget allowlists.
-    pub fn new(
-        calibration_domains: Vec<String>,
-        privacy_classes: Vec<PrivacyClass>,
-    ) -> Result<Self, ProposalIngestError> {
-        let domain_count = calibration_domains.len();
-        let domains = calibration_domains.into_iter().collect::<BTreeSet<_>>();
+    /// Rejects malformed, unsupported, empty, duplicate, or over-budget policy.
+    pub fn compile(exact_bytes: Box<[u8]>) -> Result<Self, ProposalIngestError> {
+        if exact_bytes.is_empty() || exact_bytes.len() > MAX_DOMAIN_POLICY_BYTES {
+            return Err(ProposalIngestError::InvalidBatch);
+        }
+        let document: ProposalDomainPolicyDocument =
+            serde_json::from_slice(&exact_bytes).map_err(|_| ProposalIngestError::InvalidBatch)?;
+        if document.profile != DOMAIN_POLICY_PROFILE
+            || document.status != DOMAIN_POLICY_STATUS
+            || document.policy_epoch == 0
+        {
+            return Err(ProposalIngestError::InvalidBatch);
+        }
+        let domain_count = document.calibration_domains.len();
+        let domains = document
+            .calibration_domains
+            .into_iter()
+            .collect::<BTreeSet<_>>();
+        let privacy_classes = document
+            .privacy_classes
+            .iter()
+            .map(|value| privacy(value))
+            .collect::<Result<Vec<_>, _>>()?;
         let privacy_count = privacy_classes.len();
         let privacy_set = privacy_classes
             .iter()
@@ -197,10 +221,32 @@ impl ProposalDomainPolicy {
         {
             return Err(ProposalIngestError::InvalidBatch);
         }
+        let sha256 = Sha256::digest(&exact_bytes).into();
         Ok(Self {
+            exact_bytes,
+            sha256,
+            policy_epoch: document.policy_epoch,
             calibration_domains: domains,
             privacy_classes,
         })
+    }
+
+    /// Exact bytes whose digest identifies this compiled snapshot.
+    #[must_use]
+    pub fn exact_bytes(&self) -> &[u8] {
+        &self.exact_bytes
+    }
+
+    /// SHA-256 of the exact policy bytes.
+    #[must_use]
+    pub const fn sha256(&self) -> &[u8; 32] {
+        &self.sha256
+    }
+
+    /// Monotonic epoch declared by the exact policy bytes.
+    #[must_use]
+    pub const fn policy_epoch(&self) -> u64 {
+        self.policy_epoch
     }
 
     fn disposition(
@@ -215,6 +261,19 @@ impl ProposalDomainPolicy {
         } else {
             ProposalRunDisposition::Proposed
         }
+    }
+}
+
+impl fmt::Debug for ProposalDomainPolicy {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ProposalDomainPolicy")
+            .field("exact_bytes", &"[REDACTED]")
+            .field("sha256", &"[REDACTED]")
+            .field("policy_epoch", &self.policy_epoch)
+            .field("calibration_domain_count", &self.calibration_domains.len())
+            .field("privacy_class_count", &self.privacy_classes.len())
+            .finish()
     }
 }
 
@@ -373,6 +432,8 @@ impl ProposalRunCandidate {
             return Err(ProposalIngestError::InvalidBatch);
         }
         let metadata = ProposalRunMetadata {
+            domain_policy_epoch: policy.policy_epoch,
+            domain_policy_sha256: policy.sha256,
             calibration_domain,
             serving_runtime: field("serving_runtime")?.to_owned(),
             prompt_template_id: field("prompt_template_id")?.to_owned(),
@@ -472,6 +533,28 @@ fn proto_privacy(value: i32) -> Result<PrivacyClass, ProposalIngestError> {
         Some(ProtoPrivacyClass::SafetyCritical) => Ok(PrivacyClass::SafetyCritical),
         Some(ProtoPrivacyClass::Unspecified) | None => Err(ProposalIngestError::InvalidBatch),
     }
+}
+
+fn privacy(value: &str) -> Result<PrivacyClass, ProposalIngestError> {
+    match value {
+        "PUBLIC" => Ok(PrivacyClass::Public),
+        "SITE_INTERNAL" => Ok(PrivacyClass::SiteInternal),
+        "PERSONAL" => Ok(PrivacyClass::Personal),
+        "SENSITIVE_PERSONAL" => Ok(PrivacyClass::SensitivePersonal),
+        "RESTRICTED_OPERATIONAL" => Ok(PrivacyClass::RestrictedOperational),
+        "SAFETY_CRITICAL" => Ok(PrivacyClass::SafetyCritical),
+        _ => Err(ProposalIngestError::InvalidBatch),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProposalDomainPolicyDocument {
+    profile: String,
+    status: String,
+    policy_epoch: u64,
+    calibration_domains: Vec<String>,
+    privacy_classes: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -766,6 +849,14 @@ fn proposal_metadata(
         ),
     ]);
     if let Some(run) = run_metadata {
+        fields.insert(
+            "domain_policy_epoch".to_owned(),
+            string(run.domain_policy_epoch.to_string()),
+        );
+        fields.insert(
+            "domain_policy_sha256".to_owned(),
+            string(hex(run.domain_policy_sha256)),
+        );
         for (key, value) in [
             ("run_contract_version", MODEL_RUN_CONTRACT_VERSION),
             ("calibration_domain", run.calibration_domain.as_str()),
