@@ -196,6 +196,48 @@ pub(crate) struct SourceEvidenceDto {
     pub(crate) rerun_available: bool,
 }
 
+impl SourceEvidenceDto {
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "projection fields mirror the fixed Evidence envelope"
+    )]
+    pub(crate) fn from_stored(
+        event_id: Uuid,
+        reference_ordinal: u8,
+        evidence_id: String,
+        start_time_ns: Option<String>,
+        end_time_ns: Option<String>,
+        frame_start: Option<String>,
+        frame_end: Option<String>,
+        coordinate_frame: String,
+        channel_or_topic: String,
+        transcript_span: String,
+        exact_mcap_available: bool,
+        rerun_available: bool,
+    ) -> Result<Self, ModelProposalDecodeError> {
+        if !valid_printable_ascii(&coordinate_frame, 256)
+            || !valid_printable_ascii(&channel_or_topic, 256)
+            || !valid_printable_ascii(&transcript_span, 4096)
+        {
+            return Err(invalid());
+        }
+        Ok(Self {
+            event_id,
+            reference_ordinal,
+            evidence_id,
+            start_time_ns,
+            end_time_ns,
+            frame_start,
+            frame_end,
+            coordinate_frame,
+            channel_or_topic,
+            transcript_span,
+            exact_mcap_available,
+            rerun_available,
+        })
+    }
+}
+
 #[derive(Debug, Serialize)]
 struct UsageDto {
     prompt_tokens: String,
@@ -563,6 +605,10 @@ fn valid_token(value: &str, maximum: usize) -> bool {
             .all(|byte| byte.is_ascii_graphic() || byte == b' ')
         && value.as_bytes().first() != Some(&b' ')
         && value.as_bytes().last() != Some(&b' ')
+}
+
+fn valid_printable_ascii(value: &str, maximum: usize) -> bool {
+    value.len() <= maximum && value.bytes().all(|byte| (0x20..=0x7e).contains(&byte))
 }
 
 fn valid_digest(value: &str) -> bool {

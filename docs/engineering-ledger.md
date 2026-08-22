@@ -13518,7 +13518,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   profile, and fail closed on any malformed aggregate. The Evidence link carries
   only the source Event UUIDv7 and exact ordinal; the capability remains in page
   memory and a dedicated header.
-- **Observed evidence:** Six focused Rust tests, thirteen browser contracts, the
+- **Observed evidence:** Seven focused Rust tests, fourteen browser contracts, the
   representative OpenAPI validator, and the full Inspector accessibility
   contract pass. Chromium desktop and 390-pixel mobile renders were visually
   inspected; the primary truth warning remains dominant and the layout reflows
@@ -13545,7 +13545,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED`, `NO_CANDIDATE_CLAIMS`, and
   `QUARANTINED_NO_CLAIM`; the first explicitly avoids claiming that this view
   verified durable Claim/edge materialization.
-- **Fixed-head completion evidence:** Six focused Rust tests, thirteen browser
+- **Fixed-head completion evidence:** Seven focused Rust tests, fourteen browser
   contracts, the focused model-proposal OpenAPI fixture suite, existing OpenAPI
   suite, Inspector accessibility suite, and `git diff --check` passed. The
   schema freezes the exact run/output/schema
@@ -13572,3 +13572,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the canonical proposer and aggregate-verification contracts first, then
   update this read model and its evidence rather than inferring state from UI
   output.
+- **Initial fixed-head review remediation:** Independent Standards and Spec
+  review of DCO head `c6690b9` reported no P0, one P1, and three P2 findings.
+  Reference-only Evidence now opens the signed source Event without advertising
+  an unavailable ordinal; exact MCAP links retain the ordinal. Retained
+  coordinate-frame, channel/topic, and transcript strings now fail closed before
+  response projection unless they satisfy the OpenAPI/browser printable-ASCII
+  byte bounds. The service and UI documentation now distinguish lineage
+  bitemporal/Belief behavior from the query-free two-Event proposal read.
+- **Remediation evidence and decision:** The red reference-only navigation test
+  failed before the link correction and now passes; the hostile retained-string
+  route test returned 200 before validation and now returns
+  `ENGRAM_INVALID_STORED_STATE`. The focused Rust suite passes 7/7, the focused
+  browser suite passes 14/14, the full Inspector binary suite passes 149 with 2
+  PostgreSQL-only cases ignored, the full Inspector browser suite passes
+  154/154, the OpenAPI fixture suite passes, and final formatting, lint, and
+  bytecode-disabled root test gates pass. Duplicated Draft proposal parsing
+  remains recorded as future deepening guidance rather than expanding this
+  capability-first fix into a cross-crate refactor. Fresh exact-head
+  Standards/Spec review, publication, and merge receipts remain pending.

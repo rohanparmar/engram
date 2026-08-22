@@ -113,13 +113,19 @@ The linked memory-lineage views are available at:
 - `http://127.0.0.1:4173/app/claims/`
 - `http://127.0.0.1:4173/app/beliefs/`
 
-Each page accepts one canonical UUIDv7, an in-memory local memory capability,
-and optional independent exact RFC 3339 `world_at` and `recorded_as_of` cuts.
-It calls the matching `GET /v1/entities/{id}`, `GET /v1/claims/{id}`, or
-`GET /v1/beliefs/{id}` route with `X-Engram-Memory-Capability`. The Entity page
-can also call query-free `GET /v1/entities` to render the deterministic bounded
-registry and open one exact Entity. Capabilities are password inputs, remain
-only in page memory, and are never placed in URLs or local storage. The optional
+The Entity, Claim, and Belief lineage pages each accept one canonical UUIDv7,
+an in-memory local memory capability, and optional independent exact RFC 3339
+`world_at` and `recorded_as_of` cuts. They call the matching
+`GET /v1/entities/{id}`, `GET /v1/claims/{id}`, or `GET /v1/beliefs/{id}` route
+with `X-Engram-Memory-Capability`. The Entity page can also call query-free
+`GET /v1/entities` to render the deterministic bounded registry and open one
+exact Entity. Capabilities are password inputs, remain only in page memory, and
+are never placed in URLs or local storage.
+
+Models and Proposals are separate query-free exact Event views. Each accepts a
+model-run Event UUID and the in-memory local memory capability, then calls
+`GET /v1/model-proposals/{model_run_event_id}` with
+`X-Engram-Memory-Capability`; they do not accept bitemporal cuts. The optional
 evidence capability is separate and is used only when the operator opens a
 verified exact Evidence reference.
 
@@ -170,10 +176,11 @@ output explicitly says that Claim materialization is not independently verified
 by this Event read view; an empty output reports no candidate Claims. A
 quarantine remains inspectable model output but is labelled
 `QUARANTINED_NO_CLAIM`. Neither page asserts that a
-Belief exists. “Open exact source Evidence” navigates only to the canonical
-source Event and signed ordinal handled by the existing Event view; the model
-region remains visible in the Proposal page and is not silently promoted into
-a decoded media or spatial-semantics claim.
+Belief exists. “Open exact source Evidence” includes the signed ordinal, while
+the reference-only “Open signed Evidence reference” opens only the canonical
+source Event because the existing Event view rejects an unavailable ordinal.
+The model region remains visible in the Proposal page and is not silently
+promoted into a decoded media or spatial-semantics claim.
 
 The Sync Inspector is a query-free fleet read over `GET /v2/sync`. It renders
 bounded persisted Hub heads, exact session/cursor facts, durable Event-result

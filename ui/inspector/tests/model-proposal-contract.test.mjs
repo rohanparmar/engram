@@ -359,6 +359,15 @@ test("evidence jump retains only the exact signed Event and ordinal", () => {
   );
 });
 
+test("reference-only evidence jump opens the signed source Event without an ordinal", () => {
+  const referenceOnly = fixture();
+  referenceOnly.evidence.exact_mcap_available = false;
+  assert.equal(
+    evidenceTargetUrl(referenceOnly),
+    `../events/?event_id=${SOURCE_EVENT_ID}`,
+  );
+});
+
 test("rendering rejects any receipt that weakens the Proposal versus Belief boundary", () => {
   for (const mutate of [
     (value) => {

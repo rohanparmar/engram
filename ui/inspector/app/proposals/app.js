@@ -537,7 +537,10 @@ function region(value) {
 
 export function evidenceTargetUrl(value) {
   const receipt = validateModelProposal(value);
-  return `../events/?event_id=${encodeURIComponent(receipt.evidence.event_id)}&evidence_ordinal=${receipt.evidence.reference_ordinal}`;
+  const ordinal = receipt.evidence.exact_mcap_available
+    ? `&evidence_ordinal=${receipt.evidence.reference_ordinal}`
+    : "";
+  return `../events/?event_id=${encodeURIComponent(receipt.evidence.event_id)}${ordinal}`;
 }
 
 function renderAlternatives(alternatives) {

@@ -734,16 +734,15 @@ Disposition `PROPOSED` with candidate output maps to
 `PROPOSED_CLAIM_MATERIALIZATION_NOT_VERIFIED`; an empty output maps to
 `NO_CANDIDATE_CLAIMS`; either quarantine maps to `QUARANTINED_NO_CLAIM`. This
 Event read view does not independently inspect the Claim/edge aggregate. It
-reads no Belief and asserts no adjudication or Authority. The current path performs two immutable exact-Event
-reads; it does not claim a released cross-snapshot API, model-registry health,
-decoded Evidence semantics, or production authorization.
+reads no Belief and asserts no adjudication or Authority. It does not claim a
+released cross-snapshot API, model-registry health, decoded Evidence semantics,
+or production authorization.
 
-One server-owned RLS context and one read-only repeatable-read transaction
-assemble the entire envelope. Normalized Belief history membership is checked
-against the stored snapshot before return. A `DISPUTED` segment must have no
-selected value and at least two alternatives. An Entity or Claim that resolves
-to multiple Beliefs returns HTTP 409 `ENGRAM_AMBIGUOUS_RESULT` rather than
-choosing one; open an exact Belief UUID to disambiguate.
+The route performs two immutable exact-Event reads: the requested model-run
+Event and its declared causal-parent source Event. It performs no Belief or
+Belief-history read, lineage-membership check, or ambiguity resolution. Each
+read is independent, so this Draft route makes no released cross-snapshot
+consistency claim.
 
 For the three lineage routes, the raw query is limited to 4,096 bytes. Results
 are limited to 256 Claims, 1,024 lineage Edges, 128 Belief revisions, and 256

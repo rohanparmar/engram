@@ -787,20 +787,21 @@ async fn get_model_proposal(
         .get(usize::from(reference_ordinal))
         .filter(|reference| reference.reference_ordinal == reference_ordinal)
         .ok_or_else(|| InspectorHttpError::from_read(InspectorReadError::InvalidStoredState))?;
-    let evidence = SourceEvidenceDto {
-        event_id: source_event_id,
+    let evidence = SourceEvidenceDto::from_stored(
+        source_event_id,
         reference_ordinal,
-        evidence_id: reference.evidence_id.clone(),
-        start_time_ns: reference.start_time_ns.clone(),
-        end_time_ns: reference.end_time_ns.clone(),
-        frame_start: reference.frame_start.clone(),
-        frame_end: reference.frame_end.clone(),
-        coordinate_frame: reference.coordinate_frame.clone(),
-        channel_or_topic: reference.channel_or_topic.clone(),
-        transcript_span: reference.transcript_span.clone(),
-        exact_mcap_available: reference.exact_mcap_available,
+        reference.evidence_id.clone(),
+        reference.start_time_ns.clone(),
+        reference.end_time_ns.clone(),
+        reference.frame_start.clone(),
+        reference.frame_end.clone(),
+        reference.coordinate_frame.clone(),
+        reference.channel_or_topic.clone(),
+        reference.transcript_span.clone(),
+        reference.exact_mcap_available,
         rerun_available,
-    };
+    )
+    .map_err(|_| InspectorHttpError::from_read(InspectorReadError::InvalidStoredState))?;
     Ok(Json(decoded.into_envelope(ACCESS_PROFILE, evidence)))
 }
 
@@ -5954,6 +5955,67 @@ mod tests {
         assert_eq!(body["evidence"]["reference_ordinal"], 0);
         assert_eq!(body["evidence"]["exact_mcap_available"], true);
         assert_eq!(body["evidence"]["rerun_available"], false);
+    }
+
+    #[tokio::test]
+    async fn model_proposal_route_rejects_hostile_source_evidence_strings() {
+        for (field, value) in [
+            ("coordinate_frame", "x".repeat(257)),
+            ("channel_or_topic", "\u{7f}".to_owned()),
+            ("transcript_span", "x".repeat(4097)),
+        ] {
+            let model_event_id = Uuid::parse_str(MODEL_RUN_EVENT_ID).unwrap();
+            let source_event_id = Uuid::parse_str(EVENT_ID).unwrap();
+            let exact_model_wire = model_run_fixture_wire();
+            let model_event = EventEnvelope::decode(exact_model_wire.as_ref()).unwrap();
+            let model_event_json = EventJson::from_envelope(LOCAL_ADMISSION_SCOPE, model_event)
+                .unwrap_or_else(|_| panic!("model-run fixture must project"));
+            let mut source_event = event_fixture();
+            match field {
+                "coordinate_frame" => source_event.evidence_refs[0].coordinate_frame = value,
+                "channel_or_topic" => source_event.evidence_refs[0].channel_or_topic = value,
+                "transcript_span" => source_event.evidence_refs[0].transcript_span = value,
+                _ => unreachable!("test field is exhaustive"),
+            }
+            let state = InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(FixtureInspectorData {
+                    envelope: fixture(),
+                    events: vec![
+                        (model_event_id, model_event_json, exact_model_wire),
+                        (
+                            source_event_id,
+                            source_event,
+                            fixture_event_wire(source_event_id),
+                        ),
+                    ],
+                    robot_history: None,
+                    sync_entries: Vec::new(),
+                    sync_list_calls: Arc::new(AtomicUsize::new(0)),
+                }),
+            )
+            .unwrap();
+            let response = router(state)
+                .oneshot(
+                    Request::builder()
+                        .uri(format!("/v1/model-proposals/{MODEL_RUN_EVENT_ID}"))
+                        .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                response.status(),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "{field}"
+            );
+            assert_eq!(
+                json_body(response).await["error"]["code"],
+                "ENGRAM_INVALID_STORED_STATE",
+                "{field}"
+            );
+        }
     }
 
     fn model_run_fixture_wire() -> Arc<[u8]> {
