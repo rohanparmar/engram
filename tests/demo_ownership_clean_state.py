@@ -61,7 +61,9 @@ def demo_containers(environment: dict[str, str]) -> set[str]:
     }
 
 
-def run_once(target: Path) -> str:
+def run_once(target: Path, smoke_mode: str = "--smoke") -> str:
+    if smoke_mode not in ("--smoke", "--mvp-smoke"):
+        raise ValueError("clean-state smoke mode is invalid")
     environment = os.environ.copy()
     environment["CARGO_TARGET_DIR"] = str(target)
     for attempt in range(1, PORT_ATTEMPTS + 1):
@@ -69,7 +71,7 @@ def run_once(target: Path) -> str:
         environment["ENGRAM_DEMO_API_PORT"] = str(api_port)
         environment["ENGRAM_DEMO_UI_PORT"] = str(ui_port)
         completed = subprocess.run(
-            [str(DEMO), "--smoke"],
+            [str(DEMO), smoke_mode],
             cwd=ROOT,
             env=environment,
             text=True,
@@ -94,6 +96,13 @@ def run_once(target: Path) -> str:
 
 
 def main() -> None:
+    arguments = sys.argv[1:]
+    if not arguments:
+        smoke_mode = "--smoke"
+    elif arguments == ["--mvp"]:
+        smoke_mode = "--mvp-smoke"
+    else:
+        raise SystemExit("usage: demo_ownership_clean_state.py [--mvp]")
     existing = demo_containers(os.environ.copy())
     if existing:
         names = ", ".join(sorted(existing))
@@ -101,13 +110,14 @@ def main() -> None:
 
     with TemporaryDirectory(prefix="engram-ownership-clean-state-") as temporary:
         root = Path(temporary)
-        first = run_once(root / "target-first")
-        second = run_once(root / "target-second")
+        first = run_once(root / "target-first", smoke_mode)
+        second = run_once(root / "target-second", smoke_mode)
 
     if first != second:
         raise SystemExit("ownership clean-state runs emitted different receipts")
 
     sys.stdout.write(first)
+    print(f"clean_state_mode={'MVP' if smoke_mode == '--mvp-smoke' else 'OWNERSHIP'}")
     print("clean_state_runs=2")
     print("deterministic_replay=BYTE_IDENTICAL")
 

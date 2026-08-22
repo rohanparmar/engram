@@ -197,6 +197,10 @@ demo-ownership-smoke:
 demo-ownership-clean-state-test:
     ./scripts/mise.sh exec -- python3 tests/demo_ownership_clean_state.py
 
+# Build and run two complete MVPs from independent build/runtime state.
+demo-mvp-clean-state-test:
+    ./scripts/mise.sh exec -- python3 tests/demo_ownership_clean_state.py --mvp
+
 # Run ownership projection through action evaluation, commit, and Inspector.
 demo-action-loop:
     ./scripts/demo-ownership.sh --action-loop

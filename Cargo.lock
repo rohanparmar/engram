@@ -557,6 +557,7 @@ dependencies = [
  "engram-core",
  "engram-hub",
  "engram-ledger",
+ "engram-mcap-adapter",
  "engram-projection-engine",
  "engram-state",
  "engram-validators",

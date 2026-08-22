@@ -13613,3 +13613,58 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   hash/admission check, formatting, lint, and bytecode-disabled full test gate
   pass; the full gate ended with `Foundation test gate completed.` Fresh
   immutable-head Standards/Spec review remains required before publication.
+- **2026-08-22 — M4-008 merge and recorded-VLM MVP integration:** Ready PR
+  `#163` merged M4-008 into `main` as `75adc51` after live GitHub reported a
+  non-draft `MERGEABLE` / `CLEAN` head, zero review threads, and both fixed-head
+  Standards and Spec reviews reported no actionable P0-P2 findings. GitHub
+  Actions remained intentionally disabled, so no hosted result is inferred.
+  The follow-on `task/MVP-recorded-vlm-trace` slice makes the existing
+  `just demo-mvp` interface demonstrate the missing learned-proposal step: one
+  signed recorded-frame Event with exact MCAP Evidence ordinal 0 feeds the
+  checked-in SmolVLM response through the real `ProposalStore`; exact replay is
+  duplicate-safe; the durable result is one `PROPOSED` Claim, one
+  `DERIVED_FROM` edge, and zero Beliefs; and the existing M4-008 API plus Model,
+  Proposal, and Event pages expose the trace. The source-policy helper is shared
+  only because both PostgreSQL seeders must use one immutable exact snapshot;
+  no general provider/module abstraction was added. The generated MCAP is
+  1,696,074 bytes with SHA-256
+  `02e935e4c5b0385269ea623a19db4feb4cfeff02be46d0fc4fb910534d5e309a`;
+  Hub's canonical catalog open selected exactly one `/camera/front/rgb`
+  message. Two fresh `just demo-mvp-smoke` runs on distinct loopback ports were
+  byte-identical with receipt SHA-256
+  `38aa77245e753385979966bff85d670b1f14f8637611c53ac86bb934cc81ab0`
+  and both ended in `mvp=PASS` / `smoke=PASS`. `just fmt`, `just lint`, and the
+  bytecode-disabled full `just test` gate passed; the latter ended with
+  `Foundation test gate completed.` This is recorded-response demo evidence,
+  not live inference, model quality, calibration, model promotion, Authority,
+  or physical dispatch. The known presentation boundary is that PostgreSQL
+  serves the source Event and Hub directly proves the exact MCAP selection, but
+  the separate legacy Edge evidence HTTP route is not seeded with this Event;
+  its canonical ordinal URL is printed as future route-unification guidance,
+  not as a verified browser open. Fixed-head review, publication, and merge
+  remain pending at this ledger point.
+- **Recorded-VLM MVP fixed-head review remediation:** Independent Standards and
+  Spec review of DCO head `356c207` reported no P0/P1 findings and four P2
+  findings. The non-MVP demo now retains the prior `PERSONAL` privacy default;
+  only the MVP mode explicitly enables `SENSITIVE_PERSONAL`. Smoke verification
+  now reads the exact source Event API response, checks its Evidence reference,
+  and opens the exact Model, Proposal, and source Event inspector URLs; the
+  Proposal page must disclose `PROPOSED is not BELIEF`. Because this slice does
+  not seed the separate legacy Edge evidence route, the ordinal URL is now
+  truthfully emitted as `vlm_evidence_reference_url` with status
+  `UNVERIFIED_EDGE_ROUTE` rather than advertised as a verified inspector link.
+- **Clean-state completion evidence:** `just demo-mvp-smoke` passed after those
+  corrections on alternate loopback ports. The new durable
+  `just demo-mvp-clean-state-test` gate then built and ran the complete MVP twice
+  from independent build/runtime state and passed with
+  `clean_state_mode=MVP`, `clean_state_runs=2`, and
+  `deterministic_replay=BYTE_IDENTICAL`. The 12-case packaging contract,
+  `bash -n`, `git diff --check`, `just fmt`, `just lint`, and the complete
+  bytecode-disabled `just test` gate passed; the full gate ended with
+  `Foundation test gate completed.` Fresh immutable-head review, publication,
+  and merge receipts are the remaining gates at this ledger point.
+- **Final-review documentation correction:** Standards review of immutable head
+  `8aad386` was clean. Spec review found one P2 stale tutorial reference to the
+  former `vlm_evidence_inspector_url` name. The walkthrough now uses
+  `vlm_evidence_reference_url` and repeats the explicit
+  `UNVERIFIED_EDGE_ROUTE` status; fresh immutable-head review remains required.

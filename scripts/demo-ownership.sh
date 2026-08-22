@@ -35,9 +35,13 @@ supersedes_edge_id=01920000-0000-7000-8000-000000000800
 memory_task_id=01920000-0000-7000-8000-000000001001
 memory_principal_id=01920000-0000-7000-8000-000000001002
 memory_on_behalf_of_id=01920000-0000-7000-8000-000000001003
+vlm_source_event_id=019c8f20-0000-7000-8000-000000000020
+vlm_evidence_id=019c8f20-0000-7000-8000-000000000030
+vlm_model_event_id=019c8f20-0000-7000-8000-000000000050
 world_at=2026-08-04T00:00:00.000000789Z
 historical_world_at=2026-08-02T00:00:00.000000123Z
 memory_inspector_capability=engram-demo-memory-inspector-capability-2026-v1
+evidence_inspector_capability=engram-demo-evidence-inspector-capability-2026-v1
 assessment_capability=engram-demo-assessment-capability-2026-v1
 assessment_policy_version=engram-demo-assessment-draft-v1
 assessment_capability_expires_at=2099-12-31T23:59:59Z
@@ -204,6 +208,108 @@ if action_loop == "1":
     with opener.open(Request(decision_url), timeout=3) as response:
         if response.status != 200:
             raise SystemExit(1)
+PY
+}
+
+probe_vlm_proposal() {
+  "${python_command[@]}" - \
+    "$api_url" "$models_url" "$proposals_url" "$event_url" \
+    "$memory_inspector_capability" "$vlm_model_event_id" \
+    "$vlm_source_event_id" "$vlm_evidence_id" "$vlm_claim_id" <<'PY'
+import json
+import sys
+from urllib.request import ProxyHandler, Request, build_opener
+
+(
+    api_url,
+    models_url,
+    proposals_url,
+    event_url,
+    capability,
+    model_event_id,
+    source_event_id,
+    evidence_id,
+    claim_id,
+) = sys.argv[1:]
+opener = build_opener(ProxyHandler({}))
+request = Request(
+    f"{api_url}/v1/model-proposals/{model_event_id}",
+    headers={
+        "Accept": "application/json",
+        "X-Engram-Memory-Capability": capability,
+    },
+)
+with opener.open(request, timeout=3) as response:
+    if response.status != 200:
+        raise SystemExit(1)
+    proposal = json.load(response)
+assert proposal["run"]["event_id"] == model_event_id
+assert proposal["durable_disposition"] == "PROPOSED"
+assert proposal["model"]["model_id"] == "smolvlm-local"
+assert len(proposal["output"]["claims"]) == 1
+assert proposal["output"]["claims"][0]["status"] == "PROPOSED"
+assert proposal["evidence"]["event_id"] == source_event_id
+assert proposal["evidence"]["evidence_id"] == evidence_id
+assert proposal["evidence"]["reference_ordinal"] == 0
+assert proposal["evidence"]["exact_mcap_available"] is True
+assert proposal["truth_boundary"]["belief_status"] == "NOT_A_BELIEF"
+assert proposal["truth_boundary"]["model_output_kind"] == "PROPOSAL"
+assert proposal["truth_boundary"]["direct_belief_materialization_allowed"] is False
+assert proposal["receipt_authority"] == "LOCAL_DEVELOPMENT_ONLY"
+assert proposal["model"] == {
+    "registry_id": "019c8f20-0000-7000-8000-000000000010",
+    "model_id": "smolvlm-local",
+    "version": "72e986006ef53e37cdd3f6d4241c90b0f01df376+llama.cpp-b10567",
+    "model_sha256": "9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4",
+    "vision_projector_sha256": "d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150",
+    "content_sha256": "639bc0add778b4e962c208683ef890347c46340687b2dcae8076aaebdb878e1d",
+    "serving_runtime": "llama.cpp-b10567",
+    "calibration_domain": "visual-relation-demo",
+}
+assert proposal["run"]["input_sha256"] == "bae0f351abe07886e863f27200dd5a97fd33b444c17ef228662579462db52adb"
+assert proposal["prompt"]["prompt_sha256"] == "7f6cba5c162894fbc015ee0095fdb1833ad66d4f2f87df865ede0d1d15076a59"
+assert proposal["prompt"]["schema_sha256"] == "5bf166ae90f19b88c42c995280d2c290d3452eef854d4e3e6929196a218edcf5"
+assert proposal["output"]["sha256"] == "26d7235e1f1ca4d25decb01538b44d5f808a6a482c0d047ff42fa487fff2050f"
+assert proposal["usage"] == {
+    "prompt_tokens": "128",
+    "completion_tokens": "32",
+    "media_units": "1",
+    "latency_us": "125000",
+    "cost_microusd": "0",
+    "cache_status": "MISS",
+}
+assert proposal["safety_filters"] == {"enabled": True}
+assert proposal["policy"] == {
+    "epoch": "1",
+    "sha256": "96f23dafac69f26591f71c81ebaf80b87bdaec33ef0f0687a411eded645f2c3a",
+}
+source_request = Request(
+    f"{api_url}/v1/events/{source_event_id}",
+    headers={
+        "Accept": "application/json",
+        "X-Engram-Memory-Capability": capability,
+    },
+)
+with opener.open(source_request, timeout=3) as response:
+    if response.status != 200:
+        raise SystemExit(1)
+    source = json.load(response)
+assert source["event"]["event_id"] == source_event_id
+assert source["event"]["evidence_refs"][0]["evidence_id"] == evidence_id
+for url, marker in (
+    (f"{models_url}?event_id={model_event_id}", b"MODEL TRACE"),
+    (
+        f"{proposals_url}?event_id={model_event_id}",
+        b"PROPOSED is not BELIEF",
+    ),
+    (f"{event_url}?event_id={source_event_id}", b"ENGRAM / INSPECTOR"),
+):
+    with opener.open(Request(url), timeout=3) as response:
+        if response.status != 200 or marker not in response.read():
+            raise SystemExit(1)
+print("vlm_proposal_api=VERIFIED")
+print("vlm_proposal_provenance=EXACT_RECORDED_RECEIPTS_VERIFIED")
+print(f"vlm_proposal_api_claim_id={claim_id}")
 PY
 }
 
@@ -884,6 +990,9 @@ temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)" \
   || fail "temporary directory is unavailable"
 demo_dir="$(mktemp -d "$temp_parent/engram-ownership-demo.XXXXXX")" \
   || fail "could not create demo state"
+database="$demo_dir/ledger.sqlite"
+evidence_root="$demo_dir/mcap"
+mkdir "$evidence_root"
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -892,6 +1001,10 @@ cd "$repo_root"
 "${cargo_command[@]}" build --locked --quiet -p engram-inspector-api --bin engram-http
 "${cargo_command[@]}" build --locked --quiet -p engram-cli \
   --example engram-correction-demo
+if (( mvp )); then
+  "${cargo_command[@]}" build --locked --quiet -p engram-cli \
+    --example engram-vlm-proposal-demo
+fi
 if (( process_pilot )); then
   "${cargo_command[@]}" build --locked --quiet -p engram-execution \
     --bin engram-process-adapter-fixture
@@ -904,6 +1017,11 @@ api_binary="$target_dir/debug/engram-http"
 correction_demo_binary="$target_dir/debug/examples/engram-correction-demo"
 [[ -x "$correction_demo_binary" ]] \
   || fail "built correction demo binary is unavailable: $correction_demo_binary"
+vlm_proposal_demo_binary="$target_dir/debug/examples/engram-vlm-proposal-demo"
+if (( mvp )); then
+  [[ -x "$vlm_proposal_demo_binary" ]] \
+    || fail "built VLM proposal demo binary is unavailable: $vlm_proposal_demo_binary"
+fi
 process_adapter_binary="$target_dir/debug/engram-process-adapter-fixture"
 if (( process_pilot )); then
   [[ -x "$process_adapter_binary" ]] \
@@ -1069,17 +1187,136 @@ seed_receipt="$("${docker_command[@]}" exec "$container" psql \
   || fail "late-arrival seed invariant failed: $seed_receipt"
 fi
 
+if (( mvp )); then
+vlm_proposal_json="$(
+  ENGRAM_DEMO_DATABASE_URL="$database_url" \
+  ENGRAM_DEMO_EVIDENCE_ROOT="$evidence_root" \
+    "$vlm_proposal_demo_binary" \
+    --database-url-env ENGRAM_DEMO_DATABASE_URL \
+    --evidence-root-env ENGRAM_DEMO_EVIDENCE_ROOT \
+    --json
+)" || fail "the recorded SmolVLM proposal ingest failed"
+read -r vlm_first_ingest vlm_retry_ingest vlm_disposition \
+  vlm_model_id vlm_observed_model_event_id vlm_claim_id \
+  vlm_claim_status vlm_edge_id vlm_observed_source_event_id \
+  vlm_observed_evidence_id vlm_evidence_ordinal vlm_belief_count \
+  vlm_evidence_content_sha256 vlm_evidence_file_bytes \
+  vlm_evidence_message_count \
+  vlm_trailing < <(
+  "${python_command[@]}" - \
+    "$vlm_proposal_json" "$vlm_model_event_id" \
+    "$vlm_source_event_id" "$vlm_evidence_id" <<'PY'
+import json
+import sys
+from uuid import UUID
+
+raw, expected_model_event, expected_source_event, expected_evidence = sys.argv[1:]
+receipt = json.loads(raw)
+expected_keys = {
+    "belief_count",
+    "claim_id",
+    "claim_status",
+    "disposition",
+    "edge_id",
+    "evidence_content_sha256",
+    "evidence_file_bytes",
+    "evidence_id",
+    "evidence_message_count",
+    "evidence_ordinal",
+    "first_ingest",
+    "model_event_id",
+    "model_id",
+    "retry_ingest",
+    "source_event_id",
+}
+if not isinstance(receipt, dict) or set(receipt) != expected_keys:
+    raise SystemExit("recorded VLM proposal receipt has an unstable shape")
+for field in ("model_event_id", "source_event_id", "evidence_id", "claim_id", "edge_id"):
+    identifier = UUID(receipt[field])
+    if identifier.version != 7 or str(identifier) != receipt[field]:
+        raise SystemExit(f"recorded VLM proposal emitted an invalid {field}")
+if receipt["model_event_id"] != expected_model_event:
+    raise SystemExit("recorded VLM proposal changed Model Event identity")
+if receipt["source_event_id"] != expected_source_event:
+    raise SystemExit("recorded VLM proposal changed source Event identity")
+if receipt["evidence_id"] != expected_evidence:
+    raise SystemExit("recorded VLM proposal changed Evidence identity")
+if (
+    not isinstance(receipt["evidence_content_sha256"], str)
+    or len(receipt["evidence_content_sha256"]) != 64
+    or any(character not in "0123456789abcdef" for character in receipt["evidence_content_sha256"])
+    or not isinstance(receipt["evidence_file_bytes"], int)
+    or receipt["evidence_file_bytes"] <= 0
+    or receipt["evidence_message_count"] != 1
+):
+    raise SystemExit("recorded VLM proposal emitted invalid exact Evidence receipts")
+print(
+    receipt["first_ingest"],
+    receipt["retry_ingest"],
+    receipt["disposition"],
+    receipt["model_id"],
+    receipt["model_event_id"],
+    receipt["claim_id"],
+    receipt["claim_status"],
+    receipt["edge_id"],
+    receipt["source_event_id"],
+    receipt["evidence_id"],
+    receipt["evidence_ordinal"],
+    receipt["belief_count"],
+    receipt["evidence_content_sha256"],
+    receipt["evidence_file_bytes"],
+    receipt["evidence_message_count"],
+)
+PY
+)
+[[ -z "${vlm_trailing:-}" \
+    && "$vlm_first_ingest" == ACCEPTED \
+    && "$vlm_retry_ingest" == DUPLICATE \
+    && "$vlm_disposition" == PROPOSED \
+    && "$vlm_model_id" == smolvlm-local \
+    && "$vlm_claim_status" == PROPOSED \
+    && "$vlm_observed_model_event_id" == "$vlm_model_event_id" \
+    && "$vlm_observed_source_event_id" == "$vlm_source_event_id" \
+    && "$vlm_observed_evidence_id" == "$vlm_evidence_id" \
+    && "$vlm_evidence_ordinal" == 0 \
+    && "$vlm_belief_count" == 0 \
+    && "$vlm_evidence_content_sha256" =~ ^[0-9a-f]{64}$ \
+    && "$vlm_evidence_file_bytes" =~ ^[1-9][0-9]*$ \
+    && "$vlm_evidence_message_count" == 1 ]] \
+  || fail "unexpected recorded SmolVLM proposal receipt"
+printf 'vlm_proposal=RECORDED_SMOLVLM_FIXTURE\n'
+printf 'vlm_proposal_ingest=%s\n' "$vlm_first_ingest"
+printf 'vlm_proposal_retry=%s\n' "$vlm_retry_ingest"
+printf 'vlm_proposal_disposition=%s\n' "$vlm_disposition"
+printf 'vlm_proposal_model_id=%s\n' "$vlm_model_id"
+printf 'vlm_proposal_model_event_id=%s\n' "$vlm_model_event_id"
+printf 'vlm_proposal_claim_id=%s\n' "$vlm_claim_id"
+printf 'vlm_proposal_claim_status=%s\n' "$vlm_claim_status"
+printf 'vlm_proposal_edge_id=%s\n' "$vlm_edge_id"
+printf 'vlm_proposal_edge=DERIVED_FROM\n'
+printf 'vlm_proposal_source_event_id=%s\n' "$vlm_source_event_id"
+printf 'vlm_proposal_evidence_id=%s\n' "$vlm_evidence_id"
+printf 'vlm_proposal_evidence_ordinal=%s\n' "$vlm_evidence_ordinal"
+printf 'vlm_proposal_belief_count=%s\n' "$vlm_belief_count"
+printf 'vlm_proposal_evidence_sha256=%s\n' "$vlm_evidence_content_sha256"
+printf 'vlm_proposal_evidence_bytes=%s\n' "$vlm_evidence_file_bytes"
+printf 'vlm_proposal_evidence_messages=%s\n' "$vlm_evidence_message_count"
+printf 'vlm_proposal_evidence=EXACT_MCAP_VERIFIED\n'
+fi
+
 api_url="http://127.0.0.1:$api_port"
 overview_url="http://127.0.0.1:$ui_port/"
 ownership_url="http://127.0.0.1:$ui_port/app/ownership/"
 event_url="http://127.0.0.1:$ui_port/app/events/"
+models_url="http://127.0.0.1:$ui_port/app/models/"
+proposals_url="http://127.0.0.1:$ui_port/app/proposals/"
 decision_url="http://127.0.0.1:$ui_port/app/decisions/"
 compiler_url="http://127.0.0.1:$ui_port/app/compiler/"
 procedure_url="http://127.0.0.1:$ui_port/app/procedures/"
-database="$demo_dir/ledger.sqlite"
-evidence_root="$demo_dir/mcap"
-mkdir "$evidence_root"
-
+memory_allowed_privacy_classes=PERSONAL
+if (( mvp )); then
+  memory_allowed_privacy_classes=PERSONAL,SENSITIVE_PERSONAL
+fi
 api_environment=(
   "ENGRAM_DATABASE_URL=$database_url"
   "ENGRAM_TENANT_ID=$tenant_id"
@@ -1088,13 +1325,18 @@ api_environment=(
   "ENGRAM_PURPOSE=household"
   "ENGRAM_MEMORY_PRINCIPAL_ID=$memory_principal_id"
   "ENGRAM_MEMORY_ON_BEHALF_OF_ID=$memory_on_behalf_of_id"
-  "ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL"
+  "ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=$memory_allowed_privacy_classes"
   "ENGRAM_LOCAL_MEMORY_CAPABILITY=$memory_inspector_capability"
   "ENGRAM_ASSESSMENT_CAPABILITY_TOKEN=$assessment_capability"
   "ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION=$assessment_policy_version"
   "ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT=$assessment_capability_expires_at"
   "ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY=$assessment_history_cursor_key"
 )
+if (( mvp )); then
+  api_environment+=(
+    "ENGRAM_LOCAL_EVIDENCE_CAPABILITY=$evidence_inspector_capability"
+  )
+fi
 if (( process_pilot )); then
   api_environment+=(
     "ENGRAM_PROCEDURE_ADAPTER_PROGRAM=$process_adapter_binary"
@@ -1107,6 +1349,12 @@ fi
 start_api() {
   local assessment_store="$1"
   local -a assessment_environment=("ENGRAM_ASSESSMENT_STORE=$assessment_store")
+  local -a evidence_arguments=(--evidence-root "$evidence_root")
+  if (( mvp )); then
+    evidence_arguments+=(
+      --evidence-catalog "$evidence_root/inspector-catalog.json"
+    )
+  fi
   if [[ "$assessment_store" == sqlite ]]; then
     assessment_environment+=(
       "ENGRAM_ASSESSMENT_SQLITE_PATH=$demo_dir/assessments.sqlite"
@@ -1116,7 +1364,7 @@ start_api() {
       "$api_binary" \
       --listen "127.0.0.1:$api_port" \
       --database "$database" \
-      --evidence-root "$evidence_root" \
+      "${evidence_arguments[@]}" \
       >"$demo_dir/api.log" 2>&1 &
   api_pid=$!
   wait_for_listener \
@@ -1142,6 +1390,10 @@ ui_pid=$!
 wait_for_listener \
   "the Inspector server" "$ui_pid" "$demo_dir/inspector.log" \
   "listening=$ownership_url"
+
+if (( mvp )); then
+  probe_vlm_proposal
+fi
 
 if (( action_loop )); then
 "${python_command[@]}" - \
@@ -2767,6 +3019,7 @@ fi
 
 if (( mvp )); then
   printf 'mvp_story=EVENT->CLAIM->BELIEF->MEMORY->DECISION->EXECUTION->OUTCOME\n'
+  printf 'vlm_proposal_story=MODEL_EVENT->PROPOSED_CLAIM->DERIVED_FROM->SOURCE_EVIDENCE\n'
 fi
 
 if (( smoke )); then
@@ -2814,6 +3067,19 @@ printf 'inspector_overview_url=%s\n' "$overview_url"
 printf 'ownership_inspector_url=%s\n' "$ownership_url"
 printf 'event_inspector_url=%s?event_id=%s\n' "$event_url" "$event_id"
 printf 'memory_inspector_capability=%s\n' "$memory_inspector_capability"
+if (( mvp )); then
+  printf 'vlm_proposal_api_url=%s/v1/model-proposals/%s\n' \
+    "$api_url" "$vlm_model_event_id"
+  printf 'vlm_model_inspector_url=%s?event_id=%s\n' \
+    "$models_url" "$vlm_model_event_id"
+  printf 'vlm_proposal_inspector_url=%s?event_id=%s\n' \
+    "$proposals_url" "$vlm_model_event_id"
+  printf 'vlm_source_event_inspector_url=%s?event_id=%s\n' \
+    "$event_url" "$vlm_source_event_id"
+  printf 'vlm_evidence_reference_url=%s?event_id=%s&evidence_ordinal=%s\n' \
+    "$event_url" "$vlm_source_event_id" "$vlm_evidence_ordinal"
+  printf 'vlm_evidence_reference_status=UNVERIFIED_EDGE_ROUTE\n'
+fi
 if (( action_loop && ! two_robot_pilot )); then
   printf 'bob_proposal_id=%s\n' "$bob_proposal_id"
   printf 'bob_decision_id=%s\n' "$bob_decision_id"

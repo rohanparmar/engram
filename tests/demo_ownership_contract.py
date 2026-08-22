@@ -118,6 +118,70 @@ class OwnershipDemoPackagingContract(unittest.TestCase):
         ):
             self.assertIn(receipt, tutorial)
 
+    def test_unified_mvp_includes_one_recorded_vlm_proposal_trace(self) -> None:
+        script = SCRIPT.read_text(encoding="utf-8")
+        tutorial = (ROOT / "docs" / "tutorials" / "mvp.md").read_text(encoding="utf-8")
+
+        self.assertIn("--example engram-vlm-proposal-demo", script)
+        self.assertIn(
+            '"ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=$memory_allowed_privacy_classes"',
+            script,
+        )
+        privacy_setup = script.split("memory_allowed_privacy_classes=PERSONAL\n", 1)[1].split(
+            "api_environment=(", 1
+        )[0]
+        self.assertIn("if (( mvp )); then", privacy_setup)
+        self.assertIn(
+            "memory_allowed_privacy_classes=PERSONAL,SENSITIVE_PERSONAL",
+            privacy_setup,
+        )
+        for receipt in (
+            "vlm_proposal=RECORDED_SMOLVLM_FIXTURE",
+            "vlm_proposal_ingest=",
+            "vlm_proposal_retry=",
+            "vlm_proposal_disposition=",
+            "vlm_proposal_model_id=",
+            "vlm_proposal_claim_status=",
+            "vlm_proposal_edge=DERIVED_FROM",
+            "vlm_proposal_evidence_ordinal=",
+            "vlm_proposal_belief_count=",
+            "vlm_proposal_evidence=EXACT_MCAP_VERIFIED",
+            "vlm_proposal_story=MODEL_EVENT->PROPOSED_CLAIM->DERIVED_FROM->SOURCE_EVIDENCE",
+            "vlm_proposal_inspector_url=",
+            "vlm_model_inspector_url=",
+            "vlm_source_event_inspector_url=",
+            "vlm_evidence_reference_url=",
+            "vlm_evidence_reference_status=UNVERIFIED_EDGE_ROUTE",
+        ):
+            self.assertIn(receipt, script)
+        for evidence_contract in (
+            "ENGRAM_DEMO_EVIDENCE_ROOT",
+            "ENGRAM_LOCAL_EVIDENCE_CAPABILITY",
+            "--evidence-catalog",
+            "vlm_proposal_evidence_messages=",
+            'b"ENGRAM / INSPECTOR"',
+            'f"{models_url}?event_id={model_event_id}"',
+            'f"{proposals_url}?event_id={model_event_id}"',
+            'f"{event_url}?event_id={source_event_id}"',
+            'b"PROPOSED is not BELIEF"',
+        ):
+            self.assertIn(evidence_contract, script)
+        for receipt in (
+            "vlm_proposal_ingest=ACCEPTED",
+            "vlm_proposal_retry=DUPLICATE",
+            "vlm_proposal_disposition=PROPOSED",
+            "vlm_proposal_model_id=smolvlm-local",
+            "vlm_proposal_claim_status=PROPOSED",
+            "vlm_proposal_edge=DERIVED_FROM",
+            "vlm_proposal_evidence_ordinal=0",
+            "vlm_proposal_belief_count=0",
+            "vlm_proposal_api=VERIFIED",
+            "vlm_evidence_reference_url=",
+            "vlm_evidence_reference_status=UNVERIFIED_EDGE_ROUTE",
+        ):
+            self.assertIn(receipt, tutorial)
+        self.assertNotIn("vlm_evidence_inspector_url", tutorial)
+
     def test_public_demo_runs_correction_and_bitemporal_history(self) -> None:
         script = SCRIPT.read_text(encoding="utf-8")
 
@@ -195,6 +259,12 @@ class OwnershipDemoPackagingContract(unittest.TestCase):
             r"\s+\./scripts/mise\.sh exec -- python3 "
             r"tests/demo_ownership_clean_state\.py$",
         )
+        self.assertRegex(
+            justfile,
+            r"(?m)^demo-mvp-clean-state-test:\n"
+            r"\s+\./scripts/mise\.sh exec -- python3 "
+            r"tests/demo_ownership_clean_state\.py --mvp$",
+        )
         self.assertNotIn("demo-ownership-clean-machine-test", justfile)
         self.assertIn('TemporaryDirectory(prefix="engram-ownership-clean-state-', runner)
         self.assertIn('environment["CARGO_TARGET_DIR"]', runner)
@@ -202,6 +272,7 @@ class OwnershipDemoPackagingContract(unittest.TestCase):
         self.assertIn("first != second", runner)
         self.assertIn("clean_state_runs=2", runner)
         self.assertIn("deterministic_replay=BYTE_IDENTICAL", runner)
+        self.assertIn('smoke_mode = "--mvp-smoke"', runner)
         self.assertIn("sys.flags.optimize", runner)
         self.assertIn("ownership clean-state requires no existing demo containers", runner)
         self.assertIn("ownership clean-state leaked demo containers", runner)
@@ -332,6 +403,7 @@ class OwnershipCleanStateRunnerContract(unittest.TestCase):
 
         self.assertEqual(receipt, "smoke=PASS\n")
         self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[0][1], "--smoke")
 
     def test_residual_demo_container_fails_closed(self) -> None:
         success = subprocess.CompletedProcess(
