@@ -19,7 +19,7 @@ dependencies = [
 adapters = [
   "cryptography==50.0.0",
   "pyarrow==25.0.0",
-  "protobuf==7.35.1",
+  "protobuf==7.36.0",
 ]
 ci = [
   "clang-format==20.1.8",
@@ -29,7 +29,7 @@ ci = [
 conformance = [
   "blake3==1.0.9",
   "cryptography==50.0.0",
-  "protobuf==7.35.1",
+  "protobuf==7.36.0",
 ]
 docs = [
   "mkdocs==1.6.1",
