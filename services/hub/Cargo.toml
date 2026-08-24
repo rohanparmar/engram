@@ -36,7 +36,7 @@ tokio-postgres = { version = "=0.7.18", features = ["with-chrono-0_4", "with-ser
 tokio-stream = { version = "=0.1.19", features = ["net"] }
 tonic = { version = "=0.14.1", features = ["tls-ring"] }
 tower = { version = "=0.5.3", features = ["util"] }
-uuid = { version = "=1.24.0", features = ["v7"] }
+uuid = { version = "=1.24.1", features = ["v7"] }
 
 [dev-dependencies]
 ed25519-dalek = "=3.0.0"
