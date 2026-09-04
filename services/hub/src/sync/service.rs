@@ -3,6 +3,7 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 use std::net::IpAddr;
+use std::sync::Arc;
 
 use axum::http::Uri;
 use chrono::{DateTime, Duration, Utc};
@@ -217,7 +218,7 @@ pub struct LocalSyncHandler {
     database_url: String,
     scope: LocalSyncScope,
     registry: &'static [EventSchemaRegistration<'static>],
-    policy_bytes: &'static [u8],
+    policy_bytes: Arc<[u8]>,
     supported_versions: Vec<String>,
     compatible_major: u64,
     evidence: Option<LocalEvidenceSyncProfile>,
@@ -232,14 +233,14 @@ impl LocalSyncHandler {
         database_url: impl Into<String>,
         scope: LocalSyncScope,
         registry: &'static [EventSchemaRegistration<'static>],
-        policy_bytes: &'static [u8],
+        policy_bytes: &[u8],
     ) -> Self {
         let build = BuildInfo::current();
         Self {
             database_url: database_url.into(),
             scope,
             registry,
-            policy_bytes,
+            policy_bytes: Arc::from(policy_bytes),
             supported_versions: build
                 .emp_supported_versions
                 .into_iter()
@@ -305,7 +306,7 @@ impl RawSyncHandler for LocalSyncHandler {
             database_url: self.database_url.clone(),
             scope: self.scope.clone(),
             registry: self.registry,
-            policy_bytes: self.policy_bytes,
+            policy_bytes: Arc::clone(&self.policy_bytes),
             evidence: self.evidence.clone(),
             backpressure: context
                 .workload_authenticated()
@@ -341,7 +342,7 @@ pub struct LocalSyncStream {
     database_url: String,
     scope: LocalSyncScope,
     registry: &'static [EventSchemaRegistration<'static>],
-    policy_bytes: &'static [u8],
+    policy_bytes: Arc<[u8]>,
     evidence: Option<LocalEvidenceSyncProfile>,
     backpressure: Option<LocalBackpressureProfile>,
     site_artifact_versions: Vec<ArtifactVersion>,
@@ -419,7 +420,8 @@ impl LocalSyncStream {
             Ok(hello) => hello,
             Err(error) => return Ok(self.state_error(request, error)),
         };
-        let Ok(policy) = SourceAdmissionPolicySnapshot::compile(self.policy_bytes.into()) else {
+        let Ok(policy) = SourceAdmissionPolicySnapshot::compile(self.policy_bytes.as_ref().into())
+        else {
             return Ok(self.postgres_error(request, PostgresSyncError::EventAdmission));
         };
         let mut store = match PostgresSyncStore::open_local_candidate(
@@ -1825,7 +1827,7 @@ mod tests {
             database_url: String::new(),
             scope,
             registry: &[],
-            policy_bytes: b"",
+            policy_bytes: Arc::from(b"".as_slice()),
             evidence: None,
             backpressure: None,
             site_artifact_versions: Vec::new(),

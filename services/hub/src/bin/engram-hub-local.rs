@@ -7,6 +7,7 @@
 //! both. The shared evidence capability gates browser reads; the presigned URL
 //! remains an in-memory transport capability and is never logged.
 
+use std::io::Read as _;
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -43,6 +44,7 @@ use engram_identity::{
 use engram_mcap_adapter::IndexLimits;
 use rustls::pki_types::{pem::PemObject, CertificateDer};
 use rustls::RootCertStore;
+use sha2::{Digest as _, Sha256};
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, Semaphore};
 use tokio_postgres::config::Host;
@@ -52,6 +54,9 @@ use tonic::transport::{Certificate, Identity, Server, ServerTlsConfig};
 use uuid::Uuid;
 
 const DATABASE_URL: &str = "ENGRAM_HUB_LOCAL_DATABASE_URL";
+const SOURCE_POLICY_FILE: &str = "ENGRAM_HUB_LOCAL_SOURCE_POLICY_FILE";
+const SOURCE_POLICY_SHA256: &str = "ENGRAM_HUB_LOCAL_SOURCE_POLICY_SHA256";
+const MAX_SOURCE_POLICY_BYTES: u64 = 1_048_576;
 const GRPC_BIND: &str = "ENGRAM_HUB_LOCAL_GRPC_BIND";
 const HTTP_BIND: &str = "ENGRAM_HUB_LOCAL_HTTP_BIND";
 const EVIDENCE_MANIFEST: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST";
@@ -95,6 +100,7 @@ const POLICY: &[u8] = include_bytes!(concat!(
 
 struct Config {
     database_url: String,
+    source_policy_file: Option<SourcePolicyFile>,
     grpc_bind: SocketAddr,
     http_bind: SocketAddr,
     scope: TrustedEventScope,
@@ -103,6 +109,11 @@ struct Config {
     evidence: Option<EvidenceConfig>,
     evidence_upload: Option<EvidenceUploadConfig>,
     backpressure: Option<LocalBackpressureProfile>,
+}
+
+struct SourcePolicyFile {
+    path: PathBuf,
+    sha256: [u8; 32],
 }
 
 /// One optional and mutually exclusive local-development evidence mode.
@@ -147,6 +158,7 @@ impl Config {
     fn from_reader(mut read: impl FnMut(&str) -> Option<String>) -> Result<Self, String> {
         let database_url = required(&mut read, DATABASE_URL)?;
         validate_local_database_url(&database_url)?;
+        let source_policy_file = source_policy_file(&mut read)?;
         let grpc_bind = loopback_bind(&required(&mut read, GRPC_BIND)?, GRPC_BIND)?;
         let http_bind = loopback_bind(&required(&mut read, HTTP_BIND)?, HTTP_BIND)?;
         let tenant_id = uuid(&required(&mut read, TENANT_ID)?, TENANT_ID)?;
@@ -173,6 +185,7 @@ impl Config {
             backpressure_config(&mut read, workload_tls.is_some(), evidence_upload.is_some())?;
         Ok(Self {
             database_url,
+            source_policy_file,
             grpc_bind,
             http_bind,
             scope,
@@ -390,7 +403,8 @@ async fn main() {
 )]
 async fn run() -> Result<(), String> {
     let config = Config::from_environment()?;
-    let policy = local_source_admission_policy()?;
+    let policy = local_source_admission_policy(config.source_policy_file.as_ref())?;
+    let policy_bytes = policy.exact_bytes().to_vec();
     let registrations = adapter_schema_registrations();
     let sink = SiteEventBatchSink::open_local_candidate(
         &config.database_url,
@@ -432,7 +446,7 @@ async fn run() -> Result<(), String> {
             config.database_url.clone(),
             config.sync_scope.clone(),
             registrations,
-            POLICY,
+            &policy_bytes,
         );
         if let Some(profile) = sync_evidence_profile.clone() {
             handler = handler.with_local_evidence(profile);
@@ -465,7 +479,7 @@ async fn run() -> Result<(), String> {
             config.database_url.clone(),
             config.sync_scope.clone(),
             registrations,
-            POLICY,
+            &policy_bytes,
         );
         if let Some(profile) = sync_evidence_profile {
             handler = handler.with_local_evidence(profile);
@@ -531,9 +545,77 @@ fn adapter_schema_registrations() -> &'static [EventSchemaRegistration<'static>]
     ]))
 }
 
-fn local_source_admission_policy() -> Result<SourceAdmissionPolicySnapshot, String> {
-    SourceAdmissionPolicySnapshot::compile(POLICY.into())
-        .map_err(|_| "bundled Draft source-admission policy is invalid".to_owned())
+fn source_policy_file(
+    read: &mut impl FnMut(&str) -> Option<String>,
+) -> Result<Option<SourcePolicyFile>, String> {
+    match (read(SOURCE_POLICY_FILE), read(SOURCE_POLICY_SHA256)) {
+        (None, None) => Ok(None),
+        (Some(path), Some(digest)) => {
+            if !Path::new(&path).is_absolute()
+                || path.len() > 4096
+                || path.contains(['\0', '\n', '\r'])
+            {
+                return Err("source-policy file must be one bounded absolute path".to_owned());
+            }
+            if digest.len() != 64
+                || !digest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            {
+                return Err(
+                    "source-policy SHA-256 must be 64 lowercase hexadecimal digits".to_owned(),
+                );
+            }
+            let mut sha256 = [0; 32];
+            for (index, byte) in sha256.iter_mut().enumerate() {
+                *byte = u8::from_str_radix(&digest[index * 2..index * 2 + 2], 16)
+                    .map_err(|_| "source-policy digest is invalid".to_owned())?;
+            }
+            Ok(Some(SourcePolicyFile {
+                path: path.into(),
+                sha256,
+            }))
+        }
+        _ => Err("source-policy file and SHA-256 must be configured together".to_owned()),
+    }
+}
+
+fn local_source_admission_policy(
+    configured: Option<&SourcePolicyFile>,
+) -> Result<SourceAdmissionPolicySnapshot, String> {
+    let bytes = if let Some(configured) = configured {
+        if !std::fs::symlink_metadata(&configured.path)
+            .map_err(|_| "source-policy file is unavailable".to_owned())?
+            .is_file()
+        {
+            return Err("source-policy path must name a regular non-symlink file".to_owned());
+        }
+        let file = std::fs::File::open(&configured.path)
+            .map_err(|_| "source-policy file is unavailable".to_owned())?;
+        if !file
+            .metadata()
+            .map_err(|_| "source-policy metadata is unavailable".to_owned())?
+            .is_file()
+        {
+            return Err("source-policy file must be a regular file".to_owned());
+        }
+        let mut bytes = Vec::new();
+        file.take(MAX_SOURCE_POLICY_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| "source-policy file could not be read".to_owned())?;
+        if bytes.is_empty() || bytes.len() as u64 > MAX_SOURCE_POLICY_BYTES {
+            return Err("source-policy file exceeds its byte bounds".to_owned());
+        }
+        let digest: [u8; 32] = Sha256::digest(&bytes).into();
+        if digest != configured.sha256 {
+            return Err("source-policy file does not match its pinned SHA-256".to_owned());
+        }
+        bytes.into_boxed_slice()
+    } else {
+        POLICY.into()
+    };
+    SourceAdmissionPolicySnapshot::compile(bytes)
+        .map_err(|_| "local Draft source-admission policy is invalid".to_owned())
 }
 
 async fn build_local_evidence_http(config: &Config) -> Result<Option<axum::Router>, String> {
@@ -896,6 +978,74 @@ mod tests {
             1
         );
         assert!(draft_presigned_root_store(b"not PEM").is_err());
+    }
+
+    #[test]
+    fn external_source_policy_requires_an_explicit_digest() {
+        let mut values = valid_values();
+        values.insert(
+            "ENGRAM_HUB_LOCAL_SOURCE_POLICY_FILE",
+            "/run/engram/source-policy.json",
+        );
+        assert!(Config::from_values(&values).is_err());
+    }
+
+    #[test]
+    fn external_source_policy_is_pinned_bounded_and_does_not_fall_back() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "engram-source-policy-{}-{unique}.json",
+            std::process::id()
+        ));
+        std::fs::write(&path, POLICY).unwrap();
+        let configured = SourcePolicyFile {
+            path: path.clone(),
+            sha256: Sha256::digest(POLICY).into(),
+        };
+        let loaded = local_source_admission_policy(Some(&configured)).unwrap();
+        assert_eq!(loaded.exact_bytes(), POLICY);
+        assert_eq!(
+            loaded.sha256(),
+            local_source_admission_policy(None).unwrap().sha256()
+        );
+        std::fs::write(&path, b"{}").unwrap();
+        assert!(local_source_admission_policy(Some(&configured))
+            .unwrap_err()
+            .contains("pinned SHA-256"));
+        std::fs::write(&path, vec![b' '; MAX_SOURCE_POLICY_BYTES as usize + 1]).unwrap();
+        assert!(local_source_admission_policy(Some(&configured))
+            .unwrap_err()
+            .contains("byte bounds"));
+        std::fs::remove_file(&path).unwrap();
+        assert!(local_source_admission_policy(Some(&configured)).is_err());
+    }
+
+    #[test]
+    fn external_source_policy_configuration_rejects_relative_paths_and_noncanonical_digests() {
+        let mut values = valid_values();
+        values.insert(SOURCE_POLICY_FILE, "source-policy.json");
+        values.insert(
+            SOURCE_POLICY_SHA256,
+            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        );
+        assert!(Config::from_values(&values).is_err());
+        values.insert(SOURCE_POLICY_FILE, "/run/engram/source-policy.json");
+        values.insert(
+            SOURCE_POLICY_SHA256,
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+        );
+        assert!(Config::from_values(&values).is_err());
+        values.insert(
+            SOURCE_POLICY_SHA256,
+            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        );
+        assert!(Config::from_values(&values)
+            .unwrap()
+            .source_policy_file
+            .is_some());
     }
 
     #[test]

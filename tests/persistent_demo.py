@@ -1,7 +1,9 @@
 """Public operator-interface tests for the E-01 persistent local profile."""
 
+import hashlib
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,29 @@ SCRIPT = REPO / "scripts" / "persistent_demo.py"
 
 
 class PersistentProfileTests(unittest.TestCase):
+    def test_source_policy_configuration_is_explicit_and_pinned(self):
+        with tempfile.TemporaryDirectory(prefix="engram-profile-test-") as parent:
+            state = Path(parent) / "profile"
+            command = [sys.executable, str(SCRIPT), "--state-dir", str(state)]
+            subprocess.run([*command, "init"], capture_output=True, check=True)
+            path = state / "profile.json"
+            config = json.loads(path.read_bytes())
+            for policy in (
+                {"path": "relative.json", "sha256": "0" * 64},
+                {"path": "/policy.json", "sha256": "A" * 64},
+                {"path": "/policy.json"},
+                {"path": "/policy.json", "sha256": "0" * 64, "trust_all": True},
+            ):
+                config["source_policy"] = policy
+                path.write_text(json.dumps(config))
+                result = subprocess.run([*command, "status"], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(json.loads(result.stderr)["reason"], "INVALID_SOURCE_POLICY_PIN")
+            config["source_policy"] = {"path": str(state / "source.json"), "sha256": "0" * 64}
+            path.write_text(json.dumps(config))
+            result = subprocess.run([*command, "status"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_private_custom_profile_and_archive_are_ignored_by_git(self):
         with tempfile.TemporaryDirectory(prefix="engram-profile-test-") as parent:
             subprocess.run(["git", "init", "--quiet", parent], check=True)
@@ -88,13 +113,35 @@ class PersistentProfileTests(unittest.TestCase):
         os.environ.get("ENGRAM_PERSISTENT_DEMO_INTEGRATION") == "1", "requires local Docker"
     )
     def test_real_services_restart_without_replacing_owned_state(self):
+        docker = runpy.run_path(str(SCRIPT))["docker_command"]()
         with tempfile.TemporaryDirectory(prefix="engram-profile-live-") as parent:
             state = Path(parent) / "profile"
-            command = [sys.executable, str(SCRIPT), "--state-dir", str(state)]
+            command = [
+                "/usr/bin/env",
+                f"DOCKER_HOST={docker[-1]}",
+                sys.executable,
+                str(SCRIPT),
+                "--state-dir",
+                str(state),
+            ]
             subprocess.run([*command, "init"], capture_output=True, check=True)
+            profile_path = state / "profile.json"
+            profile = json.loads(profile_path.read_bytes())
+            source_policy = state / "source-policy.json"
+            source_policy.write_bytes(
+                (
+                    REPO / "config/event-source-admission/draft-m3-009-adapter-source-profile.json"
+                ).read_bytes()
+            )
+            profile["source_policy"] = {
+                "path": str(source_policy),
+                "sha256": hashlib.sha256(source_policy.read_bytes()).hexdigest(),
+            }
+            profile_path.write_text(json.dumps(profile))
             original = (state / "profile.json").read_bytes()
             config = json.loads(original)
             container = "engram-memory-" + config["profile_id"]
+            collision_created = False
 
             def read_entity():
                 request = Request(
@@ -108,7 +155,7 @@ class PersistentProfileTests(unittest.TestCase):
                 collision_volume = container + "-data"
                 subprocess.run(
                     [
-                        "docker",
+                        *docker,
                         "volume",
                         "create",
                         "--label",
@@ -118,13 +165,14 @@ class PersistentProfileTests(unittest.TestCase):
                     capture_output=True,
                     check=True,
                 )
+                collision_created = True
                 collision = subprocess.run([*command, "up"], capture_output=True, text=True)
                 self.assertNotEqual(collision.returncode, 0)
                 self.assertEqual(
                     json.loads(collision.stderr)["reason"], "RESOURCE_OWNERSHIP_MISMATCH"
                 )
                 inspection = subprocess.run(
-                    ["docker", "volume", "inspect", collision_volume],
+                    [*docker, "volume", "inspect", collision_volume],
                     capture_output=True,
                     text=True,
                     check=True,
@@ -134,8 +182,9 @@ class PersistentProfileTests(unittest.TestCase):
                     "test-other-owner",
                 )
                 subprocess.run(
-                    ["docker", "volume", "rm", collision_volume], capture_output=True, check=True
+                    [*docker, "volume", "rm", collision_volume], capture_output=True, check=True
                 )
+                collision_created = False
                 first = subprocess.run([*command, "up"], capture_output=True, text=True)
                 self.assertEqual(
                     first.returncode,
@@ -147,9 +196,12 @@ class PersistentProfileTests(unittest.TestCase):
                 first_receipt = json.loads(first.stdout)
                 self.assertEqual(first_receipt["status"], "RUNNING")
                 self.assertEqual(first_receipt["source_events_seeded"], 0)
+                self.assertEqual(
+                    first_receipt["source_policy_sha256"], profile["source_policy"]["sha256"]
+                )
                 subprocess.run(
                     [
-                        "docker",
+                        *docker,
                         "exec",
                         "--workdir",
                         "/workspace",
@@ -185,7 +237,7 @@ class PersistentProfileTests(unittest.TestCase):
                 self.assertEqual((state / "profile.json").read_bytes(), original)
                 self.assertEqual(marker.read_text(), "owned evidence survives")
                 self.assertEqual(read_entity(), entity_before)
-                subprocess.run(["docker", "stop", container], capture_output=True, check=True)
+                subprocess.run([*docker, "stop", container], capture_output=True, check=True)
                 unavailable = subprocess.run([*command, "status"], capture_output=True, text=True)
                 self.assertNotEqual(unavailable.returncode, 0)
                 self.assertEqual(json.loads(unavailable.stderr)["reason"], "DATABASE_NOT_RUNNING")
@@ -208,16 +260,19 @@ class PersistentProfileTests(unittest.TestCase):
                 name = "engram-memory-" + config["profile_id"]
                 for kind, resource in (("container", name), ("volume", name + "-data")):
                     inspection = subprocess.run(
-                        ["docker", kind, "inspect", resource], capture_output=True, text=True
+                        [*docker, kind, "inspect", resource], capture_output=True, text=True
                     )
                     if inspection.returncode == 0:
                         item = json.loads(inspection.stdout)[0]
                         labels = item["Config"]["Labels"] if kind == "container" else item["Labels"]
-                        self.assertEqual(
-                            labels["io.engram.persistent-profile"], config["profile_id"]
+                        expected_owner = (
+                            "test-other-owner"
+                            if kind == "volume" and collision_created
+                            else config["profile_id"]
                         )
+                        self.assertEqual(labels["io.engram.persistent-profile"], expected_owner)
                         subprocess.run(
-                            ["docker", kind, "rm", resource], capture_output=True, check=True
+                            [*docker, kind, "rm", resource], capture_output=True, check=True
                         )
 
     def test_init_is_explicit_and_preserves_identity_on_repeated_invocation(self):

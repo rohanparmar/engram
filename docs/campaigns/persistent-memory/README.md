@@ -74,6 +74,17 @@ the command for an isolated profile; the parent must exist. Its four `ports`
 may be adjusted in the private profile before startup. Remote Docker endpoints
 and reused resources with different ownership labels are rejected.
 
+Before first startup, an operator may add a `source_policy` object to the private
+profile with `path` (absolute regular-file path) and `sha256` (64 lowercase hex
+digits over its exact bytes). The actual Hub checks the bounded file, digest,
+schema and registered sources; all ingress transports share one immutable
+snapshot. Its digest is included in the runtime receipt. Ambient source-policy
+environment variables are deliberately ignored by this profile. Invalid
+configured input never falls back to the fixture policy. This does not activate
+production authority or qualify a Homewalk producer. Once the database has
+recorded a candidate, changing its bytes is rejected by the existing append-once
+policy lifecycle; there is no implicit rotation command.
+
 `reset` requires `--confirm-profile-id` with the exact current ID. It stops the
 profile, moves its directory to a sibling `.retired-<profile-id>` archive, and
 creates new identities. The old stopped database container and named volume

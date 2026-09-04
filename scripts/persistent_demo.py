@@ -102,6 +102,19 @@ def load_profile(state):
         raise ProfileError("INVALID_PORTS")
     if config["purpose"] != "household":
         raise ProfileError("UNSUPPORTED_LOCAL_PURPOSE")
+    if "source_policy" in config:
+        policy = config["source_policy"]
+        if (
+            not isinstance(policy, dict)
+            or set(policy) != {"path", "sha256"}
+            or not isinstance(policy["path"], str)
+            or not Path(policy["path"]).is_absolute()
+            or len(policy["path"]) > 4096
+            or any(char in policy["path"] for char in "\x00\r\n")
+            or not isinstance(policy["sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", policy["sha256"])
+        ):
+            raise ProfileError("INVALID_SOURCE_POLICY_PIN")
     return config
 
 
@@ -390,6 +403,9 @@ def service_environment(config, database_url):
             "ENGRAM_HUB_LOCAL_PURPOSE": config["purpose"],
         }
     )
+    if "source_policy" in config:
+        env["ENGRAM_HUB_LOCAL_SOURCE_POLICY_FILE"] = config["source_policy"]["path"]
+        env["ENGRAM_HUB_LOCAL_SOURCE_POLICY_SHA256"] = config["source_policy"]["sha256"]
     return env
 
 
@@ -535,6 +551,7 @@ def up(state, config, docker):
         "run_id": str(uuid.uuid4()),
         "status": "STARTING",
         "source_events_seeded": 0,
+        "source_policy_sha256": config.get("source_policy", {}).get("sha256"),
         "database_volume": volume,
         "ports": config["ports"],
         "repo_sha": run(["git", "-C", str(REPO), "rev-parse", "HEAD"]),

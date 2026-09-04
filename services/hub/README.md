@@ -208,6 +208,23 @@ run it only when destructive test cleanup is permitted.
 
 ## Typed site event ledger candidate
 
+The local executable accepts an optional exact policy snapshot through
+`ENGRAM_HUB_LOCAL_SOURCE_POLICY_FILE` and
+`ENGRAM_HUB_LOCAL_SOURCE_POLICY_SHA256`. Configure both or neither. The path
+must be absolute and name a regular non-symlink file; the digest is 64 lowercase
+hexadecimal digits over the exact file bytes (including whitespace). The file
+is bounded to 1 MiB, loaded and verified once; HTTP append, gRPC append and Sync
+use the same retained snapshot bytes. A missing, malformed, changed or oversized configured file
+blocks startup; it never falls back to the bundled fixture policy. With neither
+variable set, the existing bundled local candidate remains unchanged.
+
+This is operator-supplied **local-development-only** configuration, not signed
+production policy issuance or activation. The existing append-once database
+policy receipt still rejects a different snapshot for an initialized site.
+Do not use this setting to rotate or revoke a running site's policy; that
+requires the separate authenticated lifecycle. Registered source keys, scope,
+event-type restrictions and integrity checks remain mandatory.
+
 `services/hub/src/events.rs` is the current PostgreSQL site-ledger interface.
 It accepts exact `EventEnvelope` wire bytes, performs typed schema, integrity,
 and source-policy admission, and returns ordered `ACCEPTED`, `DUPLICATE`,

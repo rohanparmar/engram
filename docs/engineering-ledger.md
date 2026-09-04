@@ -13700,3 +13700,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   preflight issue, now corrected with the standard reusable bind option.
   Final persistence, root quality gates and independent review remain pending
   at this ledger point. Full E-02–E-17 implementation is still outstanding.
+- **E-01 review and gate evidence:** DCO heads `c5aaad6` and `2c86ec4`
+  retain the canonical no-role-membership contract and use canonical database
+  health plus live supervisor ownership for readiness. Separate Standards and
+  Spec reviews found and drove those corrections. Re-review identified a test
+  harness local-Docker gap, now corrected before test mutations. The seven-case
+  real-service integration passed (35.425 seconds). `just fmt`, `just lint`,
+  and the bytecode-disabled full `just test` passed with the managed venv on
+  PATH. The root run ended with `Foundation test gate completed.` E-02 work
+  changed the tree during this run, so this is not a final campaign-head receipt.
+- **E-02 first slice:** The Hub now accepts a bounded exact-SHA256-pinned local
+  source-policy file shared by HTTP, gRPC and Sync. Configured failure cannot
+  fall back to fixtures. The persistent profile has an explicit private pin and
+  receipts its digest. Twenty Hub configuration tests and eight Sync service
+  tests passed. Existing local-candidate authority and append-once policy
+  behavior are unchanged. Reviewed Homewalk import and source lifecycle remain
+  outstanding; no captured or live-model acceptance is claimed.
