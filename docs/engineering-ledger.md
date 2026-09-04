@@ -13800,3 +13800,37 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   completion is claimed. The missing proposed task/interface bundle must be
   supplied or a replacement Draft explicitly reviewed before final public
   bridge/runtime contracts can be committed to.
+
+### 2026-09-05: C-01 recovered original campaign reconciliation
+
+- **Checkpoint:** Clean local main and freshly fetched origin/main both resolve
+  to `5a6ad1c13aa30cc39367006c5d66719e2ffc5211`. Continued on
+  `task/C-01-persistent-memory-reconciliation`; prior E-01/E-02/E-04/E-06/E-07
+  runtime foundations are unchanged.
+- **Recovered sources:** Read the supplied continuation and recovery receipt;
+  all ten original manifest entries pass actual byte-count/SHA-256 verification.
+  Both existing documents match their checkpoint Git blobs. Original task
+  records, baselines, source audit and validation report remain unchanged.
+  This supersedes the earlier missing-bundle blocker prospectively, without
+  rewriting the historical checkpoint or claiming files were available then.
+- **Reconciliation:** 52-task mapping and 304 exact original implementation/
+  acceptance rows now distinguish source present, tested slices, partial,
+  blocked/deferred and NOT_RUN work. Original E-01 exposes additional missing
+  reset-agent/snapshot/distinct-journal obligations; none of the five preserved
+  slices meets its full campaign acceptance. Homewalk remains unavailable.
+- **Source preservation:** A narrow manifest-pinned formatter exemption
+  prevents rewriting historical source bytes. TDD reproduced the unwanted
+  validator selection, then passed with digest checks; changed manifest/source,
+  missing-file and symlink negatives plus unlisted-file formatting are covered.
+  A separate coverage test verifies every original requirement text/ID once.
+- **Planning check:** Original validator ran only in a temporary copy because
+  it writes its report. Structure PASS, 52 tasks/20 waves/zero errors; optional
+  JSON Schema check NOT_RUN (jsonschema unavailable). This is no product test.
+- **Approval boundary:** C-01 mapping/sequence RFC is Draft pending maintainer
+  review. C-02 explicitly owns canonical schema/fixture creation; a finalized
+  schema is not missing user input. C-02 compatibility and C-03 ontology,
+  quality and simulation recovery approvals remain separate. No canonical
+  status, policy, retention, protocol release or physical deployment changed.
+- **Verification:** Narrow preservation/coverage checks pass; clean fixed-head
+  fmt/lint/full test/persistence receipts and independent review will be appended
+  after the implementation checkpoint is fixed. See `docs/task-reports/C-01.md`.

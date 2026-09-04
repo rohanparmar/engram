@@ -16,6 +16,38 @@ change canonical milestone statuses. The user assigned this bounded campaign,
 so the canonical graph's ordinary task-selection order does not select its
 scope. Required contracts, checks and human approval boundaries still apply.
 
+## Recovered-source continuation, 5 September 2026
+
+The preceding missing-file statement describes the initial implementation run,
+not the current inputs. The original bundle is now recovered under `sources/`.
+All ten original files match their original manifest byte counts and SHA-256
+digests; the two previously committed documents also retain their `5a6ad1c`
+Git blob identities. Neither historical baseline nor the original source audit
+has been rewritten. The supplied [continuation note](CODEX_CONTINUE_5a6ad1c.md)
+and [recovery receipt](RECOVERY_VERIFICATION_5a6ad1c.json) are preserved separately.
+
+Remote `main` and the clean local checkout were verified at
+`5a6ad1c13aa30cc39367006c5d66719e2ffc5211` before the C-01 branch was created.
+The earlier candidate work was subsequently pushed to `main` at the user's
+request; the no-push statement below remains the historical implementation-run
+receipt. No E-01/E-02/E-04/E-06/E-07 foundation is replaced by this continuation.
+
+Read the [requirement-level reconciliation](RECONCILIATION.md),
+[C-01 report](../../task-reports/C-01.md), and
+[campaign sequencing proposal](../../rfcs/long-memory-demo-campaign.md) before
+assigning dependent work. These supersede the earlier inferred scope inventory,
+not its recorded test history. Campaign `PROPOSED` records and canonical task
+statuses are unchanged. C-01's explicit mapping/sequence approval is pending;
+the user's Engram-only assignment is recorded, not treated as approval of an
+unseen mapping or of C-02/C-03's separately gated contracts and profiles.
+
+`INTERFACES.md` is an original proposed checklist. C-02 owns creating the
+canonical machine contracts and compatibility fixtures; absence of those
+finished outputs is not a missing user input. The
+[C-02/C-03 review package](CONTRACT_REVIEW.md) records the additive design,
+precise compatibility decisions, required approvals and Homewalk handoff.
+No cross-repository or captured-input acceptance is claimed.
+
 ## Engram scope and traceability
 
 | Campaign work | Canonical task surfaces | Acceptance |

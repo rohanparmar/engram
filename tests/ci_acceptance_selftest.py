@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -22,6 +24,67 @@ FORMAT_SPEC.loader.exec_module(CI_FORMAT)
 
 
 class CiAcceptanceSelfTest(unittest.TestCase):
+    def test_campaign_reconciliation_covers_each_original_requirement(self) -> None:
+        campaign = ROOT / "docs/campaigns/persistent-memory"
+        records = [
+            json.loads(line)
+            for line in (campaign / "sources/DEMO_TASKS.jsonl").read_text().splitlines()
+        ]
+        report = (campaign / "RECONCILIATION.md").read_text()
+        expected = []
+        for task in records[1:]:
+            for kind, field in (("I", "implementation_changes"), ("A", "acceptance")):
+                for index, requirement in enumerate(task[field], 1):
+                    row = f"{task['id']}.{kind}{index}"
+                    expected.append(row)
+                    self.assertIn(f"| {row} | {requirement.replace('|', '&#124;')} |", report)
+        actual = re.findall(r"^\| ([CEHX]-\d{2}\.[IA]\d+) \|", report, re.MULTILINE)
+        self.assertCountEqual(actual, expected)
+
+    def test_recovered_originals_are_verified_not_reformatted(self) -> None:
+        source = "docs/campaigns/persistent-memory/sources/"
+        paths = {
+            source + "validate_demo_bundle.py",
+            source + "TASK_SCHEMA.json",
+            source + "unlisted.py",
+            "scripts/ci_format.py",
+        }
+        python_paths, prettier_paths, _ = CI_FORMAT.formatter_inputs(paths, paths)
+        self.assertEqual(python_paths, [source + "unlisted.py", "scripts/ci_format.py"])
+        self.assertEqual(prettier_paths, [])
+
+    def test_recovered_source_tampering_cannot_bypass_format_gate(self) -> None:
+        prefix = Path("docs/campaigns/persistent-memory/sources")
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary)
+            directory = repository / prefix
+            shutil.copytree(ROOT / prefix, directory)
+            original = directory / "validate_demo_bundle.py"
+            manifest = directory / "MANIFEST.json"
+            original_wire = original.read_bytes()
+            manifest_wire = manifest.read_bytes()
+            with mock.patch.object(CI_FORMAT, "ROOT", repository):
+                for name in ("validate_demo_bundle.py", "MANIFEST.json"):
+                    with self.subTest(tampered=name):
+                        path = directory / name
+                        retained = path.read_bytes()
+                        path.write_bytes(retained + b"\n")
+                        with self.assertRaisesRegex(RuntimeError, "mismatch"):
+                            CI_FORMAT.formatter_inputs(set(), set())
+                        path.write_bytes(retained)
+                original.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    CI_FORMAT.formatter_inputs(set(), set())
+                outside = repository / "outside.py"
+                outside.write_bytes(original_wire)
+                original.symlink_to(outside)
+                with self.assertRaisesRegex(RuntimeError, "symlink"):
+                    CI_FORMAT.formatter_inputs(set(), set())
+                original.unlink()
+                original.write_bytes(original_wire)
+                self.assertEqual(manifest.read_bytes(), manifest_wire)
+                self.assertEqual(len(CI_FORMAT.immutable_source_paths()), 11)
+
     def test_whole_repository_sources_are_formatter_inputs(self) -> None:
         all_paths = CI_FORMAT.visible_paths()
         python_paths, prettier_paths, cpp_paths = CI_FORMAT.formatter_inputs(all_paths, set())

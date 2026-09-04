@@ -1,0 +1,16 @@
+{
+  "kind": "PLANNING_BUNDLE_VALIDATION_ONLY",
+  "status": "PASS",
+  "task_count": 52,
+  "task_counts_by_repo": {
+    "integration": 11,
+    "engram": 17,
+    "Homewalk": 24
+  },
+  "dependency_waves": 20,
+  "schema_validation": "PASS",
+  "repository_tests_run": false,
+  "device_or_model_runs_performed": false,
+  "empirical_results_available": false,
+  "errors": []
+}

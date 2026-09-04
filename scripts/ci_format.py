@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -24,6 +26,29 @@ PRETTIER_EXCLUDED_PATHS = frozenset(
         "tests/conformance/cpp/dependencies.lock.json",
     }
 )
+
+
+def immutable_source_paths() -> set[str]:
+    """Preserve recovered planning artifacts only after verifying their original bytes."""
+    prefix = "docs/campaigns/persistent-memory/sources/"
+    directory = ROOT / prefix
+    manifest = directory / "MANIFEST.json"
+    expected = "c22584dcd6237d2210060b3bcd764d1903e9c144b48dbba16737e0044fa5a146"
+    if directory.is_symlink() or manifest.is_symlink():
+        raise RuntimeError("recovered campaign sources must not be symlinks")
+    wire = manifest.read_bytes()
+    if hashlib.sha256(wire).hexdigest() != expected:
+        raise RuntimeError("recovered campaign manifest digest mismatch")
+    paths = {prefix + "MANIFEST.json"}
+    for entry in json.loads(wire)["files"]:
+        path = directory / entry["name"]
+        if path.is_symlink():
+            raise RuntimeError(f"recovered campaign source is a symlink: {path}")
+        wire = path.read_bytes()
+        if len(wire) != entry["bytes"] or hashlib.sha256(wire).hexdigest() != entry["sha256"]:
+            raise RuntimeError(f"recovered campaign source digest/size mismatch: {path}")
+        paths.add(prefix + entry["name"])
+    return paths
 
 
 def git_lines(*arguments: str, check: bool = True) -> list[str]:
@@ -94,6 +119,8 @@ def visible_paths() -> set[str]:
 def formatter_inputs(
     all_paths: set[str], changed_paths: set[str]
 ) -> tuple[list[str], list[str], list[str]]:
+    # Exact manifest entries only, never a directory-wide formatter bypass.
+    all_paths = all_paths - immutable_source_paths()
     python_paths = sorted(path for path in all_paths if path.endswith(".py"))
     prettier_paths = sorted(
         path

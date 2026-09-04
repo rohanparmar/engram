@@ -5,3 +5,7 @@ gen/** -whitespace
 # Preserve the byte-exact pg_dump reference snapshot. Migration regeneration,
 # restore equality, and catalog-fingerprint gates own drift for this artifact.
 db/schema.sql -whitespace
+
+# The recovered original includes a final blank line. Its pinned manifest and
+# all source hashes are verified by the format gate; do not rewrite history.
+docs/campaigns/persistent-memory/sources/BUILD_ORDER.md whitespace=-blank-at-eof

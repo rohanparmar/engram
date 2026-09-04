@@ -1,0 +1,55 @@
+{
+  "purpose": "Implementation specification; not implementation or test execution evidence",
+  "files": [
+    {
+      "name": "ACCEPTANCE_MATRIX.md",
+      "bytes": 5913,
+      "sha256": "0d2dff0f0da6dc4a4bb4414d28ede505a291ce92e2dd4239ddcb1901c8f272ad"
+    },
+    {
+      "name": "BUILD_ORDER.md",
+      "bytes": 4549,
+      "sha256": "0a3a63654af59321fbffb0ccf133884c33e1bdda0a48389eb483a1f28eb82098"
+    },
+    {
+      "name": "DEMO_TASKS.jsonl",
+      "bytes": 89904,
+      "sha256": "134d24b982dcf28cbe35e73fb887bb856dc867f59997025519a0c447054ce446"
+    },
+    {
+      "name": "IMPLEMENTATION_SPEC.md",
+      "bytes": 31455,
+      "sha256": "1400afc684bc7a8afb97caf8457856c848890a4a1421a9dbcff91392d16f015e"
+    },
+    {
+      "name": "INTERFACES.md",
+      "bytes": 9011,
+      "sha256": "e14230d4c6d8bc6d476bdd9bea359bd634ce7485556387667a6b55f55241e6b1"
+    },
+    {
+      "name": "README.md",
+      "bytes": 1661,
+      "sha256": "a66b78cbcee6d50db46053577d1ad26f3ae1dfb1e37d83f357a0e5b6ddf17b8a"
+    },
+    {
+      "name": "SOURCE_AUDIT.md",
+      "bytes": 7060,
+      "sha256": "e1cee7f8382d0c77736b1bd8a87f3f4ad04138adbe9ec85a9339084e2644dba3"
+    },
+    {
+      "name": "TASK_SCHEMA.json",
+      "bytes": 4313,
+      "sha256": "48be3e7345d679edf20918a21e71c2988a75ff2ebb002efcd4f7998abb9bc5c5"
+    },
+    {
+      "name": "VALIDATION_REPORT.json",
+      "bytes": 369,
+      "sha256": "6372fd0b0bc86b0f4e47ab4962df921fd56aa895c117c87819cf8be7bb323487"
+    },
+    {
+      "name": "validate_demo_bundle.py",
+      "bytes": 5265,
+      "sha256": "dc1213f662a6b61542afa7bb0cbf6cf296cd539cd1203c93fd1955c3e704dd5c"
+    }
+  ]
+}
