@@ -13755,3 +13755,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   passed migrations/security and many transport cases but later failed in the
   site-ledger phase while the worktree was changing. It is not a passing final
   receipt; a clean checkpoint rerun with retained full logs is required.
+- **E-04 review remediation:** Both fixed-head reviews found that exact retry
+  must recheck current parent visibility. Standards additionally found that a
+  serializable-default connection can retain a pre-lock snapshot. Restrictive
+  RLS regressions now cover all four parent types, and a forced two-writer
+  lock race reproduced the serialization failure before explicit read-committed
+  isolation fixed it. The combined PostgreSQL case passed (0.53 seconds).
+  The logged root rerun also hit this newly added red test before the fix;
+  neither failed root receipt is represented as a passing final gate.

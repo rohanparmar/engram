@@ -365,7 +365,13 @@ impl EntityRegistry {
             .evidence_segment_ids()
             .map(|id| Uuid::from_bytes(id.into_bytes()))
             .collect::<BTreeSet<_>>();
-        let transaction = self.client.transaction().await.map_err(map_db_error)?;
+        let transaction = self
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
         transaction
             .query_one(
@@ -374,19 +380,6 @@ impl EntityRegistry {
             )
             .await
             .map_err(map_db_error)?;
-        match load_hypothesis(&transaction, hypothesis.hypothesis_id()).await {
-            Ok(stored) => {
-                if stored.automatic_merge_policy != self.merge_policy
-                    || !same_hypothesis(&stored.hypothesis, hypothesis)
-                {
-                    return Err(EntityRegistryError::Conflict);
-                }
-                transaction.commit().await.map_err(map_db_error)?;
-                return Ok(());
-            }
-            Err(EntityRegistryError::NotFound) => {}
-            Err(error) => return Err(error),
-        }
         require_visible_ids(&transaction, ScopedParent::Entity, &entity_ids).await?;
         require_visible_ids(
             &transaction,
@@ -408,6 +401,19 @@ impl EntityRegistry {
             &evidence_segment_ids,
         )
         .await?;
+        match load_hypothesis(&transaction, hypothesis.hypothesis_id()).await {
+            Ok(stored) => {
+                if stored.automatic_merge_policy != self.merge_policy
+                    || !same_hypothesis(&stored.hypothesis, hypothesis)
+                {
+                    return Err(EntityRegistryError::Conflict);
+                }
+                transaction.commit().await.map_err(map_db_error)?;
+                return Ok(());
+            }
+            Err(EntityRegistryError::NotFound) => {}
+            Err(error) => return Err(error),
+        }
         if lock_entity_projection(&transaction, hypothesis.observed_entity_id())
             .await?
             .0

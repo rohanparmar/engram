@@ -86,13 +86,9 @@ async fn check_retry() {
         Err(EntityRegistryError::Conflict)
     );
     let second = hypothesis_with_id(32, 0.6, false);
-    let mut concurrent = registry(&url, 0.99).await;
-    let (left, right) = tokio::join!(
-        writer.record_hypothesis(&second),
-        concurrent.record_hypothesis(&second)
-    );
-    assert!(left.is_ok() && right.is_ok());
     let admin = fixture_admin(&admin_url).await;
+    check_concurrent_insert(&url, &admin, second).await;
+    let mut concurrent = registry(&url, 0.99).await;
     // Exercise the existing canonical workflow; this synthetic admitted Event
     // is not the typed source-review evidence required by E-05 real import.
     let mut review = IdentityWorkflow::open_local_candidate(
@@ -120,6 +116,7 @@ async fn check_retry() {
         concurrent.record_hypothesis(&input)
     );
     assert!(left.is_ok() && right.is_ok());
+    check_hidden_parents(&admin, &mut writer, &input).await;
     let row = admin
         .query_one(
             "SELECT (SELECT count(*) FROM engram.identity_hypotheses),
@@ -137,6 +134,79 @@ async fn check_retry() {
         ),
         (2, 4, 2)
     );
+}
+
+async fn check_concurrent_insert(url: &str, admin: &Client, input: IdentityHypothesis) {
+    let url = format!("{url}?options=-c%20default_transaction_isolation%3Dserializable");
+    let mut first = registry(&url, 0.99).await;
+    let mut second = registry(&url, 0.99).await;
+    let lock_id = Uuid::from_bytes(input.hypothesis_id().into_bytes());
+    admin
+        .query_one(
+            "SELECT pg_advisory_lock(hashtextextended($1::uuid::text, 0))",
+            &[&lock_id],
+        )
+        .await
+        .unwrap();
+    let repeated = input.clone();
+    let left = tokio::spawn(async move { first.record_hypothesis(&input).await });
+    let right = tokio::spawn(async move { second.record_hypothesis(&repeated).await });
+    // Both transactions must establish their initial snapshot before either
+    // can insert; do not rely on incidental scheduling for this regression.
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            let row = admin
+                .query_one(
+                    "SELECT count(*) FROM pg_locks AS locks
+                JOIN pg_stat_activity AS activity ON activity.pid = locks.pid
+                WHERE activity.datname = current_database() AND locks.locktype = 'advisory'
+                AND NOT locks.granted",
+                    &[],
+                )
+                .await
+                .unwrap();
+            if row.get::<_, i64>(0) == 2 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    admin
+        .query_one(
+            "SELECT pg_advisory_unlock(hashtextextended($1::uuid::text, 0))",
+            &[&lock_id],
+        )
+        .await
+        .unwrap();
+    assert_eq!(left.await.unwrap(), Ok(()));
+    assert_eq!(right.await.unwrap(), Ok(()));
+}
+
+async fn check_hidden_parents(
+    admin: &Client,
+    writer: &mut EntityRegistry,
+    input: &IdentityHypothesis,
+) {
+    for table in ["entities", "events", "actors", "evidence_segments"] {
+        admin
+            .batch_execute(&format!(
+                "CREATE POLICY identity_test_hidden_parent ON engram.{table}
+            AS RESTRICTIVE FOR SELECT TO engram_app USING (false)"
+            ))
+            .await
+            .unwrap();
+        let result = writer.record_hypothesis(input).await;
+        admin
+            .batch_execute(&format!(
+                "DROP POLICY identity_test_hidden_parent ON engram.{table}"
+            ))
+            .await
+            .unwrap();
+        assert_eq!(result, Err(EntityRegistryError::NotFound), "hidden {table}");
+    }
+    writer.record_hypothesis(input).await.unwrap();
 }
 
 fn hypothesis(known_probability: f64, reverse: bool) -> IdentityHypothesis {
