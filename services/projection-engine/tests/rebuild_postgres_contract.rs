@@ -71,7 +71,7 @@ fn rebuild_uses_typed_membership_and_native_sources_not_json() {
         "engram.event_mcap_evidence_references",
         "canonical_claim_from_row",
         "canonical_v1_lineage_from_row",
-        "project_owned_by",
+        "project_beliefs",
     ] {
         assert!(SOURCE.contains(required), "missing {required}");
     }

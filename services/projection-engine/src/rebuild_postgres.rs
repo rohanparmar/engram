@@ -11,11 +11,9 @@ use engram_hub::claims::{
     canonical_claim_from_row, canonical_v1_lineage_from_row, scope_claim_transaction,
     CanonicalV1LineageEntry, CANONICAL_CLAIM_SELECT_COLUMNS, CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
 };
-use engram_state::belief::{
-    starter_adjudicator_artifact_receipt, starter_projection_artifact_receipt,
-};
+use engram_state::belief::starter_projection_artifact_receipt;
 use engram_state::starter::{
-    project_owned_by, BoundValidatorResult, StarterProfile, StarterProjectionRequest,
+    project_beliefs, BoundValidatorResult, StarterProfile, StarterProjectionRequest,
     StarterProjectionTarget, ValidationTarget,
 };
 use engram_validators::contract::{ReasonCode, ValidatorKind, ValidatorResult, ValidatorVerdict};
@@ -281,7 +279,7 @@ async fn rebuild_revision(
     let pure_request =
         StarterProjectionRequest::new(target, claims, relations, evidence_relations, validators);
     let rebuilt = reportable_stored_failure!(
-        project_owned_by(&pure_request).map_err(|_| RebuildError::Projection)
+        project_beliefs(&pure_request).map_err(|_| RebuildError::Projection)
     );
     let rebuilt_input_bytes = rebuilt.canonical_input_v1_bytes().to_vec();
     let rebuilt_output_bytes = rebuilt.canonical_v1_bytes().to_vec();
@@ -590,7 +588,12 @@ struct RevisionHead {
 impl RevisionHead {
     fn from_row(row: &Row) -> Result<Self, RebuildError> {
         let projection_artifact = starter_projection_artifact_receipt();
-        let adjudicator_artifact = starter_adjudicator_artifact_receipt();
+        let profile = StarterProfile::from_name(
+            row.try_get::<_, &str>(28)
+                .map_err(|_| RebuildError::InvalidStoredState)?,
+        )
+        .ok_or(RebuildError::InvalidStoredState)?;
+        let adjudicator_artifact = profile.adjudicator_artifact();
         let artifact_mismatch = row
             .try_get::<_, &str>(29)
             .map_err(|_| RebuildError::InvalidStoredState)?
@@ -691,7 +694,9 @@ impl RevisionHead {
     }
 
     fn target(&self, request: &RebuildRequest) -> Result<StarterProjectionTarget, RebuildError> {
-        if self.projection_profile != "OWNED_BY_V1"
+        let profile = StarterProfile::from_name(&self.projection_profile)
+            .ok_or(RebuildError::InvalidStoredState)?;
+        if self.predicate != profile.predicate()
             || self.purpose_scope.len() != 1
             || self.purpose_scope.first().map(String::as_str) != Some(request.context().purpose())
         {
@@ -738,7 +743,7 @@ impl RevisionHead {
             entity_id(self.subject_entity_id)?,
             Predicate::new(self.predicate.clone()).map_err(|_| RebuildError::InvalidStoredState)?,
             scope,
-            StarterProfile::OwnedByV1,
+            profile,
             self.evaluated_at,
         ))
     }

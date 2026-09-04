@@ -13724,3 +13724,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   verifies its database digest, HTTP/gRPC share exact retained bytes in a real
   PostgreSQL test, and Sync retains epoch 2 after its input buffer is discarded.
   Both named transport tests passed. Review does not qualify full E-02 ingress.
+- **E-06 structural world profiles:** An internal Draft RFC precedes the closed
+  typed projector extension. `normal_location`, `observed_at`, `inside`, `on`,
+  `in_room` and finite Boolean `traversable` remain independent of ownership.
+  The pre-change ownership golden output remains byte-identical. Existing
+  scoped persistence/rebuild and an additive migration retain canonical
+  current/history/lineage/replay/outbox authority. The 16-case pure suite and
+  seven-profile real PostgreSQL retry/reconnect/rebuild test passed. The full
+  database migration/security/snapshot gate passed after correcting a
+  restore-normalization issue. Actual source geometry/review validation,
+  temporal public reads, final root gates and fixed-head review remain pending;
+  this is not captured-home acceptance or C-03 approval.

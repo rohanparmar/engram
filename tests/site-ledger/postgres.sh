@@ -12,6 +12,9 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions)
+      printf 'world_postgres\n'
+      ;;
     local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate \
       |replay_fixed_set_collapses_missing_parents_and_hidden_sidecars \
       |batch_preserves_accepted_duplicate_rejected_and_quarantined_order \
@@ -203,6 +206,7 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions
   local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate
   replay_fixed_set_collapses_missing_parents_and_hidden_sidecars
   batch_preserves_accepted_duplicate_rejected_and_quarantined_order
@@ -278,6 +282,11 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     test_command=(
       ./scripts/mise.sh exec -- cargo test -p engram-inspector-api
       "$expected_test_name" -- --exact --ignored --test-threads=1
+    )
+  elif [[ "$test_target" == "world_postgres" ]]; then
+    test_command=(
+      ./scripts/mise.sh exec -- cargo test --locked -p engram-projection-engine --test "$test_target"
+      "$acceptance_test" -- --exact --ignored --test-threads=1
     )
   else
     test_command=(

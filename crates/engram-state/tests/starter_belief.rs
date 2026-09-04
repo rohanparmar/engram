@@ -22,12 +22,18 @@ use engram_state::{
         STARTER_PROJECTION_ARTIFACT_SHA256,
     },
     starter::{
-        project_owned_by, BoundValidatorResult, StarterProfile, StarterProjectionError,
-        StarterProjectionRequest, StarterProjectionTarget, ValidationTarget,
+        project_beliefs, project_owned_by, BoundValidatorResult, StarterProfile,
+        StarterProjectionError, StarterProjectionRequest, StarterProjectionTarget,
+        ValidationTarget,
     },
 };
 use engram_validators::contract::{ReasonCode, ValidatorKind, ValidatorResult, ValidatorVerdict};
 use prost_types::{value::Kind, Struct, Value};
+
+const OWNERSHIP_GOLDEN: [u8; 32] = [
+    0x11, 0xd7, 0xab, 0xd5, 0xb0, 0x88, 0x92, 0xee, 0xe6, 0x24, 0x14, 0x38, 0x02, 0xd8, 0x16, 0xf0,
+    0x50, 0x9a, 0x6b, 0x06, 0x61, 0x24, 0xa2, 0xa4, 0xdd, 0x66, 0x17, 0x63, 0xf7, 0x7f, 0x36, 0x8b,
+];
 
 #[test]
 fn golden_alice_to_bob_has_current_history_and_complete_lineage() {
@@ -69,6 +75,7 @@ fn golden_alice_to_bob_has_current_history_and_complete_lineage() {
     );
 
     let projection = project_owned_by(&request).unwrap();
+    assert_eq!(projection.projection_hash().into_bytes(), OWNERSHIP_GOLDEN);
     assert_eq!(format!("{projection:?}"), "StarterProjection([REDACTED])");
     assert_eq!(
         format!("{:?}", projection.current()),
@@ -734,6 +741,199 @@ fn artifact_receipts_hash_exact_semantic_descriptors() {
             .into_bytes(),
         STARTER_ADJUDICATOR_ARTIFACT_SHA256,
     );
+}
+
+#[test]
+fn world_relations_are_distinct_closed_profiles_with_exact_evidence() {
+    let mut keys = std::collections::BTreeSet::new();
+    for profile in [
+        StarterProfile::NormalLocationV1,
+        StarterProfile::ObservedAtV1,
+        StarterProfile::InsideV1,
+        StarterProfile::OnV1,
+        StarterProfile::InRoomV1,
+    ] {
+        let input = world_request(profile, ScalarValue::Entity(entity_id(12)), None, 150);
+        let projection = project_beliefs(&input).unwrap();
+        assert_eq!(
+            projection.current().status(),
+            StarterBeliefStatus::Provisional
+        );
+        assert_eq!(projection.current().lineage().evidence_relations().len(), 1);
+        assert_ne!(
+            projection.current().adjudicator_version(),
+            engram_state::belief::OWNED_BY_STARTER_ADJUDICATOR_VERSION
+        );
+        assert!(keys.insert(projection.target().key_hash().into_bytes()));
+        assert!(project_owned_by(&input).is_err());
+        assert_eq!(StarterProfile::from_name(profile.as_str()), Some(profile));
+        assert!(project_beliefs(&world_request(
+            profile,
+            ScalarValue::Boolean(true),
+            None,
+            150
+        ))
+        .is_err());
+        let missing = StarterProjectionRequest::new(
+            input.target().clone(),
+            input.claims().to_vec(),
+            vec![],
+            vec![],
+            input.validator_results().to_vec(),
+        );
+        assert_eq!(
+            project_beliefs(&missing),
+            Err(StarterProjectionError::ClaimEvidenceMissing)
+        );
+    }
+    assert_eq!(StarterProfile::from_name("arbitrary_relation"), None);
+}
+
+#[test]
+fn traversability_is_boolean_finite_and_expires_without_rewriting_observations() {
+    let profile = StarterProfile::TraversableV1;
+    assert!(project_beliefs(&world_request(
+        profile,
+        ScalarValue::Boolean(true),
+        None,
+        150
+    ))
+    .is_err());
+    assert!(project_beliefs(&world_request(
+        profile,
+        ScalarValue::Entity(entity_id(12)),
+        Some(200),
+        150
+    ))
+    .is_err());
+    let before = world_request(profile, ScalarValue::Boolean(false), Some(200), 150);
+    let current = project_beliefs(&before).unwrap();
+    assert_eq!(
+        current.current().selected(),
+        Some(&ExactBeliefValue::new(ScalarValue::Boolean(false)))
+    );
+    let after = world_request(profile, ScalarValue::Boolean(false), Some(200), 250);
+    let expired = project_beliefs(&after).unwrap();
+    assert_eq!(expired.current().status(), StarterBeliefStatus::Unknown);
+    assert_eq!(
+        expired.history()[0].selected(),
+        current.current().selected()
+    );
+    assert_eq!(before.claims()[0], after.claims()[0]);
+    assert_eq!(before.target().key_hash(), after.target().key_hash());
+}
+
+fn world_request(
+    profile: StarterProfile,
+    value: ScalarValue,
+    until: Option<i64>,
+    at: i64,
+) -> StarterProjectionRequest {
+    world_request_with_id(profile, value, until, at, 1)
+}
+
+#[test]
+fn world_conflicts_and_unknown_validation_do_not_become_last_write_wins() {
+    for profile in [
+        StarterProfile::NormalLocationV1,
+        StarterProfile::ObservedAtV1,
+        StarterProfile::InsideV1,
+        StarterProfile::OnV1,
+        StarterProfile::InRoomV1,
+        StarterProfile::TraversableV1,
+    ] {
+        let first_value = if profile == StarterProfile::TraversableV1 {
+            ScalarValue::Boolean(false)
+        } else {
+            ScalarValue::Entity(entity_id(11))
+        };
+        let second_value = if profile == StarterProfile::TraversableV1 {
+            ScalarValue::Boolean(true)
+        } else {
+            ScalarValue::Entity(entity_id(12))
+        };
+        let first = world_request_with_id(profile, first_value, Some(200), 150, 1);
+        let second = world_request_with_id(profile, second_value, Some(200), 150, 2);
+        let claims = [first.claims(), second.claims()].concat();
+        let evidence = [first.evidence_relations(), second.evidence_relations()].concat();
+        let validators = [first.validator_results(), second.validator_results()].concat();
+        let target = first.target().clone();
+        let forward = StarterProjectionRequest::new(
+            target.clone(),
+            claims.clone(),
+            vec![],
+            evidence.clone(),
+            validators.clone(),
+        );
+        let reverse = StarterProjectionRequest::new(
+            target.clone(),
+            claims.into_iter().rev().collect(),
+            vec![],
+            evidence.into_iter().rev().collect(),
+            validators.into_iter().rev().collect(),
+        );
+        let result = project_beliefs(&forward).unwrap();
+        assert_eq!(result.current().status(), StarterBeliefStatus::Disputed);
+        assert!(result.current().selected().is_none());
+        assert_eq!(result.current().alternatives().len(), 2);
+        assert_eq!(result, project_beliefs(&reverse).unwrap());
+        let unvalidated = StarterProjectionRequest::new(
+            target,
+            first.claims().to_vec(),
+            vec![],
+            first.evidence_relations().to_vec(),
+            vec![],
+        );
+        assert_eq!(
+            project_beliefs(&unvalidated).unwrap().current().status(),
+            StarterBeliefStatus::Unknown
+        );
+    }
+}
+
+fn world_request_with_id(
+    profile: StarterProfile,
+    value: ScalarValue,
+    until: Option<i64>,
+    at: i64,
+    suffix: u8,
+) -> StarterProjectionRequest {
+    let claim = Claim::record(
+        NewClaim::new(
+            claim_id(suffix),
+            ClaimProposition::new(
+                entity_id(10),
+                Predicate::new(profile.predicate()).unwrap(),
+                value,
+                None,
+            ),
+            WorldValidInterval::new(timestamp(100, 0), until.map(|end| timestamp(end, 0))).unwrap(),
+            provenance(suffix),
+            scope(4),
+            EmbodimentConstraints::new(vec![]).unwrap(),
+            None,
+            Probability::new(0.8).unwrap(),
+            ClaimStatus::Proposed,
+            StructuredValue::empty(),
+        )
+        .unwrap(),
+        RecordedTime::new(timestamp(500, 0)),
+    );
+    let at = timestamp(at, 0);
+    let validations = supported_validations(&[&claim], at);
+    StarterProjectionRequest::new(
+        StarterProjectionTarget::new(
+            entity_id(10),
+            Predicate::new(profile.predicate()).unwrap(),
+            scope(4),
+            profile,
+            at,
+        ),
+        vec![claim],
+        vec![],
+        vec![evidence(30 + suffix, claim_id(suffix), 40 + suffix, 0, 4)],
+        validations,
+    )
 }
 
 fn request(

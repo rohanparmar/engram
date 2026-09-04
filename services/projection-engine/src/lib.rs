@@ -7,7 +7,7 @@ use std::fmt::{self, Debug, Display, Formatter};
 use std::future::Future;
 
 use engram_hub::claims::ClaimStoreContext;
-use engram_state::starter::{BoundValidatorResult, StarterProfile, StarterProjectionTarget};
+use engram_state::starter::{BoundValidatorResult, StarterProjectionTarget};
 use uuid::Uuid;
 
 mod correction;
@@ -65,8 +65,7 @@ impl ProjectKeyRequest {
         if Uuid::from_bytes(scope.tenant_id().into_bytes()) != context.tenant_id()
             || Uuid::from_bytes(scope.site_id().into_bytes()) != context.site_id()
             || scope.purpose().as_str() != context.purpose()
-            || target.profile() != StarterProfile::OwnedByV1
-            || target.predicate().as_str() != "owned_by"
+            || target.predicate().as_str() != target.profile().predicate()
             || validator_results
                 .iter()
                 .any(|bound| bound.evaluated_at() != target.evaluated_at())

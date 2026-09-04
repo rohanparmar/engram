@@ -12,11 +12,11 @@ use engram_hub::claims::{
     CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
 };
 use engram_state::belief::{
-    starter_adjudicator_artifact_receipt, starter_projection_artifact_receipt, ExactBeliefValue,
-    StarterBeliefSnapshot, StarterBeliefStatus,
+    starter_projection_artifact_receipt, ExactBeliefValue, StarterBeliefSnapshot,
+    StarterBeliefStatus,
 };
 use engram_state::starter::{
-    project_owned_by, BoundValidatorResult, StarterProjection, StarterProjectionRequest,
+    project_beliefs, BoundValidatorResult, StarterProjection, StarterProjectionRequest,
     ValidationTarget,
 };
 use serde_json::{json, Value as JsonValue};
@@ -392,7 +392,7 @@ impl PostgresProjectionRepository {
             validator_results,
         );
         let projection =
-            project_owned_by(&pure_request).map_err(|_| ProjectionError::Adjudication)?;
+            project_beliefs(&pure_request).map_err(|_| ProjectionError::Adjudication)?;
         let outcome = persist_projection(&transaction, &pure_request, &projection).await?;
         transaction
             .commit()
@@ -890,7 +890,7 @@ async fn persist_projection(
     let replay_input_edge_count = replay_counts.edges()?;
     let replay_input_validator_count = replay_counts.validator_results;
     let projection_artifact = starter_projection_artifact_receipt();
-    let adjudicator_artifact = starter_adjudicator_artifact_receipt();
+    let adjudicator_artifact = target.profile().adjudicator_artifact();
     let projection_canonical = projection.canonical_v1_bytes().to_vec();
     let projection_input_v1_bytes = projection.canonical_input_v1_bytes().to_vec();
     let projection_input_sha256 = projection.input_hash().into_bytes().to_vec();
@@ -910,9 +910,7 @@ async fn persist_projection(
         .map(|group| group.as_str().to_owned())
         .collect::<Vec<_>>();
     let privacy_class = target.scope().privacy().as_str();
-    let projection_profile = match target.profile() {
-        engram_state::starter::StarterProfile::OwnedByV1 => "OWNED_BY_V1",
-    };
+    let projection_profile = target.profile().as_str();
     let revision_i64 =
         i64::try_from(projection_revision).map_err(|_| ProjectionError::InvalidStoredState)?;
 
@@ -1723,6 +1721,7 @@ fn exact_value_json(value: &ExactBeliefValue) -> Result<JsonValue, ProjectionErr
         ScalarValue::Entity(entity_id) => Ok(json!({
             "entity_id": Uuid::from_bytes(entity_id.into_bytes())
         })),
+        ScalarValue::Boolean(value) => Ok(json!({"boolean": value})),
         _ => Err(ProjectionError::InvalidStoredState),
     }
 }
@@ -1733,7 +1732,7 @@ fn projection_snapshot_json(
 ) -> Result<JsonValue, ProjectionError> {
     let target = projection.target();
     let projection_artifact = starter_projection_artifact_receipt();
-    let adjudicator_artifact = starter_adjudicator_artifact_receipt();
+    let adjudicator_artifact = target.profile().adjudicator_artifact();
     Ok(json!({
         "belief_contract_version": 1,
         "target": projection_target_json(target),
@@ -1840,9 +1839,7 @@ fn projection_target_json(target: &engram_state::starter::StarterProjectionTarge
     json!({
         "subject_entity_id": entity_uuid(target.subject()),
         "predicate": target.predicate().as_str(),
-        "profile": match target.profile() {
-            engram_state::starter::StarterProfile::OwnedByV1 => "OWNED_BY_V1",
-        },
+        "profile": target.profile().as_str(),
         "evaluated_at": timestamp_json(target.evaluated_at()),
         "scope": {
             "tenant_id": scope_uuid(scope.tenant_id()),
@@ -2771,7 +2768,7 @@ mod tests {
             vec![alice_evidence],
             supported_validations(&[&alice_claim, &bob_claim], evaluated_at),
         );
-        let projection = project_owned_by(&request).unwrap();
+        let projection = project_beliefs(&request).unwrap();
         let encoded = projection_snapshot_json(&request, &projection).unwrap();
         let alice_history = &encoded["history"][0];
 
@@ -2830,7 +2827,7 @@ mod tests {
             vec![future_evidence.clone(), future_evidence.clone()],
             validations,
         );
-        let projection = project_owned_by(&request).unwrap();
+        let projection = project_beliefs(&request).unwrap();
         assert!(!projection
             .current()
             .lineage()
@@ -2901,7 +2898,7 @@ mod tests {
             vec![future_evidence],
             supported_validations(&[&current_claim, &future_claim], evaluated_at),
         );
-        let reordered_projection = project_owned_by(&reordered_request).unwrap();
+        let reordered_projection = project_beliefs(&reordered_request).unwrap();
         let reordered_encoded =
             projection_snapshot_json(&reordered_request, &reordered_projection).unwrap();
         assert_eq!(
@@ -3065,7 +3062,7 @@ mod tests {
             vec![],
             validations,
         );
-        let projection = project_owned_by(&request).unwrap();
+        let projection = project_beliefs(&request).unwrap();
 
         assert_eq!(projection.current().alternatives().len(), 65);
         assert_eq!(
@@ -3111,7 +3108,7 @@ mod tests {
             vec![],
             validations,
         );
-        let projection = project_owned_by(&request).unwrap();
+        let projection = project_beliefs(&request).unwrap();
 
         assert!(projection.current().alternatives().is_empty());
         assert!(projection.canonical_v1_bytes().len() > 4_194_304);

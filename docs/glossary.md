@@ -37,3 +37,16 @@ Implementations should not silently substitute weaker meanings.
 When a new public term changes protocol or safety semantics, use the
 [RFC process](rfcs/README.md). Purely local implementation terminology can use
 an [ADR](adr/README.md).
+
+## Draft persistent-memory vocabulary
+
+These meanings are proposed in the [world-memory RFC](rfcs/proposed-persistent-world-memory.md),
+not a self-approved C-03 or released EMP contract.
+
+| Term | Meaning |
+|---|---|
+| Normal location | A taught storage default or preference, independent of observed position and ownership. |
+| Observed anchor | The place/anchor linked to an exact source observation; it is a last-seen hint, not proof of an unobserved current position. |
+| Direct containment/support | A source-grounded `inside`/`on` relation without automatic transitive inference. |
+| Temporary traversability | A finite-interval Boolean observation about a route/region; it does not confer permission or establish compatibility with every robot. |
+| Action-time freshness | A view evaluated for a particular task/action from retained source time; it never rewrites an immutable observation to appear fresh. |

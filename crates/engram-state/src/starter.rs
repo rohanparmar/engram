@@ -14,21 +14,83 @@ use engram_core::{
 use engram_validators::contract::{ValidatorKind, ValidatorResult, ValidatorVerdict};
 
 use crate::belief::{
-    starter_adjudicator_artifact_receipt, starter_projection_artifact_receipt, BeliefInterval,
-    BeliefLineage, BeliefProbability, ClaimRelationLineage, EvidenceLineage, ExactBeliefValue,
-    StarterArtifactReceipt, StarterBeliefSnapshot, StarterBeliefStatus, ValidationLineage,
+    starter_adjudicator_artifact_receipt, starter_projection_artifact_receipt,
+    world_adjudicator_artifact_receipt, BeliefInterval, BeliefLineage, BeliefProbability,
+    ClaimRelationLineage, EvidenceLineage, ExactBeliefValue, StarterArtifactReceipt,
+    StarterBeliefSnapshot, StarterBeliefStatus, ValidationLineage,
 };
 
 /// Closed starter adjudication profiles.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum StarterProfile {
     OwnedByV1,
+    NormalLocationV1,
+    ObservedAtV1,
+    InsideV1,
+    OnV1,
+    InRoomV1,
+    TraversableV1,
 }
 
 impl StarterProfile {
-    const fn as_str(self) -> &'static str {
+    /// Exact closed persistence spelling, never inferred from an arbitrary predicate.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::OwnedByV1 => "OWNED_BY_V1",
+            Self::NormalLocationV1 => "NORMAL_LOCATION_V1",
+            Self::ObservedAtV1 => "OBSERVED_AT_V1",
+            Self::InsideV1 => "INSIDE_V1",
+            Self::OnV1 => "ON_V1",
+            Self::InRoomV1 => "IN_ROOM_V1",
+            Self::TraversableV1 => "TRAVERSABLE_V1",
+        }
+    }
+
+    /// Decodes only supported exact profile spellings.
+    #[must_use]
+    pub fn from_name(value: &str) -> Option<Self> {
+        match value {
+            "OWNED_BY_V1" => Some(Self::OwnedByV1),
+            "NORMAL_LOCATION_V1" => Some(Self::NormalLocationV1),
+            "OBSERVED_AT_V1" => Some(Self::ObservedAtV1),
+            "INSIDE_V1" => Some(Self::InsideV1),
+            "ON_V1" => Some(Self::OnV1),
+            "IN_ROOM_V1" => Some(Self::InRoomV1),
+            "TRAVERSABLE_V1" => Some(Self::TraversableV1),
+            _ => None,
+        }
+    }
+
+    /// The one predicate accepted by this profile.
+    #[must_use]
+    pub const fn predicate(self) -> &'static str {
+        match self {
+            Self::OwnedByV1 => "owned_by",
+            Self::NormalLocationV1 => "normal_location",
+            Self::ObservedAtV1 => "observed_at",
+            Self::InsideV1 => "inside",
+            Self::OnV1 => "on",
+            Self::InRoomV1 => "in_room",
+            Self::TraversableV1 => "traversable",
+        }
+    }
+
+    /// Exact admissible Scalar arm; units are forbidden for all starter profiles.
+    #[must_use]
+    pub const fn value_kind(self) -> ScalarKind {
+        match self {
+            Self::TraversableV1 => ScalarKind::Boolean,
+            _ => ScalarKind::Entity,
+        }
+    }
+
+    /// Versioned semantic artifact retained in every current and historical snapshot.
+    #[must_use]
+    pub fn adjudicator_artifact(self) -> StarterArtifactReceipt {
+        match self {
+            Self::OwnedByV1 => starter_adjudicator_artifact_receipt(),
+            _ => world_adjudicator_artifact_receipt(),
         }
     }
 }
@@ -387,6 +449,8 @@ pub enum StarterProjectionError {
     EmptyClaimInput,
     ClaimTargetMismatch,
     ClaimValueMismatch,
+    ClaimEvidenceMissing,
+    UnboundedTemporaryObservation,
     ConflictingClaimIdentity,
     RelationClaimMissing,
     RelationScopeMismatch,
@@ -424,6 +488,20 @@ impl Error for StarterProjectionError {}
 /// Returns [`StarterProjectionError`] when immutable identities conflict or
 /// any Claim, edge, scope, validator target, or evaluation time is inconsistent.
 pub fn project_owned_by(
+    request: &StarterProjectionRequest,
+) -> Result<StarterProjection, StarterProjectionError> {
+    if request.target.profile != StarterProfile::OwnedByV1 {
+        return Err(StarterProjectionError::UnsupportedProfile);
+    }
+    project_beliefs(request)
+}
+
+/// Projects one exact closed profile without I/O, inference or authority grants.
+///
+/// # Errors
+/// Rejects mismatched targets, values, missing world evidence, open-ended
+/// temporary traversability and all invalid immutable lineage or validation.
+pub fn project_beliefs(
     request: &StarterProjectionRequest,
 ) -> Result<StarterProjection, StarterProjectionError> {
     validate_target(&request.target)?;
@@ -498,6 +576,12 @@ pub fn project_owned_by(
             &validations,
         )
     });
+    let adjudicator_version = request.target.profile.adjudicator_artifact().version();
+    let current = current.with_adjudicator_version(adjudicator_version);
+    let history = history
+        .into_iter()
+        .map(|snapshot| snapshot.with_adjudicator_version(adjudicator_version))
+        .collect::<Vec<_>>();
     let canonical_input_v1_bytes = canonical_input_bytes(
         &request.target,
         &claims,
@@ -521,10 +605,7 @@ pub fn project_owned_by(
 }
 
 fn validate_target(target: &StarterProjectionTarget) -> Result<(), StarterProjectionError> {
-    if target.profile != StarterProfile::OwnedByV1 {
-        return Err(StarterProjectionError::UnsupportedProfile);
-    }
-    if target.predicate.as_str() != "owned_by" {
+    if target.predicate.as_str() != target.profile.predicate() {
         return Err(StarterProjectionError::TargetPredicateMismatch);
     }
     Ok(())
@@ -545,10 +626,13 @@ fn canonical_claims<'a>(
         {
             return Err(StarterProjectionError::ClaimTargetMismatch);
         }
-        if claim.proposition().value().kind() != ScalarKind::Entity
+        if claim.proposition().value().kind() != target.profile.value_kind()
             || claim.proposition().unit().is_some()
         {
             return Err(StarterProjectionError::ClaimValueMismatch);
+        }
+        if target.profile == StarterProfile::TraversableV1 && claim.valid_time().end().is_none() {
+            return Err(StarterProjectionError::UnboundedTemporaryObservation);
         }
         if let Some(previous) = claims.insert(claim.claim_id(), claim) {
             if previous.append_fingerprint() != claim.append_fingerprint()
@@ -616,6 +700,15 @@ fn canonical_evidence<'a>(
                 return Err(StarterProjectionError::ConflictingEvidenceIdentity);
             }
         }
+    }
+    if target.profile != StarterProfile::OwnedByV1
+        && claims.keys().any(|claim_id| {
+            !evidence
+                .values()
+                .any(|relation| relation.claim_id() == *claim_id)
+        })
+    {
+        return Err(StarterProjectionError::ClaimEvidenceMissing);
     }
     Ok(evidence)
 }
@@ -1075,7 +1168,7 @@ fn canonical_projection_bytes(
     let mut bytes = CanonicalBytes::new();
     bytes.field(b"engram.state.starter-belief-projection.v1");
     bytes.artifact_receipt(&starter_projection_artifact_receipt());
-    bytes.artifact_receipt(&starter_adjudicator_artifact_receipt());
+    bytes.artifact_receipt(&target.profile.adjudicator_artifact());
     bytes.field(&canonical_evaluation_target_bytes(target));
     bytes.field(input_hash.as_bytes());
     bytes.field(b"CURRENT");

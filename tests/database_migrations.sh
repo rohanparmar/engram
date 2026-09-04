@@ -4,6 +4,15 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
+if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "--update-snapshot" ]]; }; then
+  printf 'Usage: tests/database_migrations.sh [--update-snapshot]\n' >&2
+  exit 2
+fi
+update_snapshot=false
+if [[ "${1:-}" == "--update-snapshot" ]]; then
+  update_snapshot=true
+fi
+
 command -v docker >/dev/null 2>&1 || {
   printf 'Database integration tests require Docker.\n' >&2
   exit 1
@@ -814,6 +823,9 @@ history_after="$(
 [[ "$history_before" == "$history_after" ]] \
   || fail "migration rerun changed schema history"
 run_database_command "$fresh_db" health
+if [[ "$update_snapshot" == "true" ]]; then
+  run_database_command "$fresh_db" snapshot --write
+fi
 run_database_command "$fresh_db" snapshot --check
 
 snapshot_db=engram_snapshot

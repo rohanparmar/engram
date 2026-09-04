@@ -159,6 +159,13 @@ superuser session with separate audit evidence.
 
 ## Reference snapshot
 
+After adding a migration, `tests/database_migrations.sh --update-snapshot`
+regenerates `db/schema.sql` through the canonical `scripts/db.sh snapshot --write`
+operation against its clean disposable database, then runs the normal snapshot
+restore, catalog-equivalence and security checks. The default test invocation
+only checks the snapshot and never updates it. The flag is an explicit source
+artifact update, not a migration against an operator's existing database.
+
 `schema.sql` is a deterministic `pg_dump --schema-only` review snapshot emitted
 from the committed migrations. It is not the operational migration source.
 Tests restore it into a separate empty database in the same PostgreSQL cluster

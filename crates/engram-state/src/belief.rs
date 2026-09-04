@@ -33,6 +33,21 @@ pub const STARTER_ADJUDICATOR_ARTIFACT_SHA256: [u8; 32] = [
     0x43, 0x28, 0x46, 0xf5, 0x4e, 0xae, 0x51, 0x9b, 0x69, 0x89, 0x74, 0xee, 0xb0, 0x92, 0x76, 0x37,
 ];
 
+/// Internal Draft world semantics; the existing ownership artifact is unchanged.
+pub const WORLD_ADJUDICATOR_VERSION: &str = "engram-state/world-starter/v1";
+/// Exact versioned descriptor; changing these semantics requires a new artifact.
+pub const WORLD_ADJUDICATOR_DESCRIPTOR: &[u8] = b"name=engram.state.world-starter-adjudicator\nversion=engram-state/world-starter/v1\nparent=engram-state/owned-by-starter/v1@4a2f19f81176666d2aeeb11647cff922432846f54eae519b698974eeb0927637\nentity-profiles=NORMAL_LOCATION_V1:normal_location,OBSERVED_AT_V1:observed_at,INSIDE_V1:inside,ON_V1:on,IN_ROOM_V1:in_room\nboolean-profile=TRAVERSABLE_V1:traversable:finite-world-interval\nvalues=unitless\nevidence=exact-lineage-required-per-claim\ninference=none\nobserved-at=last-seen-anchor-not-eternal-location\nnormal-location=preference-not-observation\n";
+
+/// Receipt for closed evidence-backed world profiles, not a production approval.
+#[must_use]
+pub fn world_adjudicator_artifact_receipt() -> StarterArtifactReceipt {
+    StarterArtifactReceipt::new(
+        "engram.state.world-starter-adjudicator",
+        WORLD_ADJUDICATOR_VERSION,
+        Sha256Digest::digest(WORLD_ADJUDICATOR_DESCRIPTOR).into_bytes(),
+    )
+}
+
 /// Exact EMP-compatible artifact receipt without an invented UUID identity.
 #[derive(Clone, Eq, PartialEq)]
 pub struct StarterArtifactReceipt {
@@ -491,6 +506,11 @@ impl fmt::Debug for StarterBeliefSnapshot {
 }
 
 impl StarterBeliefSnapshot {
+    pub(crate) fn with_adjudicator_version(mut self, version: &'static str) -> Self {
+        self.adjudicator_version = version;
+        self
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         selected: Option<ExactBeliefValue>,
