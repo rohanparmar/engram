@@ -26,12 +26,17 @@ use crate::rebuild::{
     RebuildPoint, RebuildRequest, SignedRebuildReport,
 };
 
+mod world_read;
+pub use world_read::{
+    read_world_memory, VerifiedWorldRevision, WorldReadEntry, WorldReadRequest, WorldReadResult,
+};
+
 const MAX_REBUILD_REVISIONS: usize = 10_000;
 const MAX_REPLAY_CLAIMS: usize = 256;
 const MAX_REPLAY_EDGES: usize = 1_024;
 const MAX_REPLAY_VALIDATORS: usize = 4_096;
 
-const REVISION_HEADS_SQL: &str = "SELECT
+const REVISION_COLUMNS: &str = "
         belief_id, belief_history_id, projection_revision,
         stable_belief_key_bytes, stable_belief_key_sha256,
         projection_input_v1_bytes, projection_input_sha256,
@@ -46,27 +51,18 @@ const REVISION_HEADS_SQL: &str = "SELECT
         visibility_groups, privacy_class::text, projection_profile,
         projection_artifact_name, projection_version,
         projection_artifact_sha256, adjudicator_artifact_name,
-        adjudicator_version, adjudicator_artifact_sha256
+        adjudicator_version, adjudicator_artifact_sha256,
+        recorded_at_seconds, recorded_at_nanos";
+
+fn revision_heads_sql() -> String {
+    format!(
+        "SELECT {REVISION_COLUMNS}
      FROM (
         SELECT DISTINCT ON (
             stable_belief_key_sha256,
             stable_belief_key_bytes
         )
-            belief_id, belief_history_id, projection_revision,
-            stable_belief_key_bytes, stable_belief_key_sha256,
-            projection_input_v1_bytes, projection_input_sha256,
-            canonical_v1_bytes, projection_output_sha256,
-            evaluated_at_seconds, evaluated_at_nanos,
-            replay_input_claim_count, replay_input_edge_count,
-            replay_input_validator_count,
-            subject_entity_id, predicate, organization_scope_id,
-            household_scope_id, user_scope_id, robot_scope_id, task_scope_id,
-            purpose_scope, scope_valid_from_seconds, scope_valid_from_nanos,
-            scope_valid_until_seconds, scope_valid_until_nanos,
-            visibility_groups, privacy_class, projection_profile,
-            projection_artifact_name, projection_version,
-            projection_artifact_sha256, adjudicator_artifact_name,
-            adjudicator_version, adjudicator_artifact_sha256
+            *
         FROM engram.belief_history
         WHERE tenant_id = engram.current_tenant_id()
           AND site_id = engram.current_site_id()
@@ -82,7 +78,9 @@ const REVISION_HEADS_SQL: &str = "SELECT
      ) AS latest
      ORDER BY stable_belief_key_sha256, stable_belief_key_bytes,
               projection_revision, belief_history_id
-     LIMIT $4";
+     LIMIT $4"
+    )
+}
 
 const CURRENT_PROJECTIONS_SQL: &str = "SELECT
         belief_id, latest_belief_history_id, projection_revision,
@@ -201,7 +199,7 @@ async fn load_revision_heads(
         i64::try_from(MAX_REBUILD_REVISIONS + 1).map_err(|_| RebuildError::InvalidStoredState)?;
     let rows = transaction
         .query(
-            REVISION_HEADS_SQL,
+            &revision_heads_sql(),
             &[
                 &request.context().purpose(),
                 &cutoff_seconds,
@@ -234,50 +232,8 @@ async fn rebuild_revision(
         };
     }
 
-    if head.preflight_mismatch {
-        return Ok((head.stored_mismatch_revision()?, true));
-    }
-    let target = match head.target(request) {
-        Ok(target) => target,
-        Err(RebuildError::InvalidStoredState) => {
-            return Ok((head.stored_mismatch_revision()?, true));
-        }
-        Err(error) => return Err(error),
-    };
-    if target.canonical_key_bytes() != head.stable_key_bytes
-        || target.key_hash().into_bytes() != head.stable_key_sha256
-    {
-        return Ok((head.stored_mismatch_revision()?, true));
-    }
-    let claims = reportable_stored_failure!(
-        load_replay_claims(
-            transaction,
-            head.history_id,
-            head.expected_claim_count,
-            request,
-        )
-        .await
-    );
-    let (relations, evidence_relations) = reportable_stored_failure!(
-        load_replay_edges(
-            transaction,
-            head.history_id,
-            head.expected_edge_count,
-            request,
-        )
-        .await
-    );
-    let validators = reportable_stored_failure!(
-        load_replay_validators(
-            transaction,
-            head.history_id,
-            head.expected_validator_count,
-            request,
-        )
-        .await
-    );
     let pure_request =
-        StarterProjectionRequest::new(target, claims, relations, evidence_relations, validators);
+        reportable_stored_failure!(load_revision_input(transaction, request, &head).await);
     let rebuilt = reportable_stored_failure!(
         project_beliefs(&pure_request).map_err(|_| RebuildError::Projection)
     );
@@ -304,6 +260,44 @@ async fn rebuild_revision(
         rebuilt_output_bytes,
     )?;
     Ok((revision, diverged))
+}
+
+async fn load_revision_input(
+    transaction: &Transaction<'_>,
+    request: &RebuildRequest,
+    head: &RevisionHead,
+) -> Result<StarterProjectionRequest, RebuildError> {
+    let target = head.target(request)?;
+    if head.preflight_mismatch
+        || target.canonical_key_bytes() != head.stable_key_bytes
+        || target.key_hash().into_bytes() != head.stable_key_sha256
+    {
+        return Err(RebuildError::InvalidStoredState);
+    }
+    let claims = load_replay_claims(
+        transaction,
+        head.history_id,
+        head.expected_claim_count,
+        request,
+    )
+    .await?;
+    let (relations, evidence) = load_replay_edges(
+        transaction,
+        head.history_id,
+        head.expected_edge_count,
+        request,
+    )
+    .await?;
+    let validators = load_replay_validators(
+        transaction,
+        head.history_id,
+        head.expected_validator_count,
+        request,
+    )
+    .await?;
+    Ok(StarterProjectionRequest::new(
+        target, claims, relations, evidence, validators,
+    ))
 }
 
 const fn is_reportable_stored_failure(error: RebuildError) -> bool {

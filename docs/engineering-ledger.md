@@ -13763,3 +13763,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   isolation fixed it. The combined PostgreSQL case passed (0.53 seconds).
   The logged root rerun also hit this newly added red test before the fix;
   neither failed root receipt is represented as a passing final gate.
+- **E-04 re-review:** Independent Standards and Spec re-reviews of
+  `772f08d..0b8e171` closed both retry findings with no new actionable findings.
+- **E-07 canonical read seam:** Bounded complete world keys now read in one
+  read-only snapshot through the shared canonical replay loader. Exact bytes,
+  hashes, artifacts, membership and current pointers are verified before any
+  result. A real PostgreSQL case passed (1.17 seconds) across seven profiles,
+  exact old/current cuts, half-open expiry, false values and hidden-source/
+  current-pointer failures. Public query/Inspector composition, identity,
+  source-age and lifecycle authorization remain outstanding; this is not full
+  campaign acceptance. Final root gates and fixed-head review remain pending.

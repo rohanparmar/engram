@@ -67,6 +67,16 @@ observation timestamps are never rewritten to make memory appear fresh.
 
 ## Compatibility
 
+The internal Draft world reader accepts a bounded set of complete keys in
+preauthorized scopes and freezes them in one read-only database snapshot. It
+shares canonical replay loaders, regenerates typed projections and checks exact
+bytes/hashes/artifacts before returning any result. Record-time revision and
+world-time segment selection are independent. Current reads also verify the
+materialized pointer; unavailable lineage fails the whole read. Its read clock
+is not a commit-final knowledge watermark. Public DTOs, current lifecycle
+authorization, identity alternatives and source-clock/age presentation remain
+separate integration work; the internal reader does not claim those guarantees.
+
 Additive internal Draft behavior only. Existing ownership methods remain strict
 and old artifact descriptors, hashes and golden bytes are retained. A public
 cross-repository release requires C-03/maintainer acceptance and generated

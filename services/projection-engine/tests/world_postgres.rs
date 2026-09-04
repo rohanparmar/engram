@@ -20,8 +20,9 @@ use engram_hub::{
     events::{SiteEventContext, SiteEventLedger},
 };
 use engram_projection_engine::{
-    rebuild_beliefs, PostgresProjectionRepository, ProjectKeyRequest, ProjectKeyStatus,
-    ProjectionRepository, RebuildDisposition, RebuildError, RebuildPoint, RebuildRequest,
+    read_world_memory, rebuild_beliefs, PostgresProjectionRepository, ProjectKeyRequest,
+    ProjectKeyStatus, ProjectionRepository, RebuildDisposition, RebuildError, RebuildPoint,
+    RebuildRequest, WorldReadRequest,
 };
 use engram_state::starter::{
     BoundValidatorResult, StarterProfile, StarterProjectionTarget, ValidationTarget,
@@ -105,6 +106,7 @@ async fn check_world_profiles() {
     .await
     .unwrap();
     assert_eq!(result.disposition(), RebuildDisposition::VerifiedCurrent);
+    check_all_profile_reads(&mut reopened, profiles).await;
     let mut admin = connect(&admin_url).await;
     check_database_profile_constraints(&mut admin).await;
     check_deferred_world_integrity(&mut admin).await;
@@ -130,6 +132,112 @@ async fn check_world_profiles() {
         serde_json::json!({"boolean": false})
     );
     check_world_history_and_hidden_source(&url, &mut admin).await;
+}
+
+async fn check_all_profile_reads(reader: &mut Client, profiles: [StarterProfile; 7]) {
+    let world = read_world_memory(
+        reader,
+        &WorldReadRequest::new(
+            context(),
+            profiles
+                .into_iter()
+                .map(|profile| {
+                    StarterProjectionTarget::new(
+                        entity(15),
+                        Predicate::new(profile.predicate()).unwrap(),
+                        scope(),
+                        profile,
+                        time(5),
+                    )
+                })
+                .collect(),
+            RebuildPoint::Current,
+        )
+        .unwrap(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(world.entries().len(), 7);
+    for entry in world.entries() {
+        assert_eq!(
+            entry.target().profile().predicate(),
+            entry
+                .revision()
+                .unwrap()
+                .projection()
+                .target()
+                .predicate()
+                .as_str()
+        );
+        assert!(entry.snapshot().unwrap().selected().is_some());
+    }
+}
+
+fn read_request(point: RebuildPoint, world_at: ExactTimestamp) -> WorldReadRequest {
+    WorldReadRequest::new(
+        context(),
+        vec![StarterProjectionTarget::new(
+            entity(15),
+            Predicate::new("traversable").unwrap(),
+            scope(),
+            StarterProfile::TraversableV1,
+            world_at,
+        )],
+        point,
+    )
+    .unwrap()
+}
+
+async fn check_exact_world_read(reader: &mut Client, cutoff: ExactTimestamp) {
+    let historical = read_world_memory(
+        reader,
+        &read_request(RebuildPoint::RecordedThrough(cutoff), time(5)),
+    )
+    .await
+    .unwrap();
+    let old = historical.entries()[0].revision().unwrap();
+    assert_eq!(old.projection_revision(), 1);
+    assert_eq!(old.recorded_at(), cutoff);
+    assert_eq!(
+        old.snapshot_at(time(5))
+            .unwrap()
+            .selected()
+            .unwrap()
+            .value(),
+        &ScalarValue::Boolean(false)
+    );
+    assert_eq!(old.inputs().claims().len(), 1);
+    assert_eq!(old.inputs().evidence_relations().len(), 1);
+    let current = read_world_memory(reader, &read_request(RebuildPoint::Current, time(15)))
+        .await
+        .unwrap();
+    let latest = current.entries()[0].revision().unwrap();
+    assert_eq!(latest.projection_revision(), 2);
+    assert!(latest.snapshot_at(time(15)).unwrap().selected().is_none());
+    assert_eq!(
+        latest
+            .snapshot_at(time(5))
+            .unwrap()
+            .selected()
+            .unwrap()
+            .value(),
+        &ScalarValue::Boolean(false)
+    );
+    assert!(latest.snapshot_at(time(10)).unwrap().selected().is_none());
+    let before = if cutoff.nanos() == 0 {
+        ExactTimestamp::new(cutoff.seconds() - 1, 999_999_999).unwrap()
+    } else {
+        ExactTimestamp::new(cutoff.seconds(), cutoff.nanos() - 1).unwrap()
+    };
+    assert!(read_world_memory(
+        reader,
+        &read_request(RebuildPoint::RecordedThrough(before), time(5))
+    )
+    .await
+    .unwrap()
+    .entries()[0]
+        .revision()
+        .is_none());
 }
 
 async fn check_world_history_and_hidden_source(url: &str, admin: &mut Client) {
@@ -187,6 +295,7 @@ async fn check_world_history_and_hidden_source(url: &str, admin: &mut Client) {
         (1, 8, 8)
     );
     let mut reopened = connect(url).await;
+    check_exact_world_read(&mut reopened, cutoff).await;
     for (point, expected) in [
         (
             RebuildPoint::RecordedThrough(cutoff),
@@ -204,6 +313,70 @@ async fn check_world_history_and_hidden_source(url: &str, admin: &mut Client) {
         assert_eq!(result.disposition(), expected);
     }
     check_hidden_world_source(admin, &mut reopened).await;
+    check_hidden_current_read(admin, &mut reopened, cutoff).await;
+}
+
+async fn check_hidden_current_read(admin: &Client, reader: &mut Client, cutoff: ExactTimestamp) {
+    admin
+        .batch_execute(
+            "CREATE POLICY world_test_hidden_current ON engram.beliefs_current
+        AS RESTRICTIVE FOR SELECT TO engram_app USING (predicate <> 'traversable')",
+        )
+        .await
+        .unwrap();
+    let current = read_world_memory(reader, &read_request(RebuildPoint::Current, time(15))).await;
+    let historical = read_world_memory(
+        reader,
+        &read_request(RebuildPoint::RecordedThrough(cutoff), time(5)),
+    )
+    .await;
+    admin
+        .batch_execute("DROP POLICY world_test_hidden_current ON engram.beliefs_current")
+        .await
+        .unwrap();
+    assert!(matches!(current, Err(RebuildError::InvalidStoredState)));
+    assert!(historical.unwrap().entries()[0]
+        .snapshot()
+        .unwrap()
+        .selected()
+        .is_some());
+}
+
+#[test]
+fn world_read_requests_reject_duplicate_mismatched_and_cross_scope_keys() {
+    let target = read_request(RebuildPoint::Current, time(5)).targets()[0].clone();
+    assert!(matches!(
+        WorldReadRequest::new(context(), vec![], RebuildPoint::Current),
+        Err(RebuildError::InputLimitExceeded)
+    ));
+    assert!(matches!(
+        WorldReadRequest::new(context(), vec![target.clone(); 33], RebuildPoint::Current),
+        Err(RebuildError::InputLimitExceeded)
+    ));
+    assert!(matches!(
+        WorldReadRequest::new(context(), vec![target.clone(); 2], RebuildPoint::Current),
+        Err(RebuildError::InvalidRequest)
+    ));
+    let foreign = ClaimStoreContext::new(id(9), id(3), id(4), "fixture").unwrap();
+    assert!(matches!(
+        WorldReadRequest::new(foreign, vec![target], RebuildPoint::Current),
+        Err(RebuildError::InvalidRequest)
+    ));
+    let mismatch = StarterProjectionTarget::new(
+        entity(15),
+        Predicate::new("owned_by").unwrap(),
+        scope(),
+        StarterProfile::TraversableV1,
+        time(5),
+    );
+    assert!(matches!(
+        WorldReadRequest::new(context(), vec![mismatch], RebuildPoint::Current),
+        Err(RebuildError::InvalidRequest)
+    ));
+    assert_eq!(
+        format!("{:?}", read_request(RebuildPoint::Current, time(5))),
+        "WorldReadRequest([REDACTED])"
+    );
 }
 
 async fn check_hidden_world_source(admin: &Client, reopened: &mut Client) {
@@ -223,12 +396,18 @@ async fn check_hidden_world_source(admin: &Client, reopened: &mut Client) {
         &SigningKey::from_bytes(&[19; 32]),
     )
     .await;
+    let read_result =
+        read_world_memory(reopened, &read_request(RebuildPoint::Current, time(15))).await;
     admin
         .batch_execute("DROP POLICY world_test_hidden_edge ON engram.claim_edges")
         .await
         .unwrap();
     assert!(matches!(
         result,
+        Err(RebuildError::ImmutableInputUnavailable)
+    ));
+    assert!(matches!(
+        read_result,
         Err(RebuildError::ImmutableInputUnavailable)
     ));
     let row = admin

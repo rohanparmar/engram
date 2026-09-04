@@ -23,7 +23,10 @@ pub use rebuild::{
     RebuildPoint, RebuildReport, RebuildRequest, SignedRebuildReport, VerifiedRebuildReport,
     VerifiedSignedRebuildReceipt,
 };
-pub use rebuild_postgres::rebuild_beliefs;
+pub use rebuild_postgres::{
+    read_world_memory, rebuild_beliefs, VerifiedWorldRevision, WorldReadEntry, WorldReadRequest,
+    WorldReadResult,
+};
 
 /// Maximum trusted validator results accepted by one explicit projection.
 pub const MAX_BOUND_VALIDATOR_RESULTS: usize = 4_096;
