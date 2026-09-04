@@ -129,9 +129,9 @@ class PersistentProfileTests(unittest.TestCase):
             profile = json.loads(profile_path.read_bytes())
             source_policy = state / "source-policy.json"
             source_policy.write_bytes(
-                (
-                    REPO / "config/event-source-admission/draft-m3-009-adapter-source-profile.json"
-                ).read_bytes()
+                (REPO / "config/event-source-admission/draft-m3-009-adapter-source-profile.json")
+                .read_bytes()
+                .replace(b'"policy_epoch": 1', b'"policy_epoch": 2')
             )
             profile["source_policy"] = {
                 "path": str(source_policy),
@@ -199,6 +199,27 @@ class PersistentProfileTests(unittest.TestCase):
                 self.assertEqual(
                     first_receipt["source_policy_sha256"], profile["source_policy"]["sha256"]
                 )
+                stored_policy = subprocess.run(
+                    [
+                        *docker,
+                        "exec",
+                        container,
+                        "psql",
+                        "--no-psqlrc",
+                        "--username",
+                        "postgres",
+                        "--dbname",
+                        "engram",
+                        "--tuples-only",
+                        "--no-align",
+                        "--command",
+                        "SELECT encode(policy_snapshot_sha256, 'hex') FROM engram.site_event_local_policy",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                self.assertEqual(stored_policy.stdout.strip(), profile["source_policy"]["sha256"])
                 subprocess.run(
                     [
                         *docker,
@@ -224,6 +245,14 @@ class PersistentProfileTests(unittest.TestCase):
                     capture_output=True,
                 )
                 entity_before = read_entity()
+                policy_bytes = source_policy.read_bytes()
+                source_policy.write_bytes(b"{}")
+                running = subprocess.run(
+                    [*command, "status"], capture_output=True, text=True, check=True
+                )
+                self.assertEqual(json.loads(running.stdout)["status"], "RUNNING")
+                self.assertEqual(read_entity(), entity_before)
+                source_policy.write_bytes(policy_bytes)
                 marker = state / "evidence" / "retained.txt"
                 marker.write_text("owned evidence survives", encoding="utf-8")
                 subprocess.run([*command, "down"], capture_output=True, check=True)

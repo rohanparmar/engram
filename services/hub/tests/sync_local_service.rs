@@ -55,20 +55,27 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
     let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
         .expect("site-ledger admin URL supplied by harness");
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
-    let handler = LocalSyncHandler::new(database_url, local_scope(), registrations, POLICY)
-        .try_with_site_artifact_versions(vec![
-            ArtifactVersion {
-                name: "schema/zeta".to_owned(),
-                version: "2".to_owned(),
-                content_hash: vec![0x52; 32],
-            },
-            ArtifactVersion {
-                name: "model/alpha".to_owned(),
-                version: "1".to_owned(),
-                content_hash: vec![0x51; 32],
-            },
-        ])
-        .expect("site artifact snapshot is valid");
+    let mut external_policy = String::from_utf8(POLICY.to_vec())
+        .unwrap()
+        .replace("\"policy_epoch\": 1", "\"policy_epoch\": 2")
+        .into_bytes();
+    assert_ne!(external_policy.as_slice(), POLICY);
+    let handler =
+        LocalSyncHandler::new(database_url, local_scope(), registrations, &external_policy)
+            .try_with_site_artifact_versions(vec![
+                ArtifactVersion {
+                    name: "schema/zeta".to_owned(),
+                    version: "2".to_owned(),
+                    content_hash: vec![0x52; 32],
+                },
+                ArtifactVersion {
+                    name: "model/alpha".to_owned(),
+                    version: "1".to_owned(),
+                    content_hash: vec![0x51; 32],
+                },
+            ])
+            .expect("site artifact snapshot is valid");
+    external_policy.clear(); // The handler owns the immutable snapshot, not this producer buffer.
     let (channel, stop, server) = start_server(handler).await;
     let mut client = EngramMemoryServiceClient::new(channel);
 
@@ -480,6 +487,15 @@ fn sync_hello_for_version(resume_cursor: Option<SyncCursor>, protocol_version: &
 async fn runtime_observation_count(database_url: &str) -> i64 {
     let (client, connection) = tokio_postgres::connect(database_url, NoTls).await.unwrap();
     let connection = tokio::spawn(connection);
+    let epoch: String = client
+        .query_one(
+            "SELECT policy_epoch::text FROM engram.site_event_local_policy",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(epoch, "2");
     let count = client
         .query_one(
             "SELECT count(*) FROM engram.hub_sync_runtime_observations",

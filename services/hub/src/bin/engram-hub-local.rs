@@ -152,7 +152,18 @@ struct HubWorkloadTlsConfig {
 
 impl Config {
     fn from_environment() -> Result<Self, String> {
-        Self::from_reader(|name| std::env::var(name).ok())
+        let mut policy = std::collections::HashMap::new();
+        for name in [SOURCE_POLICY_FILE, SOURCE_POLICY_SHA256] {
+            let value = std::env::var_os(name)
+                .map(std::ffi::OsString::into_string)
+                .transpose()
+                .map_err(|_| "source-policy configuration must be UTF-8".to_owned())?;
+            policy.insert(name, value);
+        }
+        Self::from_reader(|name| match policy.get(name) {
+            Some(value) => value.clone(),
+            None => std::env::var(name).ok(),
+        })
     }
 
     fn from_reader(mut read: impl FnMut(&str) -> Option<String>) -> Result<Self, String> {
@@ -1000,22 +1011,33 @@ mod tests {
             "engram-source-policy-{}-{unique}.json",
             std::process::id()
         ));
-        std::fs::write(&path, POLICY).unwrap();
+        let external = String::from_utf8(POLICY.to_vec())
+            .unwrap()
+            .replace("\"policy_epoch\": 1", "\"policy_epoch\": 2")
+            .into_bytes();
+        assert_ne!(external.as_slice(), POLICY);
+        std::fs::write(&path, &external).unwrap();
         let configured = SourcePolicyFile {
             path: path.clone(),
-            sha256: Sha256::digest(POLICY).into(),
+            sha256: Sha256::digest(&external).into(),
         };
         let loaded = local_source_admission_policy(Some(&configured)).unwrap();
-        assert_eq!(loaded.exact_bytes(), POLICY);
-        assert_eq!(
+        assert_eq!(loaded.exact_bytes(), external);
+        assert_eq!(loaded.policy_epoch(), 2);
+        assert_ne!(
             loaded.sha256(),
             local_source_admission_policy(None).unwrap().sha256()
         );
         std::fs::write(&path, b"{}").unwrap();
+        assert_eq!(loaded.exact_bytes(), external);
         assert!(local_source_admission_policy(Some(&configured))
             .unwrap_err()
             .contains("pinned SHA-256"));
-        std::fs::write(&path, vec![b' '; MAX_SOURCE_POLICY_BYTES as usize + 1]).unwrap();
+        std::fs::write(
+            &path,
+            vec![b' '; usize::try_from(MAX_SOURCE_POLICY_BYTES).unwrap() + 1],
+        )
+        .unwrap();
         assert!(local_source_admission_policy(Some(&configured))
             .unwrap_err()
             .contains("byte bounds"));

@@ -1,5 +1,8 @@
 use std::sync::Arc;
 
+use base64::{engine::general_purpose::STANDARD, Engine as _};
+use tower::ServiceExt as _;
+
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
@@ -44,7 +47,13 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
     let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
         .expect("site-ledger admin URL supplied by harness");
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
-    let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap();
+    let external_policy = String::from_utf8(POLICY.to_vec())
+        .unwrap()
+        .replace("\"policy_epoch\": 1", "\"policy_epoch\": 2")
+        .into_bytes();
+    assert_ne!(external_policy.as_slice(), POLICY);
+    let policy =
+        SourceAdmissionPolicySnapshot::compile(external_policy.clone().into_boxed_slice()).unwrap();
     let scope = trusted_scope();
     let sink = SiteEventBatchSink::open_local_candidate(
         &database_url,
@@ -54,7 +63,9 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
     )
     .await
     .expect("PostgreSQL Hub sink opens");
-    let grpc = GrpcAppendEvents::new(Arc::new(AppendEvents::new(sink)), scope);
+    let append = Arc::new(AppendEvents::new(sink));
+    let http = engram_hub::http::events::router(Arc::clone(&append), scope.clone());
+    let grpc = GrpcAppendEvents::new(append, scope);
 
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
         .await
@@ -140,6 +151,16 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
         .await
         .expect("PostgreSQL acceptance probe connects");
     let connection_task = tokio::spawn(connection);
+    assert_http_duplicate(http).await;
+    let stored = admin
+        .query_one(
+            "SELECT exact_policy FROM engram.site_event_local_policy",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get::<_, Vec<u8>>(0);
+    assert_eq!(stored, external_policy);
     let row = admin
         .query_one(
             "SELECT
@@ -161,6 +182,44 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
     drop(client);
     stop_tx.send(()).unwrap();
     server.await.unwrap();
+}
+
+async fn assert_http_duplicate(http: axum::Router) {
+    let hash = STANDARD.encode(draft_batch_hash(&[GOLDEN_WIRE.to_vec()]));
+    let body = serde_json::to_vec(&serde_json::json!({
+        "context": {
+            "principalId": STANDARD.encode(uuid(PRINCIPAL_ID).as_bytes()),
+            "tenantId": STANDARD.encode(uuid(TENANT_ID).as_bytes()),
+            "siteId": STANDARD.encode(uuid(SITE_ID).as_bytes()),
+            "robotId": STANDARD.encode(uuid(ROBOT_ID).as_bytes()),
+            "purpose": PURPOSE
+        },
+        "robotBootId": STANDARD.encode(uuid(ROBOT_BOOT_ID).as_bytes()),
+        "eventWires": [STANDARD.encode(GOLDEN_WIRE)],
+        "compression": "COMPRESSION_NONE", "batchHash": hash
+    }))
+    .unwrap();
+    let response = http
+        .oneshot(
+            axum::http::Request::builder()
+                .method("POST")
+                .uri("/v1/events:append")
+                .header("content-type", "application/json")
+                .header("idempotency-key", format!("sha256:{hash}"))
+                .body(axum::body::Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1_048_576)
+        .await
+        .unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(
+        body["results"][0]["status"],
+        "EVENT_APPEND_STATUS_DUPLICATE"
+    );
 }
 
 #[allow(deprecated)]

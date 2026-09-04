@@ -13716,3 +13716,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   tests passed. Existing local-candidate authority and append-once policy
   behavior are unchanged. Reviewed Homewalk import and source lifecycle remain
   outstanding; no captured or live-model acceptance is claimed.
+- **E-02 review remediation:** Spec review of `2c86ec4...6216ab9` found no
+  invariant violation in the declared partial slice. Standards found that
+  non-UTF-8 configured policy variables could be mistaken for absence; the new
+  process-level regression demonstrated the failure and passed after the fix.
+  Tests now use a genuinely different epoch-2 policy: the persistent profile
+  verifies its database digest, HTTP/gRPC share exact retained bytes in a real
+  PostgreSQL test, and Sync retains epoch 2 after its input buffer is discarded.
+  Both named transport tests passed. Review does not qualify full E-02 ingress.
