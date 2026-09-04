@@ -42,6 +42,67 @@ M0-008 is DONE. The other mapped canonical tasks remain TODO in the graph;
 existing source frequently represents tested bounded Draft implementations.
 Source presence, exercised behavior, and formal acceptance remain distinct.
 
+## Implementation checkpoint
+
+This campaign is **not implemented in full**. The current branch contains these
+reviewable candidate slices:
+
+| Task | Implemented here | Remaining boundary |
+|---|---|---|
+| E-01 | Persistent local runtime, private profiles, owned state, restart/reset checks | Captured/live mode qualification |
+| E-02 | Exact pinned source policy shared by ingress transports | Reviewed producer/source and lifecycle integration |
+| E-04 | Canonical hypothesis exact retry, concurrency and current visibility | External bindings and reviewed-import reconciliation |
+| E-06 | Seven closed typed profiles, canonical persistence and cold replay | Actual source/frame/clock/review validation |
+| E-07 | Internal complete-key exact-time reader with canonical replay verification | Public query/Inspector, source age, identity and lifecycle composition |
+
+E-03 staged reviewed import, E-05 reviewed observation validators and E-08–E-17
+campaign extensions are still outstanding. Existing execution/identity/Inspector
+fixtures are reusable foundations, not implementations of those campaign tasks.
+Detailed observed evidence and limitations are in the corresponding
+`docs/task-reports/E-*.md` reports and append-only engineering ledger.
+
+The missing task bundle defines the proposed dependency order, file-level work
+and cross-repository checklist. Internal candidate work above does not replace
+it or freeze C-03. Before implementing the exact public bridge and simulator
+contracts, obtain that bundle and the agreed source/runtime/capability profiles,
+or have the maintainer explicitly review a replacement Draft contract. Actual
+Homewalk/device/model/simulator evidence remains outside this checkout.
+
+### Verified checkpoint, 5 September 2026
+
+Implementation head: `188b63c`; this checkpoint's subsequent changes are
+documentation only. All contribution commits carry DCO sign-off. No branch was
+pushed, pull request opened or merge performed by this campaign run.
+
+- `just fmt`: PASS.
+- `just lint`: PASS, including a final rerun at implementation head 188b63c.
+- `just test`: PASS, ending with `Foundation test gate completed.` This run
+  began at a3a4ffe while E-07 review remediation was developed; it is not an
+  immutable-head receipt. Final changed-surface verification is the 188b63c
+  projection-engine 56-test run and expanded PostgreSQL case (1.60 seconds).
+- `just memory-demo-persistence-test`: PASS, seven tests in 29.366 seconds at
+  the final implementation head, including actual process/database restart.
+- OpenAPI runtime conformance: PASS, also rerun explicitly with the managed
+  venv. Lint's dependency-free Python path reports PyYAML unavailable, but the
+  runtime gate executes the full YAML-backed check.
+- Standards and Spec fixed-slice reviews: no remaining actionable findings
+  after remediation. These reviews cover the declared candidate slices, not
+  the unimplemented E-03/E-05/E-08–E-17 campaign requirements.
+
+Commands use `scripts/mise.sh` and the managed venv PATH, with Python bytecode
+writes disabled. The routine profile test skips its opt-in Docker case; the
+explicit seven-case command above covers it. Cargo marks disposable PostgreSQL
+cases ignored in its ordinary unit pass; the site-ledger harness executes them
+separately. No real Homewalk capture, fresh planner/model, reconstructed scene,
+simulator transfer, revocation-race or 40-triple benchmark acceptance is claimed.
+Those product cases remain NOT_RUN, not fixture PASS.
+
+The combined lint/test log is retained locally at
+`/var/folders/1f/gg52xqbs755b3k4spgjxvmgh0000gn/T/engram-campaign-gates.atm8YEFtZ1`,
+SHA-256 `8a0cbe368e4ce0b0b83c90473a7638c70bc4bc4ecc643b164885a3b7ee977b40`.
+Earlier failed/changing-tree runs remain described in the ledger; this later
+success does not retroactively turn them into passing receipts.
+
 ## Persistent local runtime
 
 ```sh
