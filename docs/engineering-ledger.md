@@ -13735,3 +13735,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   restore-normalization issue. Actual source geometry/review validation,
   temporal public reads, final root gates and fixed-head review remain pending;
   this is not captured-home acceptance or C-03 approval.
+- **E-06 review evidence closure:** Independent Standards and Spec reviews of
+  `cbef106..a2e1bfc` found two validation gaps, not confirmed implementation
+  defects. Expanded PostgreSQL coverage now exercises the enabled canonical
+  deferred trigger against rollback-only corrupted inputs, an expired second
+  traversability revision, old/current cold rebuild and an RLS-hidden exact
+  source edge. The expanded case passed (1.90 seconds), with no Claim rewrite
+  or partial history/outbox write. Root lint passed at `a2e1bfc`; the latest
+  seven-case persistent-runtime test passed (36.578 seconds), including source
+  policy file mutation while the retained snapshot stays authoritative.

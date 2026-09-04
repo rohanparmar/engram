@@ -21,7 +21,7 @@ use engram_hub::{
 };
 use engram_projection_engine::{
     rebuild_beliefs, PostgresProjectionRepository, ProjectKeyRequest, ProjectKeyStatus,
-    ProjectionRepository, RebuildDisposition, RebuildPoint, RebuildRequest,
+    ProjectionRepository, RebuildDisposition, RebuildError, RebuildPoint, RebuildRequest,
 };
 use engram_state::starter::{
     BoundValidatorResult, StarterProfile, StarterProjectionTarget, ValidationTarget,
@@ -107,6 +107,7 @@ async fn check_world_profiles() {
     assert_eq!(result.disposition(), RebuildDisposition::VerifiedCurrent);
     let mut admin = connect(&admin_url).await;
     check_database_profile_constraints(&mut admin).await;
+    check_deferred_world_integrity(&mut admin).await;
     let row = admin.query_one("SELECT (SELECT count(*) FROM engram.beliefs_current),
         (SELECT count(*) FROM engram.belief_history), (SELECT count(*) FROM engram.belief_projection_outbox)", &[]).await.unwrap();
     assert_eq!(
@@ -128,6 +129,117 @@ async fn check_world_profiles() {
         row.get::<_, serde_json::Value>(0),
         serde_json::json!({"boolean": false})
     );
+    check_world_history_and_hidden_source(&url, &mut admin).await;
+}
+
+async fn check_world_history_and_hidden_source(url: &str, admin: &mut Client) {
+    let row = admin
+        .query_one(
+            "SELECT recorded_at_seconds, recorded_at_nanos
+        FROM engram.belief_history WHERE predicate = 'traversable'",
+            &[],
+        )
+        .await
+        .unwrap();
+    let cutoff =
+        ExactTimestamp::new(row.get(0), u32::try_from(row.get::<_, i32>(1)).unwrap()).unwrap();
+    let mut repository = PostgresProjectionRepository::new(connect(url).await);
+    let claim_id = ClaimId::from_bytes(id(56).into_bytes()).unwrap();
+    let request = ProjectKeyRequest::new(
+        context(),
+        StarterProjectionTarget::new(
+            entity(15),
+            Predicate::new("traversable").unwrap(),
+            scope(),
+            StarterProfile::TraversableV1,
+            time(15),
+        ),
+        validations_at(claim_id, time(15)),
+    )
+    .unwrap();
+    let expired = repository.project_key(request.clone()).await.unwrap();
+    assert_eq!(expired.status(), ProjectKeyStatus::Changed);
+    assert_eq!(
+        repository.project_key(request).await.unwrap().status(),
+        ProjectKeyStatus::Unchanged
+    );
+    drop(repository);
+    let row = admin
+        .query_one(
+            "SELECT status::text, selected_value,
+        (SELECT count(*) FROM engram.claims WHERE predicate = 'traversable'
+         AND scalar_boolean = false AND valid_until_seconds = $1),
+        (SELECT count(*) FROM engram.belief_history),
+        (SELECT count(*) FROM engram.belief_projection_outbox)
+        FROM engram.beliefs_current WHERE predicate = 'traversable'",
+            &[&time(10).seconds()],
+        )
+        .await
+        .unwrap();
+    assert_eq!(row.get::<_, String>(0), "UNKNOWN");
+    assert!(row.get::<_, Option<serde_json::Value>>(1).is_none());
+    assert_eq!(
+        (
+            row.get::<_, i64>(2),
+            row.get::<_, i64>(3),
+            row.get::<_, i64>(4)
+        ),
+        (1, 8, 8)
+    );
+    let mut reopened = connect(url).await;
+    for (point, expected) in [
+        (
+            RebuildPoint::RecordedThrough(cutoff),
+            RebuildDisposition::VerifiedHistorical,
+        ),
+        (RebuildPoint::Current, RebuildDisposition::VerifiedCurrent),
+    ] {
+        let result = rebuild_beliefs(
+            &mut reopened,
+            &RebuildRequest::new(context(), point),
+            &SigningKey::from_bytes(&[19; 32]),
+        )
+        .await
+        .unwrap();
+        assert_eq!(result.disposition(), expected);
+    }
+    check_hidden_world_source(admin, &mut reopened).await;
+}
+
+async fn check_hidden_world_source(admin: &Client, reopened: &mut Client) {
+    // Disposable-database RLS fault: hide one exact source edge from the app,
+    // leaving replay membership visible. Rebuild must not shrink its inputs.
+    admin
+        .batch_execute(&format!(
+            "CREATE POLICY world_test_hidden_edge ON engram.claim_edges
+        AS RESTRICTIVE FOR SELECT TO engram_app USING (edge_id <> '{}')",
+            id(76)
+        ))
+        .await
+        .unwrap();
+    let result = rebuild_beliefs(
+        reopened,
+        &RebuildRequest::new(context(), RebuildPoint::Current),
+        &SigningKey::from_bytes(&[19; 32]),
+    )
+    .await;
+    admin
+        .batch_execute("DROP POLICY world_test_hidden_edge ON engram.claim_edges")
+        .await
+        .unwrap();
+    assert!(matches!(
+        result,
+        Err(RebuildError::ImmutableInputUnavailable)
+    ));
+    let row = admin
+        .query_one(
+            "SELECT (SELECT count(*) FROM engram.belief_history),
+        (SELECT count(*) FROM engram.belief_projection_outbox)",
+            &[],
+        )
+        .await
+        .unwrap();
+    assert_eq!((row.get::<_, i64>(0), row.get::<_, i64>(1)), (8, 8));
 }
 
 async fn check_database_profile_constraints(admin: &mut Client) {
@@ -160,6 +272,66 @@ async fn check_database_profile_constraints(admin: &mut Client) {
             .unwrap();
     }
     tx.rollback().await.unwrap();
+}
+
+async fn check_deferred_world_integrity(admin: &mut Client) {
+    // Rollback-only privileged corruption probes. Replica mode is used solely
+    // to prepare otherwise immutable source corruption, never to run the guard.
+    // The pristine control proves that forcing the real deferred trigger works.
+    for corruption in [
+        None,
+        Some(
+            "UPDATE engram.claims SET value_kind = 'BOOLEAN',
+            object_entity_id = NULL, scalar_boolean = false,
+            value_protobuf = decode('2000', 'hex'),
+            value_sha256 = public.digest(decode('2000', 'hex'), 'sha256')
+            WHERE predicate = 'normal_location'",
+        ),
+        Some(
+            "UPDATE engram.claims SET valid_until_seconds = NULL,
+            valid_until_nanos = NULL,
+            valid_time = tstzrange(lower(valid_time), NULL, '[)')
+            WHERE predicate = 'traversable'",
+        ),
+        Some(
+            "DELETE FROM engram.belief_history_replay_claim_edges
+            WHERE belief_history_id IN
+                (SELECT belief_history_id FROM engram.belief_history
+                 WHERE predicate = 'observed_at');
+            UPDATE engram.belief_history SET replay_input_edge_count = 0
+            WHERE predicate = 'observed_at'",
+        ),
+    ] {
+        let tx = admin.transaction().await.unwrap();
+        if let Some(sql) = corruption {
+            tx.batch_execute("SET LOCAL session_replication_role = replica")
+                .await
+                .unwrap();
+            tx.batch_execute(sql).await.unwrap();
+            tx.batch_execute("SET LOCAL session_replication_role = origin")
+                .await
+                .unwrap();
+        }
+        // This canonical table's real deferred integrity trigger is enabled.
+        tx.batch_execute("UPDATE engram.belief_current_claims SET claim_id = claim_id")
+            .await
+            .unwrap();
+        let validation = tx.batch_execute("SET CONSTRAINTS ALL IMMEDIATE").await;
+        if corruption.is_some() {
+            let error = validation.unwrap_err();
+            assert_eq!(
+                error.code(),
+                Some(&tokio_postgres::error::SqlState::CHECK_VIOLATION)
+            );
+            assert_eq!(
+                error.as_db_error().unwrap().message(),
+                "Belief history replay Claim does not match Belief target"
+            );
+        } else {
+            validation.unwrap();
+        }
+        tx.rollback().await.unwrap();
+    }
 }
 
 async fn append_world_claim(
@@ -216,6 +388,10 @@ async fn append_world_claim(
 }
 
 fn validations(claim_id: ClaimId) -> Vec<BoundValidatorResult> {
+    validations_at(claim_id, time(5))
+}
+
+fn validations_at(claim_id: ClaimId, evaluated_at: ExactTimestamp) -> Vec<BoundValidatorResult> {
     [
         (ValidatorKind::Schema, ReasonCode::ClaimSchemaValid),
         (ValidatorKind::Signature, ReasonCode::SourceSignatureValid),
@@ -227,10 +403,15 @@ fn validations(claim_id: ClaimId) -> Vec<BoundValidatorResult> {
     ]
     .into_iter()
     .map(|(kind, reason)| {
+        let (verdict, reason) = if kind == ValidatorKind::Expiry && evaluated_at >= time(10) {
+            (ValidatorVerdict::Unknown, ReasonCode::ClaimExpired)
+        } else {
+            (ValidatorVerdict::Support, reason)
+        };
         BoundValidatorResult::new(
             ValidationTarget::claim(claim_id),
-            time(5),
-            ValidatorResult::new(kind, ValidatorVerdict::Support, [reason]).unwrap(),
+            evaluated_at,
+            ValidatorResult::new(kind, verdict, [reason]).unwrap(),
         )
     })
     .collect()
