@@ -1,0 +1,367 @@
+{
+  "kind": "LOCAL_FIXED_REVISION_VERIFICATION_NOT_CAMPAIGN_ACCEPTANCE",
+  "reviewed_checkpoint": "5a6ad1c13aa30cc39367006c5d66719e2ffc5211",
+  "tested_revision": "9838568d1379bb1e730694c2ffb3a8201b03cb02",
+  "runtime_foundations_changed": false,
+  "dirty_before_each_gate": false,
+  "dirty_after_each_gate": false,
+  "no_concurrent_worktree_edits": true,
+  "commands_prefix": "PATH=/Users/rohanparmar/Desktop/engram/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1",
+  "logs_retained_locally_under": ".cache/campaign-evidence/C-01-9838568.wQNrjW",
+  "logs": [
+    {
+      "command": "just fmt",
+      "file": "fmt.log",
+      "bytes": 1373,
+      "sha256": "5595cdad17cb373e39822633d58b8994e9298bb1a95b18aec2696848b1229859",
+      "exit_code": 0,
+      "start_utc": "2026-09-04T23:16:52Z",
+      "end_utc": "2026-09-04T23:16:54Z"
+    },
+    {
+      "command": "just lint",
+      "file": "lint.log",
+      "bytes": 18518,
+      "sha256": "24d31cb88ff0ffeeab0da6b1cf9d3d789cbe122c415fec8ed3676258df3d8e35",
+      "exit_code": 0,
+      "start_utc": "2026-09-04T23:16:54Z",
+      "end_utc": "2026-09-04T23:17:49Z"
+    },
+    {
+      "command": "just test",
+      "file": "test.log",
+      "bytes": 243138,
+      "sha256": "1d3f35b7e76a4d86123150e53a367e110b85178e5283f197ca324f05d24db1c1",
+      "exit_code": 0,
+      "start_utc": "2026-09-04T23:17:49Z",
+      "end_utc": "2026-09-04T23:29:29Z"
+    },
+    {
+      "command": "just memory-demo-persistence-test",
+      "file": "memory-demo-persistence-test.log",
+      "bytes": 550,
+      "sha256": "04909fe638c8bc7ea1116a65b113cda28c7800ad475ab6eff877eb339f85588a",
+      "exit_code": 0,
+      "start_utc": "2026-09-04T23:29:29Z",
+      "end_utc": "2026-09-04T23:29:59Z",
+      "tests": 7,
+      "unittest_duration_seconds": 29.598
+    }
+  ],
+  "postgres_harness_command": "./tests/site-ledger/postgres.sh (within just test)",
+  "postgres_cases_exercised": [
+    "world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions",
+    "identity_hypothesis_exact_retry_survives_reconnect_and_projection_change",
+    "local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate",
+    "replay_fixed_set_collapses_missing_parents_and_hidden_sidecars",
+    "batch_preserves_accepted_duplicate_rejected_and_quarantined_order",
+    "identity_conflict_is_rejected_without_admission_or_outbox",
+    "rls_blocks_tenant_site_and_purpose_escape",
+    "outbox_failure_rolls_back_event_and_admission",
+    "production_append_fails_closed_without_policy_authority",
+    "local_candidate_is_append_once_and_rejects_rotation",
+    "generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub",
+    "postgres_sync_replays_exact_operation_and_conflicts_on_digest",
+    "postgres_sync_supersedes_concurrent_streams_before_effects",
+    "postgres_sync_failure_rolls_back_event_receipt_and_cursor",
+    "postgres_runtime_observations_are_append_only_and_forward_ordered",
+    "postgres_runtime_replay_rejects_malformed_stored_canonical_body",
+    "postgres_runtime_replay_rejects_tampered_stored_indexed_field",
+    "postgres_runtime_goodbye_and_heartbeat_race_is_serialized",
+    "postgres_runtime_direct_goodbye_inserts_serialize_before_close_check",
+    "postgres_runtime_direct_inserts_require_heartbeat_first_and_contiguous_revision",
+    "postgres_runtime_direct_insert_recorded_at_is_server_stamped",
+    "postgres_runtime_writer_enforces_robot_boot_row_budget",
+    "postgres_runtime_writer_enforces_robot_boot_byte_budget",
+    "postgres_runtime_rejects_wildcard_purpose_rows",
+    "postgres_runtime_rejects_concrete_rows_on_wildcard_sessions",
+    "postgres_runtime_rejects_rows_with_mismatched_session_purpose",
+    "postgres_inspector_rejects_runtime_body_column_and_digest_mismatch",
+    "postgres_inspector_rejects_malformed_goodbye_before_offline_projection",
+    "evidence_ticket_requires_exact_parent_and_replays_exact_issue",
+    "evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor",
+    "evidence_upload_observation_and_durability_are_distinct_and_idempotent",
+    "concurrent_exact_upload_observations_converge_on_one_row",
+    "evidence_transfer_facts_are_bound_to_one_robot_boot_scope",
+    "registration_is_idempotent_and_versions_activate_monotonically",
+    "durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes",
+    "running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes",
+    "running_local_hub_opens_presigned_evidence_without_disclosing_bearer",
+    "postgres_registered_robot_is_visible_through_route",
+    "postgres_sync_index_preserves_exact_head_and_unknowns",
+    "generated_sync_client_replays_exact_batch_and_closes_cleanly",
+    "edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect",
+    "edge_client_applies_committed_pause_and_persists_ack",
+    "legacy_sync_version_leaves_pause_pending_without_dispatch",
+    "edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect",
+    "wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation",
+    "workload_certificate_rotation_preserves_edge_and_hub_sync_state",
+    "model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence",
+    "out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief",
+    "proposal_rejects_evidence_object_outside_the_trusted_privacy_domain",
+    "proposal_rejects_non_model_actor_without_durable_effect",
+    "proposal_store_rejects_a_conflicting_caller_domain_policy",
+    "proposal_rejects_a_missing_exact_evidence_reference",
+    "proposal_receipt_reports_partial_event_completion_as_accepted"
+  ],
+  "ordinary_cargo_ignored": [
+    {
+      "name": "generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "edge_client_applies_committed_pause_and_persists_ack",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "legacy_sync_version_leaves_pause_pending_without_dispatch",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "workload_certificate_rotation_preserves_edge_and_hub_sync_state",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "running_local_hub_opens_presigned_evidence_without_disclosing_bearer",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "identity_hypothesis_exact_retry_survives_reconnect_and_projection_change",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "model_proposal_ingest_atomically_appends_event_claim_and_exact_evidence",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "out_of_domain_proposal_persists_quarantine_event_without_claim_or_belief",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "proposal_receipt_reports_partial_event_completion_as_accepted",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "proposal_rejects_a_missing_exact_evidence_reference",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "proposal_rejects_evidence_object_outside_the_trusted_privacy_domain",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "proposal_rejects_non_model_actor_without_durable_effect",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "proposal_store_rejects_a_conflicting_caller_domain_policy",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "registration_is_idempotent_and_versions_activate_monotonically",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "batch_preserves_accepted_duplicate_rejected_and_quarantined_order",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "identity_conflict_is_rejected_without_admission_or_outbox",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "local_candidate_is_append_once_and_rejects_rotation",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "outbox_failure_rolls_back_event_and_admission",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "production_append_fails_closed_without_policy_authority",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "replay_fixed_set_collapses_missing_parents_and_hidden_sidecars",
+      "reason": "requires the disposable site-ledger PostgreSQL fixture environment"
+    },
+    {
+      "name": "rls_blocks_tenant_site_and_purpose_escape",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "concurrent_exact_upload_observations_converge_on_one_row",
+      "reason": "run against disposable PostgreSQL with the site-ledger harness"
+    },
+    {
+      "name": "evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor",
+      "reason": "run against disposable PostgreSQL with the site-ledger harness"
+    },
+    {
+      "name": "evidence_ticket_requires_exact_parent_and_replays_exact_issue",
+      "reason": "run against disposable PostgreSQL with the site-ledger harness"
+    },
+    {
+      "name": "evidence_transfer_facts_are_bound_to_one_robot_boot_scope",
+      "reason": "run against disposable PostgreSQL with the site-ledger harness"
+    },
+    {
+      "name": "evidence_upload_observation_and_durability_are_distinct_and_idempotent",
+      "reason": "run against disposable PostgreSQL with the site-ledger harness"
+    },
+    {
+      "name": "generated_sync_client_replays_exact_batch_and_closes_cleanly",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_inspector_rejects_malformed_goodbye_before_offline_projection",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_inspector_rejects_runtime_body_column_and_digest_mismatch",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_direct_goodbye_inserts_serialize_before_close_check",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_direct_insert_recorded_at_is_server_stamped",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_direct_inserts_require_heartbeat_first_and_contiguous_revision",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_goodbye_and_heartbeat_race_is_serialized",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_observations_are_append_only_and_forward_ordered",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_rejects_concrete_rows_on_wildcard_sessions",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_rejects_rows_with_mismatched_session_purpose",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_rejects_wildcard_purpose_rows",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_replay_rejects_malformed_stored_canonical_body",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_replay_rejects_tampered_stored_indexed_field",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_writer_enforces_robot_boot_byte_budget",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_runtime_writer_enforces_robot_boot_row_budget",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_sync_failure_rolls_back_event_receipt_and_cursor",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_sync_replays_exact_operation_and_conflicts_on_digest",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "postgres_sync_supersedes_concurrent_streams_before_effects",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "inspector::tests::postgres_registered_robot_is_visible_through_route",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "inspector::tests::postgres_sync_index_preserves_exact_head_and_unknowns",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    },
+    {
+      "name": "projected_mcap_is_accepted_by_configured_rerun_cli",
+      "reason": "requires ENGRAM_TEST_RERUN_BIN pointing to official Rerun 0.36.0"
+    },
+    {
+      "name": "world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions",
+      "reason": "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"
+    }
+  ],
+  "ignored_not_exercised": [
+    {
+      "name": "projected_mcap_is_accepted_by_configured_rerun_cli",
+      "reason": "requires ENGRAM_TEST_RERUN_BIN pointing to official Rerun 0.36.0"
+    }
+  ],
+  "other_skips": [
+    {
+      "check": "tests/persistent_demo.py ordinary root run",
+      "status": "SKIPPED_IN_ROUTINE_PASS_EXERCISED_EXPLICITLY",
+      "detail": "One opt-in Docker integration; subsequent just memory-demo-persistence-test ran all seven cases."
+    },
+    {
+      "check": "lint OpenAPI YAML-backed validation",
+      "status": "BOUNDED_FALLBACK_EXERCISED_FULLY_IN_ROOT_TEST",
+      "detail": "Lint Python reported PyYAML unavailable; uv run --frozen --group docs python3 tests/openapi_append_events_contract.py --runtime passed in just test."
+    },
+    {
+      "check": "original planning validator JSON Schema validation",
+      "status": "NOT_RUN",
+      "detail": "jsonschema not installed. Original structural checks passed in temporary copy, 52 tasks / 20 waves / zero errors. Preserved original report not overwritten."
+    },
+    {
+      "check": "mise lock platform entries",
+      "status": "TOOL_REPORTED_4_SKIPPED",
+      "detail": "Lock drift check passed with unchanged repository; this line is tool platform-resolution output, not four product-test passes."
+    }
+  ],
+  "not_run_product_acceptance": [
+    "C-01 joint Homewalk contract check",
+    "C-02 new Rust/Python/Swift consumer conformance",
+    "C-03 qualified profiles",
+    "E-01 through E-17 full original task harnesses",
+    "H-01 through H-24",
+    "X-01 through X-08",
+    "A01 through A20",
+    "captured device / actual model / simulator / physical robot",
+    "empirical 40-triple comparison",
+    "hosted multiarchitecture release certification",
+    "networked dependency/container security release gates"
+  ],
+  "approval_status": "C-01 mapping/sequence pending; C-02/C-03 separate approvals pending; no canonical statuses changed"
+}

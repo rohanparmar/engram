@@ -13834,3 +13834,24 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Verification:** Narrow preservation/coverage checks pass; clean fixed-head
   fmt/lint/full test/persistence receipts and independent review will be appended
   after the implementation checkpoint is fixed. See `docs/task-reports/C-01.md`.
+- **Clean fixed-head gate closure:** At DCO commit
+  `9838568d1379bb1e730694c2ffb3a8201b03cb02`, managed fmt/lint/test/persistence
+  all exited 0 with unchanged HEAD and empty Git status before/after each gate.
+  No worktree edits occurred during verification. The full test completed,
+  including 53 named PostgreSQL integrations, four-language conformance and
+  256-case property smoke. Seven explicit persistence tests passed in 29.598
+  seconds. Exact logs are retained at
+  `.cache/campaign-evidence/C-01-9838568.wQNrjW/`; committed
+  `docs/campaigns/persistent-memory/evidence/9838568.json` records their hashes,
+  counts, timing and skipped dispositions. The official Rerun CLI opt-in test
+  remains NOT_RUN; 53 of 54 ordinary ignored Cargo cases ran via the dedicated
+  PostgreSQL harness. Planning jsonschema remained unavailable; root OpenAPI
+  runtime checking passed despite lint's PyYAML fallback.
+- **Review closure documentation:** Standards requested explicit submission/
+  licensing/generation provenance; the report now records user-authorized local
+  placement and UNKNOWN unstated license/generation/redistribution details,
+  without relicensing or external publication. Spec corrected preservation-only
+  E-13.I3 to implemented legacy restrictions, leaving the new adapter incomplete.
+  These are post-gate documentation corrections, not changes to the fixed tested
+  implementation. C-01 human mapping approval and all separate campaign/product
+  acceptance remain pending; no canonical task status is changed.

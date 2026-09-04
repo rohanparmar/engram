@@ -48,6 +48,17 @@ finished outputs is not a missing user input. The
 precise compatibility decisions, required approvals and Homewalk handoff.
 No cross-repository or captured-input acceptance is claimed.
 
+The clean fixed-revision evidence gap is now closed for implementation commit
+`9838568d1379bb1e730694c2ffb3a8201b03cb02`: `just fmt`, `just lint`, `just test`,
+and `just memory-demo-persistence-test` all passed with unchanged HEAD and clean
+worktree before/after each command, without concurrent edits. The persistence
+suite ran seven cases in 29.598 seconds. Full outputs, hashes and the exact
+ignored/skipped-test inventory are recorded in the
+[C-01 verification receipt](evidence/9838568.json) and task report. In particular,
+53 PostgreSQL cases were explicitly exercised; the opt-in official Rerun CLI
+case was not. Later documentation-only review corrections do not change which
+implementation revision was tested or complete any campaign acceptance.
+
 ## Engram scope and traceability
 
 | Campaign work | Canonical task surfaces | Acceptance |
