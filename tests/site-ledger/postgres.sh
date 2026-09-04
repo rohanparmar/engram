@@ -12,6 +12,9 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    identity_hypothesis_exact_retry_survives_reconnect_and_projection_change)
+      printf 'identity_retry_postgres\n'
+      ;;
     world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions)
       printf 'world_postgres\n'
       ;;
@@ -207,6 +210,7 @@ cd "$repo_root"
 
 default_tests=(
   world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions
+  identity_hypothesis_exact_retry_survives_reconnect_and_projection_change
   local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate
   replay_fixed_set_collapses_missing_parents_and_hidden_sidecars
   batch_preserves_accepted_duplicate_rejected_and_quarantined_order

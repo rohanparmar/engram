@@ -328,7 +328,8 @@ impl EntityRegistry {
     }
 
     /// Appends one complete unresolved hypothesis and all candidate/evidence
-    /// lineage atomically.
+    /// lineage atomically. Exact semantic retries (candidate/evidence sets are
+    /// unordered) succeed before checking mutable Entity projection state.
     ///
     /// # Errors
     ///
@@ -366,6 +367,26 @@ impl EntityRegistry {
             .collect::<BTreeSet<_>>();
         let transaction = self.client.transaction().await.map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
+        transaction
+            .query_one(
+                "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
+                &[&hypothesis_uuid(hypothesis.hypothesis_id())],
+            )
+            .await
+            .map_err(map_db_error)?;
+        match load_hypothesis(&transaction, hypothesis.hypothesis_id()).await {
+            Ok(stored) => {
+                if stored.automatic_merge_policy != self.merge_policy
+                    || !same_hypothesis(&stored.hypothesis, hypothesis)
+                {
+                    return Err(EntityRegistryError::Conflict);
+                }
+                transaction.commit().await.map_err(map_db_error)?;
+                return Ok(());
+            }
+            Err(EntityRegistryError::NotFound) => {}
+            Err(error) => return Err(error),
+        }
         require_visible_ids(&transaction, ScopedParent::Entity, &entity_ids).await?;
         require_visible_ids(
             &transaction,
@@ -945,6 +966,23 @@ pub async fn list_entities_in_scoped_transaction(
         return Err(EntityRegistryError::InvalidRequest);
     }
     rows.iter().map(entity_from_row).collect()
+}
+
+fn same_hypothesis(left: &IdentityHypothesis, right: &IdentityHypothesis) -> bool {
+    let ordered_candidates = |hypothesis: &IdentityHypothesis| {
+        let mut candidates = hypothesis.candidates().copied().collect::<Vec<_>>();
+        candidates.sort_by_key(IdentityCandidateProbability::candidate);
+        candidates
+    };
+    left.hypothesis_id() == right.hypothesis_id()
+        && left.observation_event_id() == right.observation_event_id()
+        && left.observed_entity_id() == right.observed_entity_id()
+        && left.proposed_by_actor_id() == right.proposed_by_actor_id()
+        && left.status() == right.status()
+        && left.probability_tolerance() == right.probability_tolerance()
+        && ordered_candidates(left) == ordered_candidates(right)
+        && left.evidence_segment_ids().collect::<BTreeSet<_>>()
+            == right.evidence_segment_ids().collect::<BTreeSet<_>>()
 }
 
 #[derive(Clone, Copy)]
@@ -1844,11 +1882,15 @@ fn map_split_db_error(error: tokio_postgres::Error) -> EntityRegistryError {
 mod tests {
     use super::{
         compensation_entity_ids, local_database_config, ordered_entity_ids, parse_entity_type,
-        validate_policy_binding, validate_recorded_policy_binding, AliasValidity,
+        same_hypothesis, validate_policy_binding, validate_recorded_policy_binding, AliasValidity,
         EntityRegistryError, ScopedParent,
     };
     use chrono::{TimeZone, Utc};
-    use engram_core::entity::{EntityId, EntityType, MergePolicy, ProbabilityTolerance};
+    use engram_core::entity::{
+        ActorId, EntityId, EntityType, EventId, EvidenceSegmentId, HypothesisId, IdentityCandidate,
+        IdentityCandidateProbability, IdentityHypothesis, IdentityHypothesisStatus, MergePolicy,
+        ProbabilityTolerance,
+    };
 
     fn entity_id(last_byte: u8) -> EntityId {
         let mut bytes = [0_u8; 16];
@@ -1856,6 +1898,65 @@ mod tests {
         bytes[8] = 0x80;
         bytes[15] = last_byte;
         EntityId::from_bytes(bytes).expect("UUIDv7 Entity ID")
+    }
+
+    #[test]
+    fn hypothesis_retry_compares_every_field_and_ignores_only_set_order() {
+        let original = retry_hypothesis(0, false);
+        assert!(same_hypothesis(&original, &retry_hypothesis(0, true)));
+        for changed in 1..=8 {
+            assert!(
+                !same_hypothesis(&original, &retry_hypothesis(changed, false)),
+                "changed field {changed} must conflict"
+            );
+        }
+    }
+
+    fn retry_hypothesis(changed: u8, reverse: bool) -> IdentityHypothesis {
+        let bytes = |original, field| {
+            entity_id(if changed != 0 && changed == field {
+                99
+            } else {
+                original
+            })
+            .into_bytes()
+        };
+        let known_probability = if changed == 7 { 0.7 } else { 0.6 };
+        let mut candidates = vec![
+            IdentityCandidateProbability::new(
+                IdentityCandidate::Known(entity_id(3)),
+                known_probability,
+            )
+            .unwrap(),
+            IdentityCandidateProbability::new(
+                IdentityCandidate::NewEntity,
+                1.0 - known_probability,
+            )
+            .unwrap(),
+        ];
+        let mut evidence = vec![
+            EvidenceSegmentId::from_bytes(bytes(5, 8)).unwrap(),
+            EvidenceSegmentId::from_bytes(bytes(6, 0)).unwrap(),
+        ];
+        if reverse {
+            candidates.reverse();
+            evidence.reverse();
+        }
+        IdentityHypothesis::new(
+            HypothesisId::from_bytes(bytes(1, 1)).unwrap(),
+            EventId::from_bytes(bytes(7, 2)).unwrap(),
+            EntityId::from_bytes(bytes(2, 3)).unwrap(),
+            ActorId::from_bytes(bytes(4, 4)).unwrap(),
+            if changed == 5 {
+                IdentityHypothesisStatus::Rejected
+            } else {
+                IdentityHypothesisStatus::Unresolved
+            },
+            candidates,
+            evidence,
+            ProbabilityTolerance::new(if changed == 6 { 0.000_000_5 } else { 0.000_001 }).unwrap(),
+        )
+        .unwrap()
     }
 
     #[test]
@@ -1897,7 +1998,7 @@ mod tests {
         let uuid_text_cast = ["::uuid::", "text"].concat();
 
         assert_eq!(source.matches(&entity_status_cast).count(), 4);
-        assert_eq!(source.matches(&uuid_text_cast).count(), 1);
+        assert_eq!(source.matches(&uuid_text_cast).count(), 2);
         for parameter in 1..=7 {
             assert!(!source.contains(&format!("${parameter}::engram.entity_status")));
         }

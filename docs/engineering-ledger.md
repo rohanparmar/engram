@@ -13744,3 +13744,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   or partial history/outbox write. Root lint passed at `a2e1bfc`; the latest
   seven-case persistent-runtime test passed (36.578 seconds), including source
   policy file mutation while the retained snapshot stays authoritative.
+- **E-04 canonical retry prerequisite:** A real PostgreSQL regression exposed
+  duplicate-key failure on an exact hypothesis retry after reconnect. The
+  registry now serializes and compares the complete immutable normalized input
+  and recorded merge-policy binding before mutable projection checks. Ten unit
+  tests and the expanded PostgreSQL concurrent/reconnect/post-resolution test
+  passed; no immutable actor/Entity guard is bypassed. External mappings, typed
+  source-bound review and the staged import coordinator remain outstanding.
+- **Gate status at this checkpoint:** The root test run started at `a2e1bfc`
+  passed migrations/security and many transport cases but later failed in the
+  site-ledger phase while the worktree was changing. It is not a passing final
+  receipt; a clean checkpoint rerun with retained full logs is required.
