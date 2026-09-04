@@ -13773,3 +13773,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   current-pointer failures. Public query/Inspector composition, identity,
   source-age and lifecycle authorization remain outstanding; this is not full
   campaign acceptance. Final root gates and fixed-head review remain pending.
+- **E-07 review remediation:** Spec review found current MERGED filtering in
+  the historical replay path. A canonical registry merge reproduced the lost
+  historical read; historical parent visibility is now independent of current
+  identity eligibility, without bypassing RLS. Standards' added multi-key and
+  direct-read corruption probes reject unavailable later-key lineage,
+  self-consistently rehashed wrong output, wrong artifact and wrong current
+  pointer. The expanded real PostgreSQL case passed (1.60 seconds). Corruption
+  is test-owned, restored, and never a production write path. An already pinned
+  prost version is reused only by the canonical signed-merge test fixture.

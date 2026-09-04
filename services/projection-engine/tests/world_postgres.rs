@@ -11,12 +11,20 @@ use engram_core::{
         EdgeId, EdgeProvenance, EdgeScope, EventEvidenceReferenceKey, EvidenceRelationKind,
         NewClaimEvidenceRelation,
     },
-    entity::{ActorId, ClaimId, EntityId, EventId, Probability, ScopeValue, SiteId},
-    event::evidence_object_schema_registration,
+    entity::{
+        ActorId, ClaimId, EntityId, EntityMerge, EntityStatus, EventId, EvidenceSegmentId,
+        HypothesisId, IdentityCandidate, IdentityCandidateProbability, IdentityHypothesis,
+        IdentityHypothesisStatus, MergeId, MergePolicy, MergeSource, Probability,
+        ProbabilityTolerance, ScopeValue, SiteId,
+    },
+    event::{decode_and_validate, evidence_object_schema_registration},
+    proto::{EventEnvelope, EvidenceObject},
+    signature::{sign, KeyValidity, SigningKeyRecord},
     source_admission::SourceAdmissionPolicySnapshot,
 };
 use engram_hub::{
     claims::{ClaimStore, ClaimStoreContext},
+    entities::{EntityRegistry, EntityRegistryContext},
     events::{SiteEventContext, SiteEventLedger},
 };
 use engram_projection_engine::{
@@ -28,6 +36,7 @@ use engram_state::starter::{
     BoundValidatorResult, StarterProfile, StarterProjectionTarget, ValidationTarget,
 };
 use engram_validators::contract::{ReasonCode, ValidatorKind, ValidatorResult, ValidatorVerdict};
+use prost::Message as _;
 use tokio_postgres::{Client, NoTls};
 use uuid::Uuid;
 
@@ -314,6 +323,179 @@ async fn check_world_history_and_hidden_source(url: &str, admin: &mut Client) {
     }
     check_hidden_world_source(admin, &mut reopened).await;
     check_hidden_current_read(admin, &mut reopened, cutoff).await;
+    check_corrupt_world_reads(admin, &mut reopened).await;
+    check_merge_history(url, &mut reopened, cutoff).await;
+    admin
+        .batch_execute(
+            "CREATE POLICY world_test_hidden_merged ON engram.entities
+        AS RESTRICTIVE FOR SELECT TO engram_app USING (status <> 'MERGED')",
+        )
+        .await
+        .unwrap();
+    let hidden = read_world_memory(
+        &mut reopened,
+        &read_request(RebuildPoint::RecordedThrough(cutoff), time(5)),
+    )
+    .await;
+    admin
+        .batch_execute("DROP POLICY world_test_hidden_merged ON engram.entities")
+        .await
+        .unwrap();
+    assert!(matches!(
+        hidden,
+        Err(RebuildError::ImmutableInputUnavailable)
+    ));
+}
+
+async fn check_corrupt_world_reads(admin: &mut Client, reader: &mut Client) {
+    let pristine = read_world_memory(reader, &read_request(RebuildPoint::Current, time(15)))
+        .await
+        .unwrap();
+    let cutoff = pristine.entries()[0].revision().unwrap().recorded_at();
+    for column in ["canonical_v1_bytes", "adjudicator_artifact_sha256"] {
+        let original: Vec<u8> = admin.query_one(&format!(
+            "SELECT {column} FROM engram.belief_history WHERE predicate = 'traversable' AND projection_revision = 2"), &[]).await.unwrap().get(0);
+        let mut corrupted = original.clone();
+        corrupted[0] ^= 1;
+        let hashes = if column == "canonical_v1_bytes" {
+            ", canonical_v1_sha256 = public.digest($1::bytea, 'sha256'), projection_output_sha256 = public.digest($1::bytea, 'sha256')"
+        } else {
+            ""
+        };
+        let statement = format!("UPDATE engram.belief_history SET {column} = $1::bytea{hashes} WHERE predicate = 'traversable' AND projection_revision = 2");
+        corrupt_test_row(admin, &statement, &corrupted).await;
+        let result = read_world_memory(
+            reader,
+            &read_request(RebuildPoint::RecordedThrough(cutoff), time(15)),
+        )
+        .await;
+        corrupt_test_row(admin, &statement, &original).await;
+        assert!(
+            matches!(result, Err(RebuildError::InvalidStoredState)),
+            "{column}"
+        );
+    }
+    let original = pristine.entries()[0]
+        .revision()
+        .unwrap()
+        .belief_history_id();
+    let statement = "UPDATE engram.beliefs_current SET latest_belief_history_id = $1 WHERE predicate = 'traversable'";
+    corrupt_test_row(admin, statement, &id(99)).await;
+    let result = read_world_memory(reader, &read_request(RebuildPoint::Current, time(15))).await;
+    corrupt_test_row(admin, statement, &original).await;
+    assert!(matches!(result, Err(RebuildError::InvalidStoredState)));
+    read_world_memory(reader, &read_request(RebuildPoint::Current, time(15)))
+        .await
+        .unwrap();
+}
+
+async fn corrupt_test_row(
+    admin: &mut Client,
+    statement: &str,
+    value: &(dyn tokio_postgres::types::ToSql + Sync),
+) {
+    // Disposable DB fault injection only. Each corruption is restored before
+    // asserting the read result. No production write path uses this bypass.
+    let tx = admin.transaction().await.unwrap();
+    tx.batch_execute("SET LOCAL session_replication_role = replica")
+        .await
+        .unwrap();
+    assert_eq!(tx.execute(statement, &[value]).await.unwrap(), 1);
+    tx.commit().await.unwrap();
+}
+
+async fn check_merge_history(url: &str, reader: &mut Client, cutoff: ExactTimestamp) {
+    let tolerance = ProbabilityTolerance::new(0.000_001).unwrap();
+    let policy = MergePolicy::new(0.99, tolerance).unwrap();
+    let segment = EvidenceSegmentId::from_bytes(id(20).into_bytes()).unwrap();
+    let hypothesis = IdentityHypothesis::new(
+        HypothesisId::from_bytes(id(30).into_bytes()).unwrap(),
+        EventId::from_bytes(id(1).into_bytes()).unwrap(),
+        entity(15),
+        ActorId::from_bytes(id(4).into_bytes()).unwrap(),
+        IdentityHypothesisStatus::Unresolved,
+        vec![
+            IdentityCandidateProbability::new(IdentityCandidate::Known(entity(16)), 1.0).unwrap(),
+            IdentityCandidateProbability::new(IdentityCandidate::NewEntity, 0.0).unwrap(),
+        ],
+        vec![segment],
+        tolerance,
+    )
+    .unwrap();
+    let mut registry = EntityRegistry::open_local_candidate(
+        url,
+        EntityRegistryContext::new(id(2), id(3), id(4), "fixture").unwrap(),
+        policy,
+    )
+    .await
+    .unwrap();
+    registry.record_hypothesis(&hypothesis).await.unwrap();
+    let merge = EntityMerge::new(
+        MergeId::from_bytes(id(32).into_bytes()).unwrap(),
+        EventId::from_bytes(id(31).into_bytes()).unwrap(),
+        &hypothesis,
+        policy,
+        SiteId::from_bytes(id(3).into_bytes()).unwrap(),
+        vec![MergeSource::new(entity(15), EntityStatus::Unresolved).unwrap()],
+        entity(16),
+        vec![segment],
+        ActorId::from_bytes(id(4).into_bytes()).unwrap(),
+        1.0,
+        (50..57)
+            .map(|number| ClaimId::from_bytes(id(number).into_bytes()).unwrap())
+            .collect(),
+    )
+    .unwrap();
+    registry.apply_automatic_merge(&merge).await.unwrap();
+    let historical = read_world_memory(
+        reader,
+        &read_request(RebuildPoint::RecordedThrough(cutoff), time(5)),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        historical.entries()[0]
+            .snapshot()
+            .unwrap()
+            .selected()
+            .unwrap()
+            .value(),
+        &ScalarValue::Boolean(false)
+    );
+    assert!(matches!(
+        read_world_memory(reader, &read_request(RebuildPoint::Current, time(15))).await,
+        Err(RebuildError::ImmutableInputUnavailable)
+    ));
+}
+
+fn merge_event_wire() -> Vec<u8> {
+    // Public RFC 8032 test seed, matching the synthetic source fixture only.
+    let key = SigningKey::from_bytes(&[
+        0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c,
+        0xc4, 0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae,
+        0x7f, 0x60,
+    ]);
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    event.event_id = id(31).into_bytes().to_vec();
+    event.source_sequence = event.source_sequence.map(|sequence| sequence + 1);
+    let payload = event.payload.as_mut().unwrap();
+    let mut evidence = EvidenceObject::decode(payload.value.as_slice()).unwrap();
+    evidence.evidence_id = id(11).into_bytes().to_vec();
+    payload.value = evidence.encode_to_vec();
+    event.content_hash.clear();
+    event.signature = None;
+    let schemas = [evidence_object_schema_registration()];
+    let unsigned = decode_and_validate(&event.encode_to_vec(), &schemas).unwrap();
+    sign(
+        &unsigned,
+        &SigningKeyRecord::new(
+            &key,
+            KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0).unwrap(),
+        ),
+    )
+    .unwrap()
+    .wire()
+    .to_vec()
 }
 
 async fn check_hidden_current_read(admin: &Client, reader: &mut Client, cutoff: ExactTimestamp) {
@@ -396,8 +578,18 @@ async fn check_hidden_world_source(admin: &Client, reopened: &mut Client) {
         &SigningKey::from_bytes(&[19; 32]),
     )
     .await;
-    let read_result =
-        read_world_memory(reopened, &read_request(RebuildPoint::Current, time(15))).await;
+    let traversable = read_request(RebuildPoint::Current, time(15)).targets()[0].clone();
+    let owned = StarterProjectionTarget::new(
+        entity(15),
+        Predicate::new("owned_by").unwrap(),
+        scope(),
+        StarterProfile::OwnedByV1,
+        time(5),
+    );
+    let request =
+        WorldReadRequest::new(context(), vec![traversable, owned], RebuildPoint::Current).unwrap();
+    assert_eq!(request.targets()[0].profile(), StarterProfile::OwnedByV1);
+    let read_result = read_world_memory(reopened, &request).await;
     admin
         .batch_execute("DROP POLICY world_test_hidden_edge ON engram.claim_edges")
         .await
@@ -611,6 +803,15 @@ async fn seed(url: &str, admin_url: &str) {
         .await
         .unwrap();
     assert_eq!(appended.results.len(), 1);
+    let merge_source = merge_event_wire();
+    let appended = ledger
+        .append_local_candidate_batch(&[&merge_source])
+        .await
+        .unwrap();
+    assert!(matches!(
+        appended.results[0].disposition,
+        engram_hub::events::EventAppendDisposition::Accepted(_)
+    ));
     let mut admin = connect(admin_url).await;
     let tx = admin.transaction().await.unwrap();
     tx.query_one(
@@ -620,16 +821,18 @@ async fn seed(url: &str, admin_url: &str) {
     )
     .await
     .unwrap();
-    for entity_id in [id(15), id(16)] {
+    for (entity_id, status) in [(id(15), "UNRESOLVED"), (id(16), "ACTIVE")] {
         tx.execute("INSERT INTO engram.entities (entity_id,tenant_id,site_id,entity_type,canonical_name,status,privacy_scope,purpose_scope)
-            VALUES ($1,$2,$3,'OBJECT','World fixture','ACTIVE',ARRAY['SENSITIVE_PERSONAL'],ARRAY['fixture'])",
-            &[&entity_id, &id(2), &id(3)]).await.unwrap();
+            VALUES ($1,$2,$3,'OBJECT','World fixture',$4::text::engram.entity_status,ARRAY['SENSITIVE_PERSONAL'],ARRAY['fixture'])",
+            &[&entity_id, &id(2), &id(3), &status]).await.unwrap();
     }
     // Synthetic catalog membership only: no sensor bytes or geometry qualification is claimed.
     tx.execute("INSERT INTO engram.evidence_objects (evidence_id,tenant_id,site_id,kind,uri,mime_type,byte_size,sha256,
         created_at,retention_class,privacy_class,source_actor_id,purpose_scope)
         VALUES ($1,$2,$3,'MCAP','mcap://fixture/audio','application/mcap',0,decode(repeat('11',32),'hex'),
         to_timestamp(1785853800),'TASK_WINDOW','SENSITIVE_PERSONAL',$4,ARRAY['fixture'])", &[&id(10), &id(2), &id(3), &id(4)]).await.unwrap();
+    tx.execute("INSERT INTO engram.evidence_segments (evidence_segment_id,tenant_id,site_id,evidence_id,purpose_scope)
+        VALUES ($1,$2,$3,$4,ARRAY['fixture'])", &[&id(20), &id(2), &id(3), &id(10)]).await.unwrap();
     tx.execute("INSERT INTO engram.mcap_catalogs (tenant_id,site_id,evidence_id,evidence_kind,file_bytes,content_sha256,catalog_sha256,
         locator_kind,local_root_id,relative_path,selector_profile,schema_count,channel_count,message_count,metadata_count,purpose_scope)
         VALUES ($1,$2,$3,'MCAP',0,decode(repeat('11',32),'hex'),decode(repeat('22',32),'hex'),'LOCAL','fixture','audio.mcap',

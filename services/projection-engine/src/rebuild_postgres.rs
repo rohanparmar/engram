@@ -337,7 +337,12 @@ async fn load_replay_claims(
     let rows = transaction
         .query(
             &replay_claims_sql(),
-            &[&history_id, &request.context().purpose(), &limit],
+            &[
+                &history_id,
+                &request.context().purpose(),
+                &limit,
+                &matches!(request.point(), RebuildPoint::RecordedThrough(_)),
+            ],
         )
         .await
         .map_err(|_| RebuildError::Database)?;
@@ -434,12 +439,12 @@ fn replay_claims_sql() -> String {
               ON subject_entity.tenant_id = candidate.tenant_id
              AND subject_entity.site_id = candidate.site_id
              AND subject_entity.entity_id = candidate.subject_entity_id
-             AND subject_entity.status <> 'MERGED'
+             AND ($4::boolean OR subject_entity.status <> 'MERGED')
             LEFT JOIN engram.entities AS visible_object
               ON visible_object.tenant_id = candidate.tenant_id
              AND visible_object.site_id = candidate.site_id
              AND visible_object.entity_id = candidate.object_entity_id
-             AND visible_object.status <> 'MERGED'
+             AND ($4::boolean OR visible_object.status <> 'MERGED')
             LEFT JOIN engram.events AS source_event
               ON source_event.tenant_id = candidate.tenant_id
              AND source_event.site_id = candidate.site_id
