@@ -219,7 +219,7 @@ demo-mvp-smoke:
 
 # Manage the owned persistent local Hub/Inspector profile; init and reset are explicit.
 memory-demo *args:
-    ./scripts/mise.sh exec -- python3 scripts/persistent_demo.py {{args}}
+    ./scripts/mise.sh exec -- python3 scripts/persistent_demo.py {{ args }}
 
 # Exercise profile safety without Docker or retained state.
 memory-demo-test:

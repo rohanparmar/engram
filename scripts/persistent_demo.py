@@ -48,6 +48,7 @@ def write_json(path, value):
 
 def initialize(state):
     state.mkdir(mode=0o700)
+    (state / ".gitignore").write_text("*\n", encoding="utf-8")
     config = {
         "profile": PROFILE,
         "profile_id": str(uuid.uuid4()),
@@ -59,10 +60,8 @@ def initialize(state):
         "robot_id": uuid7(),
         "robot_boot_id": uuid7(),
         "purpose": "household",
-        "password": secrets.token_hex(32),
         "admin_password": secrets.token_hex(32),
         "read_capability": secrets.token_hex(32),
-        "control_capability": secrets.token_hex(32),
         "ports": {"hub_http": 18081, "hub_grpc": 15051, "api": 18082, "ui": 18080},
     }
     write_json(state / "profile.json", config)
@@ -93,7 +92,7 @@ def load_profile(state):
     for field in ("tenant_id", "site_id", "actor_id", "robot_id", "robot_boot_id"):
         if uuid.UUID(config[field]).version != 7:
             raise ProfileError("INVALID_SCOPE_ID")
-    for field in ("password", "admin_password", "read_capability", "control_capability"):
+    for field in ("admin_password", "read_capability"):
         if not re.fullmatch(r"[0-9a-f]{64}", config[field]):
             raise ProfileError("INVALID_LOCAL_CREDENTIAL")
     ports = config["ports"]
@@ -241,6 +240,46 @@ def database_up(state, config, docker):
         if time.monotonic() > deadline:
             raise ProfileError("DATABASE_START_TIMEOUT")
         time.sleep(0.2)
+    database_operation(config, docker, "up")
+    # This is local installation metadata only. No Events, Entities, Claims,
+    # Beliefs, policy grants or simulated outcomes are seeded.
+    sql = f"""
+BEGIN;
+INSERT INTO engram.tenants (tenant_id, display_name) VALUES ('{config["tenant_id"]}', 'Local persistent demo') ON CONFLICT DO NOTHING;
+INSERT INTO engram.sites (tenant_id, site_id, display_name, purpose_scope) VALUES ('{config["tenant_id"]}', '{config["site_id"]}', 'Local demo site', ARRAY['household']) ON CONFLICT DO NOTHING;
+INSERT INTO engram.actors (tenant_id, site_id, actor_id, actor_type, purpose_scope) VALUES
+('{config["tenant_id"]}', '{config["site_id"]}', '{config["actor_id"]}', 'SERVICE', ARRAY['household']),
+('{config["tenant_id"]}', '{config["site_id"]}', '{config["robot_id"]}', 'ROBOT', ARRAY['household']) ON CONFLICT DO NOTHING;
+COMMIT;
+"""
+    run(
+        [
+            *docker,
+            "exec",
+            "--interactive",
+            container,
+            "psql",
+            "--no-psqlrc",
+            "--username",
+            "postgres",
+            "--dbname",
+            "engram",
+            "--set",
+            "ON_ERROR_STOP=1",
+            "--file",
+            "-",
+        ],
+        input=sql,
+    )
+    binding = run([*docker, "port", container, "5432/tcp"])
+    if not re.fullmatch(r"127\.0\.0\.1:[0-9]+", binding):
+        raise ProfileError("DATABASE_NOT_LOOPBACK")
+    database_health(config, docker)
+    return "postgresql://postgres:" + config["admin_password"] + "@" + binding + "/engram"
+
+
+def database_operation(config, docker, operation):
+    container, _ = resource_names(config)
     common = Path(
         run(["git", "-C", str(REPO), "rev-parse", "--path-format=absolute", "--git-common-dir"])
     )
@@ -298,50 +337,27 @@ def database_up(state, config, docker):
             "bash",
             MIGRATOR_IMAGE,
             "scripts/db.sh",
-            "up",
+            operation,
         ],
         env=env,
     )
-    # This is local installation metadata only. No Events, Entities, Claims,
-    # Beliefs, policy grants or simulated outcomes are seeded.
-    sql = f"""
-BEGIN;
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'engram_demo_runtime') THEN
-    CREATE ROLE engram_demo_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '{config["password"]}';
-    GRANT engram_app TO engram_demo_runtime;
-  END IF;
-END $$;
-INSERT INTO engram.tenants (tenant_id, display_name) VALUES ('{config["tenant_id"]}', 'Local persistent demo') ON CONFLICT DO NOTHING;
-INSERT INTO engram.sites (tenant_id, site_id, display_name, purpose_scope) VALUES ('{config["tenant_id"]}', '{config["site_id"]}', 'Local demo site', ARRAY['household']) ON CONFLICT DO NOTHING;
-INSERT INTO engram.actors (tenant_id, site_id, actor_id, actor_type, purpose_scope) VALUES
-('{config["tenant_id"]}', '{config["site_id"]}', '{config["actor_id"]}', 'SERVICE', ARRAY['household']),
-('{config["tenant_id"]}', '{config["site_id"]}', '{config["robot_id"]}', 'ROBOT', ARRAY['household']) ON CONFLICT DO NOTHING;
-COMMIT;
-"""
-    run(
-        [
-            *docker,
-            "exec",
-            "--interactive",
-            container,
-            "psql",
-            "--no-psqlrc",
-            "--username",
-            "postgres",
-            "--dbname",
-            "engram",
-            "--set",
-            "ON_ERROR_STOP=1",
-            "--file",
-            "-",
-        ],
-        input=sql,
-    )
-    binding = run([*docker, "port", container, "5432/tcp"])
-    if not re.fullmatch(r"127\.0\.0\.1:[0-9]+", binding):
-        raise ProfileError("DATABASE_NOT_LOOPBACK")
-    return "postgresql://engram_demo_runtime:" + config["password"] + "@" + binding + "/engram"
+
+
+def database_health(config, docker):
+    container, _ = resource_names(config)
+    resource = inspect_owned(docker, "container", container, config)
+    if resource is None or not resource["State"]["Running"]:
+        raise ProfileError("DATABASE_NOT_RUNNING")
+    database_operation(config, docker, "health")
+
+
+def require_supervisor(state):
+    with (state / "runtime.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+    raise ProfileError("SUPERVISOR_LOST_RECONCILIATION_REQUIRED")
 
 
 def service_environment(config, database_url):
@@ -480,6 +496,8 @@ def serve(state, config):
 def up(state, config, docker):
     current = read_status(state)
     if current["status"] in {"RUNNING", "STARTING"}:
+        require_supervisor(state)
+        database_health(config, docker)
         if current["status"] == "RUNNING" and all(reachable(p) for p in config["ports"].values()):
             return current
         raise ProfileError("PREVIOUS_RUNTIME_REQUIRES_RECONCILIATION")
@@ -555,6 +573,7 @@ def up(state, config, docker):
 def down(state, config, docker):
     current = read_status(state)
     if current["status"] in {"RUNNING", "STARTING"}:
+        require_supervisor(state)
         replace_json(state / "stop.json", {"run_id": current["run_id"]})
         deadline = time.monotonic() + 40
         while read_status(state)["status"] not in {"STOPPED", "FAILED"}:
@@ -590,10 +609,7 @@ def main():
         else:
             config = load_profile(state)
             DIAGNOSTIC_PATH = state / "operations.log"
-            REDACT_VALUES = [
-                config[key]
-                for key in ("password", "admin_password", "read_capability", "control_capability")
-            ]
+            REDACT_VALUES = [config[key] for key in ("admin_password", "read_capability")]
             if args.command == "_serve":
                 serve(state, config)
                 return 0
@@ -601,6 +617,9 @@ def main():
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if args.command == "status":
                     receipt = read_status(state)
+                    if receipt["status"] == "RUNNING":
+                        require_supervisor(state)
+                        database_health(config, docker_command())
                     if receipt["status"] == "RUNNING" and not all(
                         reachable(p) for p in config["ports"].values()
                     ):

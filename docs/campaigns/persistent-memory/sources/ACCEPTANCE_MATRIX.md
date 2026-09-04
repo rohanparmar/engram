@@ -36,4 +36,3 @@ The empirical memory-advantage gate is preregistered before evaluation. Proposed
 ## Required run receipt
 
 Each accepted run must retain repo SHAs/dirty state, model and runtime identity, prompt/tool hashes, scene/robot/policy/profile versions, source evidence digests, task/seed/trial/arm IDs, fresh-session receipt, memory snapshots and retrieved-item IDs, actions/Decisions/Executions/Outcomes, independent score, intervention count, resource use and limitations. Receipts must omit secret credentials and unnecessary private home content.
-

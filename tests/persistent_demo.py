@@ -14,6 +14,56 @@ SCRIPT = REPO / "scripts" / "persistent_demo.py"
 
 
 class PersistentProfileTests(unittest.TestCase):
+    def test_private_custom_profile_and_archive_are_ignored_by_git(self):
+        with tempfile.TemporaryDirectory(prefix="engram-profile-test-") as parent:
+            subprocess.run(["git", "init", "--quiet", parent], check=True)
+            state = Path(parent) / "custom-profile"
+            subprocess.run(
+                [sys.executable, str(SCRIPT), "--state-dir", str(state), "init"],
+                capture_output=True,
+                check=True,
+            )
+            for directory in (state, state.with_name("custom-profile.retired-test")):
+                if directory != state:
+                    state.rename(directory)
+                ignored = subprocess.run(
+                    ["git", "-C", parent, "check-ignore", str(directory / "profile.json")],
+                    capture_output=True,
+                )
+                self.assertEqual(ignored.returncode, 0)
+
+    def test_stale_running_receipt_requires_supervisor_reconciliation(self):
+        with tempfile.TemporaryDirectory(prefix="engram-profile-test-") as parent:
+            state = Path(parent) / "profile"
+            command = [sys.executable, str(SCRIPT), "--state-dir", str(state)]
+            subprocess.run([*command, "init"], capture_output=True, check=True)
+            (state / "runtime.json").write_text(json.dumps({"status": "RUNNING"}))
+            result = subprocess.run([*command, "status"], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(
+                json.loads(result.stderr)["reason"], "SUPERVISOR_LOST_RECONCILIATION_REQUIRED"
+            )
+
+    def test_reset_requires_exact_identity_and_symlink_state_is_rejected(self):
+        with tempfile.TemporaryDirectory(prefix="engram-profile-test-") as parent:
+            state = Path(parent) / "profile"
+            command = [sys.executable, str(SCRIPT), "--state-dir", str(state)]
+            subprocess.run([*command, "init"], capture_output=True, check=True)
+            original = (state / "profile.json").read_bytes()
+            result = subprocess.run(
+                [*command, "--confirm-profile-id", "wrong", "reset"], capture_output=True, text=True
+            )
+            self.assertEqual(json.loads(result.stderr)["reason"], "RESET_REQUIRES_EXACT_PROFILE_ID")
+            self.assertEqual((state / "profile.json").read_bytes(), original)
+            link = Path(parent) / "symlink-profile"
+            link.symlink_to(state, target_is_directory=True)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--state-dir", str(link), "status"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(json.loads(result.stderr)["reason"], "PROFILE_NOT_INITIALIZED")
+
     def test_live_mode_does_not_fall_back_or_create_state(self):
         with tempfile.TemporaryDirectory(prefix="engram-profile-test-") as parent:
             state = Path(parent) / "live"
@@ -55,6 +105,37 @@ class PersistentProfileTests(unittest.TestCase):
                     return json.load(response)
 
             try:
+                collision_volume = container + "-data"
+                subprocess.run(
+                    [
+                        "docker",
+                        "volume",
+                        "create",
+                        "--label",
+                        "io.engram.persistent-profile=test-other-owner",
+                        collision_volume,
+                    ],
+                    capture_output=True,
+                    check=True,
+                )
+                collision = subprocess.run([*command, "up"], capture_output=True, text=True)
+                self.assertNotEqual(collision.returncode, 0)
+                self.assertEqual(
+                    json.loads(collision.stderr)["reason"], "RESOURCE_OWNERSHIP_MISMATCH"
+                )
+                inspection = subprocess.run(
+                    ["docker", "volume", "inspect", collision_volume],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                self.assertEqual(
+                    json.loads(inspection.stdout)[0]["Labels"]["io.engram.persistent-profile"],
+                    "test-other-owner",
+                )
+                subprocess.run(
+                    ["docker", "volume", "rm", collision_volume], capture_output=True, check=True
+                )
                 first = subprocess.run([*command, "up"], capture_output=True, text=True)
                 self.assertEqual(
                     first.returncode,
@@ -104,6 +185,23 @@ class PersistentProfileTests(unittest.TestCase):
                 self.assertEqual((state / "profile.json").read_bytes(), original)
                 self.assertEqual(marker.read_text(), "owned evidence survives")
                 self.assertEqual(read_entity(), entity_before)
+                subprocess.run(["docker", "stop", container], capture_output=True, check=True)
+                unavailable = subprocess.run([*command, "status"], capture_output=True, text=True)
+                self.assertNotEqual(unavailable.returncode, 0)
+                self.assertEqual(json.loads(unavailable.stderr)["reason"], "DATABASE_NOT_RUNNING")
+                reset = subprocess.run(
+                    [*command, "--confirm-profile-id", config["profile_id"], "reset"],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                reset_receipt = json.loads(reset.stdout)
+                self.assertNotEqual(reset_receipt["profile_id"], config["profile_id"])
+                archive = Path(reset_receipt["retained_archive"])
+                self.assertEqual((archive / "profile.json").read_bytes(), original)
+                self.assertEqual(
+                    (archive / "evidence/retained.txt").read_text(), "owned evidence survives"
+                )
             finally:
                 subprocess.run([*command, "down"], capture_output=True)
                 config = json.loads(original)

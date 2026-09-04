@@ -303,4 +303,3 @@ The implementation must supply real device/OS qualification, installed model/che
 `DEMO_TASKS.jsonl` is a dependency-ordered planning overlay. Its task IDs are C-*, E-*, H-* and X-*; they are not canonical Homewalk task IDs, and this file is not accepted by `homewalk_taskctl.py`. C-01 must map work to the canonical program and obtain any sequencing/RFC approvals. A bounded slice passing does not mark every linked canonical task DONE.
 
 New paths and test commands in the task file are implementation instructions. They do not claim the paths/commands exist today. The supplied validator verifies this bundle's structure and dependencies only; it does not validate product functionality.
-
