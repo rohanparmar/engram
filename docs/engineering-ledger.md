@@ -13679,3 +13679,24 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   no hosted result is claimed. The capability-first recorded-response MVP is
   complete; live model inference, hardware execution, and production release
   remain separate future work.
+
+## 2026-09-05 — Persistent-memory campaign intake and E-01
+
+- The maintainer assigned the Engram portion of the supplied implementation
+  specification and acceptance matrix. Both sources are retained under
+  `docs/campaigns/persistent-memory/sources/`. Remote `main` and the clean local
+  checkout matched baseline `86278a18dcb6c4f1537eed77cb47c3c91670dc28`.
+- The referenced task/interface/source-audit companion files were absent.
+  Campaign-to-canonical-task mapping is explicitly derived in the campaign
+  README. Homewalk implementation stays on the other computer. No canonical
+  milestone is marked complete by this campaign intake.
+- E-01 introduces explicit private persistent profiles, actual Hub/Inspector
+  processes, named PostgreSQL data, canonical migrator execution, retained
+  stop/restart, and a recoverable explicit reset. It seeds installation
+  metadata only. Captured and live modes fail closed while qualification is
+  unavailable. No active source policy, robot adapter or retention rule changes.
+- TDD initialization and mode-rejection checks passed. The first full restart
+  check passed; adding arbitrary-Entity HTTP reads exposed a TCP TIME_WAIT
+  preflight issue, now corrected with the standard reusable bind option.
+  Final persistence, root quality gates and independent review remain pending
+  at this ledger point. Full E-02–E-17 implementation is still outstanding.

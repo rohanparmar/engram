@@ -24,6 +24,7 @@ python3 tests/bitemporal_claim_query_contract.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=python \
   uv run --frozen python -m unittest -v engram.proposers.tests.test_vlm
 python3 tests/demo_ownership_contract.py
+python3 tests/persistent_demo.py
 python3 tests/belief_projection_schema_contract.py
 python3 tests/robot_manifest_schema_contract.py
 python3 tests/sync_control_schema_contract.py

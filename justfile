@@ -217,6 +217,18 @@ demo-mvp:
 demo-mvp-smoke:
     ./scripts/demo-ownership.sh --mvp-smoke
 
+# Manage the owned persistent local Hub/Inspector profile; init and reset are explicit.
+memory-demo *args:
+    ./scripts/mise.sh exec -- python3 scripts/persistent_demo.py {{args}}
+
+# Exercise profile safety without Docker or retained state.
+memory-demo-test:
+    ./scripts/mise.sh exec -- python3 tests/persistent_demo.py
+
+# Exercise actual service and database restart on owned throwaway state.
+memory-demo-persistence-test:
+    ENGRAM_PERSISTENT_DEMO_INTEGRATION=1 ./scripts/mise.sh exec -- python3 tests/persistent_demo.py
+
 # Prove the integrated action/UI spine and all deterministic compiler receipts.
 demo-product-spine-smoke:
     ./scripts/demo-ownership.sh --product-spine-smoke

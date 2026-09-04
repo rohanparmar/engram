@@ -23,6 +23,7 @@ CMakeFiles/
 CMakeCache.txt
 
 # Local runtime state and secrets
+/.engram-demo*
 .env
 .env.*
 !.env.example
