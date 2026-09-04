@@ -13855,3 +13855,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   These are post-gate documentation corrections, not changes to the fixed tested
   implementation. C-01 human mapping approval and all separate campaign/product
   acceptance remain pending; no canonical task status is changed.
+- **Independent re-review receipts:** Standards and Spec both closed their
+  respective documentation findings at `311c5d1`, with zero new actionable
+  findings. Both independently verified retained log hashes; Standards checked
+  byte counts as well. No tests were rerun by the reviewers and no implementation
+  changed after the fixed `9838568` gate run. These are review receipts, not the
+  pending maintainer campaign-sequencing or C-02/C-03 approval.
