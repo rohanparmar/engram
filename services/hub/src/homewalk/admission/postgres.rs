@@ -13,7 +13,7 @@ use engram_core::homewalk_admission::{
     candidate_assessment_schema_registration, candidate_batch_schema_registration,
     review_schema_registration, source_verification_schema_registration,
 };
-use engram_core::proto::PrivacyClass;
+use engram_core::proto::{EventEnvelope, PrivacyClass};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use sha2::{Digest, Sha256};
 use tokio_postgres::{IsolationLevel, Transaction};
@@ -427,30 +427,7 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         {
             return Err(Error::AccessDenied);
         }
-        let allowed = match (source.role, kind) {
-            (SourceRole::Capture, CapabilityKind::Import) => {
-                vec![evidence_object_schema_registration()]
-            }
-            (SourceRole::Model, CapabilityKind::Import) => {
-                vec![
-                    candidate_batch_schema_registration(),
-                    candidate_assessment_schema_registration(),
-                ]
-            }
-            (SourceRole::Bridge, CapabilityKind::Import) => {
-                vec![source_verification_schema_registration()]
-            }
-            (SourceRole::Human, CapabilityKind::Review) => vec![review_schema_registration()],
-            _ => return Err(Error::AccessDenied),
-        };
-        if !allowed.iter().any(|r| {
-            event.event_type == r.event_type
-                && event.schema_version == r.schema_version
-                && event
-                    .payload
-                    .as_ref()
-                    .is_some_and(|p| p.type_url == r.payload_type_url)
-        }) {
+        if !allows_source_payload(source.role, kind, event) {
             return Err(Error::AccessDenied);
         }
         let context = self.context.event_context(source.actor)?;
@@ -543,6 +520,37 @@ async fn bind_source(
         }
     }
     Ok(())
+}
+
+// One closed role ceiling for new ingress and retained source reads. This does
+// not include the independently controlled model-registration owner.
+pub(super) fn allows_source_payload(
+    role: SourceRole,
+    kind: CapabilityKind,
+    event: &EventEnvelope,
+) -> bool {
+    let allowed = match (role, kind) {
+        (SourceRole::Capture, CapabilityKind::Import) => {
+            vec![evidence_object_schema_registration()]
+        }
+        (SourceRole::Model, CapabilityKind::Import) => vec![
+            candidate_batch_schema_registration(),
+            candidate_assessment_schema_registration(),
+        ],
+        (SourceRole::Bridge, CapabilityKind::Import) => {
+            vec![source_verification_schema_registration()]
+        }
+        (SourceRole::Human, CapabilityKind::Review) => vec![review_schema_registration()],
+        _ => return false,
+    };
+    allowed.iter().any(|r| {
+        event.event_type == r.event_type
+            && event.schema_version == r.schema_version
+            && event
+                .payload
+                .as_ref()
+                .is_some_and(|p| p.type_url == r.payload_type_url)
+    })
 }
 
 pub(super) async fn authorize_in_transaction(

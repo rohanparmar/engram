@@ -18,6 +18,9 @@ use prost::Message;
 use tokio_postgres::NoTls;
 use uuid::Uuid;
 
+#[path = "homewalk_review_cases/mod.rs"]
+mod review_cases;
+
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap()
 }

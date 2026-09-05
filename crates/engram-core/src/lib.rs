@@ -13,6 +13,7 @@ pub mod homewalk_demo;
 pub mod homewalk_ingest;
 pub mod homewalk_operations;
 pub mod homewalk_profiles;
+pub mod homewalk_review;
 pub mod robot_manifest;
 pub mod signature;
 pub mod source_admission;

@@ -147,9 +147,13 @@ impl HomewalkAdmissionStore<'_> {
             Ok(Phase::Started | Phase::EvidencePending)
         ) {
             let before = next.clone();
-            let sources =
-                accepted_sources(&tx, &self.context, &self.ledger.schema_admission, &request)
-                    .await?;
+            let sources = accepted_sources(
+                &tx,
+                &self.context,
+                &self.ledger.schema_admission,
+                &request.request().source_event_ids,
+            )
+            .await?;
             next.accepted_event_ids = sources.keys().cloned().collect();
             next.phase = Phase::EvidencePending as i32;
             next.verified_evidence_ids.clear();
@@ -248,16 +252,14 @@ fn database(error: tokio_postgres::Error) -> Error {
     }
 }
 
-async fn accepted_sources(
+pub(super) async fn accepted_sources(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     admission: &SchemaAdmission<'_>,
-    request: &ValidatedImportRequest,
+    source_event_ids: &[Vec<u8>],
 ) -> Result<BTreeMap<Vec<u8>, Vec<u8>>, Error> {
     // Producer provenance comes from admission, never from the later request.
-    let ids = request
-        .request()
-        .source_event_ids
+    let ids = source_event_ids
         .iter()
         .map(|bytes| Uuid::from_slice(bytes).map_err(|_| Error::Database))
         .collect::<Result<Vec<_>, _>>()?;
