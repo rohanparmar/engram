@@ -30,7 +30,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_ingest.rs",
-      "sha256": "c5e5f3e9b0db962e6e1de20f856fdfdbd308f78b7290c5d6dc60fae9bbd9b25f"
+      "sha256": "1f7daf4d12e26c248063ae2cf8f2ed0c4ee091155ab86ed60ea3c4475a200b4c"
     },
     {
       "path": "crates/engram-core/src/homewalk_operations.rs",
@@ -74,7 +74,7 @@
     },
     {
       "path": "python/engram/homewalk_ingest.py",
-      "sha256": "204f4c9a8144633e427fdb19956d02c559a2f9a32d44782bec2c9d0fff51cc6f"
+      "sha256": "c9d7a265a32dffc24a9a0073d27072a308a363d108008fe38db80202aafcdab9"
     },
     {
       "path": "python/engram/homewalk_operations.py",
@@ -82,7 +82,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
-      "sha256": "278cba578f04040ee97c4e212e670ed6a4a251d426a445dd2477e2e85065caba"
+      "sha256": "ca96adb751be76f567ef79e09ea22a4565a7bf89fcaeada02b7e87e2fda8e15c"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
@@ -94,7 +94,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/ingest.json",
-      "sha256": "db9b3104f4ef28bfcd36bd1743202407c0cd531cecf39139d1cae8d91c704c7e"
+      "sha256": "6840b1ec7cf567b340ec6624447e731162f86ef46d3bb261dd04463e857dc410"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/operations.json",
@@ -114,7 +114,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_ingest.py",
-      "sha256": "a186ec28aecfccb3ab204b79abfeb5766e45ea6172281778632ec2b30115e562"
+      "sha256": "02e5fdbc71416bdb202d5c2da3853b3f7c5fd9ac6a557678f6175d4233eb6165"
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",

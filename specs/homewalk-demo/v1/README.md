@@ -345,6 +345,8 @@ Member bindings preserve original manifest artifact IDs and exact file size/hash
 ordered by signed selection. Multiple selections of one member must agree on
 size/hash; these are not independent physical evidence roots. Actual membership
 in the retained manifest/archive remains an owner check, not a string match.
+If a document and member share the same signed (Event, ordinal), their exact
+byte hash and count must also agree; cross-list contradictions fail decoding.
 
 ### Model assessment assertion
 
@@ -369,6 +371,12 @@ probabilities. Total mass is 1,000,000 within an explicit 0 or 1 ppm tolerance,
 matching the canonical Entity maximum 1e-6. No uniform/one-hot distribution is
 invented. The identity owner still rejects a known alternative equal to the
 once-allocated observed Entity and applies canonical scope/hypothesis rules.
+Conversion to the canonical owner is binary64 `ppm / 1,000,000`, with ordered
+addition in the retained distribution order. Both the exact integer mass bound
+and the unchanged canonical binary64 mass/tolerance check must pass. For example,
+999999 ppm with tolerance 1 ppm lies just outside the canonical floating-point
+tolerance and is rejected; consumers must neither normalize it nor widen the
+tolerance. Python uses ordered addition, not its compensated `sum()` algorithm.
 
 ### Import v2 identity and correlation
 

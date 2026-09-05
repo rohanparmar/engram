@@ -217,6 +217,18 @@ fn native_members(value: &HomewalkSourceVerification) -> Result<(), ContractErro
         .collect::<Result<Vec<_>, _>>()?;
     selections(&sources)?;
     let mut members = BTreeMap::new();
+    let documents: BTreeMap<_, _> = value
+        .documents
+        .iter()
+        .filter_map(|document| {
+            document.source.as_ref().map(|source| {
+                (
+                    (&source.event_id, source.evidence_ref_ordinal),
+                    (&document.exact_sha256, document.byte_count),
+                )
+            })
+        })
+        .collect();
     for member in &value.members {
         check(
             opaque_id(&member.manifest_artifact_id)
@@ -229,6 +241,15 @@ fn native_members(value: &HomewalkSourceVerification) -> Result<(), ContractErro
                 .entry(&member.manifest_artifact_id)
                 .or_insert(identity)
                 == &identity,
+        )?;
+        let source = member
+            .source
+            .as_ref()
+            .ok_or(ContractError::InvalidArgument)?;
+        check(
+            documents
+                .get(&(&source.event_id, source.evidence_ref_ordinal))
+                .is_none_or(|document| *document == identity),
         )?;
     }
     Ok(())
@@ -272,6 +293,7 @@ fn distribution(value: &HomewalkCandidateAssessment) -> Result<(), ContractError
     check(tolerance <= 1 && (1..=256).contains(&value.identity_distribution.len()))?;
     let mut previous: &[u8] = &[];
     let mut total = 0_u64;
+    let mut canonical_total = 0.0_f64;
     for (index, candidate) in value.identity_distribution.iter().enumerate() {
         let probability = candidate
             .probability_ppm
@@ -286,8 +308,15 @@ fn distribution(value: &HomewalkCandidateAssessment) -> Result<(), ContractError
             _ => return Err(ContractError::InvalidArgument),
         }
         total += u64::from(probability);
+        canonical_total += f64::from(probability) / 1_000_000.0;
     }
-    check(total.abs_diff(1_000_000) <= u64::from(tolerance))
+    let canonical_tolerance =
+        crate::entity::ProbabilityTolerance::new(f64::from(tolerance) / 1_000_000.0)
+            .map_err(|_| ContractError::InvalidArgument)?;
+    check(
+        total.abs_diff(1_000_000) <= u64::from(tolerance)
+            && (canonical_total - 1.0).abs() <= canonical_tolerance.get(),
+    )
 }
 
 fn calibration(value: &HomewalkCandidateAssessment) -> Result<(), ContractError> {

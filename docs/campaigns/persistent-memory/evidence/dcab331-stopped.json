@@ -1,0 +1,22 @@
+{
+  "implementation_revision": "dcab331201f67ff79af6797d20914b99549c4f1c",
+  "status": "STOPPED_AT_LINT",
+  "clean_before_and_after_each_executed_command": true,
+  "exact_output_archive": "dcab331-stopped-logs.tar.gz",
+  "archive_sha256": "9ab4409fe20eb66397f2bd3278d5e07bd7ec8d544d58c66a19460b8913606e1f",
+  "archive_contents": ["receipt.json", "run.py", "rust-ingest.log", "e03.log", "python-contract.log", "fmt.log", "lint.log"],
+  "checks": {
+    "Rust ingest contracts": "PASS: 2 tests",
+    "bash tests/homewalk_demo/e_03.sh": "PASS: 7 PostgreSQL scenarios",
+    "Python Homewalk contracts": "PASS: 24 tests",
+    "just fmt": "PASS",
+    "just lint": "FAIL: default moving DCO base 9de243292349c486f81de26b920226e8e865d3bc is not an ancestor of dcab331",
+    "just test": "NOT_RUN after lint stopped the runner",
+    "just memory-demo-persistence-test": "NOT_RUN after lint stopped the runner"
+  },
+  "limitations": [
+    "This attempt pinned the protocol base but not the DCO base. Subsequent attempts must pin both immutable ancestor revisions, without bypassing DCO.",
+    "This revision precedes the reviewed probability-mass and overlapping-byte-identity corrections and expanded correlation fixtures.",
+    "No Homewalk, native verifier, model calibration, simulator, cross-repository or complete campaign acceptance is inferred."
+  ]
+}

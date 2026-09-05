@@ -14047,3 +14047,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   v2 routes/receipts, native/model qualification and full campaign acceptance are
   not implemented by these pure consumers. Fixed-head reviews/gates follow;
   original sources, old protocols and canonical task statuses remain unchanged.
+- **C-02 review remediation:** Closed the canonical binary64 probability-mass
+  mismatch and contradictory document/member byte identities without changing
+  identity foundations or normalizing source probabilities. Added 122 shared
+  shape vectors, 11 independently shape-valid correlation pairs and a public
+  canonical IdentityHypothesis-constructor check. Rust3/Python10 narrow checks
+  pass. The fixed-dcab331 gate stopped at a moving DCO-base ancestry check;
+  full test/persistence did not run there. Exact failed output is retained;
+  the new fixed gate pins DCO and protocol bases. Review closure remains separate.

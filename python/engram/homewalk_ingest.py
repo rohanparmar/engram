@@ -87,6 +87,7 @@ def decode_candidate_assessment(wire: bytes) -> HomewalkCandidateAssessment:
     )
     previous = b""
     total = 0
+    canonical_total = 0.0
     for index, candidate in enumerate(value.identity_distribution):
         _require(candidate.HasField("probability_ppm") and candidate.probability_ppm <= 1_000_000)
         if index == 0:
@@ -99,7 +100,13 @@ def decode_candidate_assessment(wire: bytes) -> HomewalkCandidateAssessment:
             )
             previous = candidate.known_entity_id
         total += candidate.probability_ppm
-    _require(abs(total - 1_000_000) <= value.probability_tolerance_ppm)
+        # Deliberately ordered binary64 addition, matching IdentityHypothesis.
+        # Python's compensated sum() is not the canonical Rust owner's sum.
+        canonical_total += candidate.probability_ppm / 1_000_000.0
+    _require(
+        abs(total - 1_000_000) <= value.probability_tolerance_ppm
+        and abs(canonical_total - 1.0) <= value.probability_tolerance_ppm / 1_000_000.0
+    )
     if value.calibration_status == 1:
         _require(
             not value.calibration_domain
@@ -168,6 +175,13 @@ def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
     )
     _selections([member.source for member in value.members])
     members = {}
+    documents = {
+        (document.source.event_id, document.source.evidence_ref_ordinal): (
+            document.exact_sha256,
+            document.byte_count,
+        )
+        for document in value.documents
+    }
     for member in value.members:
         _require(
             member.HasField("source")
@@ -177,6 +191,8 @@ def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
         )
         identity = (member.exact_sha256, member.byte_count)
         _require(members.setdefault(member.manifest_artifact_id, identity) == identity)
+        key = (member.source.event_id, member.source.evidence_ref_ordinal)
+        _require(key not in documents or documents[key] == identity)
     return value
 
 

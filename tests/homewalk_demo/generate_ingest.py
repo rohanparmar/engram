@@ -65,8 +65,8 @@ def verification():
     }
 
 
-def verified_import():
-    legacy = {
+def import_body():
+    return {
         1: ["engram.homewalk-import/v1"],
         2: ["hw:v2:session:synthetic-home"],
         3: [b"\x01" * 32],
@@ -78,9 +78,12 @@ def verified_import():
         9: ["engram.homewalk-identity/v1"],
         10: [1],
     }
+
+
+def verified_import(body=None):
     return {
         1: ["engram.homewalk-import/v2"],
-        2: [message(legacy)],
+        2: [message(import_body() if body is None else body)],
         3: [uuid(3)],
         4: [uuid(4)],
         5: [uuid(5)],
@@ -146,7 +149,16 @@ def fixtures():
         ("missing_new_entity", {14: [message({1: [uuid(9)], 3: [1_000_000]})]}, "invalid_argument"),
         ("under_mass", {14: [message({2: [1], 3: [999_998]})]}, "invalid_argument"),
         ("exact_mass_no_tolerance", {14: [message({2: [1], 3: [999_999]})]}, "invalid_argument"),
-        ("one_ppm_tolerance", {14: [message({2: [1], 3: [999_999]})], 15: [1]}, None),
+        (
+            "one_ppm_float_outside_tolerance",
+            {14: [message({2: [1], 3: [999_999]})], 15: [1]},
+            "invalid_argument",
+        ),
+        (
+            "one_ppm_float_inside_tolerance",
+            {14: [message({2: [1], 3: [1_000_000]}), message({1: [uuid(9)], 3: [1]})], 15: [1]},
+            None,
+        ),
         ("unknown_nested", {14: [base[14][0] + field(99, 1)]}, "invalid_argument"),
         (
             "both_oneof_arms",
@@ -244,6 +256,26 @@ def fixtures():
     )
     add("reversed_members", "verification", base | {18: members[:2][::-1]}, "invalid_argument")
 
+    overlap = {
+        1: [message({1: [uuid(12)], 2: [0]})],
+        2: ["hw:v2:artifact:synthetic-manifest"],
+        3: [b"\x02" * 32],
+        4: [102],
+    }
+    add("agreeing_document_member_selection", "verification", base | {18: [message(overlap)]})
+    add(
+        "conflicting_document_member_hash",
+        "verification",
+        base | {18: [message(overlap | {3: [b"\x99" * 32]})]},
+        "invalid_argument",
+    )
+    add(
+        "conflicting_document_member_size",
+        "verification",
+        base | {18: [message(overlap | {4: [103]})]},
+        "invalid_argument",
+    )
+
     base = verified_import()
     for name, change in (
         ("same_event_two_roles", {4: base[3]}),
@@ -253,10 +285,66 @@ def fixtures():
         ("unknown_nested_import", {2: [base[2][0] + field(99, 1)]}),
     ):
         add(name, "import", base | change, "invalid_argument")
+    pairs = []
+
+    def pair(name, request, assertion, error=None):
+        pairs.append(
+            {
+                "name": name,
+                "request_hex": message(request).hex(),
+                "verification_hex": message(assertion).hex(),
+                "error": error,
+            }
+        )
+
+    request = verified_import()
+    native = verification()
+    pair("golden", request, native)
+    archive = {1: [1], 2: [message({1: [uuid(11)], 2: [0]})], 3: [b"\x99" * 32], 4: [101]}
+    changed_archive = native | {6: [b"\x99" * 32], 8: [message(archive)] + native[8][1:]}
+    pair("shape_valid_wrong_archive", request, changed_archive, "digest_conflict")
+    pair(
+        "matching_changed_archive",
+        verified_import(import_body() | {3: [b"\x99" * 32]}),
+        changed_archive,
+    )
+    manifest = {1: [2], 2: [message({1: [uuid(12)], 2: [0]})], 3: [b"\x99" * 32], 4: [102]}
+    pair(
+        "shape_valid_wrong_manifest",
+        request,
+        native | {8: native[8][:1] + [message(manifest)] + native[8][2:]},
+        "digest_conflict",
+    )
+    unlisted = {1: [10], 2: [message({1: [uuid(99)], 2: [0]})], 3: [b"\x0a" * 32], 4: [110]}
+    pair(
+        "unlisted_document_event",
+        request,
+        native | {8: native[8][:-1] + [message(unlisted)]},
+        "digest_conflict",
+    )
+    pair("wrong_session", request, native | {4: ["different-session"]}, "digest_conflict")
+    pair("wrong_revision", request, native | {5: [2]}, "digest_conflict")
+    pair("extra_selected_member", request, native | {18: [member(0), member(1)]}, "digest_conflict")
+    two_selected = import_body() | {
+        6: [message({1: [uuid(1)], 2: [ordinal]}) for ordinal in (0, 1)]
+    }
+    pair("missing_selected_member", verified_import(two_selected), native, "digest_conflict")
+    pair(
+        "matching_two_selected_members",
+        verified_import(two_selected),
+        native | {18: [member(0), member(1)]},
+    )
+    pair(
+        "manifest_self_is_not_file_hash",
+        verified_import(import_body() | {4: native[9]}),
+        native,
+        "digest_conflict",
+    )
     return {
         "format": "engram.homewalk-ingest-fixtures/v1",
         "provenance": "SYNTHETIC_CONTRACT_ONLY",
         "cases": cases,
+        "pairs": pairs,
     }
 
 
@@ -269,4 +357,6 @@ if __name__ == "__main__":
         OUTPUT.write_text(expected)
     elif OUTPUT.read_text() != expected:
         raise SystemExit("ingest fixture drift")
-    print(f"Ingest fixtures verified: {len(fixtures()['cases'])} cases")
+    print(
+        f"Ingest fixtures verified: {len(fixtures()['cases'])} cases, {len(fixtures()['pairs'])} pairs"
+    )

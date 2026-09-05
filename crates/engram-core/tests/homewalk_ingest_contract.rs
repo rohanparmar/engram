@@ -9,9 +9,90 @@ use engram_core::proto::{
 use prost::Message;
 use serde::Deserialize;
 
+use engram_core::entity::{
+    ActorId, EntityError, EntityId, EventId, EvidenceSegmentId, HypothesisId, IdentityCandidate,
+    IdentityCandidateProbability, IdentityHypothesis, IdentityHypothesisStatus,
+    ProbabilityTolerance,
+};
+
+fn id(last: u16) -> [u8; 16] {
+    let mut id = [0; 16];
+    id[6] = 0x70;
+    id[8] = 0x80;
+    id[14..].copy_from_slice(&last.to_be_bytes());
+    id
+}
+
+fn canonical_hypothesis(
+    value: &HomewalkCandidateAssessment,
+) -> Result<IdentityHypothesis, EntityError> {
+    let candidates = value
+        .identity_distribution
+        .iter()
+        .map(|candidate| {
+            let target = match candidate.candidate.as_ref().unwrap() {
+                Candidate::NewEntity(true) => IdentityCandidate::NewEntity,
+                Candidate::KnownEntityId(bytes) => IdentityCandidate::Known(
+                    EntityId::from_bytes(bytes.as_slice().try_into().unwrap()).unwrap(),
+                ),
+                Candidate::NewEntity(false) => panic!("unexpected corpus candidate"),
+            };
+            IdentityCandidateProbability::new(
+                target,
+                f64::from(candidate.probability_ppm.unwrap()) / 1_000_000.0,
+            )
+            .unwrap()
+        })
+        .collect();
+    IdentityHypothesis::new(
+        HypothesisId::from_bytes(id(60_000)).unwrap(),
+        EventId::from_bytes(id(60_001)).unwrap(),
+        EntityId::from_bytes(id(60_002)).unwrap(),
+        ActorId::from_bytes(id(60_003)).unwrap(),
+        IdentityHypothesisStatus::Unresolved,
+        candidates,
+        vec![EvidenceSegmentId::from_bytes(id(60_004)).unwrap()],
+        ProbabilityTolerance::new(
+            f64::from(value.probability_tolerance_ppm.unwrap()) / 1_000_000.0,
+        )
+        .unwrap(),
+    )
+}
+
+#[test]
+fn accepted_assessments_pass_unchanged_canonical_identity_mass_checks() {
+    let corpus: Corpus = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+    ))
+    .unwrap();
+    for case in corpus.cases.iter().filter(|case| case.kind == "assessment") {
+        let wire = unhex(&case.wire_hex);
+        if case.error.is_none() {
+            let value = decode_candidate_assessment(&wire).unwrap();
+            canonical_hypothesis(&value).unwrap();
+        } else if case.name == "one_ppm_float_outside_tolerance" {
+            let value = HomewalkCandidateAssessment::decode(wire.as_slice()).unwrap();
+            assert_eq!(
+                canonical_hypothesis(&value).unwrap_err(),
+                EntityError::InvalidProbabilityMass
+            );
+            assert!(decode_candidate_assessment(&wire).is_err());
+        }
+    }
+}
+
 #[derive(Deserialize)]
 struct Corpus {
     cases: Vec<Case>,
+    pairs: Vec<Pair>,
+}
+
+#[derive(Deserialize)]
+struct Pair {
+    name: String,
+    request_hex: String,
+    verification_hex: String,
+    error: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -82,6 +163,18 @@ fn independently_generated_ingest_vectors_match_rust_consumer() {
     let mut changed = verification;
     changed.imported_revision = 2;
     assert!(decode_import_verification(&changed.encode_to_vec(), &request).is_err());
+    for pair in &corpus.pairs {
+        let request = decode_verified_import_request(&unhex(&pair.request_hex)).unwrap();
+        let wire = unhex(&pair.verification_hex);
+        decode_source_verification(&wire).expect("independently shape-valid assertion");
+        let result = decode_import_verification(&wire, &request);
+        assert_eq!(
+            result.err().map(|error| error.to_string()),
+            pair.error,
+            "{}",
+            pair.name
+        );
+    }
 }
 
 #[test]

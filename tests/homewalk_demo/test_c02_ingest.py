@@ -90,6 +90,20 @@ class AssessmentContractTests(unittest.TestCase):
 
 
 class SourceVerificationTests(unittest.TestCase):
+    def test_shared_import_pair_correlations(self):
+        document = json.loads((ROOT / "specs/homewalk-demo/v1/fixtures/ingest.json").read_text())
+        for case in document["pairs"]:
+            with self.subTest(name=case["name"]):
+                request = decode_verified_import_request(bytes.fromhex(case["request_hex"]))
+                wire = bytes.fromhex(case["verification_hex"])
+                decode_source_verification(wire)  # Every assertion is independently shape-valid.
+                try:
+                    decode_import_verification(wire, request)
+                except ContractError as error:
+                    self.assertEqual(error.code, case["error"])
+                else:
+                    self.assertIsNone(case["error"])
+
     def test_native_digest_domains_are_preserved_not_reinterpreted(self):
         result = decode_source_verification(message(verification()))
         self.assertNotEqual(result.manifest_self_sha256, result.documents[1].exact_sha256)
