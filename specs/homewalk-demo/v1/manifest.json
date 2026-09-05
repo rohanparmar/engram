@@ -33,6 +33,10 @@
       "sha256": "c287b588fac00fa7ce860f8b79d75a72c6174fd470fa357592e3baaa77a08dcb"
     },
     {
+      "path": "config/schema-registry/homewalk-model-binding-v1-validator.json",
+      "sha256": "61333fb465acf85f697229bb7686f215b703c988160850eaf2c4d0f38cef005f"
+    },
+    {
       "path": "config/schema-registry/homewalk-payloads-v1-validator.json",
       "sha256": "e95ece77de7308a618242520775d6080677d2efaee4aa140e77582369a0672c4"
     },
@@ -53,8 +57,12 @@
       "sha256": "4a4954ce8b16f06d4b4fe885795633a099c2b8e8a11b94a5a3bb3d8524b5a3da"
     },
     {
+      "path": "crates/engram-core/src/model_binding.rs",
+      "sha256": "38dd359030264e066bcc371e4f28279d82956641409ac9d9cd7749f519bf64e4"
+    },
+    {
       "path": "gen/manifest.sha256",
-      "sha256": "c0de12af3eceb010f8d64dd47f2e41c9799474a0cf98a85d42603d749c7ee8c2"
+      "sha256": "0e1af7b7b840d99dc4ca8de008c685bfb51348f3a963e1e8644a905f15dc7015"
     },
     {
       "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
@@ -73,12 +81,20 @@
       "sha256": "c137bbffed4ca8de22a10847656877a94d85cc1930c561c1b0be7dbcf4a8ae7b"
     },
     {
+      "path": "proto/compatibility/draft-baselines/0012-homewalk-model-binding.binpb",
+      "sha256": "0a9b1b85df71283bf74dfffd2e728f99f68c71858f314211163cfa1114e3747a"
+    },
+    {
       "path": "proto/engram/v1/homewalk_demo.proto",
       "sha256": "29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2"
     },
     {
       "path": "proto/engram/v1/homewalk_ingest.proto",
       "sha256": "2e9508326e370ac79280824eb76f9e61fbab52b2192ad48ee1192fbcd45a5e9d"
+    },
+    {
+      "path": "proto/engram/v1/homewalk_model_binding.proto",
+      "sha256": "7ab76f1c9a845b72ca4cbbc52aabde23ad914e648563b8f99619eda8f5b00654"
     },
     {
       "path": "proto/engram/v1/homewalk_operations.proto",
@@ -91,6 +107,10 @@
     {
       "path": "python/engram/homewalk_ingest.py",
       "sha256": "c9d7a265a32dffc24a9a0073d27072a308a363d108008fe38db80202aafcdab9"
+    },
+    {
+      "path": "python/engram/homewalk_model_binding.py",
+      "sha256": "6cd5195a559a6652d028eba5857122db5971cc6bb17664727fd4e208e9969aa6"
     },
     {
       "path": "python/engram/homewalk_operations.py",
@@ -113,6 +133,10 @@
       "sha256": "6840b1ec7cf567b340ec6624447e731162f86ef46d3bb261dd04463e857dc410"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/model-bindings.json",
+      "sha256": "2a5dd7c6da2f0d84157223836ab24ea9fc00e3a6727a71da8a5a9f862abd60b5"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/operations.json",
       "sha256": "bbe0bb856c8ff0a3e4caf12090964d5a68ee204a29a0fdf1077d5e4800fc7049"
     },
@@ -125,6 +149,10 @@
       "sha256": "985111cdd26d22fb691b4951e69ca27ccbe66d537303caa55ad73082c3c57802"
     },
     {
+      "path": "specs/homewalk-demo/v1/model-bindings.md",
+      "sha256": "9791f54493144da1c5cbd6e3843c12a3400782ae7d9220970b035fe73cdfc8ad"
+    },
+    {
       "path": "tests/homewalk_demo/generate_fixtures.py",
       "sha256": "59fd1627204383ac13e5956c7e23e6a771395e882c2bd7e47bf6cb2a86874593"
     },
@@ -134,7 +162,11 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "6dd61f5257fe57510dfb5bb1ff5602de1bc6c61b49c3dca43968fca7b315e1dd"
+      "sha256": "b6c04e2b015cdea840c6a06e6d5863a96535f57bb9dede790be4291044338cad"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_model_bindings.py",
+      "sha256": "ded2c2701d7b6e39986b9814cdd4838ed2db782f7a2eca6738383275830b9d49"
     },
     {
       "path": "tests/homewalk_demo/generate_operations.py",
@@ -150,5 +182,6 @@
   "operation_pre_change_revision": "48bbb6e8df40b9ae11a3182b4976e97768b7265a",
   "verified_import_contract_version": "engram.homewalk-import/v2",
   "assessment_contract_version": "engram.homewalk-assessment/v1",
-  "source_verification_contract_version": "engram.homewalk-source-verification/v1"
+  "source_verification_contract_version": "engram.homewalk-source-verification/v1",
+  "local_model_binding_contract_version": "engram.homewalk-model-binding/v1"
 }

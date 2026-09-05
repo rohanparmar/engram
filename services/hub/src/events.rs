@@ -1349,7 +1349,7 @@ pub(crate) fn encode_schema_receipt(receipt: &SchemaAdmissionReceipt) -> Vec<u8>
     encoded
 }
 
-fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
+pub(crate) fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
     let mut encoded = Vec::with_capacity(125);
     encoded.push(receipt.format_version());
     encoded.extend_from_slice(receipt.integrity_profile_sha256());
@@ -1361,7 +1361,7 @@ fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
     encoded
 }
 
-fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
+pub(crate) fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
     let mut encoded = Vec::with_capacity(42);
     encoded.push(receipt.format_version());
     encoded.extend_from_slice(receipt.policy_snapshot_sha256());
