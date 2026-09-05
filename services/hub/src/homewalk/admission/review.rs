@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use engram_core::event::SchemaAdmission;
-use engram_core::homewalk_ingest::decode_verified_import_request;
+use engram_core::homewalk_ingest::{decode_import_verification, decode_verified_import_request};
 use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::homewalk_review::{correlate_reviews, CorrelatedReviews};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -107,7 +107,20 @@ impl HomewalkAdmissionStore<'_> {
             &sources,
         )
         .await?;
-        for selection in &inner.source_evidence {
+        let verification = decode_import_verification(
+            payloads
+                .get(&request.request().source_verification_event_id)
+                .ok_or(Error::AccessDenied)?,
+            &request,
+        )
+        .map_err(|_| Error::InvalidEnvelope)?;
+        for selection in inner.source_evidence.iter().map(Some).chain(
+            verification
+                .documents
+                .iter()
+                .map(|document| document.source.as_ref()),
+        ) {
+            let selection = selection.ok_or(Error::InvalidEnvelope)?;
             let event = self
                 .ledger
                 .schema_admission
