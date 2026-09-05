@@ -9,6 +9,7 @@ use crate::event::{
     EventSchemaRegistration, PayloadResource, PayloadResourceLimits, PayloadValidationError,
 };
 use crate::homewalk_demo::{decode_review_receipt, MAX_COMMAND_BYTES};
+use crate::homewalk_ingest::{decode_candidate_assessment, decode_source_verification};
 use crate::homewalk_operations::decode_candidate_batch;
 
 const DESCRIPTOR: &[u8] = include_bytes!(
@@ -16,17 +17,24 @@ const DESCRIPTOR: &[u8] = include_bytes!(
 );
 const MANIFEST: &[u8] =
     include_bytes!("../../../config/schema-registry/homewalk-payloads-v1-validator.json");
+const INGEST_DESCRIPTOR: &[u8] = include_bytes!(
+    "../../../proto/compatibility/draft-baselines/0011-homewalk-ingest-assertions.binpb"
+);
+const INGEST_MANIFEST: &[u8] =
+    include_bytes!("../../../config/schema-registry/homewalk-ingest-v1-validator.json");
 
 /// Closed additive source registry. Keep this separate from legacy robot routes
 /// whose registration does not enforce Homewalk's HUMAN/MODEL role boundary.
 #[must_use]
 pub fn source_schema_registrations() -> &'static [EventSchemaRegistration<'static>] {
-    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 3]> =
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 5]> =
         std::sync::LazyLock::new(|| {
             [
                 crate::event::evidence_object_schema_registration(),
                 candidate_batch_schema_registration(),
                 review_schema_registration(),
+                candidate_assessment_schema_registration(),
+                source_verification_schema_registration(),
             ]
         });
     REGISTRY.as_slice()
@@ -58,6 +66,54 @@ pub fn review_schema_registration() -> EventSchemaRegistration<'static> {
     }
 }
 
+/// MODEL assessment shape only; model registration and source correlation are
+/// separate owner checks. Never substitutes for HUMAN review or qualification.
+#[must_use]
+pub fn candidate_assessment_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: "engram.homewalk.candidate.assessed",
+        payload_type_url: "type.googleapis.com/engram.v1.HomewalkCandidateAssessment",
+        schema_version: "homewalk-assessment-v1",
+        descriptor_sha256: Sha256::digest(INGEST_DESCRIPTOR).into(),
+        validator_manifest_sha256: Sha256::digest(INGEST_MANIFEST).into(),
+        validator: validate_assessment_payload,
+    }
+}
+
+/// BRIDGE assertion shape only; not native verification execution or current
+/// evidence access. Existing capture `EvidenceObject` semantics stay unchanged.
+#[must_use]
+pub fn source_verification_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: "engram.homewalk.source.verification.recorded",
+        payload_type_url: "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+        schema_version: "homewalk-source-verification-v1",
+        descriptor_sha256: Sha256::digest(INGEST_DESCRIPTOR).into(),
+        validator_manifest_sha256: Sha256::digest(INGEST_MANIFEST).into(),
+        validator: validate_verification_payload,
+    }
+}
+
+fn validate_assessment_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Assessment, limits)?;
+    decode_candidate_assessment(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+fn validate_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
 fn validate_candidate_payload(
     wire: &[u8],
     limits: PayloadResourceLimits,
@@ -80,6 +136,11 @@ fn validate_review_payload(
 
 #[derive(Clone, Copy)]
 enum Kind {
+    Assessment,
+    Probability,
+    Verification,
+    Document,
+    Member,
     Batch,
     Candidate,
     Review,
@@ -160,25 +221,43 @@ fn scan(
 
 fn field(kind: Kind, tag: u32) -> Option<(u64, Option<Kind>)> {
     match (kind, tag) {
-        (Kind::Batch, 4) => Some((2, Some(Kind::Candidate))),
-        (Kind::Batch, 5) | (Kind::Candidate, 8..=10) => Some((2, Some(Kind::Artifact))),
-        (Kind::Candidate, 5) => Some((2, Some(Kind::Scalar))),
-        (Kind::Candidate, 6) => Some((2, Some(Kind::Interval))),
-        (Kind::Candidate, 7) | (Kind::Review, 8) => Some((2, Some(Kind::Selection))),
-        (Kind::Artifact, 2) => Some((2, Some(Kind::Version))),
-        (Kind::Interval, 1 | 2) => Some((2, Some(Kind::Timestamp))),
-        (Kind::Batch, 3)
+        (Kind::Assessment, 12) | (Kind::Verification, 3 | 20) | (Kind::Artifact, 2) => {
+            Some((2, Some(Kind::Version)))
+        }
+        (Kind::Assessment, 13)
+        | (Kind::Document, 2)
+        | (Kind::Member, 1)
+        | (Kind::Candidate, 7)
+        | (Kind::Review, 8) => Some((2, Some(Kind::Selection))),
+        (Kind::Assessment, 14) => Some((2, Some(Kind::Probability))),
+        (Kind::Verification, 8) => Some((2, Some(Kind::Document))),
+        (Kind::Verification, 18) => Some((2, Some(Kind::Member))),
+        (Kind::Assessment, 9 | 10 | 15)
+        | (Kind::Probability, 2 | 3)
+        | (Kind::Verification, 5 | 7 | 17)
+        | (Kind::Document, 1 | 4)
+        | (Kind::Member, 4)
+        | (Kind::Batch, 3)
         | (Kind::Candidate, 12)
         | (Kind::Review, 7 | 9)
         | (Kind::Selection, 2)
         | (Kind::Artifact, 1 | 3)
         | (Kind::Scalar, 5)
         | (Kind::Timestamp, 1 | 2) => Some((0, None)),
-        (Kind::Batch, 1 | 2 | 6)
+        (Kind::Assessment, 1..=8 | 11)
+        | (Kind::Verification, 1 | 2 | 4 | 6 | 9..=16 | 19)
+        | (Kind::Document, 3)
+        | (Kind::Member, 2 | 3)
+        | (Kind::Batch, 1 | 2 | 6)
         | (Kind::Candidate, 1..=4 | 11)
         | (Kind::Review, 1..=6 | 10..=12)
-        | (Kind::Selection | Kind::Scalar, 1)
+        | (Kind::Probability | Kind::Selection | Kind::Scalar, 1)
         | (Kind::Version, 1..=3) => Some((2, None)),
+        (Kind::Batch, 4) => Some((2, Some(Kind::Candidate))),
+        (Kind::Batch, 5) | (Kind::Candidate, 8..=10) => Some((2, Some(Kind::Artifact))),
+        (Kind::Candidate, 5) => Some((2, Some(Kind::Scalar))),
+        (Kind::Candidate, 6) => Some((2, Some(Kind::Interval))),
+        (Kind::Interval, 1 | 2) => Some((2, Some(Kind::Timestamp))),
         _ => None,
     }
 }

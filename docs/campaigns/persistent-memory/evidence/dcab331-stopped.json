@@ -4,7 +4,15 @@
   "clean_before_and_after_each_executed_command": true,
   "exact_output_archive": "dcab331-stopped-logs.tar.gz",
   "archive_sha256": "9ab4409fe20eb66397f2bd3278d5e07bd7ec8d544d58c66a19460b8913606e1f",
-  "archive_contents": ["receipt.json", "run.py", "rust-ingest.log", "e03.log", "python-contract.log", "fmt.log", "lint.log"],
+  "archive_contents": [
+    "receipt.json",
+    "run.py",
+    "rust-ingest.log",
+    "e03.log",
+    "python-contract.log",
+    "fmt.log",
+    "lint.log"
+  ],
   "checks": {
     "Rust ingest contracts": "PASS: 2 tests",
     "bash tests/homewalk_demo/e_03.sh": "PASS: 7 PostgreSQL scenarios",

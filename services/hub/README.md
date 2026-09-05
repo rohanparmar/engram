@@ -409,6 +409,16 @@ version, media and header rules. Existing robot/boot HTTP/gRPC/Sync routes retai
 their prior registrations and semantics. Source acceptance is not a completed
 reviewed import or permission to act.
 
+The additive ingest registrations accept `HomewalkCandidateAssessment` only
+from MODEL import grants and `HomewalkSourceVerification` only from BRIDGE
+import grants. Both require their own exact active source-policy Event type
+permission and registered actor key. Descriptor 0011 and
+`config/schema-registry/homewalk-ingest-v1-validator.json` identify the new
+bounded payload checks; existing descriptor-0010 registrations remain unchanged.
+An admitted assertion retains producer attribution, not trusted model binding,
+successful native execution, consent approval or reviewed Claim acceptance.
+The import v2 declaration is still not a routed operation.
+
 Trusted local composition can use `HomewalkAdmissionStore::issue` and `revoke`
 for five independently scoped operational grant kinds. These Rust APIs require
 already registered current actors and an explicit source policy; they are not

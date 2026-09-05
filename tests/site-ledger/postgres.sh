@@ -23,7 +23,8 @@ test_target_for() {
       |homewalk_signed_sources_bind_current_grant_role_scope_and_exact_wire \
       |homewalk_revocation_serializes_before_concurrent_signed_append \
       |homewalk_expiry_during_append_rolls_back_all_effects \
-      |homewalk_capture_and_human_review_have_distinct_signed_admission)
+      |homewalk_capture_and_human_review_have_distinct_signed_admission \
+      |homewalk_ingest_assertions_require_exact_bridge_or_model_source)
       printf 'homewalk_admission_postgres\n'
       ;;
     identity_hypothesis_exact_retry_survives_reconnect_and_projection_change)
@@ -235,6 +236,7 @@ default_tests=(
   homewalk_revocation_serializes_before_concurrent_signed_append
   homewalk_expiry_during_append_rolls_back_all_effects
   homewalk_capture_and_human_review_have_distinct_signed_admission
+  homewalk_ingest_assertions_require_exact_bridge_or_model_source
   world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions
   identity_hypothesis_exact_retry_survives_reconnect_and_projection_change
   local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate

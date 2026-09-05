@@ -10,7 +10,8 @@ use chrono::{DateTime, Utc};
 use engram_core::entity::ScopeValue;
 use engram_core::event::{evidence_object_schema_registration, EventSchemaRegistration};
 use engram_core::homewalk_admission::{
-    candidate_batch_schema_registration, review_schema_registration,
+    candidate_assessment_schema_registration, candidate_batch_schema_registration,
+    review_schema_registration, source_verification_schema_registration,
 };
 use engram_core::proto::PrivacyClass;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -419,7 +420,7 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         {
             return Err(Error::AccessDenied);
         }
-        // Capture/HUMAN/MODEL never borrow a robot identity.
+        // Non-simulator sources never borrow a robot identity.
         if !event.robot_id.is_empty()
             || !event.robot_boot_id.is_empty()
             || event.source_sequence.is_some()
@@ -431,7 +432,13 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
                 vec![evidence_object_schema_registration()]
             }
             (SourceRole::Model, CapabilityKind::Import) => {
-                vec![candidate_batch_schema_registration()]
+                vec![
+                    candidate_batch_schema_registration(),
+                    candidate_assessment_schema_registration(),
+                ]
+            }
+            (SourceRole::Bridge, CapabilityKind::Import) => {
+                vec![source_verification_schema_registration()]
             }
             (SourceRole::Human, CapabilityKind::Review) => vec![review_schema_registration()],
             _ => return Err(Error::AccessDenied),

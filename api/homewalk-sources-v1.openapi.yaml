@@ -15,7 +15,11 @@ paths:
       description: >-
         Authenticate before reading the body; recheck durable expiry/revocation
         while committing the exact signed Event. Only CAPTURE EvidenceObject,
-        MODEL HomewalkCandidateBatch triples are accepted. Simulator source
+        MODEL HomewalkCandidateBatch or HomewalkCandidateAssessment, and BRIDGE
+        HomewalkSourceVerification triples are accepted, each under an explicit
+        active source-policy permission. Assertions are not proof of model
+        registration, native verification, consent or imported-evidence access.
+        Simulator source
         ingestion remains closed pending E-13 provenance binding. No query
         parameters or compression. One Event per
         request; exact Event-ID/wire retry is DUPLICATE, never a second effect.

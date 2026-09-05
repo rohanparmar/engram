@@ -14055,3 +14055,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   pass. The fixed-dcab331 gate stopped at a moving DCO-base ancestry check;
   full test/persistence did not run there. Exact failed output is retained;
   the new fixed gate pins DCO and protocol bases. Review closure remains separate.
+- **E-02 ingest assertion admission:** Added descriptor-0011 registrations for
+  MODEL assessments and BRIDGE native-verification assertions with a separate
+  bounded validator identity. Exact old registrations/policies and legacy routes
+  remain unchanged; no sources or keys are activated by the code. Public payload
+  tests5/Python25 and signed PostgreSQL/HTTP role-policy/retry/reconnect/revocation
+  scenario pass. The scenario retains two exact source Events and no Claims or
+  beliefs. Assertion admission is not native computation or model registration.
+  Final fixed reviews/gates follow; E-02/E-03 and campaign acceptance stay partial.

@@ -10,4 +10,5 @@ cd "$repo_root"
   homewalk_signed_sources_bind_current_grant_role_scope_and_exact_wire \
   homewalk_revocation_serializes_before_concurrent_signed_append \
   homewalk_expiry_during_append_rolls_back_all_effects \
-  homewalk_capture_and_human_review_have_distinct_signed_admission
+  homewalk_capture_and_human_review_have_distinct_signed_admission \
+  homewalk_ingest_assertions_require_exact_bridge_or_model_source

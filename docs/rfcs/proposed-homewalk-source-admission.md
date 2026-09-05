@@ -27,7 +27,25 @@ legacy Hub robot identity, so future simulator admission cannot escape its
 grant checks through unchanged legacy routes. Generic simulator source ingestion
 is currently closed even with an operational grant: E-13 must first bind exact
 adapter execution and SIMULATED provenance durably. The new source registry
-contains only capture, candidate and review; old robot registrations are unchanged.
+initially contained only capture, candidate and review; old robot registrations
+are unchanged.
+
+The additive ingestion continuation registers MODEL assessment and BRIDGE native
+verification assertions with descriptor 0011 and a separate validator manifest.
+BRIDGE is the existing immutable SERVICE actor role, not a caller-selected role
+or a capture actor promoted to verifier. Only an operator-issued import grant
+and an explicit active source-policy permission for that exact Event type can
+admit either assertion. Old source snapshots do not acquire new Event permissions.
+No new default actors, keys, grants or policy activation are installed. The old
+descriptor-0010 and validator manifest hashes remain exact.
+
+Both payloads use the existing bounded field preflight and the C-02 closed
+consumers, including canonical probability mass and exact cross-document byte
+identity. Their signatures prove authorship under the admitted source policy;
+they do not prove the asserted native computation, actual model registration,
+calibration, current consent, candidate binding or evidence availability. E-03
+must resolve those owners before any downstream Claim stage. The new schemas
+do not activate import v2 or change v1 import/review semantics.
 
 Grants use 256 bits from native OS entropy, retain only domain-separated SHA-256
 fingerprints, and expire after an integral 1 ms..24 h server-stamped interval.

@@ -4,7 +4,8 @@ use ed25519_dalek::SigningKey;
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::event::SchemaAdmission;
 use engram_core::homewalk_admission::{
-    candidate_batch_schema_registration, source_schema_registrations,
+    candidate_assessment_schema_registration, candidate_batch_schema_registration,
+    source_schema_registrations, source_verification_schema_registration,
 };
 use engram_core::proto::{homewalk_operation, EventEnvelope, HomewalkOperation, PrivacyClass};
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
@@ -108,6 +109,11 @@ fn synthetic_key(actor: Uuid) -> SigningKey {
 
 fn model_policy(actor: Uuid) -> SourceAdmissionPolicySnapshot {
     use std::fmt::Write as _;
+    let mut event_types = source_schema_registrations()
+        .iter()
+        .map(|r| r.event_type)
+        .collect::<Vec<_>>();
+    event_types.sort_unstable();
     let mut public_key = String::new();
     for byte in synthetic_key(actor).verifying_key().as_bytes() {
         write!(&mut public_key, "{byte:02x}").unwrap();
@@ -120,7 +126,7 @@ fn model_policy(actor: Uuid) -> SourceAdmissionPolicySnapshot {
         "tenant_id": "01989abc000070008000000000000002",
         "site_id": "01989abc000070008000000000000003",
         "source_actor_id": actor.simple().to_string(),
-        "allowed_event_types": source_schema_registrations().iter().map(|r| r.event_type).collect::<Vec<_>>(),
+        "allowed_event_types": event_types,
         "keys": [{"public_key": public_key, "not_before": {"seconds": 1_700_000_000_i64, "nanos": 0}, "not_after": {"seconds": 1_900_000_000_i64, "nanos": 0}, "lifecycle": "ACTIVE"}]
     }]);
     SourceAdmissionPolicySnapshot::compile(serde_json::to_vec(&body).unwrap().into_boxed_slice())
@@ -174,6 +180,237 @@ fn signed_capture(actor: Uuid) -> Vec<u8> {
         value: object.encode_to_vec(),
     });
     sign_synthetic_event(event, registration)
+}
+
+fn signed_ingest_assertion(actor: Uuid, kind: &str) -> Vec<u8> {
+    let registration = match kind {
+        "assessment" => candidate_assessment_schema_registration(),
+        "verification" => source_verification_schema_registration(),
+        _ => panic!("unknown synthetic assertion kind"),
+    };
+    let corpus: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+    ))
+    .unwrap();
+    let case = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["kind"] == kind && c["name"] == "golden")
+        .unwrap();
+    let payload = case["wire_hex"]
+        .as_str()
+        .unwrap()
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect();
+    let mut event = EventEnvelope::decode(signed_candidate(actor).as_slice()).unwrap();
+    event.event_type = registration.event_type.into();
+    event.schema_version = registration.schema_version.into();
+    event.payload = Some(prost_types::Any {
+        type_url: registration.payload_type_url.into(),
+        value: payload,
+    });
+    sign_synthetic_event(event, registration)
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn homewalk_ingest_assertions_require_exact_bridge_or_model_source() {
+    use engram_hub::events::EventAppendDisposition;
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let (admin, connection) = tokio_postgres::connect(
+        &std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap(),
+        NoTls,
+    )
+    .await
+    .unwrap();
+    tokio::spawn(async move {
+        connection.await.unwrap();
+    });
+    let model = Uuid::now_v7();
+    let bridge = Uuid::now_v7();
+    let human = Uuid::now_v7();
+    let denied_bridge = Uuid::now_v7();
+    let capture = uuid("01989abc-0000-7000-8000-000000000004");
+    for (actor, role) in [
+        (model, "MODEL"),
+        (bridge, "SERVICE"),
+        (human, "HUMAN"),
+        (denied_bridge, "SERVICE"),
+    ] {
+        admin.execute("INSERT INTO engram.actors (tenant_id,site_id,actor_id,actor_type,purpose_scope) VALUES ($1,$2,$3,$4,ARRAY['fixture'])",
+            &[&uuid("01989abc-0000-7000-8000-000000000002"), &uuid("01989abc-0000-7000-8000-000000000003"), &actor, &role]).await.unwrap();
+    }
+    let policy = ingest_assertion_policy(capture, model, bridge, human, denied_bridge);
+    let reopened_policy =
+        SourceAdmissionPolicySnapshot::compile(policy.exact_bytes().to_vec().into_boxed_slice())
+            .unwrap();
+    let mut store = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        policy,
+    )
+    .await
+    .unwrap();
+    let grants = issue_ingest_grants_and_check_role_ceiling(
+        &mut store,
+        model,
+        bridge,
+        capture,
+        human,
+        denied_bridge,
+    )
+    .await;
+    let wires = [
+        signed_ingest_assertion(model, "assessment"),
+        signed_ingest_assertion(bridge, "verification"),
+    ];
+    let http =
+        engram_hub::http::homewalk::router(std::sync::Arc::new(tokio::sync::Mutex::new(store)));
+    for (wire, grant) in wires.iter().zip(&grants) {
+        check_positive_http(
+            &http,
+            "/v1/homewalk/sources",
+            CapabilityKind::Import,
+            grant.secret(),
+            wire,
+        )
+        .await;
+    }
+    let mut store = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        reopened_policy,
+    )
+    .await
+    .unwrap();
+    for (wire, grant) in wires.iter().zip(&grants) {
+        assert!(matches!(
+            store
+                .append_source(grant.secret(), CapabilityKind::Import, wire)
+                .await
+                .unwrap()
+                .disposition,
+            EventAppendDisposition::Duplicate(_)
+        ));
+        let event = EventEnvelope::decode(wire.as_slice()).unwrap();
+        let stored: Vec<u8> = admin
+            .query_one(
+                "SELECT protobuf FROM engram.event_admission_records WHERE event_id=$1",
+                &[&Uuid::from_slice(&event.event_id).unwrap()],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(stored, *wire);
+        store.revoke(grant.grant_id()).await.unwrap();
+        assert_eq!(
+            store
+                .append_source(grant.secret(), CapabilityKind::Import, wire)
+                .await
+                .err(),
+            Some(HomewalkAdmissionError::AccessDenied)
+        );
+    }
+    let row = admin.query_one("SELECT (SELECT count(*) FROM engram.events), (SELECT count(*) FROM engram.homewalk_source_admissions), (SELECT count(*) FROM engram.claims), (SELECT count(*) FROM engram.beliefs_current)", &[]).await.unwrap();
+    for (column, count) in [2_i64, 2, 0, 0].iter().enumerate() {
+        assert_eq!(row.get::<_, i64>(column), *count);
+    }
+}
+
+fn ingest_assertion_policy(
+    capture: Uuid,
+    model: Uuid,
+    bridge: Uuid,
+    human: Uuid,
+    denied_bridge: Uuid,
+) -> SourceAdmissionPolicySnapshot {
+    let mut policy: serde_json::Value =
+        serde_json::from_slice(model_policy(capture).exact_bytes()).unwrap();
+    for actor in [model, bridge, human, denied_bridge] {
+        let mut row: serde_json::Value =
+            serde_json::from_slice(model_policy(actor).exact_bytes()).unwrap();
+        if actor == denied_bridge {
+            row["sources"][0]["allowed_event_types"] =
+                serde_json::json!([candidate_batch_schema_registration().event_type]);
+        }
+        policy["sources"]
+            .as_array_mut()
+            .unwrap()
+            .push(row["sources"][0].clone());
+    }
+    SourceAdmissionPolicySnapshot::compile(serde_json::to_vec(&policy).unwrap().into_boxed_slice())
+        .unwrap()
+}
+
+async fn issue_ingest_grants_and_check_role_ceiling(
+    store: &mut HomewalkAdmissionStore<'_>,
+    model: Uuid,
+    bridge: Uuid,
+    capture: Uuid,
+    human: Uuid,
+    denied_bridge: Uuid,
+) -> Vec<engram_hub::homewalk::admission::IssuedCapability> {
+    let mut grants = Vec::new();
+    for (actor, role, kind) in [
+        (model, SourceRole::Model, CapabilityKind::Import),
+        (bridge, SourceRole::Bridge, CapabilityKind::Import),
+        (capture, SourceRole::Capture, CapabilityKind::Import),
+        (human, SourceRole::Human, CapabilityKind::Review),
+    ] {
+        let grant = store
+            .issue(actor, role, kind, Duration::from_mins(5))
+            .await
+            .unwrap();
+        // Each negative has its own valid actor key, source-policy permission,
+        // role-correct bearer and shape-valid signature. Only the payload/role
+        // ceiling differs; malformed signatures cannot mask it.
+        for payload in ["assessment", "verification"] {
+            if (actor == model && payload == "assessment")
+                || (actor == bridge && payload == "verification")
+            {
+                continue;
+            }
+            assert_eq!(
+                store
+                    .append_source(
+                        grant.secret(),
+                        kind,
+                        &signed_ingest_assertion(actor, payload)
+                    )
+                    .await
+                    .err(),
+                Some(HomewalkAdmissionError::AccessDenied)
+            );
+        }
+        grants.push(grant);
+    }
+    let denied = store
+        .issue(
+            denied_bridge,
+            SourceRole::Bridge,
+            CapabilityKind::Import,
+            Duration::from_mins(5),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        store
+            .append_source(
+                denied.secret(),
+                CapabilityKind::Import,
+                &signed_ingest_assertion(denied_bridge, "verification")
+            )
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::InvalidEnvelope)
+    );
+    grants.truncate(2);
+    grants
 }
 
 #[tokio::test]

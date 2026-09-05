@@ -3,7 +3,8 @@ use engram_core::event::{
     DEFAULT_PAYLOAD_RESOURCE_LIMITS,
 };
 use engram_core::homewalk_admission::{
-    candidate_batch_schema_registration, review_schema_registration,
+    candidate_assessment_schema_registration, candidate_batch_schema_registration,
+    review_schema_registration, source_verification_schema_registration,
 };
 use engram_core::proto::{homewalk_operation, EventEnvelope, HomewalkOperation};
 use prost::Message;
@@ -45,6 +46,19 @@ fn typed_candidate_and_review_registrations_preserve_exact_envelope_wire() {
         "type.googleapis.com/engram.v1.HomewalkCandidateBatch"
     );
     assert_eq!(candidate.schema_version, "homewalk-candidates-v1");
+    assert_eq!(
+        candidate.descriptor_sha256.as_slice(),
+        hex("26ac692be429efcd7d303289ecb674bce8bacc688864bd79a6f008b67576d401")
+    );
+    assert_eq!(
+        candidate.validator_manifest_sha256.as_slice(),
+        hex("e95ece77de7308a618242520775d6080677d2efaee4aa140e77582369a0672c4")
+    );
+    assert_eq!(review.descriptor_sha256, candidate.descriptor_sha256);
+    assert_eq!(
+        review.validator_manifest_sha256,
+        candidate.validator_manifest_sha256
+    );
     assert_eq!(review.event_type, "engram.homewalk.review.recorded");
     assert_eq!(
         review.payload_type_url,
@@ -91,6 +105,128 @@ fn registered_review_reuses_the_existing_closed_contract_vectors() {
             case["error"].is_null(),
             "{}",
             case["name"]
+        );
+    }
+}
+
+#[test]
+fn native_and_model_assertions_have_separate_closed_registrations() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+    ))
+    .unwrap();
+    for (kind, registration, event_type, payload_type, schema) in [
+        (
+            "assessment",
+            candidate_assessment_schema_registration(),
+            "engram.homewalk.candidate.assessed",
+            "type.googleapis.com/engram.v1.HomewalkCandidateAssessment",
+            "homewalk-assessment-v1",
+        ),
+        (
+            "verification",
+            source_verification_schema_registration(),
+            "engram.homewalk.source.verification.recorded",
+            "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+            "homewalk-source-verification-v1",
+        ),
+    ] {
+        assert_eq!(registration.event_type, event_type);
+        assert_eq!(registration.payload_type_url, payload_type);
+        assert_eq!(registration.schema_version, schema);
+        assert_ne!(
+            registration.descriptor_sha256,
+            candidate_batch_schema_registration().descriptor_sha256
+        );
+        assert_ne!(
+            registration.validator_manifest_sha256,
+            candidate_batch_schema_registration().validator_manifest_sha256
+        );
+        for case in corpus["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|c| c["kind"] == kind)
+        {
+            let wire = hex(case["wire_hex"].as_str().unwrap());
+            assert_eq!(
+                (registration.validator)(&wire, DEFAULT_PAYLOAD_RESOURCE_LIMITS).is_ok(),
+                case["error"].is_null(),
+                "{}: {}",
+                kind,
+                case["name"]
+            );
+        }
+    }
+}
+
+#[test]
+fn ingest_assertions_count_nested_fields_before_typed_allocation() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+    ))
+    .unwrap();
+    // Independent counts from the wire generator: assessment has 12 root
+    // fields + 2 probability fields. Native verification has 29 root fields,
+    // ten documents (4 + 2 selector fields), two 3-field artifacts and one
+    // member (4 + 2 selector fields). Packed aspects count as one occurrence.
+    for (kind, registration, depth, count) in [
+        (
+            "assessment",
+            candidate_assessment_schema_registration(),
+            2,
+            14,
+        ),
+        (
+            "verification",
+            source_verification_schema_registration(),
+            3,
+            101,
+        ),
+    ] {
+        let case = corpus["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["kind"] == kind && c["name"] == "golden")
+            .unwrap();
+        let wire = hex(case["wire_hex"].as_str().unwrap());
+        let validate = registration.validator;
+        assert!(validate(
+            &wire,
+            PayloadResourceLimits {
+                max_nesting_depth: depth,
+                max_collection_items: count,
+            }
+        )
+        .is_ok());
+        assert_eq!(
+            validate(
+                &wire,
+                PayloadResourceLimits {
+                    max_nesting_depth: depth,
+                    max_collection_items: count - 1,
+                }
+            ),
+            Err(PayloadValidationError::ResourceLimit {
+                resource: PayloadResource::CollectionItems,
+                actual: count,
+                maximum: count - 1,
+            })
+        );
+        assert_eq!(
+            validate(
+                &wire,
+                PayloadResourceLimits {
+                    max_nesting_depth: depth - 1,
+                    max_collection_items: count,
+                }
+            ),
+            Err(PayloadValidationError::ResourceLimit {
+                resource: PayloadResource::NestingDepth,
+                actual: depth,
+                maximum: depth - 1,
+            })
         );
     }
 }

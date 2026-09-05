@@ -1,0 +1,39 @@
+{
+  "validator_bundle": "engram.homewalk-ingest-payloads/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION",
+  "descriptor": "proto/compatibility/draft-baselines/0011-homewalk-ingest-assertions.binpb",
+  "descriptor_sha256": "c137bbffed4ca8de22a10847656877a94d85cc1930c561c1b0be7dbcf4a8ae7b",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.candidate.assessed",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkCandidateAssessment",
+      "schema_version": "homewalk-assessment-v1",
+      "required_actor_role": "MODEL"
+    },
+    {
+      "event_type": "engram.homewalk.source.verification.recorded",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+      "schema_version": "homewalk-source-verification-v1",
+      "required_actor_role": "BRIDGE"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-descriptor-field-preflight-v1",
+    "closed-protobuf-known-field-equality-v1",
+    "homewalk-ingest-v1-canonical-mass-and-exact-byte-identity"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_occurrences_including_nested": 4096,
+    "message_nesting_depth": 32
+  },
+  "owner_checks_required_separately": [
+    "exact-wire-signature-and-current-source-policy",
+    "authenticated-scope-producer-purpose-and-actor-role",
+    "current-capability-expiry-and-revocation",
+    "actual-model-registration-and-exact-candidate-binding",
+    "native-verifier-execution-and-exact-document-member-evidence",
+    "current-consent-and-export-policy",
+    "source-bound-review-and-qualified-projection"
+  ]
+}
