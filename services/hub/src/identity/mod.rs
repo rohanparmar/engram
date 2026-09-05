@@ -327,7 +327,6 @@ impl IdentityWorkflow {
     ///
     /// Rejects hidden or unadmitted lineage, stale projections, inexact
     /// candidates, and conflicting replays.
-    #[allow(clippy::too_many_lines)]
     pub async fn resolve(
         &mut self,
         command: IdentityResolutionCommand,
@@ -342,184 +341,9 @@ impl IdentityWorkflow {
         scope_transaction(&transaction, &self.context)
             .await
             .map_err(IdentityWorkflowError::from)?;
-        lock_workflow_ids(
-            &transaction,
-            [
-                hypothesis_uuid(command.hypothesis_id),
-                Uuid::from_bytes(command.resolution_id.into_bytes()),
-                event_uuid(command.resolution_event_id),
-            ],
-        )
-        .await?;
-        let actor_id =
-            core_actor_id(self.context.actor_id()).map_err(IdentityWorkflowError::from)?;
-
-        if let Some(existing) =
-            resolution_row_for_hypothesis(&transaction, command.hypothesis_id).await?
-        {
-            if resolution_row_matches(&existing, &command, actor_id)? {
-                let case = load_case(&transaction, command.hypothesis_id).await?;
-                transaction.commit().await.map_err(map_workflow_db_error)?;
-                return Ok(IdentityReceipt {
-                    disposition: IdentityAppendDisposition::Duplicate,
-                    case,
-                });
-            }
-            return Err(IdentityWorkflowError::Conflict);
-        }
-        if resolution_id_is_used(&transaction, command.resolution_id).await? {
-            return Err(IdentityWorkflowError::IdempotencyConflict);
-        }
-        if resolution_event_is_used(&transaction, command.resolution_event_id).await? {
-            return Err(IdentityWorkflowError::IdempotencyConflict);
-        }
-
-        let stored = load_hypothesis(&transaction, command.hypothesis_id)
-            .await
-            .map_err(IdentityWorkflowError::from)?;
-        let hypothesis = &stored.hypothesis;
-        let site_id = core_site(self.context.site_id())?;
-        require_human_event(&transaction, command.resolution_event_id, actor_id).await?;
-        let resolution_id = command.resolution_id;
-        let resolution = IdentityResolution::new(
-            resolution_id,
-            command.resolution_event_id,
-            actor_id,
-            hypothesis,
-            command.outcome,
-        )
-        .map_err(|_| IdentityWorkflowError::InvalidRequest)?;
-
-        let selected_probability = resolution.selected_probability();
-        let purpose_scope = vec![self.context.purpose().to_owned()];
-        match command.outcome {
-            HumanIdentityOutcome::RemainUnresolved => {
-                insert_resolution(
-                    &transaction,
-                    &resolution,
-                    None,
-                    None,
-                    &command.reason,
-                    &purpose_scope,
-                )
-                .await?;
-            }
-            HumanIdentityOutcome::ConfirmNewEntity => {
-                let observed = hypothesis.observed_entity_id();
-                require_unresolved_projection(&transaction, observed, None, self.context.purpose())
-                    .await?;
-                insert_resolution(
-                    &transaction,
-                    &resolution,
-                    None,
-                    None,
-                    &command.reason,
-                    &purpose_scope,
-                )
-                .await?;
-                let updated = transaction
-                    .execute(
-                        "UPDATE engram.entities
-                         SET status = 'ACTIVE'
-                         WHERE tenant_id = engram.current_tenant_id()
-                           AND site_id = engram.current_site_id()
-                           AND entity_id = $1
-                           AND status = 'UNRESOLVED'
-                           AND merge_target_entity_id IS NULL
-                           AND current_merge_id IS NULL",
-                        &[&entity_uuid(observed)],
-                    )
-                    .await
-                    .map_err(map_workflow_db_error)?;
-                if updated != 1 {
-                    return Err(IdentityWorkflowError::Conflict);
-                }
-            }
-            HumanIdentityOutcome::MergeExistingEntity(target_entity_id) => {
-                let observed = hypothesis.observed_entity_id();
-                let mut projections =
-                    lock_entity_projections(&transaction, [observed, target_entity_id])
-                        .await
-                        .map_err(IdentityWorkflowError::from)?;
-                let (source_status, source_purposes, source_target, source_current_merge) =
-                    projections
-                        .remove(&observed)
-                        .ok_or(IdentityWorkflowError::NotFound)?;
-                let (target_status, _, target_target, target_current_merge) = projections
-                    .remove(&target_entity_id)
-                    .ok_or(IdentityWorkflowError::NotFound)?;
-                if source_status != EntityStatus::Unresolved
-                    || source_target.is_some()
-                    || source_current_merge.is_some()
-                    || source_purposes.as_slice() != [self.context.purpose()]
-                    || target_status != EntityStatus::Active
-                    || target_target.is_some()
-                    || target_current_merge.is_some()
-                {
-                    return Err(IdentityWorkflowError::Conflict);
-                }
-                let affected_claims = affected_claims_for_source(&transaction, observed)
-                    .await
-                    .map_err(IdentityWorkflowError::from)?
-                    .into_iter()
-                    .collect::<Vec<_>>();
-                let evidence = hypothesis
-                    .evidence_segment_ids()
-                    .copied()
-                    .collect::<Vec<_>>();
-                let merge_id = new_merge_id(&transaction).await?;
-                let merge = EntityMerge::human(
-                    merge_id,
-                    &resolution,
-                    hypothesis,
-                    site_id,
-                    vec![MergeSource::new(observed, EntityStatus::Unresolved)
-                        .map_err(|_| IdentityWorkflowError::InvalidStoredState)?],
-                    evidence,
-                    affected_claims,
-                )
-                .map_err(|_| IdentityWorkflowError::InvalidRequest)?;
-                insert_resolution(
-                    &transaction,
-                    &resolution,
-                    Some(target_entity_id),
-                    Some(merge_id),
-                    &command.reason,
-                    &purpose_scope,
-                )
-                .await?;
-                insert_human_merge(&transaction, &merge, resolution_id, &purpose_scope).await?;
-                let updated = transaction
-                    .execute(
-                        "UPDATE engram.entities
-                         SET status = 'MERGED', current_merge_id = $1,
-                             merge_target_entity_id = $2
-                         WHERE tenant_id = engram.current_tenant_id()
-                           AND site_id = engram.current_site_id()
-                           AND entity_id = $3
-                           AND status = 'UNRESOLVED'
-                           AND merge_target_entity_id IS NULL
-                           AND current_merge_id IS NULL",
-                        &[
-                            &merge_uuid(merge_id),
-                            &entity_uuid(target_entity_id),
-                            &entity_uuid(observed),
-                        ],
-                    )
-                    .await
-                    .map_err(map_workflow_db_error)?;
-                if updated != 1 {
-                    return Err(IdentityWorkflowError::Conflict);
-                }
-            }
-        }
-        debug_assert_eq!(selected_probability, resolution.selected_probability());
-        let case = load_case(&transaction, command.hypothesis_id).await?;
+        let receipt = resolve_in_transaction(&transaction, &self.context, command).await?;
         transaction.commit().await.map_err(map_workflow_db_error)?;
-        Ok(IdentityReceipt {
-            disposition: IdentityAppendDisposition::Applied,
-            case,
-        })
+        Ok(receipt)
     }
 
     /// Appends one exact split and restores the recorded source projection.
@@ -528,7 +352,6 @@ impl IdentityWorkflow {
     ///
     /// Rejects automatic, hidden, stale, already-compensated, or inexact
     /// merge history and conflicting replays.
-    #[allow(clippy::too_many_lines)]
     pub async fn reverse_merge(
         &mut self,
         command: IdentityReverseMergeCommand,
@@ -543,126 +366,183 @@ impl IdentityWorkflow {
         scope_transaction(&transaction, &self.context)
             .await
             .map_err(IdentityWorkflowError::from)?;
-        lock_workflow_ids(
-            &transaction,
-            [
-                merge_uuid(command.merge_id),
-                Uuid::from_bytes(command.split_id.into_bytes()),
-                event_uuid(command.compensation_event_id),
-            ],
-        )
-        .await?;
+        let receipt = reverse_merge_in_transaction(&transaction, &self.context, command).await?;
+        transaction.commit().await.map_err(map_workflow_db_error)?;
+        Ok(receipt)
+    }
+}
 
-        let merge = load_merge(&transaction, command.merge_id)
-            .await
-            .map_err(IdentityWorkflowError::from)?;
-        if merge.decision_basis() != MergeDecisionBasis::Human || merge.resolution_id().is_none() {
-            return Err(IdentityWorkflowError::InvalidRequest);
-        }
-        let actor_id =
-            core_actor_id(self.context.actor_id()).map_err(IdentityWorkflowError::from)?;
-        let evidence =
-            require_human_event(&transaction, command.compensation_event_id, actor_id).await?;
-        if evidence.is_empty() {
-            return Err(IdentityWorkflowError::InvalidRequest);
-        }
+/// Resolves the complete canonical identity case inside a caller-owned transaction.
+///
+/// The caller must use READ COMMITTED and install this authenticated context
+/// with `scope_transaction`. Existing sorted locks, retry classification,
+/// source checks and exact lineage guards remain owned here. On error the
+/// caller must roll back the whole transaction; success becomes durable only
+/// when the caller commits. This does not qualify a Homewalk source or review.
+#[allow(clippy::too_many_lines)]
+pub(crate) async fn resolve_in_transaction(
+    transaction: &Transaction<'_>,
+    context: &EntityRegistryContext,
+    command: IdentityResolutionCommand,
+) -> Result<IdentityReceipt, IdentityWorkflowError> {
+    lock_workflow_ids(
+        transaction,
+        [
+            hypothesis_uuid(command.hypothesis_id),
+            Uuid::from_bytes(command.resolution_id.into_bytes()),
+            event_uuid(command.resolution_event_id),
+        ],
+    )
+    .await?;
+    let actor_id = core_actor_id(context.actor_id()).map_err(IdentityWorkflowError::from)?;
 
-        if let Some(row) = split_for_merge(&transaction, command.merge_id).await? {
-            let split_id = core_split(row_uuid(&row, 0)?)?;
-            let event_id =
-                core_event_id(row_uuid(&row, 1)?).map_err(IdentityWorkflowError::from)?;
-            let split = load_split_audit(&transaction, command.merge_id)
-                .await?
-                .ok_or(IdentityWorkflowError::InvalidStoredState)?;
-            if split_id == command.split_id
-                && event_id == command.compensation_event_id
-                && split.actor_id == actor_id
-            {
-                let case = load_case(&transaction, merge.source_hypothesis_id()).await?;
-                transaction.commit().await.map_err(map_workflow_db_error)?;
-                return Ok(IdentityReceipt {
-                    disposition: IdentityAppendDisposition::Duplicate,
-                    case,
-                });
-            }
-            return Err(IdentityWorkflowError::AlreadyCompensated);
+    if let Some(existing) =
+        resolution_row_for_hypothesis(transaction, command.hypothesis_id).await?
+    {
+        if resolution_row_matches(&existing, &command, actor_id)? {
+            let case = load_case(transaction, command.hypothesis_id).await?;
+            return Ok(IdentityReceipt {
+                disposition: IdentityAppendDisposition::Duplicate,
+                case,
+            });
         }
-        if split_id_is_used(&transaction, command.split_id).await? {
-            return Err(IdentityWorkflowError::IdempotencyConflict);
-        }
-        if split_event_is_used(&transaction, command.compensation_event_id).await? {
-            return Err(IdentityWorkflowError::IdempotencyConflict);
-        }
+        return Err(IdentityWorkflowError::Conflict);
+    }
+    if resolution_id_is_used(transaction, command.resolution_id).await? {
+        return Err(IdentityWorkflowError::IdempotencyConflict);
+    }
+    if resolution_event_is_used(transaction, command.resolution_event_id).await? {
+        return Err(IdentityWorkflowError::IdempotencyConflict);
+    }
 
-        let sources = merge.sources().copied().collect::<Vec<_>>();
-        let mut projections = lock_entity_projections(
-            &transaction,
-            std::iter::once(merge.target_entity_id())
-                .chain(sources.iter().map(MergeSource::entity_id)),
-        )
+    let stored = load_hypothesis(transaction, command.hypothesis_id)
         .await
         .map_err(IdentityWorkflowError::from)?;
-        let (target_status, target_purposes, target_target, target_current_merge) = projections
-            .remove(&merge.target_entity_id())
-            .ok_or(IdentityWorkflowError::NotFound)?;
-        if target_status != EntityStatus::Active
-            || target_target.is_some()
-            || target_current_merge.is_some()
-            || target_purposes.as_slice() != [self.context.purpose()]
-        {
-            return Err(IdentityWorkflowError::Conflict);
+    let hypothesis = &stored.hypothesis;
+    let site_id = core_site(context.site_id())?;
+    require_human_event(transaction, command.resolution_event_id, actor_id).await?;
+    let resolution_id = command.resolution_id;
+    let resolution = IdentityResolution::new(
+        resolution_id,
+        command.resolution_event_id,
+        actor_id,
+        hypothesis,
+        command.outcome,
+    )
+    .map_err(|_| IdentityWorkflowError::InvalidRequest)?;
+
+    let selected_probability = resolution.selected_probability();
+    let purpose_scope = vec![context.purpose().to_owned()];
+    match command.outcome {
+        HumanIdentityOutcome::RemainUnresolved => {
+            insert_resolution(
+                transaction,
+                &resolution,
+                None,
+                None,
+                &command.reason,
+                &purpose_scope,
+            )
+            .await?;
         }
-        let stored_claims = merge.affected_claim_ids().copied().collect::<BTreeSet<_>>();
-        for source in &sources {
-            let (status, purposes, target, current_merge) = projections
-                .remove(&source.entity_id())
-                .ok_or(IdentityWorkflowError::NotFound)?;
-            if status != EntityStatus::Merged
-                || target != Some(merge.target_entity_id())
-                || current_merge != Some(merge.merge_id())
-                || purposes.as_slice() != [self.context.purpose()]
-                || affected_claims_for_source(&transaction, source.entity_id())
-                    .await
-                    .map_err(IdentityWorkflowError::from)?
-                    != stored_claims
-            {
-                return Err(IdentityWorkflowError::Conflict);
-            }
-        }
-        let split_id = command.split_id;
-        let split = EntitySplit::compensate(
-            split_id,
-            command.compensation_event_id,
-            merge.site_id(),
-            &merge,
-            merge.target_entity_id(),
-            sources.iter().map(MergeSource::entity_id).collect(),
-            evidence,
-            actor_id,
-            merge.confidence(),
-            stored_claims.into_iter().collect(),
-        )
-        .map_err(|_| IdentityWorkflowError::InvalidRequest)?;
-        let purpose_scope = vec![self.context.purpose().to_owned()];
-        insert_split(&transaction, &split, &purpose_scope).await?;
-        for source in &sources {
+        HumanIdentityOutcome::ConfirmNewEntity => {
+            let observed = hypothesis.observed_entity_id();
+            require_unresolved_projection(transaction, observed, None, context.purpose()).await?;
+            insert_resolution(
+                transaction,
+                &resolution,
+                None,
+                None,
+                &command.reason,
+                &purpose_scope,
+            )
+            .await?;
             let updated = transaction
                 .execute(
                     "UPDATE engram.entities
-                     SET status = $1::text::engram.entity_status,
-                         merge_target_entity_id = NULL,
-                         current_merge_id = NULL
+                     SET status = 'ACTIVE'
                      WHERE tenant_id = engram.current_tenant_id()
                        AND site_id = engram.current_site_id()
-                       AND entity_id = $2
-                       AND status = 'MERGED'
-                       AND merge_target_entity_id = $3
-                       AND current_merge_id = $4",
+                       AND entity_id = $1
+                       AND status = 'UNRESOLVED'
+                       AND merge_target_entity_id IS NULL
+                       AND current_merge_id IS NULL",
+                    &[&entity_uuid(observed)],
+                )
+                .await
+                .map_err(map_workflow_db_error)?;
+            if updated != 1 {
+                return Err(IdentityWorkflowError::Conflict);
+            }
+        }
+        HumanIdentityOutcome::MergeExistingEntity(target_entity_id) => {
+            let observed = hypothesis.observed_entity_id();
+            let mut projections =
+                lock_entity_projections(transaction, [observed, target_entity_id])
+                    .await
+                    .map_err(IdentityWorkflowError::from)?;
+            let (source_status, source_purposes, source_target, source_current_merge) = projections
+                .remove(&observed)
+                .ok_or(IdentityWorkflowError::NotFound)?;
+            let (target_status, _, target_target, target_current_merge) = projections
+                .remove(&target_entity_id)
+                .ok_or(IdentityWorkflowError::NotFound)?;
+            if source_status != EntityStatus::Unresolved
+                || source_target.is_some()
+                || source_current_merge.is_some()
+                || source_purposes.as_slice() != [context.purpose()]
+                || target_status != EntityStatus::Active
+                || target_target.is_some()
+                || target_current_merge.is_some()
+            {
+                return Err(IdentityWorkflowError::Conflict);
+            }
+            let affected_claims = affected_claims_for_source(transaction, observed)
+                .await
+                .map_err(IdentityWorkflowError::from)?
+                .into_iter()
+                .collect::<Vec<_>>();
+            let evidence = hypothesis
+                .evidence_segment_ids()
+                .copied()
+                .collect::<Vec<_>>();
+            let merge_id = new_merge_id(transaction).await?;
+            let merge = EntityMerge::human(
+                merge_id,
+                &resolution,
+                hypothesis,
+                site_id,
+                vec![MergeSource::new(observed, EntityStatus::Unresolved)
+                    .map_err(|_| IdentityWorkflowError::InvalidStoredState)?],
+                evidence,
+                affected_claims,
+            )
+            .map_err(|_| IdentityWorkflowError::InvalidRequest)?;
+            insert_resolution(
+                transaction,
+                &resolution,
+                Some(target_entity_id),
+                Some(merge_id),
+                &command.reason,
+                &purpose_scope,
+            )
+            .await?;
+            insert_human_merge(transaction, &merge, resolution_id, &purpose_scope).await?;
+            let updated = transaction
+                .execute(
+                    "UPDATE engram.entities
+                     SET status = 'MERGED', current_merge_id = $1,
+                         merge_target_entity_id = $2
+                     WHERE tenant_id = engram.current_tenant_id()
+                       AND site_id = engram.current_site_id()
+                       AND entity_id = $3
+                       AND status = 'UNRESOLVED'
+                       AND merge_target_entity_id IS NULL
+                       AND current_merge_id IS NULL",
                     &[
-                        &source.prior_status().as_str(),
-                        &entity_uuid(source.entity_id()),
-                        &entity_uuid(merge.target_entity_id()),
-                        &merge_uuid(merge.merge_id()),
+                        &merge_uuid(merge_id),
+                        &entity_uuid(target_entity_id),
+                        &entity_uuid(observed),
                     ],
                 )
                 .await
@@ -671,13 +551,157 @@ impl IdentityWorkflow {
                 return Err(IdentityWorkflowError::Conflict);
             }
         }
-        let case = load_case(&transaction, merge.source_hypothesis_id()).await?;
-        transaction.commit().await.map_err(map_workflow_db_error)?;
-        Ok(IdentityReceipt {
-            disposition: IdentityAppendDisposition::Applied,
-            case,
-        })
     }
+    debug_assert_eq!(selected_probability, resolution.selected_probability());
+    let case = load_case(transaction, command.hypothesis_id).await?;
+    Ok(IdentityReceipt {
+        disposition: IdentityAppendDisposition::Applied,
+        case,
+    })
+}
+
+/// Compensates the complete canonical human merge inside a caller-owned transaction.
+///
+/// The caller must use READ COMMITTED and install this authenticated context
+/// with `scope_transaction`. Existing sorted locks, retry classification,
+/// source checks and exact lineage guards remain owned here. On error the
+/// caller must roll back the whole transaction; success becomes durable only
+/// when the caller commits. This does not qualify a Homewalk source or review.
+#[allow(clippy::too_many_lines)]
+pub(crate) async fn reverse_merge_in_transaction(
+    transaction: &Transaction<'_>,
+    context: &EntityRegistryContext,
+    command: IdentityReverseMergeCommand,
+) -> Result<IdentityReceipt, IdentityWorkflowError> {
+    lock_workflow_ids(
+        transaction,
+        [
+            merge_uuid(command.merge_id),
+            Uuid::from_bytes(command.split_id.into_bytes()),
+            event_uuid(command.compensation_event_id),
+        ],
+    )
+    .await?;
+
+    let merge = load_merge(transaction, command.merge_id)
+        .await
+        .map_err(IdentityWorkflowError::from)?;
+    if merge.decision_basis() != MergeDecisionBasis::Human || merge.resolution_id().is_none() {
+        return Err(IdentityWorkflowError::InvalidRequest);
+    }
+    let actor_id = core_actor_id(context.actor_id()).map_err(IdentityWorkflowError::from)?;
+    let evidence =
+        require_human_event(transaction, command.compensation_event_id, actor_id).await?;
+    if evidence.is_empty() {
+        return Err(IdentityWorkflowError::InvalidRequest);
+    }
+
+    if let Some(row) = split_for_merge(transaction, command.merge_id).await? {
+        let split_id = core_split(row_uuid(&row, 0)?)?;
+        let event_id = core_event_id(row_uuid(&row, 1)?).map_err(IdentityWorkflowError::from)?;
+        let split = load_split_audit(transaction, command.merge_id)
+            .await?
+            .ok_or(IdentityWorkflowError::InvalidStoredState)?;
+        if split_id == command.split_id
+            && event_id == command.compensation_event_id
+            && split.actor_id == actor_id
+        {
+            let case = load_case(transaction, merge.source_hypothesis_id()).await?;
+            return Ok(IdentityReceipt {
+                disposition: IdentityAppendDisposition::Duplicate,
+                case,
+            });
+        }
+        return Err(IdentityWorkflowError::AlreadyCompensated);
+    }
+    if split_id_is_used(transaction, command.split_id).await? {
+        return Err(IdentityWorkflowError::IdempotencyConflict);
+    }
+    if split_event_is_used(transaction, command.compensation_event_id).await? {
+        return Err(IdentityWorkflowError::IdempotencyConflict);
+    }
+
+    let sources = merge.sources().copied().collect::<Vec<_>>();
+    let mut projections = lock_entity_projections(
+        transaction,
+        std::iter::once(merge.target_entity_id()).chain(sources.iter().map(MergeSource::entity_id)),
+    )
+    .await
+    .map_err(IdentityWorkflowError::from)?;
+    let (target_status, target_purposes, target_target, target_current_merge) = projections
+        .remove(&merge.target_entity_id())
+        .ok_or(IdentityWorkflowError::NotFound)?;
+    if target_status != EntityStatus::Active
+        || target_target.is_some()
+        || target_current_merge.is_some()
+        || target_purposes.as_slice() != [context.purpose()]
+    {
+        return Err(IdentityWorkflowError::Conflict);
+    }
+    let stored_claims = merge.affected_claim_ids().copied().collect::<BTreeSet<_>>();
+    for source in &sources {
+        let (status, purposes, target, current_merge) = projections
+            .remove(&source.entity_id())
+            .ok_or(IdentityWorkflowError::NotFound)?;
+        if status != EntityStatus::Merged
+            || target != Some(merge.target_entity_id())
+            || current_merge != Some(merge.merge_id())
+            || purposes.as_slice() != [context.purpose()]
+            || affected_claims_for_source(transaction, source.entity_id())
+                .await
+                .map_err(IdentityWorkflowError::from)?
+                != stored_claims
+        {
+            return Err(IdentityWorkflowError::Conflict);
+        }
+    }
+    let split_id = command.split_id;
+    let split = EntitySplit::compensate(
+        split_id,
+        command.compensation_event_id,
+        merge.site_id(),
+        &merge,
+        merge.target_entity_id(),
+        sources.iter().map(MergeSource::entity_id).collect(),
+        evidence,
+        actor_id,
+        merge.confidence(),
+        stored_claims.into_iter().collect(),
+    )
+    .map_err(|_| IdentityWorkflowError::InvalidRequest)?;
+    let purpose_scope = vec![context.purpose().to_owned()];
+    insert_split(transaction, &split, &purpose_scope).await?;
+    for source in &sources {
+        let updated = transaction
+            .execute(
+                "UPDATE engram.entities
+                 SET status = $1::text::engram.entity_status,
+                     merge_target_entity_id = NULL,
+                     current_merge_id = NULL
+                 WHERE tenant_id = engram.current_tenant_id()
+                   AND site_id = engram.current_site_id()
+                   AND entity_id = $2
+                   AND status = 'MERGED'
+                   AND merge_target_entity_id = $3
+                   AND current_merge_id = $4",
+                &[
+                    &source.prior_status().as_str(),
+                    &entity_uuid(source.entity_id()),
+                    &entity_uuid(merge.target_entity_id()),
+                    &merge_uuid(merge.merge_id()),
+                ],
+            )
+            .await
+            .map_err(map_workflow_db_error)?;
+        if updated != 1 {
+            return Err(IdentityWorkflowError::Conflict);
+        }
+    }
+    let case = load_case(transaction, merge.source_hypothesis_id()).await?;
+    Ok(IdentityReceipt {
+        disposition: IdentityAppendDisposition::Applied,
+        case,
+    })
 }
 
 async fn load_case(

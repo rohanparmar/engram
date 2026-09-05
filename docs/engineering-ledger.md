@@ -14077,3 +14077,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   34-file Homewalk consumer tuple are retained; descriptor11 is an unreleased
   contract candidate, not native/model/Swift qualification or routed import v2.
   Subsequent E-02 assertion admission is outside this implementation/evidence.
+- **E-04 caller-owned identity transactions:** Extracted complete canonical
+  Entity/hypothesis and human resolution/reversal transaction bodies without new
+  tables, protocol or public APIs. Real PostgreSQL composition tests prove
+  caller-controlled rollback/commit, exact retries and retained Claim/merge
+  lineage. Three identity cases and all-target Hub Clippy passed after an
+  observed synthetic policy-pin fixture correction and test-only style cleanup.
+  Missing-helper RED and all failed attempts remain retained in the E-04 report.
+  External mappings, qualified Homewalk review/model integration and full E-04
+  acceptance remain pending; fixed-head reviews/full gates are separate.

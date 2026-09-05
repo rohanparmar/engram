@@ -12,6 +12,10 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    identity_owner_transaction_rolls_back_entity_and_hypothesis \
+      |identity_owner_transaction_rolls_back_resolution_and_reversal)
+      printf 'identity_owner_lib\n'
+      ;;
     homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion \
       |homewalk_import_http_denies_model_before_polling_body \
       |homewalk_import_resume_binds_sources_to_one_producer \
@@ -224,6 +228,8 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  identity_owner_transaction_rolls_back_entity_and_hypothesis
+  identity_owner_transaction_rolls_back_resolution_and_reversal
   homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion
   homewalk_import_http_denies_model_before_polling_body
   homewalk_import_resume_binds_sources_to_one_producer
@@ -313,6 +319,12 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     expected_test_name="inspector::tests::$acceptance_test"
     test_command=(
       ./scripts/mise.sh exec -- cargo test -p engram-inspector-api
+      "$expected_test_name" -- --exact --ignored --test-threads=1
+    )
+  elif [[ "$test_target" == "identity_owner_lib" ]]; then
+    expected_test_name="entities::transaction_tests::$acceptance_test"
+    test_command=(
+      ./scripts/mise.sh exec -- cargo test --locked -p engram-hub --lib
       "$expected_test_name" -- --exact --ignored --test-threads=1
     )
   elif [[ "$test_target" == "world_postgres" ]]; then

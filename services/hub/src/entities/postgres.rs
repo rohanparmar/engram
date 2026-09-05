@@ -144,75 +144,10 @@ impl EntityRegistry {
     ///
     /// Returns a stable request, conflict, stored-state, or database error.
     pub async fn create_entity(&mut self, entity: &Entity) -> Result<Entity, EntityRegistryError> {
-        self.require_site(entity.site_id())?;
-        if !matches!(
-            entity.status(),
-            EntityStatus::Active | EntityStatus::Unresolved
-        ) || entity.merge_target().is_some()
-        {
-            return Err(EntityRegistryError::InvalidRequest);
-        }
+        validate_entity_request(&self.context, entity)?;
         let transaction = self.client.transaction().await.map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
-        require_visible_ids(
-            &transaction,
-            ScopedParent::Site,
-            &BTreeSet::from([self.context.site_id]),
-        )
-        .await?;
-        require_visible_ids(
-            &transaction,
-            ScopedParent::Actor,
-            &BTreeSet::from([self.context.actor_id]),
-        )
-        .await?;
-        let entity_id = entity_uuid(entity.entity_id());
-        let site_id = site_uuid(entity.site_id());
-        let privacy_scope = scope_strings(entity.privacy_scope());
-        let purpose_scope = vec![self.context.purpose.clone()];
-        let inserted = transaction
-            .query_opt(
-                "INSERT INTO engram.entities (
-                    entity_id, tenant_id, site_id, entity_type, status,
-                    privacy_scope, purpose_scope
-                 ) VALUES ($1, $2, $3, $4, $5::text::engram.entity_status, $6, $7)
-                 ON CONFLICT (entity_id) DO NOTHING
-                 RETURNING entity_id, site_id, entity_type, status::text,
-                           merge_target_entity_id, privacy_scope",
-                &[
-                    &entity_id,
-                    &self.context.tenant_id,
-                    &site_id,
-                    &entity.entity_type().as_str(),
-                    &entity.status().as_str(),
-                    &privacy_scope,
-                    &purpose_scope,
-                ],
-            )
-            .await
-            .map_err(map_db_error)?;
-        let stored = if let Some(row) = inserted {
-            entity_from_row(&row)?
-        } else {
-            let row = transaction
-                .query_opt(
-                    "SELECT entity_id, site_id, entity_type, status::text,
-                            merge_target_entity_id, privacy_scope
-                     FROM engram.entities
-                     WHERE entity_id = $1
-                       AND tenant_id = engram.current_tenant_id()
-                       AND site_id = engram.current_site_id()",
-                    &[&entity_id],
-                )
-                .await
-                .map_err(map_db_error)?
-                .ok_or(EntityRegistryError::Conflict)?;
-            entity_from_row(&row)?
-        };
-        if &stored != entity {
-            transaction.rollback().await.map_err(map_db_error)?;
-            return Err(EntityRegistryError::Conflict);
-        }
+        let stored = create_entity_in_transaction(&transaction, &self.context, entity).await?;
         transaction.commit().await.map_err(map_db_error)?;
         Ok(stored)
     }
@@ -335,36 +270,11 @@ impl EntityRegistry {
     ///
     /// Rejects resolved/rejected input in this candidate path and any hidden,
     /// cross-scope, conflicting, or invalid prerequisite.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one transaction stores the complete normalized hypothesis and lineage"
-    )]
     pub async fn record_hypothesis(
         &mut self,
         hypothesis: &IdentityHypothesis,
     ) -> Result<(), EntityRegistryError> {
-        if hypothesis.status() != IdentityHypothesisStatus::Unresolved {
-            return Err(EntityRegistryError::InvalidRequest);
-        }
-        if Uuid::from_bytes(hypothesis.proposed_by_actor_id().into_bytes()) != self.context.actor_id
-        {
-            return Err(EntityRegistryError::InvalidRequest);
-        }
-        let expected_candidate_count = input_count(hypothesis.candidates().len())?;
-        let expected_evidence_segment_count = input_count(hypothesis.evidence_segment_ids().len())?;
-        let entity_ids = std::iter::once(entity_uuid(hypothesis.observed_entity_id()))
-            .chain(hypothesis.candidates().filter_map(|candidate| {
-                if let IdentityCandidate::Known(entity_id) = candidate.candidate() {
-                    Some(entity_uuid(entity_id))
-                } else {
-                    None
-                }
-            }))
-            .collect::<BTreeSet<_>>();
-        let evidence_segment_ids = hypothesis
-            .evidence_segment_ids()
-            .map(|id| Uuid::from_bytes(id.into_bytes()))
-            .collect::<BTreeSet<_>>();
+        validate_hypothesis_request(&self.context, hypothesis)?;
         let transaction = self
             .client
             .build_transaction()
@@ -373,132 +283,13 @@ impl EntityRegistry {
             .await
             .map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
-        transaction
-            .query_one(
-                "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
-                &[&hypothesis_uuid(hypothesis.hypothesis_id())],
-            )
-            .await
-            .map_err(map_db_error)?;
-        require_visible_ids(&transaction, ScopedParent::Entity, &entity_ids).await?;
-        require_visible_ids(
+        record_hypothesis_in_transaction(
             &transaction,
-            ScopedParent::Event,
-            &BTreeSet::from([event_uuid(hypothesis.observation_event_id())]),
+            &self.context,
+            self.merge_policy,
+            hypothesis,
         )
         .await?;
-        require_visible_ids(
-            &transaction,
-            ScopedParent::Actor,
-            &BTreeSet::from([Uuid::from_bytes(
-                hypothesis.proposed_by_actor_id().into_bytes(),
-            )]),
-        )
-        .await?;
-        require_visible_ids(
-            &transaction,
-            ScopedParent::EvidenceSegment,
-            &evidence_segment_ids,
-        )
-        .await?;
-        match load_hypothesis(&transaction, hypothesis.hypothesis_id()).await {
-            Ok(stored) => {
-                if stored.automatic_merge_policy != self.merge_policy
-                    || !same_hypothesis(&stored.hypothesis, hypothesis)
-                {
-                    return Err(EntityRegistryError::Conflict);
-                }
-                transaction.commit().await.map_err(map_db_error)?;
-                return Ok(());
-            }
-            Err(EntityRegistryError::NotFound) => {}
-            Err(error) => return Err(error),
-        }
-        if lock_entity_projection(&transaction, hypothesis.observed_entity_id())
-            .await?
-            .0
-            != EntityStatus::Unresolved
-            || hypothesis.candidates().any(|candidate| {
-                candidate.candidate() == IdentityCandidate::Known(hypothesis.observed_entity_id())
-            })
-        {
-            transaction.rollback().await.map_err(map_db_error)?;
-            return Err(EntityRegistryError::InvalidRequest);
-        }
-        let purpose_scope = vec![self.context.purpose.clone()];
-        let hypothesis_id = Uuid::from_bytes(hypothesis.hypothesis_id().into_bytes());
-        transaction
-            .execute(
-                "INSERT INTO engram.identity_hypotheses (
-                    hypothesis_id, tenant_id, site_id, observed_entity_id,
-                    observation_event_id, proposed_by_actor_id, status,
-                    probability_tolerance, automatic_merge_threshold,
-                    automatic_merge_tolerance, expected_candidate_count,
-                    expected_evidence_segment_count, purpose_scope
-                 ) VALUES (
-                    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                    $13
-                 )",
-                &[
-                    &hypothesis_id,
-                    &self.context.tenant_id,
-                    &self.context.site_id,
-                    &entity_uuid(hypothesis.observed_entity_id()),
-                    &event_uuid(hypothesis.observation_event_id()),
-                    &Uuid::from_bytes(hypothesis.proposed_by_actor_id().into_bytes()),
-                    &hypothesis.status().as_str(),
-                    &hypothesis.probability_tolerance().get(),
-                    &self.merge_policy.threshold(),
-                    &self.merge_policy.tolerance().get(),
-                    &expected_candidate_count,
-                    &expected_evidence_segment_count,
-                    &purpose_scope,
-                ],
-            )
-            .await
-            .map_err(map_db_error)?;
-        for candidate in hypothesis.candidates() {
-            let (candidate_entity_id, new_entity) = match candidate.candidate() {
-                IdentityCandidate::Known(entity_id) => (Some(entity_uuid(entity_id)), false),
-                IdentityCandidate::NewEntity => (None, true),
-            };
-            transaction
-                .execute(
-                    "INSERT INTO engram.identity_hypothesis_candidates (
-                        tenant_id, site_id, hypothesis_id, candidate_entity_id,
-                        new_entity, probability, purpose_scope
-                     ) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-                    &[
-                        &self.context.tenant_id,
-                        &self.context.site_id,
-                        &hypothesis_id,
-                        &candidate_entity_id,
-                        &new_entity,
-                        &candidate.probability(),
-                        &purpose_scope,
-                    ],
-                )
-                .await
-                .map_err(map_db_error)?;
-        }
-        for evidence_segment_id in hypothesis.evidence_segment_ids() {
-            transaction
-                .execute(
-                    "INSERT INTO engram.identity_hypothesis_evidence_segments (
-                        tenant_id, site_id, hypothesis_id, evidence_segment_id,
-                        purpose_scope
-                     ) VALUES ($1, $2, $3, $4, $5)",
-                    &[
-                        &self.context.tenant_id,
-                        &self.context.site_id,
-                        &hypothesis_id,
-                        &Uuid::from_bytes(evidence_segment_id.into_bytes()),
-                        &purpose_scope,
-                    ],
-                )
-                .await
-                .map_err(map_db_error)?;
-        }
         transaction.commit().await.map_err(map_db_error)?;
         Ok(())
     }
@@ -937,6 +728,267 @@ impl EntityRegistry {
             Err(EntityRegistryError::InvalidRequest)
         }
     }
+}
+
+/// Creates one Entity in a caller-owned transaction without committing it.
+///
+/// The caller must install this authenticated context with `scope_transaction`
+/// and must roll back the whole transaction on error. No external identity is
+/// inferred or allocated here; all canonical creation guards remain in this owner.
+pub(crate) async fn create_entity_in_transaction(
+    transaction: &Transaction<'_>,
+    context: &EntityRegistryContext,
+    entity: &Entity,
+) -> Result<Entity, EntityRegistryError> {
+    validate_entity_request(context, entity)?;
+    require_visible_ids(
+        transaction,
+        ScopedParent::Site,
+        &BTreeSet::from([context.site_id]),
+    )
+    .await?;
+    require_visible_ids(
+        transaction,
+        ScopedParent::Actor,
+        &BTreeSet::from([context.actor_id]),
+    )
+    .await?;
+    let entity_id = entity_uuid(entity.entity_id());
+    let site_id = site_uuid(entity.site_id());
+    let privacy_scope = scope_strings(entity.privacy_scope());
+    let purpose_scope = vec![context.purpose.clone()];
+    let inserted = transaction
+        .query_opt(
+            "INSERT INTO engram.entities (
+                entity_id, tenant_id, site_id, entity_type, status,
+                privacy_scope, purpose_scope
+             ) VALUES ($1, $2, $3, $4, $5::text::engram.entity_status, $6, $7)
+             ON CONFLICT (entity_id) DO NOTHING
+             RETURNING entity_id, site_id, entity_type, status::text,
+                       merge_target_entity_id, privacy_scope",
+            &[
+                &entity_id,
+                &context.tenant_id,
+                &site_id,
+                &entity.entity_type().as_str(),
+                &entity.status().as_str(),
+                &privacy_scope,
+                &purpose_scope,
+            ],
+        )
+        .await
+        .map_err(map_db_error)?;
+    let stored = if let Some(row) = inserted {
+        entity_from_row(&row)?
+    } else {
+        let row = transaction
+            .query_opt(
+                "SELECT entity_id, site_id, entity_type, status::text,
+                        merge_target_entity_id, privacy_scope
+                 FROM engram.entities
+                 WHERE entity_id = $1
+                   AND tenant_id = engram.current_tenant_id()
+                   AND site_id = engram.current_site_id()",
+                &[&entity_id],
+            )
+            .await
+            .map_err(map_db_error)?
+            .ok_or(EntityRegistryError::Conflict)?;
+        entity_from_row(&row)?
+    };
+    if &stored != entity {
+        return Err(EntityRegistryError::Conflict);
+    }
+    Ok(stored)
+}
+
+/// Records the complete hypothesis and its lineage in a caller-owned transaction.
+///
+/// The caller must use READ COMMITTED, install this authenticated context with
+/// `scope_transaction`, and roll back the whole transaction on error. Current
+/// parent visibility precedes exact retry; mutable projection guards follow it.
+/// Success is not a durable receipt until the caller commits.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one transaction stores the complete normalized hypothesis and lineage"
+)]
+pub(crate) async fn record_hypothesis_in_transaction(
+    transaction: &Transaction<'_>,
+    context: &EntityRegistryContext,
+    merge_policy: MergePolicy,
+    hypothesis: &IdentityHypothesis,
+) -> Result<(), EntityRegistryError> {
+    let (expected_candidate_count, expected_evidence_segment_count) =
+        validate_hypothesis_request(context, hypothesis)?;
+    let entity_ids = std::iter::once(entity_uuid(hypothesis.observed_entity_id()))
+        .chain(hypothesis.candidates().filter_map(|candidate| {
+            if let IdentityCandidate::Known(entity_id) = candidate.candidate() {
+                Some(entity_uuid(entity_id))
+            } else {
+                None
+            }
+        }))
+        .collect::<BTreeSet<_>>();
+    let evidence_segment_ids = hypothesis
+        .evidence_segment_ids()
+        .map(|id| Uuid::from_bytes(id.into_bytes()))
+        .collect::<BTreeSet<_>>();
+    transaction
+        .query_one(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
+            &[&hypothesis_uuid(hypothesis.hypothesis_id())],
+        )
+        .await
+        .map_err(map_db_error)?;
+    require_visible_ids(transaction, ScopedParent::Entity, &entity_ids).await?;
+    require_visible_ids(
+        transaction,
+        ScopedParent::Event,
+        &BTreeSet::from([event_uuid(hypothesis.observation_event_id())]),
+    )
+    .await?;
+    require_visible_ids(
+        transaction,
+        ScopedParent::Actor,
+        &BTreeSet::from([Uuid::from_bytes(
+            hypothesis.proposed_by_actor_id().into_bytes(),
+        )]),
+    )
+    .await?;
+    require_visible_ids(
+        transaction,
+        ScopedParent::EvidenceSegment,
+        &evidence_segment_ids,
+    )
+    .await?;
+    match load_hypothesis(transaction, hypothesis.hypothesis_id()).await {
+        Ok(stored) => {
+            if stored.automatic_merge_policy != merge_policy
+                || !same_hypothesis(&stored.hypothesis, hypothesis)
+            {
+                return Err(EntityRegistryError::Conflict);
+            }
+            return Ok(());
+        }
+        Err(EntityRegistryError::NotFound) => {}
+        Err(error) => return Err(error),
+    }
+    if lock_entity_projection(transaction, hypothesis.observed_entity_id())
+        .await?
+        .0
+        != EntityStatus::Unresolved
+        || hypothesis.candidates().any(|candidate| {
+            candidate.candidate() == IdentityCandidate::Known(hypothesis.observed_entity_id())
+        })
+    {
+        return Err(EntityRegistryError::InvalidRequest);
+    }
+    let purpose_scope = vec![context.purpose.clone()];
+    let hypothesis_id = Uuid::from_bytes(hypothesis.hypothesis_id().into_bytes());
+    transaction
+        .execute(
+            "INSERT INTO engram.identity_hypotheses (
+                hypothesis_id, tenant_id, site_id, observed_entity_id,
+                observation_event_id, proposed_by_actor_id, status,
+                probability_tolerance, automatic_merge_threshold,
+                automatic_merge_tolerance, expected_candidate_count,
+                expected_evidence_segment_count, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                $13
+             )",
+            &[
+                &hypothesis_id,
+                &context.tenant_id,
+                &context.site_id,
+                &entity_uuid(hypothesis.observed_entity_id()),
+                &event_uuid(hypothesis.observation_event_id()),
+                &Uuid::from_bytes(hypothesis.proposed_by_actor_id().into_bytes()),
+                &hypothesis.status().as_str(),
+                &hypothesis.probability_tolerance().get(),
+                &merge_policy.threshold(),
+                &merge_policy.tolerance().get(),
+                &expected_candidate_count,
+                &expected_evidence_segment_count,
+                &purpose_scope,
+            ],
+        )
+        .await
+        .map_err(map_db_error)?;
+    for candidate in hypothesis.candidates() {
+        let (candidate_entity_id, new_entity) = match candidate.candidate() {
+            IdentityCandidate::Known(entity_id) => (Some(entity_uuid(entity_id)), false),
+            IdentityCandidate::NewEntity => (None, true),
+        };
+        transaction
+            .execute(
+                "INSERT INTO engram.identity_hypothesis_candidates (
+                    tenant_id, site_id, hypothesis_id, candidate_entity_id,
+                    new_entity, probability, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                &[
+                    &context.tenant_id,
+                    &context.site_id,
+                    &hypothesis_id,
+                    &candidate_entity_id,
+                    &new_entity,
+                    &candidate.probability(),
+                    &purpose_scope,
+                ],
+            )
+            .await
+            .map_err(map_db_error)?;
+    }
+    for evidence_segment_id in hypothesis.evidence_segment_ids() {
+        transaction
+            .execute(
+                "INSERT INTO engram.identity_hypothesis_evidence_segments (
+                    tenant_id, site_id, hypothesis_id, evidence_segment_id,
+                    purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5)",
+                &[
+                    &context.tenant_id,
+                    &context.site_id,
+                    &hypothesis_id,
+                    &Uuid::from_bytes(evidence_segment_id.into_bytes()),
+                    &purpose_scope,
+                ],
+            )
+            .await
+            .map_err(map_db_error)?;
+    }
+    Ok(())
+}
+
+fn validate_entity_request(
+    context: &EntityRegistryContext,
+    entity: &Entity,
+) -> Result<(), EntityRegistryError> {
+    if site_uuid(entity.site_id()) != context.site_id
+        || !matches!(
+            entity.status(),
+            EntityStatus::Active | EntityStatus::Unresolved
+        )
+        || entity.merge_target().is_some()
+    {
+        return Err(EntityRegistryError::InvalidRequest);
+    }
+    Ok(())
+}
+
+fn validate_hypothesis_request(
+    context: &EntityRegistryContext,
+    hypothesis: &IdentityHypothesis,
+) -> Result<(i32, i32), EntityRegistryError> {
+    if hypothesis.status() != IdentityHypothesisStatus::Unresolved
+        || Uuid::from_bytes(hypothesis.proposed_by_actor_id().into_bytes()) != context.actor_id
+    {
+        return Err(EntityRegistryError::InvalidRequest);
+    }
+    Ok((
+        input_count(hypothesis.candidates().len())?,
+        input_count(hypothesis.evidence_segment_ids().len())?,
+    ))
 }
 
 /// Lists the deterministic bounded Entity projection from a caller-owned,
