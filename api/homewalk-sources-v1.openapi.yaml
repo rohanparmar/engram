@@ -1,0 +1,97 @@
+openapi: 3.1.0
+info:
+  title: Engram local Homewalk signed-source admission
+  version: 0.0.1-local-unreleased
+  description: >-
+    Additive opt-in local Hub routes. No production Authority, reviewed Claim,
+    evidence durability, import completion or protocol release is implied.
+    Exact EventEnvelope wire admission retains existing schema/signature rules.
+x-engram-canonical-proto: proto/engram/v1/event.proto
+x-engram-contract-version: engram.homewalk-source-admission/v1
+paths:
+  /v1/homewalk/sources:
+    post:
+      operationId: appendHomewalkSource
+      description: >-
+        Authenticate before reading the body; recheck durable expiry/revocation
+        while committing the exact signed Event. Only CAPTURE EvidenceObject,
+        MODEL HomewalkCandidateBatch and allowlisted SIMULATOR observation/outcome
+        triples are accepted. No query parameters or compression. One Event per
+        request; exact Event-ID/wire retry is DUPLICATE, never a second effect.
+      security:
+        - ImportCapability: []
+      parameters: &contractParameters
+        - in: header
+          name: X-Engram-Homewalk-Contract
+          required: true
+          schema:
+            type: string
+            const: engram.homewalk-source-admission/v1
+      requestBody: &eventBody
+        required: true
+        content:
+          application/x-protobuf:
+            schema:
+              type: string
+              format: binary
+              maxLength: 1048576
+      responses: &sourceResponses
+        "200":
+          description: Durable source Event only; no reviewed-memory acceptance.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  [contractVersion, eventId, disposition, admissionScope]
+                properties:
+                  contractVersion:
+                    const: engram.homewalk-source-admission/v1
+                  eventId:
+                    type: string
+                    format: uuid
+                  disposition:
+                    enum: [ACCEPTED, DUPLICATE]
+                  admissionScope:
+                    const: local-development-only
+        "400":
+          description: Invalid exact signed Event, version or query; empty body.
+        "403":
+          description: Missing, expired, revoked, duplicate or wrong-scope bearer; empty body.
+        "408":
+          description: Body read deadline exceeded; no append.
+        "413":
+          description: Body exceeds its byte budget; no append.
+        "415":
+          description: Unsupported or duplicate media type/compression; no append.
+        "503":
+          description: Storage unavailable; reconcile the same exact Event ID and bytes.
+  /v1/homewalk/reviews:
+    post:
+      operationId: appendHomewalkReview
+      description: >-
+        Same transport rules as sources; accepts only a signed typed
+        HomewalkReviewReceipt from the exact currently granted HUMAN actor.
+        Shape/source admission does not validate candidate/evidence references.
+      security:
+        - ReviewCapability: []
+      parameters: *contractParameters
+      requestBody: *eventBody
+      responses: *sourceResponses
+components:
+  securitySchemes:
+    ImportCapability:
+      type: apiKey
+      in: header
+      name: X-Engram-Import-Capability
+      description: Independently minted 64 lowercase hexadecimal characters; never a URL or receipt field.
+    ReviewCapability:
+      type: apiKey
+      in: header
+      name: X-Engram-Review-Capability
+      description: Independent HUMAN-only bearer; not interchangeable with an import capability.
+x-engram-response-headers:
+  Cache-Control: no-store
+  Vary: X-Engram-Import-Capability, X-Engram-Review-Capability
+  X-Content-Type-Options: nosniff

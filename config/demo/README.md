@@ -79,3 +79,16 @@ different file hash alone is not evidence that dispatch cache invalidation ran.
 
 The current files intentionally cannot qualify captured/live mode. Preserve
 `LIVE_PREREQUISITES_NOT_QUALIFIED` until owner-verified prerequisites exist.
+
+## Opt-in Homewalk source profile
+
+`homewalk-source-profile.json` is a synthetic local example, not credentials or
+an automatically registered source. Pin a private edited copy with
+`ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_FILE` and
+`ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_SHA256` in the local Hub. Both are required;
+the separate `ENGRAM_HUB_LOCAL_SOURCE_POLICY_FILE`/`SHA256` pair is also required.
+Tenant/site/operator/purpose must match the running Hub. The empty simulator
+allowlist rejects every robot; capture/HUMAN/MODEL never borrow robot identities.
+Execution mode constrains simulation, not the provenance/qualification of an
+uploaded capture. The profile does not mint keys, activate policy or grant
+permission. Keep it separate from the frozen fixture source policy.

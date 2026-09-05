@@ -12,6 +12,11 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    homewalk_capabilities_are_scoped_durable_expiring_and_revocable \
+      |homewalk_signed_sources_bind_current_grant_role_scope_and_exact_wire \
+      |homewalk_revocation_serializes_before_concurrent_signed_append)
+      printf 'homewalk_admission_postgres\n'
+      ;;
     identity_hypothesis_exact_retry_survives_reconnect_and_projection_change)
       printf 'identity_retry_postgres\n'
       ;;
@@ -209,6 +214,9 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  homewalk_capabilities_are_scoped_durable_expiring_and_revocable
+  homewalk_signed_sources_bind_current_grant_role_scope_and_exact_wire
+  homewalk_revocation_serializes_before_concurrent_signed_append
   world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions
   identity_hypothesis_exact_retry_survives_reconnect_and_projection_change
   local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate

@@ -13975,3 +13975,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   category ordering. Profile4/limits5/manifest9 and Clippy passed. Fixed follow-up
   and complete campaign gates remain pending; no qualification or owner runtime
   acceptance is inferred.
+- **E-02 typed scoped ingress continuation:** Added the closed typed MODEL batch
+  and HUMAN review registrations on a separate local Homewalk router; legacy
+  Event/robot routes, descriptor baselines and fixture source-policy behavior are
+  preserved. Migration 0030 stores only fingerprints for independent local
+  operational grants and append-only revocations under forced RLS. Public owner
+  checks exact source role/scope/privacy/signature and serializes revocation with
+  Event/outbox commit. Narrow schema/profile/Hub/PostgreSQL checks, controlled
+  revocation race and migration/security replay passed. These are not reviewed
+  import completion, downstream consent lifecycle, Homewalk interoperability,
+  live qualification or canonical task acceptance; see E-02 report and source
+  admission RFC. Fixed-head review/full retained gates follow.

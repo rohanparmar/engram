@@ -30,7 +30,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_operations.rs",
-      "sha256": "d34f33dff8a57eef8e96b9a50da9bf1a5345ac779d6d4a50efb2a1298f71ee02"
+      "sha256": "97e0021172fccc64c756880af1e6e27b95daf4556b47ddfe96188f44d594897b"
     },
     {
       "path": "gen/manifest.sha256",

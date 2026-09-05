@@ -1,0 +1,12 @@
+{
+  "contract_version": "engram.homewalk-source-profile/v1",
+  "admission_scope": "local-development-only",
+  "execution_mode": "SIMULATION_ONLY",
+  "tenant_id": "01989abc-0000-7000-8000-000000000002",
+  "site_id": "01989abc-0000-7000-8000-000000000003",
+  "operator_actor_id": "01989abc-0000-7000-8000-000000000004",
+  "purpose": "fixture",
+  "producer_namespace": "homewalk-synthetic-bridge",
+  "privacy_class": "PRIVACY_CLASS_SITE_INTERNAL",
+  "simulated_robot_ids": []
+}

@@ -8,6 +8,7 @@ pub mod claim_edge;
 pub mod entity;
 pub mod event;
 pub mod hash;
+pub mod homewalk_admission;
 pub mod homewalk_demo;
 pub mod homewalk_operations;
 pub mod homewalk_profiles;

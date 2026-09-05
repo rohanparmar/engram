@@ -1,0 +1,186 @@
+//! Typed Homewalk payload registrations. These validate only payload shape;
+//! authenticated actor role, current grants, exact signatures and source-bound
+//! review/evidence must be checked by the receiving owner before append.
+
+use prost::encoding::decode_varint;
+use sha2::{Digest, Sha256};
+
+use crate::event::{
+    EventSchemaRegistration, PayloadResource, PayloadResourceLimits, PayloadValidationError,
+};
+use crate::homewalk_demo::{decode_review_receipt, MAX_COMMAND_BYTES};
+use crate::homewalk_operations::decode_candidate_batch;
+
+const DESCRIPTOR: &[u8] = include_bytes!(
+    "../../../proto/compatibility/draft-baselines/0010-homewalk-operation-correlation.binpb"
+);
+const MANIFEST: &[u8] =
+    include_bytes!("../../../config/schema-registry/homewalk-payloads-v1-validator.json");
+
+/// Closed additive source registry. Keep this separate from legacy robot routes
+/// whose registration does not enforce Homewalk's HUMAN/MODEL role boundary.
+#[must_use]
+pub fn source_schema_registrations() -> &'static [EventSchemaRegistration<'static>] {
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 5]> =
+        std::sync::LazyLock::new(|| {
+            [
+                crate::event::evidence_object_schema_registration(),
+                candidate_batch_schema_registration(),
+                review_schema_registration(),
+                crate::event::robot_observation_schema_registration(),
+                crate::event::action_outcome_schema_registration(),
+            ]
+        });
+    REGISTRY.as_slice()
+}
+
+/// Additive typed MODEL candidate registration; old VLM Struct semantics remain intact.
+#[must_use]
+pub fn candidate_batch_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: "engram.homewalk.candidates.proposed",
+        payload_type_url: "type.googleapis.com/engram.v1.HomewalkCandidateBatch",
+        schema_version: "homewalk-candidates-v1",
+        descriptor_sha256: Sha256::digest(DESCRIPTOR).into(),
+        validator_manifest_sha256: Sha256::digest(MANIFEST).into(),
+        validator: validate_candidate_payload,
+    }
+}
+
+/// Additive typed HUMAN review registration, not source-role proof or Authority.
+#[must_use]
+pub fn review_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: "engram.homewalk.review.recorded",
+        payload_type_url: "type.googleapis.com/engram.v1.HomewalkReviewReceipt",
+        schema_version: "homewalk-review-v1",
+        descriptor_sha256: Sha256::digest(DESCRIPTOR).into(),
+        validator_manifest_sha256: Sha256::digest(MANIFEST).into(),
+        validator: validate_review_payload,
+    }
+}
+
+fn validate_candidate_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Batch, limits)?;
+    decode_candidate_batch(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+fn validate_review_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Review, limits)?;
+    decode_review_receipt(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Batch,
+    Candidate,
+    Review,
+    Selection,
+    Artifact,
+    Version,
+    Scalar,
+    Interval,
+    Timestamp,
+}
+
+fn closed_error() -> PayloadValidationError {
+    PayloadValidationError::SchemaViolation("closed_homewalk_payload")
+}
+
+fn preflight(
+    wire: &[u8],
+    kind: Kind,
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    if wire.is_empty() || wire.len() > MAX_COMMAND_BYTES {
+        return Err(closed_error());
+    }
+    scan(wire, kind, 1, &mut 0, limits)
+}
+
+// This closed, acyclic descriptor subset has no Struct escape hatch. Count
+// every field occurrence (including scalar/repeated fields) before allocating
+// decoded messages; the new validator profile intentionally uses this stricter
+// collection budget without changing any existing Event payload validator.
+fn scan(
+    mut wire: &[u8],
+    kind: Kind,
+    depth: usize,
+    count: &mut usize,
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    if depth > limits.max_nesting_depth {
+        return Err(PayloadValidationError::ResourceLimit {
+            resource: PayloadResource::NestingDepth,
+            actual: depth,
+            maximum: limits.max_nesting_depth,
+        });
+    }
+    while !wire.is_empty() {
+        *count += 1;
+        if *count > limits.max_collection_items {
+            return Err(PayloadValidationError::ResourceLimit {
+                resource: PayloadResource::CollectionItems,
+                actual: *count,
+                maximum: limits.max_collection_items,
+            });
+        }
+        let key = decode_varint(&mut wire).map_err(|_| PayloadValidationError::Malformed)?;
+        let tag = u32::try_from(key >> 3).map_err(|_| PayloadValidationError::Malformed)?;
+        let (wire_type, child) = field(kind, tag).ok_or_else(closed_error)?;
+        if key & 7 != wire_type {
+            return Err(PayloadValidationError::Malformed);
+        }
+        if wire_type == 0 {
+            decode_varint(&mut wire).map_err(|_| PayloadValidationError::Malformed)?;
+        } else {
+            let len = usize::try_from(
+                decode_varint(&mut wire).map_err(|_| PayloadValidationError::Malformed)?,
+            )
+            .map_err(|_| PayloadValidationError::Malformed)?;
+            let (value, tail) = wire
+                .split_at_checked(len)
+                .ok_or(PayloadValidationError::Malformed)?;
+            wire = tail;
+            if let Some(child) = child {
+                scan(value, child, depth + 1, count, limits)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn field(kind: Kind, tag: u32) -> Option<(u64, Option<Kind>)> {
+    match (kind, tag) {
+        (Kind::Batch, 4) => Some((2, Some(Kind::Candidate))),
+        (Kind::Batch, 5) | (Kind::Candidate, 8..=10) => Some((2, Some(Kind::Artifact))),
+        (Kind::Candidate, 5) => Some((2, Some(Kind::Scalar))),
+        (Kind::Candidate, 6) => Some((2, Some(Kind::Interval))),
+        (Kind::Candidate, 7) | (Kind::Review, 8) => Some((2, Some(Kind::Selection))),
+        (Kind::Artifact, 2) => Some((2, Some(Kind::Version))),
+        (Kind::Interval, 1 | 2) => Some((2, Some(Kind::Timestamp))),
+        (Kind::Batch, 3)
+        | (Kind::Candidate, 12)
+        | (Kind::Review, 7 | 9)
+        | (Kind::Selection, 2)
+        | (Kind::Artifact, 1 | 3)
+        | (Kind::Scalar, 5)
+        | (Kind::Timestamp, 1 | 2) => Some((0, None)),
+        (Kind::Batch, 1 | 2 | 6)
+        | (Kind::Candidate, 1..=4 | 11)
+        | (Kind::Review, 1..=6 | 10..=12)
+        | (Kind::Selection | Kind::Scalar, 1)
+        | (Kind::Version, 1..=3) => Some((2, None)),
+        _ => None,
+    }
+}

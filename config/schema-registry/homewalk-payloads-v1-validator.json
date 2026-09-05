@@ -1,0 +1,36 @@
+{
+  "validator_bundle": "engram.homewalk-payloads/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION",
+  "descriptor": "proto/compatibility/draft-baselines/0010-homewalk-operation-correlation.binpb",
+  "descriptor_sha256": "26ac692be429efcd7d303289ecb674bce8bacc688864bd79a6f008b67576d401",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.candidates.proposed",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkCandidateBatch",
+      "schema_version": "homewalk-candidates-v1",
+      "required_actor_role": "MODEL"
+    },
+    {
+      "event_type": "engram.homewalk.review.recorded",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkReviewReceipt",
+      "schema_version": "homewalk-review-v1",
+      "required_actor_role": "HUMAN"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-descriptor-field-preflight-v1",
+    "closed-protobuf-known-field-equality-v1",
+    "homewalk-c02-typed-shape-semantics-v1"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_occurrences_including_nested": 4096,
+    "message_nesting_depth": 32
+  },
+  "owner_checks_required_separately": [
+    "exact-wire-signature-and-current-source-policy",
+    "authenticated-scope-producer-purpose-and-actor-role",
+    "current-capability-expiry-and-revocation",
+    "source-bound-evidence-review-and-qualified-projection"
+  ]
+}

@@ -6703,6 +6703,75 @@ ALTER TABLE ONLY engram.evidence_segments FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.evidence_segments OWNER TO engram_owner;
 
 --
+-- Name: homewalk_capability_grants; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_capability_grants (
+    grant_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    actor_id uuid NOT NULL,
+    actor_type text NOT NULL,
+    source_role text NOT NULL,
+    capability_kind text NOT NULL,
+    token_sha256 bytea NOT NULL,
+    profile_sha256 bytea NOT NULL,
+    producer_namespace text NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    issuer_actor_id uuid NOT NULL,
+    issued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    CONSTRAINT homewalk_capability_grants_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT homewalk_capability_grants_capability_kind_check CHECK ((capability_kind = ANY (ARRAY['IMPORT'::text, 'REVIEW'::text, 'EVIDENCE_READ'::text, 'MEMORY_READ'::text, 'SIMULATOR_CONTROL'::text]))),
+    CONSTRAINT homewalk_capability_grants_check CHECK ((actor_type =
+CASE source_role
+    WHEN 'CAPTURE'::text THEN 'ADAPTER'::text
+    WHEN 'HUMAN'::text THEN 'HUMAN'::text
+    WHEN 'MODEL'::text THEN 'MODEL'::text
+    WHEN 'BRIDGE'::text THEN 'SERVICE'::text
+    WHEN 'SIMULATOR'::text THEN 'ROBOT'::text
+    ELSE NULL::text
+END)),
+    CONSTRAINT homewalk_capability_grants_check1 CHECK (((capability_kind = 'IMPORT'::text) OR ((capability_kind = 'REVIEW'::text) AND (source_role = 'HUMAN'::text)) OR ((capability_kind = ANY (ARRAY['EVIDENCE_READ'::text, 'MEMORY_READ'::text])) AND (source_role = ANY (ARRAY['HUMAN'::text, 'MODEL'::text, 'BRIDGE'::text]))) OR ((capability_kind = 'SIMULATOR_CONTROL'::text) AND (source_role = ANY (ARRAY['HUMAN'::text, 'BRIDGE'::text]))))),
+    CONSTRAINT homewalk_capability_grants_check2 CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT homewalk_capability_grants_check3 CHECK ((isfinite(issued_at) AND isfinite(expires_at) AND (expires_at > issued_at) AND (expires_at <= (issued_at + '24:00:00'::interval)))),
+    CONSTRAINT homewalk_capability_grants_grant_id_check CHECK ((NOT (uuid_extract_version(grant_id) IS DISTINCT FROM 7))),
+    CONSTRAINT homewalk_capability_grants_producer_namespace_check CHECK (engram.bounded_unique_ascii_tokens(ARRAY[producer_namespace], 1, 256)),
+    CONSTRAINT homewalk_capability_grants_profile_sha256_check CHECK ((octet_length(profile_sha256) = 32)),
+    CONSTRAINT homewalk_capability_grants_purpose_check CHECK ((engram.bounded_unique_ascii_tokens(ARRAY[purpose], 1, 256) AND (purpose <> '*'::text))),
+    CONSTRAINT homewalk_capability_grants_source_role_check CHECK ((source_role = ANY (ARRAY['CAPTURE'::text, 'HUMAN'::text, 'MODEL'::text, 'BRIDGE'::text, 'SIMULATOR'::text]))),
+    CONSTRAINT homewalk_capability_grants_token_sha256_check CHECK ((octet_length(token_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.homewalk_capability_grants FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_capability_grants OWNER TO engram_owner;
+
+--
+-- Name: homewalk_capability_revocations; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_capability_revocations (
+    grant_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    revoked_by_actor_id uuid NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_capability_revocations_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT homewalk_capability_revocations_recorded_at_check CHECK (isfinite(recorded_at))
+);
+
+ALTER TABLE ONLY engram.homewalk_capability_revocations FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_capability_revocations OWNER TO engram_owner;
+
+--
 -- Name: hub_evidence_durability_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -8506,6 +8575,46 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: actors homewalk_actor_type_reference_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.actors
+    ADD CONSTRAINT homewalk_actor_type_reference_key UNIQUE (tenant_id, site_id, actor_id, actor_type);
+
+
+--
+-- Name: homewalk_capability_grants homewalk_capability_grants_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_grants
+    ADD CONSTRAINT homewalk_capability_grants_pkey PRIMARY KEY (grant_id);
+
+
+--
+-- Name: homewalk_capability_grants homewalk_capability_grants_tenant_id_site_id_grant_id_purpo_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_grants
+    ADD CONSTRAINT homewalk_capability_grants_tenant_id_site_id_grant_id_purpo_key UNIQUE (tenant_id, site_id, grant_id, purpose);
+
+
+--
+-- Name: homewalk_capability_grants homewalk_capability_grants_token_sha256_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_grants
+    ADD CONSTRAINT homewalk_capability_grants_token_sha256_key UNIQUE (token_sha256);
+
+
+--
+-- Name: homewalk_capability_revocations homewalk_capability_revocations_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_revocations
+    ADD CONSTRAINT homewalk_capability_revocations_pkey PRIMARY KEY (grant_id);
+
+
+--
 -- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_key1; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -10211,6 +10320,20 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: homewalk_capability_grants reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_capability_grants FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_capability_revocations reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_capability_revocations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: hub_evidence_durability_receipts reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -11519,6 +11642,38 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: homewalk_capability_grants homewalk_capability_grants_tenant_id_site_id_actor_id_acto_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_grants
+    ADD CONSTRAINT homewalk_capability_grants_tenant_id_site_id_actor_id_acto_fkey FOREIGN KEY (tenant_id, site_id, actor_id, actor_type) REFERENCES engram.actors(tenant_id, site_id, actor_id, actor_type);
+
+
+--
+-- Name: homewalk_capability_grants homewalk_capability_grants_tenant_id_site_id_issuer_actor__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_grants
+    ADD CONSTRAINT homewalk_capability_grants_tenant_id_site_id_issuer_actor__fkey FOREIGN KEY (tenant_id, site_id, issuer_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: homewalk_capability_revocations homewalk_capability_revocatio_tenant_id_site_id_grant_id_p_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_revocations
+    ADD CONSTRAINT homewalk_capability_revocatio_tenant_id_site_id_grant_id_p_fkey FOREIGN KEY (tenant_id, site_id, grant_id, purpose) REFERENCES engram.homewalk_capability_grants(tenant_id, site_id, grant_id, purpose);
+
+
+--
+-- Name: homewalk_capability_revocations homewalk_capability_revocatio_tenant_id_site_id_revoked_by_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_revocations
+    ADD CONSTRAINT homewalk_capability_revocatio_tenant_id_site_id_revoked_by_fkey FOREIGN KEY (tenant_id, site_id, revoked_by_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
 -- Name: hub_evidence_durability_receipts hub_evidence_durability_rece_tenant_id_site_id_robot_id_r_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -12556,6 +12711,20 @@ CREATE POLICY engram_app_operation ON engram.evidence_segments TO engram_app USI
 
 
 --
+-- Name: homewalk_capability_grants engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_capability_grants TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_capability_revocations engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_capability_revocations TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: hub_evidence_durability_receipts engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -13099,6 +13268,20 @@ CREATE POLICY engram_context_guard ON engram.evidence_objects AS RESTRICTIVE TO 
 --
 
 CREATE POLICY engram_context_guard ON engram.evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_capability_grants engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_capability_grants AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_capability_revocations engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_capability_revocations AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -13669,6 +13852,20 @@ CREATE POLICY engram_readonly_operation ON engram.evidence_segments FOR SELECT T
 
 
 --
+-- Name: homewalk_capability_grants engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_capability_grants FOR SELECT TO engram_readonly USING (false);
+
+
+--
+-- Name: homewalk_capability_revocations engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_capability_revocations FOR SELECT TO engram_readonly USING (false);
+
+
+--
 -- Name: hub_evidence_durability_receipts engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -14026,6 +14223,18 @@ ALTER TABLE engram.evidence_objects ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_capability_grants; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_capability_grants ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_capability_revocations; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_capability_revocations ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: hub_evidence_durability_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -15561,6 +15770,20 @@ GRANT SELECT ON TABLE engram.evidence_objects TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.evidence_segments TO engram_app;
 GRANT SELECT ON TABLE engram.evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE homewalk_capability_grants; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_capability_grants TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_capability_revocations; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_capability_revocations TO engram_app;
 
 
 --

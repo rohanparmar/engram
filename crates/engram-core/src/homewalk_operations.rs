@@ -959,6 +959,17 @@ fn simulator_receipt(value: &HomewalkSimulatorReceipt) -> Result<(), ContractErr
     Ok(())
 }
 
+/// Decode the standalone typed MODEL payload without reconstructing its Event.
+/// Shape validity does not admit a source or create an accepted Claim.
+///
+/// # Errors
+/// Rejects non-profile wire, unknown fields, invalid semantics and limits.
+pub fn decode_candidate_batch(wire: &[u8]) -> Result<HomewalkCandidateBatch, ContractError> {
+    let value = decode_closed(wire)?;
+    candidate_batch(&value)?;
+    Ok(value)
+}
+
 fn candidate_batch(value: &HomewalkCandidateBatch) -> Result<(), ContractError> {
     check(
         opaque_id(&value.source_session_id)

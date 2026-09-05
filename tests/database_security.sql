@@ -341,6 +341,8 @@ SELECT pg_temp.assert_true(
 
 CREATE TEMP TABLE expected_scoped_tables (table_name text PRIMARY KEY);
 INSERT INTO expected_scoped_tables (table_name) VALUES
+    ('homewalk_capability_grants'),
+    ('homewalk_capability_revocations'),
     ('sites'),
     ('actors'),
     ('events'),
@@ -431,6 +433,8 @@ DELETE FROM expected_app_table_privileges
 WHERE table_name = 'sync_control_outcomes'
   AND privilege_type = 'SELECT';
 INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
+    ('homewalk_capability_grants', 'INSERT'),
+    ('homewalk_capability_revocations', 'INSERT'),
     ('events', 'INSERT'),
     ('evidence_objects', 'INSERT'),
     ('evidence_segments', 'INSERT'),
@@ -540,6 +544,8 @@ INSERT INTO expected_readonly_table_privileges
 SELECT table_name, 'SELECT'
 FROM expected_scoped_tables
 WHERE table_name NOT IN (
+    'homewalk_capability_grants',
+    'homewalk_capability_revocations',
     'site_event_local_policy',
     'event_quarantine',
     'hub_sync_heads',

@@ -399,3 +399,20 @@ OWNERSHIP_LINEAGE_EDGE|NEW_CLAIM_ID|SUPERSEDES|OLD_CLAIM_ID|SOURCE_EVENT_ID|PURP
 
 This pipe format is a prototype interface. It does not escape arbitrary
 delimiters, materialize a Belief, or authorize an action.
+
+## Additive Homewalk source ingress
+
+The opt-in source profile mounts `POST /v1/homewalk/sources` and
+`POST /v1/homewalk/reviews` on the real local listener. See
+`api/homewalk-sources-v1.openapi.yaml` and `config/demo/README.md` for exact pins,
+version, media and header rules. Existing robot/boot HTTP/gRPC/Sync routes retain
+their prior registrations and semantics. Source acceptance is not a completed
+reviewed import or permission to act.
+
+Trusted local composition can use `HomewalkAdmissionStore::issue` and `revoke`
+for five independently scoped operational grant kinds. These Rust APIs require
+already registered current actors and an explicit source policy; they are not
+public HTTP grant endpoints. Never expose a database login or token in a URL,
+prompt, receipt or log. New source routes check current durable revocation in
+the same transaction as the Event append; downstream read/dispatch integration
+and source-consent deletion remain separately tracked campaign work.

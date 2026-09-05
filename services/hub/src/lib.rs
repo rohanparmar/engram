@@ -9,6 +9,7 @@ pub mod entities;
 pub mod events;
 pub mod evidence;
 pub mod grpc;
+pub mod homewalk;
 pub mod http;
 pub mod identity;
 pub mod proposals;

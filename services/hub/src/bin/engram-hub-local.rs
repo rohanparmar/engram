@@ -19,6 +19,7 @@ use engram_core::event::{
     action_outcome_schema_registration, evidence_object_schema_registration,
     robot_observation_schema_registration, EventSchemaRegistration,
 };
+use engram_core::homewalk_admission::source_schema_registrations;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{AppendEvents, TrustedEventScope};
 use engram_hub::evidence::{
@@ -27,6 +28,7 @@ use engram_hub::evidence::{
 };
 use engram_hub::grpc::events::GrpcAppendEvents;
 use engram_hub::grpc::sync::CompositeEngramMemoryService;
+use engram_hub::homewalk::admission::{HomewalkAdmissionStore, LocalHomewalkContext};
 use engram_hub::http::events::router as http_router;
 use engram_hub::http::evidence::router as evidence_http_router;
 use engram_hub::http::evidence_upload::router as evidence_upload_http_router;
@@ -56,6 +58,8 @@ use uuid::Uuid;
 const DATABASE_URL: &str = "ENGRAM_HUB_LOCAL_DATABASE_URL";
 const SOURCE_POLICY_FILE: &str = "ENGRAM_HUB_LOCAL_SOURCE_POLICY_FILE";
 const SOURCE_POLICY_SHA256: &str = "ENGRAM_HUB_LOCAL_SOURCE_POLICY_SHA256";
+const HOMEWALK_PROFILE_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_FILE";
+const HOMEWALK_PROFILE_SHA256: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_SHA256";
 const MAX_SOURCE_POLICY_BYTES: u64 = 1_048_576;
 const GRPC_BIND: &str = "ENGRAM_HUB_LOCAL_GRPC_BIND";
 const HTTP_BIND: &str = "ENGRAM_HUB_LOCAL_HTTP_BIND";
@@ -101,6 +105,7 @@ const POLICY: &[u8] = include_bytes!(concat!(
 struct Config {
     database_url: String,
     source_policy_file: Option<SourcePolicyFile>,
+    homewalk_profile: Option<SourcePolicyFile>,
     grpc_bind: SocketAddr,
     http_bind: SocketAddr,
     scope: TrustedEventScope,
@@ -153,7 +158,12 @@ struct HubWorkloadTlsConfig {
 impl Config {
     fn from_environment() -> Result<Self, String> {
         let mut policy = std::collections::HashMap::new();
-        for name in [SOURCE_POLICY_FILE, SOURCE_POLICY_SHA256] {
+        for name in [
+            SOURCE_POLICY_FILE,
+            SOURCE_POLICY_SHA256,
+            HOMEWALK_PROFILE_FILE,
+            HOMEWALK_PROFILE_SHA256,
+        ] {
             let value = std::env::var_os(name)
                 .map(std::ffi::OsString::into_string)
                 .transpose()
@@ -170,6 +180,10 @@ impl Config {
         let database_url = required(&mut read, DATABASE_URL)?;
         validate_local_database_url(&database_url)?;
         let source_policy_file = source_policy_file(&mut read)?;
+        let homewalk_profile = homewalk_profile_file(&mut read)?;
+        if homewalk_profile.is_some() && source_policy_file.is_none() {
+            return Err("Homewalk ingress requires an explicit pinned source policy".to_owned());
+        }
         let grpc_bind = loopback_bind(&required(&mut read, GRPC_BIND)?, GRPC_BIND)?;
         let http_bind = loopback_bind(&required(&mut read, HTTP_BIND)?, HTTP_BIND)?;
         let tenant_id = uuid(&required(&mut read, TENANT_ID)?, TENANT_ID)?;
@@ -197,6 +211,7 @@ impl Config {
         Ok(Self {
             database_url,
             source_policy_file,
+            homewalk_profile,
             grpc_bind,
             http_bind,
             scope,
@@ -416,6 +431,7 @@ async fn run() -> Result<(), String> {
     let config = Config::from_environment()?;
     let policy = local_source_admission_policy(config.source_policy_file.as_ref())?;
     let policy_bytes = policy.exact_bytes().to_vec();
+    let homewalk_http = build_homewalk_http(&config, &policy_bytes).await?;
     let registrations = adapter_schema_registrations();
     let sink = SiteEventBatchSink::open_local_candidate(
         &config.database_url,
@@ -432,6 +448,9 @@ async fn run() -> Result<(), String> {
     let http_address = listener_address(&http_listener, "HTTP")?;
     let append = Arc::new(AppendEvents::new(sink));
     let mut http = http_router(Arc::clone(&append), config.scope.clone());
+    if let Some(homewalk) = homewalk_http {
+        http = http.merge(homewalk);
+    }
     if let Some(evidence) = local_evidence_http {
         http = http.merge(evidence);
     }
@@ -554,6 +573,72 @@ fn adapter_schema_registrations() -> &'static [EventSchemaRegistration<'static>]
         action_outcome_schema_registration(),
         robot_observation_schema_registration(),
     ]))
+}
+
+fn homewalk_profile_file(
+    read: &mut impl FnMut(&str) -> Option<String>,
+) -> Result<Option<SourcePolicyFile>, String> {
+    // Reuse only the existing bounded path/digest parser, never its fixture
+    // fallback or source-policy compiler. The two pins remain independent.
+    source_policy_file(&mut |name| {
+        read(if name == SOURCE_POLICY_FILE {
+            HOMEWALK_PROFILE_FILE
+        } else {
+            HOMEWALK_PROFILE_SHA256
+        })
+    })
+    .map_err(|_| {
+        "Homewalk profile requires a bounded absolute path and exact SHA-256 together".to_owned()
+    })
+}
+
+async fn build_homewalk_http(
+    config: &Config,
+    policy: &[u8],
+) -> Result<Option<axum::Router>, String> {
+    let Some(pin) = &config.homewalk_profile else {
+        return Ok(None);
+    };
+    let invalid = || "Homewalk source profile is unavailable, invalid or mismatched".to_owned();
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.custom_flags(
+            (rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK)
+                .bits()
+                .cast_signed(),
+        );
+    }
+    let file = options.open(&pin.path).map_err(|_| invalid())?;
+    if !file.metadata().map_err(|_| invalid())?.is_file() {
+        return Err(invalid());
+    }
+    let mut wire = Vec::new();
+    file.take(65_537)
+        .read_to_end(&mut wire)
+        .map_err(|_| invalid())?;
+    if <[u8; 32]>::from(Sha256::digest(&wire)) != pin.sha256 {
+        return Err(invalid());
+    }
+    let context = LocalHomewalkContext::decode_profile(&wire).map_err(|_| invalid())?;
+    if !context.matches_hub_scope(&config.scope) {
+        return Err(invalid());
+    }
+    let policy = SourceAdmissionPolicySnapshot::compile(policy.to_vec().into_boxed_slice())
+        .map_err(|_| invalid())?;
+    let store = HomewalkAdmissionStore::open_local_candidate(
+        &config.database_url,
+        context,
+        source_schema_registrations(),
+        policy,
+    )
+    .await
+    .map_err(|_| invalid())?;
+    Ok(Some(engram_hub::http::homewalk::router(Arc::new(
+        tokio::sync::Mutex::new(store),
+    ))))
 }
 
 fn source_policy_file(
@@ -999,6 +1084,30 @@ mod tests {
             "/run/engram/source-policy.json",
         );
         assert!(Config::from_values(&values).is_err());
+    }
+
+    #[test]
+    fn homewalk_profile_requires_a_digest_and_an_explicit_source_policy() {
+        let mut values = valid_values();
+        values.insert(
+            "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_FILE",
+            "/run/engram/homewalk.json",
+        );
+        assert!(Config::from_values(&values).is_err());
+        values.insert(
+            "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_SHA256",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        );
+        assert!(Config::from_values(&values).is_err());
+        values.insert(SOURCE_POLICY_FILE, "/run/engram/source-policy.json");
+        values.insert(
+            SOURCE_POLICY_SHA256,
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        );
+        assert!(Config::from_values(&values)
+            .unwrap()
+            .homewalk_profile
+            .is_some());
     }
 
     #[test]
