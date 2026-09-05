@@ -357,3 +357,76 @@ fn pixels_and_identity_confirmation_do_not_attest_owner_or_normal_location() {
             .contains(&PendingReviewCheck::ClockFrameQuality));
     }
 }
+
+#[test]
+fn second_candidate_requires_requested_review_and_assessment_not_just_present_payloads() {
+    let mut inputs = Inputs::new();
+    let mut second = inputs.batch.candidates[0].clone();
+    second.external_candidate_id.push('z');
+    inputs.batch.candidates.push(second.clone());
+    let batch_hash = Sha256::digest(inputs.batch.encode_to_vec()).to_vec();
+    inputs
+        .request
+        .import_request
+        .as_mut()
+        .unwrap()
+        .reviewed_candidate_batch_sha256
+        .clone_from(&batch_hash);
+    inputs
+        .assessment
+        .candidate_batch_sha256
+        .clone_from(&batch_hash);
+    inputs.review.reviewed_candidate_batch_sha256 = batch_hash;
+    let mut assessment_id = inputs.request.candidate_assessment_event_ids[0].clone();
+    assessment_id[15] = 230;
+    let mut review_id = assessment_id.clone();
+    review_id[15] = 231;
+    inputs
+        .request
+        .candidate_assessment_event_ids
+        .push(assessment_id.clone());
+    let inner = inputs.request.import_request.as_mut().unwrap();
+    inner.source_event_ids.push(assessment_id.clone());
+    inner.source_event_ids.sort();
+    inner.review_receipt_event_ids.push(review_id.clone());
+    let mut payloads = inputs.payloads();
+    let hash = Sha256::digest(second.encode_to_vec()).to_vec();
+    let mut assessment = inputs.assessment.clone();
+    assessment
+        .external_candidate_id
+        .clone_from(&second.external_candidate_id);
+    assessment.candidate_sha256.clone_from(&hash);
+    payloads.insert(assessment_id.clone(), assessment.encode_to_vec());
+    let mut review = inputs.review.clone();
+    review.external_candidate_id = second.external_candidate_id;
+    review.candidate_sha256 = hash;
+    payloads.insert(review_id.clone(), review.encode_to_vec());
+    let request = decode_verified_import_request(&inputs.request.encode_to_vec()).unwrap();
+    assert_eq!(
+        correlate_reviews(&request, &payloads, &profile())
+            .unwrap()
+            .batch()
+            .candidates
+            .len(),
+        2
+    );
+    // Every payload remains present. Only the requested assessment/review sets
+    // omit candidate two, independently, so a successful-prefix bug is exposed.
+    for omit_assessment in [true, false] {
+        let mut incomplete = inputs.request.clone();
+        if omit_assessment {
+            incomplete
+                .candidate_assessment_event_ids
+                .retain(|id| id != &assessment_id);
+        } else {
+            incomplete
+                .import_request
+                .as_mut()
+                .unwrap()
+                .review_receipt_event_ids
+                .retain(|id| id != &review_id);
+        }
+        let request = decode_verified_import_request(&incomplete.encode_to_vec()).unwrap();
+        assert!(correlate_reviews(&request, &payloads, &profile()).is_err());
+    }
+}
