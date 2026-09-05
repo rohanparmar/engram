@@ -13986,3 +13986,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   import completion, downstream consent lifecycle, Homewalk interoperability,
   live qualification or canonical task acceptance; see E-02 report and source
   admission RFC. Fixed-head review/full retained gates follow.
+- **E-02 review correction:** Reproduced and closed grant expiry during a blocked
+  Event/outbox write by final transactional reauthorization and rollback; added
+  disjoint legacy/Homewalk robot composition and closed unqualified generic
+  simulator ingress pending E-13 provenance. Strengthened signed scope/role,
+  capture/HUMAN HTTP and two-waiter revocation evidence. Fixed-964be3f formatting
+  and narrow gates passed, but lint stopped on stale database-version metadata;
+  full tests/persistence did not run there. Corrected metadata to migration 30.
+  Exact failed-gate outputs remain retained; final gates/review remain required.

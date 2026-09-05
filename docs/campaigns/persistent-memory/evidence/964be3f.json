@@ -1,0 +1,29 @@
+{
+  "implementation_revision": "964be3f942e3fceaec1b936f30b46a6c93598714",
+  "status": "STOPPED_AT_LINT_FAILURE",
+  "clean_before_and_after_each_executed_command": true,
+  "exact_output_archive": "964be3f-stopped-logs.tar.gz",
+  "archive_sha256": "84e971a63c936e06189c1417d4c343ec40efda7cbb5a785e7cc4e27a6c4a76b2",
+  "archive_contents": [
+    "receipt.json",
+    "e02.log",
+    "rust-contract.log",
+    "python-contract.log",
+    "fmt.log",
+    "lint.log"
+  ],
+  "checks": {
+    "bash tests/homewalk_demo/e_02.sh": "PASS",
+    "Rust import/operation contracts": "PASS: 12 tests",
+    "Python Homewalk contracts": "PASS: 15 tests",
+    "just fmt": "PASS",
+    "just lint": "FAIL: database_schema_version 29 differs from migration 30",
+    "just test": "NOT_RUN: preceding lint gate failed",
+    "just memory-demo-persistence-test": "NOT_RUN: preceding lint gate failed"
+  },
+  "limitations": [
+    "This is an intermediate failed gate, not final campaign validation.",
+    "E-02's narrow script at this revision covered three PostgreSQL cases; later review regressions are not covered by this archive.",
+    "No Homewalk, captured-device, live-model, simulator-runtime, measured qualification or cross-repository acceptance is inferred."
+  ]
+}

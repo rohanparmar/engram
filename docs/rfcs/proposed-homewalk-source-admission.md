@@ -22,6 +22,13 @@ The operator issues independent import/review/evidence-read/memory-read/simulato
 bearers. Only HUMAN can obtain review, and only HUMAN/BRIDGE can obtain simulator
 control. A MODEL import bearer cannot author a review or grant Authority.
 
+At composition the Homewalk simulator allowlist must be disjoint from the
+legacy Hub robot identity, so future simulator admission cannot escape its
+grant checks through unchanged legacy routes. Generic simulator source ingestion
+is currently closed even with an operational grant: E-13 must first bind exact
+adapter execution and SIMULATED provenance durably. The new source registry
+contains only capture, candidate and review; old robot registrations are unchanged.
+
 Grants use 256 bits from native OS entropy, retain only domain-separated SHA-256
 fingerprints, and expire after an integral 1 ms..24 h server-stamped interval.
 Revocation is append-only and irreversible. Migration 0030 preserves old rows
@@ -35,6 +42,11 @@ as Event/outbox admission. A transaction-scoped advisory lock on the fingerprint
 serializes with revocation. Hash-prefix collision merely overserializes. Returned
 authorization snapshots are not permits for later effects. Source-policy digest
 and epoch retain the existing append-once local-candidate semantics.
+
+A second current grant check follows potentially blocked Event/outbox writes
+immediately before commit. Expiry at that final authorization boundary rolls
+back all pending effects. It does not claim the wall-clock instant of disk fsync
+is an action authorization instant or confer any later execution permission.
 
 ## Public and operator boundaries
 

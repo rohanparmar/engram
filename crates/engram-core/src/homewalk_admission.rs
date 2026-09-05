@@ -21,14 +21,12 @@ const MANIFEST: &[u8] =
 /// whose registration does not enforce Homewalk's HUMAN/MODEL role boundary.
 #[must_use]
 pub fn source_schema_registrations() -> &'static [EventSchemaRegistration<'static>] {
-    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 5]> =
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 3]> =
         std::sync::LazyLock::new(|| {
             [
                 crate::event::evidence_object_schema_registration(),
                 candidate_batch_schema_registration(),
                 review_schema_registration(),
-                crate::event::robot_observation_schema_registration(),
-                crate::event::action_outcome_schema_registration(),
             ]
         });
     REGISTRY.as_slice()

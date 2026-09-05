@@ -68,13 +68,22 @@ fn signed_candidate(actor: Uuid) -> Vec<u8> {
         type_url: registration.payload_type_url.into(),
         value: candidate_payload(),
     });
+    sign_synthetic_event(event, registration)
+}
+
+fn sign_synthetic_event(
+    mut event: EventEnvelope,
+    registration: engram_core::event::EventSchemaRegistration<'_>,
+) -> Vec<u8> {
+    let key = synthetic_key(Uuid::from_slice(&event.source_actor_id).unwrap());
+    event.content_hash.clear();
+    event.signature = None;
     let registrations = [registration];
     let exact_wire = event.encode_to_vec();
     let unsigned = SchemaAdmission::new(&registrations)
         .unwrap()
         .decode(&exact_wire)
         .unwrap();
-    let key = SigningKey::from_bytes(&[0x61; 32]); // Synthetic test key, never deployment credentials.
     sign(
         &unsigned,
         &SigningKeyRecord::new(
@@ -87,13 +96,20 @@ fn signed_candidate(actor: Uuid) -> Vec<u8> {
     .to_vec()
 }
 
+fn synthetic_key(actor: Uuid) -> SigningKey {
+    use sha2::{Digest, Sha256};
+    // Deterministic PUBLIC test seed, never a credential provisioning scheme.
+    // Each actor has its own key; canonical policy prohibits key sharing.
+    let mut hash = Sha256::new();
+    hash.update(b"ENGRAM SYNTHETIC ADMISSION TEST KEY ONLY");
+    hash.update(actor.as_bytes());
+    SigningKey::from_bytes(&hash.finalize().into())
+}
+
 fn model_policy(actor: Uuid) -> SourceAdmissionPolicySnapshot {
     use std::fmt::Write as _;
     let mut public_key = String::new();
-    for byte in SigningKey::from_bytes(&[0x61; 32])
-        .verifying_key()
-        .as_bytes()
-    {
+    for byte in synthetic_key(actor).verifying_key().as_bytes() {
         write!(&mut public_key, "{byte:02x}").unwrap();
     }
     let mut body: serde_json::Value = serde_json::from_slice(include_bytes!(
@@ -104,11 +120,201 @@ fn model_policy(actor: Uuid) -> SourceAdmissionPolicySnapshot {
         "tenant_id": "01989abc000070008000000000000002",
         "site_id": "01989abc000070008000000000000003",
         "source_actor_id": actor.simple().to_string(),
-        "allowed_event_types": [candidate_batch_schema_registration().event_type],
+        "allowed_event_types": source_schema_registrations().iter().map(|r| r.event_type).collect::<Vec<_>>(),
         "keys": [{"public_key": public_key, "not_before": {"seconds": 1_700_000_000_i64, "nanos": 0}, "not_after": {"seconds": 1_900_000_000_i64, "nanos": 0}, "lifecycle": "ACTIVE"}]
     }]);
     SourceAdmissionPolicySnapshot::compile(serde_json::to_vec(&body).unwrap().into_boxed_slice())
         .unwrap()
+}
+
+fn signed_review(actor: Uuid) -> Vec<u8> {
+    let registration = engram_core::homewalk_admission::review_schema_registration();
+    let corpus: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/commands.json"
+    ))
+    .unwrap();
+    let case = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["kind"] == "review" && c["name"] == "new")
+        .unwrap();
+    let bytes = case["wire_hex"]
+        .as_str()
+        .unwrap()
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect();
+    let mut event = EventEnvelope::decode(signed_candidate(actor).as_slice()).unwrap();
+    event.event_type = registration.event_type.into();
+    event.schema_version = registration.schema_version.into();
+    event.payload = Some(prost_types::Any {
+        type_url: registration.payload_type_url.into(),
+        value: bytes,
+    });
+    sign_synthetic_event(event, registration)
+}
+
+fn signed_capture(actor: Uuid) -> Vec<u8> {
+    let registration = evidence_object_schema_registration();
+    let original =
+        EventEnvelope::decode(include_bytes!("../../../tests/fixtures/golden_event.pb").as_slice())
+            .unwrap();
+    let mut object =
+        engram_core::proto::EvidenceObject::decode(original.payload.unwrap().value.as_slice())
+            .unwrap();
+    object.source_actor_id = actor.as_bytes().to_vec();
+    object.privacy_class = PrivacyClass::SiteInternal as i32;
+    let mut event = EventEnvelope::decode(signed_candidate(actor).as_slice()).unwrap();
+    event.event_type = registration.event_type.into();
+    event.schema_version = registration.schema_version.into();
+    event.payload = Some(prost_types::Any {
+        type_url: registration.payload_type_url.into(),
+        value: object.encode_to_vec(),
+    });
+    sign_synthetic_event(event, registration)
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn homewalk_capture_and_human_review_have_distinct_signed_admission() {
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let (admin, connection) = tokio_postgres::connect(
+        &std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap(),
+        NoTls,
+    )
+    .await
+    .unwrap();
+    tokio::spawn(async move {
+        connection.await.unwrap();
+    });
+    let human = Uuid::now_v7();
+    let model = Uuid::now_v7();
+    let capture = uuid("01989abc-0000-7000-8000-000000000004");
+    for (actor, role) in [(human, "HUMAN"), (model, "MODEL")] {
+        admin.execute("INSERT INTO engram.actors (tenant_id,site_id,actor_id,actor_type,purpose_scope) VALUES ($1,$2,$3,$4,ARRAY['fixture'])", &[&uuid("01989abc-0000-7000-8000-000000000002"), &uuid("01989abc-0000-7000-8000-000000000003"), &actor, &role]).await.unwrap();
+    }
+    let mut policy: serde_json::Value =
+        serde_json::from_slice(model_policy(capture).exact_bytes()).unwrap();
+    for actor in [human, model] {
+        let row: serde_json::Value =
+            serde_json::from_slice(model_policy(actor).exact_bytes()).unwrap();
+        policy["sources"]
+            .as_array_mut()
+            .unwrap()
+            .push(row["sources"][0].clone());
+    }
+    let policy = SourceAdmissionPolicySnapshot::compile(
+        serde_json::to_vec(&policy).unwrap().into_boxed_slice(),
+    )
+    .unwrap();
+    let mut store = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        policy,
+    )
+    .await
+    .unwrap();
+    let human_grant = store
+        .issue(
+            human,
+            SourceRole::Human,
+            CapabilityKind::Review,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let capture_grant = store
+        .issue(
+            capture,
+            SourceRole::Capture,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let model_grant = store
+        .issue(
+            model,
+            SourceRole::Model,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let review_wire = signed_review(human);
+    let capture_wire = signed_capture(capture);
+    // MODEL has a valid registered key and review-shaped signed bytes here;
+    // the actor/operation ceiling, not a broken signature, must deny it.
+    assert_eq!(
+        store
+            .append_source(
+                model_grant.secret(),
+                CapabilityKind::Import,
+                &signed_review(model)
+            )
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+    let http =
+        engram_hub::http::homewalk::router(std::sync::Arc::new(tokio::sync::Mutex::new(store)));
+    for (path, kind, grant, wire) in [
+        (
+            "/v1/homewalk/sources",
+            CapabilityKind::Import,
+            &capture_grant,
+            &capture_wire,
+        ),
+        (
+            "/v1/homewalk/reviews",
+            CapabilityKind::Review,
+            &human_grant,
+            &review_wire,
+        ),
+    ] {
+        check_positive_http(&http, path, kind, grant.secret(), wire).await;
+    }
+    let row = admin.query_one("SELECT (SELECT count(*) FROM engram.events), (SELECT count(*) FROM engram.event_projection_outbox), (SELECT count(*) FROM engram.evidence_objects), (SELECT count(*) FROM engram.claims), (SELECT count(*) FROM engram.beliefs_current)", &[]).await.unwrap();
+    for (column, count) in [2_i64, 2, 1, 0, 0].iter().enumerate() {
+        assert_eq!(row.get::<_, i64>(column), *count);
+    }
+}
+
+async fn check_positive_http(
+    http: &axum::Router,
+    path: &str,
+    kind: CapabilityKind,
+    secret: &engram_hub::homewalk::admission::CapabilitySecret,
+    wire: &[u8],
+) {
+    use axum::{
+        body::Body,
+        http::{Request, StatusCode},
+    };
+    use tower::ServiceExt as _;
+    for expected in ["ACCEPTED", "DUPLICATE"] {
+        let request = Request::post(path)
+            .header("content-type", "application/x-protobuf")
+            .header(
+                "x-engram-homewalk-contract",
+                engram_hub::http::homewalk::SOURCE_CONTRACT,
+            )
+            .header(kind.header_name(), secret.expose_header())
+            .body(Body::from(wire.to_vec()))
+            .unwrap();
+        let response = http.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        let bytes = axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap();
+        let receipt: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(receipt["disposition"], expected);
+        assert!(!String::from_utf8_lossy(&bytes).contains(&secret.expose_header()));
+    }
 }
 
 #[tokio::test]
@@ -234,6 +440,11 @@ async fn check_source_http(
             StatusCode::OK,
         ),
     ] {
+        let body = if header.is_none() {
+            Body::new(NeverPolledBody)
+        } else {
+            Body::from(wire.to_vec())
+        };
         let mut request = Request::post(path).header("content-type", media).header(
             "x-engram-homewalk-contract",
             "engram.homewalk-source-admission/v1",
@@ -243,7 +454,7 @@ async fn check_source_http(
         }
         let response = http
             .clone()
-            .oneshot(request.body(Body::from(wire.to_vec())).unwrap())
+            .oneshot(request.body(body).unwrap())
             .await
             .unwrap();
         assert_eq!(response.status(), expected);
@@ -252,6 +463,19 @@ async fn check_source_http(
             .await
             .unwrap();
         assert!(!String::from_utf8_lossy(&response_body).contains(&secret.expose_header()));
+    }
+}
+
+struct NeverPolledBody;
+
+impl http_body::Body for NeverPolledBody {
+    type Data = axum::body::Bytes;
+    type Error = std::convert::Infallible;
+    fn poll_frame(
+        self: std::pin::Pin<&mut Self>,
+        _: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Result<http_body::Frame<Self::Data>, Self::Error>>> {
+        panic!("unauthorized request body must not be polled");
     }
 }
 
@@ -269,24 +493,48 @@ async fn check_denied_sources(
     );
     for mutation in ["actor", "site", "privacy", "schema", "robot", "signature"] {
         let mut modified = EventEnvelope::decode(signed_candidate(model).as_slice()).unwrap();
+        let mut registration = candidate_batch_schema_registration();
         match mutation {
             "actor" => modified.source_actor_id = Uuid::now_v7().as_bytes().to_vec(),
             "site" => modified.site_id = Uuid::now_v7().as_bytes().to_vec(),
             "privacy" => modified.privacy_class = PrivacyClass::Public as i32,
-            "schema" => modified.schema_version = "unsupported".into(),
+            "schema" => {
+                modified.schema_version = "unsupported".into();
+                registration.schema_version = "unsupported";
+            }
             "robot" => {
                 modified.robot_id = uuid("01989abc-0000-7000-8000-000000000005")
                     .as_bytes()
                     .to_vec();
+                modified.robot_boot_id = uuid("01989abc-0000-7000-8000-000000000006")
+                    .as_bytes()
+                    .to_vec();
+                modified.source_sequence = Some(1);
             }
             "signature" => modified.signature = None,
             _ => unreachable!(),
         }
-        assert!(
+        let (wire, expected) = if mutation == "signature" {
+            (
+                modified.encode_to_vec(),
+                HomewalkAdmissionError::InvalidEnvelope,
+            )
+        } else {
+            (
+                sign_synthetic_event(modified, registration),
+                if mutation == "schema" {
+                    HomewalkAdmissionError::InvalidEnvelope
+                } else {
+                    HomewalkAdmissionError::AccessDenied
+                },
+            )
+        };
+        assert_eq!(
             store
-                .append_source(secret, CapabilityKind::Import, &modified.encode_to_vec())
+                .append_source(secret, CapabilityKind::Import, &wire)
                 .await
-                .is_err(),
+                .err(),
+            Some(expected),
             "{mutation}"
         );
     }
@@ -566,6 +814,23 @@ async fn homewalk_revocation_serializes_before_concurrent_signed_append() {
             .append_source(&secret, CapabilityKind::Import, &wire)
             .await
     });
+    let digest: Vec<u8> = barrier
+        .query_one(
+            "SELECT token_sha256 FROM engram.homewalk_capability_grants WHERE grant_id=$1",
+            &[&grant_id],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    let high = i64::from(u32::from_be_bytes(digest[..4].try_into().unwrap()));
+    let low = i64::from(u32::from_be_bytes(digest[4..8].try_into().unwrap()));
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let waiting: bool = barrier.query_one("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND classid::bigint=$1 AND objid::bigint=$2 AND NOT granted)", &[&high, &low]).await.unwrap().get(0);
+            if waiting { break; }
+            tokio::task::yield_now().await;
+        }
+    }).await.expect("append really waits behind the revoker's token lock before releasing it");
     barrier.commit().await.unwrap();
     revoke_task.await.unwrap().unwrap();
     assert_eq!(
@@ -578,4 +843,73 @@ async fn homewalk_revocation_serializes_before_concurrent_signed_append() {
         .unwrap()
         .get(0);
     assert_eq!(count, 0);
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn homewalk_expiry_during_append_rolls_back_all_effects() {
+    use engram_hub::homewalk::admission::CapabilitySecret;
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let (mut admin, connection) = tokio_postgres::connect(
+        &std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap(),
+        NoTls,
+    )
+    .await
+    .unwrap();
+    tokio::spawn(async move {
+        connection.await.unwrap();
+    });
+    let model = Uuid::now_v7();
+    admin.execute("INSERT INTO engram.actors (tenant_id,site_id,actor_id,actor_type,purpose_scope) VALUES ($1,$2,$3,'MODEL',ARRAY['fixture'])", &[&uuid("01989abc-0000-7000-8000-000000000002"), &uuid("01989abc-0000-7000-8000-000000000003"), &model]).await.unwrap();
+    admin.batch_execute("CREATE FUNCTION public.pause_homewalk_outbox() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN PERFORM pg_advisory_xact_lock(424243::bigint); RETURN NEW; END $f$; CREATE TRIGGER pause_homewalk_outbox BEFORE INSERT ON engram.event_projection_outbox FOR EACH ROW EXECUTE FUNCTION public.pause_homewalk_outbox();").await.unwrap();
+    let mut writer = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        model_policy(model),
+    )
+    .await
+    .unwrap();
+    let grant = writer
+        .issue(
+            model,
+            SourceRole::Model,
+            CapabilityKind::Import,
+            Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+    let secret = CapabilitySecret::from_header(&grant.secret().expose_header()).unwrap();
+    let barrier = admin.transaction().await.unwrap();
+    barrier
+        .query_one("SELECT pg_advisory_xact_lock(424243::bigint)", &[])
+        .await
+        .unwrap();
+    let wire = signed_candidate(model);
+    let append_task = tokio::spawn(async move {
+        writer
+            .append_source(&secret, CapabilityKind::Import, &wire)
+            .await
+    });
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let waiting: bool = barrier.query_one("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND classid=0 AND objid=424243 AND NOT granted)", &[]).await.unwrap().get(0);
+            if waiting { break; }
+            tokio::task::yield_now().await;
+        }
+    }).await.expect("otherwise valid Event passed admission and reached outbox before expiry");
+    let until_expired = (grant.expires_at() - chrono::Utc::now())
+        .to_std()
+        .unwrap_or_default()
+        + Duration::from_millis(20);
+    tokio::time::sleep(until_expired).await;
+    barrier.commit().await.unwrap();
+    assert_eq!(
+        append_task.await.unwrap().err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+    let counts = admin.query_one("SELECT (SELECT count(*) FROM engram.events), (SELECT count(*) FROM engram.event_admission_records), (SELECT count(*) FROM engram.event_projection_outbox)", &[]).await.unwrap();
+    for column in 0..3 {
+        assert_eq!(counts.get::<_, i64>(column), 0);
+    }
 }

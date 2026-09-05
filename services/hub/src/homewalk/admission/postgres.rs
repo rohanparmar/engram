@@ -8,10 +8,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use engram_core::entity::ScopeValue;
-use engram_core::event::{
-    action_outcome_schema_registration, evidence_object_schema_registration,
-    robot_observation_schema_registration, EventSchemaRegistration,
-};
+use engram_core::event::{evidence_object_schema_registration, EventSchemaRegistration};
 use engram_core::homewalk_admission::{
     candidate_batch_schema_registration, review_schema_registration,
 };
@@ -112,6 +109,7 @@ impl LocalHomewalkContext {
             && self.site == scope.site_id()
             && self.operator == scope.principal_id()
             && self.purpose.as_str() == scope.purpose()
+            && !self.simulated_robots.contains(&scope.robot_id())
     }
 
     /// Construct explicit local-development scope. Empty simulation allowlists
@@ -397,6 +395,12 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         .await
         .map_err(|_| Error::Database)?;
         let source = authorize_in_transaction(&transaction, &self.context, secret, kind).await?;
+        // E-13 must durably bind simulation provenance and the exact adapter
+        // execution before generic robot/outcome payloads can enter this route.
+        // An allowlist alone is not that proof; keep this branch unavailable.
+        if source.role == SourceRole::Simulator {
+            return Err(Error::AccessDenied);
+        }
         let validated = self
             .ledger
             .schema_admission
@@ -410,16 +414,8 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         {
             return Err(Error::AccessDenied);
         }
-        // Capture/HUMAN/MODEL never borrow a robot identity. Simulation Events
-        // retain the existing robot/boot requirements and exact source allowlist.
-        if source.role == SourceRole::Simulator {
-            if event.robot_id.as_slice() != source.actor.as_bytes()
-                || event.robot_boot_id.is_empty()
-                || event.source_sequence.is_none()
-            {
-                return Err(Error::AccessDenied);
-            }
-        } else if !event.robot_id.is_empty()
+        // Capture/HUMAN/MODEL never borrow a robot identity.
+        if !event.robot_id.is_empty()
             || !event.robot_boot_id.is_empty()
             || event.source_sequence.is_some()
         {
@@ -433,10 +429,6 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
                 vec![candidate_batch_schema_registration()]
             }
             (SourceRole::Human, CapabilityKind::Review) => vec![review_schema_registration()],
-            (SourceRole::Simulator, CapabilityKind::Import) => vec![
-                robot_observation_schema_registration(),
-                action_outcome_schema_registration(),
-            ],
             _ => return Err(Error::AccessDenied),
         };
         if !allowed.iter().any(|r| {
@@ -471,6 +463,10 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         ) {
             return Err(Error::InvalidEnvelope);
         }
+        // Canonical Event/outbox writes may have waited behind storage locks.
+        // Expiry is checked again at the final authorization boundary; failure
+        // rolls back every write. This is not a reusable post-commit permit.
+        authorize_in_transaction(&transaction, &self.context, secret, kind).await?;
         transaction.commit().await.map_err(|_| Error::Database)?;
         Ok(result)
     }

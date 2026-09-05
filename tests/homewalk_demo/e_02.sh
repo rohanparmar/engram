@@ -8,4 +8,6 @@ cd "$repo_root"
 ./scripts/mise.sh exec -- bash tests/site-ledger/postgres.sh \
   homewalk_capabilities_are_scoped_durable_expiring_and_revocable \
   homewalk_signed_sources_bind_current_grant_role_scope_and_exact_wire \
-  homewalk_revocation_serializes_before_concurrent_signed_append
+  homewalk_revocation_serializes_before_concurrent_signed_append \
+  homewalk_expiry_during_append_rolls_back_all_effects \
+  homewalk_capture_and_human_review_have_distinct_signed_admission

@@ -17,6 +17,27 @@ fn source_profile_is_explicit_closed_and_never_enables_hardware() {
         "simulated_robot_ids": []
     });
     assert!(LocalHomewalkContext::decode_profile(&serde_json::to_vec(&profile).unwrap()).is_ok());
+    let legacy_robot = uuid::Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
+    let scope = engram_hub::append::TrustedEventScope::new(
+        uuid::Uuid::parse_str(profile["tenant_id"].as_str().unwrap()).unwrap(),
+        uuid::Uuid::parse_str(profile["site_id"].as_str().unwrap()).unwrap(),
+        uuid::Uuid::parse_str(profile["operator_actor_id"].as_str().unwrap()).unwrap(),
+        legacy_robot,
+        "fixture",
+    )
+    .unwrap();
+    assert!(
+        LocalHomewalkContext::decode_profile(&serde_json::to_vec(&profile).unwrap())
+            .unwrap()
+            .matches_hub_scope(&scope)
+    );
+    let mut overlap = profile.clone();
+    overlap["simulated_robot_ids"] = serde_json::json!([legacy_robot.to_string()]);
+    assert!(
+        !LocalHomewalkContext::decode_profile(&serde_json::to_vec(&overlap).unwrap())
+            .unwrap()
+            .matches_hub_scope(&scope)
+    );
     for (field, value) in [
         ("purpose", serde_json::json!("*")),
         ("admission_scope", serde_json::json!("production")),
