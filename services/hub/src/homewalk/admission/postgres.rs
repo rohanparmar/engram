@@ -238,6 +238,7 @@ impl AuthorizedSource {
 pub struct HomewalkAdmissionStore<'registry> {
     pub(super) ledger: SiteEventLedger<'registry>,
     pub(super) context: LocalHomewalkContext,
+    pub(super) evidence: Option<std::sync::Arc<dyn super::imports::ImportEvidenceVerifier>>,
 }
 
 impl Debug for HomewalkAdmissionStore<'_> {
@@ -266,7 +267,11 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         )
         .await
         .map_err(|_| Error::InvalidConfiguration)?;
-        Ok(Self { ledger, context })
+        Ok(Self {
+            ledger,
+            context,
+            evidence: None,
+        })
     }
 
     /// Trusted local operator issuance; deliberately not an HTTP/client operation.

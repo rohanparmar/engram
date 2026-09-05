@@ -52,9 +52,7 @@ class ImportContractTest(unittest.TestCase):
                 hashlib.sha256(path.read_bytes()).hexdigest(), entry["sha256"], entry["path"]
             )
         api = yaml.safe_load((ROOT / "api/homewalk-demo-v1.openapi.yaml").read_text())
-        self.assertEqual(
-            api["x-engram-implementation-status"], "LOCAL_JOURNAL_PENDING_VERIFICATION"
-        )
+        self.assertEqual(api["x-engram-implementation-status"], "LOCAL_STAGED_IMPORT_INCOMPLETE")
         for path, method in [
             ("/v1/homewalk/imports", "post"),
             ("/v1/homewalk/imports/{import_id}", "get"),

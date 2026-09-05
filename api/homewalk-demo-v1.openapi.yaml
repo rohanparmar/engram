@@ -4,14 +4,15 @@ info:
   version: 0.0.1-import-review-unreleased
   description: >-
     Partial C-02 canonical HTTP projection of proto/engram/v1/homewalk_demo.proto.
-    Opt-in local Hub journal routes retain staged receipts. Evidence, reviewed
-    Claim and projection completion are not yet implemented by this runtime.
+    Opt-in local Hub routes retain staged receipts and can verify signed source
+    selectors against actual MCAP bytes. Native-session verification, reviewed
+    Claim and projection completion remain incomplete.
     Existing exact-wire Event append remains in api/openapi.yaml. No Event JSON
     authoring or signature reconstruction is accepted here. Episode, world,
     procedure and simulator contracts are not frozen by this slice.
 x-engram-canonical-proto: proto/engram/v1/homewalk_demo.proto
 x-engram-contract-version: engram.homewalk-import/v1
-x-engram-implementation-status: LOCAL_JOURNAL_PENDING_VERIFICATION
+x-engram-implementation-status: LOCAL_STAGED_IMPORT_INCOMPLETE
 security:
   - ImportCapability: []
 paths:
@@ -138,8 +139,9 @@ components:
       x-engram-maximum-octets: 1048576
       description: >-
         Exact retained stage receipt, correlated to its original request under
-        current authorization. Local STARTED/EVIDENCE_PENDING receipts do not
-        establish verified evidence, reviewed Claims or completed projection.
+        current authorization. verified_evidence_ids records successful MCAP
+        byte/selector verification at that stage, not current read authority,
+        native-session qualification, reviewed Claims or completed projection.
     FailureWire:
       type: string
       format: binary

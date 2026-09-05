@@ -423,10 +423,18 @@ Only a current BRIDGE/HUMAN import grant may orchestrate imports. The caller key
 permanently binds exact command bytes, and session/revision aliases converge on
 one import. GET is read-only and requires current authorization; it never resumes
 work. Source arrival may advance a retained stage receipt without reallocating
-the import. Current implementation stops at EVIDENCE_PENDING: source admission
-and a package hash do not establish verified media, native package acceptance,
-reviewed identity, Claim qualification or projection completion. See E-03's
-requirement delta for the remaining stages.
+the import. When the existing local or presigned evidence configuration is also
+enabled, both routes share its exact operator-scoped catalog. Import reconcile
+reopens actual MCAP bytes and resolves only signed Event evidence ordinals;
+callers cannot substitute a path or selector. Verification has a 10-second
+whole-import I/O budget, with catalog byte/decompression limits unchanged.
+Missing evidence remains pending and can resume; changed bytes or invalid
+selectors are quarantined. Current evidence-policy denial fails closed and
+the import grant is rechecked before committing the receipt. Historic verified
+IDs do not authorize subsequent media reads or establish independent frames.
+Native-package acceptance, reviewed identity, Claim qualification and projection
+remain incomplete, so successful byte verification alone stays EVIDENCE_PENDING.
+See E-03's requirement delta for the remaining stages.
 
 Migration 0031 binds newly admitted source Events to their exact producer/profile
 atomically. Historical Events lacking that binding stay readable through their

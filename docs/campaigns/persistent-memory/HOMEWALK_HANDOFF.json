@@ -1,85 +1,167 @@
 {
   "format": "engram.homewalk-consumer-lock/v1",
-  "status": "PARTIAL_IMPORT_REVIEW_NOT_RELEASED",
-  "engram_implementation_revision": "b322ccb50b332d550abe4549a93bdec529d51fe0",
+  "status": "PARTIAL_ENGRAM_IMPORT_JOURNAL_NOT_RELEASED",
+  "engram_implementation_revision": "ce5d00f0b592c8ce022d5b4caec1ad3446683125",
   "reviewed_checkpoint": "5a6ad1c13aa30cc39367006c5d66719e2ffc5211",
   "homewalk_audited_source_revision": "fceb11b0879f276d4a7094dfaada74a9c7df1810",
   "homewalk_current_checkout": "NOT_INSPECTED",
   "contract_versions": {
     "import": "engram.homewalk-import/v1",
     "review": "engram.homewalk-review/v1",
-    "identity_mapping": "engram.homewalk-identity/v1"
+    "identity_mapping": "engram.homewalk-identity/v1",
+    "operations": "engram.homewalk-operations/v2",
+    "simulator_adapter": "engram.homewalk-simulator/v1",
+    "source_admission": "engram.homewalk-source-admission/v1"
   },
   "files": [
     {
-      "path": "specs/homewalk-demo/v1/manifest.json",
-      "sha256": "4ebcaca1be61dc3ec15920856151d63c5bcd9567ef7f9fa9ccbe08d98503a1a6"
-    },
-    {
-      "path": "proto/engram/v1/homewalk_demo.proto",
-      "sha256": "29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2"
-    },
-    {
-      "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
-      "sha256": "f1a154027600908d383b38e65aea441ec7866b60b8416c983eeb66bd03505ace"
-    },
-    {
       "path": "api/homewalk-demo-v1.openapi.yaml",
-      "sha256": "899a1856dde48c20b6d2bc92862a9a6dd426a23ee7ce388b582570dcd910fab8"
+      "sha256": "1b49e02014ccc9bcb8bd465da9032c49893f11754ffd0a418701a9495736c316"
+    },
+    {
+      "path": "api/homewalk-operations-v1.openapi.yaml",
+      "sha256": "c0619a59683e49565fd8ffebdbe5aa6a2e667e8ccff35896d7dec6528783aaaa"
+    },
+    {
+      "path": "api/homewalk-sources-v1.openapi.yaml",
+      "sha256": "3d8844d38ea2ad4f1f3cbaabac3026fb8848c32d3be28220de75608fa5cbb50a"
     },
     {
       "path": "buf.gen.yaml",
       "sha256": "fa61fe2f10633059a01f4a02215cb1e0f90ac2fe00eacc0964ddc4c544183ca0"
     },
     {
-      "path": "gen/manifest.sha256",
-      "sha256": "9a664435c7c840f8af4127c2692aac335c58f5d231e4091a2e7e1fb6b7499672"
+      "path": "config/demo/homewalk-source-profile.json",
+      "sha256": "2a3ce2c455fe5195189b15f485326395b542d8e8502f9217beba01203e3b7ebc"
     },
     {
-      "path": "specs/homewalk-demo/v1/README.md",
-      "sha256": "1bdde49fa26ff9a231451e4196125295b97b7f95cdbd213512146e03f57d9507"
+      "path": "config/demo/recovery-profile.json",
+      "sha256": "771a5d0d5eae9bb7451671c7bc0015ee877dfe8e55bc8e3aa554bd9cb6a2711c"
+    },
+    {
+      "path": "config/demo/world-memory-profile.json",
+      "sha256": "4e1b04fea7b37a1c68926aa2b6e5e0b008a77b9bf1efb2d2c211711f0ce023f3"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_demo.rs",
+      "sha256": "a356f902eaa5960035e1ef840d0eec80906cbda397281fcd6f98cfa4b412fa72"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_operations.rs",
+      "sha256": "97e0021172fccc64c756880af1e6e27b95daf4556b47ddfe96188f44d594897b"
+    },
+    {
+      "path": "gen/manifest.sha256",
+      "sha256": "36c3e3d02101a2e53ce05e3578f7ca813055ce5642e9cb91f9a8bd6f32c50beb"
+    },
+    {
+      "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
+      "sha256": "f1a154027600908d383b38e65aea441ec7866b60b8416c983eeb66bd03505ace"
+    },
+    {
+      "path": "proto/compatibility/draft-baselines/0009-homewalk-operations.binpb",
+      "sha256": "edea4eeb919de54f65b4c3763b37a731f3792491a0b3c046364c3d961e07f6f1"
+    },
+    {
+      "path": "proto/compatibility/draft-baselines/0010-homewalk-operation-correlation.binpb",
+      "sha256": "26ac692be429efcd7d303289ecb674bce8bacc688864bd79a6f008b67576d401"
+    },
+    {
+      "path": "proto/engram/v1/homewalk_demo.proto",
+      "sha256": "29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2"
+    },
+    {
+      "path": "proto/engram/v1/homewalk_operations.proto",
+      "sha256": "3bd65d161599d7f8db902341618db5061ee8611e3122433d9db59a81415aebd1"
+    },
+    {
+      "path": "python/engram/homewalk_demo.py",
+      "sha256": "9365989ea381804102e5e2c73bce173d88868d53106f85ebcde74d4429024bd1"
+    },
+    {
+      "path": "python/engram/homewalk_operations.py",
+      "sha256": "01f012a2051fc74e620fcbf250dfc2a8d0d8e1cc6c460c1f45b2ecae34ecf8d9"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/commands.json",
       "sha256": "510eef98e47a77bb735d8c17d53e95e371290b2376694f6a936f5c451a24a283"
     },
     {
-      "path": "specs/homewalk-demo/v1/fixtures/teaching-selection.json.base64",
-      "sha256": "985111cdd26d22fb691b4951e69ca27ccbe66d537303caa55ad73082c3c57802"
-    },
-    {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
       "sha256": "cce11ce38941803d2fcaeb6d128ed8d7fbe41ae5d0aea91925f2c1a0df002341"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/operations.json",
+      "sha256": "bbe0bb856c8ff0a3e4caf12090964d5a68ee204a29a0fdf1077d5e4800fc7049"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/responses.json",
+      "sha256": "e48c7b9825a23c63b7b472e8338adf9c784bc987cbef7752718578d9ccdb04e7"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/teaching-selection.json.base64",
+      "sha256": "985111cdd26d22fb691b4951e69ca27ccbe66d537303caa55ad73082c3c57802"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/manifest.json",
+      "sha256": "2c4f421213d536d3838b9fc60461ef8d3c6acd058d266ff2885a6d2fd6e71e31"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/README.md",
+      "sha256": "52ba92297127c2b18fd0a104fa5e5edab5efe516a8a333155c267cb2fd8aab84"
+    },
+    {
       "path": "tests/homewalk_demo/generate_fixtures.py",
       "sha256": "59fd1627204383ac13e5956c7e23e6a771395e882c2bd7e47bf6cb2a86874593"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_manifest.py",
+      "sha256": "28735bd0e905259710a8aa2364d531a8dc2275d4f3ee3ee61432650257ffaae3"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_operations.py",
+      "sha256": "4c02f8be69e4681382acc41008be2688932e41d4f62ddc0312434d736903f871"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_responses.py",
+      "sha256": "6dc07efb54193f3da3811741ae4a94c2eaf6ebaccbcbd172280ad9bcaa69f03c"
     }
   ],
-  "source_schema_tree_sha256": "a160d1cab3b7af79a68ab19741370715c7f184da7ea78fe783d3833f78fb4d63",
+  "source_schema_tree_sha256": "4c08cfe18a7610a3d91e1253f88bfb155f9c0c36c8a297c7e8884bc61b2afc84",
   "binding_languages": ["Rust", "Python", "C++", "TypeScript"],
   "swift_binding_and_bridge_acceptance": "NOT_RUN_ON_HOMEWALK",
-  "supported_http_routes": [],
-  "pure_engram_consumers": ["decode_import_request", "decode_review_receipt"],
-  "declarations_without_runtime_implementation": [
-    "HomewalkImportReceipt",
-    "HomewalkEntityMapping",
-    "HomewalkFailure",
+  "supported_http_routes": [
+    "POST /v1/homewalk/sources",
+    "POST /v1/homewalk/reviews",
     "POST /v1/homewalk/imports",
     "GET /v1/homewalk/imports/{import_id}"
   ],
+  "pure_engram_consumers": [
+    "engram_core::homewalk_demo",
+    "engram_core::homewalk_operations",
+    "engram.homewalk_demo",
+    "engram.homewalk_operations"
+  ],
+  "declarations_without_runtime_implementation": [
+    "Homewalk external identity mapping",
+    "native-package verification and reviewed Claim/projection completion",
+    "world/compilation, episode and procedure operation routes",
+    "Homewalk simulator adapter"
+  ],
   "request_sha256_domain_hex": "454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563100",
-  "receipt_sha256_validation": "NOT_IMPLEMENTED",
-  "evidence_receipt": "docs/campaigns/persistent-memory/evidence/b322ccb.json",
+  "receipt_sha256_validation": "IMPLEMENTED_IN_RUST_AND_PYTHON",
+  "evidence_receipt": "docs/campaigns/persistent-memory/evidence/ce5d00f.json",
   "human_approval_record": "docs/campaigns/persistent-memory/APPROVALS.md",
-  "compatibility_review": "Engram-local import/review slice reviewed; not a stable EMP release or full C-02 freeze.",
+  "compatibility_review": "Engram-local canonical operation contracts and pending import journal reviewed; not an EMP release, completed campaign or Homewalk acceptance.",
   "cross_repository_acceptance": "NOT_RUN",
   "consumer_instructions": [
-    "Pin the full Engram implementation revision and verify every listed file digest before regenerating or consuming.",
+    "Pin the full Engram implementation revision and verify these digests against files at file_hash_revision, not a later moving checkout.",
     "Record this tuple in Homewalk config/demo/engram-contract-lock.json with Homewalk's actual consumer revision.",
-    "Use original exact Event wire bytes and preserve signed ordering; do not apply the new closed import/review wire profile to old signed Event relay.",
-    "Run Homewalk's actual Swift serializer and bridge checks and retain their exact outputs. Engram-local synthetic fixtures do not establish those results.",
-    "Do not call the declared import routes: this revision supplies contracts and pure decoders only.",
-    "Do not treat this partial tuple as H-12/HW14, X-01 or full C-02 acceptance; remaining contract families and response validation still need delivery."
-  ]
+    "Use original exact Event wire bytes and preserve signed ordering; do not apply the new closed command profile to legacy signed Event relay.",
+    "Use the separately issued current import/review capabilities on opt-in local source/import routes. No grant issuance HTTP endpoint exists.",
+    "This revision returns STARTED/EVIDENCE_PENDING journal progress only; HTTP 200 is not import completion or verified evidence.",
+    "Run Homewalk's actual Swift serializer and bridge checks and retain exact outputs. Local Engram vectors do not establish those results.",
+    "Do not treat this partial tuple as H-12/HW14, X-01 or full C-02 acceptance. Native-session, calibrated/reviewed Claims and remaining runtime routes still require implementation."
+  ],
+  "file_hash_revision": "ce5d00f0b592c8ce022d5b4caec1ad3446683125"
 }

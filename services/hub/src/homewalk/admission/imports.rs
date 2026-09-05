@@ -1,11 +1,22 @@
 //! Durable staged import journal. Exact commands and immutable stage receipts
 //! are owned here; source admission is not evidence verification or projection.
 
+use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
+use engram_core::event::SchemaAdmission;
 use engram_core::homewalk_demo::{
     decode_import_receipt, decode_import_request, ContractError, ValidatedImportRequest,
     IMPORT_VERSION,
 };
-use engram_core::proto::{HomewalkImportPhase as Phase, HomewalkImportReceipt, Scope};
+use engram_core::proto::{
+    EngramErrorCode, HomewalkFailure, HomewalkFailureReason, HomewalkImportPhase as Phase,
+    HomewalkImportReceipt, Scope,
+};
+use engram_evidence::ResolvedEvidence;
 use prost::Message;
 use sha2::{Digest, Sha256};
 use tokio_postgres::{IsolationLevel, Transaction};
@@ -17,8 +28,64 @@ use super::{
     LocalHomewalkContext, SourceRole,
 };
 use crate::events::scope_transaction;
+use crate::evidence::{
+    EvidenceAccessPolicy, EvidenceCatalogError, McapIndexSource, SiteMcapCatalog,
+};
+
+// Local files and presigned reads share the existing catalog owner. Only that
+// owner can construct ResolvedEvidence; import callers cannot supply a verdict.
+pub(super) trait ImportEvidenceVerifier: Send + Sync {
+    fn verify<'a>(
+        &'a self,
+        event_id: Uuid,
+        ordinal: usize,
+        exact_wire: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Result<ResolvedEvidence, EvidenceCatalogError>> + Send + 'a>>;
+}
+
+impl<S, P> ImportEvidenceVerifier for SiteMcapCatalog<S, P>
+where
+    S: McapIndexSource + Clone + Send + Sync,
+    P: EvidenceAccessPolicy + Clone + Send + Sync,
+{
+    fn verify<'a>(
+        &'a self,
+        event_id: Uuid,
+        ordinal: usize,
+        exact_wire: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Result<ResolvedEvidence, EvidenceCatalogError>> + Send + 'a>>
+    {
+        Box::pin(self.open_exact_event_reference(event_id, ordinal, exact_wire))
+    }
+}
 
 impl HomewalkAdmissionStore<'_> {
+    /// Attach the existing trusted evidence catalog for this exact operator scope.
+    /// Verification reopens source bytes and retains the signed selector. It
+    /// confers neither native-session qualification nor permission to act.
+    ///
+    /// # Errors
+    /// Rejects a catalog bound to a different tenant, site, operator or purpose.
+    pub fn with_mcap_catalog<S, P>(
+        mut self,
+        catalog: Arc<SiteMcapCatalog<S, P>>,
+    ) -> Result<Self, Error>
+    where
+        S: McapIndexSource + Clone + Send + Sync + 'static,
+        P: EvidenceAccessPolicy + Clone + Send + Sync + 'static,
+    {
+        let context = catalog.access_context();
+        if context.tenant_id() != self.context.tenant.as_bytes()
+            || context.site_id() != self.context.site.as_bytes()
+            || context.actor_id() != self.context.operator.as_bytes()
+            || context.purpose() != self.context.purpose.as_str()
+        {
+            return Err(Error::InvalidConfiguration);
+        }
+        self.evidence = Some(catalog);
+        Ok(self)
+    }
+
     /// Begin/resume the exact logical import under a current controller grant.
     /// Changed bytes under either permanent key conflict. Missing evidence
     /// leaves a durable pending receipt; it cannot create Claims or Beliefs.
@@ -79,43 +146,29 @@ impl HomewalkAdmissionStore<'_> {
             Phase::try_from(next.phase),
             Ok(Phase::Started | Phase::EvidencePending)
         ) {
-            // A stored source wire must have been admitted for THIS exact
-            // producer profile. Old grant expiry does not rewrite provenance.
-            let ids = request
-                .request()
-                .source_event_ids
-                .iter()
-                .map(|bytes| Uuid::from_slice(bytes).map_err(|_| Error::Database))
-                .collect::<Result<Vec<_>, _>>()?;
-            let rows = tx.query("SELECT s.event_id, a.protobuf, s.wire_sha256 FROM engram.homewalk_source_admissions s
-                JOIN engram.event_admission_records a USING (tenant_id,site_id,event_id)
-                WHERE s.event_id=ANY($1) AND s.profile_sha256=$2 AND s.producer_namespace=$3 AND s.purpose=$4 ORDER BY s.event_id",
-                &[&ids,&&self.context.fingerprint[..],&self.context.producer.as_str(),&self.context.purpose.as_str()]).await.map_err(database)?;
-            let mut accepted = Vec::with_capacity(rows.len());
-            for row in rows {
-                let wire: Vec<u8> = row.get(1);
-                let digest: Vec<u8> = row.get(2);
-                if Sha256::digest(&wire).as_slice() != digest {
-                    return Err(Error::Database);
-                }
-                let event = self
-                    .ledger
-                    .schema_admission
-                    .decode(&wire)
-                    .map_err(|_| Error::Database)?;
-                let event_id: Uuid = row.get(0);
-                if event.event().event_id != event_id.as_bytes()
-                    || event.event().tenant_id != self.context.tenant.as_bytes()
-                    || event.event().site_id != self.context.site.as_bytes()
-                    || event.event().privacy_class != self.context.privacy as i32
+            let before = next.clone();
+            let sources =
+                accepted_sources(&tx, &self.context, &self.ledger.schema_admission, &request)
+                    .await?;
+            next.accepted_event_ids = sources.keys().cloned().collect();
+            next.phase = Phase::EvidencePending as i32;
+            next.verified_evidence_ids.clear();
+            next.failure = None;
+            if let Some(verifier) = &self.evidence {
+                match tokio::time::timeout(
+                    Duration::from_secs(10),
+                    verify_evidence(verifier.as_ref(), &sources, &request),
+                )
+                .await
                 {
-                    return Err(Error::Database);
+                    Ok(Ok(ids)) => next.verified_evidence_ids = ids,
+                    Ok(Err(error)) => evidence_failure(&mut next, error)?,
+                    Err(_) => {
+                        evidence_failure(&mut next, EvidenceCatalogError::StorageUnavailable)?;
+                    }
                 }
-                accepted.push(event_id.as_bytes().to_vec());
             }
-            if next.phase != Phase::EvidencePending as i32 || next.accepted_event_ids != accepted {
-                next.phase = Phase::EvidencePending as i32;
-                next.accepted_event_ids = accepted;
+            if next != before {
                 next.receipt_revision = next
                     .receipt_revision
                     .checked_add(1)
@@ -195,8 +248,119 @@ fn database(error: tokio_postgres::Error) -> Error {
     }
 }
 
-// Serialize both unique keys across purposes. A collision only overserializes;
-// token lock is always acquired first, and no operation acquires two producers.
+async fn accepted_sources(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    admission: &SchemaAdmission<'_>,
+    request: &ValidatedImportRequest,
+) -> Result<BTreeMap<Vec<u8>, Vec<u8>>, Error> {
+    // Producer provenance comes from admission, never from the later request.
+    let ids = request
+        .request()
+        .source_event_ids
+        .iter()
+        .map(|bytes| Uuid::from_slice(bytes).map_err(|_| Error::Database))
+        .collect::<Result<Vec<_>, _>>()?;
+    let rows = tx.query("SELECT s.event_id,a.protobuf,s.wire_sha256 FROM engram.homewalk_source_admissions s
+        JOIN engram.event_admission_records a USING (tenant_id,site_id,event_id)
+        WHERE s.event_id=ANY($1) AND s.profile_sha256=$2 AND s.producer_namespace=$3 AND s.purpose=$4 ORDER BY s.event_id",
+        &[&ids,&&context.fingerprint[..],&context.producer.as_str(),&context.purpose.as_str()]).await.map_err(database)?;
+    let mut sources = BTreeMap::new();
+    for row in rows {
+        let wire: Vec<u8> = row.get(1);
+        let digest: Vec<u8> = row.get(2);
+        if Sha256::digest(&wire).as_slice() != digest {
+            return Err(Error::Database);
+        }
+        let event = admission.decode(&wire).map_err(|_| Error::Database)?;
+        let id: Uuid = row.get(0);
+        if event.event().event_id != id.as_bytes()
+            || event.event().tenant_id != context.tenant.as_bytes()
+            || event.event().site_id != context.site.as_bytes()
+            || event.event().privacy_class != context.privacy as i32
+        {
+            return Err(Error::Database);
+        }
+        sources.insert(id.as_bytes().to_vec(), wire);
+    }
+    Ok(sources)
+}
+
+async fn verify_evidence(
+    verifier: &dyn ImportEvidenceVerifier,
+    sources: &BTreeMap<Vec<u8>, Vec<u8>>,
+    request: &ValidatedImportRequest,
+) -> Result<Vec<Vec<u8>>, EvidenceCatalogError> {
+    let mut evidence_ids = Vec::new();
+    for selection in &request.request().source_evidence {
+        let exact = sources
+            .get(&selection.event_id)
+            .ok_or(EvidenceCatalogError::NotFound)?;
+        let id =
+            Uuid::from_slice(&selection.event_id).map_err(|_| EvidenceCatalogError::Corrupt)?;
+        let ordinal = usize::try_from(
+            selection
+                .evidence_ref_ordinal
+                .ok_or(EvidenceCatalogError::InvalidReference)?,
+        )
+        .map_err(|_| EvidenceCatalogError::InvalidReference)?;
+        let evidence = verifier.verify(id, ordinal, exact).await?;
+        evidence_ids.push(evidence.evidence_id().as_bytes().to_vec());
+    }
+    evidence_ids.sort();
+    evidence_ids.dedup();
+    Ok(evidence_ids)
+}
+
+fn evidence_failure(
+    receipt: &mut HomewalkImportReceipt,
+    error: EvidenceCatalogError,
+) -> Result<(), Error> {
+    use EngramErrorCode as C;
+    use EvidenceCatalogError as E;
+    use HomewalkFailureReason as R;
+    let (phase, code, reason, retryable) = match error {
+        E::PolicyDenied | E::InvalidCapability | E::InvalidContext | E::ScopeMismatch => {
+            return Err(Error::AccessDenied)
+        }
+        E::ContentChanged | E::Corrupt | E::CatalogConflict => (
+            Phase::Quarantined,
+            C::HashMismatch,
+            R::DigestConflict,
+            false,
+        ),
+        E::NotFound => (
+            Phase::EvidencePending,
+            C::EvidenceMissing,
+            R::MissingEvidence,
+            true,
+        ),
+        E::StorageUnavailable | E::LimitExceeded => (
+            Phase::EvidencePending,
+            C::Retryable,
+            R::RuntimeUnavailable,
+            true,
+        ),
+        E::InvalidSource
+        | E::InvalidReference
+        | E::SelectionEmpty
+        | E::SelectionAmbiguous
+        | E::UnsupportedSource => (
+            Phase::Quarantined,
+            C::InvalidArgument,
+            R::InvalidArgument,
+            false,
+        ),
+    };
+    receipt.phase = phase as i32;
+    receipt.failure = Some(HomewalkFailure {
+        code: code as i32,
+        reason: reason as i32,
+        retryable,
+    });
+    Ok(())
+}
+
 fn contract_error(error: ContractError) -> Error {
     match error {
         ContractError::UnsupportedContract => Error::UnsupportedContract,
@@ -204,6 +368,8 @@ fn contract_error(error: ContractError) -> Error {
     }
 }
 
+// Serialize both unique keys across purposes. A collision only overserializes;
+// token lock is always acquired first, and no operation acquires two producers.
 fn namespace_lock(context: &LocalHomewalkContext) -> [u8; 32] {
     let mut hash = Sha256::new();
     hash.update(b"ENGRAM\0HOMEWALK_IMPORT_NAMESPACE\0V1\0");

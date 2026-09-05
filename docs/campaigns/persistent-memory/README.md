@@ -84,6 +84,31 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ## Engram scope and traceability
 
+### Current delivery snapshot — 6 September 2026 local
+
+Main is pushed through `ce5d00f0b592c8ce022d5b4caec1ad3446683125`, the reviewed
+durable import journal. Its [clean fixed gate](evidence/ce5d00f.json) passed
+formatting, lint, full tests and explicit persistence, with exact outputs/skips.
+The [Homewalk handoff](HOMEWALK_HANDOFF.json) now pins that revision, operations
+v2 plus import/review/identity/simulator v1, descriptor 10 and exact file hashes.
+The older contract-only descriptions above are delivery history, not the current
+route inventory. Native package/Claim/projection completion is still absent.
+
+Of 17 Engram campaign tasks, E-01/E-02/E-03/E-04/E-06/E-07 have working partial
+slices; E-05 and E-08 through E-17 still require their campaign implementation
+and acceptance. This is not a completion percentage: none of those slices is
+equated with complete task acceptance. C-01's original 304-row reconciliation
+is retained; current requirement deltas live in the task reports, including
+[E-02](../../task-reports/E-02.md) and [E-03](../../task-reports/E-03.md).
+Engram-owned C-02 contracts and C-03 conservative profiles have advanced beyond
+the early slice, but joint compatibility and actual qualification remain open.
+Homewalk/device/model/simulator and cross-repository acceptance are NOT_RUN.
+
+Next dependency work remains native/reviewed E-03 import, E-04 external mappings,
+E-05 source-bound validators, E-06/E-07 integration and E-08 freshness compilation.
+The E-03 source-byte continuation has its own verification boundary; the clean
+ce5d00f evidence must not be cited as testing later implementation revisions.
+
 | Campaign work | Canonical task surfaces | Acceptance |
 |---|---|---|
 | E-01 persistent runtime | M0-008, M1-011 | A04, A18, A20 |

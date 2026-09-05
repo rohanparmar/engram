@@ -31,6 +31,10 @@ pub struct SiteMcapCatalog<Source, Policy> {
 pub type LocalSiteMcapCatalog<Policy> = SiteMcapCatalog<LocalMcapSource, Policy>;
 
 impl<Source, Policy> SiteMcapCatalog<Source, Policy> {
+    pub(crate) fn access_context(&self) -> &EvidenceAccessContext {
+        &self.context
+    }
+
     /// Builds a site catalog from one source adapter and private read capability.
     ///
     /// # Errors
@@ -127,8 +131,32 @@ where
         event_id: Uuid,
         reference_ordinal: usize,
     ) -> Result<(ResolvedEvidence, EvidenceReference), EvidenceCatalogError> {
+        self.open_checked_event_reference(event_id, reference_ordinal, None)
+            .await
+    }
+
+    pub(crate) async fn open_exact_event_reference(
+        &self,
+        event_id: Uuid,
+        reference_ordinal: usize,
+        exact_wire: &[u8],
+    ) -> Result<ResolvedEvidence, EvidenceCatalogError> {
+        self.open_checked_event_reference(event_id, reference_ordinal, Some(exact_wire))
+            .await
+            .map(|(resolved, _)| resolved)
+    }
+
+    async fn open_checked_event_reference(
+        &self,
+        event_id: Uuid,
+        reference_ordinal: usize,
+        expected_wire: Option<&[u8]>,
+    ) -> Result<(ResolvedEvidence, EvidenceReference), EvidenceCatalogError> {
         let mut client = self.connect().await?;
         let exact_event_wire = self.load_exact_event_wire(&mut client, event_id).await?;
+        if expected_wire.is_some_and(|expected| expected != exact_event_wire) {
+            return Err(EvidenceCatalogError::Corrupt);
+        }
         let event = EventEnvelope::decode(exact_event_wire.as_slice())
             .map_err(|_| EvidenceCatalogError::Corrupt)?;
         if event.event_id.as_slice() != event_id.as_bytes() {

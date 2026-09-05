@@ -23,7 +23,10 @@ The opt-in [E-02 runtime](../../../docs/task-reports/E-02.md) registers exact
 payload schemas and independently scoped sources. The
 [E-03 runtime](../../../docs/task-reports/E-03.md) persists/reconciles the import
 journal through STARTED/EVIDENCE_PENDING, with current authorization on reads.
-Evidence verification and downstream effects remain incomplete;
+Configured MCAP catalogs reopen/hash source bytes and resolve the exact signed
+selector; missing bytes stay pending and corruption is quarantined. Verified
+IDs are historical stage evidence, not a read grant or independent-frame count.
+Native-session verification and downstream effects remain incomplete;
 E-04/E-05 must resolve external mappings and validate exact source/review
 bindings. None of those gates is replaced by a successfully decoded message.
 

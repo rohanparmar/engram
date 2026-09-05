@@ -14017,3 +14017,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   actual HTTP success/deadlines. Removing the namespace lock made the regression
   fail; restoration passed. Clean fixed-head review/full gates remain separate
   from these narrow results and from downstream evidence/review/Claim stages.
+- **E-03 fixed journal gate and push:** `ce5d00f` passed both independent review
+  axes and all clean fixed-revision gates: PostgreSQL6, Python15, formatting,
+  lint, full tests and persistence7. The full gate separately ran PostgreSQL64;
+  ordinary Cargo ignored65 including the unconfigured official Rerun CLI. Exact
+  outputs and the initial worktree-tool-trust failure are retained in campaign
+  evidence/ce5d00f. Main was non-force advanced from 7015012 to ce5d00f.
+- **E-03 source-byte continuation:** Composed the existing local/presigned MCAP
+  catalog into import reconciliation with exact operator scope, retained signed
+  Event/selector checks, bounded reread and immutable receipt progression. Real
+  signed-source/MCAP tests cover reconnect, missing/restored/corrupt bytes, invalid
+  ordinals and current evidence-policy denial. This is not native package seal,
+  calibrated/reviewed Claim, independent-root or projection acceptance. No
+  recovered source, original baseline or canonical task status was changed.

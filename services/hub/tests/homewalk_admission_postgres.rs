@@ -665,6 +665,275 @@ async fn import_fixture() -> (String, tokio_postgres::Client, Uuid) {
 
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered real evidence verification, restart and corruption scenario"
+)]
+async fn homewalk_import_reopens_exact_evidence_before_retaining_verification() {
+    use engram_append::append::TrustedEventScope;
+    use engram_core::homewalk_demo::{decode_import_receipt, decode_import_request};
+    use engram_core::proto::{EvidenceObject, EvidenceReference, HomewalkImportPhase};
+    use engram_hub::evidence::{
+        load_local_site_mcap_catalog, DenyAllEvidencePolicy, EvidenceAccessContext,
+        LocalSiteMcapCatalog,
+    };
+    use sha2::{Digest, Sha256};
+    let (database, admin, bridge) = import_fixture().await;
+    let capture = uuid("01989abc-0000-7000-8000-000000000004");
+    let mut store = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        model_policy(capture),
+    )
+    .await
+    .unwrap();
+    let capture_grant = store
+        .issue(
+            capture,
+            SourceRole::Capture,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let controller = store
+        .issue(
+            bridge,
+            SourceRole::Bridge,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let fixture = include_bytes!("../../../adapters/mcap/fixtures/synthetic-two-channel.mcap");
+    let mut event = EventEnvelope::decode(signed_capture(capture).as_slice()).unwrap();
+    let object_wire = &mut event.payload.as_mut().unwrap().value;
+    let mut object = EvidenceObject::decode(object_wire.as_slice()).unwrap();
+    object.kind = engram_core::proto::EvidenceKind::Mcap as i32;
+    object.encrypted = false;
+    object.key_reference.clear();
+    object.byte_size = fixture.len() as u64;
+    object.sha256 = Sha256::digest(fixture).to_vec();
+    object.mime_type = "application/mcap".into();
+    *object_wire = object.encode_to_vec();
+    event.evidence_refs = vec![EvidenceReference {
+        evidence_id: object.evidence_id.clone(),
+        start_time: Some(prost_types::Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 101,
+        }),
+        channel_or_topic: "/camera/front/raw".into(),
+        ..EvidenceReference::default()
+    }];
+    let source = event.event_id.clone();
+    let source_wire = sign_synthetic_event(event, evidence_object_schema_registration());
+    store
+        .append_source(capture_grant.secret(), CapabilityKind::Import, &source_wire)
+        .await
+        .unwrap();
+    let mut request = synthetic_import();
+    request.source_event_ids = vec![source.clone()];
+    request.source_evidence[0].event_id = source;
+    let wire = request.encode_to_vec();
+    let expected = decode_import_request(&wire).unwrap();
+    let pending = store
+        .reconcile_import(controller.secret(), "mcap", &wire)
+        .await
+        .unwrap();
+    assert!(decode_import_receipt(&pending, &expected, &import_scope())
+        .unwrap()
+        .verified_evidence_ids
+        .is_empty());
+    let root = std::env::temp_dir().join(format!("engram-homewalk-import-mcap-{}", Uuid::now_v7()));
+    std::fs::create_dir(&root).unwrap();
+    let path = root.join("source.mcap");
+    std::fs::write(&path, fixture).unwrap();
+    let manifest = root.join("catalog.json");
+    let tenant = uuid("01989abc-0000-7000-8000-000000000002");
+    let site = uuid("01989abc-0000-7000-8000-000000000003");
+    let scope = TrustedEventScope::new(tenant, site, capture, Uuid::now_v7(), "fixture").unwrap();
+    std::fs::write(&manifest, serde_json::to_vec(&serde_json::json!({
+        "profile": "engram.local-evidence-catalog/v0", "rootId": "synthetic-import",
+        "tenantId": tenant.to_string(), "siteId": site.to_string(), "principalId": capture.to_string(), "purpose": "fixture",
+        "entries": [{"evidenceId": Uuid::from_slice(&object.evidence_id).unwrap().to_string(), "relativePath": "source.mcap", "contentSha256": format!("{:x}", Sha256::digest(fixture)), "privacyClass": "SITE_INTERNAL"}]
+    })).unwrap()).unwrap();
+    let limits = engram_mcap_adapter::IndexLimits {
+        max_file_bytes: 65_536,
+        max_record_bytes: 65_536,
+        max_chunks: 16,
+        max_decoded_chunk_bytes: 65_536,
+        max_total_decoded_chunk_bytes: 65_536,
+        max_schema_records: 16,
+        max_schema_bytes: 65_536,
+        max_channel_records: 16,
+        max_message_records: 256,
+        max_message_bytes: 65_536,
+        max_metadata_records: 16,
+        max_metadata_bytes: 65_536,
+        max_string_bytes: 4_096,
+        max_attachment_records: 16,
+    };
+    let catalog = std::sync::Arc::new(
+        load_local_site_mcap_catalog(&database, &scope, &manifest, &root, limits.clone())
+            .await
+            .unwrap(),
+    );
+    for (tenant, site, actor, purpose) in [
+        (Uuid::now_v7(), site, capture, "fixture"),
+        (tenant, Uuid::now_v7(), capture, "fixture"),
+        (tenant, site, Uuid::now_v7(), "fixture"),
+        (tenant, site, capture, "other"),
+    ] {
+        let wrong_context = EvidenceAccessContext::new(
+            *tenant.as_bytes(),
+            *site.as_bytes(),
+            *actor.as_bytes(),
+            purpose,
+        )
+        .unwrap();
+        let wrong_catalog = LocalSiteMcapCatalog::new(
+            &database,
+            wrong_context,
+            "synthetic-import",
+            &root,
+            limits.clone(),
+            DenyAllEvidencePolicy,
+        )
+        .unwrap();
+        let fresh = HomewalkAdmissionStore::open_local_candidate(
+            &database,
+            context(),
+            source_schema_registrations(),
+            model_policy(capture),
+        )
+        .await
+        .unwrap();
+        assert!(matches!(
+            fresh.with_mcap_catalog(std::sync::Arc::new(wrong_catalog)),
+            Err(HomewalkAdmissionError::InvalidConfiguration)
+        ));
+    }
+    store = store.with_mcap_catalog(catalog.clone()).unwrap();
+    let verified = store
+        .reconcile_import(controller.secret(), "mcap", &wire)
+        .await
+        .unwrap();
+    let receipt = decode_import_receipt(&verified, &expected, &import_scope()).unwrap();
+    assert_eq!(receipt.verified_evidence_ids, vec![object.evidence_id]);
+    // Byte/selector verification alone is not a verified native session,
+    // reviewed candidate or geometric qualification. COMPLETE stays closed.
+    assert_eq!(receipt.phase, HomewalkImportPhase::EvidencePending as i32);
+    assert!(receipt.claim_ids.is_empty());
+    drop(store);
+    let mut reopened = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        model_policy(capture),
+    )
+    .await
+    .unwrap()
+    .with_mcap_catalog(catalog.clone())
+    .unwrap();
+    assert_eq!(
+        reopened
+            .reconcile_import(controller.secret(), "mcap", &wire)
+            .await
+            .unwrap(),
+        verified
+    );
+    let hidden = root.join("source-unavailable.mcap");
+    std::fs::rename(&path, &hidden).unwrap();
+    let missing = reopened
+        .reconcile_import(controller.secret(), "mcap", &wire)
+        .await
+        .unwrap();
+    let missing = decode_import_receipt(&missing, &expected, &import_scope()).unwrap();
+    assert_eq!(missing.phase, HomewalkImportPhase::EvidencePending as i32);
+    assert!(missing.verified_evidence_ids.is_empty());
+    assert_eq!(
+        missing.failure.unwrap().reason,
+        engram_core::proto::HomewalkFailureReason::MissingEvidence as i32
+    );
+    std::fs::rename(&hidden, &path).unwrap();
+    let restored = reopened
+        .reconcile_import(controller.secret(), "mcap", &wire)
+        .await
+        .unwrap();
+    let restored = decode_import_receipt(&restored, &expected, &import_scope()).unwrap();
+    assert!(!restored.verified_evidence_ids.is_empty());
+    assert!(restored.failure.is_none());
+    let mut wrong_selection = request;
+    wrong_selection.imported_revision -= 1;
+    wrong_selection.source_evidence[0].evidence_ref_ordinal = Some(1);
+    let wrong_wire = wrong_selection.encode_to_vec();
+    let wrong_expected = decode_import_request(&wrong_wire).unwrap();
+    let wrong = reopened
+        .reconcile_import(controller.secret(), "wrong-selection", &wrong_wire)
+        .await
+        .unwrap();
+    let wrong = decode_import_receipt(&wrong, &wrong_expected, &import_scope()).unwrap();
+    assert_eq!(wrong.phase, HomewalkImportPhase::Quarantined as i32);
+    assert!(wrong.verified_evidence_ids.is_empty());
+    assert_eq!(
+        wrong.failure.unwrap().reason,
+        engram_core::proto::HomewalkFailureReason::InvalidArgument as i32
+    );
+    let access = EvidenceAccessContext::new(
+        *tenant.as_bytes(),
+        *site.as_bytes(),
+        *capture.as_bytes(),
+        "fixture",
+    )
+    .unwrap();
+    let denied = LocalSiteMcapCatalog::new(
+        &database,
+        access,
+        "synthetic-import",
+        &root,
+        limits,
+        DenyAllEvidencePolicy,
+    )
+    .unwrap();
+    reopened = reopened
+        .with_mcap_catalog(std::sync::Arc::new(denied))
+        .unwrap();
+    assert_eq!(
+        reopened
+            .reconcile_import(controller.secret(), "mcap", &wire)
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+    reopened = reopened.with_mcap_catalog(catalog).unwrap();
+    let mut corrupt = fixture.to_vec();
+    corrupt[32] ^= 1;
+    std::fs::write(&path, corrupt).unwrap();
+    let quarantined = reopened
+        .reconcile_import(controller.secret(), "mcap", &wire)
+        .await
+        .unwrap();
+    let receipt = decode_import_receipt(&quarantined, &expected, &import_scope()).unwrap();
+    assert_eq!(receipt.phase, HomewalkImportPhase::Quarantined as i32);
+    assert!(receipt.verified_evidence_ids.is_empty());
+    assert_eq!(
+        receipt.failure.unwrap().reason,
+        engram_core::proto::HomewalkFailureReason::DigestConflict as i32
+    );
+    let count: i64 = admin
+        .query_one("SELECT count(*) FROM engram.claims", &[])
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(count, 0);
+    std::fs::remove_file(&path).unwrap();
+    std::fs::remove_file(&manifest).unwrap();
+    std::fs::remove_dir(&root).unwrap();
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
 async fn homewalk_unattributed_exact_retry_preserves_legacy_admission() {
     use engram_hub::events::{EventAppendDisposition, SiteEventContext, SiteEventLedger};
     let (database, admin, _) = import_fixture().await;

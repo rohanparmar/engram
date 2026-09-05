@@ -431,7 +431,7 @@ async fn run() -> Result<(), String> {
     let config = Config::from_environment()?;
     let policy = local_source_admission_policy(config.source_policy_file.as_ref())?;
     let policy_bytes = policy.exact_bytes().to_vec();
-    let homewalk_http = build_homewalk_http(&config, &policy_bytes).await?;
+    let mut homewalk_store = build_homewalk_store(&config, &policy_bytes).await?;
     let registrations = adapter_schema_registrations();
     let sink = SiteEventBatchSink::open_local_candidate(
         &config.database_url,
@@ -441,15 +441,17 @@ async fn run() -> Result<(), String> {
     )
     .await
     .map_err(|_| "local-development Site Event sink could not open".to_owned())?;
-    let local_evidence_http = build_local_evidence_http(&config).await?;
+    let local_evidence_http = build_local_evidence_http(&config, &mut homewalk_store).await?;
     let local_evidence_upload_http = build_local_evidence_upload_http(&config)?;
     let (grpc_listener, http_listener) = bind_listeners(&config).await?;
     let grpc_address = listener_address(&grpc_listener, "gRPC")?;
     let http_address = listener_address(&http_listener, "HTTP")?;
     let append = Arc::new(AppendEvents::new(sink));
     let mut http = http_router(Arc::clone(&append), config.scope.clone());
-    if let Some(homewalk) = homewalk_http {
-        http = http.merge(homewalk);
+    if let Some(homewalk) = homewalk_store {
+        http = http.merge(engram_hub::http::homewalk::router(Arc::new(
+            tokio::sync::Mutex::new(homewalk),
+        )));
     }
     if let Some(evidence) = local_evidence_http {
         http = http.merge(evidence);
@@ -592,10 +594,10 @@ fn homewalk_profile_file(
     })
 }
 
-async fn build_homewalk_http(
+async fn build_homewalk_store(
     config: &Config,
     policy: &[u8],
-) -> Result<Option<axum::Router>, String> {
+) -> Result<Option<HomewalkAdmissionStore<'static>>, String> {
     let Some(pin) = &config.homewalk_profile else {
         return Ok(None);
     };
@@ -636,9 +638,7 @@ async fn build_homewalk_http(
     )
     .await
     .map_err(|_| invalid())?;
-    Ok(Some(engram_hub::http::homewalk::router(Arc::new(
-        tokio::sync::Mutex::new(store),
-    ))))
+    Ok(Some(store))
 }
 
 fn source_policy_file(
@@ -714,7 +714,10 @@ fn local_source_admission_policy(
         .map_err(|_| "local Draft source-admission policy is invalid".to_owned())
 }
 
-async fn build_local_evidence_http(config: &Config) -> Result<Option<axum::Router>, String> {
+async fn build_local_evidence_http(
+    config: &Config,
+    homewalk: &mut Option<HomewalkAdmissionStore<'static>>,
+) -> Result<Option<axum::Router>, String> {
     let Some(evidence) = config.evidence.as_ref() else {
         return Ok(None);
     };
@@ -729,7 +732,15 @@ async fn build_local_evidence_http(config: &Config) -> Result<Option<axum::Route
             )
             .await
             .map_err(|_| "local evidence catalog could not open".to_owned())?;
-            evidence_http_router(Arc::new(catalog), &local_evidence.capability)
+            let catalog = Arc::new(catalog);
+            if let Some(store) = homewalk.take() {
+                *homewalk = Some(
+                    store
+                        .with_mcap_catalog(catalog.clone())
+                        .map_err(|_| "Homewalk evidence scope does not match".to_owned())?,
+                );
+            }
+            evidence_http_router(catalog, &local_evidence.capability)
                 .map(Some)
                 .map_err(|_| "local evidence HTTP configuration is invalid".to_owned())
         }
@@ -750,7 +761,15 @@ async fn build_local_evidence_http(config: &Config) -> Result<Option<axum::Route
             )
             .await
             .map_err(|_| "Draft presigned evidence catalog could not open".to_owned())?;
-            evidence_http_router(Arc::new(catalog), &presigned.capability)
+            let catalog = Arc::new(catalog);
+            if let Some(store) = homewalk.take() {
+                *homewalk = Some(
+                    store
+                        .with_mcap_catalog(catalog.clone())
+                        .map_err(|_| "Homewalk evidence scope does not match".to_owned())?,
+                );
+            }
+            evidence_http_router(catalog, &presigned.capability)
                 .map(Some)
                 .map_err(|_| "Draft presigned evidence HTTP configuration is invalid".to_owned())
         }
