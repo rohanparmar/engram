@@ -7,7 +7,9 @@ use prost::Message;
 use sha2::{Digest, Sha256};
 
 use crate::proto::{
-    HomewalkImportRequest, HomewalkReviewDecision, HomewalkReviewReceipt, HomewalkSourceSelection,
+    EngramErrorCode, HomewalkFailure, HomewalkFailureReason, HomewalkImportPhase,
+    HomewalkImportReceipt, HomewalkImportRequest, HomewalkReviewDecision, HomewalkReviewReceipt,
+    HomewalkSourceSelection, Scope,
 };
 
 /// Version of this unreleased import command profile.
@@ -174,7 +176,174 @@ pub fn decode_review_receipt(wire: &[u8]) -> Result<HomewalkReviewReceipt, Contr
     Ok(review)
 }
 
-fn selections(values: &[HomewalkSourceSelection]) -> Result<(), ContractError> {
+/// Verify a returned journal projection against the exact submitted request and
+/// caller's expected scope. This checks wire integrity and bindings, not source
+/// admission or whether the server actually committed the reported effects.
+///
+/// # Errors
+/// Rejects unknown versions, invalid wire/shape, or mismatched receipt bindings.
+pub fn decode_import_receipt(
+    wire: &[u8],
+    expected: &ValidatedImportRequest,
+    scope: &Scope,
+) -> Result<HomewalkImportReceipt, ContractError> {
+    let receipt: HomewalkImportReceipt = decode_closed(wire)?;
+    require(
+        receipt.contract_version == IMPORT_VERSION,
+        ContractError::UnsupportedContract,
+    )?;
+    crate::homewalk_operations::scope(scope)?;
+    require(
+        uuid_v7(&receipt.import_id)
+            && receipt.receipt_revision > 0
+            && HomewalkImportPhase::try_from(receipt.phase)
+                .is_ok_and(|phase| phase != HomewalkImportPhase::Unspecified)
+            && receipt.receipt_sha256.len() == 32
+            && receipt.scope.as_ref() == Some(scope)
+            && uuid_v7(&scope.tenant_id)
+            && uuid_v7(&scope.site_id)
+            && opaque_id(&scope.purpose),
+        ContractError::InvalidArgument,
+    )?;
+    require(
+        receipt.request_sha256.as_slice() == expected.request_sha256()
+            && receipt.source_package_sha256 == expected.request.source_package_sha256,
+        ContractError::DigestConflict,
+    )?;
+    let mut unsigned = receipt.clone();
+    unsigned.receipt_sha256.clear();
+    let mut hash = Sha256::new();
+    hash.update(b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0");
+    hash.update(unsigned.encode_to_vec());
+    require(
+        hash.finalize().as_slice() == receipt.receipt_sha256,
+        ContractError::DigestConflict,
+    )?;
+    validate_receipt_effects(&receipt, expected.request())?;
+    Ok(receipt)
+}
+
+fn validate_receipt_effects(
+    receipt: &HomewalkImportReceipt,
+    request: &HomewalkImportRequest,
+) -> Result<(), ContractError> {
+    for values in [
+        &receipt.accepted_event_ids,
+        &receipt.verified_evidence_ids,
+        &receipt.claim_ids,
+        &receipt.projection_receipt_ids,
+    ] {
+        require(
+            values.is_empty() || ids(values),
+            ContractError::InvalidArgument,
+        )?;
+    }
+    require(
+        receipt
+            .accepted_event_ids
+            .iter()
+            .all(|id| request.source_event_ids.binary_search(id).is_ok())
+            && receipt.entity_mappings.len() <= 256,
+        ContractError::InvalidArgument,
+    )?;
+    let complete = receipt.phase == HomewalkImportPhase::Complete as i32;
+    let mut previous = None;
+    let mut mapped_reviews = std::collections::BTreeSet::new();
+    for mapping in &receipt.entity_mappings {
+        let key = (&mapping.producer_namespace, &mapping.external_candidate_id);
+        require(
+            mapping.mapping_version == IDENTITY_VERSION
+                && opaque_id(key.0)
+                && opaque_id(key.1)
+                && previous.is_none_or(|prior| prior < key)
+                && uuid_v7(&mapping.observed_entity_id)
+                && uuid_v7(&mapping.identity_hypothesis_id)
+                && uuid_v7(&mapping.mapping_receipt_event_id)
+                && (mapping.supersedes_mapping_receipt_event_id.is_empty()
+                    || (uuid_v7(&mapping.supersedes_mapping_receipt_event_id)
+                        && mapping.supersedes_mapping_receipt_event_id
+                            != mapping.mapping_receipt_event_id))
+                && (mapping.alternative_entity_ids.is_empty()
+                    || ids(&mapping.alternative_entity_ids))
+                && ids(&mapping.source_event_ids)
+                && ids(&mapping.review_event_ids)
+                && mapping
+                    .source_event_ids
+                    .iter()
+                    .all(|id| receipt.accepted_event_ids.binary_search(id).is_ok())
+                && mapping
+                    .review_event_ids
+                    .iter()
+                    .all(|id| request.review_receipt_event_ids.binary_search(id).is_ok())
+                && match HomewalkReviewDecision::try_from(mapping.resolution) {
+                    Ok(HomewalkReviewDecision::ConfirmNew) => {
+                        mapping.alternative_entity_ids.is_empty()
+                    }
+                    Ok(HomewalkReviewDecision::ConfirmSame) => true,
+                    Ok(HomewalkReviewDecision::Unresolved) => !complete,
+                    Ok(HomewalkReviewDecision::Reject) => {
+                        !complete && mapping.alternative_entity_ids.is_empty()
+                    }
+                    _ => false,
+                },
+            ContractError::InvalidArgument,
+        )?;
+        previous = Some(key);
+        mapped_reviews.extend(mapping.review_event_ids.iter());
+    }
+    if let Some(failure) = &receipt.failure {
+        validate_failure(failure)?;
+    }
+    if matches!(
+        HomewalkImportPhase::try_from(receipt.phase),
+        Ok(HomewalkImportPhase::Failed | HomewalkImportPhase::Quarantined)
+    ) {
+        require(receipt.failure.is_some(), ContractError::InvalidArgument)?;
+    }
+    if complete {
+        require(
+            receipt.failure.is_none()
+                && receipt.accepted_event_ids == request.source_event_ids
+                && !receipt.verified_evidence_ids.is_empty()
+                && !receipt.entity_mappings.is_empty()
+                && !receipt.claim_ids.is_empty()
+                && !receipt.projection_receipt_ids.is_empty()
+                && request
+                    .review_receipt_event_ids
+                    .iter()
+                    .all(|id| mapped_reviews.contains(id)),
+            ContractError::InvalidArgument,
+        )?;
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_failure(failure: &HomewalkFailure) -> Result<(), ContractError> {
+    use EngramErrorCode as C;
+    use HomewalkFailureReason as R;
+    let code = match HomewalkFailureReason::try_from(failure.reason)
+        .map_err(|_| ContractError::InvalidArgument)?
+    {
+        R::InvalidArgument | R::IncompatibleRobot => C::InvalidArgument,
+        R::UnsupportedContract => C::ProtocolVersionMismatch,
+        R::UntrustedSource => C::Unauthorized,
+        R::RevokedConsent => C::PolicyDenied,
+        R::ScopeMismatch => C::ScopeDenied,
+        R::DigestConflict => C::HashMismatch,
+        R::MissingEvidence => C::EvidenceMissing,
+        R::AmbiguousIdentity
+        | R::UnqualifiedGeometry
+        | R::StalePrecondition
+        | R::OutcomeUnknown => C::DegradedMode,
+        R::ExpiredDecision => C::DecisionExpired,
+        R::ModelUnavailable => C::ModelUnavailable,
+        R::RuntimeUnavailable => C::Retryable,
+        R::Unspecified => return Err(ContractError::InvalidArgument),
+    };
+    require(failure.code == code as i32, ContractError::InvalidArgument)
+}
+
+pub(crate) fn selections(values: &[HomewalkSourceSelection]) -> Result<(), ContractError> {
     require(
         (1..=256).contains(&values.len()),
         ContractError::InvalidArgument,
@@ -197,10 +366,10 @@ fn selections(values: &[HomewalkSourceSelection]) -> Result<(), ContractError> {
 }
 
 // An explicitly restricted NEW command encoding profile, not a general claim
-// that protobuf is canonical. There are no maps, Structs or signed Events in
-// these messages. This rejects unknown/nested tags, duplicate singular fields,
+// that protobuf is canonical. Callers must exclude maps/Struct arms in their
+// semantic validation; signed Events must never use this seam. Rejects unknown/nested tags, duplicate singular fields,
 // nonminimal varints, explicit implicit defaults and out-of-order fields.
-fn decode_closed<M: Message + Default>(wire: &[u8]) -> Result<M, ContractError> {
+pub(crate) fn decode_closed<M: Message + Default>(wire: &[u8]) -> Result<M, ContractError> {
     require(
         !wire.is_empty() && wire.len() <= MAX_COMMAND_BYTES,
         ContractError::InvalidArgument,
@@ -213,7 +382,7 @@ fn decode_closed<M: Message + Default>(wire: &[u8]) -> Result<M, ContractError> 
     Ok(message)
 }
 
-fn require(condition: bool, error: ContractError) -> Result<(), ContractError> {
+pub(crate) fn require(condition: bool, error: ContractError) -> Result<(), ContractError> {
     if condition {
         Ok(())
     } else {
@@ -221,15 +390,15 @@ fn require(condition: bool, error: ContractError) -> Result<(), ContractError> {
     }
 }
 
-fn opaque_id(value: &str) -> bool {
+pub(crate) fn opaque_id(value: &str) -> bool {
     (1..=256).contains(&value.len()) && !value.chars().any(char::is_control)
 }
 
-fn uuid_v7(value: &[u8]) -> bool {
+pub(crate) fn uuid_v7(value: &[u8]) -> bool {
     value.len() == 16 && value[6] >> 4 == 7 && value[8] & 0xc0 == 0x80
 }
 
-fn ids(values: &[Vec<u8>]) -> bool {
+pub(crate) fn ids(values: &[Vec<u8>]) -> bool {
     (1..=256).contains(&values.len())
         && values.iter().all(|id| uuid_v7(id))
         && values.windows(2).all(|pair| pair[0] < pair[1])

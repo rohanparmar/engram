@@ -13926,3 +13926,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   C-02 boundary. Spec verified all six successful logs and found no new issue
   in the explicitly partial evidence, handoff or remaining-family map. No
   implementation changed and neither reviewer reran tests.
+- **C-02 operation-contract continuation:** From clean main 48bbb6e, on
+  `task/C-02-contract-completion`, added canonical operation families for world
+  reads/compiled output, episodes, procedure lifecycle/applicability, MODEL
+  candidates and separately versioned simulator commands/receipts. Regenerated
+  four languages and appended draft descriptor 9 without changing prior
+  baselines or original source bundle. Added pure Rust/Python receipt and
+  request/reply consumers, independent vectors, binary HTTP projections and
+  exact hash manifest. These are not routed endpoints, qualified artifacts or
+  durable stage effects. TDD and narrow tests ran; full fixed-revision gates
+  and the two-axis review remain pending for this continuation. The current
+  C-02 report distinguishes this delta from historical b322ccb gate evidence.

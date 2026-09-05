@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Mechanically refresh file identities, without rewriting source history."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
+ADDITIONS = (
+    "proto/engram/v1/homewalk_operations.proto",
+    "proto/compatibility/draft-baselines/0009-homewalk-operations.binpb",
+    "api/homewalk-operations-v1.openapi.yaml",
+    "crates/engram-core/src/homewalk_demo.rs",
+    "crates/engram-core/src/homewalk_operations.rs",
+    "python/engram/homewalk_demo.py",
+    "python/engram/homewalk_operations.py",
+    "specs/homewalk-demo/v1/fixtures/responses.json",
+    "specs/homewalk-demo/v1/fixtures/operations.json",
+    "tests/homewalk_demo/generate_responses.py",
+    "tests/homewalk_demo/generate_operations.py",
+    "tests/homewalk_demo/generate_manifest.py",
+)
+
+
+def expected_manifest(document):
+    result = document | {
+        "status": "ENGRAM_OPERATION_CONTRACTS_NOT_RELEASED",
+        "operation_contract_version": "engram.homewalk-operations/v1",
+        "simulator_adapter_version": "engram.homewalk-simulator/v1",
+        "operation_pre_change_revision": "48bbb6e8df40b9ae11a3182b4976e97768b7265a",
+    }
+    paths = sorted({entry["path"] for entry in document["files"]} | set(ADDITIONS))
+    result["files"] = [
+        {"path": path, "sha256": hashlib.sha256((ROOT / path).read_bytes()).hexdigest()}
+        for path in paths
+    ]
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    actual = json.loads(MANIFEST.read_text())
+    expected = expected_manifest(actual)
+    if args.write:
+        MANIFEST.write_text(json.dumps(expected, indent=2) + "\n")
+    elif actual != expected:
+        raise SystemExit("C-02 contract manifest drift")
+    print(f"C-02 contract manifest verified: {len(expected['files'])} files")

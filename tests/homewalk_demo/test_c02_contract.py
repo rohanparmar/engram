@@ -44,7 +44,7 @@ class ImportContractTest(unittest.TestCase):
         from engram.v1 import homewalk_demo_pb2
 
         manifest = json.loads((ROOT / "specs/homewalk-demo/v1/manifest.json").read_text())
-        self.assertEqual(manifest["status"], "PARTIAL_IMPORT_REVIEW_NOT_RELEASED")
+        self.assertEqual(manifest["status"], "ENGRAM_OPERATION_CONTRACTS_NOT_RELEASED")
         for entry in manifest["files"]:
             path = ROOT / entry["path"]
             self.assertFalse(path.is_symlink())

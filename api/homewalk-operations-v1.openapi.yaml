@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: Engram Homewalk operation contracts
+  version: 0.0.1-operations-unreleased
+  description: >-
+    Additive C-02 binary operation projections. CONTRACT ONLY, not routed.
+    Existing canonical Event append and import routes are unchanged. Every
+    operation rejects a body arm other than its declared x-engram-request-body.
+    Authenticate before path/body interpretation; do not log bodies or secrets.
+    No query parameters, compression, duplicate credentials or media fallback.
+    Scope and current policy are server-owned, never conferred by a body field.
+x-engram-canonical-proto: proto/engram/v1/homewalk_operations.proto
+x-engram-contract-version: engram.homewalk-operations/v1
+x-engram-implementation-status: CONTRACT_ONLY_NOT_ROUTED
+x-engram-operation-responses: &operation-responses
+  "200": { $ref: "#/components/responses/Operation" }
+  "400": { $ref: "#/components/responses/Failure" }
+  "403": { $ref: "#/components/responses/Failure" }
+  "404": { $ref: "#/components/responses/HiddenOrAbsent" }
+  "409": { $ref: "#/components/responses/Failure" }
+  "413": { $ref: "#/components/responses/Failure" }
+  "415": { $ref: "#/components/responses/Failure" }
+  "503": { $ref: "#/components/responses/Failure" }
+paths:
+  /v1/homewalk/world/query:
+    post:
+      operationId: queryHomewalkWorld
+      security: [{ MemoryCapability: [] }]
+      x-engram-request-body: world_query
+      x-engram-response-body: world_read
+      parameters: [{ $ref: "#/components/parameters/ContractVersion" }]
+      requestBody: { $ref: "#/components/requestBodies/Operation" }
+      responses: *operation-responses
+  /v1/homewalk/episodes/query:
+    post:
+      operationId: queryHomewalkEpisode
+      security: [{ MemoryCapability: [] }]
+      x-engram-request-body: episode_query
+      x-engram-response-body: episode_read
+      parameters: [{ $ref: "#/components/parameters/ContractVersion" }]
+      requestBody: { $ref: "#/components/requestBodies/Operation" }
+      responses: *operation-responses
+  /v1/homewalk/procedures/candidates:
+    post:
+      operationId: submitHomewalkProcedureCandidate
+      security: [{ ImportCapability: [] }]
+      x-engram-request-body: procedure_candidate
+      x-engram-response-body: procedure_read
+      parameters: [{ $ref: "#/components/parameters/ContractVersion" }]
+      requestBody: { $ref: "#/components/requestBodies/Operation" }
+      responses: *operation-responses
+  /v1/homewalk/procedures/validations:
+    post:
+      operationId: appendHomewalkProcedureValidation
+      security: [{ SimulatorCapability: [] }]
+      x-engram-request-body: procedure_validation
+      x-engram-response-body: procedure_read
+      parameters: [{ $ref: "#/components/parameters/ContractVersion" }]
+      requestBody: { $ref: "#/components/requestBodies/Operation" }
+      responses: *operation-responses
+  /v1/homewalk/procedures/activations:
+    post:
+      operationId: appendHomewalkSimulationActivation
+      security: [{ ReviewCapability: [] }]
+      x-engram-request-body: procedure_activation
+      x-engram-response-body: procedure_read
+      parameters: [{ $ref: "#/components/parameters/ContractVersion" }]
+      requestBody: { $ref: "#/components/requestBodies/Operation" }
+      responses: *operation-responses
+  /v1/homewalk/procedures/applicability:
+    post:
+      operationId: queryHomewalkProcedureApplicability
+      security: [{ MemoryCapability: [] }]
+      x-engram-request-body: applicability_query
+      x-engram-response-body: applicability_read
+      parameters: [{ $ref: "#/components/parameters/ContractVersion" }]
+      requestBody: { $ref: "#/components/requestBodies/Operation" }
+      responses: *operation-responses
+  /v1/homewalk/simulator/commands:
+    post:
+      operationId: controlHomewalkSimulator
+      security: [{ SimulatorCapability: [] }]
+      x-engram-request-body: simulator_command
+      x-engram-response-body: simulator_receipt
+      parameters: [{ $ref: "#/components/parameters/ContractVersion" }]
+      requestBody: { $ref: "#/components/requestBodies/Operation" }
+      responses: *operation-responses
+components:
+  securitySchemes:
+    ImportCapability:
+      { type: apiKey, in: header, name: X-Engram-Import-Capability }
+    ReviewCapability:
+      { type: apiKey, in: header, name: X-Engram-Review-Capability }
+    MemoryCapability:
+      { type: apiKey, in: header, name: X-Engram-Memory-Capability }
+    SimulatorCapability:
+      { type: apiKey, in: header, name: X-Engram-Simulator-Capability }
+  parameters:
+    ContractVersion:
+      name: X-Engram-Homewalk-Contract
+      in: header
+      required: true
+      schema: { type: string, const: engram.homewalk-operations/v1 }
+  schemas:
+    OperationWire:
+      type: string
+      format: binary
+      contentMediaType: application/x-protobuf
+      x-engram-message: engram.v1.HomewalkOperation
+      x-engram-maximum-octets: 1048576
+  headers:
+    NoStore:
+      schema: { type: string, const: no-store }
+    VaryCapability:
+      description: Name of the independently scoped capability header required by this route.
+      schema:
+        type: string
+        enum:
+          [
+            X-Engram-Import-Capability,
+            X-Engram-Review-Capability,
+            X-Engram-Memory-Capability,
+            X-Engram-Simulator-Capability,
+          ]
+  requestBodies:
+    Operation:
+      required: true
+      content:
+        application/x-protobuf:
+          schema: { $ref: "#/components/schemas/OperationWire" }
+  responses:
+    Operation:
+      description: >-
+        Typed reply; consumers bind it to their exact request and authenticated
+        scope. Decoding is neither authentication nor evidence of durable effects.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+        Vary: { $ref: "#/components/headers/VaryCapability" }
+      content:
+        application/x-protobuf:
+          schema: { $ref: "#/components/schemas/OperationWire" }
+    Failure:
+      description: >-
+        HomewalkOperation failure arm only; at most 1024 encoded bytes, secret-free.
+        Standalone failures are associated by the authenticated HTTP exchange,
+        not accepted by the success-reply correlation decoder. No success fallback.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+        Vary: { $ref: "#/components/headers/VaryCapability" }
+      content:
+        application/x-protobuf:
+          schema: { $ref: "#/components/schemas/OperationWire" }
+    HiddenOrAbsent:
+      description: Hidden and absent resources are indistinguishable; empty body.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+        Vary: { $ref: "#/components/headers/VaryCapability" }

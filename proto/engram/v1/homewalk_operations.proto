@@ -1,0 +1,355 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/authorization.proto";
+import "engram/v1/common.proto";
+import "engram/v1/homewalk_demo.proto";
+import "engram/v1/memory.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft additive unreleased C-02 contracts. No new service/route is implied by a
+// declaration. Existing Events and fixture-v4 execution retain their contracts.
+// The operation profile forbids all Struct-valued fields (including nested
+// ScalarValue.json_value and Belief.actionability_summary). No signed Event is
+// reconstructed here. Artifact references must resolve through their owner;
+// content identity is neither schema validity, source qualification nor consent.
+message HomewalkOperation {
+  // Exactly "engram.homewalk-operations/v1".
+  string contract_version = 1;
+  oneof body {
+    HomewalkWorldQuery world_query = 2;
+    HomewalkWorldRead world_read = 3;
+    HomewalkEpisodeQuery episode_query = 4;
+    HomewalkEpisodeRead episode_read = 5;
+    HomewalkProcedureCandidate procedure_candidate = 6;
+    HomewalkProcedureValidation procedure_validation = 7;
+    HomewalkProcedureActivation procedure_activation = 8;
+    HomewalkProcedureRead procedure_read = 9;
+    HomewalkApplicabilityQuery applicability_query = 10;
+    HomewalkApplicabilityRead applicability_read = 11;
+    HomewalkSimulatorCommand simulator_command = 12;
+    HomewalkSimulatorReceipt simulator_receipt = 13;
+    HomewalkFailure failure = 14;
+    HomewalkCandidateBatch candidate_batch = 15;
+  }
+}
+
+enum HomewalkArtifactKind {
+  HOMEWALK_ARTIFACT_KIND_UNSPECIFIED = 0;
+  HOMEWALK_ARTIFACT_KIND_MODEL = 1;
+  HOMEWALK_ARTIFACT_KIND_RUNTIME = 2;
+  HOMEWALK_ARTIFACT_KIND_PROMPT = 3;
+  HOMEWALK_ARTIFACT_KIND_TOOL_SCHEMA = 4;
+  HOMEWALK_ARTIFACT_KIND_SCENE = 5;
+  HOMEWALK_ARTIFACT_KIND_ROBOT_MANIFEST = 6;
+  HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE = 7;
+  HOMEWALK_ARTIFACT_KIND_RECOVERY_PROFILE = 8;
+  HOMEWALK_ARTIFACT_KIND_PROCEDURE_SOURCE = 9;
+  HOMEWALK_ARTIFACT_KIND_PROCEDURE_BINDING = 10;
+  HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION = 11;
+  HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION = 12;
+  HOMEWALK_ARTIFACT_KIND_PROJECTION = 13;
+  HOMEWALK_ARTIFACT_KIND_CANDIDATE_SCHEMA = 14;
+}
+
+enum HomewalkHashProfile {
+  HOMEWALK_HASH_PROFILE_UNSPECIFIED = 0;
+  HOMEWALK_HASH_PROFILE_SHA256_EXACT_BYTES = 1;
+  HOMEWALK_HASH_PROFILE_ENGRAM_SKILL_SOURCE_V0 = 2;
+  HOMEWALK_HASH_PROFILE_ENGRAM_SKILL_BINDING_V0 = 3;
+}
+
+// No URI, executable, secret URL, or arbitrary payload. name/version identify
+// an immutable registered object; hash_profile names its owner's exact recipe.
+message HomewalkArtifactReference {
+  HomewalkArtifactKind kind = 1;
+  ArtifactVersion artifact = 2;
+  HomewalkHashProfile hash_profile = 3;
+}
+
+enum HomewalkReadMode {
+  HOMEWALK_READ_MODE_UNSPECIFIED = 0;
+  HOMEWALK_READ_MODE_CURRENT = 1;
+  HOMEWALK_READ_MODE_HISTORICAL = 2;
+  HOMEWALK_READ_MODE_DIFF = 3;
+}
+
+// Complete projection keys, not permission to widen an authenticated scope.
+message HomewalkWorldKey {
+  bytes subject_entity_id = 1;
+  string predicate = 2;
+  Scope scope = 3;
+  string projection_profile = 4;
+}
+
+message HomewalkWorldQuery {
+  QueryMemoryRequest query = 1;
+  repeated HomewalkWorldKey targets = 2;
+  HomewalkReadMode mode = 3;
+  google.protobuf.Timestamp world_at = 4;
+  google.protobuf.Timestamp recorded_as_of = 5;
+  google.protobuf.Timestamp before_recorded_as_of = 6;
+  uint32 max_items = 7;
+  uint32 max_bytes = 8;
+  HomewalkArtifactReference freshness_profile = 9;
+  bool include_unresolved = 10;
+}
+
+// Age is a view at evaluated_at, never a rewritten source observation time.
+message HomewalkObservationView {
+  HomewalkSourceSelection source = 1;
+  google.protobuf.Timestamp observed_at = 2;
+  google.protobuf.Timestamp evaluated_at = 3;
+  google.protobuf.Duration age = 4;
+  google.protobuf.Duration clock_uncertainty = 5;
+  Decision freshness_decision = 6;
+  HomewalkArtifactReference freshness_profile = 7;
+  HomewalkArtifactReference clock_qualification = 8;
+  HomewalkArtifactReference frame_qualification = 9;
+  bytes independent_root_sha256 = 10;
+}
+
+message HomewalkWorldItem {
+  HomewalkWorldKey key = 1;
+  // Absent belief means explicit missing projection, never a default fact.
+  Belief belief = 2;
+  bytes history_id = 3;
+  uint64 projection_revision = 4;
+  google.protobuf.Timestamp recorded_at = 5;
+  repeated HomewalkObservationView observations = 6;
+  repeated bytes identity_alternative_ids = 7;
+}
+
+message HomewalkWorldRead {
+  bytes request_sha256 = 1;
+  Scope scope = 2;
+  // Read-only database snapshot time, not a commit-final watermark.
+  google.protobuf.Timestamp read_at = 3;
+  repeated HomewalkWorldItem items = 4;
+  repeated HomewalkWorldItem before_items = 5;
+  bytes snapshot_sha256 = 6;
+  HomewalkArtifactReference projection = 7;
+  HomewalkCompilation compilation = 8;
+}
+
+// Optional derived output, never a second Claim/Belief store. In this new
+// profile only, CompiledView.content_hash is SHA-256 of its exact content bytes.
+// STRUCTURED and BEHAVIOR_TREE_BLACKBOARD use application/json; TEXT uses
+// text/plain; charset=utf-8. All content is bounded UTF-8. E-08 owns compilation
+// semantics, citations, budgets and source-lifecycle invalidation.
+message HomewalkCompilation {
+  repeated CompiledView views = 1;
+  ArtifactVersion compiler = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message HomewalkEpisodeQuery {
+  bytes episode_id = 1;
+}
+
+enum HomewalkEffectVerdict {
+  HOMEWALK_EFFECT_VERDICT_UNSPECIFIED = 0;
+  HOMEWALK_EFFECT_VERDICT_UNKNOWN = 1;
+  HOMEWALK_EFFECT_VERDICT_ACHIEVED = 2;
+  HOMEWALK_EFFECT_VERDICT_NOT_ACHIEVED = 3;
+}
+
+// Read projection of canonical execution history, not posted success text.
+message HomewalkEpisodeStep {
+  bytes proposal_id = 1;
+  bytes decision_id = 2;
+  bytes execution_id = 3;
+  bytes outcome_id = 4;
+  ActionOutcomeStatus termination = 5;
+  HomewalkEffectVerdict effect_verdict = 6;
+  repeated HomewalkSourceSelection observations = 7;
+  bytes assessment_event_id = 8;
+  uint64 assessment_revision = 9;
+  HomewalkFailure failure = 10;
+  repeated bytes recovery_candidate_ids = 11;
+}
+
+message HomewalkEpisodeRead {
+  bytes episode_id = 1;
+  bytes task_id = 2;
+  bytes planner_session_id = 3;
+  Scope scope = 4;
+  string goal = 5;
+  repeated bytes entity_ids = 6;
+  repeated HomewalkSourceSelection initial_observations = 7;
+  repeated bytes memory_snapshot_sha256 = 8;
+  repeated bytes retrieved_item_ids = 9;
+  repeated HomewalkArtifactReference planner_artifacts = 10;
+  repeated HomewalkEpisodeStep steps = 11;
+  repeated bytes unfinished_commitment_ids = 12;
+  uint64 revision = 13;
+}
+
+// source resolves to a registered immutable engram-skill Procedure object.
+// Registration validates its actual type and existing v0 hash recipe. This
+// operation never accepts executable text or an untyped success narrative.
+message HomewalkProcedureCandidate {
+  bytes candidate_id = 1;
+  HomewalkArtifactReference source = 2;
+  bytes source_episode_id = 3;
+  repeated bytes source_outcome_ids = 4;
+  repeated HomewalkSourceSelection source_evidence = 5;
+}
+
+message HomewalkSimulationTarget {
+  // Exactly "engram.homewalk-simulator/v1"; no fixture-v4 reinterpretation.
+  string adapter_version = 1;
+  HomewalkArtifactReference procedure = 2;
+  HomewalkArtifactReference binding = 3;
+  HomewalkArtifactReference robot_manifest = 4;
+  HomewalkArtifactReference scene = 5;
+  HomewalkArtifactReference runtime = 6;
+  HomewalkArtifactReference recovery_profile = 7;
+  bytes robot_id = 8;
+  // Exactly "SIMULATED". No physical mode in this contract.
+  string provenance = 9;
+}
+
+message HomewalkProcedureValidation {
+  bytes candidate_id = 1;
+  HomewalkArtifactReference source = 2;
+  HomewalkSimulationTarget target = 3;
+  bytes execution_id = 4;
+  bytes outcome_id = 5;
+  repeated HomewalkSourceSelection independent_observations = 6;
+  HomewalkEffectVerdict effect_verdict = 7;
+  repeated HomewalkFailure failures = 8;
+  google.protobuf.Timestamp evaluated_at = 9;
+}
+
+message HomewalkProcedureActivation {
+  bytes candidate_id = 1;
+  HomewalkArtifactReference source = 2;
+  bytes validation_event_id = 3;
+  bytes approval_event_id = 4;
+  Scope simulation_scope = 5;
+  HomewalkArtifactReference recovery_profile = 6;
+}
+
+enum HomewalkProcedureLifecycle {
+  HOMEWALK_PROCEDURE_LIFECYCLE_UNSPECIFIED = 0;
+  HOMEWALK_PROCEDURE_LIFECYCLE_CANDIDATE = 1;
+  HOMEWALK_PROCEDURE_LIFECYCLE_VALIDATING = 2;
+  HOMEWALK_PROCEDURE_LIFECYCLE_VALIDATED_SIM = 3;
+  HOMEWALK_PROCEDURE_LIFECYCLE_ACTIVE_SIM = 4;
+  HOMEWALK_PROCEDURE_LIFECYCLE_REJECTED = 5;
+  HOMEWALK_PROCEDURE_LIFECYCLE_INVALIDATED = 6;
+}
+
+message HomewalkProcedureRead {
+  bytes candidate_id = 1;
+  HomewalkArtifactReference source = 2;
+  HomewalkProcedureLifecycle lifecycle = 3;
+  repeated bytes validation_event_ids = 4;
+  repeated bytes activation_event_ids = 5;
+  repeated bytes invalidation_event_ids = 6;
+  Scope scope = 7;
+  uint64 revision = 8;
+}
+
+message HomewalkApplicabilityQuery {
+  bytes task_id = 1;
+  bytes memory_snapshot_sha256 = 2;
+  repeated bytes candidate_ids = 3;
+  HomewalkArtifactReference robot_manifest = 4;
+  HomewalkArtifactReference recovery_profile = 5;
+  google.protobuf.Timestamp evaluated_at = 6;
+}
+
+message HomewalkApplicabilityRead {
+  bytes request_sha256 = 1;
+  repeated HomewalkProcedureRead procedures = 2;
+  repeated HomewalkFailure unmet_conditions = 3;
+  // Even USE means applicable memory, never dispatch authorization.
+  Decision decision = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+enum HomewalkSimulatorOperation {
+  HOMEWALK_SIMULATOR_OPERATION_UNSPECIFIED = 0;
+  HOMEWALK_SIMULATOR_OPERATION_START_OR_GET = 1;
+  HOMEWALK_SIMULATOR_OPERATION_GET = 2;
+  HOMEWALK_SIMULATOR_OPERATION_CANCEL = 3;
+  HOMEWALK_SIMULATOR_OPERATION_GET_OBSERVATIONS = 4;
+}
+
+message HomewalkBoundParameter {
+  string name = 1;
+  ScalarValue value = 2;
+}
+
+// Produced only by Engram after current authorization and exact target checks.
+// Shape validity or possession of serialized IDs is not that authorization.
+message HomewalkSimulatorCommand {
+  HomewalkSimulatorOperation operation = 1;
+  bytes execution_id = 2;
+  bytes command_sha256 = 3;
+  string idempotency_key = 4;
+  bytes proposal_id = 5;
+  bytes decision_id = 6;
+  HomewalkSimulationTarget target = 7;
+  repeated HomewalkBoundParameter parameters = 8;
+  google.protobuf.Timestamp deadline = 9;
+  bytes cancellation_id = 10;
+  uint64 observation_cursor = 11;
+}
+
+enum HomewalkDispatchPhase {
+  HOMEWALK_DISPATCH_PHASE_UNSPECIFIED = 0;
+  HOMEWALK_DISPATCH_PHASE_ACCEPTED = 1;
+  HOMEWALK_DISPATCH_PHASE_DISPATCHED = 2;
+  HOMEWALK_DISPATCH_PHASE_RUNNING = 3;
+  HOMEWALK_DISPATCH_PHASE_TERMINAL = 4;
+}
+
+message HomewalkSimulatorReceipt {
+  bytes execution_id = 1;
+  bytes command_sha256 = 2;
+  HomewalkDispatchPhase phase = 3;
+  ActionOutcomeStatus termination = 4;
+  HomewalkEffectVerdict effect_verdict = 5;
+  repeated HomewalkSourceSelection observations = 6;
+  uint64 observation_cursor = 7;
+  bytes cancellation_receipt_event_id = 8;
+  bytes outcome_id = 9;
+  // Exactly "SIMULATED"; independent scoring is not admitted evidence.
+  string provenance = 10;
+  HomewalkFailure failure = 11;
+  uint64 receipt_revision = 12;
+}
+
+// Newly authored MODEL candidate schema; never reuse the old 16-field VLM run
+// receipt with a different meaning. A typed proposal is not an accepted Claim.
+message HomewalkWorldCandidate {
+  string external_candidate_id = 1;
+  string subject_external_id = 2;
+  string predicate = 3;
+  oneof proposed_value {
+    string external_entity_value = 4;
+    ScalarValue canonical_value = 5;
+  }
+  TimeInterval world_valid_time = 6;
+  repeated HomewalkSourceSelection source_evidence = 7;
+  HomewalkArtifactReference clock_qualification = 8;
+  HomewalkArtifactReference frame_qualification = 9;
+  HomewalkArtifactReference quality_profile = 10;
+  string source_frame = 11;
+  // Required presence: absent is unknown, not a synthetic zero-uncertainty value.
+  optional uint32 uncertainty_ppm = 12;
+}
+
+message HomewalkCandidateBatch {
+  string source_session_id = 1;
+  bytes source_package_sha256 = 2;
+  uint64 imported_revision = 3;
+  repeated HomewalkWorldCandidate candidates = 4;
+  repeated HomewalkArtifactReference model_artifacts = 5;
+  bytes model_input_sha256 = 6;
+}

@@ -12,6 +12,8 @@ from google.protobuf.message import DecodeError, Message
 
 from engram.v1.homewalk_demo_pb2 import (
     HomewalkImportRequest,
+    HomewalkImportReceipt,
+    HomewalkImportPhase,
     HomewalkReviewReceipt,
     HOMEWALK_REVIEW_DECISION_CONFIRM_NEW,
     HOMEWALK_REVIEW_DECISION_CONFIRM_SAME,
@@ -104,6 +106,138 @@ def decode_review_receipt(wire: bytes) -> HomewalkReviewReceipt:
     else:
         raise ContractError("invalid_argument")
     return review
+
+
+def decode_import_receipt(
+    wire: bytes, expected: ValidatedImportRequest, scope
+) -> HomewalkImportReceipt:
+    """Verify a returned projection's hash/bindings, not actual server-stage effects."""
+    from engram.homewalk_operations import _scope
+
+    receipt = _decode_closed(wire, HomewalkImportReceipt)
+    _require(receipt.contract_version == IMPORT_VERSION, "unsupported_contract")
+    _scope(scope)
+    _require(
+        _uuid_v7(receipt.import_id)
+        and receipt.receipt_revision > 0
+        and receipt.phase in HomewalkImportPhase.values()
+        and receipt.phase != 0
+        and len(receipt.receipt_sha256) == 32
+        and receipt.HasField("scope")
+        and receipt.scope == scope
+        and _uuid_v7(scope.tenant_id)
+        and _uuid_v7(scope.site_id)
+        and _opaque_id(scope.purpose)
+    )
+    _require(
+        receipt.request_sha256 == expected.request_sha256
+        and receipt.source_package_sha256 == expected.request.source_package_sha256,
+        "digest_conflict",
+    )
+    unsigned = HomewalkImportReceipt()
+    unsigned.CopyFrom(receipt)
+    unsigned.ClearField("receipt_sha256")
+    _require(
+        hashlib.sha256(
+            b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0"
+            + unsigned.SerializeToString(deterministic=True)
+        ).digest()
+        == receipt.receipt_sha256,
+        "digest_conflict",
+    )
+    _receipt_effects(receipt, expected.request)
+    return receipt
+
+
+def _receipt_effects(receipt, request):
+    from engram.v1 import homewalk_demo_pb2 as p
+
+    for values in (
+        receipt.accepted_event_ids,
+        receipt.verified_evidence_ids,
+        receipt.claim_ids,
+        receipt.projection_receipt_ids,
+    ):
+        _require(not values or _ids(values))
+    _require(
+        set(receipt.accepted_event_ids) <= set(request.source_event_ids)
+        and len(receipt.entity_mappings) <= 256
+    )
+    complete = receipt.phase == p.HOMEWALK_IMPORT_PHASE_COMPLETE
+    previous = None
+    mapped_reviews = set()
+    for mapping in receipt.entity_mappings:
+        key = (mapping.producer_namespace, mapping.external_candidate_id)
+        _require(
+            mapping.mapping_version == IDENTITY_VERSION
+            and all(_opaque_id(value) for value in key)
+            and (previous is None or previous < key)
+            and _uuid_v7(mapping.observed_entity_id)
+            and _uuid_v7(mapping.identity_hypothesis_id)
+            and _uuid_v7(mapping.mapping_receipt_event_id)
+            and (
+                not mapping.supersedes_mapping_receipt_event_id
+                or (
+                    _uuid_v7(mapping.supersedes_mapping_receipt_event_id)
+                    and mapping.supersedes_mapping_receipt_event_id
+                    != mapping.mapping_receipt_event_id
+                )
+            )
+            and (not mapping.alternative_entity_ids or _ids(mapping.alternative_entity_ids))
+            and _ids(mapping.source_event_ids)
+            and _ids(mapping.review_event_ids)
+            and set(mapping.source_event_ids) <= set(receipt.accepted_event_ids)
+            and set(mapping.review_event_ids) <= set(request.review_receipt_event_ids)
+        )
+        if mapping.resolution == p.HOMEWALK_REVIEW_DECISION_CONFIRM_NEW:
+            _require(not mapping.alternative_entity_ids)
+        elif mapping.resolution == p.HOMEWALK_REVIEW_DECISION_CONFIRM_SAME:
+            pass
+        elif mapping.resolution == p.HOMEWALK_REVIEW_DECISION_UNRESOLVED:
+            _require(not complete)
+        elif mapping.resolution == p.HOMEWALK_REVIEW_DECISION_REJECT:
+            _require(not complete and not mapping.alternative_entity_ids)
+        else:
+            raise ContractError("invalid_argument")
+        previous = key
+        mapped_reviews.update(mapping.review_event_ids)
+    if receipt.HasField("failure"):
+        _validate_failure(receipt.failure)
+    if receipt.phase in (p.HOMEWALK_IMPORT_PHASE_FAILED, p.HOMEWALK_IMPORT_PHASE_QUARANTINED):
+        _require(receipt.HasField("failure"))
+    if complete:
+        _require(
+            not receipt.HasField("failure")
+            and receipt.accepted_event_ids == request.source_event_ids
+            and receipt.verified_evidence_ids
+            and receipt.entity_mappings
+            and receipt.claim_ids
+            and receipt.projection_receipt_ids
+            and set(request.review_receipt_event_ids) <= mapped_reviews
+        )
+
+
+def _validate_failure(failure):
+    from engram.v1 import common_pb2 as c, homewalk_demo_pb2 as p
+
+    pairs = {
+        p.HOMEWALK_FAILURE_REASON_INVALID_ARGUMENT: c.ENGRAM_ERROR_CODE_INVALID_ARGUMENT,
+        p.HOMEWALK_FAILURE_REASON_UNSUPPORTED_CONTRACT: c.ENGRAM_ERROR_CODE_PROTOCOL_VERSION_MISMATCH,
+        p.HOMEWALK_FAILURE_REASON_UNTRUSTED_SOURCE: c.ENGRAM_ERROR_CODE_UNAUTHORIZED,
+        p.HOMEWALK_FAILURE_REASON_REVOKED_CONSENT: c.ENGRAM_ERROR_CODE_POLICY_DENIED,
+        p.HOMEWALK_FAILURE_REASON_SCOPE_MISMATCH: c.ENGRAM_ERROR_CODE_SCOPE_DENIED,
+        p.HOMEWALK_FAILURE_REASON_DIGEST_CONFLICT: c.ENGRAM_ERROR_CODE_HASH_MISMATCH,
+        p.HOMEWALK_FAILURE_REASON_MISSING_EVIDENCE: c.ENGRAM_ERROR_CODE_EVIDENCE_MISSING,
+        p.HOMEWALK_FAILURE_REASON_AMBIGUOUS_IDENTITY: c.ENGRAM_ERROR_CODE_DEGRADED_MODE,
+        p.HOMEWALK_FAILURE_REASON_UNQUALIFIED_GEOMETRY: c.ENGRAM_ERROR_CODE_DEGRADED_MODE,
+        p.HOMEWALK_FAILURE_REASON_STALE_PRECONDITION: c.ENGRAM_ERROR_CODE_DEGRADED_MODE,
+        p.HOMEWALK_FAILURE_REASON_INCOMPATIBLE_ROBOT: c.ENGRAM_ERROR_CODE_INVALID_ARGUMENT,
+        p.HOMEWALK_FAILURE_REASON_EXPIRED_DECISION: c.ENGRAM_ERROR_CODE_DECISION_EXPIRED,
+        p.HOMEWALK_FAILURE_REASON_OUTCOME_UNKNOWN: c.ENGRAM_ERROR_CODE_DEGRADED_MODE,
+        p.HOMEWALK_FAILURE_REASON_MODEL_UNAVAILABLE: c.ENGRAM_ERROR_CODE_MODEL_UNAVAILABLE,
+        p.HOMEWALK_FAILURE_REASON_RUNTIME_UNAVAILABLE: c.ENGRAM_ERROR_CODE_RETRYABLE,
+    }
+    _require(failure.reason in pairs and failure.code == pairs[failure.reason])
 
 
 def _selections(values) -> None:

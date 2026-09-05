@@ -1,5 +1,6 @@
 use engram_core::homewalk_demo::{
-    decode_import_request, decode_review_receipt, ContractError, MAX_COMMAND_BYTES,
+    decode_import_receipt, decode_import_request, decode_review_receipt, ContractError,
+    MAX_COMMAND_BYTES,
 };
 use engram_core::proto::{
     HomewalkImportRequest, HomewalkReviewDecision, HomewalkReviewReceipt, HomewalkSourceSelection,
@@ -31,6 +32,45 @@ fn request() -> HomewalkImportRequest {
         external_identity_mapping_version: "engram.homewalk-identity/v1".into(),
         imported_revision: 1,
     }
+}
+
+#[test]
+fn stage_receipt_binds_exact_request_scope_and_hash_without_claiming_completion() {
+    use engram_core::proto::{HomewalkImportPhase, HomewalkImportReceipt, PrivacyClass, Scope};
+    use sha2::{Digest, Sha256};
+    let request = decode_import_request(&request().encode_to_vec()).unwrap();
+    let scope = Scope {
+        tenant_id: uuid(10),
+        site_id: uuid(11),
+        purpose: "fixture-contract".into(),
+        privacy_class: PrivacyClass::SiteInternal.into(),
+        ..Default::default()
+    };
+    let mut receipt = HomewalkImportReceipt {
+        contract_version: "engram.homewalk-import/v1".into(),
+        import_id: uuid(12),
+        phase: HomewalkImportPhase::Started.into(),
+        source_package_sha256: vec![0x11; 32],
+        request_sha256: request.request_sha256().to_vec(),
+        scope: Some(scope.clone()),
+        receipt_revision: 1,
+        ..Default::default()
+    };
+    receipt.receipt_sha256 = Sha256::digest(
+        [
+            b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0".as_slice(),
+            &receipt.encode_to_vec(),
+        ]
+        .concat(),
+    )
+    .to_vec();
+    let decoded = decode_import_receipt(&receipt.encode_to_vec(), &request, &scope).unwrap();
+    assert_eq!(decoded.phase, HomewalkImportPhase::Started as i32);
+    receipt.receipt_sha256[0] ^= 1;
+    assert_eq!(
+        decode_import_receipt(&receipt.encode_to_vec(), &request, &scope),
+        Err(ContractError::DigestConflict)
+    );
 }
 
 #[test]
@@ -90,6 +130,37 @@ fn cases() -> Vec<Case> {
     )))
     .unwrap()
     .cases
+}
+
+#[test]
+fn response_corpus_rejects_incomplete_effects_even_with_a_valid_receipt_hash() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../specs/homewalk-demo/v1/fixtures/responses.json"
+    )))
+    .unwrap();
+    let request =
+        decode_import_request(&unhex(corpus["request_wire_hex"].as_str().unwrap())).unwrap();
+    let scope = engram_core::proto::Scope::decode(
+        unhex(corpus["scope_wire_hex"].as_str().unwrap()).as_slice(),
+    )
+    .unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let case_scope = case["scope_wire_hex"]
+            .as_str()
+            .map(|wire| engram_core::proto::Scope::decode(unhex(wire).as_slice()).unwrap());
+        let result = decode_import_receipt(
+            &unhex(case["wire_hex"].as_str().unwrap()),
+            &request,
+            case_scope.as_ref().unwrap_or(&scope),
+        );
+        assert_eq!(
+            result.err().map(|error| error.to_string()),
+            case["error"].as_str().map(str::to_owned),
+            "{}",
+            case["name"]
+        );
+    }
 }
 
 fn unhex(value: &str) -> Vec<u8> {

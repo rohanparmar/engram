@@ -1,8 +1,9 @@
-# Homewalk consumer contract: import/review slice
+# Homewalk consumer contracts: unreleased v1
 
-Status: **unreleased, partial C-02**. Canonical newly authored definitions are
-[`homewalk_demo.proto`](../../../proto/engram/v1/homewalk_demo.proto); the HTTP
-projection is [`homewalk-demo-v1.openapi.yaml`](../../../api/homewalk-demo-v1.openapi.yaml).
+Status: **unreleased Engram contract candidate; joint C-02 acceptance pending**.
+Canonical newly authored definitions are `proto/engram/v1/homewalk_demo.proto`
+and `proto/engram/v1/homewalk_operations.proto`; binary HTTP projections are
+`api/homewalk-demo-v1.openapi.yaml` and `api/homewalk-operations-v1.openapi.yaml`.
 Neither file is a recovered original. Existing EMP machine contracts and
 [accepted Event admission](../../../docs/rfcs/0003-event-envelope-admission.md)
 take precedence. [Maintainer approval](../../../docs/campaigns/persistent-memory/APPROVALS.md)
@@ -11,22 +12,21 @@ permits this bounded work; it does not create runtime or cross-repository eviden
 ## Implemented seam versus future operations
 
 Rust `engram_core::homewalk_demo` and Python `engram.homewalk_demo` implement
-closed **import request and review payload shape validation**, exact request
-retention/digest and same-key digest comparison. They are pure, offline functions.
-Generated messages additionally declare staged receipts, external mapping
-projections and typed failures. Receipt generation/validation and the HTTP
-routes are **not implemented** in this slice. Receipt types do not establish
-that a journal, mapping or projection exists.
+closed import/review shape validation, exact request retention/digest and
+same-key digest comparison. Receipt consumers check scope/request/package/hash,
+bounded mapping lineage and COMPLETE-stage shape. `homewalk_operations` in both
+languages checks the operation families below and success-reply correlation.
+These are pure offline functions. Server receipt generation, actual journal
+effects and HTTP routes are **not implemented by these consumers**.
 
 E-02 must register exact payload schemas and independently scoped sources;
 E-03 must atomically persist/reconcile the import journal and its effects;
 E-04/E-05 must resolve external mappings and validate exact source/review
 bindings. None of those gates is replaced by a successfully decoded message.
 
-Episode, world-query/compiler, procedure lifecycle and separately versioned
-simulator-adapter operations still require their C-02 contracts/fixtures. There
-is no complete C-02 freeze, no C-03 qualification freeze, and no claim that
-those dependencies have passed. This is the first reviewable creation slice.
+Episode, world-query/compilation, procedure lifecycle, candidate batch and the
+separately versioned simulator now have typed contracts and Rust/Python vectors.
+No Homewalk/Swift or C-03 qualification freeze is inferred from local decoding.
 
 ## Closed wire profile
 
@@ -36,12 +36,14 @@ also enforce that limit before buffering. No compression is supported here.
 The version and mapping version are exact, case-sensitive strings. Unknown
 versions or critical fields are never ignored.
 
-For **only** `HomewalkImportRequest` and `HomewalkReviewReceipt`, the v1 wire
+For **only the newly defined Homewalk messages**, the v1 wire
 profile requires ascending field-number order, shortest varints and lengths,
 one occurrence per singular field, omission of implicit default values, and
 the declared repeated-field order. Nested source selections obey the same
 rules. An optional present ordinal zero is encoded and retained. No maps,
-Struct, Any or signed Event is embedded in either closed message. Unknown tags,
+Struct, Any or signed Event is permitted in these closed messages. Canonical
+nested ScalarValue.json_value and Belief.actionability_summary are forbidden
+in the operation profile; this does not restrict their existing consumers. Unknown tags,
 unknown enum numbers, groups, duplicates, alternate encodings and malformed
 UTF-8 fail closed. Introducing another critical field requires another command
 version; additive EMP descriptor compatibility alone is not consumer acceptance.
@@ -134,11 +136,70 @@ cannot silently become a resolved import. Pending/outcome-unknown is not success
 The declared receipt is a projection of the journal. Its hash is
 `SHA256("ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0" || receipt_without_receipt_sha256)`
 using the same restricted known-field profile (no maps/Structs). Receipt
-generation/verification remains E-03 work; consumers must not infer integrity
-from the presence of this field. Scope is server-reported, not a new capability.
+generation and verification of actual effects remain E-03 work. The pure receipt
+decoder verifies this digest and bindings, not server authenticity or real effects.
+Scope is server-reported, not a new capability.
 All receipt repeated fields are bounded to 256. Mapping records reference the
 once-allocated **observed identity and hypothesis**, not a mutable final merge
 winner, and retain source/review/mapping/reversal Event lineage.
+`accepted_event_ids` is the ordered subset of the request's source Event IDs,
+not a union with review IDs. COMPLETE covers all requested source IDs and all
+requested review IDs through mappings, and requires evidence, mapping, Claim and
+projection IDs. FAILED/QUARANTINED require a failure and may preserve prior effects.
+
+## Operation profile
+
+`HomewalkOperation.contract_version` is exactly `engram.homewalk-operations/v1`.
+Its exact-wire identity is
+`SHA256("ENGRAM\0HOMEWALK_OPERATION\0V1\0" || exact_operation_wire)`.
+`decode_operation` checks shape; `decode_reply(reply, request, caller_scope)` also
+checks success-family correlation. Caller scope must come from trusted current
+authentication. A standalone failure has no correlation digest and is not accepted
+by that success decoder; its association belongs to the authenticated exchange.
+
+All Scope IDs are UUIDv7 when present; tenant/site/purpose/privacy are required,
+privacy is a known nonzero canonical value, groups are ordered unique opaque IDs
+bounded to 256. Timestamp seconds/nanos use protobuf's exact supported range;
+intervals have a start and an optional strictly later end. No microsecond conversion.
+All unqualified integer enum values and missing required message fields fail closed.
+
+| Family | Contract meaning and hard limits |
+|---|---|
+| World query | Reuses QueryMemoryRequest in a restricted subset: exact caller scope/context, task/description, sorted output formats, latency 1..60000 ms, evidence count 1..256 and token budget 1..65536. Its old time_scope is absent: this wrapper owns exact world/recorded cuts. Targets are 1..32 complete keys sorted by encoded key. max_items 1..256 bounds each snapshot; max_bytes 1..1048576 bounds the whole reply. Current forbids recorded cuts; historical requires one, diff requires strictly ordered before/after cuts and include_historical_state. |
+| World read | Exact keys and canonical typed Belief, history/revision, source observations and unresolved identity alternatives. Missing Belief is explicit missing projection with no invented lineage. Each source selection is preserved; age is exact nonnegative evaluated_at minus observed_at. Evaluation equals read_at; recorded/computed timestamps cannot follow it. USE needs clock qualification and, for spatial predicates, frame qualification. Identity/artifact existence, real review and freshness eligibility remain owner checks. |
+| Compilation | Optional derived CompiledViews, ordered unique formats 1..3, exact UTF-8 content, SHA-256 content identity, pinned compiler and expiry strictly after read_at. Structured/blackboard use application/json; text uses text/plain; charset=utf-8. This new hash recipe does not change existing compiler outputs. E-08 must validate/render semantics, preserve citations, enforce actual token budgets and invalidate derived views on source lifecycle changes. Content decoding alone is not semantic validation. |
+| Episode | Read-only canonical history index: episode/task/planner session/scope/goal, initial sources, model/runtime/prompt/tool pins, snapshots, ordered unique execution steps and unfinished commitments. Steps and ID lists are bounded to 256. Terminal known Outcomes need IDs; an unknown delivery may not yet have one. Effect ACHIEVED needs observations, independent of command termination: a cancelled prefix can achieve an effect, and SUCCEEDED can have effect UNKNOWN. |
+| Procedure | Candidate references exact registered engram-skill source and source episode/outcome/evidence; validation binds source/target/execution/Outcome/independent observations; activation additionally names distinct validation and HUMAN approval Events plus simulation scope/profile. Lifecycle is a derived view, not a model-assigned promotion. Lists are bounded to 256, failures to 16. Pure checks do not prove actual validation, HUMAN admission or current applicability. |
+| Applicability | Query pins task, memory snapshot, candidate IDs, robot, recovery profile and evaluation time. Reply binds request digest; USE requires nonempty ACTIVE_SIM procedures without unmet conditions. Correlation restricts procedures to requested IDs/caller scope and requires expiry after evaluation. Current policy, capabilities, freshness and real qualification remain runtime checks. |
+| Simulator | Exact `engram.homewalk-simulator/v1` target with source/binding/robot-manifest/scene/runtime/recovery pins and SIMULATED provenance. START_OR_GET binds proposal, Decision, deadline and at most 32 ordered parameters. GET/CANCEL/GET_OBSERVATIONS forbid all start-target fields; cancel needs a cancellation UUID; only observation retrieval accepts a cursor. Durable receipt phase, termination and observed effect remain distinct. Correlation checks execution/command identity, cancel receipt presence and exact returned cursor increment. Actual cancel Event binding and at-most-one Outcome are owner checks. |
+| MODEL candidate batch | Session/package/import revision, exact model input and model/runtime/prompt/tool/schema pins, 1..256 ordered external candidates. Each has typed value, interval, source selections, quality profile and explicitly present uncertainty_ppm 0..1000000. Spatial candidates require source frame; traversable requires finite validity. Missing qualification remains a proposal, not SUPPORT. Registering this Event payload and retaining exact bytes is E-02 work. |
+
+The seven predicate/profile pairs are the existing uppercase `*_V1` profiles
+for owned_by, normal_location, observed_at, inside, on, in_room and traversable.
+Traversable is Boolean; the other six values are entity identities. Never conflate
+observed_at with normal_location or interpret ownership/permission as Authority.
+Belief lists/alternatives are bounded and ordered; unknown/disputed/redacted cannot
+carry selected facts, and disputed requires alternatives. Exact source roots,
+qualification receipts and current evidence lifecycle still require owner validation.
+
+World snapshot identity is
+`SHA256("ENGRAM\0HOMEWALK_WORLD_READ\0V1\0" || read_without_snapshot_sha256)`.
+START_OR_GET command identity is
+`SHA256("ENGRAM\0HOMEWALK_SIMULATOR_COMMAND\0V1\0" || command_without_command_sha256)`;
+get/cancel/observations retain that original start digest. Wire parameter names are
+ASCII `[a-z][a-z0-9_]{0,63}` and values only UUID entities, Booleans or integers
+within +/-1,000,000,000. These are transport bounds, not qualified actuator limits.
+No client endpoint, executable, arbitrary text/JSON or private simulator ID is accepted.
+
+Artifact references carry kind, bounded name/version, 32-byte content hash and
+owner hash profile, never a URL/payload. Model/runtime/prompt/tool/scene/robot/world/
+recovery/clock/frame/projection/schema artifacts use SHA-256 of exact retained bytes.
+Procedure source and binding instead preserve the existing engram-skill v0 BLAKE3
+recipes: `BLAKE3(domain || NUL || serde_json::to_vec(owner_struct))`, domains
+`engram.skill.procedure.v0` and `engram.skill.binding.v0`. Do not hash arbitrary
+JSON or protobuf and call it the existing procedure identity. Registration and
+canonical ProcedureVersion mapping remain E-10 owner work; a reference cannot
+submit an unregistered executable. Hash matching does not confer qualification.
 
 ## Transport and errors
 
@@ -156,8 +217,14 @@ private evidence. Restriction/revocation is not successful preview fallback.
 reason. Unsupported contracts use PROTOCOL_VERSION_MISMATCH; malformed input
 uses INVALID_ARGUMENT; changed content uses HASH_MISMATCH + DIGEST_CONFLICT;
 missing evidence uses EVIDENCE_MISSING. Other declared reasons retain their
-separate canonical policy/authority/runtime meaning and need operation-specific
-pairing tests when their operations are implemented. `retryable` means reconcile
+separate canonical policy/authority/runtime meaning. Both consumers enforce this
+exact mapping (all other pairs fail): invalid argument/incompatible robot →
+INVALID_ARGUMENT; unsupported contract → PROTOCOL_VERSION_MISMATCH; untrusted
+source → UNAUTHORIZED; revoked consent → POLICY_DENIED; scope mismatch →
+SCOPE_DENIED; digest conflict → HASH_MISMATCH; missing evidence → EVIDENCE_MISSING;
+ambiguous identity/unqualified geometry/stale precondition/outcome unknown →
+DEGRADED_MODE; expired decision → DECISION_EXPIRED; unavailable model →
+MODEL_UNAVAILABLE; unavailable runtime → RETRYABLE. `retryable` means reconcile
 the same key when eligible, never allocate a replacement execution/import key.
 
 ## Fixture provenance and consumer handoff
@@ -167,6 +234,10 @@ by the small independent writer in `tests/homewalk_demo/generate_fixtures.py`,
 not by either production decoder. Both Rust and Python construct the golden
 request independently and exercise the shared failures and request digests.
 The real existing Event integrity/relay seam is separately exercised.
+`fixtures/responses.json` adds 47 independent receipt cases and
+`fixtures/operations.json` adds operation and request/reply cases, regenerated
+by their corresponding `tests/homewalk_demo/generate_*.py` scripts. All synthetic
+artifact names/digests are shape-test data, not installed or qualified artifacts.
 
 The base64 container `fixtures/teaching-selection.json.base64` preserves all
 26,188 original bytes (including the absence of a final newline) from

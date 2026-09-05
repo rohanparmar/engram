@@ -40,3 +40,25 @@ EMP release policy. Remaining operation families, source admission, durable
 stages and Homewalk runtime evidence are separately listed in the
 [C-02 report](../task-reports/C-02.md). The maintainer's approval is recorded;
 no repeated human-approval request is introduced by this staged implementation.
+
+## Additive operation-contract continuation
+
+Under the same recorded maintainer approval, `homewalk_operations.proto` adds
+world/compilation, episode, procedure lifecycle/applicability, MODEL candidate
+batch and separately versioned simulator message families. Descriptor baseline 9
+preserves 1–8. `api/homewalk-operations-v1.openapi.yaml` projects binary operation
+arms with independently assigned capability headers; no route is activated here.
+
+The restricted map-free profile reuses canonical Scope, exact nanosecond time,
+ScalarValue and Belief, forbidding their Struct escape fields only in this new
+profile. Source age must bind the read snapshot; content identity never implies
+source qualification. Runtime procedure/binding identity remains the existing
+engram-skill BLAKE3 recipe, not a newly invented protobuf/JSON equivalence.
+Compiled output has an explicitly new SHA-256 exact-content profile; existing
+compiler outputs and fixture-v4 dispatch/digests remain unchanged.
+
+Receipt/reply consumers check shape, source/request membership and digests;
+they do not verify server authenticity, persisted effects, current policy or
+actual review/validation. Procedure body registration, qualified profiles and
+simulator execution are separate owner implementations, not hidden in artifact
+references. Source observations and evaluator success remain distinct.

@@ -1,5 +1,17 @@
 # Remaining C-02 creation seams
 
+## Operation-contract continuation
+
+The inventory below is historical at b322ccb. The subsequent C-02 continuation
+adds typed operation families and success-reply/receipt consumers; see the current
+[task delta](../../task-reports/C-02.md). Its offline vectors do not complete the
+runtime work described in the owner column. Canonical procedure source registration,
+runtime routes, C-03 qualification and actual Homewalk/Swift remain outstanding.
+Do not read the historical “still needs” statements as a reason to recreate the
+new `homewalk_operations.proto` contract or the preserved runtime foundations.
+
+## Historical b322ccb source inventory
+
 Engram source inventory at `b322ccb50b332d550abe4549a93bdec529d51fe0`.
 This is a source map, not new contract acceptance. The maintainer's approval is
 recorded; missing schemas are assigned creation work, not an approval blocker.

@@ -4517,6 +4517,746 @@ impl CommitmentStatus {
         }
     }
 }
+/// Bootstrap draft additive unreleased C-02 contracts. No new service/route is implied by a
+/// declaration. Existing Events and fixture-v4 execution retain their contracts.
+/// The operation profile forbids all Struct-valued fields (including nested
+/// ScalarValue.json_value and Belief.actionability_summary). No signed Event is
+/// reconstructed here. Artifact references must resolve through their owner;
+/// content identity is neither schema validity, source qualification nor consent.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkOperation {
+    /// Exactly "engram.homewalk-operations/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(oneof="homewalk_operation::Body", tags="2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15")]
+    pub body: ::core::option::Option<homewalk_operation::Body>,
+}
+/// Nested message and enum types in `HomewalkOperation`.
+pub mod homewalk_operation {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Body {
+        #[prost(message, tag="2")]
+        WorldQuery(super::HomewalkWorldQuery),
+        #[prost(message, tag="3")]
+        WorldRead(super::HomewalkWorldRead),
+        #[prost(message, tag="4")]
+        EpisodeQuery(super::HomewalkEpisodeQuery),
+        #[prost(message, tag="5")]
+        EpisodeRead(super::HomewalkEpisodeRead),
+        #[prost(message, tag="6")]
+        ProcedureCandidate(super::HomewalkProcedureCandidate),
+        #[prost(message, tag="7")]
+        ProcedureValidation(super::HomewalkProcedureValidation),
+        #[prost(message, tag="8")]
+        ProcedureActivation(super::HomewalkProcedureActivation),
+        #[prost(message, tag="9")]
+        ProcedureRead(super::HomewalkProcedureRead),
+        #[prost(message, tag="10")]
+        ApplicabilityQuery(super::HomewalkApplicabilityQuery),
+        #[prost(message, tag="11")]
+        ApplicabilityRead(super::HomewalkApplicabilityRead),
+        #[prost(message, tag="12")]
+        SimulatorCommand(super::HomewalkSimulatorCommand),
+        #[prost(message, tag="13")]
+        SimulatorReceipt(super::HomewalkSimulatorReceipt),
+        #[prost(message, tag="14")]
+        Failure(super::HomewalkFailure),
+        #[prost(message, tag="15")]
+        CandidateBatch(super::HomewalkCandidateBatch),
+    }
+}
+/// No URI, executable, secret URL, or arbitrary payload. name/version identify
+/// an immutable registered object; hash_profile names its owner's exact recipe.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkArtifactReference {
+    #[prost(enumeration="HomewalkArtifactKind", tag="1")]
+    pub kind: i32,
+    #[prost(message, optional, tag="2")]
+    pub artifact: ::core::option::Option<ArtifactVersion>,
+    #[prost(enumeration="HomewalkHashProfile", tag="3")]
+    pub hash_profile: i32,
+}
+/// Complete projection keys, not permission to widen an authenticated scope.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkWorldKey {
+    #[prost(bytes="vec", tag="1")]
+    pub subject_entity_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub predicate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(string, tag="4")]
+    pub projection_profile: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkWorldQuery {
+    #[prost(message, optional, tag="1")]
+    pub query: ::core::option::Option<QueryMemoryRequest>,
+    #[prost(message, repeated, tag="2")]
+    pub targets: ::prost::alloc::vec::Vec<HomewalkWorldKey>,
+    #[prost(enumeration="HomewalkReadMode", tag="3")]
+    pub mode: i32,
+    #[prost(message, optional, tag="4")]
+    pub world_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="5")]
+    pub recorded_as_of: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="6")]
+    pub before_recorded_as_of: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(uint32, tag="7")]
+    pub max_items: u32,
+    #[prost(uint32, tag="8")]
+    pub max_bytes: u32,
+    #[prost(message, optional, tag="9")]
+    pub freshness_profile: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(bool, tag="10")]
+    pub include_unresolved: bool,
+}
+/// Age is a view at evaluated_at, never a rewritten source observation time.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkObservationView {
+    #[prost(message, optional, tag="1")]
+    pub source: ::core::option::Option<HomewalkSourceSelection>,
+    #[prost(message, optional, tag="2")]
+    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="3")]
+    pub evaluated_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="4")]
+    pub age: ::core::option::Option<::prost_types::Duration>,
+    #[prost(message, optional, tag="5")]
+    pub clock_uncertainty: ::core::option::Option<::prost_types::Duration>,
+    #[prost(enumeration="Decision", tag="6")]
+    pub freshness_decision: i32,
+    #[prost(message, optional, tag="7")]
+    pub freshness_profile: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="8")]
+    pub clock_qualification: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="9")]
+    pub frame_qualification: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(bytes="vec", tag="10")]
+    pub independent_root_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkWorldItem {
+    #[prost(message, optional, tag="1")]
+    pub key: ::core::option::Option<HomewalkWorldKey>,
+    /// Absent belief means explicit missing projection, never a default fact.
+    #[prost(message, optional, tag="2")]
+    pub belief: ::core::option::Option<Belief>,
+    #[prost(bytes="vec", tag="3")]
+    pub history_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub projection_revision: u64,
+    #[prost(message, optional, tag="5")]
+    pub recorded_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, repeated, tag="6")]
+    pub observations: ::prost::alloc::vec::Vec<HomewalkObservationView>,
+    #[prost(bytes="vec", repeated, tag="7")]
+    pub identity_alternative_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkWorldRead {
+    #[prost(bytes="vec", tag="1")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    /// Read-only database snapshot time, not a commit-final watermark.
+    #[prost(message, optional, tag="3")]
+    pub read_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, repeated, tag="4")]
+    pub items: ::prost::alloc::vec::Vec<HomewalkWorldItem>,
+    #[prost(message, repeated, tag="5")]
+    pub before_items: ::prost::alloc::vec::Vec<HomewalkWorldItem>,
+    #[prost(bytes="vec", tag="6")]
+    pub snapshot_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="7")]
+    pub projection: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="8")]
+    pub compilation: ::core::option::Option<HomewalkCompilation>,
+}
+/// Optional derived output, never a second Claim/Belief store. In this new
+/// profile only, CompiledView.content_hash is SHA-256 of its exact content bytes.
+/// STRUCTURED and BEHAVIOR_TREE_BLACKBOARD use application/json; TEXT uses
+/// text/plain; charset=utf-8. All content is bounded UTF-8. E-08 owns compilation
+/// semantics, citations, budgets and source-lifecycle invalidation.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkCompilation {
+    #[prost(message, repeated, tag="1")]
+    pub views: ::prost::alloc::vec::Vec<CompiledView>,
+    #[prost(message, optional, tag="2")]
+    pub compiler: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="3")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkEpisodeQuery {
+    #[prost(bytes="vec", tag="1")]
+    pub episode_id: ::prost::alloc::vec::Vec<u8>,
+}
+/// Read projection of canonical execution history, not posted success text.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkEpisodeStep {
+    #[prost(bytes="vec", tag="1")]
+    pub proposal_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub decision_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub outcome_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="ActionOutcomeStatus", tag="5")]
+    pub termination: i32,
+    #[prost(enumeration="HomewalkEffectVerdict", tag="6")]
+    pub effect_verdict: i32,
+    #[prost(message, repeated, tag="7")]
+    pub observations: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    #[prost(bytes="vec", tag="8")]
+    pub assessment_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="9")]
+    pub assessment_revision: u64,
+    #[prost(message, optional, tag="10")]
+    pub failure: ::core::option::Option<HomewalkFailure>,
+    #[prost(bytes="vec", repeated, tag="11")]
+    pub recovery_candidate_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkEpisodeRead {
+    #[prost(bytes="vec", tag="1")]
+    pub episode_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub task_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub planner_session_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="4")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(string, tag="5")]
+    pub goal: ::prost::alloc::string::String,
+    #[prost(bytes="vec", repeated, tag="6")]
+    pub entity_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, repeated, tag="7")]
+    pub initial_observations: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    #[prost(bytes="vec", repeated, tag="8")]
+    pub memory_snapshot_sha256: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="9")]
+    pub retrieved_item_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, repeated, tag="10")]
+    pub planner_artifacts: ::prost::alloc::vec::Vec<HomewalkArtifactReference>,
+    #[prost(message, repeated, tag="11")]
+    pub steps: ::prost::alloc::vec::Vec<HomewalkEpisodeStep>,
+    #[prost(bytes="vec", repeated, tag="12")]
+    pub unfinished_commitment_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(uint64, tag="13")]
+    pub revision: u64,
+}
+/// source resolves to a registered immutable engram-skill Procedure object.
+/// Registration validates its actual type and existing v0 hash recipe. This
+/// operation never accepts executable text or an untyped success narrative.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkProcedureCandidate {
+    #[prost(bytes="vec", tag="1")]
+    pub candidate_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub source: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(bytes="vec", tag="3")]
+    pub source_episode_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub source_outcome_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, repeated, tag="5")]
+    pub source_evidence: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkSimulationTarget {
+    /// Exactly "engram.homewalk-simulator/v1"; no fixture-v4 reinterpretation.
+    #[prost(string, tag="1")]
+    pub adapter_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub procedure: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="3")]
+    pub binding: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="4")]
+    pub robot_manifest: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="5")]
+    pub scene: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="6")]
+    pub runtime: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="7")]
+    pub recovery_profile: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(bytes="vec", tag="8")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    /// Exactly "SIMULATED". No physical mode in this contract.
+    #[prost(string, tag="9")]
+    pub provenance: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkProcedureValidation {
+    #[prost(bytes="vec", tag="1")]
+    pub candidate_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub source: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="3")]
+    pub target: ::core::option::Option<HomewalkSimulationTarget>,
+    #[prost(bytes="vec", tag="4")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub outcome_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="6")]
+    pub independent_observations: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    #[prost(enumeration="HomewalkEffectVerdict", tag="7")]
+    pub effect_verdict: i32,
+    #[prost(message, repeated, tag="8")]
+    pub failures: ::prost::alloc::vec::Vec<HomewalkFailure>,
+    #[prost(message, optional, tag="9")]
+    pub evaluated_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkProcedureActivation {
+    #[prost(bytes="vec", tag="1")]
+    pub candidate_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub source: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(bytes="vec", tag="3")]
+    pub validation_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub approval_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="5")]
+    pub simulation_scope: ::core::option::Option<Scope>,
+    #[prost(message, optional, tag="6")]
+    pub recovery_profile: ::core::option::Option<HomewalkArtifactReference>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkProcedureRead {
+    #[prost(bytes="vec", tag="1")]
+    pub candidate_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub source: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(enumeration="HomewalkProcedureLifecycle", tag="3")]
+    pub lifecycle: i32,
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub validation_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="5")]
+    pub activation_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="6")]
+    pub invalidation_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="7")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="8")]
+    pub revision: u64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkApplicabilityQuery {
+    #[prost(bytes="vec", tag="1")]
+    pub task_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub memory_snapshot_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", repeated, tag="3")]
+    pub candidate_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="4")]
+    pub robot_manifest: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="5")]
+    pub recovery_profile: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="6")]
+    pub evaluated_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkApplicabilityRead {
+    #[prost(bytes="vec", tag="1")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="2")]
+    pub procedures: ::prost::alloc::vec::Vec<HomewalkProcedureRead>,
+    #[prost(message, repeated, tag="3")]
+    pub unmet_conditions: ::prost::alloc::vec::Vec<HomewalkFailure>,
+    /// Even USE means applicable memory, never dispatch authorization.
+    #[prost(enumeration="Decision", tag="4")]
+    pub decision: i32,
+    #[prost(message, optional, tag="5")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkBoundParameter {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub value: ::core::option::Option<ScalarValue>,
+}
+/// Produced only by Engram after current authorization and exact target checks.
+/// Shape validity or possession of serialized IDs is not that authorization.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkSimulatorCommand {
+    #[prost(enumeration="HomewalkSimulatorOperation", tag="1")]
+    pub operation: i32,
+    #[prost(bytes="vec", tag="2")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub command_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="4")]
+    pub idempotency_key: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="5")]
+    pub proposal_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub decision_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="7")]
+    pub target: ::core::option::Option<HomewalkSimulationTarget>,
+    #[prost(message, repeated, tag="8")]
+    pub parameters: ::prost::alloc::vec::Vec<HomewalkBoundParameter>,
+    #[prost(message, optional, tag="9")]
+    pub deadline: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(bytes="vec", tag="10")]
+    pub cancellation_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="11")]
+    pub observation_cursor: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkSimulatorReceipt {
+    #[prost(bytes="vec", tag="1")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub command_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="HomewalkDispatchPhase", tag="3")]
+    pub phase: i32,
+    #[prost(enumeration="ActionOutcomeStatus", tag="4")]
+    pub termination: i32,
+    #[prost(enumeration="HomewalkEffectVerdict", tag="5")]
+    pub effect_verdict: i32,
+    #[prost(message, repeated, tag="6")]
+    pub observations: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    #[prost(uint64, tag="7")]
+    pub observation_cursor: u64,
+    #[prost(bytes="vec", tag="8")]
+    pub cancellation_receipt_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="9")]
+    pub outcome_id: ::prost::alloc::vec::Vec<u8>,
+    /// Exactly "SIMULATED"; independent scoring is not admitted evidence.
+    #[prost(string, tag="10")]
+    pub provenance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="11")]
+    pub failure: ::core::option::Option<HomewalkFailure>,
+    #[prost(uint64, tag="12")]
+    pub receipt_revision: u64,
+}
+/// Newly authored MODEL candidate schema; never reuse the old 16-field VLM run
+/// receipt with a different meaning. A typed proposal is not an accepted Claim.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkWorldCandidate {
+    #[prost(string, tag="1")]
+    pub external_candidate_id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub subject_external_id: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub predicate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="6")]
+    pub world_valid_time: ::core::option::Option<TimeInterval>,
+    #[prost(message, repeated, tag="7")]
+    pub source_evidence: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    #[prost(message, optional, tag="8")]
+    pub clock_qualification: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="9")]
+    pub frame_qualification: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="10")]
+    pub quality_profile: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(string, tag="11")]
+    pub source_frame: ::prost::alloc::string::String,
+    /// Required presence: absent is unknown, not a synthetic zero-uncertainty value.
+    #[prost(uint32, optional, tag="12")]
+    pub uncertainty_ppm: ::core::option::Option<u32>,
+    #[prost(oneof="homewalk_world_candidate::ProposedValue", tags="4, 5")]
+    pub proposed_value: ::core::option::Option<homewalk_world_candidate::ProposedValue>,
+}
+/// Nested message and enum types in `HomewalkWorldCandidate`.
+pub mod homewalk_world_candidate {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum ProposedValue {
+        #[prost(string, tag="4")]
+        ExternalEntityValue(::prost::alloc::string::String),
+        #[prost(message, tag="5")]
+        CanonicalValue(super::ScalarValue),
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkCandidateBatch {
+    #[prost(string, tag="1")]
+    pub source_session_id: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub source_package_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="3")]
+    pub imported_revision: u64,
+    #[prost(message, repeated, tag="4")]
+    pub candidates: ::prost::alloc::vec::Vec<HomewalkWorldCandidate>,
+    #[prost(message, repeated, tag="5")]
+    pub model_artifacts: ::prost::alloc::vec::Vec<HomewalkArtifactReference>,
+    #[prost(bytes="vec", tag="6")]
+    pub model_input_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkArtifactKind {
+    Unspecified = 0,
+    Model = 1,
+    Runtime = 2,
+    Prompt = 3,
+    ToolSchema = 4,
+    Scene = 5,
+    RobotManifest = 6,
+    WorldProfile = 7,
+    RecoveryProfile = 8,
+    ProcedureSource = 9,
+    ProcedureBinding = 10,
+    ClockQualification = 11,
+    FrameQualification = 12,
+    Projection = 13,
+    CandidateSchema = 14,
+}
+impl HomewalkArtifactKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_ARTIFACT_KIND_UNSPECIFIED",
+            Self::Model => "HOMEWALK_ARTIFACT_KIND_MODEL",
+            Self::Runtime => "HOMEWALK_ARTIFACT_KIND_RUNTIME",
+            Self::Prompt => "HOMEWALK_ARTIFACT_KIND_PROMPT",
+            Self::ToolSchema => "HOMEWALK_ARTIFACT_KIND_TOOL_SCHEMA",
+            Self::Scene => "HOMEWALK_ARTIFACT_KIND_SCENE",
+            Self::RobotManifest => "HOMEWALK_ARTIFACT_KIND_ROBOT_MANIFEST",
+            Self::WorldProfile => "HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE",
+            Self::RecoveryProfile => "HOMEWALK_ARTIFACT_KIND_RECOVERY_PROFILE",
+            Self::ProcedureSource => "HOMEWALK_ARTIFACT_KIND_PROCEDURE_SOURCE",
+            Self::ProcedureBinding => "HOMEWALK_ARTIFACT_KIND_PROCEDURE_BINDING",
+            Self::ClockQualification => "HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION",
+            Self::FrameQualification => "HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION",
+            Self::Projection => "HOMEWALK_ARTIFACT_KIND_PROJECTION",
+            Self::CandidateSchema => "HOMEWALK_ARTIFACT_KIND_CANDIDATE_SCHEMA",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_ARTIFACT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_ARTIFACT_KIND_MODEL" => Some(Self::Model),
+            "HOMEWALK_ARTIFACT_KIND_RUNTIME" => Some(Self::Runtime),
+            "HOMEWALK_ARTIFACT_KIND_PROMPT" => Some(Self::Prompt),
+            "HOMEWALK_ARTIFACT_KIND_TOOL_SCHEMA" => Some(Self::ToolSchema),
+            "HOMEWALK_ARTIFACT_KIND_SCENE" => Some(Self::Scene),
+            "HOMEWALK_ARTIFACT_KIND_ROBOT_MANIFEST" => Some(Self::RobotManifest),
+            "HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE" => Some(Self::WorldProfile),
+            "HOMEWALK_ARTIFACT_KIND_RECOVERY_PROFILE" => Some(Self::RecoveryProfile),
+            "HOMEWALK_ARTIFACT_KIND_PROCEDURE_SOURCE" => Some(Self::ProcedureSource),
+            "HOMEWALK_ARTIFACT_KIND_PROCEDURE_BINDING" => Some(Self::ProcedureBinding),
+            "HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION" => Some(Self::ClockQualification),
+            "HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION" => Some(Self::FrameQualification),
+            "HOMEWALK_ARTIFACT_KIND_PROJECTION" => Some(Self::Projection),
+            "HOMEWALK_ARTIFACT_KIND_CANDIDATE_SCHEMA" => Some(Self::CandidateSchema),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkHashProfile {
+    Unspecified = 0,
+    Sha256ExactBytes = 1,
+    EngramSkillSourceV0 = 2,
+    EngramSkillBindingV0 = 3,
+}
+impl HomewalkHashProfile {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_HASH_PROFILE_UNSPECIFIED",
+            Self::Sha256ExactBytes => "HOMEWALK_HASH_PROFILE_SHA256_EXACT_BYTES",
+            Self::EngramSkillSourceV0 => "HOMEWALK_HASH_PROFILE_ENGRAM_SKILL_SOURCE_V0",
+            Self::EngramSkillBindingV0 => "HOMEWALK_HASH_PROFILE_ENGRAM_SKILL_BINDING_V0",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_HASH_PROFILE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_HASH_PROFILE_SHA256_EXACT_BYTES" => Some(Self::Sha256ExactBytes),
+            "HOMEWALK_HASH_PROFILE_ENGRAM_SKILL_SOURCE_V0" => Some(Self::EngramSkillSourceV0),
+            "HOMEWALK_HASH_PROFILE_ENGRAM_SKILL_BINDING_V0" => Some(Self::EngramSkillBindingV0),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkReadMode {
+    Unspecified = 0,
+    Current = 1,
+    Historical = 2,
+    Diff = 3,
+}
+impl HomewalkReadMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_READ_MODE_UNSPECIFIED",
+            Self::Current => "HOMEWALK_READ_MODE_CURRENT",
+            Self::Historical => "HOMEWALK_READ_MODE_HISTORICAL",
+            Self::Diff => "HOMEWALK_READ_MODE_DIFF",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_READ_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_READ_MODE_CURRENT" => Some(Self::Current),
+            "HOMEWALK_READ_MODE_HISTORICAL" => Some(Self::Historical),
+            "HOMEWALK_READ_MODE_DIFF" => Some(Self::Diff),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkEffectVerdict {
+    Unspecified = 0,
+    Unknown = 1,
+    Achieved = 2,
+    NotAchieved = 3,
+}
+impl HomewalkEffectVerdict {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_EFFECT_VERDICT_UNSPECIFIED",
+            Self::Unknown => "HOMEWALK_EFFECT_VERDICT_UNKNOWN",
+            Self::Achieved => "HOMEWALK_EFFECT_VERDICT_ACHIEVED",
+            Self::NotAchieved => "HOMEWALK_EFFECT_VERDICT_NOT_ACHIEVED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_EFFECT_VERDICT_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_EFFECT_VERDICT_UNKNOWN" => Some(Self::Unknown),
+            "HOMEWALK_EFFECT_VERDICT_ACHIEVED" => Some(Self::Achieved),
+            "HOMEWALK_EFFECT_VERDICT_NOT_ACHIEVED" => Some(Self::NotAchieved),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkProcedureLifecycle {
+    Unspecified = 0,
+    Candidate = 1,
+    Validating = 2,
+    ValidatedSim = 3,
+    ActiveSim = 4,
+    Rejected = 5,
+    Invalidated = 6,
+}
+impl HomewalkProcedureLifecycle {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_PROCEDURE_LIFECYCLE_UNSPECIFIED",
+            Self::Candidate => "HOMEWALK_PROCEDURE_LIFECYCLE_CANDIDATE",
+            Self::Validating => "HOMEWALK_PROCEDURE_LIFECYCLE_VALIDATING",
+            Self::ValidatedSim => "HOMEWALK_PROCEDURE_LIFECYCLE_VALIDATED_SIM",
+            Self::ActiveSim => "HOMEWALK_PROCEDURE_LIFECYCLE_ACTIVE_SIM",
+            Self::Rejected => "HOMEWALK_PROCEDURE_LIFECYCLE_REJECTED",
+            Self::Invalidated => "HOMEWALK_PROCEDURE_LIFECYCLE_INVALIDATED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_PROCEDURE_LIFECYCLE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_PROCEDURE_LIFECYCLE_CANDIDATE" => Some(Self::Candidate),
+            "HOMEWALK_PROCEDURE_LIFECYCLE_VALIDATING" => Some(Self::Validating),
+            "HOMEWALK_PROCEDURE_LIFECYCLE_VALIDATED_SIM" => Some(Self::ValidatedSim),
+            "HOMEWALK_PROCEDURE_LIFECYCLE_ACTIVE_SIM" => Some(Self::ActiveSim),
+            "HOMEWALK_PROCEDURE_LIFECYCLE_REJECTED" => Some(Self::Rejected),
+            "HOMEWALK_PROCEDURE_LIFECYCLE_INVALIDATED" => Some(Self::Invalidated),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkSimulatorOperation {
+    Unspecified = 0,
+    StartOrGet = 1,
+    Get = 2,
+    Cancel = 3,
+    GetObservations = 4,
+}
+impl HomewalkSimulatorOperation {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_SIMULATOR_OPERATION_UNSPECIFIED",
+            Self::StartOrGet => "HOMEWALK_SIMULATOR_OPERATION_START_OR_GET",
+            Self::Get => "HOMEWALK_SIMULATOR_OPERATION_GET",
+            Self::Cancel => "HOMEWALK_SIMULATOR_OPERATION_CANCEL",
+            Self::GetObservations => "HOMEWALK_SIMULATOR_OPERATION_GET_OBSERVATIONS",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_SIMULATOR_OPERATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_SIMULATOR_OPERATION_START_OR_GET" => Some(Self::StartOrGet),
+            "HOMEWALK_SIMULATOR_OPERATION_GET" => Some(Self::Get),
+            "HOMEWALK_SIMULATOR_OPERATION_CANCEL" => Some(Self::Cancel),
+            "HOMEWALK_SIMULATOR_OPERATION_GET_OBSERVATIONS" => Some(Self::GetObservations),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkDispatchPhase {
+    Unspecified = 0,
+    Accepted = 1,
+    Dispatched = 2,
+    Running = 3,
+    Terminal = 4,
+}
+impl HomewalkDispatchPhase {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_DISPATCH_PHASE_UNSPECIFIED",
+            Self::Accepted => "HOMEWALK_DISPATCH_PHASE_ACCEPTED",
+            Self::Dispatched => "HOMEWALK_DISPATCH_PHASE_DISPATCHED",
+            Self::Running => "HOMEWALK_DISPATCH_PHASE_RUNNING",
+            Self::Terminal => "HOMEWALK_DISPATCH_PHASE_TERMINAL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_DISPATCH_PHASE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_DISPATCH_PHASE_ACCEPTED" => Some(Self::Accepted),
+            "HOMEWALK_DISPATCH_PHASE_DISPATCHED" => Some(Self::Dispatched),
+            "HOMEWALK_DISPATCH_PHASE_RUNNING" => Some(Self::Running),
+            "HOMEWALK_DISPATCH_PHASE_TERMINAL" => Some(Self::Terminal),
+            _ => None,
+        }
+    }
+}
 // Bootstrap draft reconstructed from the prose specification; not released v1.
 
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
