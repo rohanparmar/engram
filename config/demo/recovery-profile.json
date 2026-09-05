@@ -1,0 +1,13 @@
+{
+  "contract_version": "engram.homewalk-recovery-profile/v1",
+  "provenance": "SIMULATED",
+  "status": "LOCAL_UNQUALIFIED",
+  "automatic_activation": false,
+  "artifacts": [],
+  "evaluation_budget": {
+    "held_out_triples": 40,
+    "maximum_steps": null,
+    "maximum_model_tokens": null,
+    "maximum_wall_time_ms": null
+  }
+}

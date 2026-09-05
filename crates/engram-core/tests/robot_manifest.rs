@@ -96,6 +96,137 @@ fn validates_the_bounded_manifest_schema() {
 }
 
 #[test]
+fn homewalk_body_checks_require_available_sensors_explicit_payload_and_clearance() {
+    use engram_core::homewalk_profiles::{BodyFailure, BodyRequirements};
+    let wire = br#"{"contract_version":"engram.homewalk-body-requirements/v1","sensors":["front-camera"],"effectors":["arm"],"skills":["pick"],"coordinate_frames":["base"],"privacy_class":2,"minimum_payload_grams":500,"available_clearance_width_mm":900}"#;
+    let requirements = BodyRequirements::decode_exact(wire).unwrap();
+    let mut robot = manifest("1");
+    let check = |robot| requirements.check(&ValidatedRobotManifest::try_from_proto(robot).unwrap());
+    assert_eq!(check(robot.clone()), Err(BodyFailure::UnqualifiedPayload));
+    robot.payload_and_reach_limits = Some(Struct {
+        fields: [(
+            "homewalk_limits_v1".into(),
+            prost_types::Value {
+                kind: Some(prost_types::value::Kind::StructValue(Struct {
+                    fields: [(
+                        "maximum_payload_grams".into(),
+                        prost_types::Value {
+                            kind: Some(prost_types::value::Kind::NumberValue(1000.0)),
+                        },
+                    )]
+                    .into(),
+                })),
+            },
+        )]
+        .into(),
+    });
+    assert_eq!(check(robot.clone()), Err(BodyFailure::UnqualifiedClearance));
+    if let Some(prost_types::value::Kind::StructValue(limits)) = robot
+        .payload_and_reach_limits
+        .as_mut()
+        .unwrap()
+        .fields
+        .get_mut("homewalk_limits_v1")
+        .unwrap()
+        .kind
+        .as_mut()
+    {
+        limits.fields.insert(
+            "minimum_clearance_width_mm".into(),
+            prost_types::Value {
+                kind: Some(prost_types::value::Kind::NumberValue(900.0)),
+            },
+        );
+    }
+    assert_eq!(check(robot.clone()), Ok(()));
+    robot.sensor_capabilities[0].status = CapabilityStatus::Revoked as i32;
+    assert_eq!(check(robot), Err(BodyFailure::MissingSensor));
+}
+
+fn homewalk_body(payload: f64, clearance: f64) -> RobotManifest {
+    use prost_types::{value::Kind, Value};
+    let mut robot = manifest("1");
+    robot.payload_and_reach_limits = Some(Struct {
+        fields: [(
+            "homewalk_limits_v1".into(),
+            Value {
+                kind: Some(Kind::StructValue(Struct {
+                    fields: [
+                        (
+                            "maximum_payload_grams".into(),
+                            Value {
+                                kind: Some(Kind::NumberValue(payload)),
+                            },
+                        ),
+                        (
+                            "minimum_clearance_width_mm".into(),
+                            Value {
+                                kind: Some(Kind::NumberValue(clearance)),
+                            },
+                        ),
+                    ]
+                    .into(),
+                })),
+            },
+        )]
+        .into(),
+    });
+    robot
+}
+
+#[test]
+fn homewalk_body_limit_boundaries_and_unavailable_domains_cannot_bind_silently() {
+    use engram_core::homewalk_profiles::{BodyFailure, BodyRequirements};
+    let wire = br#"{"contract_version":"engram.homewalk-body-requirements/v1","sensors":["front-camera"],"effectors":["arm"],"skills":["pick"],"coordinate_frames":["base"],"privacy_class":2,"minimum_payload_grams":500,"available_clearance_width_mm":900}"#;
+    let requirements = BodyRequirements::decode_exact(wire).unwrap();
+    let check = |robot| requirements.check(&ValidatedRobotManifest::try_from_proto(robot).unwrap());
+    assert_eq!(check(homewalk_body(500.0, 900.0)), Ok(()));
+    assert_eq!(
+        check(homewalk_body(499.0, 900.0)),
+        Err(BodyFailure::InsufficientPayload)
+    );
+    assert_eq!(
+        check(homewalk_body(500.0, 901.0)),
+        Err(BodyFailure::InsufficientClearance)
+    );
+    assert_eq!(
+        check(homewalk_body(500.5, 900.0)),
+        Err(BodyFailure::UnqualifiedPayload)
+    );
+    assert_eq!(
+        check(homewalk_body(500.0, 0.0)),
+        Err(BodyFailure::UnqualifiedClearance)
+    );
+    for status in [
+        CapabilityStatus::Degraded,
+        CapabilityStatus::Unavailable,
+        CapabilityStatus::Revoked,
+    ] {
+        let mut robot = homewalk_body(500.0, 900.0);
+        robot.sensor_capabilities[0].status = status as i32;
+        assert_eq!(check(robot), Err(BodyFailure::MissingSensor));
+        let mut robot = homewalk_body(500.0, 900.0);
+        robot.effector_capabilities[0].status = status as i32;
+        assert_eq!(check(robot), Err(BodyFailure::MissingEffector));
+        let mut robot = homewalk_body(500.0, 900.0);
+        robot.skills[0].status = status as i32;
+        assert_eq!(check(robot), Err(BodyFailure::MissingSkill));
+    }
+    let mut robot = homewalk_body(500.0, 900.0);
+    robot.supported_privacy_classes = vec![PrivacyClass::Public as i32];
+    assert_eq!(check(robot), Err(BodyFailure::UnsupportedPrivacy));
+    let mut request: serde_json::Value = serde_json::from_slice(wire).unwrap();
+    request["coordinate_frames"] = serde_json::json!(["unregistered-frame"]);
+    let requirements =
+        BodyRequirements::decode_exact(&serde_json::to_vec(&request).unwrap()).unwrap();
+    assert_eq!(
+        requirements
+            .check(&ValidatedRobotManifest::try_from_proto(homewalk_body(500.0, 900.0)).unwrap()),
+        Err(BodyFailure::MissingFrame)
+    );
+}
+
+#[test]
 fn rejects_duplicate_capability_identity() {
     let mut candidate = manifest("1");
     candidate

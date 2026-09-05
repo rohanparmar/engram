@@ -1,0 +1,15 @@
+{
+  "contract_version": "engram.homewalk-world-profile/v1",
+  "provenance": "SIMULATED",
+  "status": "LOCAL_UNQUALIFIED",
+  "maximum_observation_age_ns": {
+    "owned_by": null,
+    "normal_location": null,
+    "observed_at": null,
+    "inside": null,
+    "on": null,
+    "in_room": null,
+    "traversable": null
+  },
+  "maximum_clock_uncertainty_ns": null
+}

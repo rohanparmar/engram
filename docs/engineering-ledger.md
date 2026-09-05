@@ -13956,3 +13956,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   passed (226 shape vectors/40 reply pairs). This later correction needs its own
   final fixed-revision gates. Original hashes, canonical statuses and existing
   foundations remain unchanged; no Homewalk or complete campaign acceptance.
+- **C-03 local profile/checker implementation:** Added exact-byte unqualified
+  world/recovery profiles, independent predicate freshness bounds, closed artifact
+  pins and a canonical RobotManifest structural checker for available capability,
+  privacy/frame, payload and clearance requirements. Rust public profile4/body8
+  tests and narrow Clippy passed after observed RED missing interfaces. No
+  qualified handle, active source/policy/model, new runtime binding or dispatch
+  is created. Null thresholds and absent scene/body/clock/frame/runtime/catalog
+  artifacts remain missing input, not synthetic qualification. Full current
+  cache/dispatch dependency checks remain owner work; C-03 acceptance and all
+  canonical statuses stay unchanged. See `docs/task-reports/C-03.md`; fixed
+  review and full campaign gates follow, not borrowed from C-02's 239f222 run.
