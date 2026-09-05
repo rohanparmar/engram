@@ -4,7 +4,7 @@ use super::*;
 use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::proto::{
     HomewalkCandidateAssessment, HomewalkCandidateBatch, HomewalkReviewReceipt,
-    HomewalkVerifiedImportRequest,
+    HomewalkSourceVerification, HomewalkVerifiedImportRequest,
 };
 use sha2::{Digest, Sha256};
 
@@ -163,6 +163,7 @@ async fn retained_reviews_require_current_controller_and_exact_source_owners() {
         "retained exact owner sources must resolve: {:?}",
         result.err()
     );
+    check_native_document_ordinals(&mut store, &actors, &grants, &request, &payloads).await;
     drop(store);
     let mut reopened = HomewalkAdmissionStore::open_local_candidate(
         &database,
@@ -182,6 +183,76 @@ async fn retained_reviews_require_current_controller_and_exact_source_owners() {
         .is_ok());
     check_other_producer(&database, &actors, &request).await;
     check_denied_review_reads(&mut reopened, &admin, &grants, &request).await;
+}
+
+async fn check_native_document_ordinals(
+    store: &mut HomewalkAdmissionStore<'_>,
+    actors: &[Uuid; 5],
+    grants: &[engram_hub::homewalk::admission::IssuedCapability],
+    request: &HomewalkVerifiedImportRequest,
+    payloads: &std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
+) {
+    let original = HomewalkSourceVerification::decode(
+        payloads[&request.source_verification_event_id].as_slice(),
+    )
+    .unwrap();
+    for document_index in 0..original.documents.len() {
+        let mut verification = original.clone();
+        let document = &mut verification.documents[document_index];
+        let selection = document.source.as_mut().unwrap();
+        assert_eq!(selection.evidence_ref_ordinal, Some(0));
+        // Every retained CAPTURE Event has exactly one signed reference. This
+        // otherwise valid assertion names an impossible second reference.
+        selection.evidence_ref_ordinal = Some(1);
+        let role = document.role;
+        let mut changed = request.clone();
+        changed.source_verification_event_id = Uuid::now_v7().as_bytes().to_vec();
+        let inner = changed.import_request.as_mut().unwrap();
+        inner
+            .source_event_ids
+            .retain(|id| id != &request.source_verification_event_id);
+        inner
+            .source_event_ids
+            .push(changed.source_verification_event_id.clone());
+        inner.source_event_ids.sort();
+        let mut changed_payloads = payloads.clone();
+        changed_payloads.remove(&request.source_verification_event_id);
+        changed_payloads.insert(
+            changed.source_verification_event_id.clone(),
+            verification.encode_to_vec(),
+        );
+        let command = changed.encode_to_vec();
+        let decoded =
+            engram_core::homewalk_ingest::decode_verified_import_request(&command).unwrap();
+        assert!(engram_core::homewalk_review::correlate_reviews(
+            &decoded,
+            &changed_payloads,
+            &review_profile()
+        )
+        .is_ok());
+        let mut event =
+            EventEnvelope::decode(signed_ingest_assertion(actors[2], "verification").as_slice())
+                .unwrap();
+        event.event_id = changed.source_verification_event_id;
+        event.payload.as_mut().unwrap().value = verification.encode_to_vec();
+        let wire = sign_synthetic_event(event, source_verification_schema_registration());
+        let admitted = store
+            .append_source(grants[2].secret(), CapabilityKind::Import, &wire)
+            .await
+            .unwrap();
+        assert!(matches!(
+            admitted.disposition,
+            engram_hub::events::EventAppendDisposition::Accepted(_)
+        ));
+        assert_eq!(
+            store
+                .resolve_reviews(grants[2].secret(), &command, &review_profile())
+                .await
+                .err(),
+            Some(HomewalkAdmissionError::InvalidEnvelope),
+            "native document role {role} must resolve its signed ordinal"
+        );
+    }
 }
 
 async fn admit_review_sources(
