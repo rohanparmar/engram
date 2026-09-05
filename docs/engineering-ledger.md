@@ -14106,3 +14106,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   full integrated tests and fixed two-axis review remain pending. No new media
   independent-root qualification, native execution, Claim/projection write,
   schema/migration or canonical task-status change is claimed. See E-05 report.
+- **Parallel prerequisite integration:** Combined reviewed E-02 local model
+  bindings, E-04 whole-owner transaction helpers and E-05 retained source/review
+  resolution without rewriting the reviewed foundations. Independent Standards
+  review closed the model exact-retry isolation race and missing independent
+  controls; Spec review closed E-05's absent native-document ordinal check with
+  validly signed ten-role negative coverage. Each lane now has zero open findings
+  on both axes. Descriptor12 and migration0032 remain additive; generated files
+  were not hand-edited. All ten original sources and canonical task definitions
+  remain unchanged. Integration merge review, clean full gates and the exact
+  consumer handoff are recorded separately in E-03-parallel-integration; no
+  complete campaign, native/Swift/model/simulator or joint acceptance is inferred.

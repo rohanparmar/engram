@@ -298,8 +298,10 @@ permission and exact registered signature. Descriptor 11 and the separate
 `config/schema-registry/homewalk-ingest-v1-validator.json` pin bounded shape
 validation. Field occurrences and individual packed enum items share the supplied
 collection budget before typed allocation. Existing candidate/review validator
-identities remain unchanged. This is not model-registration storage, a v2 HTTP
-route or implemented native verification.
+identities remain unchanged. Assertion admission is not model registration,
+a v2 HTTP route or implemented native verification. The separately implemented
+[local model-binding profile](model-bindings.md) supplies bounded signed
+registration and read-only provenance resolution; it does not activate models.
 `fixtures/ingest.json` is an independent synthetic wire corpus, not Homewalk
 execution or measured qualification. Generated bindings cover four languages.
 
@@ -369,7 +371,9 @@ Candidate `uncertainty_ppm` and HUMAN review are separate quantities; neither is
 its substitute. The canonical ModelId, proposer version and exact admitted
 model-binding Event must resolve through trusted registration and match the
 batch's existing artifact/input pins. A caller cannot mint a registration by
-choosing a UUID. This slice does not implement that registration owner.
+choosing a UUID. The separate [local binding owner](model-bindings.md) implements
+that bounded registration and resolution seam; artifact/license/calibration
+qualification and composition into reviewed Claim ingestion remain pending.
 
 UNQUALIFIED omits all calibration fields. CALIBRATED requires an exact retained
 profile, domain and signed evaluation-receipt selection, but is still a MODEL
@@ -405,6 +409,11 @@ remain a conflict when the journal owner integrates v2.
 `decode_import_verification` checks session/revision, exact archive/manifest
 hashes, the complete selected-member set and document source-ID membership.
 It does not prove the actual admitted Event ID/actor, current access, native
-verification, model binding or durable effects. No v2 receipt or public endpoint
-is activated in this contract-only continuation. Homewalk must not send v2 to
-the currently routed v1 journal or interpret MCAP verification as COMPLETE.
+verification, model binding or durable effects. The local Rust review owner
+separately reopens retained signed sources under a current controller grant,
+checks source attribution, Actor roles, current policy and every selected member
+and native-document ordinal, then returns correlated review inputs. It is not
+current consent, native execution, model qualification, a Claim permission or
+import completion. No v2 journal receipt or public endpoint is activated.
+Homewalk must not send v2 to the currently routed v1 journal or interpret MCAP
+verification as COMPLETE.
