@@ -13937,3 +13937,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   durable stage effects. TDD and narrow tests ran; full fixed-revision gates
   and the two-axis review remain pending for this continuation. The current
   C-02 report distinguishes this delta from historical b322ccb gate evidence.
+- **C-02 review remediation:** Separate fixed-c58d1a6 reviews found Standards
+  three P2 issues and Spec two P2 issues (shared world-time finding). Added
+  exact half-open world-cut checks, procedure mutation request digests, known
+  terminal Outcome lineage and private UTF-8 diagnostic redaction. Root operation
+  contract advances explicitly to v2 with immutable descriptor 10; baseline 9,
+  import/review v1 and simulator adapter v1 are preserved. Independent operation
+  corpus is now 225 shape vectors/40 reply pairs. Python15 and Rust9/3 narrow
+  tests and descriptor build/breaking ran successfully; full fixed gates remain
+  pending. No runtime or cross-repository acceptance inferred.

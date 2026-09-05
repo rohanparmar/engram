@@ -11,6 +11,7 @@ MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
     "proto/engram/v1/homewalk_operations.proto",
     "proto/compatibility/draft-baselines/0009-homewalk-operations.binpb",
+    "proto/compatibility/draft-baselines/0010-homewalk-operation-correlation.binpb",
     "api/homewalk-operations-v1.openapi.yaml",
     "crates/engram-core/src/homewalk_demo.rs",
     "crates/engram-core/src/homewalk_operations.rs",
@@ -27,7 +28,7 @@ ADDITIONS = (
 def expected_manifest(document):
     result = document | {
         "status": "ENGRAM_OPERATION_CONTRACTS_NOT_RELEASED",
-        "operation_contract_version": "engram.homewalk-operations/v1",
+        "operation_contract_version": "engram.homewalk-operations/v2",
         "simulator_adapter_version": "engram.homewalk-simulator/v1",
         "operation_pre_change_revision": "48bbb6e8df40b9ae11a3182b4976e97768b7265a",
     }

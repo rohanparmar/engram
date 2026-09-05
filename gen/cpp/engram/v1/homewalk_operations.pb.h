@@ -4542,6 +4542,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED HomewalkProcedureRead final : publi
     kActivationEventIdsFieldNumber = 5,
     kInvalidationEventIdsFieldNumber = 6,
     kCandidateIdFieldNumber = 1,
+    kRequestSha256FieldNumber = 9,
     kSourceFieldNumber = 2,
     kScopeFieldNumber = 7,
     kRevisionFieldNumber = 8,
@@ -4643,6 +4644,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED HomewalkProcedureRead final : publi
   ::std::string* PROTOBUF_NONNULL _internal_mutable_candidate_id();
 
   public:
+  // bytes request_sha256 = 9 [json_name = "requestSha256"];
+  void clear_request_sha256() ;
+  [[nodiscard]] const ::std::string& request_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_request_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_request_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_request_sha256();
+  void set_allocated_request_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_request_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_request_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_request_sha256();
+
+  public:
   // .engram.v1.HomewalkArtifactReference source = 2 [json_name = "source"];
   [[nodiscard]] bool has_source()
       const;
@@ -4699,7 +4715,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED HomewalkProcedureRead final : publi
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<3, 8,
+      ::google::protobuf::internal::TcParseTable<4, 9,
                           2, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -4732,6 +4748,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED HomewalkProcedureRead final : publi
     ::google::protobuf::RepeatedPtrField<::std::string> activation_event_ids_;
     ::google::protobuf::RepeatedPtrField<::std::string> invalidation_event_ids_;
     ::google::protobuf::internal::ArenaStringPtr candidate_id_;
+    ::google::protobuf::internal::ArenaStringPtr request_sha256_;
     ::engram::v1::HomewalkArtifactReference* PROTOBUF_NULLABLE source_;
     ::engram::v1::Scope* PROTOBUF_NULLABLE scope_;
     ::uint64_t revision_;
@@ -16562,14 +16579,14 @@ inline void HomewalkProcedureRead::set_allocated_candidate_id(::std::string* PRO
 
 // .engram.v1.HomewalkArtifactReference source = 2 [json_name = "source"];
 inline bool HomewalkProcedureRead::has_source() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000010U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000020U);
   PROTOBUF_ASSUME(!value || _impl_.source_ != nullptr);
   return value;
 }
 inline void HomewalkProcedureRead::clear_source() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.source_ != nullptr) _impl_.source_->Clear();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
 }
 inline const ::engram::v1::HomewalkArtifactReference& HomewalkProcedureRead::_internal_source() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
@@ -16588,16 +16605,16 @@ inline void HomewalkProcedureRead::unsafe_arena_set_allocated_source(
   }
   _impl_.source_ = reinterpret_cast<::engram::v1::HomewalkArtifactReference*>(value);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.HomewalkProcedureRead.source)
 }
 inline ::engram::v1::HomewalkArtifactReference* PROTOBUF_NULLABLE HomewalkProcedureRead::release_source() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   ::engram::v1::HomewalkArtifactReference* released = _impl_.source_;
   _impl_.source_ = nullptr;
   if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
@@ -16617,7 +16634,7 @@ inline ::engram::v1::HomewalkArtifactReference* PROTOBUF_NULLABLE HomewalkProced
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.v1.HomewalkProcedureRead.source)
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   ::engram::v1::HomewalkArtifactReference* temp = _impl_.source_;
   _impl_.source_ = nullptr;
   return temp;
@@ -16632,7 +16649,7 @@ inline ::engram::v1::HomewalkArtifactReference* PROTOBUF_NONNULL HomewalkProcedu
 }
 inline ::engram::v1::HomewalkArtifactReference* PROTOBUF_NONNULL HomewalkProcedureRead::mutable_source()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   ::engram::v1::HomewalkArtifactReference* _msg = _internal_mutable_source();
   // @@protoc_insertion_point(field_mutable:engram.v1.HomewalkProcedureRead.source)
   return _msg;
@@ -16649,9 +16666,9 @@ inline void HomewalkProcedureRead::set_allocated_source(::engram::v1::HomewalkAr
     if (message_arena != submessage_arena) {
       value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
     }
-    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   }
 
   _impl_.source_ = reinterpret_cast<::engram::v1::HomewalkArtifactReference*>(value);
@@ -16662,7 +16679,7 @@ inline void HomewalkProcedureRead::set_allocated_source(::engram::v1::HomewalkAr
 inline void HomewalkProcedureRead::clear_lifecycle() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.lifecycle_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
 }
 inline ::engram::v1::HomewalkProcedureLifecycle HomewalkProcedureRead::lifecycle() const {
   // @@protoc_insertion_point(field_get:engram.v1.HomewalkProcedureRead.lifecycle)
@@ -16670,7 +16687,7 @@ inline ::engram::v1::HomewalkProcedureLifecycle HomewalkProcedureRead::lifecycle
 }
 inline void HomewalkProcedureRead::set_lifecycle(::engram::v1::HomewalkProcedureLifecycle value) {
   _internal_set_lifecycle(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
   // @@protoc_insertion_point(field_set:engram.v1.HomewalkProcedureRead.lifecycle)
 }
 inline ::engram::v1::HomewalkProcedureLifecycle HomewalkProcedureRead::_internal_lifecycle() const {
@@ -16900,7 +16917,7 @@ HomewalkProcedureRead::_internal_mutable_invalidation_event_ids() {
 
 // .engram.v1.Scope scope = 7 [json_name = "scope"];
 inline bool HomewalkProcedureRead::has_scope() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000020U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000040U);
   PROTOBUF_ASSUME(!value || _impl_.scope_ != nullptr);
   return value;
 }
@@ -16921,16 +16938,16 @@ inline void HomewalkProcedureRead::unsafe_arena_set_allocated_scope(
   }
   _impl_.scope_ = reinterpret_cast<::engram::v1::Scope*>(value);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.HomewalkProcedureRead.scope)
 }
 inline ::engram::v1::Scope* PROTOBUF_NULLABLE HomewalkProcedureRead::release_scope() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   ::engram::v1::Scope* released = _impl_.scope_;
   _impl_.scope_ = nullptr;
   if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
@@ -16950,7 +16967,7 @@ inline ::engram::v1::Scope* PROTOBUF_NULLABLE HomewalkProcedureRead::unsafe_aren
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.v1.HomewalkProcedureRead.scope)
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   ::engram::v1::Scope* temp = _impl_.scope_;
   _impl_.scope_ = nullptr;
   return temp;
@@ -16965,7 +16982,7 @@ inline ::engram::v1::Scope* PROTOBUF_NONNULL HomewalkProcedureRead::_internal_mu
 }
 inline ::engram::v1::Scope* PROTOBUF_NONNULL HomewalkProcedureRead::mutable_scope()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
   ::engram::v1::Scope* _msg = _internal_mutable_scope();
   // @@protoc_insertion_point(field_mutable:engram.v1.HomewalkProcedureRead.scope)
   return _msg;
@@ -16982,9 +16999,9 @@ inline void HomewalkProcedureRead::set_allocated_scope(::engram::v1::Scope* PROT
     if (message_arena != submessage_arena) {
       value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
     }
-    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   }
 
   _impl_.scope_ = reinterpret_cast<::engram::v1::Scope*>(value);
@@ -16995,7 +17012,7 @@ inline void HomewalkProcedureRead::set_allocated_scope(::engram::v1::Scope* PROT
 inline void HomewalkProcedureRead::clear_revision() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.revision_ = ::uint64_t{0u};
-  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
 }
 inline ::uint64_t HomewalkProcedureRead::revision() const {
   // @@protoc_insertion_point(field_get:engram.v1.HomewalkProcedureRead.revision)
@@ -17003,7 +17020,7 @@ inline ::uint64_t HomewalkProcedureRead::revision() const {
 }
 inline void HomewalkProcedureRead::set_revision(::uint64_t value) {
   _internal_set_revision(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
   // @@protoc_insertion_point(field_set:engram.v1.HomewalkProcedureRead.revision)
 }
 inline ::uint64_t HomewalkProcedureRead::_internal_revision() const {
@@ -17013,6 +17030,70 @@ inline ::uint64_t HomewalkProcedureRead::_internal_revision() const {
 inline void HomewalkProcedureRead::_internal_set_revision(::uint64_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.revision_ = value;
+}
+
+// bytes request_sha256 = 9 [json_name = "requestSha256"];
+inline void HomewalkProcedureRead::clear_request_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.request_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::std::string& HomewalkProcedureRead::request_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.HomewalkProcedureRead.request_sha256)
+  return _internal_request_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void HomewalkProcedureRead::set_request_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  _impl_.request_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.v1.HomewalkProcedureRead.request_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL HomewalkProcedureRead::mutable_request_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::std::string* _s = _internal_mutable_request_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.v1.HomewalkProcedureRead.request_sha256)
+  return _s;
+}
+inline const ::std::string& HomewalkProcedureRead::_internal_request_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.request_sha256_.Get();
+}
+inline void HomewalkProcedureRead::_internal_set_request_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.request_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL HomewalkProcedureRead::_internal_mutable_request_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.request_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE HomewalkProcedureRead::release_request_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.HomewalkProcedureRead.request_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000010U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  auto* released = _impl_.request_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.request_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void HomewalkProcedureRead::set_allocated_request_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  _impl_.request_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.request_sha256_.IsDefault()) {
+    _impl_.request_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.HomewalkProcedureRead.request_sha256)
 }
 
 // -------------------------------------------------------------------

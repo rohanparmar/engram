@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Engram Homewalk operation contracts
-  version: 0.0.1-operations-unreleased
+  version: 0.0.2-operations-unreleased
   description: >-
     Additive C-02 binary operation projections. CONTRACT ONLY, not routed.
     Existing canonical Event append and import routes are unchanged. Every
@@ -10,7 +10,7 @@ info:
     No query parameters, compression, duplicate credentials or media fallback.
     Scope and current policy are server-owned, never conferred by a body field.
 x-engram-canonical-proto: proto/engram/v1/homewalk_operations.proto
-x-engram-contract-version: engram.homewalk-operations/v1
+x-engram-contract-version: engram.homewalk-operations/v2
 x-engram-implementation-status: CONTRACT_ONLY_NOT_ROUTED
 x-engram-operation-responses: &operation-responses
   "200": { $ref: "#/components/responses/Operation" }
@@ -100,7 +100,7 @@ components:
       name: X-Engram-Homewalk-Contract
       in: header
       required: true
-      schema: { type: string, const: engram.homewalk-operations/v1 }
+      schema: { type: string, const: engram.homewalk-operations/v2 }
   schemas:
     OperationWire:
       type: string

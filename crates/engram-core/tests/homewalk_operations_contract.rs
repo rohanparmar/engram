@@ -6,7 +6,7 @@ use prost::Message;
 fn episode_query_is_typed_bounded_and_does_not_accept_a_posted_narrative() {
     let id = [0, 0, 0, 0, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, 1].to_vec();
     let message = HomewalkOperation {
-        contract_version: "engram.homewalk-operations/v1".into(),
+        contract_version: "engram.homewalk-operations/v2".into(),
         body: Some(homewalk_operation::Body::EpisodeQuery(
             HomewalkEpisodeQuery {
                 episode_id: id.clone(),

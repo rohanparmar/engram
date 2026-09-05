@@ -149,13 +149,23 @@ projection IDs. FAILED/QUARANTINED require a failure and may preserve prior effe
 
 ## Operation profile
 
-`HomewalkOperation.contract_version` is exactly `engram.homewalk-operations/v1`.
+`HomewalkOperation.contract_version` is exactly `engram.homewalk-operations/v2`.
+The unreleased v1 at descriptor 9 is superseded and explicitly rejected. Version 2
+adds exact procedure mutation-request binding at descriptor 10; prior descriptor
+bytes are immutable. Import/review and the independent simulator adapter remain
+v1. The operation hash profile below is unchanged: the exact version string is
+part of its input, so versions cannot share a request identity.
 Its exact-wire identity is
 `SHA256("ENGRAM\0HOMEWALK_OPERATION\0V1\0" || exact_operation_wire)`.
 `decode_operation` checks shape; `decode_reply(reply, request, caller_scope)` also
 checks success-family correlation. Caller scope must come from trusted current
 authentication. A standalone failure has no correlation digest and is not accepted
 by that success decoder; its association belongs to the authenticated exchange.
+Procedure mutation replies must carry the exact request digest; candidate/source
+identity alone is not correlation of validation or approval. World replies must
+contain `world_at` in every returned Belief's half-open valid interval, including
+the diff-before snapshot. Requesting text/blackboard requires compilation with
+exactly the requested formats; unrequested compiled formats are rejected.
 
 All Scope IDs are UUIDv7 when present; tenant/site/purpose/privacy are required,
 privacy is a known nonzero canonical value, groups are ordered unique opaque IDs

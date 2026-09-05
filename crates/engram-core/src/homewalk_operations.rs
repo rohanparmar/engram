@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
 /// Exact version of the unreleased additive operation contract.
-pub const OPERATION_VERSION: &str = "engram.homewalk-operations/v1";
+pub const OPERATION_VERSION: &str = "engram.homewalk-operations/v2";
 
 /// Decode the bounded critical-field profile without reconstructing signed Events.
 ///
@@ -123,26 +123,32 @@ pub fn decode_reply(
             )?;
         }
         (Some(Body::ProcedureCandidate(candidate)), Some(Body::ProcedureRead(read))) => {
-            check(
-                candidate.candidate_id == read.candidate_id
-                    && candidate.source == read.source
-                    && read.scope.as_ref() == Some(expected_scope),
+            procedure_reply(
+                read,
+                &candidate.candidate_id,
+                candidate.source.as_ref(),
+                expected_scope,
+                request_wire,
             )?;
         }
         (Some(Body::ProcedureValidation(validation)), Some(Body::ProcedureRead(read))) => {
-            check(
-                validation.candidate_id == read.candidate_id
-                    && validation.source == read.source
-                    && read.scope.as_ref() == Some(expected_scope),
+            procedure_reply(
+                read,
+                &validation.candidate_id,
+                validation.source.as_ref(),
+                expected_scope,
+                request_wire,
             )?;
         }
         (Some(Body::ProcedureActivation(activation)), Some(Body::ProcedureRead(read))) => {
-            check(
-                activation.candidate_id == read.candidate_id
-                    && activation.source == read.source
-                    && activation.simulation_scope.as_ref() == Some(expected_scope)
-                    && read.scope.as_ref() == Some(expected_scope),
+            procedure_reply(
+                read,
+                &activation.candidate_id,
+                activation.source.as_ref(),
+                expected_scope,
+                request_wire,
             )?;
+            check(activation.simulation_scope.as_ref() == Some(expected_scope))?;
         }
         (Some(Body::ApplicabilityQuery(query)), Some(Body::ApplicabilityRead(read))) => {
             require(
@@ -158,24 +164,48 @@ pub fn decode_reply(
             )?;
         }
         (Some(Body::SimulatorCommand(command)), Some(Body::SimulatorReceipt(receipt))) => {
-            require(
-                command.command_sha256 == receipt.command_sha256,
-                ContractError::DigestConflict,
-            )?;
-            check(
-                command.execution_id == receipt.execution_id
-                    && (command.operation != 3
-                        || !receipt.cancellation_receipt_event_id.is_empty())
-                    && (command.operation != 4
-                        || receipt
-                            .observation_cursor
-                            .checked_sub(command.observation_cursor)
-                            == Some(receipt.observations.len() as u64)),
-            )?;
+            simulator_reply(command, receipt)?;
         }
         _ => return Err(ContractError::InvalidArgument),
     }
     Ok(reply)
+}
+
+fn simulator_reply(
+    command: &HomewalkSimulatorCommand,
+    receipt: &HomewalkSimulatorReceipt,
+) -> Result<(), ContractError> {
+    require(
+        command.command_sha256 == receipt.command_sha256,
+        ContractError::DigestConflict,
+    )?;
+    check(
+        command.execution_id == receipt.execution_id
+            && (command.operation != 3 || !receipt.cancellation_receipt_event_id.is_empty())
+            && (command.operation != 4
+                || receipt
+                    .observation_cursor
+                    .checked_sub(command.observation_cursor)
+                    == Some(receipt.observations.len() as u64)),
+    )
+}
+
+fn procedure_reply(
+    read: &HomewalkProcedureRead,
+    candidate_id: &[u8],
+    source: Option<&HomewalkArtifactReference>,
+    expected_scope: &Scope,
+    request_wire: &[u8],
+) -> Result<(), ContractError> {
+    require(
+        read.request_sha256 == operation_sha256(request_wire)?,
+        ContractError::DigestConflict,
+    )?;
+    check(
+        read.candidate_id == candidate_id
+            && read.source.as_ref() == source
+            && read.scope.as_ref() == Some(expected_scope),
+    )
 }
 
 fn world_reply_items(
@@ -184,6 +214,14 @@ fn world_reply_items(
     query: &HomewalkWorldQuery,
 ) -> Result<(), ContractError> {
     for item in items {
+        if let Some(belief) = &item.belief {
+            let validity = required(belief.valid_time.as_ref())?;
+            let at = time_key(required(query.world_at.as_ref())?);
+            check(
+                time_key(required(validity.start.as_ref())?) <= at
+                    && validity.end.as_ref().is_none_or(|end| at < time_key(end)),
+            )?;
+        }
         if let Some(recorded) = &item.recorded_at {
             check(cut.is_none_or(|cut| time_key(recorded) <= time_key(cut)))?;
         }
@@ -766,6 +804,7 @@ fn procedure_activation(value: &HomewalkProcedureActivation) -> Result<(), Contr
 }
 
 fn procedure_read(value: &HomewalkProcedureRead) -> Result<(), ContractError> {
+    check(value.request_sha256.is_empty() || value.request_sha256.len() == 32)?;
     check(
         uuid_v7(&value.candidate_id)
             && value.revision > 0
@@ -890,6 +929,7 @@ fn simulator_command(value: &HomewalkSimulatorCommand) -> Result<(), ContractErr
 }
 
 fn simulator_receipt(value: &HomewalkSimulatorReceipt) -> Result<(), ContractError> {
+    check(!matches!(value.termination, 2..=4) || !value.outcome_id.is_empty())?;
     check(
         uuid_v7(&value.execution_id)
             && value.command_sha256.len() == 32

@@ -15,7 +15,7 @@ from engram.homewalk_demo import (
     _validate_failure,
 )
 
-OPERATION_VERSION = "engram.homewalk-operations/v1"
+OPERATION_VERSION = "engram.homewalk-operations/v2"
 
 
 def decode_operation(wire: bytes) -> HomewalkOperation:
@@ -93,6 +93,12 @@ def decode_reply(wire: bytes, request_wire: bytes, expected_scope) -> HomewalkOp
             (read.before_items, "before_recorded_as_of"),
         ):
             for item in items:
+                if item.HasField("belief"):
+                    validity, at = item.belief.valid_time, _time_key(query.world_at)
+                    _require(
+                        _time_key(validity.start) <= at
+                        and (not validity.HasField("end") or at < _time_key(validity.end))
+                    )
                 if item.HasField("recorded_at") and query.HasField(cut_name):
                     _require(_time_key(item.recorded_at) <= _time_key(getattr(query, cut_name)))
                 _require(
@@ -111,6 +117,7 @@ def decode_reply(wire: bytes, request_wire: bytes, expected_scope) -> HomewalkOp
         and result == "procedure_read"
     ):
         source, read = getattr(request, kind), reply.procedure_read
+        _require(read.request_sha256 == operation_sha256(request_wire), "digest_conflict")
         _require(
             source.candidate_id == read.candidate_id
             and source.source == read.source
@@ -542,8 +549,11 @@ def _compiled(value, read_at):
         )
         try:
             view.content.decode("utf-8")
-        except UnicodeDecodeError as error:
-            raise ContractError("invalid_argument") from error
+        except UnicodeDecodeError:
+            valid_utf8 = False
+        else:
+            valid_utf8 = True
+        _require(valid_utf8)
         _require(hashlib.sha256(view.content).digest() == view.content_hash, "digest_conflict")
 
 
@@ -606,6 +616,7 @@ def _procedure_activation(value):
 
 
 def _procedure_read(value):
+    _require(not value.request_sha256 or len(value.request_sha256) == 32)
     _require(
         _uuid_v7(value.candidate_id)
         and value.revision > 0
@@ -716,6 +727,7 @@ def _simulator_command(value):
 
 
 def _simulator_receipt(value):
+    _require(value.termination not in (2, 3, 4) or value.outcome_id)
     _require(
         _uuid_v7(value.execution_id)
         and len(value.command_sha256) == 32

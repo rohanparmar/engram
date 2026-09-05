@@ -9,7 +9,7 @@ from pathlib import Path
 from generate_fixtures import field, message, uuid
 
 OUTPUT = Path(__file__).resolve().parents[2] / "specs/homewalk-demo/v1/fixtures/operations.json"
-VERSION = "engram.homewalk-operations/v1"
+VERSION = "engram.homewalk-operations/v2"
 
 
 def artifact(kind, name="synthetic-artifact", profile=1):
@@ -57,6 +57,15 @@ def operations():
         )
 
     add("episode_query", 4, {1: [uuid(40)]})
+    cases.append(
+        {
+            "name": "superseded_unreleased_v1",
+            "wire_hex": (
+                field(1, "engram.homewalk-operations/v1") + field(4, message({1: [uuid(40)]}))
+            ).hex(),
+            "error": "unsupported_contract",
+        }
+    )
     add("episode_query_bad_uuid", 4, {1: [b"bad"]}, "invalid_argument")
     add("episode_read", 5, episode)
     add(
@@ -393,6 +402,9 @@ def operations():
     )
     for name, change in (
         ("sim_success_without_observation", {6: []}),
+        ("sim_success_without_outcome", {9: []}),
+        ("sim_failed_without_outcome", {4: [3], 9: []}),
+        ("sim_cancelled_without_outcome", {4: [4], 9: []}),
         ("sim_physical_receipt", {10: ["PHYSICAL"]}),
         ("sim_no_receipt_revision", {12: []}),
         ("sim_terminal_started", {4: [1]}),
@@ -485,6 +497,34 @@ def operations():
         )
 
     pair("world_bound", "world_current", "world_read")
+    for mode in (1, 2, 3):
+        query_fields = (
+            world if mode == 1 else world | {1: [message(query | {13: [1]})], 3: [mode], 5: [now]}
+        )
+        if mode == 3:
+            query_fields |= {6: [earlier]}
+        request_name = f"world_interval_mode_{mode}"
+        add(request_name, 2, query_fields)
+        digest = hashlib.sha256(
+            b"ENGRAM\0HOMEWALK_OPERATION\0V1\0"
+            + field(1, VERSION)
+            + field(2, message(query_fields))
+        ).digest()
+        before = item | {5: [earlier], 2: [message(belief | {10: [earlier]})]}
+        valid_read = read | {1: [digest], 5: [message(before)] if mode == 3 else []}
+        add_read(request_name + "_reply", valid_read)
+        pair(request_name + "_bound", request_name, request_name + "_reply")
+        for invalid_name, validity in (
+            ("future", message({1: [message({1: [101]})]})),
+            ("end_exclusive", message({1: [earlier], 2: [now]})),
+        ):
+            for tag in (4, 5) if mode == 3 else (4,):
+                altered = (before if tag == 5 else item) | {
+                    2: [message(belief | {9: [validity], 10: [earlier]})]
+                }
+                name = f"{request_name}_{invalid_name}_{tag}"
+                add_read(name, valid_read | {tag: [message(altered)]})
+                pair(name, request_name, name, "invalid_argument")
     text_query = world | {1: [message(query | {8: [b"\x02"]})]}
     add("world_text_query", 2, text_query)
     text_query_wire = field(1, VERSION) + field(2, message(text_query))
@@ -518,14 +558,47 @@ def operations():
     add("episode_different_id", 5, episode | {1: [uuid(99)]})
     pair("episode_wrong_id", "episode_query", "episode_different_id", "invalid_argument")
     pair("episode_wrong_family", "episode_query", "procedure_read", "invalid_argument")
-    pair("procedure_bound", "procedure_candidate", "procedure_read")
-    add("procedure_different_source", 9, procedure_read | {2: [artifact(9, "another-source", 2)]})
+    candidate_digest = hashlib.sha256(
+        b"ENGRAM\0HOMEWALK_OPERATION\0V1\0" + field(1, VERSION) + field(6, message(candidate))
+    ).digest()
+    add("procedure_candidate_reply", 9, procedure_read | {9: [candidate_digest]})
+    pair("procedure_bound", "procedure_candidate", "procedure_candidate_reply")
+    pair(
+        "procedure_missing_request_digest",
+        "procedure_candidate",
+        "procedure_read",
+        "digest_conflict",
+    )
+    add(
+        "procedure_different_source",
+        9,
+        procedure_read | {2: [artifact(9, "another-source", 2)], 9: [candidate_digest]},
+    )
     pair(
         "procedure_exact_source",
         "procedure_candidate",
         "procedure_different_source",
         "invalid_argument",
     )
+    for name, tag, original, changes in (
+        ("validation", 7, validation, {4: [uuid(99)]}),
+        ("activation", 8, activation, {4: [uuid(99)]}),
+        ("candidate", 6, candidate, {3: [uuid(99)]}),
+    ):
+        digest = hashlib.sha256(
+            b"ENGRAM\0HOMEWALK_OPERATION\0V1\0" + field(1, VERSION) + field(tag, message(original))
+        ).digest()
+        add(f"procedure_{name}_bound_reply", 9, procedure_read | {9: [digest]})
+        pair(
+            f"procedure_{name}_exact_request", f"procedure_{name}", f"procedure_{name}_bound_reply"
+        )
+        add(f"procedure_{name}_changed_request", tag, original | changes)
+        pair(
+            f"procedure_{name}_different_request",
+            f"procedure_{name}_changed_request",
+            f"procedure_{name}_bound_reply",
+            "digest_conflict",
+        )
     applicability_wire = field(1, VERSION) + field(10, message(applicable_query))
     applicability_digest = hashlib.sha256(
         b"ENGRAM\0HOMEWALK_OPERATION\0V1\0" + applicability_wire

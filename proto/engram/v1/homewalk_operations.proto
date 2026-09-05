@@ -16,7 +16,7 @@ import "google/protobuf/timestamp.proto";
 // reconstructed here. Artifact references must resolve through their owner;
 // content identity is neither schema validity, source qualification nor consent.
 message HomewalkOperation {
-  // Exactly "engram.homewalk-operations/v1".
+  // Exactly "engram.homewalk-operations/v2".
   string contract_version = 1;
   oneof body {
     HomewalkWorldQuery world_query = 2;
@@ -252,6 +252,9 @@ message HomewalkProcedureRead {
   repeated bytes invalidation_event_ids = 6;
   Scope scope = 7;
   uint64 revision = 8;
+  // Required for a direct mutation reply; absent in applicability index items.
+  // Exact HomewalkOperation identity, not merely the candidate/source identity.
+  bytes request_sha256 = 9;
 }
 
 message HomewalkApplicabilityQuery {

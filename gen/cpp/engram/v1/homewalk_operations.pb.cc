@@ -2653,11 +2653,11 @@ constexpr HomewalkProcedureRead::ParseTableT_ HomewalkProcedureRead::InternalGen
     {
       PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_._has_bits_),
       0, // no _extensions_
-      8, 56,  // max_field_number, fast_idx_mask
+      9, 120,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967040,  // skipmap
+      4294966784,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      8,  // num_field_entries
+      9,  // num_field_entries
       2,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
@@ -2667,21 +2667,18 @@ constexpr HomewalkProcedureRead::ParseTableT_ HomewalkProcedureRead::InternalGen
       ::_pbi::TcParser::GetTable<::engram::v1::HomewalkProcedureRead>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
-      // uint64 revision = 8 [json_name = "revision"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(HomewalkProcedureRead, _impl_.revision_), 6>(),
-       {64, 6, 0,
-        PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.revision_)}},
+      {::_pbi::TcParser::MiniParse, {}},
       // bytes candidate_id = 1 [json_name = "candidateId"];
       {::_pbi::TcParser::FastBS1,
        {10, 3, 0,
         PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.candidate_id_)}},
       // .engram.v1.HomewalkArtifactReference source = 2 [json_name = "source"];
       {::_pbi::TcParser::FastMtS1,
-       {18, 4, 0,
+       {18, 5, 0,
         PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.source_)}},
       // .engram.v1.HomewalkProcedureLifecycle lifecycle = 3 [json_name = "lifecycle"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(HomewalkProcedureRead, _impl_.lifecycle_), 7>(),
-       {24, 7, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(HomewalkProcedureRead, _impl_.lifecycle_), 8>(),
+       {24, 8, 0,
         PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.lifecycle_)}},
       // repeated bytes validation_event_ids = 4 [json_name = "validationEventIds"];
       {::_pbi::TcParser::FastBR1,
@@ -2697,17 +2694,31 @@ constexpr HomewalkProcedureRead::ParseTableT_ HomewalkProcedureRead::InternalGen
         PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.invalidation_event_ids_)}},
       // .engram.v1.Scope scope = 7 [json_name = "scope"];
       {::_pbi::TcParser::FastMtS1,
-       {58, 5, 1,
+       {58, 6, 1,
         PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.scope_)}},
+      // uint64 revision = 8 [json_name = "revision"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(HomewalkProcedureRead, _impl_.revision_), 7>(),
+       {64, 7, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.revision_)}},
+      // bytes request_sha256 = 9 [json_name = "requestSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {74, 4, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.request_sha256_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
     }}, {{
       65535, 65535
     }}, {{
       // bytes candidate_id = 1 [json_name = "candidateId"];
       {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.candidate_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // .engram.v1.HomewalkArtifactReference source = 2 [json_name = "source"];
-      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.source_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.source_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.v1.HomewalkProcedureLifecycle lifecycle = 3 [json_name = "lifecycle"];
-      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.lifecycle_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
+      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.lifecycle_), _Internal::kHasBitsOffset + 8, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
       // repeated bytes validation_event_ids = 4 [json_name = "validationEventIds"];
       {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.validation_event_ids_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kBytes | ::_fl::kRepSString)},
       // repeated bytes activation_event_ids = 5 [json_name = "activationEventIds"];
@@ -2715,9 +2726,11 @@ constexpr HomewalkProcedureRead::ParseTableT_ HomewalkProcedureRead::InternalGen
       // repeated bytes invalidation_event_ids = 6 [json_name = "invalidationEventIds"];
       {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.invalidation_event_ids_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcRepeated | ::_fl::kBytes | ::_fl::kRepSString)},
       // .engram.v1.Scope scope = 7 [json_name = "scope"];
-      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.scope_), _Internal::kHasBitsOffset + 5, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.scope_), _Internal::kHasBitsOffset + 6, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // uint64 revision = 8 [json_name = "revision"];
-      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.revision_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.revision_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // bytes request_sha256 = 9 [json_name = "requestSha256"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.request_sha256_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -2757,6 +2770,9 @@ inline constexpr HomewalkProcedureRead::Impl_::Impl_(
          }
         ,
         candidate_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        request_sha256_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         source_{nullptr},
@@ -5386,7 +5402,7 @@ const ::uint32_t
         5,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_._has_bits_),
-        11, // hasbit index offset
+        12, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.candidate_id_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.source_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.lifecycle_),
@@ -5395,14 +5411,16 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.invalidation_event_ids_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.scope_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.revision_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.request_sha256_),
         3,
-        4,
-        7,
+        5,
+        8,
         0,
         1,
         2,
-        5,
         6,
+        7,
+        4,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkApplicabilityQuery, _impl_._has_bits_),
         9, // hasbit index offset
@@ -5554,13 +5572,13 @@ static const ::_pbi::MigrationSchema
         {239, sizeof(::engram::v1::HomewalkProcedureValidation)},
         {260, sizeof(::engram::v1::HomewalkProcedureActivation)},
         {275, sizeof(::engram::v1::HomewalkProcedureRead)},
-        {294, sizeof(::engram::v1::HomewalkApplicabilityQuery)},
-        {309, sizeof(::engram::v1::HomewalkApplicabilityRead)},
-        {322, sizeof(::engram::v1::HomewalkBoundParameter)},
-        {329, sizeof(::engram::v1::HomewalkSimulatorCommand)},
-        {354, sizeof(::engram::v1::HomewalkSimulatorReceipt)},
-        {381, sizeof(::engram::v1::HomewalkWorldCandidate)},
-        {410, sizeof(::engram::v1::HomewalkCandidateBatch)},
+        {296, sizeof(::engram::v1::HomewalkApplicabilityQuery)},
+        {311, sizeof(::engram::v1::HomewalkApplicabilityRead)},
+        {324, sizeof(::engram::v1::HomewalkBoundParameter)},
+        {331, sizeof(::engram::v1::HomewalkSimulatorCommand)},
+        {356, sizeof(::engram::v1::HomewalkSimulatorReceipt)},
+        {383, sizeof(::engram::v1::HomewalkWorldCandidate)},
+        {412, sizeof(::engram::v1::HomewalkCandidateBatch)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -5767,7 +5785,7 @@ const char descriptor_table_protodef_engram_2fv1_2fhomewalk_5foperations_2eproto
     "\001(\0132\020.engram.v1.ScopeR\017simulationScope\022O"
     "\n\020recovery_profile\030\006 \001(\0132$.engram.v1.Hom"
     "ewalkArtifactReferenceR\017recoveryProfile\""
-    "\233\003\n\025HomewalkProcedureRead\022!\n\014candidate_i"
+    "\302\003\n\025HomewalkProcedureRead\022!\n\014candidate_i"
     "d\030\001 \001(\014R\013candidateId\022<\n\006source\030\002 \001(\0132$.e"
     "ngram.v1.HomewalkArtifactReferenceR\006sour"
     "ce\022C\n\tlifecycle\030\003 \001(\0162%.engram.v1.Homewa"
@@ -5777,135 +5795,136 @@ const char descriptor_table_protodef_engram_2fv1_2fhomewalk_5foperations_2eproto
     "ionEventIds\0224\n\026invalidation_event_ids\030\006 "
     "\003(\014R\024invalidationEventIds\022&\n\005scope\030\007 \001(\013"
     "2\020.engram.v1.ScopeR\005scope\022\032\n\010revision\030\010 "
-    "\001(\004R\010revision\"\355\002\n\032HomewalkApplicabilityQ"
-    "uery\022\027\n\007task_id\030\001 \001(\014R\006taskId\0224\n\026memory_"
-    "snapshot_sha256\030\002 \001(\014R\024memorySnapshotSha"
-    "256\022#\n\rcandidate_ids\030\003 \003(\014R\014candidateIds"
-    "\022K\n\016robot_manifest\030\004 \001(\0132$.engram.v1.Hom"
-    "ewalkArtifactReferenceR\rrobotManifest\022O\n"
-    "\020recovery_profile\030\005 \001(\0132$.engram.v1.Home"
-    "walkArtifactReferenceR\017recoveryProfile\022="
-    "\n\014evaluated_at\030\006 \001(\0132\032.google.protobuf.T"
-    "imestampR\013evaluatedAt\"\267\002\n\031HomewalkApplic"
-    "abilityRead\022%\n\016request_sha256\030\001 \001(\014R\rreq"
-    "uestSha256\022@\n\nprocedures\030\002 \003(\0132 .engram."
-    "v1.HomewalkProcedureReadR\nprocedures\022E\n\020"
-    "unmet_conditions\030\003 \003(\0132\032.engram.v1.Homew"
-    "alkFailureR\017unmetConditions\022/\n\010decision\030"
-    "\004 \001(\0162\023.engram.v1.DecisionR\010decision\0229\n\n"
-    "expires_at\030\005 \001(\0132\032.google.protobuf.Times"
-    "tampR\texpiresAt\"Z\n\026HomewalkBoundParamete"
-    "r\022\022\n\004name\030\001 \001(\tR\004name\022,\n\005value\030\002 \001(\0132\026.e"
-    "ngram.v1.ScalarValueR\005value\"\244\004\n\030Homewalk"
-    "SimulatorCommand\022C\n\toperation\030\001 \001(\0162%.en"
-    "gram.v1.HomewalkSimulatorOperationR\toper"
-    "ation\022!\n\014execution_id\030\002 \001(\014R\013executionId"
-    "\022%\n\016command_sha256\030\003 \001(\014R\rcommandSha256\022"
-    "\'\n\017idempotency_key\030\004 \001(\tR\016idempotencyKey"
-    "\022\037\n\013proposal_id\030\005 \001(\014R\nproposalId\022\037\n\013dec"
-    "ision_id\030\006 \001(\014R\ndecisionId\022;\n\006target\030\007 \001"
-    "(\0132#.engram.v1.HomewalkSimulationTargetR"
-    "\006target\022A\n\nparameters\030\010 \003(\0132!.engram.v1."
-    "HomewalkBoundParameterR\nparameters\0226\n\010de"
-    "adline\030\t \001(\0132\032.google.protobuf.Timestamp"
-    "R\010deadline\022\'\n\017cancellation_id\030\n \001(\014R\016can"
-    "cellationId\022-\n\022observation_cursor\030\013 \001(\004R"
-    "\021observationCursor\"\201\005\n\030HomewalkSimulator"
-    "Receipt\022!\n\014execution_id\030\001 \001(\014R\013execution"
-    "Id\022%\n\016command_sha256\030\002 \001(\014R\rcommandSha25"
-    "6\0226\n\005phase\030\003 \001(\0162 .engram.v1.HomewalkDis"
-    "patchPhaseR\005phase\022@\n\013termination\030\004 \001(\0162\036"
-    ".engram.v1.ActionOutcomeStatusR\013terminat"
-    "ion\022G\n\016effect_verdict\030\005 \001(\0162 .engram.v1."
-    "HomewalkEffectVerdictR\reffectVerdict\022F\n\014"
-    "observations\030\006 \003(\0132\".engram.v1.HomewalkS"
-    "ourceSelectionR\014observations\022-\n\022observat"
-    "ion_cursor\030\007 \001(\004R\021observationCursor\022A\n\035c"
-    "ancellation_receipt_event_id\030\010 \001(\014R\032canc"
-    "ellationReceiptEventId\022\035\n\noutcome_id\030\t \001"
-    "(\014R\toutcomeId\022\036\n\nprovenance\030\n \001(\tR\nprove"
-    "nance\0224\n\007failure\030\013 \001(\0132\032.engram.v1.Homew"
-    "alkFailureR\007failure\022)\n\020receipt_revision\030"
-    "\014 \001(\004R\017receiptRevision\"\227\006\n\026HomewalkWorld"
-    "Candidate\0222\n\025external_candidate_id\030\001 \001(\t"
-    "R\023externalCandidateId\022.\n\023subject_externa"
-    "l_id\030\002 \001(\tR\021subjectExternalId\022\034\n\tpredica"
-    "te\030\003 \001(\tR\tpredicate\0224\n\025external_entity_v"
-    "alue\030\004 \001(\tH\000R\023externalEntityValue\022A\n\017can"
-    "onical_value\030\005 \001(\0132\026.engram.v1.ScalarVal"
-    "ueH\000R\016canonicalValue\022A\n\020world_valid_time"
-    "\030\006 \001(\0132\027.engram.v1.TimeIntervalR\016worldVa"
-    "lidTime\022K\n\017source_evidence\030\007 \003(\0132\".engra"
-    "m.v1.HomewalkSourceSelectionR\016sourceEvid"
-    "ence\022U\n\023clock_qualification\030\010 \001(\0132$.engr"
-    "am.v1.HomewalkArtifactReferenceR\022clockQu"
-    "alification\022U\n\023frame_qualification\030\t \001(\013"
-    "2$.engram.v1.HomewalkArtifactReferenceR\022"
-    "frameQualification\022M\n\017quality_profile\030\n "
-    "\001(\0132$.engram.v1.HomewalkArtifactReferenc"
-    "eR\016qualityProfile\022!\n\014source_frame\030\013 \001(\tR"
-    "\013sourceFrame\022,\n\017uncertainty_ppm\030\014 \001(\rH\001R"
-    "\016uncertaintyPpm\210\001\001B\020\n\016proposed_valueB\022\n\020"
-    "_uncertainty_ppm\"\345\002\n\026HomewalkCandidateBa"
-    "tch\022*\n\021source_session_id\030\001 \001(\tR\017sourceSe"
-    "ssionId\0222\n\025source_package_sha256\030\002 \001(\014R\023"
-    "sourcePackageSha256\022+\n\021imported_revision"
-    "\030\003 \001(\004R\020importedRevision\022A\n\ncandidates\030\004"
-    " \003(\0132!.engram.v1.HomewalkWorldCandidateR"
-    "\ncandidates\022M\n\017model_artifacts\030\005 \003(\0132$.e"
-    "ngram.v1.HomewalkArtifactReferenceR\016mode"
-    "lArtifacts\022,\n\022model_input_sha256\030\006 \001(\014R\020"
-    "modelInputSha256*\202\005\n\024HomewalkArtifactKin"
-    "d\022&\n\"HOMEWALK_ARTIFACT_KIND_UNSPECIFIED\020"
-    "\000\022 \n\034HOMEWALK_ARTIFACT_KIND_MODEL\020\001\022\"\n\036H"
-    "OMEWALK_ARTIFACT_KIND_RUNTIME\020\002\022!\n\035HOMEW"
-    "ALK_ARTIFACT_KIND_PROMPT\020\003\022&\n\"HOMEWALK_A"
-    "RTIFACT_KIND_TOOL_SCHEMA\020\004\022 \n\034HOMEWALK_A"
-    "RTIFACT_KIND_SCENE\020\005\022)\n%HOMEWALK_ARTIFAC"
-    "T_KIND_ROBOT_MANIFEST\020\006\022(\n$HOMEWALK_ARTI"
-    "FACT_KIND_WORLD_PROFILE\020\007\022+\n\'HOMEWALK_AR"
-    "TIFACT_KIND_RECOVERY_PROFILE\020\010\022+\n\'HOMEWA"
-    "LK_ARTIFACT_KIND_PROCEDURE_SOURCE\020\t\022,\n(H"
-    "OMEWALK_ARTIFACT_KIND_PROCEDURE_BINDING\020"
-    "\n\022.\n*HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIF"
-    "ICATION\020\013\022.\n*HOMEWALK_ARTIFACT_KIND_FRAM"
-    "E_QUALIFICATION\020\014\022%\n!HOMEWALK_ARTIFACT_K"
-    "IND_PROJECTION\020\r\022+\n\'HOMEWALK_ARTIFACT_KI"
-    "ND_CANDIDATE_SCHEMA\020\016*\317\001\n\023HomewalkHashPr"
-    "ofile\022%\n!HOMEWALK_HASH_PROFILE_UNSPECIFI"
-    "ED\020\000\022,\n(HOMEWALK_HASH_PROFILE_SHA256_EXA"
-    "CT_BYTES\020\001\0220\n,HOMEWALK_HASH_PROFILE_ENGR"
-    "AM_SKILL_SOURCE_V0\020\002\0221\n-HOMEWALK_HASH_PR"
-    "OFILE_ENGRAM_SKILL_BINDING_V0\020\003*\226\001\n\020Home"
-    "walkReadMode\022\"\n\036HOMEWALK_READ_MODE_UNSPE"
-    "CIFIED\020\000\022\036\n\032HOMEWALK_READ_MODE_CURRENT\020\001"
-    "\022!\n\035HOMEWALK_READ_MODE_HISTORICAL\020\002\022\033\n\027H"
-    "OMEWALK_READ_MODE_DIFF\020\003*\265\001\n\025HomewalkEff"
-    "ectVerdict\022\'\n#HOMEWALK_EFFECT_VERDICT_UN"
-    "SPECIFIED\020\000\022#\n\037HOMEWALK_EFFECT_VERDICT_U"
-    "NKNOWN\020\001\022$\n HOMEWALK_EFFECT_VERDICT_ACHI"
-    "EVED\020\002\022(\n$HOMEWALK_EFFECT_VERDICT_NOT_AC"
-    "HIEVED\020\003*\331\002\n\032HomewalkProcedureLifecycle\022"
-    ",\n(HOMEWALK_PROCEDURE_LIFECYCLE_UNSPECIF"
-    "IED\020\000\022*\n&HOMEWALK_PROCEDURE_LIFECYCLE_CA"
-    "NDIDATE\020\001\022+\n\'HOMEWALK_PROCEDURE_LIFECYCL"
-    "E_VALIDATING\020\002\022.\n*HOMEWALK_PROCEDURE_LIF"
-    "ECYCLE_VALIDATED_SIM\020\003\022+\n\'HOMEWALK_PROCE"
-    "DURE_LIFECYCLE_ACTIVE_SIM\020\004\022)\n%HOMEWALK_"
-    "PROCEDURE_LIFECYCLE_REJECTED\020\005\022,\n(HOMEWA"
-    "LK_PROCEDURE_LIFECYCLE_INVALIDATED\020\006*\373\001\n"
-    "\032HomewalkSimulatorOperation\022,\n(HOMEWALK_"
-    "SIMULATOR_OPERATION_UNSPECIFIED\020\000\022-\n)HOM"
-    "EWALK_SIMULATOR_OPERATION_START_OR_GET\020\001"
-    "\022$\n HOMEWALK_SIMULATOR_OPERATION_GET\020\002\022\'"
-    "\n#HOMEWALK_SIMULATOR_OPERATION_CANCEL\020\003\022"
-    "1\n-HOMEWALK_SIMULATOR_OPERATION_GET_OBSE"
-    "RVATIONS\020\004*\331\001\n\025HomewalkDispatchPhase\022\'\n#"
-    "HOMEWALK_DISPATCH_PHASE_UNSPECIFIED\020\000\022$\n"
-    " HOMEWALK_DISPATCH_PHASE_ACCEPTED\020\001\022&\n\"H"
-    "OMEWALK_DISPATCH_PHASE_DISPATCHED\020\002\022#\n\037H"
-    "OMEWALK_DISPATCH_PHASE_RUNNING\020\003\022$\n HOME"
-    "WALK_DISPATCH_PHASE_TERMINAL\020\004b\006proto3"
+    "\001(\004R\010revision\022%\n\016request_sha256\030\t \001(\014R\rr"
+    "equestSha256\"\355\002\n\032HomewalkApplicabilityQu"
+    "ery\022\027\n\007task_id\030\001 \001(\014R\006taskId\0224\n\026memory_s"
+    "napshot_sha256\030\002 \001(\014R\024memorySnapshotSha2"
+    "56\022#\n\rcandidate_ids\030\003 \003(\014R\014candidateIds\022"
+    "K\n\016robot_manifest\030\004 \001(\0132$.engram.v1.Home"
+    "walkArtifactReferenceR\rrobotManifest\022O\n\020"
+    "recovery_profile\030\005 \001(\0132$.engram.v1.Homew"
+    "alkArtifactReferenceR\017recoveryProfile\022=\n"
+    "\014evaluated_at\030\006 \001(\0132\032.google.protobuf.Ti"
+    "mestampR\013evaluatedAt\"\267\002\n\031HomewalkApplica"
+    "bilityRead\022%\n\016request_sha256\030\001 \001(\014R\rrequ"
+    "estSha256\022@\n\nprocedures\030\002 \003(\0132 .engram.v"
+    "1.HomewalkProcedureReadR\nprocedures\022E\n\020u"
+    "nmet_conditions\030\003 \003(\0132\032.engram.v1.Homewa"
+    "lkFailureR\017unmetConditions\022/\n\010decision\030\004"
+    " \001(\0162\023.engram.v1.DecisionR\010decision\0229\n\ne"
+    "xpires_at\030\005 \001(\0132\032.google.protobuf.Timest"
+    "ampR\texpiresAt\"Z\n\026HomewalkBoundParameter"
+    "\022\022\n\004name\030\001 \001(\tR\004name\022,\n\005value\030\002 \001(\0132\026.en"
+    "gram.v1.ScalarValueR\005value\"\244\004\n\030HomewalkS"
+    "imulatorCommand\022C\n\toperation\030\001 \001(\0162%.eng"
+    "ram.v1.HomewalkSimulatorOperationR\topera"
+    "tion\022!\n\014execution_id\030\002 \001(\014R\013executionId\022"
+    "%\n\016command_sha256\030\003 \001(\014R\rcommandSha256\022\'"
+    "\n\017idempotency_key\030\004 \001(\tR\016idempotencyKey\022"
+    "\037\n\013proposal_id\030\005 \001(\014R\nproposalId\022\037\n\013deci"
+    "sion_id\030\006 \001(\014R\ndecisionId\022;\n\006target\030\007 \001("
+    "\0132#.engram.v1.HomewalkSimulationTargetR\006"
+    "target\022A\n\nparameters\030\010 \003(\0132!.engram.v1.H"
+    "omewalkBoundParameterR\nparameters\0226\n\010dea"
+    "dline\030\t \001(\0132\032.google.protobuf.TimestampR"
+    "\010deadline\022\'\n\017cancellation_id\030\n \001(\014R\016canc"
+    "ellationId\022-\n\022observation_cursor\030\013 \001(\004R\021"
+    "observationCursor\"\201\005\n\030HomewalkSimulatorR"
+    "eceipt\022!\n\014execution_id\030\001 \001(\014R\013executionI"
+    "d\022%\n\016command_sha256\030\002 \001(\014R\rcommandSha256"
+    "\0226\n\005phase\030\003 \001(\0162 .engram.v1.HomewalkDisp"
+    "atchPhaseR\005phase\022@\n\013termination\030\004 \001(\0162\036."
+    "engram.v1.ActionOutcomeStatusR\013terminati"
+    "on\022G\n\016effect_verdict\030\005 \001(\0162 .engram.v1.H"
+    "omewalkEffectVerdictR\reffectVerdict\022F\n\014o"
+    "bservations\030\006 \003(\0132\".engram.v1.HomewalkSo"
+    "urceSelectionR\014observations\022-\n\022observati"
+    "on_cursor\030\007 \001(\004R\021observationCursor\022A\n\035ca"
+    "ncellation_receipt_event_id\030\010 \001(\014R\032cance"
+    "llationReceiptEventId\022\035\n\noutcome_id\030\t \001("
+    "\014R\toutcomeId\022\036\n\nprovenance\030\n \001(\tR\nproven"
+    "ance\0224\n\007failure\030\013 \001(\0132\032.engram.v1.Homewa"
+    "lkFailureR\007failure\022)\n\020receipt_revision\030\014"
+    " \001(\004R\017receiptRevision\"\227\006\n\026HomewalkWorldC"
+    "andidate\0222\n\025external_candidate_id\030\001 \001(\tR"
+    "\023externalCandidateId\022.\n\023subject_external"
+    "_id\030\002 \001(\tR\021subjectExternalId\022\034\n\tpredicat"
+    "e\030\003 \001(\tR\tpredicate\0224\n\025external_entity_va"
+    "lue\030\004 \001(\tH\000R\023externalEntityValue\022A\n\017cano"
+    "nical_value\030\005 \001(\0132\026.engram.v1.ScalarValu"
+    "eH\000R\016canonicalValue\022A\n\020world_valid_time\030"
+    "\006 \001(\0132\027.engram.v1.TimeIntervalR\016worldVal"
+    "idTime\022K\n\017source_evidence\030\007 \003(\0132\".engram"
+    ".v1.HomewalkSourceSelectionR\016sourceEvide"
+    "nce\022U\n\023clock_qualification\030\010 \001(\0132$.engra"
+    "m.v1.HomewalkArtifactReferenceR\022clockQua"
+    "lification\022U\n\023frame_qualification\030\t \001(\0132"
+    "$.engram.v1.HomewalkArtifactReferenceR\022f"
+    "rameQualification\022M\n\017quality_profile\030\n \001"
+    "(\0132$.engram.v1.HomewalkArtifactReference"
+    "R\016qualityProfile\022!\n\014source_frame\030\013 \001(\tR\013"
+    "sourceFrame\022,\n\017uncertainty_ppm\030\014 \001(\rH\001R\016"
+    "uncertaintyPpm\210\001\001B\020\n\016proposed_valueB\022\n\020_"
+    "uncertainty_ppm\"\345\002\n\026HomewalkCandidateBat"
+    "ch\022*\n\021source_session_id\030\001 \001(\tR\017sourceSes"
+    "sionId\0222\n\025source_package_sha256\030\002 \001(\014R\023s"
+    "ourcePackageSha256\022+\n\021imported_revision\030"
+    "\003 \001(\004R\020importedRevision\022A\n\ncandidates\030\004 "
+    "\003(\0132!.engram.v1.HomewalkWorldCandidateR\n"
+    "candidates\022M\n\017model_artifacts\030\005 \003(\0132$.en"
+    "gram.v1.HomewalkArtifactReferenceR\016model"
+    "Artifacts\022,\n\022model_input_sha256\030\006 \001(\014R\020m"
+    "odelInputSha256*\202\005\n\024HomewalkArtifactKind"
+    "\022&\n\"HOMEWALK_ARTIFACT_KIND_UNSPECIFIED\020\000"
+    "\022 \n\034HOMEWALK_ARTIFACT_KIND_MODEL\020\001\022\"\n\036HO"
+    "MEWALK_ARTIFACT_KIND_RUNTIME\020\002\022!\n\035HOMEWA"
+    "LK_ARTIFACT_KIND_PROMPT\020\003\022&\n\"HOMEWALK_AR"
+    "TIFACT_KIND_TOOL_SCHEMA\020\004\022 \n\034HOMEWALK_AR"
+    "TIFACT_KIND_SCENE\020\005\022)\n%HOMEWALK_ARTIFACT"
+    "_KIND_ROBOT_MANIFEST\020\006\022(\n$HOMEWALK_ARTIF"
+    "ACT_KIND_WORLD_PROFILE\020\007\022+\n\'HOMEWALK_ART"
+    "IFACT_KIND_RECOVERY_PROFILE\020\010\022+\n\'HOMEWAL"
+    "K_ARTIFACT_KIND_PROCEDURE_SOURCE\020\t\022,\n(HO"
+    "MEWALK_ARTIFACT_KIND_PROCEDURE_BINDING\020\n"
+    "\022.\n*HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFI"
+    "CATION\020\013\022.\n*HOMEWALK_ARTIFACT_KIND_FRAME"
+    "_QUALIFICATION\020\014\022%\n!HOMEWALK_ARTIFACT_KI"
+    "ND_PROJECTION\020\r\022+\n\'HOMEWALK_ARTIFACT_KIN"
+    "D_CANDIDATE_SCHEMA\020\016*\317\001\n\023HomewalkHashPro"
+    "file\022%\n!HOMEWALK_HASH_PROFILE_UNSPECIFIE"
+    "D\020\000\022,\n(HOMEWALK_HASH_PROFILE_SHA256_EXAC"
+    "T_BYTES\020\001\0220\n,HOMEWALK_HASH_PROFILE_ENGRA"
+    "M_SKILL_SOURCE_V0\020\002\0221\n-HOMEWALK_HASH_PRO"
+    "FILE_ENGRAM_SKILL_BINDING_V0\020\003*\226\001\n\020Homew"
+    "alkReadMode\022\"\n\036HOMEWALK_READ_MODE_UNSPEC"
+    "IFIED\020\000\022\036\n\032HOMEWALK_READ_MODE_CURRENT\020\001\022"
+    "!\n\035HOMEWALK_READ_MODE_HISTORICAL\020\002\022\033\n\027HO"
+    "MEWALK_READ_MODE_DIFF\020\003*\265\001\n\025HomewalkEffe"
+    "ctVerdict\022\'\n#HOMEWALK_EFFECT_VERDICT_UNS"
+    "PECIFIED\020\000\022#\n\037HOMEWALK_EFFECT_VERDICT_UN"
+    "KNOWN\020\001\022$\n HOMEWALK_EFFECT_VERDICT_ACHIE"
+    "VED\020\002\022(\n$HOMEWALK_EFFECT_VERDICT_NOT_ACH"
+    "IEVED\020\003*\331\002\n\032HomewalkProcedureLifecycle\022,"
+    "\n(HOMEWALK_PROCEDURE_LIFECYCLE_UNSPECIFI"
+    "ED\020\000\022*\n&HOMEWALK_PROCEDURE_LIFECYCLE_CAN"
+    "DIDATE\020\001\022+\n\'HOMEWALK_PROCEDURE_LIFECYCLE"
+    "_VALIDATING\020\002\022.\n*HOMEWALK_PROCEDURE_LIFE"
+    "CYCLE_VALIDATED_SIM\020\003\022+\n\'HOMEWALK_PROCED"
+    "URE_LIFECYCLE_ACTIVE_SIM\020\004\022)\n%HOMEWALK_P"
+    "ROCEDURE_LIFECYCLE_REJECTED\020\005\022,\n(HOMEWAL"
+    "K_PROCEDURE_LIFECYCLE_INVALIDATED\020\006*\373\001\n\032"
+    "HomewalkSimulatorOperation\022,\n(HOMEWALK_S"
+    "IMULATOR_OPERATION_UNSPECIFIED\020\000\022-\n)HOME"
+    "WALK_SIMULATOR_OPERATION_START_OR_GET\020\001\022"
+    "$\n HOMEWALK_SIMULATOR_OPERATION_GET\020\002\022\'\n"
+    "#HOMEWALK_SIMULATOR_OPERATION_CANCEL\020\003\0221"
+    "\n-HOMEWALK_SIMULATOR_OPERATION_GET_OBSER"
+    "VATIONS\020\004*\331\001\n\025HomewalkDispatchPhase\022\'\n#H"
+    "OMEWALK_DISPATCH_PHASE_UNSPECIFIED\020\000\022$\n "
+    "HOMEWALK_DISPATCH_PHASE_ACCEPTED\020\001\022&\n\"HO"
+    "MEWALK_DISPATCH_PHASE_DISPATCHED\020\002\022#\n\037HO"
+    "MEWALK_DISPATCH_PHASE_RUNNING\020\003\022$\n HOMEW"
+    "ALK_DISPATCH_PHASE_TERMINAL\020\004b\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_engram_2fv1_2fhomewalk_5foperations_2eproto_deps[6] = {
@@ -5920,7 +5939,7 @@ static ::absl::once_flag descriptor_table_engram_2fv1_2fhomewalk_5foperations_2e
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fv1_2fhomewalk_5foperations_2eproto = {
     false,
     false,
-    12638,
+    12677,
     descriptor_table_protodef_engram_2fv1_2fhomewalk_5foperations_2eproto,
     "engram/v1/homewalk_operations.proto",
     &descriptor_table_engram_2fv1_2fhomewalk_5foperations_2eproto_once,
@@ -12841,7 +12860,7 @@ void HomewalkProcedureActivation::InternalSwap(HomewalkProcedureActivation* PROT
 void HomewalkProcedureRead::clear_scope() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.scope_ != nullptr) _impl_.scope_->Clear();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
 }
 HomewalkProcedureRead::HomewalkProcedureRead(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
@@ -12879,7 +12898,8 @@ PROTOBUF_NDEBUG_INLINE HomewalkProcedureRead::Impl_::Impl_(
           , from.invalidation_event_ids_
         }
         ,
-        candidate_id_(arena, from.candidate_id_) {}
+        candidate_id_(arena, from.candidate_id_),
+        request_sha256_(arena, from.request_sha256_) {}
 
 HomewalkProcedureRead::HomewalkProcedureRead(
     ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
@@ -12896,10 +12916,10 @@ HomewalkProcedureRead::HomewalkProcedureRead(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
   ::uint32_t cached_has_bits = _impl_._has_bits_[0];
-  _impl_.source_ = (CheckHasBit(cached_has_bits, 0x00000010U))
+  _impl_.source_ = (CheckHasBit(cached_has_bits, 0x00000020U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.source_)
                 : nullptr;
-  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000020U))
+  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000040U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_)
                 : nullptr;
   ::memcpy(reinterpret_cast<char*>(&_impl_) +
@@ -12931,7 +12951,8 @@ PROTOBUF_NDEBUG_INLINE HomewalkProcedureRead::Impl_::Impl_(
             PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkProcedureRead, _impl_.invalidation_event_ids_)>()
          }
         ,
-        candidate_id_(arena) {}
+        candidate_id_(arena),
+        request_sha256_(arena) {}
 
 inline void HomewalkProcedureRead::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
@@ -12954,6 +12975,7 @@ inline void HomewalkProcedureRead::SharedDtor(MessageLite& self) {
   this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
   ABSL_DCHECK(this_.GetArena() == nullptr);
   this_._impl_.candidate_id_.Destroy();
+  this_._impl_.request_sha256_.Destroy();
   delete this_._impl_.source_;
   delete this_._impl_.scope_;
   this_._impl_.~Impl_();
@@ -12993,7 +13015,7 @@ PROTOBUF_NOINLINE void HomewalkProcedureRead::Clear() {
   (void) cached_has_bits;
 
   cached_has_bits = _impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       _impl_.validation_event_ids_.Clear();
     }
@@ -13007,19 +13029,19 @@ PROTOBUF_NOINLINE void HomewalkProcedureRead::Clear() {
       _impl_.candidate_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.request_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       ABSL_DCHECK(_impl_.source_ != nullptr);
       _impl_.source_->Clear();
     }
-    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
       ABSL_DCHECK(_impl_.scope_ != nullptr);
       _impl_.scope_->Clear();
     }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x000000c0U)) {
-    ::memset(&_impl_.revision_, 0, static_cast<::size_t>(
-        reinterpret_cast<char*>(&_impl_.lifecycle_) -
-        reinterpret_cast<char*>(&_impl_.revision_)) + sizeof(_impl_.lifecycle_));
-  }
+  _impl_.revision_ = ::uint64_t{0u};
+  _impl_.lifecycle_ = 0;
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
@@ -13052,14 +13074,14 @@ PROTOBUF_NOINLINE void HomewalkProcedureRead::Clear() {
   }
 
   // .engram.v1.HomewalkArtifactReference source = 2 [json_name = "source"];
-  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         2, *this_._impl_.source_, this_._impl_.source_->GetCachedSize(), target,
         stream);
   }
 
   // .engram.v1.HomewalkProcedureLifecycle lifecycle = 3 [json_name = "lifecycle"];
-  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
     if (this_._internal_lifecycle() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteEnumToArray(
@@ -13092,18 +13114,26 @@ PROTOBUF_NOINLINE void HomewalkProcedureRead::Clear() {
   }
 
   // .engram.v1.Scope scope = 7 [json_name = "scope"];
-  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         7, *this_._impl_.scope_, this_._impl_.scope_->GetCachedSize(), target,
         stream);
   }
 
   // uint64 revision = 8 [json_name = "revision"];
-  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
     if (this_._internal_revision() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
           8, this_._internal_revision(), target);
+    }
+  }
+
+  // bytes request_sha256 = 9 [json_name = "requestSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_request_sha256().empty()) {
+      const ::std::string& _s = this_._internal_request_sha256();
+      target = stream->WriteBytesMaybeAliased(9, _s, target);
     }
   }
 
@@ -13167,25 +13197,34 @@ PROTOBUF_NOINLINE void HomewalkProcedureRead::Clear() {
                                         this_._internal_candidate_id());
       }
     }
-    // .engram.v1.HomewalkArtifactReference source = 2 [json_name = "source"];
+    // bytes request_sha256 = 9 [json_name = "requestSha256"];
     if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_request_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_request_sha256());
+      }
+    }
+    // .engram.v1.HomewalkArtifactReference source = 2 [json_name = "source"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.source_);
     }
     // .engram.v1.Scope scope = 7 [json_name = "scope"];
-    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.scope_);
     }
     // uint64 revision = 8 [json_name = "revision"];
-    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
       if (this_._internal_revision() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_revision());
       }
     }
+  }
+   {
     // .engram.v1.HomewalkProcedureLifecycle lifecycle = 3 [json_name = "lifecycle"];
-    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       if (this_._internal_lifecycle() != 0) {
         total_size += 1 +
                       ::_pbi::WireFormatLite::EnumSize(this_._internal_lifecycle());
@@ -13236,6 +13275,15 @@ void HomewalkProcedureRead::MergeImpl(::google::protobuf::MessageLite& to_msg,
       }
     }
     if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_request_sha256().empty()) {
+        _this->_internal_set_request_sha256(from._internal_request_sha256());
+      } else {
+        if (_this->_impl_.request_sha256_.IsDefault()) {
+          _this->_internal_set_request_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       ABSL_DCHECK(from._impl_.source_ != nullptr);
       if (_this->_impl_.source_ == nullptr) {
         _this->_impl_.source_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.source_);
@@ -13243,7 +13291,7 @@ void HomewalkProcedureRead::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.source_->MergeFrom(*from._impl_.source_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
       ABSL_DCHECK(from._impl_.scope_ != nullptr);
       if (_this->_impl_.scope_ == nullptr) {
         _this->_impl_.scope_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_);
@@ -13251,15 +13299,15 @@ void HomewalkProcedureRead::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.scope_->MergeFrom(*from._impl_.scope_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
       if (from._internal_revision() != 0) {
         _this->_impl_.revision_ = from._impl_.revision_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
-      if (from._internal_lifecycle() != 0) {
-        _this->_impl_.lifecycle_ = from._impl_.lifecycle_;
-      }
+  }
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (from._internal_lifecycle() != 0) {
+      _this->_impl_.lifecycle_ = from._impl_.lifecycle_;
     }
   }
   _this->_impl_._has_bits_[0] |= cached_has_bits;
@@ -13285,6 +13333,7 @@ void HomewalkProcedureRead::InternalSwap(HomewalkProcedureRead* PROTOBUF_RESTRIC
   _impl_.activation_event_ids_.InternalSwap(&other->_impl_.activation_event_ids_);
   _impl_.invalidation_event_ids_.InternalSwap(&other->_impl_.invalidation_event_ids_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.candidate_id_, &other->_impl_.candidate_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.request_sha256_, &other->_impl_.request_sha256_, arena);
   ::google::protobuf::internal::memswap<
       PROTOBUF_FIELD_OFFSET(HomewalkProcedureRead, _impl_.lifecycle_)
       + sizeof(HomewalkProcedureRead::_impl_.lifecycle_)

@@ -4525,7 +4525,7 @@ impl CommitmentStatus {
 /// content identity is neither schema validity, source qualification nor consent.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HomewalkOperation {
-    /// Exactly "engram.homewalk-operations/v1".
+    /// Exactly "engram.homewalk-operations/v2".
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
     #[prost(oneof="homewalk_operation::Body", tags="2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15")]
@@ -4840,6 +4840,10 @@ pub struct HomewalkProcedureRead {
     pub scope: ::core::option::Option<Scope>,
     #[prost(uint64, tag="8")]
     pub revision: u64,
+    /// Required for a direct mutation reply; absent in applicability index items.
+    /// Exact HomewalkOperation identity, not merely the candidate/source identity.
+    #[prost(bytes="vec", tag="9")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HomewalkApplicabilityQuery {

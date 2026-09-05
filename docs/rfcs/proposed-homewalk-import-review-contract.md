@@ -62,3 +62,10 @@ they do not verify server authenticity, persisted effects, current policy or
 actual review/validation. Procedure body registration, qualified profiles and
 simulator execution are separate owner implementations, not hidden in artifact
 references. Source observations and evaluator success remain distinct.
+
+Review added an exact request digest to procedure mutation replies. The critical
+profile therefore advances to `engram.homewalk-operations/v2` and descriptor 10,
+explicitly rejecting unreleased v1 while preserving its baseline 9 bytes. The
+separate simulator adapter and import/review versions remain v1. The exact-wire
+operation identity recipe includes the version string; its hash-domain label
+does not change. World correlation enforces half-open validity in both snapshots.

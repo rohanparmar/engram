@@ -14,6 +14,25 @@ from engram.homewalk_demo import ContractError  # noqa: E402
 
 
 class OperationContractTest(unittest.TestCase):
+    def test_invalid_compiled_text_does_not_retain_private_error_cause(self):
+        import traceback
+        from engram.v1.homewalk_operations_pb2 import HomewalkOperation
+
+        corpus = json.loads((ROOT / "specs/homewalk-demo/v1/fixtures/operations.json").read_text())
+        case = next(case for case in corpus["cases"] if case["name"] == "world_compiled_text")
+        operation = HomewalkOperation.FromString(bytes.fromhex(case["wire_hex"]))
+        operation.world_read.compilation.views[0].content = b"private-compiled-source-xyz\xff"
+        try:
+            decode_operation(operation.SerializeToString(deterministic=True))
+        except ContractError as error:
+            self.assertIsNone(error.__cause__)
+            self.assertIsNone(error.__context__)
+            self.assertNotIn(
+                "private-compiled-source-xyz", "".join(traceback.format_exception(error))
+            )
+        else:
+            self.fail("malformed UTF-8 was accepted")
+
     def test_binary_routes_use_declared_arms_and_independent_capabilities(self):
         import yaml
         from engram.v1.homewalk_operations_pb2 import HomewalkOperation
@@ -68,7 +87,7 @@ class OperationContractTest(unittest.TestCase):
                         decode_operation(bytes.fromhex(case["wire_hex"]))
                 else:
                     result = decode_operation(bytes.fromhex(case["wire_hex"]))
-                    self.assertEqual(result.contract_version, "engram.homewalk-operations/v1")
+                    self.assertEqual(result.contract_version, "engram.homewalk-operations/v2")
 
 
 if __name__ == "__main__":

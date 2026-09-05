@@ -413,7 +413,7 @@ class HomewalkProcedureActivation(_message.Message):
     def __init__(self, candidate_id: _Optional[bytes] = ..., source: _Optional[_Union[HomewalkArtifactReference, _Mapping]] = ..., validation_event_id: _Optional[bytes] = ..., approval_event_id: _Optional[bytes] = ..., simulation_scope: _Optional[_Union[_common_pb2.Scope, _Mapping]] = ..., recovery_profile: _Optional[_Union[HomewalkArtifactReference, _Mapping]] = ...) -> None: ...
 
 class HomewalkProcedureRead(_message.Message):
-    __slots__ = ("candidate_id", "source", "lifecycle", "validation_event_ids", "activation_event_ids", "invalidation_event_ids", "scope", "revision")
+    __slots__ = ("candidate_id", "source", "lifecycle", "validation_event_ids", "activation_event_ids", "invalidation_event_ids", "scope", "revision", "request_sha256")
     CANDIDATE_ID_FIELD_NUMBER: _ClassVar[int]
     SOURCE_FIELD_NUMBER: _ClassVar[int]
     LIFECYCLE_FIELD_NUMBER: _ClassVar[int]
@@ -422,6 +422,7 @@ class HomewalkProcedureRead(_message.Message):
     INVALIDATION_EVENT_IDS_FIELD_NUMBER: _ClassVar[int]
     SCOPE_FIELD_NUMBER: _ClassVar[int]
     REVISION_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_SHA256_FIELD_NUMBER: _ClassVar[int]
     candidate_id: bytes
     source: HomewalkArtifactReference
     lifecycle: HomewalkProcedureLifecycle
@@ -430,7 +431,8 @@ class HomewalkProcedureRead(_message.Message):
     invalidation_event_ids: _containers.RepeatedScalarFieldContainer[bytes]
     scope: _common_pb2.Scope
     revision: int
-    def __init__(self, candidate_id: _Optional[bytes] = ..., source: _Optional[_Union[HomewalkArtifactReference, _Mapping]] = ..., lifecycle: _Optional[_Union[HomewalkProcedureLifecycle, str]] = ..., validation_event_ids: _Optional[_Iterable[bytes]] = ..., activation_event_ids: _Optional[_Iterable[bytes]] = ..., invalidation_event_ids: _Optional[_Iterable[bytes]] = ..., scope: _Optional[_Union[_common_pb2.Scope, _Mapping]] = ..., revision: _Optional[int] = ...) -> None: ...
+    request_sha256: bytes
+    def __init__(self, candidate_id: _Optional[bytes] = ..., source: _Optional[_Union[HomewalkArtifactReference, _Mapping]] = ..., lifecycle: _Optional[_Union[HomewalkProcedureLifecycle, str]] = ..., validation_event_ids: _Optional[_Iterable[bytes]] = ..., activation_event_ids: _Optional[_Iterable[bytes]] = ..., invalidation_event_ids: _Optional[_Iterable[bytes]] = ..., scope: _Optional[_Union[_common_pb2.Scope, _Mapping]] = ..., revision: _Optional[int] = ..., request_sha256: _Optional[bytes] = ...) -> None: ...
 
 class HomewalkApplicabilityQuery(_message.Message):
     __slots__ = ("task_id", "memory_snapshot_sha256", "candidate_ids", "robot_manifest", "recovery_profile", "evaluated_at")
