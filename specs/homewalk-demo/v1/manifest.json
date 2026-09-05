@@ -14,7 +14,7 @@
   "files": [
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
-      "sha256": "899a1856dde48c20b6d2bc92862a9a6dd426a23ee7ce388b582570dcd910fab8"
+      "sha256": "1b49e02014ccc9bcb8bd465da9032c49893f11754ffd0a418701a9495736c316"
     },
     {
       "path": "api/homewalk-operations-v1.openapi.yaml",
@@ -66,7 +66,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
-      "sha256": "a3ce91a8093004f684bc61f45b394df2298dceed8ae12b4c3f91a7f91bc784a2"
+      "sha256": "52ba92297127c2b18fd0a104fa5e5edab5efe516a8a333155c267cb2fd8aab84"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",

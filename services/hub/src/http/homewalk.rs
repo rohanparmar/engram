@@ -41,10 +41,12 @@ async fn private_response(mut response: Response) -> Response {
     response
         .headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response.headers_mut().insert(
-        header::VARY,
-        HeaderValue::from_static("X-Engram-Import-Capability, X-Engram-Review-Capability"),
-    );
+    response
+        .headers_mut()
+        .entry(header::VARY)
+        .or_insert(HeaderValue::from_static(
+            "X-Engram-Import-Capability, X-Engram-Review-Capability",
+        ));
     response.headers_mut().insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
@@ -65,17 +67,16 @@ async fn append_review(State(store): State<Store>, request: Request) -> Response
 }
 
 async fn reconcile_import(State(store): State<Store>, request: Request) -> Response {
-    import(&store, request).await.unwrap_or_else(import_failure)
+    import_response(import(&store, request).await)
 }
 
-async fn import(store: &Store, request: Request) -> Result<Response, StatusCode> {
+async fn import(store: &Store, request: Request) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     authorize_controller(store, &secret).await?;
-    if request.uri().query().is_some()
-        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(IMPORT_VERSION)
-    {
-        return Err(StatusCode::BAD_REQUEST);
+    if request.uri().query().is_some() {
+        return Err(StatusCode::BAD_REQUEST.into());
     }
+    import_version(request.headers())?;
     let key = one_header(request.headers(), "idempotency-key")
         .ok_or(StatusCode::BAD_REQUEST)?
         .to_owned();
@@ -85,12 +86,12 @@ async fn import(store: &Store, request: Request) -> Result<Response, StatusCode>
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
     {
-        return Err(StatusCode::BAD_REQUEST);
+        return Err(StatusCode::BAD_REQUEST.into());
     }
     if one_header(request.headers(), "content-type") != Some("application/x-protobuf")
         || request.headers().contains_key(header::CONTENT_ENCODING)
     {
-        return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE.into());
     }
     let body = tokio::time::timeout(
         Duration::from_secs(10),
@@ -104,25 +105,21 @@ async fn import(store: &Store, request: Request) -> Result<Response, StatusCode>
         .await
         .reconcile_import(&secret, &key, &body)
         .await
-        .map_err(status)?;
+        .map_err(ImportFailure::from)?;
     Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
 }
 
 async fn get_import(State(store): State<Store>, request: Request) -> Response {
-    read_import(&store, request)
-        .await
-        .unwrap_or_else(import_failure)
+    import_response(read_import(&store, request).await)
 }
 
-async fn read_import(store: &Store, request: Request) -> Result<Response, StatusCode> {
+async fn read_import(store: &Store, request: Request) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     authorize_controller(store, &secret).await?;
-    if request.uri().query().is_some()
-        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(IMPORT_VERSION)
-        || request.headers().contains_key(header::CONTENT_ENCODING)
-    {
-        return Err(StatusCode::BAD_REQUEST);
+    if request.uri().query().is_some() || request.headers().contains_key(header::CONTENT_ENCODING) {
+        return Err(StatusCode::BAD_REQUEST.into());
     }
+    import_version(request.headers())?;
     let raw_id = request
         .uri()
         .path()
@@ -133,21 +130,21 @@ async fn read_import(store: &Store, request: Request) -> Result<Response, Status
         || id.get_version_num() != 7
         || id.get_variant() != uuid::Variant::RFC4122
     {
-        return Err(StatusCode::BAD_REQUEST);
+        return Err(StatusCode::BAD_REQUEST.into());
     }
     let body = tokio::time::timeout(Duration::from_secs(10), to_bytes(request.into_body(), 1))
         .await
         .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
         .map_err(|_| StatusCode::BAD_REQUEST)?;
     if !body.is_empty() {
-        return Err(StatusCode::BAD_REQUEST);
+        return Err(StatusCode::BAD_REQUEST.into());
     }
     let wire = store
         .lock()
         .await
         .get_import(&secret, id)
         .await
-        .map_err(status)?
+        .map_err(ImportFailure::from)?
         .ok_or(StatusCode::NOT_FOUND)?;
     Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
 }
@@ -166,31 +163,81 @@ async fn authorize_controller(store: &Store, secret: &CapabilitySecret) -> Resul
     }
 }
 
-fn import_failure(status: StatusCode) -> Response {
+#[derive(Clone, Copy)]
+enum ImportFailure {
+    Status(StatusCode),
+    UnsupportedContract,
+}
+
+impl From<StatusCode> for ImportFailure {
+    fn from(status: StatusCode) -> Self {
+        Self::Status(status)
+    }
+}
+
+impl From<HomewalkAdmissionError> for ImportFailure {
+    fn from(error: HomewalkAdmissionError) -> Self {
+        if error == HomewalkAdmissionError::UnsupportedContract {
+            Self::UnsupportedContract
+        } else {
+            Self::Status(status(error))
+        }
+    }
+}
+
+fn import_version(headers: &HeaderMap) -> Result<(), ImportFailure> {
+    match one_header(headers, "x-engram-homewalk-contract") {
+        Some(IMPORT_VERSION) => Ok(()),
+        Some(_) => Err(ImportFailure::UnsupportedContract),
+        None => Err(StatusCode::BAD_REQUEST.into()),
+    }
+}
+
+fn import_response(result: Result<Response, ImportFailure>) -> Response {
+    let mut response = result.unwrap_or_else(import_failure);
+    response.headers_mut().insert(
+        header::VARY,
+        HeaderValue::from_static("X-Engram-Import-Capability"),
+    );
+    response
+}
+
+fn import_failure(error: ImportFailure) -> Response {
+    let status = match error {
+        ImportFailure::Status(status) => status,
+        ImportFailure::UnsupportedContract => StatusCode::BAD_REQUEST,
+    };
     if status == StatusCode::NOT_FOUND {
         return status.into_response();
     }
-    let (code, reason, retryable) = match status {
-        StatusCode::FORBIDDEN => (
-            EngramErrorCode::Unauthorized,
-            HomewalkFailureReason::UntrustedSource,
+    let (code, reason, retryable) = match error {
+        ImportFailure::UnsupportedContract => (
+            EngramErrorCode::ProtocolVersionMismatch,
+            HomewalkFailureReason::UnsupportedContract,
             false,
         ),
-        StatusCode::CONFLICT => (
-            EngramErrorCode::HashMismatch,
-            HomewalkFailureReason::DigestConflict,
-            false,
-        ),
-        StatusCode::SERVICE_UNAVAILABLE | StatusCode::REQUEST_TIMEOUT => (
-            EngramErrorCode::Retryable,
-            HomewalkFailureReason::RuntimeUnavailable,
-            true,
-        ),
-        _ => (
-            EngramErrorCode::InvalidArgument,
-            HomewalkFailureReason::InvalidArgument,
-            false,
-        ),
+        ImportFailure::Status(status) => match status {
+            StatusCode::FORBIDDEN => (
+                EngramErrorCode::Unauthorized,
+                HomewalkFailureReason::UntrustedSource,
+                false,
+            ),
+            StatusCode::CONFLICT => (
+                EngramErrorCode::HashMismatch,
+                HomewalkFailureReason::DigestConflict,
+                false,
+            ),
+            StatusCode::SERVICE_UNAVAILABLE | StatusCode::REQUEST_TIMEOUT => (
+                EngramErrorCode::Retryable,
+                HomewalkFailureReason::RuntimeUnavailable,
+                true,
+            ),
+            _ => (
+                EngramErrorCode::InvalidArgument,
+                HomewalkFailureReason::InvalidArgument,
+                false,
+            ),
+        },
     };
     let failure = HomewalkFailure {
         code: code as i32,
@@ -275,7 +322,9 @@ const fn status(error: HomewalkAdmissionError) -> StatusCode {
         HomewalkAdmissionError::AccessDenied | HomewalkAdmissionError::InvalidCapability => {
             StatusCode::FORBIDDEN
         }
-        HomewalkAdmissionError::InvalidEnvelope => StatusCode::BAD_REQUEST,
+        HomewalkAdmissionError::InvalidEnvelope | HomewalkAdmissionError::UnsupportedContract => {
+            StatusCode::BAD_REQUEST
+        }
         HomewalkAdmissionError::Conflict => StatusCode::CONFLICT,
         HomewalkAdmissionError::Database
         | HomewalkAdmissionError::InvalidConfiguration

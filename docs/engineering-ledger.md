@@ -14009,3 +14009,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   an observed SQL CHECK round-trip normalization correction. Evidence, review,
   identity/Claim and projection stages remain explicit work in progress; no
   canonical status or recovered source hash was changed.
+- **E-03 journal review remediation:** Preserved unattributed historical exact
+  retries without inventing producer bindings; differentiated unsupported import
+  versions; aligned HTTP errors/headers and implementation descriptions. Six
+  PostgreSQL scenarios and Python15 pass, including separate credentials with
+  observed namespace-lock contention, purpose-independent permanent keys and
+  actual HTTP success/deadlines. Removing the namespace lock made the regression
+  fail; restoration passed. Clean fixed-head review/full gates remain separate
+  from these narrow results and from downstream evidence/review/Claim stages.

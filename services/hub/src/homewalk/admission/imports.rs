@@ -2,7 +2,8 @@
 //! are owned here; source admission is not evidence verification or projection.
 
 use engram_core::homewalk_demo::{
-    decode_import_receipt, decode_import_request, ValidatedImportRequest, IMPORT_VERSION,
+    decode_import_receipt, decode_import_request, ContractError, ValidatedImportRequest,
+    IMPORT_VERSION,
 };
 use engram_core::proto::{HomewalkImportPhase as Phase, HomewalkImportReceipt, Scope};
 use prost::Message;
@@ -53,7 +54,7 @@ impl HomewalkAdmissionStore<'_> {
         {
             return Err(Error::InvalidEnvelope);
         }
-        let request = decode_import_request(wire).map_err(|_| Error::InvalidEnvelope)?;
+        let request = decode_import_request(wire).map_err(contract_error)?;
         lock(&tx, &namespace_lock(&self.context)).await?;
         let id = reserve(&tx, &self.context, source.actor_id(), key, &request).await?;
         let prior = current(&tx, &self.context, id, &request).await?;
@@ -196,6 +197,13 @@ fn database(error: tokio_postgres::Error) -> Error {
 
 // Serialize both unique keys across purposes. A collision only overserializes;
 // token lock is always acquired first, and no operation acquires two producers.
+fn contract_error(error: ContractError) -> Error {
+    match error {
+        ContractError::UnsupportedContract => Error::UnsupportedContract,
+        _ => Error::InvalidEnvelope,
+    }
+}
+
 fn namespace_lock(context: &LocalHomewalkContext) -> [u8; 32] {
     let mut hash = Sha256::new();
     hash.update(b"ENGRAM\0HOMEWALK_IMPORT_NAMESPACE\0V1\0");

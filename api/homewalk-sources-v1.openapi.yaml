@@ -19,6 +19,8 @@ paths:
         ingestion remains closed pending E-13 provenance binding. No query
         parameters or compression. One Event per
         request; exact Event-ID/wire retry is DUPLICATE, never a second effect.
+        Historical Events without a producer binding stay unattributed on retry.
+        A present incompatible producer/profile binding conflicts.
       security:
         - ImportCapability: []
       parameters: &contractParameters
@@ -62,6 +64,8 @@ paths:
           description: Missing, expired, revoked, duplicate or wrong-scope bearer; empty body.
         "408":
           description: Body read deadline exceeded; no append.
+        "409":
+          description: Existing source binding conflicts; empty body, no append or relabeling.
         "413":
           description: Body exceeds its byte budget; no append.
         "415":

@@ -26,6 +26,8 @@ pub enum HomewalkAdmissionError {
     EntropyUnavailable,
     /// Event schema, signature or source context is invalid.
     InvalidEnvelope,
+    /// Closed command shape is understood but its contract version is unsupported.
+    UnsupportedContract,
 }
 
 impl Display for HomewalkAdmissionError {
@@ -38,6 +40,7 @@ impl Display for HomewalkAdmissionError {
             Self::Database => "homewalk_storage_unavailable",
             Self::EntropyUnavailable => "homewalk_entropy_unavailable",
             Self::InvalidEnvelope => "invalid_homewalk_event",
+            Self::UnsupportedContract => "unsupported_homewalk_contract",
         })
     }
 }

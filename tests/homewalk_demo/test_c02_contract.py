@@ -52,7 +52,17 @@ class ImportContractTest(unittest.TestCase):
                 hashlib.sha256(path.read_bytes()).hexdigest(), entry["sha256"], entry["path"]
             )
         api = yaml.safe_load((ROOT / "api/homewalk-demo-v1.openapi.yaml").read_text())
-        self.assertEqual(api["x-engram-implementation-status"], "CONTRACT_ONLY_NOT_ROUTED")
+        self.assertEqual(
+            api["x-engram-implementation-status"], "LOCAL_JOURNAL_PENDING_VERIFICATION"
+        )
+        for path, method in [
+            ("/v1/homewalk/imports", "post"),
+            ("/v1/homewalk/imports/{import_id}", "get"),
+        ]:
+            self.assertEqual(
+                api["paths"][path][method]["responses"]["408"]["$ref"],
+                "#/components/responses/BodyDeadline",
+            )
         self.assertEqual(api["security"], [{"ImportCapability": []}])
         self.assertEqual(
             api["components"]["securitySchemes"]["ImportCapability"]["name"],

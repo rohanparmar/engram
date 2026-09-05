@@ -520,12 +520,13 @@ async fn bind_source(
               &&context.fingerprint[..],&context.producer.as_str(),&&wire_sha256[..]])
             .await.map_err(|_| Error::Database)?;
     } else {
-        // Historical/other-producer Events are not relabelled by a retry.
-        let bound = transaction.query_opt("SELECT 1 FROM engram.homewalk_source_admissions
-            WHERE event_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND wire_sha256=$5",
+        // Absence preserves the legacy DUPLICATE receipt without inventing
+        // attribution. A present binding must still match this producer.
+        let bound = transaction.query_opt("SELECT profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND wire_sha256=$5
+            FROM engram.homewalk_source_admissions WHERE event_id=$1",
             &[&event_id,&&context.fingerprint[..],&context.producer.as_str(),&context.purpose.as_str(),&&wire_sha256[..]])
-            .await.map_err(|_| Error::Database)?.is_some();
-        if !bound {
+            .await.map_err(|_| Error::Database)?;
+        if bound.is_some_and(|row| !row.get::<_, bool>(0)) {
             return Err(Error::Conflict);
         }
     }

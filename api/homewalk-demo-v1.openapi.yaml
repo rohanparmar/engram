@@ -4,13 +4,14 @@ info:
   version: 0.0.1-import-review-unreleased
   description: >-
     Partial C-02 canonical HTTP projection of proto/engram/v1/homewalk_demo.proto.
-    CONTRACT ONLY: these routes are not implemented or enabled by this document.
+    Opt-in local Hub journal routes retain staged receipts. Evidence, reviewed
+    Claim and projection completion are not yet implemented by this runtime.
     Existing exact-wire Event append remains in api/openapi.yaml. No Event JSON
     authoring or signature reconstruction is accepted here. Episode, world,
     procedure and simulator contracts are not frozen by this slice.
 x-engram-canonical-proto: proto/engram/v1/homewalk_demo.proto
 x-engram-contract-version: engram.homewalk-import/v1
-x-engram-implementation-status: CONTRACT_ONLY_NOT_ROUTED
+x-engram-implementation-status: LOCAL_JOURNAL_PENDING_VERIFICATION
 security:
   - ImportCapability: []
 paths:
@@ -41,6 +42,8 @@ paths:
           $ref: "#/components/responses/InvalidRequest"
         "403":
           $ref: "#/components/responses/Denied"
+        "408":
+          $ref: "#/components/responses/BodyDeadline"
         "409":
           $ref: "#/components/responses/Conflict"
         "413":
@@ -79,6 +82,8 @@ paths:
               $ref: "#/components/headers/NoStore"
             Vary:
               $ref: "#/components/headers/VaryCapability"
+        "408":
+          $ref: "#/components/responses/BodyDeadline"
         "503":
           $ref: "#/components/responses/Unavailable"
 components:
@@ -132,8 +137,9 @@ components:
       x-engram-message: engram.v1.HomewalkImportReceipt
       x-engram-maximum-octets: 1048576
       description: >-
-        Exact retained stage receipt. Receipt generation/verification and current
-        authorization checks are E-03 work, not implemented by this declaration.
+        Exact retained stage receipt, correlated to its original request under
+        current authorization. Local STARTED/EVIDENCE_PENDING receipts do not
+        establish verified evidence, reviewed Claims or completed projection.
     FailureWire:
       type: string
       format: binary
@@ -198,6 +204,17 @@ components:
             $ref: "#/components/schemas/FailureWire"
     MediaType:
       description: Only uncompressed application/x-protobuf is supported.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/FailureWire"
+    BodyDeadline:
+      description: Body read deadline exceeded; RETRYABLE and RUNTIME_UNAVAILABLE, retryable true. No stage effects.
       headers:
         Cache-Control:
           $ref: "#/components/headers/NoStore"

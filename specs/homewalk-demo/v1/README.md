@@ -19,8 +19,11 @@ languages checks the operation families below and success-reply correlation.
 These are pure offline functions. Server receipt generation, actual journal
 effects and HTTP routes are **not implemented by these consumers**.
 
-E-02 must register exact payload schemas and independently scoped sources;
-E-03 must atomically persist/reconcile the import journal and its effects;
+The opt-in [E-02 runtime](../../../docs/task-reports/E-02.md) registers exact
+payload schemas and independently scoped sources. The
+[E-03 runtime](../../../docs/task-reports/E-03.md) persists/reconciles the import
+journal through STARTED/EVIDENCE_PENDING, with current authorization on reads.
+Evidence verification and downstream effects remain incomplete;
 E-04/E-05 must resolve external mappings and validate exact source/review
 bindings. None of those gates is replaced by a successfully decoded message.
 
@@ -72,8 +75,9 @@ identifier namespaces remain a producer-policy decision, not inferred trust.
 
 Package, manifest, exact reviewed-batch and exact candidate digests are 32-byte
 SHA-256 values. The batch digest binds **retained exact candidate-batch bytes**,
-not display text or another serialization. E-02 must define/register those
-candidate-batch bytes before any actual import. The package digest does not
+not display text or another serialization. E-02 registers the closed
+candidate-batch source schema; admission alone does not validate its evidence.
+The package digest does not
 replace the manifest digest or signed Event integrity hash.
 
 Source/review Event ID lists contain 1..256 distinct IDs in strict byte order.
