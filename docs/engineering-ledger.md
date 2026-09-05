@@ -14077,3 +14077,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   34-file Homewalk consumer tuple are retained; descriptor11 is an unreleased
   contract candidate, not native/model/Swift qualification or routed import v2.
   Subsequent E-02 assertion admission is outside this implementation/evidence.
+- **E-02 clean assertion-admission checkpoint:** Fixed6aa34c0 passed narrow
+  E-02/E-03 and Rust/Python contracts, formatting, lint, full tests and explicit
+  persistence7. Full tests ran66 PostgreSQL cases; ordinary Cargo ignored67,
+  with official Rerun CLI remaining NOT_RUN. Both review axes had closed at
+  implementation-identical14c4a4e. Exact outputs/skips and the new Homewalk
+  consumer tuple are retained; no native/model/Swift or campaign acceptance is
+  inferred. At the maintainer's request, three isolated implementation lanes
+  now own model bindings, identity and source validation, with coordinator
+  integration and independent review rotation. Their changes require new gates.

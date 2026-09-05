@@ -86,14 +86,21 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ### Current delivery snapshot — 6 September 2026 local
 
-The newer reviewed C-02 native/assessment contract checkpoint is
-`ad3fed62ee0d9eb8b8a8ff19fcad7ad175223fd2`. Its
-[clean full gate](evidence/ad3fed6.json) passed formatting, lint, full tests and
-seven explicit persistence cases. The [consumer tuple](HOMEWALK_HANDOFF.json)
-now pins descriptor11 and the pure native/assessment/import-v2 declarations.
-Import-v2 is not routed, and the newer E-02 assertion-admission implementation
-on its task branch requires its own gate before promotion. This is a newer
-implementation checkpoint, not completion of any whole campaign task.
+The current reviewed E-02 assertion-admission implementation checkpoint is
+`6aa34c06640e638674c1fdc20dcae83a8dd12d3e`, promoted to `main` after its
+[clean full gate](evidence/6aa34c0.json). Narrow checks, formatting, lint, full
+tests (including 66 PostgreSQL cases) and seven explicit persistence tests pass.
+The [consumer tuple](HOMEWALK_HANDOFF.json) pins this exact revision, descriptor11
+and 37 file hashes. Signed MODEL assessments and BRIDGE native-verification
+assertions now require exact source-policy permission and current role-bound
+grants. No actor/key is provisioned; native computation, model registration and
+import-v2 routing remain absent at this revision. This is not completion of a
+whole campaign task.
+
+The preceding C-02 pure-contract implementation was
+`ad3fed62ee0d9eb8b8a8ff19fcad7ad175223fd2`; its independent
+[clean full gate](evidence/ad3fed6.json) remains retained. Its historical tuple
+did not support assertion admission. The new 6aa34c0 tuple supersedes it.
 
 The previous main implementation checkpoint was
 `b1568e504cc94ea53508eac37de5d59c53619c7f`, the reviewed
@@ -101,7 +108,7 @@ MCAP source-byte import stage. Its [clean fixed gate](evidence/b1568e5.json) pas
 formatting, lint, full tests and explicit persistence, with exact outputs/skips.
 Its historical handoff pinned that revision, operations v2 plus
 import/review/identity/simulator v1, descriptor 10 and exact file hashes; the
-ad3fed6 tuple above supersedes it for the newer pure-contract slice.
+ad3fed6 and current 6aa34c0 tuples supersede it for the newer additive slices.
 The older contract-only descriptions above are delivery history, not the current
 route inventory. Native package/Claim/projection completion is still absent.
 
@@ -114,6 +121,10 @@ is retained; current requirement deltas live in the task reports, including
 Engram-owned C-02 contracts and C-03 conservative profiles have advanced beyond
 the early slice, but joint compatibility and actual qualification remain open.
 Homewalk/device/model/simulator and cross-repository acceptance are NOT_RUN.
+
+The maintainer-authorized [parallel execution record](PARALLEL_EXECUTION.md)
+assigns three isolated implementation lanes and coordinator-owned integration,
+review and fixed-revision gates. It does not change these acceptance statuses.
 
 Next dependency work remains native/reviewed E-03 import, E-04 external mappings,
 E-05 source-bound validators, E-06/E-07 integration and E-08 freshness compilation.

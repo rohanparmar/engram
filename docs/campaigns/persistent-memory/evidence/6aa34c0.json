@@ -1,0 +1,49 @@
+{
+  "implementation_revision": "6aa34c06640e638674c1fdc20dcae83a8dd12d3e",
+  "status": "PASS",
+  "clean_before_and_after_each_executed_command": true,
+  "exact_output_archive": "6aa34c0-logs.tar.gz",
+  "archive_sha256": "074f17cbb13571b7381c4388b8a88de372cdc3a0b465f8fd211c3c56d72e22d0",
+  "archive_bytes": 63491,
+  "archive_contents": [
+    "receipt.json",
+    "run.py",
+    "e02.log",
+    "rust-ingest.log",
+    "e03.log",
+    "python-contract.log",
+    "fmt.log",
+    "lint.log",
+    "test.log",
+    "persistence.log"
+  ],
+  "checks": {
+    "bash tests/homewalk_demo/e_02.sh": "PASS: payload6, capability3, Hub21, PostgreSQL6",
+    "Rust ingest contracts": "PASS: 3 tests",
+    "bash tests/homewalk_demo/e_03.sh": "PASS: 7 PostgreSQL scenarios",
+    "Python Homewalk contracts": "PASS: 25 tests",
+    "just fmt": "PASS",
+    "just lint": "PASS",
+    "just test": "PASS: includes 66 PostgreSQL cases, four-language conformance and 256-case property smoke",
+    "just memory-demo-persistence-test": "PASS: 7 tests in 23.362 seconds"
+  },
+  "review": {
+    "standards": "PASS at 14c4a4e: no new actionable violation or heuristic smell",
+    "spec": "PASS at 14c4a4e: packed-item preflight and stale registration wording findings closed; no new actionable finding",
+    "method": "Read-only independent remediation reviews; subsequent changes through 6aa34c0 affect only documentation and retained evidence, verified by exact Git diff"
+  },
+  "skipped_or_unavailable": [
+    "Ordinary Cargo suite ignored 67 integration cases; 66 PostgreSQL cases separately passed through the included disposable harness.",
+    "Official Rerun 0.36.0 CLI acceptance NOT_RUN; ENGRAM_TEST_RERUN_BIN was not supplied.",
+    "Routine Python gate skipped persistence integration; explicit persistence invocation separately ran all seven tests.",
+    "Toolchain lock check reported four skipped platform entries.",
+    "Lint used the AppendEvents bounded OpenAPI fallback because PyYAML was unavailable; the full managed runtime contract checks passed.",
+    "No actual Homewalk Swift/bridge, capture/device, native verifier, calibrated model, qualified scene/clock/frame or actual simulator was run; cross-repository acceptance remains NOT_RUN."
+  ],
+  "limitations": [
+    "New signed MODEL assessments and BRIDGE native-verification assertions are admitted under exact source policy and current role-bound grants. Admission does not execute native verification or resolve model registration.",
+    "Import-v2 transport, source-bound reviewed Claim and projection completion remain unimplemented at this revision.",
+    "The three parallel implementation lanes start from this revision; their subsequent changes are excluded from this evidence.",
+    "Original sources, baseline hashes, existing protocol precedence and canonical task statuses remain unchanged."
+  ]
+}
