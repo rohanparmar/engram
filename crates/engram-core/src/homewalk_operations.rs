@@ -844,6 +844,7 @@ fn applicability_read(value: &HomewalkApplicabilityRead) -> Result<(), ContractE
     )?;
     timestamp(required(value.expires_at.as_ref())?)?;
     for procedure in &value.procedures {
+        check(procedure.request_sha256.is_empty())?;
         procedure_read(procedure)?;
     }
     for failure in &value.unmet_conditions {

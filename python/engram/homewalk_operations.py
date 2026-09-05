@@ -653,6 +653,7 @@ def _applicability_read(value):
     )
     _timestamp(_required(value, "expires_at"))
     for procedure in value.procedures:
+        _require(not procedure.request_sha256)
         _procedure_read(procedure)
     for failure in value.unmet_conditions:
         _validate_failure(failure)

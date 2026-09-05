@@ -13946,3 +13946,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   corpus is now 225 shape vectors/40 reply pairs. Python15 and Rust9/3 narrow
   tests and descriptor build/breaking ran successfully; full fixed gates remain
   pending. No runtime or cross-repository acceptance inferred.
+- **C-02 fixed checkpoint and final review correction:** Clean `239f222` passed
+  Rust9/3, Python15, `just fmt`, `just lint`, `just test` and explicit persistent
+  integration7; exact outputs and skip inventory are retained in
+  `docs/campaigns/persistent-memory/evidence/239f222.json` and its log archive.
+  Standards closed all three findings. Spec closed both P2 findings, then found
+  a P3 indexed-procedure digest mismatch with the proto. An independent negative
+  failed in both languages before validation was added, then Rust3/Python4
+  passed (226 shape vectors/40 reply pairs). This later correction needs its own
+  final fixed-revision gates. Original hashes, canonical statuses and existing
+  foundations remain unchanged; no Homewalk or complete campaign acceptance.

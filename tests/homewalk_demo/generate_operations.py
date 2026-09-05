@@ -316,6 +316,12 @@ def operations():
         ("applicability_no_candidates", 10, applicable_query, {3: []}),
         ("applicability_no_robot", 10, applicable_query, {4: []}),
         (
+            "applicability_index_contains_mutation_digest",
+            11,
+            applicable,
+            {2: [message(procedure_read | {9: [b"\x44" * 32]})]},
+        ),
+        (
             "applicability_use_unvalidated",
             11,
             applicable,
