@@ -12,6 +12,10 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    model_binding_is_exact_immutable_and_cold_retryable_without_claims \
+      |model_binding_resolves_exact_admitted_model_provenance_without_effects)
+      printf 'model_bindings_postgres\n'
+      ;;
     homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion \
       |homewalk_import_http_denies_model_before_polling_body \
       |homewalk_import_resume_binds_sources_to_one_producer \
@@ -224,6 +228,8 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  model_binding_is_exact_immutable_and_cold_retryable_without_claims
+  model_binding_resolves_exact_admitted_model_provenance_without_effects
   homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion
   homewalk_import_http_denies_model_before_polling_body
   homewalk_import_resume_binds_sources_to_one_producer

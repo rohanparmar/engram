@@ -560,6 +560,20 @@ async fn append_prepared_item_in_transaction(
     }
 }
 
+/// Compare the full compiled local policy identity under this transaction's
+/// current scope. This returns no reusable permit and changes no activation.
+pub(crate) async fn require_current_local_candidate(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    candidate: &SourceAdmissionPolicySnapshot,
+) -> Result<(), SiteEventLedgerError> {
+    let current = load_current_local_policy(transaction, context).await?;
+    if current.sha256 != *candidate.sha256() || current.epoch != candidate.policy_epoch() {
+        return Err(SiteEventLedgerError::PolicyAuthorityUnavailable);
+    }
+    Ok(())
+}
+
 async fn load_current_local_policy(
     transaction: &Transaction<'_>,
     context: &SiteEventContext,
@@ -1335,7 +1349,7 @@ pub(crate) fn encode_schema_receipt(receipt: &SchemaAdmissionReceipt) -> Vec<u8>
     encoded
 }
 
-fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
+pub(crate) fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
     let mut encoded = Vec::with_capacity(125);
     encoded.push(receipt.format_version());
     encoded.extend_from_slice(receipt.integrity_profile_sha256());
@@ -1347,7 +1361,7 @@ fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
     encoded
 }
 
-fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
+pub(crate) fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
     let mut encoded = Vec::with_capacity(42);
     encoded.push(receipt.format_version());
     encoded.extend_from_slice(receipt.policy_snapshot_sha256());

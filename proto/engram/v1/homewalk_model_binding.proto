@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/services.proto";
+
+// Bootstrap draft local operator registration, not model activation or qualification.
+// This payload is never accepted through the general Homewalk source routes.
+message HomewalkModelBinding {
+  // Exactly "engram.homewalk-model-binding/v1".
+  string contract_version = 1;
+  // Reuse the canonical manifest; this new closed profile prohibits Struct
+  // fields, calibration assertions and all roles except "proposer".
+  // Only for this profile: content_hash is SHA-256 of exact MODEL artifact
+  // bytes, not the manifest wire hash or the old VLM model/projector hash.
+  // The owner separately retains SHA-256 of exact nested manifest wire bytes.
+  ModelManifest manifest = 2;
+  // Registered MODEL actor permitted to propose with this exact model version.
+  // The signed Event author is a separately configured HUMAN/SERVICE registrar.
+  bytes proposing_actor_id = 3;
+}

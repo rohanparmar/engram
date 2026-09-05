@@ -4828,6 +4828,295 @@ impl CommitmentStatus {
         }
     }
 }
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutPolicyBundleRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", tag="2")]
+    pub policy_bundle: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="3")]
+    pub version: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="4")]
+    pub signature: ::core::option::Option<Signature>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutPolicyBundleResponse {
+    #[prost(message, optional, tag="1")]
+    pub accepted_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(bool, tag="2")]
+    pub activated: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelManifest {
+    #[prost(bytes="vec", tag="1")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub provider: ::prost::alloc::string::String,
+    #[prost(enumeration="ModelCapability", repeated, tag="4")]
+    pub capabilities: ::prost::alloc::vec::Vec<i32>,
+    #[prost(string, repeated, tag="5")]
+    pub modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag="6")]
+    pub context_limits: ::core::option::Option<::prost_types::Struct>,
+    #[prost(message, optional, tag="7")]
+    pub latency_profile: ::core::option::Option<::prost_types::Struct>,
+    #[prost(message, optional, tag="8")]
+    pub cost_profile: ::core::option::Option<::prost_types::Struct>,
+    #[prost(string, tag="9")]
+    pub serving_protocol: ::prost::alloc::string::String,
+    #[prost(bool, tag="10")]
+    pub structured_output_supported: bool,
+    #[prost(enumeration="PrivacyClass", repeated, tag="11")]
+    pub allowed_privacy_classes: ::prost::alloc::vec::Vec<i32>,
+    #[prost(message, repeated, tag="12")]
+    pub calibration_profiles: ::prost::alloc::vec::Vec<ArtifactVersion>,
+    #[prost(string, tag="13")]
+    pub license: ::prost::alloc::string::String,
+    #[prost(string, tag="14")]
+    pub weight_location: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="15")]
+    pub allowed_roles: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bytes="vec", tag="16")]
+    pub content_hash: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PutModelManifestRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub model_manifest: ::core::option::Option<ModelManifest>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutModelManifestResponse {
+    #[prost(bytes="vec", tag="1")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub accepted_version: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RiskProfile {
+    #[prost(string, tag="1")]
+    pub profile_id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub policy: ::core::option::Option<::prost_types::Struct>,
+    #[prost(bytes="vec", tag="4")]
+    pub content_hash: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PutRiskProfileRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub risk_profile: ::core::option::Option<RiskProfile>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutRiskProfileResponse {
+    #[prost(message, optional, tag="1")]
+    pub accepted_version: ::core::option::Option<ArtifactVersion>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListRobotsRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub page: ::core::option::Option<CursorPageRequest>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListRobotsResponse {
+    #[prost(message, repeated, tag="1")]
+    pub robots: ::prost::alloc::vec::Vec<RobotManifest>,
+    #[prost(message, optional, tag="2")]
+    pub page: ::core::option::Option<CursorPageResponse>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetHealthRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ComponentHealth {
+    #[prost(string, tag="1")]
+    pub component: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub safe_detail: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HealthReport {
+    #[prost(string, tag="1")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="2")]
+    pub components: ::prost::alloc::vec::Vec<ComponentHealth>,
+    #[prost(message, optional, tag="3")]
+    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelInferenceRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(enumeration="ModelCapability", tag="2")]
+    pub capability: i32,
+    #[prost(enumeration="PrivacyClass", tag="3")]
+    pub privacy_class: i32,
+    #[prost(bool, tag="4")]
+    pub must_run_locally: bool,
+    #[prost(uint64, tag="5")]
+    pub latency_budget_ms: u64,
+    #[prost(double, tag="6")]
+    pub cost_budget: f64,
+    #[prost(message, repeated, tag="7")]
+    pub input_evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(bytes="vec", tag="8")]
+    pub structured_output_schema: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="9")]
+    pub prompt_template_version: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="10")]
+    pub preferred_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="11")]
+    pub excluded_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="12")]
+    pub cache_policy: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelInferenceResponse {
+    #[prost(message, optional, tag="1")]
+    pub model_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(bytes="vec", tag="2")]
+    pub output: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bool, tag="3")]
+    pub schema_valid: bool,
+    #[prost(bytes="vec", tag="4")]
+    pub input_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub prompt_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub latency_ms: u64,
+    #[prost(message, optional, tag="7")]
+    pub usage: ::core::option::Option<ResourceUsage>,
+    #[prost(bool, tag="8")]
+    pub cache_hit: bool,
+    #[prost(string, repeated, tag="9")]
+    pub safety_flags: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BatchModelInferenceRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, repeated, tag="2")]
+    pub requests: ::prost::alloc::vec::Vec<ModelInferenceRequest>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BatchModelInferenceResponse {
+    #[prost(message, repeated, tag="1")]
+    pub responses: ::prost::alloc::vec::Vec<ModelInferenceResponse>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetModelHealthRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", tag="2")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub model_version: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelHealth {
+    #[prost(bytes="vec", tag="1")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub model_version: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="4")]
+    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(string, repeated, tag="5")]
+    pub safe_warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ModelCapability {
+    Unspecified = 0,
+    EventExtraction = 1,
+    ClaimProposal = 2,
+    IdentityReview = 3,
+    TemporalReasoning = 4,
+    ContradictionAnalysis = 5,
+    VideoSummary = 6,
+    VerificationPlanning = 7,
+    Embedding = 8,
+    Reranking = 9,
+    ValidityEstimation = 10,
+    OutcomeEstimation = 11,
+    MemoryCompression = 12,
+}
+impl ModelCapability {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "MODEL_CAPABILITY_UNSPECIFIED",
+            Self::EventExtraction => "MODEL_CAPABILITY_EVENT_EXTRACTION",
+            Self::ClaimProposal => "MODEL_CAPABILITY_CLAIM_PROPOSAL",
+            Self::IdentityReview => "MODEL_CAPABILITY_IDENTITY_REVIEW",
+            Self::TemporalReasoning => "MODEL_CAPABILITY_TEMPORAL_REASONING",
+            Self::ContradictionAnalysis => "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS",
+            Self::VideoSummary => "MODEL_CAPABILITY_VIDEO_SUMMARY",
+            Self::VerificationPlanning => "MODEL_CAPABILITY_VERIFICATION_PLANNING",
+            Self::Embedding => "MODEL_CAPABILITY_EMBEDDING",
+            Self::Reranking => "MODEL_CAPABILITY_RERANKING",
+            Self::ValidityEstimation => "MODEL_CAPABILITY_VALIDITY_ESTIMATION",
+            Self::OutcomeEstimation => "MODEL_CAPABILITY_OUTCOME_ESTIMATION",
+            Self::MemoryCompression => "MODEL_CAPABILITY_MEMORY_COMPRESSION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "MODEL_CAPABILITY_UNSPECIFIED" => Some(Self::Unspecified),
+            "MODEL_CAPABILITY_EVENT_EXTRACTION" => Some(Self::EventExtraction),
+            "MODEL_CAPABILITY_CLAIM_PROPOSAL" => Some(Self::ClaimProposal),
+            "MODEL_CAPABILITY_IDENTITY_REVIEW" => Some(Self::IdentityReview),
+            "MODEL_CAPABILITY_TEMPORAL_REASONING" => Some(Self::TemporalReasoning),
+            "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS" => Some(Self::ContradictionAnalysis),
+            "MODEL_CAPABILITY_VIDEO_SUMMARY" => Some(Self::VideoSummary),
+            "MODEL_CAPABILITY_VERIFICATION_PLANNING" => Some(Self::VerificationPlanning),
+            "MODEL_CAPABILITY_EMBEDDING" => Some(Self::Embedding),
+            "MODEL_CAPABILITY_RERANKING" => Some(Self::Reranking),
+            "MODEL_CAPABILITY_VALIDITY_ESTIMATION" => Some(Self::ValidityEstimation),
+            "MODEL_CAPABILITY_OUTCOME_ESTIMATION" => Some(Self::OutcomeEstimation),
+            "MODEL_CAPABILITY_MEMORY_COMPRESSION" => Some(Self::MemoryCompression),
+            _ => None,
+        }
+    }
+}
+/// Bootstrap draft local operator registration, not model activation or qualification.
+/// This payload is never accepted through the general Homewalk source routes.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkModelBinding {
+    /// Exactly "engram.homewalk-model-binding/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    /// Reuse the canonical manifest; this new closed profile prohibits Struct
+    /// fields, calibration assertions and all roles except "proposer".
+    /// Only for this profile: content_hash is SHA-256 of exact MODEL artifact
+    /// bytes, not the manifest wire hash or the old VLM model/projector hash.
+    /// The owner separately retains SHA-256 of exact nested manifest wire bytes.
+    #[prost(message, optional, tag="2")]
+    pub manifest: ::core::option::Option<ModelManifest>,
+    /// Registered MODEL actor permitted to propose with this exact model version.
+    /// The signed Event author is a separately configured HUMAN/SERVICE registrar.
+    #[prost(bytes="vec", tag="3")]
+    pub proposing_actor_id: ::prost::alloc::vec::Vec<u8>,
+}
 /// Bootstrap draft additive unreleased C-02 contracts. No new service/route is implied by a
 /// declaration. Existing Events and fixture-v4 execution retain their contracts.
 /// The operation profile forbids all Struct-valued fields (including nested
@@ -5568,276 +5857,6 @@ impl HomewalkDispatchPhase {
             "HOMEWALK_DISPATCH_PHASE_DISPATCHED" => Some(Self::Dispatched),
             "HOMEWALK_DISPATCH_PHASE_RUNNING" => Some(Self::Running),
             "HOMEWALK_DISPATCH_PHASE_TERMINAL" => Some(Self::Terminal),
-            _ => None,
-        }
-    }
-}
-// Bootstrap draft reconstructed from the prose specification; not released v1.
-
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutPolicyBundleRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(bytes="vec", tag="2")]
-    pub policy_bundle: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, optional, tag="3")]
-    pub version: ::core::option::Option<ArtifactVersion>,
-    #[prost(message, optional, tag="4")]
-    pub signature: ::core::option::Option<Signature>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutPolicyBundleResponse {
-    #[prost(message, optional, tag="1")]
-    pub accepted_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(bool, tag="2")]
-    pub activated: bool,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ModelManifest {
-    #[prost(bytes="vec", tag="1")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub provider: ::prost::alloc::string::String,
-    #[prost(enumeration="ModelCapability", repeated, tag="4")]
-    pub capabilities: ::prost::alloc::vec::Vec<i32>,
-    #[prost(string, repeated, tag="5")]
-    pub modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, optional, tag="6")]
-    pub context_limits: ::core::option::Option<::prost_types::Struct>,
-    #[prost(message, optional, tag="7")]
-    pub latency_profile: ::core::option::Option<::prost_types::Struct>,
-    #[prost(message, optional, tag="8")]
-    pub cost_profile: ::core::option::Option<::prost_types::Struct>,
-    #[prost(string, tag="9")]
-    pub serving_protocol: ::prost::alloc::string::String,
-    #[prost(bool, tag="10")]
-    pub structured_output_supported: bool,
-    #[prost(enumeration="PrivacyClass", repeated, tag="11")]
-    pub allowed_privacy_classes: ::prost::alloc::vec::Vec<i32>,
-    #[prost(message, repeated, tag="12")]
-    pub calibration_profiles: ::prost::alloc::vec::Vec<ArtifactVersion>,
-    #[prost(string, tag="13")]
-    pub license: ::prost::alloc::string::String,
-    #[prost(string, tag="14")]
-    pub weight_location: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag="15")]
-    pub allowed_roles: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(bytes="vec", tag="16")]
-    pub content_hash: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PutModelManifestRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub model_manifest: ::core::option::Option<ModelManifest>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutModelManifestResponse {
-    #[prost(bytes="vec", tag="1")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub accepted_version: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct RiskProfile {
-    #[prost(string, tag="1")]
-    pub profile_id: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="3")]
-    pub policy: ::core::option::Option<::prost_types::Struct>,
-    #[prost(bytes="vec", tag="4")]
-    pub content_hash: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PutRiskProfileRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub risk_profile: ::core::option::Option<RiskProfile>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutRiskProfileResponse {
-    #[prost(message, optional, tag="1")]
-    pub accepted_version: ::core::option::Option<ArtifactVersion>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ListRobotsRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub page: ::core::option::Option<CursorPageRequest>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ListRobotsResponse {
-    #[prost(message, repeated, tag="1")]
-    pub robots: ::prost::alloc::vec::Vec<RobotManifest>,
-    #[prost(message, optional, tag="2")]
-    pub page: ::core::option::Option<CursorPageResponse>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetHealthRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ComponentHealth {
-    #[prost(string, tag="1")]
-    pub component: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub status: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub safe_detail: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HealthReport {
-    #[prost(string, tag="1")]
-    pub status: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag="2")]
-    pub components: ::prost::alloc::vec::Vec<ComponentHealth>,
-    #[prost(message, optional, tag="3")]
-    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ModelInferenceRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(enumeration="ModelCapability", tag="2")]
-    pub capability: i32,
-    #[prost(enumeration="PrivacyClass", tag="3")]
-    pub privacy_class: i32,
-    #[prost(bool, tag="4")]
-    pub must_run_locally: bool,
-    #[prost(uint64, tag="5")]
-    pub latency_budget_ms: u64,
-    #[prost(double, tag="6")]
-    pub cost_budget: f64,
-    #[prost(message, repeated, tag="7")]
-    pub input_evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(bytes="vec", tag="8")]
-    pub structured_output_schema: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="9")]
-    pub prompt_template_version: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag="10")]
-    pub preferred_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="11")]
-    pub excluded_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag="12")]
-    pub cache_policy: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ModelInferenceResponse {
-    #[prost(message, optional, tag="1")]
-    pub model_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(bytes="vec", tag="2")]
-    pub output: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bool, tag="3")]
-    pub schema_valid: bool,
-    #[prost(bytes="vec", tag="4")]
-    pub input_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="5")]
-    pub prompt_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag="6")]
-    pub latency_ms: u64,
-    #[prost(message, optional, tag="7")]
-    pub usage: ::core::option::Option<ResourceUsage>,
-    #[prost(bool, tag="8")]
-    pub cache_hit: bool,
-    #[prost(string, repeated, tag="9")]
-    pub safety_flags: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct BatchModelInferenceRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, repeated, tag="2")]
-    pub requests: ::prost::alloc::vec::Vec<ModelInferenceRequest>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct BatchModelInferenceResponse {
-    #[prost(message, repeated, tag="1")]
-    pub responses: ::prost::alloc::vec::Vec<ModelInferenceResponse>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetModelHealthRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(bytes="vec", tag="2")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="3")]
-    pub model_version: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ModelHealth {
-    #[prost(bytes="vec", tag="1")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub model_version: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub status: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="4")]
-    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(string, repeated, tag="5")]
-    pub safe_warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ModelCapability {
-    Unspecified = 0,
-    EventExtraction = 1,
-    ClaimProposal = 2,
-    IdentityReview = 3,
-    TemporalReasoning = 4,
-    ContradictionAnalysis = 5,
-    VideoSummary = 6,
-    VerificationPlanning = 7,
-    Embedding = 8,
-    Reranking = 9,
-    ValidityEstimation = 10,
-    OutcomeEstimation = 11,
-    MemoryCompression = 12,
-}
-impl ModelCapability {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "MODEL_CAPABILITY_UNSPECIFIED",
-            Self::EventExtraction => "MODEL_CAPABILITY_EVENT_EXTRACTION",
-            Self::ClaimProposal => "MODEL_CAPABILITY_CLAIM_PROPOSAL",
-            Self::IdentityReview => "MODEL_CAPABILITY_IDENTITY_REVIEW",
-            Self::TemporalReasoning => "MODEL_CAPABILITY_TEMPORAL_REASONING",
-            Self::ContradictionAnalysis => "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS",
-            Self::VideoSummary => "MODEL_CAPABILITY_VIDEO_SUMMARY",
-            Self::VerificationPlanning => "MODEL_CAPABILITY_VERIFICATION_PLANNING",
-            Self::Embedding => "MODEL_CAPABILITY_EMBEDDING",
-            Self::Reranking => "MODEL_CAPABILITY_RERANKING",
-            Self::ValidityEstimation => "MODEL_CAPABILITY_VALIDITY_ESTIMATION",
-            Self::OutcomeEstimation => "MODEL_CAPABILITY_OUTCOME_ESTIMATION",
-            Self::MemoryCompression => "MODEL_CAPABILITY_MEMORY_COMPRESSION",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "MODEL_CAPABILITY_UNSPECIFIED" => Some(Self::Unspecified),
-            "MODEL_CAPABILITY_EVENT_EXTRACTION" => Some(Self::EventExtraction),
-            "MODEL_CAPABILITY_CLAIM_PROPOSAL" => Some(Self::ClaimProposal),
-            "MODEL_CAPABILITY_IDENTITY_REVIEW" => Some(Self::IdentityReview),
-            "MODEL_CAPABILITY_TEMPORAL_REASONING" => Some(Self::TemporalReasoning),
-            "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS" => Some(Self::ContradictionAnalysis),
-            "MODEL_CAPABILITY_VIDEO_SUMMARY" => Some(Self::VideoSummary),
-            "MODEL_CAPABILITY_VERIFICATION_PLANNING" => Some(Self::VerificationPlanning),
-            "MODEL_CAPABILITY_EMBEDDING" => Some(Self::Embedding),
-            "MODEL_CAPABILITY_RERANKING" => Some(Self::Reranking),
-            "MODEL_CAPABILITY_VALIDITY_ESTIMATION" => Some(Self::ValidityEstimation),
-            "MODEL_CAPABILITY_OUTCOME_ESTIMATION" => Some(Self::OutcomeEstimation),
-            "MODEL_CAPABILITY_MEMORY_COMPRESSION" => Some(Self::MemoryCompression),
             _ => None,
         }
     }
