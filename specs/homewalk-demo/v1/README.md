@@ -77,8 +77,13 @@ No trimming, case folding or Unicode normalization is performed. Unknown
 identifier namespaces remain a producer-policy decision, not inferred trust.
 
 Package, manifest, exact reviewed-batch and exact candidate digests are 32-byte
-SHA-256 values. The batch digest binds **retained exact candidate-batch bytes**,
-not display text or another serialization. E-02 registers the closed
+SHA-256 values, with no additional hash domain. The batch digest binds the
+**retained exact standalone candidate-batch payload bytes**, not the enclosing
+Event or display text. A candidate digest binds the exact nested candidate
+message bytes, excluding the surrounding protobuf field tag and length.
+Only after closed-profile validation proves byte-for-byte decode/reencode
+equality may a consumer extract and encode that candidate to recover those
+bytes. Never reconstruct a signed Event for this check. E-02 registers the closed
 candidate-batch source schema; admission alone does not validate its evidence.
 The package digest does not
 replace the manifest digest or signed Event integrity hash.
