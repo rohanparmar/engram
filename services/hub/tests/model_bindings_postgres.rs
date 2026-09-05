@@ -200,6 +200,124 @@ async fn model_binding_is_exact_immutable_and_cold_retryable_without_claims() {
     );
 }
 
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn model_binding_configured_service_cannot_mask_immutable_model_actor() {
+    use engram_hub::homewalk::model_bindings::ModelBindingError;
+    let (admin, registrar, model) = admin_and_actors().await;
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    // The claimed SERVICE registrar and signed source UUID agree. Only the
+    // authoritative Actor row says MODEL; no actor-ID mismatch masks this check.
+    let context = LocalModelBindingContext::decode_profile(&profile(model, "SERVICE")).unwrap();
+    let wire = signed(model, &binding(model), model_binding_schema_registration());
+    let registrations = [model_binding_schema_registration()];
+    let admitted = SchemaAdmission::new(&registrations)
+        .unwrap()
+        .decode(&wire)
+        .unwrap();
+    let allowed = policy(registrar, model);
+    assert!(allowed.evaluate(admitted).is_ok());
+    assert!(matches!(
+        LocalModelBindingStore::open_local_candidate(&database, context, allowed).await,
+        Err(ModelBindingError::Denied)
+    ));
+    assert_eq!(effect_counts(&admin).await, (0, 0, 0, 0));
+    let profiles: i64 = admin
+        .query_one(
+            "SELECT count(*) FROM engram.homewalk_model_registrar_profiles",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(profiles, 0);
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn model_binding_concurrent_exact_retry_ignores_restrictive_session_defaults() {
+    let (admin, registrar, model) = admin_and_actors().await;
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    for (isolation, option) in [
+        ("repeatable-read", "repeatable%5C%20read"),
+        ("serializable", "serializable"),
+    ] {
+        let database = format!("{database}?options=-c%20default_transaction_isolation%3D{option}");
+        let open = || {
+            LocalModelBindingStore::open_local_candidate(
+                &database,
+                LocalModelBindingContext::decode_profile(&profile(registrar, "SERVICE")).unwrap(),
+                policy(registrar, model),
+            )
+        };
+        let mut left_store = open().await.unwrap();
+        let mut right_store = open().await.unwrap();
+        let mut payload = binding(model);
+        payload.manifest.as_mut().unwrap().version = isolation.into();
+        let manifest = payload.manifest.as_ref().unwrap();
+        let lock_key = format!(
+            "engram.homewalk-model-binding/v1:{}:{}:{}:{}",
+            id("000000000002"),
+            id("000000000003"),
+            Uuid::from_slice(&manifest.model_id).unwrap(),
+            manifest.version
+        );
+        admin
+            .query_one(
+                "SELECT pg_advisory_lock(hashtextextended($1,0))",
+                &[&lock_key],
+            )
+            .await
+            .unwrap();
+        let wire = signed(registrar, &payload, model_binding_schema_registration());
+        let repeated = wire.clone();
+        let left = tokio::spawn(async move { left_store.register_exact(&wire).await });
+        let right = tokio::spawn(async move { right_store.register_exact(&repeated).await });
+        // Observe both actual DB waiters before release: both have established
+        // snapshots, so a stale second snapshot cannot hide behind scheduling.
+        let waiting = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                let count: i64 = admin
+                    .query_one(
+                        "SELECT count(*) FROM pg_locks AS locks
+                    JOIN pg_stat_activity AS activity ON activity.pid=locks.pid
+                    WHERE activity.datname=current_database() AND locks.locktype='advisory'
+                    AND NOT locks.granted",
+                        &[],
+                    )
+                    .await
+                    .unwrap()
+                    .get(0);
+                if count == 2 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await;
+        admin
+            .query_one(
+                "SELECT pg_advisory_unlock(hashtextextended($1,0))",
+                &[&lock_key],
+            )
+            .await
+            .unwrap();
+        waiting.expect("two DB-observed concurrent registration waiters");
+        let left = left.await.unwrap();
+        let right = right.await.unwrap();
+        assert!(
+            left.is_ok() && right.is_ok(),
+            "{isolation}: left={left:?}, right={right:?}"
+        );
+        assert_eq!(
+            left.unwrap(),
+            right.unwrap(),
+            "{isolation}: exact historical receipt"
+        );
+    }
+    assert_eq!(effect_counts(&admin).await, (2, 2, 2, 0));
+}
+
 fn golden(kind: &str) -> Vec<u8> {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
         "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
@@ -304,6 +422,56 @@ async fn model_binding_resolves_exact_admitted_model_provenance_without_effects(
     assert_eq!(resolved.provenance().content_hash().as_bytes(), &[7; 32]);
     assert_eq!(resolved.provenance().prompt_hash().as_bytes(), &[3; 32]);
     assert_eq!(resolved.provenance().input_hash().as_bytes(), &[0x22; 32]);
+    assert_unattributed_assessment_is_denied(
+        &admin,
+        &mut store,
+        registrar,
+        model,
+        &assessment,
+        event_id,
+    )
+    .await;
+    assert_receipt_corruption_is_independently_denied(
+        &admin,
+        &mut store,
+        event_id,
+        &[
+            event_id,
+            Uuid::from_slice(&assessment.candidate_batch_event_id).unwrap(),
+            registered.binding_event_id,
+        ],
+    )
+    .await;
+    assert_assessment_mismatches_are_denied(
+        &mut store,
+        &mut ledger,
+        &grant,
+        model,
+        &batch,
+        &assessment,
+    )
+    .await;
+    assert_corrupt_index_and_current_policy_are_independently_denied(
+        &admin,
+        &mut store,
+        event_id,
+        &registered,
+    )
+    .await;
+}
+
+async fn assert_assessment_mismatches_are_denied(
+    store: &mut LocalModelBindingStore,
+    ledger: &mut engram_hub::homewalk::admission::HomewalkAdmissionStore<'_>,
+    grant: &engram_hub::homewalk::admission::IssuedCapability,
+    model: Uuid,
+    batch: &engram_core::proto::HomewalkCandidateBatch,
+    assessment: &engram_core::proto::HomewalkCandidateAssessment,
+) {
+    use engram_core::homewalk_admission::{
+        candidate_assessment_schema_registration, candidate_batch_schema_registration,
+    };
+    use engram_hub::homewalk::admission::CapabilityKind;
     for mutation in 0..7 {
         let mut changed = assessment.clone();
         match mutation {
@@ -344,13 +512,6 @@ async fn model_binding_resolves_exact_admitted_model_provenance_without_effects(
             "mutation {mutation}"
         );
     }
-    assert_corrupt_index_and_current_policy_are_independently_denied(
-        &admin,
-        &mut store,
-        event_id,
-        &registered,
-    )
-    .await;
 }
 
 async fn assert_corrupt_index_and_current_policy_are_independently_denied(
@@ -396,6 +557,119 @@ async fn assert_corrupt_index_and_current_policy_are_independently_denied(
     assert!(store.resolve(event_id).await.is_err());
     assert_eq!(effect_counts(admin).await, before);
     assert_eq!(before.3, 0);
+}
+
+async fn assert_unattributed_assessment_is_denied(
+    admin: &tokio_postgres::Client,
+    store: &mut LocalModelBindingStore,
+    registrar: Uuid,
+    model: Uuid,
+    assessment: &engram_core::proto::HomewalkCandidateAssessment,
+    attributed_id: Uuid,
+) {
+    use engram_core::homewalk_admission::{
+        candidate_assessment_schema_registration, source_schema_registrations,
+    };
+    use engram_hub::events::{EventAppendDisposition, SiteEventContext, SiteEventLedger};
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let mut legacy = SiteEventLedger::open_local_candidate(
+        &database,
+        SiteEventContext::new(id("000000000002"), id("000000000003"), registrar, "fixture")
+            .unwrap(),
+        source_schema_registrations(),
+        policy(registrar, model),
+    )
+    .await
+    .unwrap();
+    let wire = signed(
+        model,
+        assessment,
+        candidate_assessment_schema_registration(),
+    );
+    let receipt = legacy.append_local_candidate_batch(&[&wire]).await.unwrap();
+    assert!(matches!(
+        receipt.results[0].disposition,
+        EventAppendDisposition::Accepted(_)
+    ));
+    let legacy_id =
+        Uuid::from_slice(&EventEnvelope::decode(wire.as_slice()).unwrap().event_id).unwrap();
+    let before = effect_counts(admin).await;
+    assert!(store.resolve(legacy_id).await.is_err());
+    assert!(store.resolve(attributed_id).await.is_ok());
+    assert_eq!(effect_counts(admin).await, before);
+    let count: i64 = admin
+        .query_one(
+            "SELECT count(*) FROM engram.homewalk_source_admissions WHERE event_id=$1",
+            &[&legacy_id],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(count, 0, "resolver must not adopt the valid legacy Event");
+}
+
+async fn assert_receipt_corruption_is_independently_denied(
+    admin: &tokio_postgres::Client,
+    store: &mut LocalModelBindingStore,
+    assessment_id: Uuid,
+    retained_ids: &[Uuid],
+) {
+    let before = effect_counts(admin).await;
+    for retained_id in retained_ids {
+        for (column, byte) in [
+            ("schema_receipt", 1),
+            ("integrity_receipt", 1),
+            ("source_policy_receipt", 33),
+        ] {
+            let original: Vec<u8> = admin
+                .query_one(
+                    &format!(
+                        "SELECT {column} FROM engram.event_admission_records WHERE event_id=$1"
+                    ),
+                    &[retained_id],
+                )
+                .await
+                .unwrap()
+                .get(0);
+            let mut corrupted = original.clone();
+            corrupted[byte] ^= 1;
+            // Synthetic admin corruption keeps database byte-length/hash
+            // constraints valid and changes exactly one retained receipt.
+            admin
+                .batch_execute("ALTER TABLE engram.event_admission_records DISABLE TRIGGER USER")
+                .await
+                .unwrap();
+            let update =
+                format!("UPDATE engram.event_admission_records SET {column}=$1 WHERE event_id=$2");
+            admin
+                .execute(&update, &[&corrupted, retained_id])
+                .await
+                .unwrap();
+            admin
+                .batch_execute("ALTER TABLE engram.event_admission_records ENABLE TRIGGER USER")
+                .await
+                .unwrap();
+            let denied = store.resolve(assessment_id).await.is_err();
+            admin
+                .batch_execute("ALTER TABLE engram.event_admission_records DISABLE TRIGGER USER")
+                .await
+                .unwrap();
+            admin
+                .execute(&update, &[&original, retained_id])
+                .await
+                .unwrap();
+            admin
+                .batch_execute("ALTER TABLE engram.event_admission_records ENABLE TRIGGER USER")
+                .await
+                .unwrap();
+            assert!(denied, "{column} on {retained_id}");
+            assert!(
+                store.resolve(assessment_id).await.is_ok(),
+                "restored {column} on {retained_id}"
+            );
+        }
+    }
+    assert_eq!(effect_counts(admin).await, before);
 }
 
 fn assessment_for(

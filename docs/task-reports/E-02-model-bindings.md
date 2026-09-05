@@ -104,6 +104,53 @@ pass after this extension (0.18 s registration, 0.64 s resolver); the extracted
 resolver test helper was rerun successfully (0.63 s). Final clone-assignment
 lint cleanup is covered by the passing complete lint gate.
 
+### Independent review remediation
+
+Review of fixed `d34f8d769b5e2c788a6f746aa3eb2e6b8cc8f2d4` identified
+an inherited-isolation retry race and missing independent negative controls.
+The public `register_exact` regression holds the model/version advisory lock,
+observes both PostgreSQL waiters, then releases them. With REPEATABLE READ
+as the connection default, the old implementation returned one success and
+one denial; PostgreSQL logged `could not serialize access due to concurrent
+update` at the canonical Event insert. An earlier harness attempt incorrectly
+escaped the two-word isolation option and failed during connection setup; it
+is retained separately and is not the behavioral RED.
+
+The minimal fix explicitly selects READ COMMITTED for this owner-owned write
+transaction. The advisory lock still serializes exact/conflicting model/version
+registrations; statements after waiting now observe the preceding commit.
+Both REPEATABLE READ and SERIALIZABLE connection defaults pass the two-waiter
+test, returning equal historical receipts with two Events/admissions/outbox
+rows total across the two scenarios and zero Claims. Caller-owned read
+transactions, admission codecs, registry bytes and migration 0032 are unchanged.
+
+Additional public-owner checks independently cover a SERVICE profile and signed
+source with matching UUID backed by an immutable MODEL Actor (explicit denial,
+no profile or Event); an otherwise-valid assessment admitted by the canonical
+ledger but lacking Homewalk source attribution (denial, no adoption); and each
+original schema/integrity/source receipt corrupted separately for assessment,
+batch and binding. All nine receipt checks restore the exact original bytes
+and verify successful resolution before proceeding. These existing guards pass
+without weakening or replacing their implementation.
+
+The concurrency regression passes in 0.29 s; added role and expanded resolver
+checks pass in 0.12 s and 1.24 s respectively before formatting. The unchanged
+Homewalk Python consumers pass all 27 tests with the root virtual environment;
+an initial managed base-Python invocation lacked `google.protobuf` and is not
+reported as a product failure. Narrow clippy requested extraction of the longer
+assessment test helper; no assertion or case was removed. Final gate results
+are recorded with the remediation evidence in
+`/tmp/engram-model-binding-review-fixes.7SqSAD`.
+
+Final remediation checks: `just fmt` and the complete `just lint` pass (including
+workspace clippy). All four model-binding PostgreSQL cases pass after helper
+extraction/formatting: exact cold retry 0.16 s, resolver 1.19 s, concurrent
+restrictive defaults 0.28 s, immutable role 0.12 s. The core contract's four tests
+and the non-database closed registrar configuration test also pass. Two new ignored PostgreSQL
+cases are added to the existing harness; original cases remain present.
+Integrated `just test`, fixed-revision evidence and follow-up independent review
+remain the root lane's responsibility; no full campaign acceptance is claimed.
+
 ## Files, compatibility and operations
 
 Descriptor 0012, migration 0032, generated language outputs, validator/profile

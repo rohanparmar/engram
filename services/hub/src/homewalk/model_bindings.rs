@@ -270,7 +270,17 @@ impl LocalModelBindingStore {
         {
             return Err(Error::Denied);
         }
-        let tx = self.ledger.client.transaction().await.map_err(database)?;
+        // The model/version lock serializes writers. After waiting, each
+        // statement must see the preceding commit, even when the connection's
+        // default isolation would retain a pre-lock snapshot.
+        let tx = self
+            .ledger
+            .client
+            .build_transaction()
+            .isolation_level(tokio_postgres::IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .map_err(database)?;
         scope_transaction(&tx, &self.ledger.context)
             .await
             .map_err(|_| Error::Database)?;
