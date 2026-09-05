@@ -14071,3 +14071,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Fixed7b7d436 passed narrow/format gates but stopped at a102-line test Clippy
   check; full test/persistence were not run there. Exact outputs are archived.
   Final remediation checks/reviews follow; no native qualification is inferred.
+- **C-02 native/assessment fixed checkpoint:** At clean ad3fed6, narrow Rust3,
+  E-03 PostgreSQL7, Python25, formatting, lint, full tests and explicit persistence7
+  all pass. Both review axes closed their findings. Exact outputs/skips and the
+  34-file Homewalk consumer tuple are retained; descriptor11 is an unreleased
+  contract candidate, not native/model/Swift qualification or routed import v2.
+  Subsequent E-02 assertion admission is outside this implementation/evidence.

@@ -86,11 +86,22 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ### Current delivery snapshot — 6 September 2026 local
 
-Main is pushed through `b1568e504cc94ea53508eac37de5d59c53619c7f`, the reviewed
+The newer reviewed C-02 native/assessment contract checkpoint is
+`ad3fed62ee0d9eb8b8a8ff19fcad7ad175223fd2`. Its
+[clean full gate](evidence/ad3fed6.json) passed formatting, lint, full tests and
+seven explicit persistence cases. The [consumer tuple](HOMEWALK_HANDOFF.json)
+now pins descriptor11 and the pure native/assessment/import-v2 declarations.
+Import-v2 is not routed, and the newer E-02 assertion-admission implementation
+on its task branch requires its own gate before promotion. This is a newer
+implementation checkpoint, not completion of any whole campaign task.
+
+The previous main implementation checkpoint was
+`b1568e504cc94ea53508eac37de5d59c53619c7f`, the reviewed
 MCAP source-byte import stage. Its [clean fixed gate](evidence/b1568e5.json) passed
 formatting, lint, full tests and explicit persistence, with exact outputs/skips.
-The [Homewalk handoff](HOMEWALK_HANDOFF.json) now pins that revision, operations
-v2 plus import/review/identity/simulator v1, descriptor 10 and exact file hashes.
+Its historical handoff pinned that revision, operations v2 plus
+import/review/identity/simulator v1, descriptor 10 and exact file hashes; the
+ad3fed6 tuple above supersedes it for the newer pure-contract slice.
 The older contract-only descriptions above are delivery history, not the current
 route inventory. Native package/Claim/projection completion is still absent.
 
