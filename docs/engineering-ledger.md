@@ -14030,3 +14030,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   ordinals and current evidence-policy denial. This is not native package seal,
   calibrated/reviewed Claim, independent-root or projection acceptance. No
   recovered source, original baseline or canonical task status was changed.
+- **E-03 source-byte review evidence:** Closed the Standards missing-evidence
+  group with a real first-selection/later-failure case, the aggregate catalog
+  deadline and database-observed grant expiry during actual source I/O. The
+  latter leaves import/key/receipt counts unchanged. The controlled source port
+  delegates to the existing bounded MCAP reader; it cannot mint verification.
+  The PostgreSQL scenario passed in 11.74 seconds and Hub Clippy passed. The
+  fixed-ab Spec review found no bounded-stage defect; full remediation gates
+  and review remain separate. Store reopen is not full Hub process restart.

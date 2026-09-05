@@ -675,7 +675,7 @@ async fn homewalk_import_reopens_exact_evidence_before_retaining_verification() 
     use engram_core::proto::{EvidenceObject, EvidenceReference, HomewalkImportPhase};
     use engram_hub::evidence::{
         load_local_site_mcap_catalog, DenyAllEvidencePolicy, EvidenceAccessContext,
-        LocalSiteMcapCatalog,
+        LocalMcapSource, LocalSiteMcapCatalog, ReadCapability, SiteMcapCatalog,
     };
     use sha2::{Digest, Sha256};
     let (database, admin, bridge) = import_fixture().await;
@@ -864,9 +864,11 @@ async fn homewalk_import_reopens_exact_evidence_before_retaining_verification() 
     let restored = decode_import_receipt(&restored, &expected, &import_scope()).unwrap();
     assert!(!restored.verified_evidence_ids.is_empty());
     assert!(restored.failure.is_none());
-    let mut wrong_selection = request;
+    let mut wrong_selection = request.clone();
     wrong_selection.imported_revision -= 1;
-    wrong_selection.source_evidence[0].evidence_ref_ordinal = Some(1);
+    let mut absent = wrong_selection.source_evidence[0].clone();
+    absent.evidence_ref_ordinal = Some(1);
+    wrong_selection.source_evidence.push(absent);
     let wrong_wire = wrong_selection.encode_to_vec();
     let wrong_expected = decode_import_request(&wrong_wire).unwrap();
     let wrong = reopened
@@ -880,6 +882,114 @@ async fn homewalk_import_reopens_exact_evidence_before_retaining_verification() 
         wrong.failure.unwrap().reason,
         engram_core::proto::HomewalkFailureReason::InvalidArgument as i32
     );
+    let entered = std::sync::Arc::new(tokio::sync::Notify::new());
+    let release = std::sync::Arc::new(tokio::sync::Notify::new());
+    let access = EvidenceAccessContext::new(
+        *tenant.as_bytes(),
+        *site.as_bytes(),
+        *capture.as_bytes(),
+        "fixture",
+    )
+    .unwrap();
+    let paused = SiteMcapCatalog::with_source(
+        &database,
+        access.clone(),
+        PausedMcapSource {
+            inner: LocalMcapSource::new("synthetic-import", &root, limits.clone()).unwrap(),
+            entered: entered.clone(),
+            release: release.clone(),
+        },
+        ReadCapability::CatalogLocator,
+        SingleEvidencePolicy {
+            context: access,
+            evidence: engram_evidence::EvidenceId::new(
+                *Uuid::from_slice(&restored.verified_evidence_ids[0])
+                    .unwrap()
+                    .as_bytes(),
+            ),
+            locator: engram_evidence::StableLocator::Local(
+                engram_evidence::LocalLocator::new("synthetic-import", "source.mcap").unwrap(),
+            ),
+        },
+    )
+    .unwrap();
+    reopened = reopened
+        .with_mcap_catalog(std::sync::Arc::new(paused))
+        .unwrap();
+    let timeout_wire = wire.clone();
+    let timeout_secret = engram_hub::homewalk::admission::CapabilitySecret::from_header(
+        &controller.secret().expose_header(),
+    )
+    .unwrap();
+    let timeout_task = tokio::spawn(async move {
+        let result = reopened
+            .reconcile_import(&timeout_secret, "mcap", &timeout_wire)
+            .await;
+        (reopened, result)
+    });
+    tokio::time::timeout(Duration::from_secs(5), entered.notified())
+        .await
+        .expect("verification reached the controlled source read");
+    let (mut returned, timeout) = tokio::time::timeout(Duration::from_secs(12), timeout_task)
+        .await
+        .expect("aggregate verifier budget returns pending")
+        .unwrap();
+    let timeout = decode_import_receipt(&timeout.unwrap(), &expected, &import_scope()).unwrap();
+    assert_eq!(timeout.phase, HomewalkImportPhase::EvidencePending as i32);
+    assert!(timeout.verified_evidence_ids.is_empty());
+    let failure = timeout.failure.unwrap();
+    assert_eq!(
+        failure.code,
+        engram_core::proto::EngramErrorCode::Retryable as i32
+    );
+    assert_eq!(
+        failure.reason,
+        engram_core::proto::HomewalkFailureReason::RuntimeUnavailable as i32
+    );
+    assert!(failure.retryable);
+
+    let expiring = returned
+        .issue(
+            bridge,
+            SourceRole::Bridge,
+            CapabilityKind::Import,
+            Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    let grant_id = expiring.grant_id();
+    let counts_sql = "SELECT (SELECT count(*) FROM engram.homewalk_imports),(SELECT count(*) FROM engram.homewalk_import_keys),(SELECT count(*) FROM engram.homewalk_import_receipts)";
+    let before = admin.query_one(counts_sql, &[]).await.unwrap();
+    let mut expiry_request = request;
+    expiry_request.source_session_id = "expires-during-catalog-io".into();
+    let expiry_task = tokio::spawn(async move {
+        let result = returned
+            .reconcile_import(
+                expiring.secret(),
+                "expires-in-io",
+                &expiry_request.encode_to_vec(),
+            )
+            .await;
+        (returned, result)
+    });
+    tokio::time::timeout(Duration::from_secs(5), entered.notified())
+        .await
+        .expect("new import waits inside evidence I/O");
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let expired: bool = admin.query_one("SELECT clock_timestamp() >= expires_at FROM engram.homewalk_capability_grants WHERE grant_id=$1", &[&grant_id]).await.unwrap().get(0);
+            if expired { break; }
+            tokio::task::yield_now().await;
+        }
+    }).await.expect("database clock confirms expiry before source returns");
+    release.notify_one();
+    let (returned, expiry) = expiry_task.await.unwrap();
+    assert_eq!(expiry.err(), Some(HomewalkAdmissionError::AccessDenied));
+    let after = admin.query_one(counts_sql, &[]).await.unwrap();
+    for column in 0..3 {
+        assert_eq!(before.get::<_, i64>(column), after.get::<_, i64>(column));
+    }
+    reopened = returned.with_mcap_catalog(catalog.clone()).unwrap();
     let access = EvidenceAccessContext::new(
         *tenant.as_bytes(),
         *site.as_bytes(),
@@ -930,6 +1040,65 @@ async fn homewalk_import_reopens_exact_evidence_before_retaining_verification() 
     std::fs::remove_file(&path).unwrap();
     std::fs::remove_file(&manifest).unwrap();
     std::fs::remove_dir(&root).unwrap();
+}
+
+// Controlled delay only at the source-I/O port. The release path still uses
+// the actual bounded LocalMcapSource, never a caller-authored verified result.
+#[derive(Clone)]
+struct PausedMcapSource {
+    inner: engram_hub::evidence::LocalMcapSource,
+    entered: std::sync::Arc<tokio::sync::Notify>,
+    release: std::sync::Arc<tokio::sync::Notify>,
+}
+
+impl engram_hub::evidence::McapIndexSource for PausedMcapSource {
+    async fn index(
+        &self,
+        locator: &engram_evidence::StableLocator,
+        capability: &engram_hub::evidence::ReadCapability,
+        expected: engram_hub::evidence::ExpectedMcapObject,
+    ) -> Result<engram_mcap_adapter::RawMcapIndex, engram_hub::evidence::EvidenceCatalogError> {
+        self.entered.notify_one();
+        self.release.notified().await;
+        self.inner.index(locator, capability, expected).await
+    }
+}
+
+#[derive(Clone)]
+struct SingleEvidencePolicy {
+    context: engram_hub::evidence::EvidenceAccessContext,
+    evidence: engram_evidence::EvidenceId,
+    locator: engram_evidence::StableLocator,
+}
+
+impl engram_hub::evidence::EvidenceAccessPolicy for SingleEvidencePolicy {
+    fn authorize_catalog_lookup(
+        &self,
+        context: &engram_hub::evidence::EvidenceAccessContext,
+        _: engram_hub::evidence::EvidenceOperation,
+        evidence: engram_evidence::EvidenceId,
+    ) -> bool {
+        context == &self.context && evidence == self.evidence
+    }
+    fn authorize(
+        &self,
+        context: &engram_hub::evidence::EvidenceAccessContext,
+        operation: engram_hub::evidence::EvidenceOperation,
+        evidence: engram_evidence::EvidenceId,
+        privacy: engram_evidence::PrivacyClass,
+    ) -> bool {
+        self.authorize_catalog_lookup(context, operation, evidence)
+            && privacy == engram_evidence::PrivacyClass::SiteInternal
+    }
+    fn authorize_source(
+        &self,
+        context: &engram_hub::evidence::EvidenceAccessContext,
+        operation: engram_hub::evidence::EvidenceOperation,
+        evidence: engram_evidence::EvidenceId,
+        locator: &engram_evidence::StableLocator,
+    ) -> bool {
+        self.authorize_catalog_lookup(context, operation, evidence) && locator == &self.locator
+    }
 }
 
 #[tokio::test]
