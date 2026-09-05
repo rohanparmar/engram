@@ -1,0 +1,220 @@
+openapi: 3.1.0
+info:
+  title: Engram Homewalk import contract
+  version: 0.0.1-import-review-unreleased
+  description: >-
+    Partial C-02 canonical HTTP projection of proto/engram/v1/homewalk_demo.proto.
+    CONTRACT ONLY: these routes are not implemented or enabled by this document.
+    Existing exact-wire Event append remains in api/openapi.yaml. No Event JSON
+    authoring or signature reconstruction is accepted here. Episode, world,
+    procedure and simulator contracts are not frozen by this slice.
+x-engram-canonical-proto: proto/engram/v1/homewalk_demo.proto
+x-engram-contract-version: engram.homewalk-import/v1
+x-engram-implementation-status: CONTRACT_ONLY_NOT_ROUTED
+security:
+  - ImportCapability: []
+paths:
+  /v1/homewalk/imports:
+    post:
+      operationId: beginOrReconcileHomewalkImport
+      summary: Begin or reconcile the same staged reviewed import
+      description: >-
+        Authenticate before interpreting the body. Scope and producer identity
+        are server-derived. The caller key binds exact bytes permanently; changed
+        content conflicts even if package digest changes. Reusing session/revision
+        under another key cannot create a duplicate logical import. No query
+        parameters or compression. COMPLETE requires verified journal stages,
+        not successful HTTP receipt. E-03 owns runtime implementation.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/ContractVersion"
+      requestBody:
+        required: true
+        content:
+          application/x-protobuf:
+            schema:
+              $ref: "#/components/schemas/ImportRequestWire"
+      responses:
+        "200":
+          $ref: "#/components/responses/ImportReceipt"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "403":
+          $ref: "#/components/responses/Denied"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/MediaType"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/homewalk/imports/{import_id}:
+    get:
+      operationId: getHomewalkImport
+      summary: Read a currently authorized persisted import receipt
+      description: >-
+        Authenticate before path interpretation. A hidden and an absent import
+        both return 404. No query parameters or body. Reading a receipt neither
+        resumes work nor authorizes an effect. E-03 owns runtime implementation.
+      parameters:
+        - $ref: "#/components/parameters/ContractVersion"
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      responses:
+        "200":
+          $ref: "#/components/responses/ImportReceipt"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "403":
+          $ref: "#/components/responses/Denied"
+        "404":
+          description: Hidden or absent import; empty no-store response.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            Vary:
+              $ref: "#/components/headers/VaryCapability"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    ImportCapability:
+      type: apiKey
+      in: header
+      name: X-Engram-Import-Capability
+      description: >-
+        Independently scoped secret, 32..256 visible ASCII bytes; reject duplicate
+        headers. Not interchangeable with memory, review, evidence or simulator
+        capabilities. Never place in a URL or echo in an error/receipt.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: "^[A-Za-z0-9._:-]+$"
+    ContractVersion:
+      name: X-Engram-Homewalk-Contract
+      in: header
+      required: true
+      schema:
+        type: string
+        const: engram.homewalk-import/v1
+  headers:
+    NoStore:
+      schema:
+        type: string
+        const: no-store
+    VaryCapability:
+      schema:
+        type: string
+        const: X-Engram-Import-Capability
+  schemas:
+    ImportRequestWire:
+      type: string
+      format: binary
+      contentMediaType: application/x-protobuf
+      x-engram-message: engram.v1.HomewalkImportRequest
+      x-engram-maximum-octets: 1048576
+      description: Exact closed-profile bytes; never decode as JSON or normalize.
+    ImportReceiptWire:
+      type: string
+      format: binary
+      contentMediaType: application/x-protobuf
+      x-engram-message: engram.v1.HomewalkImportReceipt
+      x-engram-maximum-octets: 1048576
+      description: >-
+        Exact retained stage receipt. Receipt generation/verification and current
+        authorization checks are E-03 work, not implemented by this declaration.
+    FailureWire:
+      type: string
+      format: binary
+      contentMediaType: application/x-protobuf
+      x-engram-message: engram.v1.HomewalkFailure
+      x-engram-maximum-octets: 1024
+  responses:
+    ImportReceipt:
+      description: Persisted receipt; inspect phase, not just HTTP status.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/ImportReceiptWire"
+    InvalidRequest:
+      description: Invalid wire/version/header/query; typed secret-free failure.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/FailureWire"
+    Denied:
+      description: Missing, duplicate, invalid or currently denied capability/source/consent.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/FailureWire"
+    Conflict:
+      description: Same key/revision with changed content; HASH_MISMATCH and DIGEST_CONFLICT.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/FailureWire"
+    TooLarge:
+      description: Encoded body/receipt limit exceeded; no partial successful response.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/FailureWire"
+    MediaType:
+      description: Only uncompressed application/x-protobuf is supported.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/FailureWire"
+    Unavailable:
+      description: Required journal/runtime unavailable; reconcile same key, never assume success.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            $ref: "#/components/schemas/FailureWire"

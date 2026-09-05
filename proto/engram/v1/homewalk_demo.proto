@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+
+// Bootstrap draft additive campaign contract, authored under C-02; unreleased.
+// These definitions are NOT recovered originals or a stable EMP release.
+// The closed command profile is specified in specs/homewalk-demo/v1/README.md.
+// Existing exact-wire Event APIs, signing and schema admission take precedence.
+
+// Select an existing signed EvidenceReference, never a caller-created selector.
+// Admission must resolve this ordinal against the exact admitted Event wire.
+message HomewalkSourceSelection {
+  bytes event_id = 1;
+  // Required presence; zero is a valid first reference. Maximum: 255.
+  optional uint32 evidence_ref_ordinal = 2;
+}
+
+// Begin or reconcile a staged import. Scope, source actor/producer namespace
+// and caller key come from authenticated server context and transport, not
+// from this message. Existing Events must already use exact-wire append.
+message HomewalkImportRequest {
+  // Exactly "engram.homewalk-import/v1".
+  string contract_version = 1;
+  // Original opaque Homewalk string, not an Engram UUID or human label.
+  string source_session_id = 2;
+  bytes source_package_sha256 = 3;
+  bytes source_manifest_sha256 = 4;
+  // 1..256 distinct UUIDv7 IDs, strictly lexicographically ordered.
+  repeated bytes source_event_ids = 5;
+  // 1..256 distinct (Event, ordinal) pairs in lexicographic order.
+  // Every Event must occur in source_event_ids.
+  repeated HomewalkSourceSelection source_evidence = 6;
+  bytes reviewed_candidate_batch_sha256 = 7;
+  // 1..256 distinct UUIDv7 IDs, strictly lexicographically ordered.
+  repeated bytes review_receipt_event_ids = 8;
+  // Exactly "engram.homewalk-identity/v1".
+  string external_identity_mapping_version = 9;
+  // Positive immutable revision; a correction creates a new revision.
+  uint64 imported_revision = 10;
+}
+
+// A versioned demo review vocabulary, not canonical Authority or Belief state.
+enum HomewalkReviewDecision {
+  HOMEWALK_REVIEW_DECISION_UNSPECIFIED = 0;
+  HOMEWALK_REVIEW_DECISION_CONFIRM_NEW = 1;
+  HOMEWALK_REVIEW_DECISION_CONFIRM_SAME = 2;
+  HOMEWALK_REVIEW_DECISION_REJECT = 3;
+  HOMEWALK_REVIEW_DECISION_UNRESOLVED = 4;
+}
+
+// Proposed Event payload: exact type/schema registration and current source
+// admission are required separately. Only a currently authorized HUMAN actor
+// may author this receipt. Shape validation alone establishes none of that.
+// SHA-256 hashes bind exact retained candidate/batch bytes, not display text.
+message HomewalkReviewReceipt {
+  // Exactly "engram.homewalk-review/v1".
+  string contract_version = 1;
+  string source_session_id = 2;
+  bytes source_package_sha256 = 3;
+  bytes reviewed_candidate_batch_sha256 = 4;
+  bytes candidate_sha256 = 5;
+  string external_candidate_id = 6;
+  uint64 imported_revision = 7;
+  repeated HomewalkSourceSelection source_evidence = 8;
+  HomewalkReviewDecision decision = 9;
+  // Required UUIDv7 only for CONFIRM_SAME; absent for every other decision.
+  bytes target_entity_id = 10;
+  // 0..256 strictly ordered distinct UUIDv7 alternatives, excluding target.
+  // Empty for CONFIRM_NEW and REJECT; UNRESOLVED may have no known alternatives.
+  repeated bytes alternative_entity_ids = 11;
+  // Optional UUIDv7: corrections append a new review; never change old bytes.
+  bytes supersedes_review_event_id = 12;
+}
+
+enum HomewalkImportPhase {
+  HOMEWALK_IMPORT_PHASE_UNSPECIFIED = 0;
+  HOMEWALK_IMPORT_PHASE_STARTED = 1;
+  HOMEWALK_IMPORT_PHASE_EVIDENCE_PENDING = 2;
+  HOMEWALK_IMPORT_PHASE_REVIEW_PENDING = 3;
+  HOMEWALK_IMPORT_PHASE_READY_TO_PROJECT = 4;
+  HOMEWALK_IMPORT_PHASE_COMPLETE = 5;
+  HOMEWALK_IMPORT_PHASE_QUARANTINED = 6;
+  HOMEWALK_IMPORT_PHASE_FAILED = 7;
+}
+
+// Projection of immutable mapping history, not a second identity registry.
+// The namespace is authenticated producer identity, never a client assertion.
+message HomewalkEntityMapping {
+  string mapping_version = 1;
+  string producer_namespace = 2;
+  string external_candidate_id = 3;
+  bytes observed_entity_id = 4;
+  bytes identity_hypothesis_id = 5;
+  HomewalkReviewDecision resolution = 6;
+  repeated bytes alternative_entity_ids = 7;
+  repeated bytes source_event_ids = 8;
+  repeated bytes review_event_ids = 9;
+  bytes mapping_receipt_event_id = 10;
+  // A reversal retains prior observed identity/hypothesis and receipt lineage.
+  bytes supersedes_mapping_receipt_event_id = 11;
+}
+
+// A retained stage receipt. Returned scope must match the authenticated caller;
+// it does not authorize subsequent reads. Receipt hash is SHA-256 over this
+// closed-profile message with receipt_sha256 omitted, domain specified in C-02.
+message HomewalkImportReceipt {
+  string contract_version = 1;
+  bytes import_id = 2;
+  HomewalkImportPhase phase = 3;
+  repeated bytes accepted_event_ids = 4;
+  repeated bytes verified_evidence_ids = 5;
+  repeated HomewalkEntityMapping entity_mappings = 6;
+  repeated bytes claim_ids = 7;
+  repeated bytes projection_receipt_ids = 8;
+  HomewalkFailure failure = 9;
+  bytes source_package_sha256 = 10;
+  bytes request_sha256 = 11;
+  bytes receipt_sha256 = 12;
+  Scope scope = 13;
+  // Monotonic journal receipt revision, not a claim that wall time is ordered.
+  uint64 receipt_revision = 14;
+}
+
+// Additive reasons where EngramErrorCode has no exact campaign category.
+enum HomewalkFailureReason {
+  HOMEWALK_FAILURE_REASON_UNSPECIFIED = 0;
+  HOMEWALK_FAILURE_REASON_INVALID_ARGUMENT = 1;
+  HOMEWALK_FAILURE_REASON_UNSUPPORTED_CONTRACT = 2;
+  HOMEWALK_FAILURE_REASON_UNTRUSTED_SOURCE = 3;
+  HOMEWALK_FAILURE_REASON_REVOKED_CONSENT = 4;
+  HOMEWALK_FAILURE_REASON_SCOPE_MISMATCH = 5;
+  HOMEWALK_FAILURE_REASON_DIGEST_CONFLICT = 6;
+  HOMEWALK_FAILURE_REASON_MISSING_EVIDENCE = 7;
+  HOMEWALK_FAILURE_REASON_AMBIGUOUS_IDENTITY = 8;
+  HOMEWALK_FAILURE_REASON_UNQUALIFIED_GEOMETRY = 9;
+  HOMEWALK_FAILURE_REASON_STALE_PRECONDITION = 10;
+  HOMEWALK_FAILURE_REASON_INCOMPATIBLE_ROBOT = 11;
+  HOMEWALK_FAILURE_REASON_EXPIRED_DECISION = 12;
+  HOMEWALK_FAILURE_REASON_OUTCOME_UNKNOWN = 13;
+  HOMEWALK_FAILURE_REASON_MODEL_UNAVAILABLE = 14;
+  HOMEWALK_FAILURE_REASON_RUNTIME_UNAVAILABLE = 15;
+}
+
+// Secret-free, no free-text error/URL/payload/credential echo. Retryability is
+// an instruction to reconcile the SAME key, not permission for a new effect.
+message HomewalkFailure {
+  EngramErrorCode code = 1;
+  HomewalkFailureReason reason = 2;
+  bool retryable = 3;
+}

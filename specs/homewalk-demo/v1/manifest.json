@@ -1,0 +1,56 @@
+{
+  "format": "engram.homewalk-contract-manifest/v1",
+  "status": "PARTIAL_IMPORT_REVIEW_NOT_RELEASED",
+  "import_contract_version": "engram.homewalk-import/v1",
+  "review_contract_version": "engram.homewalk-review/v1",
+  "identity_mapping_version": "engram.homewalk-identity/v1",
+  "engram_pre_change_revision": "4a0cbb3b54797824b45ac6cbbff59a235da1b731",
+  "reviewed_checkpoint": "5a6ad1c13aa30cc39367006c5d66719e2ffc5211",
+  "homewalk_source_revision": "fceb11b0879f276d4a7094dfaada74a9c7df1810",
+  "homewalk_marker_source_sha256": "f2d958a4be0432e82c75e92b23f9eb5cc147d953d633b32bfb322ca2e6963309",
+  "homewalk_teaching_fixture_decoded_sha256": "f3e1ca1a808c6af5defc29ee34728f848fcd27a0615df97c431d552fdb3df4ac",
+  "cross_repository_acceptance": "NOT_RUN",
+  "fixture_provenance": "Synthetic Engram command vectors; CC0 synthetic pinned Homewalk fixture. Not device or Swift evidence.",
+  "files": [
+    {
+      "path": "proto/engram/v1/homewalk_demo.proto",
+      "sha256": "29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2"
+    },
+    {
+      "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
+      "sha256": "f1a154027600908d383b38e65aea441ec7866b60b8416c983eeb66bd03505ace"
+    },
+    {
+      "path": "api/homewalk-demo-v1.openapi.yaml",
+      "sha256": "899a1856dde48c20b6d2bc92862a9a6dd426a23ee7ce388b582570dcd910fab8"
+    },
+    {
+      "path": "buf.gen.yaml",
+      "sha256": "fa61fe2f10633059a01f4a02215cb1e0f90ac2fe00eacc0964ddc4c544183ca0"
+    },
+    {
+      "path": "gen/manifest.sha256",
+      "sha256": "9a664435c7c840f8af4127c2692aac335c58f5d231e4091a2e7e1fb6b7499672"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/README.md",
+      "sha256": "c460cf71ed247d4b9d6adae972a30b0394591a0b67ed3ccc1911a72ceac6f19a"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/commands.json",
+      "sha256": "2df3921d8ae7f2b35b9a2f468e38f1b4433d60a4ecd472b921c793b69e344ab5"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/teaching-selection.json.base64",
+      "sha256": "985111cdd26d22fb691b4951e69ca27ccbe66d537303caa55ad73082c3c57802"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
+      "sha256": "cce11ce38941803d2fcaeb6d128ed8d7fbe41ae5d0aea91925f2c1a0df002341"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_fixtures.py",
+      "sha256": "487236c89d82bcb2fd13122e50314119679f69de1376b5f95d11c6f98f9c7af2"
+    }
+  ]
+}

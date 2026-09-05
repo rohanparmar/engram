@@ -1,0 +1,5 @@
+CC0 1.0 Universal
+
+To the extent possible under law, the HomeWalk contributors waive all copyright and related or neighboring rights in the synthetic fixture data in this directory. The data depicts no real person, household, device, or location and may be copied, modified, and redistributed without restriction.
+
+This dedication applies to the generated fixture data, not to trademarks, patents, the HomeWalk implementation, or third-party software. The full CC0 1.0 legal text is available from Creative Commons; this repository statement identifies the intended fixture-data grant without embedding third-party content.

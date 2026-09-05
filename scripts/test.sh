@@ -13,6 +13,9 @@ python3 tests/toolchain_conformance.py --installed
 python3 tests/toolchain_conformance_selftest.py
 python3 tests/version_contracts.py
 python3 tests/sync_protocol_contracts.py
+PYTHONDONTWRITEBYTECODE=1 uv run --frozen --group conformance --group docs \
+  python -m unittest discover -s tests/homewalk_demo -v
+python3 tests/homewalk_demo/generate_fixtures.py
 PYTHONPYCACHEPREFIX=.cache/sync-python-bytecode \
   uv run --frozen --group conformance python tests/sync_generated_contracts.py
 uv run --frozen --group docs python3 tests/openapi_append_events_contract.py --runtime

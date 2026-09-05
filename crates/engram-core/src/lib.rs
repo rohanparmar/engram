@@ -8,6 +8,7 @@ pub mod claim_edge;
 pub mod entity;
 pub mod event;
 pub mod hash;
+pub mod homewalk_demo;
 pub mod robot_manifest;
 pub mod signature;
 pub mod source_admission;

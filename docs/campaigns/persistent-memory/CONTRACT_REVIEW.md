@@ -1,6 +1,9 @@
 # C-02 / C-03 contract and approval package
 
-Status: design inventory, not a machine contract, interface freeze or approval.
+Status: approved design inventory, not a full machine contract/interface freeze.
+Update: the maintainer's [explicit campaign approval](APPROVALS.md) satisfies
+the requested human gates for this bounded design; implementation review, frozen
+artifacts and empirical qualification remain work to perform.
 Checkpoint inspected: `5a6ad1c13aa30cc39367006c5d66719e2ffc5211`.
 The original checklist is [sources/INTERFACES.md](sources/INTERFACES.md).
 It assigns creation work; it is not a finalized OpenAPI schema.
@@ -67,18 +70,17 @@ Do not enable captured/live mode by removing E-01's fail-closed guard.
 
 | Gate | Status | Authority/evidence still required |
 |---|---|---|
-| C-01 mapping and bounded sequence | PENDING | Maintainer review of the exact reconciliation and campaign RFC; source task explicitly forbids dependent execution before this approval. |
-| C-02 interface/version compatibility | PENDING | Engram-owned contract/fixtures must be implemented, then compatibility-reviewed; Homewalk Swift/consumer receipts remain separately NOT_RUN. |
-| C-03 ontology, recovery and quality | PENDING | Review exact proposed profiles and measured qualification inputs. No approval inferred from delivery of INTERFACES.md. |
-| E-12 simulation activation | PENDING | Explicit bounded activation-policy approval; distinct from approving candidate-data storage. |
-| E-13 new adapter | PENDING | Exact new adapter contract review, simulation only; preserve fixture restrictions. |
-| E-17 privacy/retention changes | PENDING IF CHANGED | Existing privacy/retention authority; ordinary fail-closed access checks do not authorize a retention-policy change. |
+| C-01 mapping and bounded sequence | APPROVED | Exact maintainer approval is recorded in APPROVALS.md; canonical/joint acceptance remains separate. |
+| C-02 interface/version compatibility | HUMAN APPROVAL RECORDED; PARTIAL IMPLEMENTATION | Import/review slice is being delivered in C-02.md. Remaining contract families/response tests are incomplete; actual Homewalk Swift/consumer receipts remain NOT_RUN. |
+| C-03 ontology, recovery and quality | HUMAN APPROVAL RECORDED; NOT FROZEN | Implement exact conservative profiles and retain measured qualification inputs. Approval does not manufacture those measurements. |
+| E-12 simulation activation | BOUNDED HUMAN APPROVAL RECORDED | Actual current scoped policy, independent validation and qualification are still required before simulation activation. |
+| E-13 new adapter | BOUNDED HUMAN APPROVAL RECORDED | Implement/review the separately versioned simulation-only adapter; preserve fixture restrictions. |
+| E-17 privacy/retention changes | NO CHANGE IN THIS SLICE | Preserve current authority and consent/retention semantics; no weakening or new retention operation is implemented. |
 | Protocol release / physical deployment | OUT OF SCOPE | No such authority requested or inferred. |
 
-This is not a request for a replacement specification. The immediate requested
-decision is approval of C-01's mapping/sequence. C-02 then creates the missing
-machine schema and fixtures; C-03 receives its own profile review. Unavailable
-Homewalk does not prevent Engram-local contract development after that approval.
+This is not a request for a replacement specification or repeated approval.
+Continue C-02's missing machine schemas/fixtures, then C-03 profile work.
+Unavailable Homewalk does not prevent Engram-local contract development.
 
 ## Exact Homewalk handoff boundary
 
@@ -88,7 +90,9 @@ For baseline inspection, Homewalk must consume Engram revision
 `/v1/homewalk/imports` as implemented. Original Homewalk audit baseline remains
 `fceb11b0879f276d4a7094dfaada74a9c7df1810`; its current checkout was not inspected.
 
-There is **no frozen C-02 consumer revision yet**. Before H-12/HW14 implementation,
+There is **no complete C-02 consumer freeze yet**. The import/review-only
+[C-02 delivery](../../task-reports/C-02.md) records its exact revision/tuple;
+it must not be mistaken for the remaining contract families. Before H-12/HW14 implementation,
 the Engram C-02 delivery must supply a full 40-hex implementation revision,
 canonical contract and fixture manifest SHA-256 digests, exact generated-binding
 identity, Rust/Python receipts and explicit compatibility approval. Homewalk

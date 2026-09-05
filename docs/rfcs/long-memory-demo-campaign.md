@@ -1,6 +1,6 @@
 # Proposed bounded persistent-memory campaign continuation
 
-- **Status:** Draft; C-01 mapping and sequencing approval requested
+- **Status:** Accepted for bounded Engram mapping and sequencing, 2026-09-05
 - **Authors:** Engram contributors
 - **Created:** 2026-09-05
 - **Discussion:** Local maintainer review; no PR opened by this continuation
@@ -105,5 +105,11 @@ Homewalk must supply its own current-head, Swift marker and end-to-end receipts.
 
 ## Decision
 
-Pending non-conflicted maintainer review. No approval is inferred from the
-recovered bundle, from code review agents, or from local test success.
+Accepted by maintainer Rohan Parmar on 2026-09-05 in direct response to the
+mapping/sequence approval request: "I give you all my approvals." The exact
+[approval record](../campaigns/persistent-memory/APPROVALS.md) scopes this to the
+Engram-owned campaign and disclosed contract/profile design. No material
+conflict was disclosed. Required implementation review and acceptance evidence
+remain separate; original and canonical task statuses are not changed by this
+decision. No approval is inferred from the recovered bundle, review agents or
+test success.

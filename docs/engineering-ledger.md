@@ -13861,3 +13861,26 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   byte counts as well. No tests were rerun by the reviewers and no implementation
   changed after the fixed `9838568` gate run. These are review receipts, not the
   pending maintainer campaign-sequencing or C-02/C-03 approval.
+- **Maintainer approval:** Rohan Parmar subsequently responded "I give you all
+  my approvals" to the C-01 mapping/sequence handoff. The exact scoped record is
+  `docs/campaigns/persistent-memory/APPROVALS.md`; the bounded campaign RFC is
+  accepted for sequencing. C-02 additive contract creation and C-03 disclosed
+  ontology/quality/simulation design may proceed. Approval does not fabricate
+  Homewalk/Swift/device/model/geometry/simulator/benchmark evidence or complete
+  canonical tasks. Work continues from the preserved checkpoint on
+  `task/C-02-homewalk-contracts`, without rewriting the foundations.
+- **C-02 first contract creation slice (2026-09-05):** Added canonical protobuf
+  import/review, stage-receipt/mapping/failure declarations and a binary-only
+  OpenAPI projection explicitly marked not routed. Rust/Python pure consumers
+  enforce closed versioned wires, exact signed-reference ordinals, opaque source
+  IDs, explicit unresolved review, immutable request digests and redacted debug
+  output. Seven Rust tests and nine Python tests pass, including 65 shared
+  synthetic command cases and existing Event integrity/relay regressions.
+  The pinned CC0 Homewalk teaching fixture is retained byte-exact through base64;
+  actual Swift/device acceptance is NOT_RUN. Four-language bindings were
+  regenerated with unchanged pinned tools; descriptor baseline 8 was appended,
+  and build/breaking/reservations pass against immutable `4a0cbb3`. Root clean
+  fixed-revision gates and independent review follow the implementation commit.
+  C-02 is partial (remaining operation/response contracts), C-03 is not frozen,
+  and no durable import, producer admission, runtime route or canonical task
+  acceptance is claimed by this pure contract slice.

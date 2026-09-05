@@ -18,6 +18,13 @@ scope. Required contracts, checks and human approval boundaries still apply.
 
 ## Recovered-source continuation, 5 September 2026
 
+Current approval update: the maintainer has now supplied
+[all requested campaign approvals](APPROVALS.md), including the bounded C-01
+mapping/sequence. The pending-approval descriptions below are the earlier
+reconciliation checkpoint; they no longer block Engram-owned C-02/C-03 work.
+Actual qualification, compatibility and cross-repository acceptance evidence
+must still be produced, not inferred from that approval.
+
 The preceding missing-file statement describes the initial implementation run,
 not the current inputs. The original bundle is now recovered under `sources/`.
 All ten original files match their original manifest byte counts and SHA-256
