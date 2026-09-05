@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "engram/v1/homewalk_demo.proto";
+
+// Bootstrap draft additive C-02 assertions, not Engram qualification or Authority.
+// Existing signed candidate batches and import v1 bytes retain their meaning.
+// Closed consumer profile: specs/homewalk-demo/v1/README.md.
+enum HomewalkCalibrationStatus {
+  HOMEWALK_CALIBRATION_STATUS_UNSPECIFIED = 0;
+  HOMEWALK_CALIBRATION_STATUS_UNQUALIFIED = 1;
+  HOMEWALK_CALIBRATION_STATUS_CALIBRATED = 2;
+}
+
+message HomewalkIdentityProbability {
+  oneof candidate {
+    bytes known_entity_id = 1;
+    // Must be true; exactly one NEW_ENTITY arm per distribution, ordered first.
+    bool new_entity = 2;
+  }
+  // Explicit presence, including zero. Range 0..1,000,000.
+  optional uint32 probability_ppm = 3;
+}
+
+// Separately admitted MODEL assertion referencing, not replacing, an immutable
+// candidate. Source-role, model registration, current policy, exact candidate
+// and evidence binding remain receiving-owner checks; decoding proves no truth.
+message HomewalkCandidateAssessment {
+  // Exactly "engram.homewalk-assessment/v1".
+  string contract_version = 1;
+  bytes candidate_batch_event_id = 2;
+  bytes candidate_batch_sha256 = 3;
+  bytes candidate_sha256 = 4;
+  string external_candidate_id = 5;
+  // Exact admitted registration/binding evidence, not a client-minted ModelId.
+  bytes model_binding_event_id = 6;
+  bytes canonical_model_id = 7;
+  string proposer_version = 8;
+  // Claim confidence, never inferred from candidate uncertainty or HUMAN review.
+  optional uint32 initial_confidence_ppm = 9;
+  HomewalkCalibrationStatus calibration_status = 10;
+  // Fields 11..13 required only for CALIBRATED, absent for UNQUALIFIED.
+  string calibration_domain = 11;
+  // SHA-256 of exact retained profile bytes, not measured calibration itself.
+  ArtifactVersion calibration_profile = 12;
+  HomewalkSourceSelection calibration_evaluation_receipt = 13;
+  // 1..256 entries: NEW_ENTITY first, then distinct known UUIDv7 IDs sorted.
+  repeated HomewalkIdentityProbability identity_distribution = 14;
+  // Explicit 0 or 1 ppm, matching the canonical maximum tolerance of 1e-6.
+  // Probability sum must be 1,000,000 +/- this tolerance, not auto-normalized.
+  optional uint32 probability_tolerance_ppm = 15;
+}
+
+enum HomewalkNativeDocumentRole {
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_UNSPECIFIED = 0;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_ARCHIVE = 1;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_SESSION_MANIFEST = 2;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_INDEX = 3;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_SEAL_RECEIPT = 4;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_VERIFICATION_RECEIPT = 5;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_HASH_TREE = 6;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_TREE_VERIFICATION_RECEIPT = 7;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT = 8;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT = 9;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT = 10;
+}
+
+// Reference to retained original bytes; never substitute its JSON self-digest.
+message HomewalkNativeDocument {
+  HomewalkNativeDocumentRole role = 1;
+  HomewalkSourceSelection source = 2;
+  bytes exact_sha256 = 3;
+  uint64 byte_count = 4;
+}
+
+enum HomewalkNativeAuthentication {
+  HOMEWALK_NATIVE_AUTHENTICATION_UNSPECIFIED = 0;
+  HOMEWALK_NATIVE_AUTHENTICATION_NOT_CONFIGURED = 1;
+  HOMEWALK_NATIVE_AUTHENTICATION_VERIFIED = 2;
+}
+
+enum HomewalkNativeVerificationAspect {
+  HOMEWALK_NATIVE_VERIFICATION_ASPECT_UNSPECIFIED = 0;
+  HOMEWALK_NATIVE_VERIFICATION_ASPECT_MANIFEST = 1;
+  HOMEWALK_NATIVE_VERIFICATION_ASPECT_INDEX = 2;
+  HOMEWALK_NATIVE_VERIFICATION_ASPECT_ARCHIVE_MEMBERS = 3;
+  HOMEWALK_NATIVE_VERIFICATION_ASPECT_FULL_HASH_TREE = 4;
+}
+
+message HomewalkNativeMemberBinding {
+  // Exact signed Engram selector for an original package member's evidence.
+  HomewalkSourceSelection source = 1;
+  // Original manifest artifact identity, not a path, label or Engram EntityId.
+  string manifest_artifact_id = 2;
+  bytes exact_sha256 = 3;
+  uint64 byte_count = 4;
+}
+
+// Authorized producer ASSERTION of successful native verification, not an
+// Engram proof. The receiving owner must check admitted actor/profile/policy,
+// exact documents/membership and independently resolve imported evidence.
+// Native verify_package alone does not rebuild the tree at the pinned source.
+message HomewalkSourceVerification {
+  // Exactly "engram.homewalk-source-verification/v1".
+  string contract_version = 1;
+  // Exactly "homewalk-fceb11b-native-verification/v1"; full pin in C-02 profile.
+  string native_profile = 2;
+  ArtifactVersion verifier_artifact = 3;
+  string source_session_id = 4;
+  uint64 imported_revision = 5;
+  bytes archive_sha256 = 6;
+  uint64 archive_byte_count = 7;
+  // Exactly roles 1..10 in order, with distinct signed selections.
+  repeated HomewalkNativeDocument documents = 8;
+  bytes manifest_self_sha256 = 9;
+  bytes index_self_sha256 = 10;
+  bytes logical_root_sha256 = 11;
+  bytes content_merkle_root_sha256 = 12;
+  bytes final_merkle_root_sha256 = 13;
+  bytes tree_sha256 = 14;
+  bytes seal_receipt_sha256 = 15;
+  bytes verification_receipt_sha256 = 16;
+  HomewalkNativeAuthentication authentication = 17;
+  // 1..256 entries ordered by (source Event, signed ordinal). Several
+  // selections may belong to the same member; their size/hash must agree.
+  repeated HomewalkNativeMemberBinding members = 18;
+  // Exactly MANIFEST, INDEX, ARCHIVE_MEMBERS, FULL_HASH_TREE in this order.
+  // Selected-leaf proof or copied roots cannot substitute for FULL_HASH_TREE.
+  repeated HomewalkNativeVerificationAspect verified_aspects = 19;
+  ArtifactVersion export_policy = 20;
+}
+
+// New critical import inputs use a new command, not changed v1 semantics.
+// This declaration does not activate an HTTP route or permit COMPLETE.
+message HomewalkVerifiedImportRequest {
+  // Exactly "engram.homewalk-import/v2".
+  string contract_version = 1;
+  // Existing closed v1 request. In this v2 wrapper, package SHA is exact archive
+  // SHA and manifest SHA is exact full manifest member SHA, not its self-digest.
+  HomewalkImportRequest import_request = 2;
+  // All referenced Events must occur in import_request.source_event_ids.
+  bytes source_verification_event_id = 3;
+  bytes candidate_batch_event_id = 4;
+  // 1..256 sorted distinct assessment Events, disjoint from fields 3 and 4.
+  repeated bytes candidate_assessment_event_ids = 5;
+}

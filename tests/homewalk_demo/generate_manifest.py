@@ -9,6 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "proto/engram/v1/homewalk_ingest.proto",
+    "proto/compatibility/draft-baselines/0011-homewalk-ingest-assertions.binpb",
+    "crates/engram-core/src/homewalk_ingest.rs",
+    "python/engram/homewalk_ingest.py",
+    "specs/homewalk-demo/v1/fixtures/ingest.json",
+    "tests/homewalk_demo/generate_ingest.py",
     "proto/engram/v1/homewalk_operations.proto",
     "proto/compatibility/draft-baselines/0009-homewalk-operations.binpb",
     "proto/compatibility/draft-baselines/0010-homewalk-operation-correlation.binpb",
@@ -30,6 +36,9 @@ def expected_manifest(document):
         "status": "ENGRAM_OPERATION_CONTRACTS_NOT_RELEASED",
         "operation_contract_version": "engram.homewalk-operations/v2",
         "simulator_adapter_version": "engram.homewalk-simulator/v1",
+        "verified_import_contract_version": "engram.homewalk-import/v2",
+        "assessment_contract_version": "engram.homewalk-assessment/v1",
+        "source_verification_contract_version": "engram.homewalk-source-verification/v1",
         "operation_pre_change_revision": "48bbb6e8df40b9ae11a3182b4976e97768b7265a",
     }
     paths = sorted({entry["path"] for entry in document["files"]} | set(ADDITIONS))

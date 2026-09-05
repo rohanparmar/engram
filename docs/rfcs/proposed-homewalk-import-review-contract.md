@@ -69,3 +69,21 @@ explicitly rejecting unreleased v1 while preserving its baseline 9 bytes. The
 separate simulator adapter and import/review versions remain v1. The exact-wire
 operation identity recipe includes the version string; its hash-domain label
 does not change. World correlation enforces half-open validity in both snapshots.
+
+## Native verification and explicit assessment continuation
+
+Under the same maintainer approval, descriptor 11 adds source-verification and
+MODEL assessment assertions plus a separate import v2 wrapper. It preserves
+all older descriptors, source registrations and v1 commands. Native manifest
+self-hash, exact member hash, archive hash, logical root, Merkle roots and
+framed receipt hashes remain separate. Direct native package verification at
+the pinned Homewalk revision does not rebuild its hash tree; full verification
+requires the separate tree owner and a successful receipt status. Exact source
+links and the normative profile are in the C-02 contract README.
+
+MODEL confidence and normalized identity probabilities are explicit, not derived
+from observation uncertainty or HUMAN confirmation. Registered ModelId and
+calibration proof remain owner checks. These pure consumer additions do not
+register new Event sources, activate import v2 transport, mint qualification or
+change native Homewalk code. Runtime owner integration remains E-02/E-03/E-04/E-05
+work; local vectors cannot establish cross-repository acceptance.

@@ -1,0 +1,321 @@
+//! Closed source/model assertions. Shape validity confers no source trust,
+//! model qualification, Claim acceptance, identity resolution or Authority.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::{Debug, Formatter};
+
+use prost::Message;
+use sha2::{Digest, Sha256};
+
+use crate::homewalk_demo::{
+    decode_closed, decode_import_request, ids, opaque_id, require, selections, uuid_v7,
+    ContractError,
+};
+use crate::homewalk_operations::canonical_artifact;
+use crate::proto::{
+    homewalk_identity_probability::Candidate, HomewalkCandidateAssessment,
+    HomewalkSourceVerification, HomewalkVerifiedImportRequest,
+};
+
+/// Unreleased additive inference-assessment profile; candidate v1 is unchanged.
+pub const ASSESSMENT_VERSION: &str = "engram.homewalk-assessment/v1";
+/// Native producer assertion version, not an independently verified Engram result.
+pub const VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v1";
+/// Exact original producer contract set; see the immutable full pin in C-02.
+pub const NATIVE_PROFILE: &str = "homewalk-fceb11b-native-verification/v1";
+/// New required import inputs; existing v1 commands and digests are unchanged.
+pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
+
+/// Exact command shape/identity, not a source admission or durable stage receipt.
+#[derive(Clone)]
+pub struct ValidatedVerifiedImportRequest {
+    request: HomewalkVerifiedImportRequest,
+    wire: Vec<u8>,
+    digest: [u8; 32],
+}
+
+impl Debug for ValidatedVerifiedImportRequest {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ValidatedVerifiedImportRequest")
+            .field("wire_len", &self.wire.len())
+            .field("request", &"<redacted>")
+            .field("digest", &"<redacted>")
+            .finish()
+    }
+}
+
+impl ValidatedVerifiedImportRequest {
+    /// Immutable typed command; owner-side authorization remains required.
+    #[must_use]
+    pub const fn request(&self) -> &HomewalkVerifiedImportRequest {
+        &self.request
+    }
+
+    /// Exact received bytes, never a reserialized signed Event.
+    #[must_use]
+    pub fn original_wire(&self) -> &[u8] {
+        &self.wire
+    }
+
+    /// SHA-256 of the V2 request domain followed by the exact command bytes.
+    #[must_use]
+    pub const fn request_sha256(&self) -> &[u8; 32] {
+        &self.digest
+    }
+}
+
+/// Decode explicit native verification and assessment references. No v1 input
+/// is silently upgraded, and no journal key or effect is reserved here.
+///
+/// # Errors
+/// Rejects unsupported versions, invalid closed shape and unlisted/reused IDs.
+pub fn decode_verified_import_request(
+    wire: &[u8],
+) -> Result<ValidatedVerifiedImportRequest, ContractError> {
+    let value: HomewalkVerifiedImportRequest = decode_closed(wire)?;
+    require(
+        value.contract_version == VERIFIED_IMPORT_VERSION,
+        ContractError::UnsupportedContract,
+    )?;
+    let request = value
+        .import_request
+        .as_ref()
+        .ok_or(ContractError::InvalidArgument)?;
+    decode_import_request(&request.encode_to_vec())?;
+    check(
+        uuid_v7(&value.source_verification_event_id)
+            && uuid_v7(&value.candidate_batch_event_id)
+            && ids(&value.candidate_assessment_event_ids),
+    )?;
+    let mut seen = BTreeSet::new();
+    for id in [
+        &value.source_verification_event_id,
+        &value.candidate_batch_event_id,
+    ]
+    .into_iter()
+    .chain(value.candidate_assessment_event_ids.iter())
+    {
+        check(seen.insert(id) && request.source_event_ids.binary_search(id).is_ok())?;
+    }
+    let mut digest = Sha256::new();
+    digest.update(b"ENGRAM\0HOMEWALK_IMPORT_REQUEST\0V2\0");
+    digest.update(wire);
+    Ok(ValidatedVerifiedImportRequest {
+        request: value,
+        wire: wire.to_vec(),
+        digest: digest.finalize().into(),
+    })
+}
+
+/// Decode separate native digest domains and explicit verification aspects.
+/// This checks assertion shape only; even a valid assertion is not authorization
+/// or proof that the original producer performed the referenced native checks.
+///
+/// # Errors
+/// Rejects unknown wire, missing documents/aspects, conflicting member identities
+/// and unsupported native/consumer profiles.
+pub fn decode_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value: HomewalkSourceVerification = decode_closed(wire)?;
+    require(
+        value.contract_version == VERIFICATION_VERSION && value.native_profile == NATIVE_PROFILE,
+        ContractError::UnsupportedContract,
+    )?;
+    check(opaque_id(&value.source_session_id) && value.imported_revision > 0)?;
+    for artifact in [&value.verifier_artifact, &value.export_policy] {
+        canonical_artifact(artifact.as_ref().ok_or(ContractError::InvalidArgument)?)?;
+    }
+    check(
+        [
+            &value.archive_sha256,
+            &value.manifest_self_sha256,
+            &value.index_self_sha256,
+            &value.logical_root_sha256,
+            &value.content_merkle_root_sha256,
+            &value.final_merkle_root_sha256,
+            &value.tree_sha256,
+            &value.seal_receipt_sha256,
+            &value.verification_receipt_sha256,
+        ]
+        .iter()
+        .all(|digest| digest.len() == 32)
+            && value.archive_byte_count > 0
+            && matches!(value.authentication, 1 | 2)
+            && value.verified_aspects == [1, 2, 3, 4],
+    )?;
+    native_documents(&value)?;
+    native_members(&value)?;
+    Ok(value)
+}
+
+fn native_documents(value: &HomewalkSourceVerification) -> Result<(), ContractError> {
+    check(value.documents.len() == 10)?;
+    let mut seen = BTreeSet::new();
+    for (document, role) in value.documents.iter().zip(1..=10) {
+        check(
+            document.role == role && document.exact_sha256.len() == 32 && document.byte_count > 0,
+        )?;
+        let source = document
+            .source
+            .as_ref()
+            .ok_or(ContractError::InvalidArgument)?;
+        selections(std::slice::from_ref(source))?;
+        check(seen.insert((&source.event_id, source.evidence_ref_ordinal)))?;
+    }
+    let archive = &value.documents[0];
+    check(
+        archive.exact_sha256 == value.archive_sha256
+            && archive.byte_count == value.archive_byte_count,
+    )
+}
+
+/// Correlate native assertion identities with a validated v2 import. The caller
+/// still must prove which admitted Event/actor supplied these payload bytes.
+///
+/// # Errors
+/// Rejects malformed assertions or mismatched source, revision, exact hashes,
+/// retained document Events and selected package-member evidence.
+pub fn decode_import_verification(
+    wire: &[u8],
+    expected: &ValidatedVerifiedImportRequest,
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_source_verification(wire)?;
+    let request = expected
+        .request
+        .import_request
+        .as_ref()
+        .ok_or(ContractError::InvalidArgument)?;
+    require(
+        value.source_session_id == request.source_session_id
+            && value.imported_revision == request.imported_revision
+            && value.archive_sha256 == request.source_package_sha256
+            && value.documents[1].exact_sha256 == request.source_manifest_sha256
+            && value
+                .members
+                .iter()
+                .map(|member| member.source.as_ref())
+                .eq(request.source_evidence.iter().map(Some))
+            && value.documents.iter().all(|document| {
+                document.source.as_ref().is_some_and(|source| {
+                    request
+                        .source_event_ids
+                        .binary_search(&source.event_id)
+                        .is_ok()
+                })
+            }),
+        ContractError::DigestConflict,
+    )?;
+    Ok(value)
+}
+
+fn native_members(value: &HomewalkSourceVerification) -> Result<(), ContractError> {
+    let sources = value
+        .members
+        .iter()
+        .map(|member| member.source.clone().ok_or(ContractError::InvalidArgument))
+        .collect::<Result<Vec<_>, _>>()?;
+    selections(&sources)?;
+    let mut members = BTreeMap::new();
+    for member in &value.members {
+        check(
+            opaque_id(&member.manifest_artifact_id)
+                && member.exact_sha256.len() == 32
+                && member.byte_count > 0,
+        )?;
+        let identity = (&member.exact_sha256, member.byte_count);
+        check(
+            members
+                .entry(&member.manifest_artifact_id)
+                .or_insert(identity)
+                == &identity,
+        )?;
+    }
+    Ok(())
+}
+
+/// Decode explicit confidence and a normalized identity distribution. The owner
+/// must separately resolve model registration, admitted source, exact candidate,
+/// calibration evidence and current scope/policy before creating canonical state.
+///
+/// # Errors
+/// Rejects unknown/invalid closed wire, missing inputs and unsupported versions.
+pub fn decode_candidate_assessment(
+    wire: &[u8],
+) -> Result<HomewalkCandidateAssessment, ContractError> {
+    let value: HomewalkCandidateAssessment = decode_closed(wire)?;
+    require(
+        value.contract_version == ASSESSMENT_VERSION,
+        ContractError::UnsupportedContract,
+    )?;
+    check(
+        uuid_v7(&value.candidate_batch_event_id)
+            && value.candidate_batch_sha256.len() == 32
+            && value.candidate_sha256.len() == 32
+            && opaque_id(&value.external_candidate_id)
+            && uuid_v7(&value.model_binding_event_id)
+            && uuid_v7(&value.canonical_model_id)
+            && opaque_id(&value.proposer_version)
+            && value
+                .initial_confidence_ppm
+                .is_some_and(|ppm| ppm <= 1_000_000),
+    )?;
+    distribution(&value)?;
+    calibration(&value)?;
+    Ok(value)
+}
+
+fn distribution(value: &HomewalkCandidateAssessment) -> Result<(), ContractError> {
+    let tolerance = value
+        .probability_tolerance_ppm
+        .ok_or(ContractError::InvalidArgument)?;
+    check(tolerance <= 1 && (1..=256).contains(&value.identity_distribution.len()))?;
+    let mut previous: &[u8] = &[];
+    let mut total = 0_u64;
+    for (index, candidate) in value.identity_distribution.iter().enumerate() {
+        let probability = candidate
+            .probability_ppm
+            .ok_or(ContractError::InvalidArgument)?;
+        check(probability <= 1_000_000)?;
+        match (index, &candidate.candidate) {
+            (0, Some(Candidate::NewEntity(true))) => {}
+            (1.., Some(Candidate::KnownEntityId(id))) => {
+                check(uuid_v7(id) && previous < id.as_slice())?;
+                previous = id;
+            }
+            _ => return Err(ContractError::InvalidArgument),
+        }
+        total += u64::from(probability);
+    }
+    check(total.abs_diff(1_000_000) <= u64::from(tolerance))
+}
+
+fn calibration(value: &HomewalkCandidateAssessment) -> Result<(), ContractError> {
+    match value.calibration_status {
+        1 => check(
+            value.calibration_domain.is_empty()
+                && value.calibration_profile.is_none()
+                && value.calibration_evaluation_receipt.is_none(),
+        ),
+        2 => {
+            check(opaque_id(&value.calibration_domain))?;
+            canonical_artifact(
+                value
+                    .calibration_profile
+                    .as_ref()
+                    .ok_or(ContractError::InvalidArgument)?,
+            )?;
+            selections(std::slice::from_ref(
+                value
+                    .calibration_evaluation_receipt
+                    .as_ref()
+                    .ok_or(ContractError::InvalidArgument)?,
+            ))
+        }
+        _ => Err(ContractError::InvalidArgument),
+    }
+}
+
+fn check(condition: bool) -> Result<(), ContractError> {
+    require(condition, ContractError::InvalidArgument)
+}

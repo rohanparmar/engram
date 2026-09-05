@@ -279,3 +279,112 @@ implementation revision and handoff tuple after the fixed-revision gate. Homewal
 must consume that exact tuple for **this slice only** and independently retain
 its actual Swift/bridge/revision evidence. Swift serialization, device capture,
 runtime import and joint campaign acceptance are NOT_RUN here.
+
+## Native verification and explicit inference continuation
+
+`homewalk_ingest.proto` adds closed, unreleased source-verification and MODEL
+assessment assertions, and `engram.homewalk-import/v2`. Descriptor 11 is additive;
+descriptors 1–10, signed CandidateBatch v1, and import/review v1 bytes, validators
+and digest meanings remain unchanged. The existing HTTP route remains v1 only.
+These additions are pure Rust/Python consumers, not registered source schemas,
+model-registration storage, a v2 HTTP route or implemented native verification.
+`fixtures/ingest.json` is an independent synthetic wire corpus, not Homewalk
+execution or measured qualification. Generated bindings cover four languages.
+
+The same closed protobuf profile, 1 MiB bound, UUIDv7, 1–256-byte opaque IDs,
+presence-sensitive ordinal and 256-element bounds apply. No map, Struct, arbitrary
+document body, endpoint, executable or secret is introduced. Missing critical
+fields/versions fail closed; no missing probability is defaulted or normalized.
+
+### Native producer assertion
+
+`engram.homewalk-source-verification/v1` binds the original contract set at
+Homewalk `fceb11b0879f276d4a7094dfaada74a9c7df1810`, named
+`homewalk-fceb11b-native-verification/v1`. The verifier and export-policy
+ArtifactVersion hashes mean SHA-256 of exact retained bytes. The receiving owner
+must authorize the actual admitted exporter/verifier, check current policy and
+consent, bind exact retained native documents and independently resolve imported
+evidence. A correctly shaped assertion cannot supply any of that authority.
+
+Native hash meanings are deliberately separate:
+
+| Field | Meaning at the pinned native contract |
+|---|---|
+| `archive_sha256` | Exact deterministic HOMEWALK_ZIP_V1 archive bytes |
+| document `exact_sha256` | Exact complete retained document/member bytes |
+| `manifest_self_sha256` | Canonical JSON excluding the manifest's own hash field |
+| `index_self_sha256` | Canonical index JSON excluding its own index hash field |
+| `logical_root_sha256` | Native framed ordered package-entry metadata digest |
+| `content_merkle_root_sha256`, `final_merkle_root_sha256`, `tree_sha256` | Distinct native hash-tree identities, not the logical package digest |
+| `seal_receipt_sha256`, `verification_receipt_sha256` | Native domain-framed receipt hashes, not arbitrary JSON byte hashes |
+
+The primary owners are the pinned
+[manifest validator](https://github.com/rohanparmar/Homewalk/blob/fceb11b0879f276d4a7094dfaada74a9c7df1810/tools/session_manifest_contract.py#L169),
+[package layout](https://github.com/rohanparmar/Homewalk/blob/fceb11b0879f276d4a7094dfaada74a9c7df1810/crates/homewalk-package/src/layout.rs#L512),
+[archive verifier](https://github.com/rohanparmar/Homewalk/blob/fceb11b0879f276d4a7094dfaada74a9c7df1810/crates/homewalk-package/src/verify.rs#L649)
+and [tree verifier](https://github.com/rohanparmar/Homewalk/blob/fceb11b0879f276d4a7094dfaada74a9c7df1810/crates/homewalk-package/src/hash_tree.rs#L872).
+At that revision, direct `verify_package` compares/copies root fields rather
+than rebuilding the tree. Its PASS alone cannot assert FULL_HASH_TREE: compose
+the native tree owner and check its receipt status, not just a successful call.
+Manifest validation alone reports no media reads. A selected-leaf proof is not
+whole-tree verification. No native implementation is vendored here.
+
+All ten document roles are required once, in role order, and point to distinct
+signed selections: archive, manifest, index, seal, package verification, tree,
+tree verification, manifest validation, consent and export. Archive byte count
+and exact hash must agree with its document. All four aspects are explicit and
+ordered: MANIFEST, INDEX, ARCHIVE_MEMBERS, FULL_HASH_TREE. Incomplete/failed native
+verification cannot author this successful-assertion profile; retain its original
+failure evidence separately and leave the import pending/quarantined as eligible.
+Authentication distinguishes NOT_CONFIGURED from VERIFIED; the latter is native
+HMAC authentication, not Engram Ed25519 Event admission. No HMAC secret travels
+in this contract. NOT_CONFIGURED requires an independently approved signed-export
+trust policy, never silent relabeling as authenticated.
+
+Member bindings preserve original manifest artifact IDs and exact file size/hash,
+ordered by signed selection. Multiple selections of one member must agree on
+size/hash; these are not independent physical evidence roots. Actual membership
+in the retained manifest/archive remains an owner check, not a string match.
+
+### Model assessment assertion
+
+`engram.homewalk-assessment/v1` references the exact candidate batch Event and
+batch/candidate bytes. `initial_confidence_ppm` is explicitly present in
+0..1,000,000 and converts to canonical Probability by division by 1,000,000.
+Candidate `uncertainty_ppm` and HUMAN review are separate quantities; neither is
+its substitute. The canonical ModelId, proposer version and exact admitted
+model-binding Event must resolve through trusted registration and match the
+batch's existing artifact/input pins. A caller cannot mint a registration by
+choosing a UUID. This slice does not implement that registration owner.
+
+UNQUALIFIED omits all calibration fields. CALIBRATED requires an exact retained
+profile, domain and signed evaluation-receipt selection, but is still a MODEL
+assertion until those inputs are independently qualified. A profile reference
+alone is not empirical calibration. Both modes remain PROPOSED inputs, never
+accepted Beliefs or Authority.
+
+The explicit identity distribution has NEW_ENTITY first with true oneof value,
+then distinct known UUIDv7 IDs in order, and explicitly present 0..1,000,000 ppm
+probabilities. Total mass is 1,000,000 within an explicit 0 or 1 ppm tolerance,
+matching the canonical Entity maximum 1e-6. No uniform/one-hot distribution is
+invented. The identity owner still rejects a known alternative equal to the
+once-allocated observed Entity and applies canonical scope/hypothesis rules.
+
+### Import v2 identity and correlation
+
+The v2 wrapper requires a valid unchanged v1 request plus distinct, listed native
+verification, candidate-batch and assessment Event IDs. Its source-ID aggregate
+remains bounded by v1, so mandatory roles reduce the possible assessment count.
+For this wrapper only, `source_package_sha256` explicitly means exact archive
+bytes, and `source_manifest_sha256` means the complete manifest member bytes,
+not its self-digest. The request identity is
+SHA-256(`ENGRAM\0HOMEWALK_IMPORT_REQUEST\0V2\0` || exact wrapper bytes).
+No existing v1 digest/key is converted, and changed bytes under a permanent key
+remain a conflict when the journal owner integrates v2.
+
+`decode_import_verification` checks session/revision, exact archive/manifest
+hashes, the complete selected-member set and document source-ID membership.
+It does not prove the actual admitted Event ID/actor, current access, native
+verification, model binding or durable effects. No v2 receipt or public endpoint
+is activated in this contract-only continuation. Homewalk must not send v2 to
+the currently routed v1 journal or interpret MCAP verification as COMPLETE.

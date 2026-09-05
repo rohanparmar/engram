@@ -506,7 +506,7 @@ fn world_query(value: &HomewalkWorldQuery) -> Result<(), ContractError> {
     Ok(())
 }
 
-fn canonical_artifact(value: &ArtifactVersion) -> Result<(), ContractError> {
+pub(crate) fn canonical_artifact(value: &ArtifactVersion) -> Result<(), ContractError> {
     check(opaque_id(&value.name) && opaque_id(&value.version) && value.content_hash.len() == 32)
 }
 

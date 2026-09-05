@@ -14038,3 +14038,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   The PostgreSQL scenario passed in 11.74 seconds and Hub Clippy passed. The
   fixed-ab Spec review found no bounded-stage defect; full remediation gates
   and review remain separate. Store reopen is not full Hub process restart.
+- **C-02 explicit ingestion inputs:** Added separate native producer verification
+  and MODEL assessment assertions plus import v2 required source references.
+  Native hash domains, actual full-tree verification and explicit confidence /
+  normalized NEW_ENTITY distributions cannot be replaced by generic PASS,
+  uncertainty or HUMAN review. Descriptor11/four-language regeneration and
+  Rust2/Python9 pass against 118 independent synthetic vectors. Source registration,
+  v2 routes/receipts, native/model qualification and full campaign acceptance are
+  not implemented by these pure consumers. Fixed-head reviews/gates follow;
+  original sources, old protocols and canonical task statuses remain unchanged.

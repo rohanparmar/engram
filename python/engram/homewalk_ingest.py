@@ -1,0 +1,198 @@
+"""Closed inference assertions. Shape checks cannot qualify a model or source."""
+
+from dataclasses import dataclass
+import hashlib
+
+from engram.v1.homewalk_ingest_pb2 import (
+    HomewalkCandidateAssessment,
+    HomewalkSourceVerification,
+    HomewalkVerifiedImportRequest,
+)
+
+from engram.homewalk_demo import (
+    _decode_closed,
+    _ids,
+    _opaque_id,
+    _require,
+    _selections,
+    _uuid_v7,
+    decode_import_request,
+)
+from engram.homewalk_operations import _canonical_artifact
+
+ASSESSMENT_VERSION = "engram.homewalk-assessment/v1"
+VERIFICATION_VERSION = "engram.homewalk-source-verification/v1"
+NATIVE_PROFILE = "homewalk-fceb11b-native-verification/v1"
+VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
+
+
+@dataclass(frozen=True, repr=False)
+class ValidatedVerifiedImportRequest:
+    """Exact command identity, not source admission or a committed import."""
+
+    original_wire: bytes
+    request_sha256: bytes
+
+    def __repr__(self):
+        return f"ValidatedVerifiedImportRequest(wire_len={len(self.original_wire)}, request=<redacted>, digest=<redacted>)"
+
+    @property
+    def request(self):
+        return HomewalkVerifiedImportRequest.FromString(self.original_wire)
+
+
+def decode_verified_import_request(wire: bytes) -> ValidatedVerifiedImportRequest:
+    """Require explicit native and inference inputs without upgrading a v1 request."""
+    value = _decode_closed(wire, HomewalkVerifiedImportRequest)
+    _require(value.contract_version == VERIFIED_IMPORT_VERSION, "unsupported_contract")
+    _require(value.HasField("import_request"))
+    request = decode_import_request(
+        value.import_request.SerializeToString(deterministic=True)
+    ).request
+    _require(
+        _uuid_v7(value.source_verification_event_id)
+        and _uuid_v7(value.candidate_batch_event_id)
+        and _ids(value.candidate_assessment_event_ids)
+    )
+    references = [
+        value.source_verification_event_id,
+        value.candidate_batch_event_id,
+        *value.candidate_assessment_event_ids,
+    ]
+    _require(len(set(references)) == len(references))
+    _require(all(reference in request.source_event_ids for reference in references))
+    digest = hashlib.sha256(b"ENGRAM\0HOMEWALK_IMPORT_REQUEST\0V2\0" + wire).digest()
+    return ValidatedVerifiedImportRequest(bytes(wire), digest)
+
+
+def decode_candidate_assessment(wire: bytes) -> HomewalkCandidateAssessment:
+    """Decode explicit numerical inputs without manufacturing missing confidence."""
+    value = _decode_closed(wire, HomewalkCandidateAssessment)
+    _require(value.contract_version == ASSESSMENT_VERSION, "unsupported_contract")
+    _require(
+        _uuid_v7(value.candidate_batch_event_id)
+        and len(value.candidate_batch_sha256) == 32
+        and len(value.candidate_sha256) == 32
+        and _opaque_id(value.external_candidate_id)
+        and _uuid_v7(value.model_binding_event_id)
+        and _uuid_v7(value.canonical_model_id)
+        and _opaque_id(value.proposer_version)
+        and value.HasField("initial_confidence_ppm")
+        and value.initial_confidence_ppm <= 1_000_000
+    )
+    _require(
+        value.HasField("probability_tolerance_ppm")
+        and value.probability_tolerance_ppm <= 1
+        and 1 <= len(value.identity_distribution) <= 256
+    )
+    previous = b""
+    total = 0
+    for index, candidate in enumerate(value.identity_distribution):
+        _require(candidate.HasField("probability_ppm") and candidate.probability_ppm <= 1_000_000)
+        if index == 0:
+            _require(candidate.WhichOneof("candidate") == "new_entity" and candidate.new_entity)
+        else:
+            _require(
+                candidate.WhichOneof("candidate") == "known_entity_id"
+                and _uuid_v7(candidate.known_entity_id)
+                and previous < candidate.known_entity_id
+            )
+            previous = candidate.known_entity_id
+        total += candidate.probability_ppm
+    _require(abs(total - 1_000_000) <= value.probability_tolerance_ppm)
+    if value.calibration_status == 1:
+        _require(
+            not value.calibration_domain
+            and not value.HasField("calibration_profile")
+            and not value.HasField("calibration_evaluation_receipt")
+        )
+    else:
+        _require(
+            value.calibration_status == 2
+            and _opaque_id(value.calibration_domain)
+            and value.HasField("calibration_profile")
+            and value.HasField("calibration_evaluation_receipt")
+        )
+        _canonical_artifact(value.calibration_profile)
+        _selections([value.calibration_evaluation_receipt])
+    return value
+
+
+def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode a native producer assertion, not a qualified verification result."""
+    value = _decode_closed(wire, HomewalkSourceVerification)
+    _require(
+        value.contract_version == VERIFICATION_VERSION and value.native_profile == NATIVE_PROFILE,
+        "unsupported_contract",
+    )
+    _require(_opaque_id(value.source_session_id) and value.imported_revision > 0)
+    _require(value.HasField("verifier_artifact") and value.HasField("export_policy"))
+    _canonical_artifact(value.verifier_artifact)
+    _canonical_artifact(value.export_policy)
+    _require(
+        all(
+            len(digest) == 32
+            for digest in (
+                value.archive_sha256,
+                value.manifest_self_sha256,
+                value.index_self_sha256,
+                value.logical_root_sha256,
+                value.content_merkle_root_sha256,
+                value.final_merkle_root_sha256,
+                value.tree_sha256,
+                value.seal_receipt_sha256,
+                value.verification_receipt_sha256,
+            )
+        )
+        and value.archive_byte_count > 0
+        and value.authentication in (1, 2)
+        and list(value.verified_aspects) == [1, 2, 3, 4]
+        and len(value.documents) == 10
+    )
+    seen = set()
+    for role, document in enumerate(value.documents, 1):
+        _require(
+            document.role == role
+            and document.HasField("source")
+            and len(document.exact_sha256) == 32
+            and document.byte_count > 0
+        )
+        _selections([document.source])
+        key = (document.source.event_id, document.source.evidence_ref_ordinal)
+        _require(key not in seen)
+        seen.add(key)
+    archive = value.documents[0]
+    _require(
+        archive.exact_sha256 == value.archive_sha256
+        and archive.byte_count == value.archive_byte_count
+    )
+    _selections([member.source for member in value.members])
+    members = {}
+    for member in value.members:
+        _require(
+            member.HasField("source")
+            and _opaque_id(member.manifest_artifact_id)
+            and len(member.exact_sha256) == 32
+            and member.byte_count > 0
+        )
+        identity = (member.exact_sha256, member.byte_count)
+        _require(members.setdefault(member.manifest_artifact_id, identity) == identity)
+    return value
+
+
+def decode_import_verification(wire: bytes, expected: ValidatedVerifiedImportRequest):
+    """Check exact import/producer-assertion bindings, not admitted actor or truth."""
+    value = decode_source_verification(wire)
+    request = expected.request.import_request
+    _require(
+        value.source_session_id == request.source_session_id
+        and value.imported_revision == request.imported_revision
+        and value.archive_sha256 == request.source_package_sha256
+        and value.documents[1].exact_sha256 == request.source_manifest_sha256
+        and [member.source for member in value.members] == list(request.source_evidence)
+        and all(
+            document.source.event_id in request.source_event_ids for document in value.documents
+        ),
+        "digest_conflict",
+    )
+    return value
