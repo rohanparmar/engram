@@ -14055,3 +14055,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   pass. The fixed-dcab331 gate stopped at a moving DCO-base ancestry check;
   full test/persistence did not run there. Exact failed output is retained;
   the new fixed gate pins DCO and protocol bases. Review closure remains separate.
+- **C-02 native/assessment fixed checkpoint:** At clean ad3fed6, narrow Rust3,
+  E-03 PostgreSQL7, Python25, formatting, lint, full tests and explicit persistence7
+  all pass. Both review axes closed their findings. Exact outputs/skips and the
+  34-file Homewalk consumer tuple are retained; descriptor11 is an unreleased
+  contract candidate, not native/model/Swift qualification or routed import v2.
+  Subsequent E-02 assertion admission is outside this implementation/evidence.

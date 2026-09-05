@@ -1,0 +1,45 @@
+{
+  "implementation_revision": "ad3fed62ee0d9eb8b8a8ff19fcad7ad175223fd2",
+  "status": "PASS",
+  "clean_before_and_after_each_executed_command": true,
+  "exact_output_archive": "ad3fed6-logs.tar.gz",
+  "archive_sha256": "bc1fcb6098a7972b08a8ced954ccf71be213a046eb078a3cfcc370288dad5125",
+  "archive_contents": [
+    "receipt.json",
+    "run.py",
+    "rust-ingest.log",
+    "e03.log",
+    "python-contract.log",
+    "fmt.log",
+    "lint.log",
+    "test.log",
+    "persistence.log"
+  ],
+  "checks": {
+    "Rust ingest contracts": "PASS: 3 tests",
+    "bash tests/homewalk_demo/e_03.sh": "PASS: 7 PostgreSQL scenarios",
+    "Python Homewalk contracts": "PASS: 25 tests",
+    "just fmt": "PASS",
+    "just lint": "PASS",
+    "just test": "PASS",
+    "just memory-demo-persistence-test": "PASS: 7 tests in 27.852 seconds"
+  },
+  "review": {
+    "standards": "PASS at 51bcc78: prior correlation evidence group closed; no new actionable violation or heuristic smell",
+    "spec": "PASS at 51bcc78: canonical probability mass and cross-list byte identity findings closed; no new defect or scope creep",
+    "method": "Read-only fixed-slice reviews; subsequent ad3fed6 changes only format and retain review/stopped-gate evidence"
+  },
+  "skipped_or_unavailable": [
+    "Ordinary Cargo suite ignored 66 integration cases; 65 PostgreSQL cases separately passed through the included disposable harness.",
+    "Official Rerun 0.36.0 CLI acceptance NOT_RUN; ENGRAM_TEST_RERUN_BIN was not supplied.",
+    "Routine Python gate skipped persistence integration; explicit persistence invocation separately ran all seven tests.",
+    "Toolchain lock check reported four skipped platform entries.",
+    "No actual Homewalk Swift/bridge, capture/device, native verifier, calibrated model, qualified scene/clock/frame or actual simulator was run; cross-repository acceptance remains NOT_RUN."
+  ],
+  "limitations": [
+    "Native verification, assessment and import-v2 additions are pure contracts at this revision. Their Event admission and v2 runtime remain unimplemented here.",
+    "Existing MCAP import remains pending/quarantined, not reviewed Claim or projection completion.",
+    "Subsequent E-02 assertion-admission code and remediation are excluded from this evidence.",
+    "Recovered original sources, baseline hashes and canonical task statuses remain unchanged."
+  ]
+}
