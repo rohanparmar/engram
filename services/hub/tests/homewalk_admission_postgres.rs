@@ -468,6 +468,378 @@ async fn check_source_http(
 
 struct NeverPolledBody;
 
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn homewalk_import_http_denies_model_before_polling_body() {
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt as _;
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let (admin, connection) = tokio_postgres::connect(
+        &std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap(),
+        NoTls,
+    )
+    .await
+    .unwrap();
+    tokio::spawn(async move {
+        connection.await.unwrap();
+    });
+    let model = Uuid::now_v7();
+    admin.execute("INSERT INTO engram.actors (tenant_id,site_id,actor_id,actor_type,purpose_scope) VALUES ($1,$2,$3,'MODEL',ARRAY['fixture'])", &[&uuid("01989abc-0000-7000-8000-000000000002"), &uuid("01989abc-0000-7000-8000-000000000003"), &model]).await.unwrap();
+    let mut store = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        policy(),
+    )
+    .await
+    .unwrap();
+    let grant = store
+        .issue(
+            model,
+            SourceRole::Model,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let router =
+        engram_hub::http::homewalk::router(std::sync::Arc::new(tokio::sync::Mutex::new(store)));
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/homewalk/imports")
+                .header("x-engram-import-capability", grant.secret().expose_header())
+                .header("x-engram-homewalk-contract", "engram.homewalk-import/v1")
+                .header("idempotency-key", "key")
+                .header("content-type", "application/x-protobuf")
+                .body(Body::new(NeverPolledBody))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert_eq!(response.headers()["content-type"], "application/x-protobuf");
+    let body = axum::body::to_bytes(response.into_body(), 1024)
+        .await
+        .unwrap();
+    let failure = engram_core::proto::HomewalkFailure::decode(body).unwrap();
+    assert_eq!(
+        failure.reason,
+        engram_core::proto::HomewalkFailureReason::UntrustedSource as i32
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered reconnect and permanent-key contract scenario"
+)]
+async fn homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion() {
+    use engram_core::homewalk_demo::{decode_import_receipt, decode_import_request};
+    use engram_core::proto::HomewalkImportPhase;
+    let (database, admin, bridge) = import_fixture().await;
+    let mut store = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        policy(),
+    )
+    .await
+    .unwrap();
+    let grant = store
+        .issue(
+            bridge,
+            SourceRole::Bridge,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let request = synthetic_import();
+    let wire = request.encode_to_vec();
+    let expected = decode_import_request(&wire).unwrap();
+    let scope = import_scope();
+    let first = store
+        .reconcile_import(grant.secret(), "import-key", &wire)
+        .await
+        .unwrap();
+    let receipt = decode_import_receipt(&first, &expected, &scope).unwrap();
+    assert_eq!(receipt.phase, HomewalkImportPhase::EvidencePending as i32);
+    assert!(receipt.accepted_event_ids.is_empty());
+    assert!(receipt.verified_evidence_ids.is_empty());
+    assert!(receipt.claim_ids.is_empty());
+    let id = Uuid::from_slice(&receipt.import_id).unwrap();
+    assert_eq!(
+        store.get_import(grant.secret(), id).await.unwrap(),
+        Some(first.clone())
+    );
+    drop(store);
+    let mut reopened = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        policy(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        reopened
+            .reconcile_import(grant.secret(), "import-key", &wire)
+            .await
+            .unwrap(),
+        first
+    );
+    assert_eq!(
+        reopened
+            .reconcile_import(grant.secret(), "different-key", &wire)
+            .await
+            .unwrap(),
+        first
+    );
+    let mut changed = request.clone();
+    changed.source_package_sha256[0] ^= 1;
+    for key in ["import-key", "third-key"] {
+        assert_eq!(
+            reopened
+                .reconcile_import(grant.secret(), key, &changed.encode_to_vec())
+                .await
+                .err(),
+            Some(HomewalkAdmissionError::Conflict)
+        );
+    }
+    changed.imported_revision -= 1;
+    assert_eq!(
+        reopened
+            .reconcile_import(grant.secret(), "import-key", &changed.encode_to_vec())
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::Conflict)
+    );
+    for (table, count) in [
+        ("homewalk_imports", 1_i64),
+        ("homewalk_import_keys", 2),
+        ("homewalk_import_receipts", 2),
+        ("claims", 0),
+        ("beliefs_current", 0),
+    ] {
+        let actual: i64 = admin
+            .query_one(&format!("SELECT count(*) FROM engram.{table}"), &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(actual, count, "{table}");
+    }
+    reopened.revoke(grant.grant_id()).await.unwrap();
+    assert_eq!(
+        reopened.get_import(grant.secret(), id).await.err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+    assert_eq!(
+        reopened
+            .reconcile_import(grant.secret(), "fourth-key", &wire)
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+}
+
+async fn import_fixture() -> (String, tokio_postgres::Client, Uuid) {
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let (admin, connection) = tokio_postgres::connect(
+        &std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap(),
+        NoTls,
+    )
+    .await
+    .unwrap();
+    tokio::spawn(async move {
+        connection.await.unwrap();
+    });
+    let bridge = Uuid::now_v7();
+    admin.execute("INSERT INTO engram.actors (tenant_id,site_id,actor_id,actor_type,purpose_scope) VALUES ($1,$2,$3,'SERVICE',ARRAY['fixture'])", &[&uuid("01989abc-0000-7000-8000-000000000002"), &uuid("01989abc-0000-7000-8000-000000000003"), &bridge]).await.unwrap();
+    (database, admin, bridge)
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered source-arrival, concurrent-resume and producer-isolation scenario"
+)]
+async fn homewalk_import_resume_binds_sources_to_one_producer() {
+    use engram_core::homewalk_demo::{decode_import_receipt, decode_import_request};
+    let (database, admin, bridge) = import_fixture().await;
+    let capture = uuid("01989abc-0000-7000-8000-000000000004");
+    let policy = model_policy(capture);
+    let mut store = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        model_policy(capture),
+    )
+    .await
+    .unwrap();
+    let controller = store
+        .issue(
+            bridge,
+            SourceRole::Bridge,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let capture_grant = store
+        .issue(
+            capture,
+            SourceRole::Capture,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    let source_wire = signed_capture(capture);
+    let source = EventEnvelope::decode(source_wire.as_slice())
+        .unwrap()
+        .event_id;
+    let mut request = synthetic_import();
+    request.source_event_ids = vec![source.clone()];
+    request.source_evidence[0].event_id.clone_from(&source);
+    let wire = request.encode_to_vec();
+    let expected = decode_import_request(&wire).unwrap();
+    let first = store
+        .reconcile_import(controller.secret(), "resume", &wire)
+        .await
+        .unwrap();
+    store
+        .append_source(capture_grant.secret(), CapabilityKind::Import, &source_wire)
+        .await
+        .unwrap();
+    let mut peer = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        context(),
+        source_schema_registrations(),
+        model_policy(capture),
+    )
+    .await
+    .unwrap();
+    let (left, right) = tokio::join!(
+        store.reconcile_import(controller.secret(), "resume", &wire),
+        peer.reconcile_import(controller.secret(), "alias", &wire)
+    );
+    let resumed = left.unwrap();
+    assert_eq!(resumed, right.unwrap());
+    let receipt = decode_import_receipt(&resumed, &expected, &import_scope()).unwrap();
+    assert_eq!(receipt.accepted_event_ids, vec![source]);
+    assert!(receipt.verified_evidence_ids.is_empty());
+    let old = decode_import_receipt(&first, &expected, &import_scope()).unwrap();
+    assert_eq!(receipt.receipt_revision, old.receipt_revision + 1);
+    let second_context = LocalHomewalkContext::new(
+        uuid("01989abc-0000-7000-8000-000000000002"),
+        uuid("01989abc-0000-7000-8000-000000000003"),
+        capture,
+        "fixture",
+        "different-producer",
+        PrivacyClass::SiteInternal,
+        &[],
+    )
+    .unwrap();
+    let mut other = HomewalkAdmissionStore::open_local_candidate(
+        &database,
+        second_context,
+        source_schema_registrations(),
+        policy,
+    )
+    .await
+    .unwrap();
+    let other_capture = other
+        .issue(
+            capture,
+            SourceRole::Capture,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        other
+            .append_source(other_capture.secret(), CapabilityKind::Import, &source_wire)
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::Conflict)
+    );
+    let other_controller = other
+        .issue(
+            bridge,
+            SourceRole::Bridge,
+            CapabilityKind::Import,
+            Duration::from_mins(1),
+        )
+        .await
+        .unwrap();
+    assert!(other
+        .get_import(
+            other_controller.secret(),
+            Uuid::from_slice(&receipt.import_id).unwrap()
+        )
+        .await
+        .unwrap()
+        .is_none());
+    let own = other
+        .reconcile_import(other_controller.secret(), "resume", &wire)
+        .await
+        .unwrap();
+    let own = decode_import_receipt(&own, &expected, &import_scope()).unwrap();
+    assert!(own.accepted_event_ids.is_empty());
+    assert_ne!(own.import_id, receipt.import_id);
+    let count: i64 = admin
+        .query_one(
+            "SELECT count(*) FROM engram.homewalk_source_admissions",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(count, 1);
+}
+
+fn synthetic_import() -> engram_core::proto::HomewalkImportRequest {
+    use engram_core::homewalk_demo::{IDENTITY_VERSION, IMPORT_VERSION};
+    use engram_core::proto::{HomewalkImportRequest, HomewalkSourceSelection};
+    let source = Uuid::now_v7().as_bytes().to_vec();
+    HomewalkImportRequest {
+        contract_version: IMPORT_VERSION.into(),
+        source_session_id: "synthetic-session".into(),
+        source_package_sha256: vec![1; 32],
+        source_manifest_sha256: vec![2; 32],
+        source_event_ids: vec![source.clone()],
+        source_evidence: vec![HomewalkSourceSelection {
+            event_id: source,
+            evidence_ref_ordinal: Some(0),
+        }],
+        reviewed_candidate_batch_sha256: vec![3; 32],
+        review_receipt_event_ids: vec![Uuid::now_v7().as_bytes().to_vec()],
+        external_identity_mapping_version: IDENTITY_VERSION.into(),
+        imported_revision: u64::MAX,
+    }
+}
+
+fn import_scope() -> engram_core::proto::Scope {
+    engram_core::proto::Scope {
+        tenant_id: uuid("01989abc-0000-7000-8000-000000000002")
+            .as_bytes()
+            .to_vec(),
+        site_id: uuid("01989abc-0000-7000-8000-000000000003")
+            .as_bytes()
+            .to_vec(),
+        purpose: "fixture".into(),
+        privacy_class: PrivacyClass::SiteInternal as i32,
+        ..engram_core::proto::Scope::default()
+    }
+}
+
 impl http_body::Body for NeverPolledBody {
     type Data = axum::body::Bytes;
     type Error = std::convert::Infallible;

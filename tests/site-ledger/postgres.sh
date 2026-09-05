@@ -12,7 +12,10 @@ fail() {
 
 test_target_for() {
   case "$1" in
-    homewalk_capabilities_are_scoped_durable_expiring_and_revocable \
+    homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion \
+      |homewalk_import_http_denies_model_before_polling_body \
+      |homewalk_import_resume_binds_sources_to_one_producer \
+      |homewalk_capabilities_are_scoped_durable_expiring_and_revocable \
       |homewalk_signed_sources_bind_current_grant_role_scope_and_exact_wire \
       |homewalk_revocation_serializes_before_concurrent_signed_append \
       |homewalk_expiry_during_append_rolls_back_all_effects \
@@ -216,6 +219,9 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion
+  homewalk_import_http_denies_model_before_polling_body
+  homewalk_import_resume_binds_sources_to_one_producer
   homewalk_capabilities_are_scoped_durable_expiring_and_revocable
   homewalk_signed_sources_bind_current_grant_role_scope_and_exact_wire
   homewalk_revocation_serializes_before_concurrent_signed_append

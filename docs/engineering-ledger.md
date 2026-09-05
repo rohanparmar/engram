@@ -13994,3 +13994,18 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and narrow gates passed, but lint stopped on stale database-version metadata;
   full tests/persistence did not run there. Corrected metadata to migration 30.
   Exact failed-gate outputs remain retained; final gates/review remain required.
+- **E-02 clean fixed gate and review closure:** Both independent remediation
+  reviews pass at `7015012b0946121351185992476a597148fd1861`. Exact clean-before/
+  after narrow checks, Rust12/Python15, formatting, lint, full test and explicit
+  persistence7 outputs are archived with hashes in campaign evidence/7015012.
+  Ordinary Cargo ignored59; the included disposable PostgreSQL harness ran58.
+  Official Rerun CLI, Homewalk and real qualification remain not run. This is
+  fixed admission evidence, not subsequent E-03 or campaign acceptance.
+- **E-03 journal continuation:** Added permanent caller/session-revision keys,
+  exact immutable stage receipts, admission-time producer binding and public
+  scoped import/reconciliation reads. Reconnect/alias/conflict/revocation and
+  pre-body MODEL denial tests passed. Missing sources remain pending with no
+  Claims/Beliefs. Schema31 fresh apply/rerun/security/snapshot checks passed after
+  an observed SQL CHECK round-trip normalization correction. Evidence, review,
+  identity/Claim and projection stages remain explicit work in progress; no
+  canonical status or recovered source hash was changed.

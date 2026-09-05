@@ -7,14 +7,17 @@ use axum::body::to_bytes;
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use engram_core::event::MAX_EVENT_ENVELOPE_BYTES;
+use engram_core::homewalk_demo::IMPORT_VERSION;
+use engram_core::proto::{EngramErrorCode, HomewalkFailure, HomewalkFailureReason};
+use prost::Message;
 use tokio::sync::Mutex;
 
 use crate::events::EventAppendDisposition;
 use crate::homewalk::admission::{
-    CapabilityKind, CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore,
+    CapabilityKind, CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore, SourceRole,
 };
 
 type Store = Arc<Mutex<HomewalkAdmissionStore<'static>>>;
@@ -28,6 +31,8 @@ pub fn router(store: Store) -> Router {
     Router::new()
         .route("/v1/homewalk/sources", post(append_source))
         .route("/v1/homewalk/reviews", post(append_review))
+        .route("/v1/homewalk/imports", post(reconcile_import))
+        .route("/v1/homewalk/imports/{import_id}", get(get_import))
         .with_state(store)
         .layer(axum::middleware::map_response(private_response))
 }
@@ -57,6 +62,147 @@ async fn append_review(State(store): State<Store>, request: Request) -> Response
     append(&store, request, CapabilityKind::Review)
         .await
         .unwrap_or_else(IntoResponse::into_response)
+}
+
+async fn reconcile_import(State(store): State<Store>, request: Request) -> Response {
+    import(&store, request).await.unwrap_or_else(import_failure)
+}
+
+async fn import(store: &Store, request: Request) -> Result<Response, StatusCode> {
+    let secret = header_secret(request.headers(), CapabilityKind::Import)?;
+    authorize_controller(store, &secret).await?;
+    if request.uri().query().is_some()
+        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(IMPORT_VERSION)
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let key = one_header(request.headers(), "idempotency-key")
+        .ok_or(StatusCode::BAD_REQUEST)?
+        .to_owned();
+    if key.is_empty()
+        || key.len() > 128
+        || !key
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    if one_header(request.headers(), "content-type") != Some("application/x-protobuf")
+        || request.headers().contains_key(header::CONTENT_ENCODING)
+    {
+        return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    }
+    let body = tokio::time::timeout(
+        Duration::from_secs(10),
+        to_bytes(request.into_body(), MAX_EVENT_ENVELOPE_BYTES),
+    )
+    .await
+    .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
+    .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
+    let wire = store
+        .lock()
+        .await
+        .reconcile_import(&secret, &key, &body)
+        .await
+        .map_err(status)?;
+    Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
+}
+
+async fn get_import(State(store): State<Store>, request: Request) -> Response {
+    read_import(&store, request)
+        .await
+        .unwrap_or_else(import_failure)
+}
+
+async fn read_import(store: &Store, request: Request) -> Result<Response, StatusCode> {
+    let secret = header_secret(request.headers(), CapabilityKind::Import)?;
+    authorize_controller(store, &secret).await?;
+    if request.uri().query().is_some()
+        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(IMPORT_VERSION)
+        || request.headers().contains_key(header::CONTENT_ENCODING)
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let raw_id = request
+        .uri()
+        .path()
+        .strip_prefix("/v1/homewalk/imports/")
+        .ok_or(StatusCode::BAD_REQUEST)?;
+    let id = uuid::Uuid::parse_str(raw_id).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if id.to_string() != raw_id
+        || id.get_version_num() != 7
+        || id.get_variant() != uuid::Variant::RFC4122
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let body = tokio::time::timeout(Duration::from_secs(10), to_bytes(request.into_body(), 1))
+        .await
+        .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
+    if !body.is_empty() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let wire = store
+        .lock()
+        .await
+        .get_import(&secret, id)
+        .await
+        .map_err(status)?
+        .ok_or(StatusCode::NOT_FOUND)?;
+    Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
+}
+
+async fn authorize_controller(store: &Store, secret: &CapabilitySecret) -> Result<(), StatusCode> {
+    let source = store
+        .lock()
+        .await
+        .authorize(secret, CapabilityKind::Import)
+        .await
+        .map_err(status)?;
+    if matches!(source.role(), SourceRole::Bridge | SourceRole::Human) {
+        Ok(())
+    } else {
+        Err(StatusCode::FORBIDDEN)
+    }
+}
+
+fn import_failure(status: StatusCode) -> Response {
+    if status == StatusCode::NOT_FOUND {
+        return status.into_response();
+    }
+    let (code, reason, retryable) = match status {
+        StatusCode::FORBIDDEN => (
+            EngramErrorCode::Unauthorized,
+            HomewalkFailureReason::UntrustedSource,
+            false,
+        ),
+        StatusCode::CONFLICT => (
+            EngramErrorCode::HashMismatch,
+            HomewalkFailureReason::DigestConflict,
+            false,
+        ),
+        StatusCode::SERVICE_UNAVAILABLE | StatusCode::REQUEST_TIMEOUT => (
+            EngramErrorCode::Retryable,
+            HomewalkFailureReason::RuntimeUnavailable,
+            true,
+        ),
+        _ => (
+            EngramErrorCode::InvalidArgument,
+            HomewalkFailureReason::InvalidArgument,
+            false,
+        ),
+    };
+    let failure = HomewalkFailure {
+        code: code as i32,
+        reason: reason as i32,
+        retryable,
+    };
+    (
+        status,
+        [(header::CONTENT_TYPE, "application/x-protobuf")],
+        failure.encode_to_vec(),
+    )
+        .into_response()
 }
 
 async fn append(

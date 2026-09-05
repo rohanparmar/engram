@@ -343,6 +343,10 @@ CREATE TEMP TABLE expected_scoped_tables (table_name text PRIMARY KEY);
 INSERT INTO expected_scoped_tables (table_name) VALUES
     ('homewalk_capability_grants'),
     ('homewalk_capability_revocations'),
+    ('homewalk_source_admissions'),
+    ('homewalk_imports'),
+    ('homewalk_import_keys'),
+    ('homewalk_import_receipts'),
     ('sites'),
     ('actors'),
     ('events'),
@@ -435,6 +439,10 @@ WHERE table_name = 'sync_control_outcomes'
 INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
     ('homewalk_capability_grants', 'INSERT'),
     ('homewalk_capability_revocations', 'INSERT'),
+    ('homewalk_source_admissions', 'INSERT'),
+    ('homewalk_imports', 'INSERT'),
+    ('homewalk_import_keys', 'INSERT'),
+    ('homewalk_import_receipts', 'INSERT'),
     ('events', 'INSERT'),
     ('evidence_objects', 'INSERT'),
     ('evidence_segments', 'INSERT'),
@@ -546,6 +554,10 @@ FROM expected_scoped_tables
 WHERE table_name NOT IN (
     'homewalk_capability_grants',
     'homewalk_capability_revocations',
+    'homewalk_source_admissions',
+    'homewalk_imports',
+    'homewalk_import_keys',
+    'homewalk_import_receipts',
     'site_event_local_policy',
     'event_quarantine',
     'hub_sync_heads',

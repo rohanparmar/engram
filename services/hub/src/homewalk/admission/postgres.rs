@@ -27,14 +27,14 @@ use crate::events::{
 /// Trusted local composition dimensions, never accepted from an HTTP body.
 #[derive(Clone)]
 pub struct LocalHomewalkContext {
-    tenant: Uuid,
-    site: Uuid,
-    operator: Uuid,
-    purpose: ScopeValue,
-    producer: ScopeValue,
-    privacy: PrivacyClass,
+    pub(super) tenant: Uuid,
+    pub(super) site: Uuid,
+    pub(super) operator: Uuid,
+    pub(super) purpose: ScopeValue,
+    pub(super) producer: ScopeValue,
+    pub(super) privacy: PrivacyClass,
     simulated_robots: BTreeSet<Uuid>,
-    fingerprint: [u8; 32],
+    pub(super) fingerprint: [u8; 32],
 }
 
 impl Debug for LocalHomewalkContext {
@@ -166,7 +166,7 @@ impl LocalHomewalkContext {
         })
     }
 
-    fn event_context(&self, actor: Uuid) -> Result<SiteEventContext, Error> {
+    pub(super) fn event_context(&self, actor: Uuid) -> Result<SiteEventContext, Error> {
         SiteEventContext::new(self.tenant, self.site, actor, self.purpose.as_str())
             .map_err(|_| Error::InvalidConfiguration)
     }
@@ -236,8 +236,8 @@ impl AuthorizedSource {
 
 /// The local owner of durable operational grants and signed-source admission.
 pub struct HomewalkAdmissionStore<'registry> {
-    ledger: SiteEventLedger<'registry>,
-    context: LocalHomewalkContext,
+    pub(super) ledger: SiteEventLedger<'registry>,
+    pub(super) context: LocalHomewalkContext,
 }
 
 impl Debug for HomewalkAdmissionStore<'_> {
@@ -463,6 +463,7 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         ) {
             return Err(Error::InvalidEnvelope);
         }
+        bind_source(&transaction, &self.context, source.grant, &result, wire).await?;
         // Canonical Event/outbox writes may have waited behind storage locks.
         // Expiry is checked again at the final authorization boundary; failure
         // rolls back every write. This is not a reusable post-commit permit.
@@ -502,7 +503,36 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
     }
 }
 
-async fn authorize_in_transaction(
+async fn bind_source(
+    transaction: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    grant: Uuid,
+    result: &EventAppendResult,
+    wire: &[u8],
+) -> Result<(), Error> {
+    let event_id = result.event_id.ok_or(Error::Database)?;
+    let wire_sha256 = Sha256::digest(wire);
+    if matches!(result.disposition, EventAppendDisposition::Accepted(_)) {
+        transaction.execute("INSERT INTO engram.homewalk_source_admissions
+            (event_id,tenant_id,site_id,grant_id,purpose,purpose_scope,profile_sha256,producer_namespace,wire_sha256)
+            VALUES ($1,$2,$3,$4,$5,ARRAY[$5]::text[],$6,$7,$8)",
+            &[&event_id,&context.tenant,&context.site,&grant,&context.purpose.as_str(),
+              &&context.fingerprint[..],&context.producer.as_str(),&&wire_sha256[..]])
+            .await.map_err(|_| Error::Database)?;
+    } else {
+        // Historical/other-producer Events are not relabelled by a retry.
+        let bound = transaction.query_opt("SELECT 1 FROM engram.homewalk_source_admissions
+            WHERE event_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND wire_sha256=$5",
+            &[&event_id,&&context.fingerprint[..],&context.producer.as_str(),&context.purpose.as_str(),&&wire_sha256[..]])
+            .await.map_err(|_| Error::Database)?.is_some();
+        if !bound {
+            return Err(Error::Conflict);
+        }
+    }
+    Ok(())
+}
+
+pub(super) async fn authorize_in_transaction(
     transaction: &Transaction<'_>,
     context: &LocalHomewalkContext,
     secret: &CapabilitySecret,
@@ -532,7 +562,7 @@ async fn authorize_in_transaction(
     })
 }
 
-async fn lock(transaction: &Transaction<'_>, digest: &[u8]) -> Result<(), Error> {
+pub(super) async fn lock(transaction: &Transaction<'_>, digest: &[u8]) -> Result<(), Error> {
     let prefix: [u8; 8] = digest
         .get(..8)
         .ok_or(Error::Database)?

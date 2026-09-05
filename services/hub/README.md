@@ -416,3 +416,21 @@ public HTTP grant endpoints. Never expose a database login or token in a URL,
 prompt, receipt or log. New source routes check current durable revocation in
 the same transaction as the Event append; downstream read/dispatch integration
 and source-consent deletion remain separately tracked campaign work.
+
+The same opt-in composition now mounts `POST /v1/homewalk/imports` and
+`GET /v1/homewalk/imports/{import_id}` using `api/homewalk-demo-v1.openapi.yaml`.
+Only a current BRIDGE/HUMAN import grant may orchestrate imports. The caller key
+permanently binds exact command bytes, and session/revision aliases converge on
+one import. GET is read-only and requires current authorization; it never resumes
+work. Source arrival may advance a retained stage receipt without reallocating
+the import. Current implementation stops at EVIDENCE_PENDING: source admission
+and a package hash do not establish verified media, native package acceptance,
+reviewed identity, Claim qualification or projection completion. See E-03's
+requirement delta for the remaining stages.
+
+Migration 0031 binds newly admitted source Events to their exact producer/profile
+atomically. Historical Events lacking that binding stay readable through their
+original owners but cannot be assigned a producer by retrying a source request.
+Another producer cannot relabel a canonical duplicate. New operational tokens
+for the same profile may retry; original grant expiry preserves historical
+admission provenance rather than revoking source consent implicitly.

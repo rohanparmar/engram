@@ -6772,6 +6772,118 @@ ALTER TABLE ONLY engram.homewalk_capability_revocations FORCE ROW LEVEL SECURITY
 ALTER TABLE engram.homewalk_capability_revocations OWNER TO engram_owner;
 
 --
+-- Name: homewalk_import_keys; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_import_keys (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    producer_namespace text NOT NULL,
+    caller_key text NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    import_id uuid NOT NULL,
+    CONSTRAINT homewalk_import_keys_caller_key_check CHECK (((octet_length(caller_key) >= 1) AND (octet_length(caller_key) <= 128))),
+    CONSTRAINT homewalk_import_keys_caller_key_check1 CHECK ((caller_key ~ '^[A-Za-z0-9._:-]+$'::text)),
+    CONSTRAINT homewalk_import_keys_check CHECK ((purpose_scope = ARRAY[purpose]))
+);
+
+ALTER TABLE ONLY engram.homewalk_import_keys FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_import_keys OWNER TO engram_owner;
+
+--
+-- Name: homewalk_import_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_import_receipts (
+    import_id uuid NOT NULL,
+    receipt_revision bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    producer_namespace text NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    phase smallint NOT NULL,
+    protobuf bytea NOT NULL,
+    wire_sha256 bytea NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_import_receipts_check CHECK ((wire_sha256 = public.digest(protobuf, 'sha256'::text))),
+    CONSTRAINT homewalk_import_receipts_check1 CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT homewalk_import_receipts_phase_check CHECK (((phase >= 1) AND (phase <= 7))),
+    CONSTRAINT homewalk_import_receipts_protobuf_check CHECK (((octet_length(protobuf) >= 1) AND (octet_length(protobuf) <= 1048576))),
+    CONSTRAINT homewalk_import_receipts_receipt_revision_check CHECK ((receipt_revision > 0)),
+    CONSTRAINT homewalk_import_receipts_recorded_at_check CHECK (isfinite(recorded_at))
+);
+
+ALTER TABLE ONLY engram.homewalk_import_receipts FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_import_receipts OWNER TO engram_owner;
+
+--
+-- Name: homewalk_imports; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_imports (
+    import_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    profile_sha256 bytea NOT NULL,
+    producer_namespace text NOT NULL,
+    source_session_id text NOT NULL,
+    imported_revision numeric(20,0) NOT NULL,
+    request_wire bytea NOT NULL,
+    request_sha256 bytea NOT NULL,
+    created_by_actor_id uuid NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_imports_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT homewalk_imports_check1 CHECK ((request_sha256 = public.digest((decode('454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563100'::text, 'hex'::text) || request_wire), 'sha256'::text))),
+    CONSTRAINT homewalk_imports_import_id_check CHECK ((NOT (uuid_extract_version(import_id) IS DISTINCT FROM 7))),
+    CONSTRAINT homewalk_imports_imported_revision_check CHECK (((imported_revision >= (1)::numeric) AND (imported_revision <= '18446744073709551615'::numeric))),
+    CONSTRAINT homewalk_imports_producer_namespace_check CHECK (engram.bounded_unique_ascii_tokens(ARRAY[producer_namespace], 1, 256)),
+    CONSTRAINT homewalk_imports_profile_sha256_check CHECK ((octet_length(profile_sha256) = 32)),
+    CONSTRAINT homewalk_imports_purpose_check CHECK ((engram.bounded_unique_ascii_tokens(ARRAY[purpose], 1, 256) AND (purpose <> '*'::text))),
+    CONSTRAINT homewalk_imports_recorded_at_check CHECK (isfinite(recorded_at)),
+    CONSTRAINT homewalk_imports_request_sha256_check CHECK ((octet_length(request_sha256) = 32)),
+    CONSTRAINT homewalk_imports_request_wire_check CHECK (((octet_length(request_wire) >= 1) AND (octet_length(request_wire) <= 1048576))),
+    CONSTRAINT homewalk_imports_source_session_id_check CHECK (((octet_length(source_session_id) >= 1) AND (octet_length(source_session_id) <= 256)))
+);
+
+ALTER TABLE ONLY engram.homewalk_imports FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_imports OWNER TO engram_owner;
+
+--
+-- Name: homewalk_source_admissions; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_source_admissions (
+    event_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    profile_sha256 bytea NOT NULL,
+    producer_namespace text NOT NULL,
+    wire_sha256 bytea NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_source_admissions_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT homewalk_source_admissions_recorded_at_check CHECK (isfinite(recorded_at)),
+    CONSTRAINT homewalk_source_admissions_wire_sha256_check CHECK ((octet_length(wire_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.homewalk_source_admissions FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_source_admissions OWNER TO engram_owner;
+
+--
 -- Name: hub_evidence_durability_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -8615,6 +8727,62 @@ ALTER TABLE ONLY engram.homewalk_capability_revocations
 
 
 --
+-- Name: homewalk_capability_grants homewalk_grant_source_reference_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_capability_grants
+    ADD CONSTRAINT homewalk_grant_source_reference_key UNIQUE (tenant_id, site_id, grant_id, purpose, profile_sha256, producer_namespace);
+
+
+--
+-- Name: homewalk_import_keys homewalk_import_keys_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_import_keys
+    ADD CONSTRAINT homewalk_import_keys_pkey PRIMARY KEY (tenant_id, site_id, producer_namespace, caller_key);
+
+
+--
+-- Name: homewalk_import_receipts homewalk_import_receipts_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_import_receipts
+    ADD CONSTRAINT homewalk_import_receipts_pkey PRIMARY KEY (import_id, receipt_revision);
+
+
+--
+-- Name: homewalk_imports homewalk_imports_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_imports
+    ADD CONSTRAINT homewalk_imports_pkey PRIMARY KEY (import_id);
+
+
+--
+-- Name: homewalk_imports homewalk_imports_tenant_id_site_id_producer_namespace_purpo_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_imports
+    ADD CONSTRAINT homewalk_imports_tenant_id_site_id_producer_namespace_purpo_key UNIQUE (tenant_id, site_id, producer_namespace, purpose, import_id);
+
+
+--
+-- Name: homewalk_imports homewalk_imports_tenant_id_site_id_producer_namespace_sourc_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_imports
+    ADD CONSTRAINT homewalk_imports_tenant_id_site_id_producer_namespace_sourc_key UNIQUE (tenant_id, site_id, producer_namespace, source_session_id, imported_revision);
+
+
+--
+-- Name: homewalk_source_admissions homewalk_source_admissions_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_source_admissions
+    ADD CONSTRAINT homewalk_source_admissions_pkey PRIMARY KEY (event_id);
+
+
+--
 -- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_key1; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -10334,6 +10502,34 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: homewalk_import_keys reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_import_keys FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_import_receipts reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_import_receipts FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_imports reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_imports FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_source_admissions reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_source_admissions FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: hub_evidence_durability_receipts reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -11674,6 +11870,46 @@ ALTER TABLE ONLY engram.homewalk_capability_revocations
 
 
 --
+-- Name: homewalk_import_keys homewalk_import_keys_tenant_id_site_id_producer_namespace__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_import_keys
+    ADD CONSTRAINT homewalk_import_keys_tenant_id_site_id_producer_namespace__fkey FOREIGN KEY (tenant_id, site_id, producer_namespace, purpose, import_id) REFERENCES engram.homewalk_imports(tenant_id, site_id, producer_namespace, purpose, import_id);
+
+
+--
+-- Name: homewalk_import_receipts homewalk_import_receipts_tenant_id_site_id_producer_namesp_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_import_receipts
+    ADD CONSTRAINT homewalk_import_receipts_tenant_id_site_id_producer_namesp_fkey FOREIGN KEY (tenant_id, site_id, producer_namespace, purpose, import_id) REFERENCES engram.homewalk_imports(tenant_id, site_id, producer_namespace, purpose, import_id);
+
+
+--
+-- Name: homewalk_imports homewalk_imports_tenant_id_site_id_created_by_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_imports
+    ADD CONSTRAINT homewalk_imports_tenant_id_site_id_created_by_actor_id_fkey FOREIGN KEY (tenant_id, site_id, created_by_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: homewalk_source_admissions homewalk_source_admissions_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_source_admissions
+    ADD CONSTRAINT homewalk_source_admissions_tenant_id_site_id_event_id_fkey FOREIGN KEY (tenant_id, site_id, event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: homewalk_source_admissions homewalk_source_admissions_tenant_id_site_id_grant_id_purp_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_source_admissions
+    ADD CONSTRAINT homewalk_source_admissions_tenant_id_site_id_grant_id_purp_fkey FOREIGN KEY (tenant_id, site_id, grant_id, purpose, profile_sha256, producer_namespace) REFERENCES engram.homewalk_capability_grants(tenant_id, site_id, grant_id, purpose, profile_sha256, producer_namespace);
+
+
+--
 -- Name: hub_evidence_durability_receipts hub_evidence_durability_rece_tenant_id_site_id_robot_id_r_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -12725,6 +12961,34 @@ CREATE POLICY engram_app_operation ON engram.homewalk_capability_revocations TO 
 
 
 --
+-- Name: homewalk_import_keys engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_import_keys TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_import_receipts engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_import_receipts TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_imports engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_imports TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_source_admissions engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_source_admissions TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: hub_evidence_durability_receipts engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -13282,6 +13546,34 @@ CREATE POLICY engram_context_guard ON engram.homewalk_capability_grants AS RESTR
 --
 
 CREATE POLICY engram_context_guard ON engram.homewalk_capability_revocations AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_import_keys engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_import_keys AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_import_receipts engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_import_receipts AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_imports engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_imports AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_source_admissions engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_source_admissions AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -13866,6 +14158,34 @@ CREATE POLICY engram_readonly_operation ON engram.homewalk_capability_revocation
 
 
 --
+-- Name: homewalk_import_keys engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_import_keys FOR SELECT TO engram_readonly USING (false);
+
+
+--
+-- Name: homewalk_import_receipts engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_import_receipts FOR SELECT TO engram_readonly USING (false);
+
+
+--
+-- Name: homewalk_imports engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_imports FOR SELECT TO engram_readonly USING (false);
+
+
+--
+-- Name: homewalk_source_admissions engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_source_admissions FOR SELECT TO engram_readonly USING (false);
+
+
+--
 -- Name: hub_evidence_durability_receipts engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -14235,6 +14555,30 @@ ALTER TABLE engram.homewalk_capability_grants ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.homewalk_capability_revocations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_import_keys; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_import_keys ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_import_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_import_receipts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_imports; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_imports ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_source_admissions; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_source_admissions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: hub_evidence_durability_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -15784,6 +16128,34 @@ GRANT SELECT,INSERT ON TABLE engram.homewalk_capability_grants TO engram_app;
 --
 
 GRANT SELECT,INSERT ON TABLE engram.homewalk_capability_revocations TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_import_keys; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_import_keys TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_import_receipts; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_import_receipts TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_imports; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_imports TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_source_admissions; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_source_admissions TO engram_app;
 
 
 --

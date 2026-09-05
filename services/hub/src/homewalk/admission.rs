@@ -3,6 +3,7 @@
 use std::fmt::{self, Debug, Display, Formatter, Write as _};
 use std::io::Read as _;
 
+mod imports;
 mod postgres;
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
