@@ -162,7 +162,7 @@ the same key when eligible, never allocate a replacement execution/import key.
 
 ## Fixture provenance and consumer handoff
 
-`fixtures/commands.json` contains 65 synthetic positive/negative wires made
+`fixtures/commands.json` contains 83 synthetic positive/negative wires made
 by the small independent writer in `tests/homewalk_demo/generate_fixtures.py`,
 not by either production decoder. Both Rust and Python construct the golden
 request independently and exercise the shared failures and request digests.

@@ -3,8 +3,8 @@
 - Status: unreleased implementation draft under the approved bounded campaign.
 - Scope: new import/review command schemas and compatibility fixtures only.
 - Human gate: [maintainer campaign approval](../campaigns/persistent-memory/APPROVALS.md), 2026-09-05.
-- Canonical source: [`homewalk_demo.proto`](../../proto/engram/v1/homewalk_demo.proto).
-- Full contract and limitations: [consumer profile](../../specs/homewalk-demo/v1/README.md).
+- Canonical source: `proto/engram/v1/homewalk_demo.proto`.
+- Full contract and limitations: `specs/homewalk-demo/v1/README.md`.
 
 ## Decision
 

@@ -34,11 +34,11 @@
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
-      "sha256": "c460cf71ed247d4b9d6adae972a30b0394591a0b67ed3ccc1911a72ceac6f19a"
+      "sha256": "1bdde49fa26ff9a231451e4196125295b97b7f95cdbd213512146e03f57d9507"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/commands.json",
-      "sha256": "2df3921d8ae7f2b35b9a2f468e38f1b4433d60a4ecd472b921c793b69e344ab5"
+      "sha256": "510eef98e47a77bb735d8c17d53e95e371290b2376694f6a936f5c451a24a283"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/teaching-selection.json.base64",
@@ -50,7 +50,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_fixtures.py",
-      "sha256": "487236c89d82bcb2fd13122e50314119679f69de1376b5f95d11c6f98f9c7af2"
+      "sha256": "59fd1627204383ac13e5956c7e23e6a771395e882c2bd7e47bf6cb2a86874593"
     }
   ]
 }

@@ -13884,3 +13884,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   C-02 is partial (remaining operation/response contracts), C-03 is not frozen,
   and no durable import, producer admission, runtime route or canonical task
   acceptance is claimed by this pure contract slice.
+- **C-02 review/gate correction:** At clean `04d37be`, Rust/Python narrow checks
+  and fmt passed, but lint stopped on three out-of-docs MkDocs links; full test
+  and persistence were not run in that attempt. Exact output is retained in
+  `.cache/campaign-evidence/C-02-04d37be.usjRxw/`. Replaced those links with
+  explicit repository paths. Standards identified non-isolated collection-cap
+  evidence, so the shared corpus now has 83 cases with distinct ordered 256/257
+  selection and source/review/alternative-ID boundaries, exact text byte limits,
+  uint64 max/overflow and reversed-selection negatives. Spec reported zero
+  actionable defects in the declared slice; larger C-02 scope remains incomplete.

@@ -33,7 +33,7 @@ def field(tag: int, value: bytes | str | int) -> bytes:
 
 
 def uuid(last: int) -> bytes:
-    return bytes.fromhex("000000000000700080000000000000") + bytes([last])
+    return bytes.fromhex("0000000000007000800000000000") + last.to_bytes(2, "big")
 
 
 def message(fields: dict[int, list[bytes | str | int]]) -> bytes:
@@ -115,7 +115,6 @@ def fixture() -> dict:
             ("unknown_nested", [selection + field(3, 1)]),
             ("duplicate_ordinal", [selection + field(2, 0)]),
             ("duplicate_selection", [selection, selection]),
-            ("too_many_selections", [selection] * 257),
         ):
             add(name, kind, message(fields | {selection_tag: selections}), "invalid_argument")
         add("zero_revision", kind, message(fields | {revision_tag: []}), "invalid_argument")
@@ -126,6 +125,41 @@ def fixture() -> dict:
             "invalid_argument",
         )
         add("large_revision", kind, message(fields | {revision_tag: [9_007_199_254_740_993]}))
+        add("uint64_max_revision", kind, message(fields | {revision_tag: [2**64 - 1]}))
+        add("uint64_overflow", kind, message(fields | {revision_tag: [2**64]}), "invalid_argument")
+        add("ascii_id_byte_limit", kind, message(fields | {2: ["x" * 256]}))
+        add("utf8_id_byte_limit", kind, message(fields | {2: ["é" * 128]}))
+        boundary = [field(1, uuid(1)) + field(2, ordinal) for ordinal in range(256)]
+        add("selection_count_256", kind, message(fields | {selection_tag: boundary}))
+        over_limit = fields | {selection_tag: boundary + [field(1, uuid(2)) + field(2, 0)]}
+        if kind == "import":
+            over_limit[5] = [uuid(1), uuid(2)]
+        add("selection_count_257", kind, message(over_limit), "invalid_argument")
+        add(
+            "reversed_selections",
+            kind,
+            message(fields | {selection_tag: boundary[:2][::-1]}),
+            "invalid_argument",
+        )
+
+    for tag, name in ((5, "source_event"), (8, "review_event")):
+        first = 1 if tag == 5 else 2
+        boundary_ids = [uuid(index) for index in range(first, first + 256)]
+        add(name + "_count_256", "import", message(imports | {tag: boundary_ids}))
+        add(
+            name + "_count_257",
+            "import",
+            message(imports | {tag: boundary_ids + [uuid(first + 256)]}),
+            "invalid_argument",
+        )
+    boundary_alternatives = [uuid(index) for index in range(1000, 1256)]
+    add("alternatives_count_256", "review", message(reviews | {11: boundary_alternatives}))
+    add(
+        "alternatives_count_257",
+        "review",
+        message(reviews | {11: boundary_alternatives + [uuid(1256)]}),
+        "invalid_argument",
+    )
 
     for name, change, error in (
         ("mapping_version", {9: ["unknown/v2"]}, "unsupported_contract"),
