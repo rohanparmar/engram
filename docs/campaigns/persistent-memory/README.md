@@ -66,6 +66,22 @@ ignored/skipped-test inventory are recorded in the
 case was not. Later documentation-only review corrections do not change which
 implementation revision was tested or complete any campaign acceptance.
 
+### Approved C-02 import/review delivery
+
+The [C-02 report](../../task-reports/C-02.md) records the first canonical
+import/review contract slice at `b322ccb50b332d550abe4549a93bdec529d51fe0`:
+generated four-language messages, Rust/Python pure consumers and 83 shared
+synthetic wire cases. All four requested clean fixed-revision gates passed,
+including seven explicit persistence tests. Exact outputs, failed attempts and
+skips are indexed by the [verification receipt](evidence/b322ccb.json).
+
+Homewalk's [exact consumer tuple](HOMEWALK_HANDOFF.json) is contract-only: no new
+HTTP route is implemented, and its actual Swift/bridge acceptance is NOT_RUN.
+C-02 remains partial; the [remaining source map](CONTRACT_REMAINING.md) identifies
+Engram-owned world/compiler, episode, procedure and simulator contract work.
+C-03 is not frozen. Approvals are recorded, so these are implementation and
+qualification gaps, not requests for another schema or repeated approval.
+
 ## Engram scope and traceability
 
 | Campaign work | Canonical task surfaces | Acceptance |

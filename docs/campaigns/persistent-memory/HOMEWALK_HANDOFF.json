@@ -1,0 +1,85 @@
+{
+  "format": "engram.homewalk-consumer-lock/v1",
+  "status": "PARTIAL_IMPORT_REVIEW_NOT_RELEASED",
+  "engram_implementation_revision": "b322ccb50b332d550abe4549a93bdec529d51fe0",
+  "reviewed_checkpoint": "5a6ad1c13aa30cc39367006c5d66719e2ffc5211",
+  "homewalk_audited_source_revision": "fceb11b0879f276d4a7094dfaada74a9c7df1810",
+  "homewalk_current_checkout": "NOT_INSPECTED",
+  "contract_versions": {
+    "import": "engram.homewalk-import/v1",
+    "review": "engram.homewalk-review/v1",
+    "identity_mapping": "engram.homewalk-identity/v1"
+  },
+  "files": [
+    {
+      "path": "specs/homewalk-demo/v1/manifest.json",
+      "sha256": "4ebcaca1be61dc3ec15920856151d63c5bcd9567ef7f9fa9ccbe08d98503a1a6"
+    },
+    {
+      "path": "proto/engram/v1/homewalk_demo.proto",
+      "sha256": "29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2"
+    },
+    {
+      "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
+      "sha256": "f1a154027600908d383b38e65aea441ec7866b60b8416c983eeb66bd03505ace"
+    },
+    {
+      "path": "api/homewalk-demo-v1.openapi.yaml",
+      "sha256": "899a1856dde48c20b6d2bc92862a9a6dd426a23ee7ce388b582570dcd910fab8"
+    },
+    {
+      "path": "buf.gen.yaml",
+      "sha256": "fa61fe2f10633059a01f4a02215cb1e0f90ac2fe00eacc0964ddc4c544183ca0"
+    },
+    {
+      "path": "gen/manifest.sha256",
+      "sha256": "9a664435c7c840f8af4127c2692aac335c58f5d231e4091a2e7e1fb6b7499672"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/README.md",
+      "sha256": "1bdde49fa26ff9a231451e4196125295b97b7f95cdbd213512146e03f57d9507"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/commands.json",
+      "sha256": "510eef98e47a77bb735d8c17d53e95e371290b2376694f6a936f5c451a24a283"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/teaching-selection.json.base64",
+      "sha256": "985111cdd26d22fb691b4951e69ca27ccbe66d537303caa55ad73082c3c57802"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
+      "sha256": "cce11ce38941803d2fcaeb6d128ed8d7fbe41ae5d0aea91925f2c1a0df002341"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_fixtures.py",
+      "sha256": "59fd1627204383ac13e5956c7e23e6a771395e882c2bd7e47bf6cb2a86874593"
+    }
+  ],
+  "source_schema_tree_sha256": "a160d1cab3b7af79a68ab19741370715c7f184da7ea78fe783d3833f78fb4d63",
+  "binding_languages": ["Rust", "Python", "C++", "TypeScript"],
+  "swift_binding_and_bridge_acceptance": "NOT_RUN_ON_HOMEWALK",
+  "supported_http_routes": [],
+  "pure_engram_consumers": ["decode_import_request", "decode_review_receipt"],
+  "declarations_without_runtime_implementation": [
+    "HomewalkImportReceipt",
+    "HomewalkEntityMapping",
+    "HomewalkFailure",
+    "POST /v1/homewalk/imports",
+    "GET /v1/homewalk/imports/{import_id}"
+  ],
+  "request_sha256_domain_hex": "454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563100",
+  "receipt_sha256_validation": "NOT_IMPLEMENTED",
+  "evidence_receipt": "docs/campaigns/persistent-memory/evidence/b322ccb.json",
+  "human_approval_record": "docs/campaigns/persistent-memory/APPROVALS.md",
+  "compatibility_review": "Engram-local import/review slice reviewed; not a stable EMP release or full C-02 freeze.",
+  "cross_repository_acceptance": "NOT_RUN",
+  "consumer_instructions": [
+    "Pin the full Engram implementation revision and verify every listed file digest before regenerating or consuming.",
+    "Record this tuple in Homewalk config/demo/engram-contract-lock.json with Homewalk's actual consumer revision.",
+    "Use original exact Event wire bytes and preserve signed ordering; do not apply the new closed import/review wire profile to old signed Event relay.",
+    "Run Homewalk's actual Swift serializer and bridge checks and retain their exact outputs. Engram-local synthetic fixtures do not establish those results.",
+    "Do not call the declared import routes: this revision supplies contracts and pure decoders only.",
+    "Do not treat this partial tuple as H-12/HW14, X-01 or full C-02 acceptance; remaining contract families and response validation still need delivery."
+  ]
+}

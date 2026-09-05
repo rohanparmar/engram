@@ -71,7 +71,7 @@ Do not enable captured/live mode by removing E-01's fail-closed guard.
 | Gate | Status | Authority/evidence still required |
 |---|---|---|
 | C-01 mapping and bounded sequence | APPROVED | Exact maintainer approval is recorded in APPROVALS.md; canonical/joint acceptance remains separate. |
-| C-02 interface/version compatibility | HUMAN APPROVAL RECORDED; PARTIAL IMPLEMENTATION | Import/review slice is being delivered in C-02.md. Remaining contract families/response tests are incomplete; actual Homewalk Swift/consumer receipts remain NOT_RUN. |
+| C-02 interface/version compatibility | HUMAN APPROVAL RECORDED; PARTIAL IMPLEMENTATION | Import/review slice delivered at b322ccb with clean local gates and two-axis review in C-02.md. Remaining contract families/response tests are incomplete; actual Homewalk Swift/consumer receipts remain NOT_RUN. |
 | C-03 ontology, recovery and quality | HUMAN APPROVAL RECORDED; NOT FROZEN | Implement exact conservative profiles and retain measured qualification inputs. Approval does not manufacture those measurements. |
 | E-12 simulation activation | BOUNDED HUMAN APPROVAL RECORDED | Actual current scoped policy, independent validation and qualification are still required before simulation activation. |
 | E-13 new adapter | BOUNDED HUMAN APPROVAL RECORDED | Implement/review the separately versioned simulation-only adapter; preserve fixture restrictions. |
@@ -92,6 +92,9 @@ For baseline inspection, Homewalk must consume Engram revision
 
 There is **no complete C-02 consumer freeze yet**. The import/review-only
 [C-02 delivery](../../task-reports/C-02.md) records its exact revision/tuple;
+the machine-readable [Homewalk handoff](HOMEWALK_HANDOFF.json) pins
+`b322ccb50b332d550abe4549a93bdec529d51fe0` for that contract-only slice. No new
+HTTP route is implemented there. The baseline above remains historical;
 it must not be mistaken for the remaining contract families. Before H-12/HW14 implementation,
 the Engram C-02 delivery must supply a full 40-hex implementation revision,
 canonical contract and fixture manifest SHA-256 digests, exact generated-binding

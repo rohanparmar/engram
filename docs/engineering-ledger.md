@@ -13893,3 +13893,36 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   selection and source/review/alternative-ID boundaries, exact text byte limits,
   uint64 max/overflow and reversed-selection negatives. Spec reported zero
   actionable defects in the declared slice; larger C-02 scope remains incomplete.
+- **C-02 clean implementation evidence:** At fixed clean
+  `b322ccb50b332d550abe4549a93bdec529d51fe0`, seven Rust contract tests, nine
+  Python contract tests, `just fmt`, `just lint`, `just test` and explicit
+  `just memory-demo-persistence-test` all passed. Every command had unchanged
+  HEAD and empty Git status before/after. Full test exercised 53 PostgreSQL
+  harness cases, four-language Event conformance and 256 property smoke cases;
+  explicit persistence ran seven tests in 32.568 seconds. Exact outputs remain
+  in `.cache/campaign-evidence/C-02-b322ccb.7yi33F/`; the machine receipt is
+  `docs/campaigns/persistent-memory/evidence/b322ccb.json`. Of 54 ordinary Cargo
+  ignored cases, 53 were explicitly exercised; official Rerun CLI remains
+  NOT_RUN. Other skips/fallbacks and product acceptance gaps are enumerated.
+  A prior b322ccb full-test attempt failed on six old generated Python bytecode
+  caches. They were recoverably moved to
+  `/tmp/engram-c02-bytecode-archive.BFmMvz/generated-python-bytecode`, without
+  deleting source or weakening the generated-file gate; its exact failed
+  output is retained in `.cache/campaign-evidence/C-02-fixed.2ghO0D/`.
+- **C-02 review and consumer handoff:** Standards closed its isolated count-limit
+  evidence finding at b322ccb (zero open); Spec found zero actionable defects
+  in the declared partial slice. Neither reviewer reran tests. The Homewalk
+  handoff pins the full b322ccb implementation, manifest SHA-256
+  `4ebcaca1be61dc3ec15920856151d63c5bcd9567ef7f9fa9ccbe08d98503a1a6`, all
+  canonical/generated/fixture hashes, and no supported new HTTP routes. These
+  are post-gate evidence-only additions, not a newly tested implementation.
+  C-02 remaining families/response checks and C-03 qualification remain work;
+  human approval is already recorded. Homewalk/Swift and joint X-01 are
+  NOT_RUN. Canonical task statuses and recovered original bytes remain unchanged.
+- **C-02 post-gate evidence audit:** Standards verified all 15 retained log hashes
+  and byte counts, all 11 handoff Git-blob hashes and the exact 53 PostgreSQL /
+  54 ordinary-ignored inventories. Its documentation finding corrected the
+  assigned review checkpoint to `5a6ad1c`, retaining `4a0cbb3` as the focused
+  C-02 boundary. Spec verified all six successful logs and found no new issue
+  in the explicitly partial evidence, handoff or remaining-family map. No
+  implementation changed and neither reviewer reran tests.
