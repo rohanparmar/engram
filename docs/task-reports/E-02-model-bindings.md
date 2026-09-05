@@ -65,14 +65,44 @@ root tool cache. Narrow observed results before the first signed checkpoint:
   exact ACL test matrix for the two new tables. Observed schema version 32;
   fresh/rerun, populated upgrade, RLS/ACL/append-only and snapshot/catalog
   equivalence all pass. `db/schema.sql` is generated, not hand-authored.
-- `cargo fmt --all` and targeted `ruff format`: PASS. Full integrated
-  `just fmt`, `just lint`, `just test` and independent two-axis review are
-  coordinated by the root lane and remain pending, not claimed here.
+- `cargo fmt --all` and targeted `ruff format`: PASS. Post-checkpoint full
+  `just fmt` and `just lint` results are recorded below; integrated `just test`
+  and independent two-axis review remain coordinated by the root lane.
 
 Local development logs are in `/tmp/engram-model-bindings-evidence.53xkR1`.
 Logs explicitly named `tail` omit startup output; no full-run archive is implied.
 The root fixed-revision gate/report owns final archive, engineering-ledger and
 GitHub integration evidence. No Homewalk-native/Swift/runtime acceptance follows.
+
+### Post-checkpoint gate corrections
+
+At signed `9aa4a751fc3b52bba11ed6ef81ab8072f816e918`, the full proto gate
+passed: byte-idempotent pinned generation, descriptor/baseline binding,
+immutable-base `6aa34c0` compatibility and all negative controls. Pre-commit
+attempts correctly refused dirty generated outputs; one direct invocation
+lacked `buf` until routed through the managed launcher.
+
+`just fmt` passed with the instructed root `.venv/bin` on PATH (the initial
+attempt omitted that prefix and lacked `clang-format`). It reformatted only the
+new validator JSON; its exact consumer manifest hash was regenerated.
+`just lint` then caught the schema metadata still reporting 31 at the first
+checkpoint. The follow-up updates metadata and existing Rust/Python version
+assertions to 32; six static version tests pass. The new model/policy activation
+version lists remain empty. The corrected worktree's complete `just lint`
+gate passes, including workspace Cargo check/clippy, strict documentation,
+migration safety, static contracts, TypeScript and golden conformance checks.
+`cargo test --locked -p engram-version --lib` also passes all 13 tests.
+The full `just test` gate remains a root integration obligation, not inferred
+from these checks.
+
+Additional resolver negatives now bind valid assessment digests to changed
+MODEL artifact version/hash, with explicit input/prompt provenance assertions.
+Index corruption is restored before testing hidden current policy, so those
+two denial checks are independent; canonical Event/admission/outbox/Claim
+counts stay unchanged across all resolver reads. Both narrow PostgreSQL cases
+pass after this extension (0.18 s registration, 0.64 s resolver); the extracted
+resolver test helper was rerun successfully (0.63 s). Final clone-assignment
+lint cleanup is covered by the passing complete lint gate.
 
 ## Files, compatibility and operations
 

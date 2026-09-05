@@ -283,18 +283,7 @@ async fn model_binding_resolves_exact_admitted_model_provenance_without_effects(
         .append_source(grant.secret(), CapabilityKind::Import, &batch_wire)
         .await
         .unwrap();
-    let mut assessment =
-        engram_core::proto::HomewalkCandidateAssessment::decode(golden("assessment").as_slice())
-            .unwrap();
-    assessment.candidate_batch_event_id = EventEnvelope::decode(batch_wire.as_slice())
-        .unwrap()
-        .event_id;
-    assessment.candidate_batch_sha256 = Sha256::digest(batch.encode_to_vec()).to_vec();
-    assessment.candidate_sha256 = Sha256::digest(batch.candidates[0].encode_to_vec()).to_vec();
-    assessment.external_candidate_id = batch.candidates[0].external_candidate_id.clone();
-    assessment.model_binding_event_id = registered.binding_event_id.as_bytes().to_vec();
-    assessment.canonical_model_id = registered.model_id.as_bytes().to_vec();
-    assessment.proposer_version = registered.proposer_version.clone();
+    let assessment = assessment_for(&batch_wire, &batch, &registered);
     let assessment_wire = signed(
         model,
         &assessment,
@@ -313,7 +302,9 @@ async fn model_binding_resolves_exact_admitted_model_provenance_without_effects(
     let resolved = store.resolve(event_id).await.unwrap();
     assert_eq!(resolved.registration(), &registered);
     assert_eq!(resolved.provenance().content_hash().as_bytes(), &[7; 32]);
-    for mutation in 0..5 {
+    assert_eq!(resolved.provenance().prompt_hash().as_bytes(), &[3; 32]);
+    assert_eq!(resolved.provenance().input_hash().as_bytes(), &[0x22; 32]);
+    for mutation in 0..7 {
         let mut changed = assessment.clone();
         match mutation {
             0 => changed.canonical_model_id = Uuid::now_v7().as_bytes().to_vec(),
@@ -321,6 +312,24 @@ async fn model_binding_resolves_exact_admitted_model_provenance_without_effects(
             2 => changed.model_binding_event_id = Uuid::now_v7().as_bytes().to_vec(),
             3 => changed.candidate_sha256[0] ^= 1,
             4 => changed.candidate_batch_sha256[0] ^= 1,
+            5 | 6 => {
+                let mut changed_batch = batch.clone();
+                let artifact = changed_batch.model_artifacts[0].artifact.as_mut().unwrap();
+                if mutation == 5 {
+                    artifact.content_hash[0] ^= 1;
+                } else {
+                    artifact.version.push('x');
+                }
+                let wire = signed(model, &changed_batch, candidate_batch_schema_registration());
+                ledger
+                    .append_source(grant.secret(), CapabilityKind::Import, &wire)
+                    .await
+                    .unwrap();
+                changed.candidate_batch_event_id =
+                    EventEnvelope::decode(wire.as_slice()).unwrap().event_id;
+                changed.candidate_batch_sha256 =
+                    Sha256::digest(changed_batch.encode_to_vec()).to_vec();
+            }
             _ => unreachable!(),
         }
         let wire = signed(model, &changed, candidate_assessment_schema_registration());
@@ -387,6 +396,28 @@ async fn assert_corrupt_index_and_current_policy_are_independently_denied(
     assert!(store.resolve(event_id).await.is_err());
     assert_eq!(effect_counts(admin).await, before);
     assert_eq!(before.3, 0);
+}
+
+fn assessment_for(
+    batch_wire: &[u8],
+    batch: &engram_core::proto::HomewalkCandidateBatch,
+    registered: &engram_hub::homewalk::model_bindings::ModelBindingReceipt,
+) -> engram_core::proto::HomewalkCandidateAssessment {
+    let mut assessment =
+        engram_core::proto::HomewalkCandidateAssessment::decode(golden("assessment").as_slice())
+            .unwrap();
+    assessment.candidate_batch_event_id = EventEnvelope::decode(batch_wire).unwrap().event_id;
+    assessment.candidate_batch_sha256 = Sha256::digest(batch.encode_to_vec()).to_vec();
+    assessment.candidate_sha256 = Sha256::digest(batch.candidates[0].encode_to_vec()).to_vec();
+    assessment
+        .external_candidate_id
+        .clone_from(&batch.candidates[0].external_candidate_id);
+    assessment.model_binding_event_id = registered.binding_event_id.as_bytes().to_vec();
+    assessment.canonical_model_id = registered.model_id.as_bytes().to_vec();
+    assessment
+        .proposer_version
+        .clone_from(&registered.proposer_version);
+    assessment
 }
 
 async fn effect_counts(admin: &tokio_postgres::Client) -> (i64, i64, i64, i64) {

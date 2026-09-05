@@ -34,7 +34,7 @@
     },
     {
       "path": "config/schema-registry/homewalk-model-binding-v1-validator.json",
-      "sha256": "7fa535a99b5b9c45bb4ed7fd7d7c8917ff80f2ad3df8e9a902edee5c1c5168c4"
+      "sha256": "61333fb465acf85f697229bb7686f215b703c988160850eaf2c4d0f38cef005f"
     },
     {
       "path": "config/schema-registry/homewalk-payloads-v1-validator.json",

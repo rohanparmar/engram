@@ -3,23 +3,34 @@
   "status": "LOCAL_NON_PRODUCTION_NOT_MODEL_ACTIVATION",
   "descriptor": "proto/compatibility/draft-baselines/0012-homewalk-model-binding.binpb",
   "descriptor_sha256": "0a9b1b85df71283bf74dfffd2e728f99f68c71858f314211163cfa1114e3747a",
-  "registrations": [{
-    "event_type": "engram.homewalk.model.binding.recorded",
-    "payload_type_url": "type.googleapis.com/engram.v1.HomewalkModelBinding",
-    "schema_version": "homewalk-model-binding-v1"
-  }],
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.model.binding.recorded",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkModelBinding",
+      "schema_version": "homewalk-model-binding-v1"
+    }
+  ],
   "ordered_validators": [
     "bounded-closed-two-level-wire-preflight-v1",
     "closed-protobuf-known-field-equality-v1",
     "explicit-proposer-only-model-manifest-profile-v1"
   ],
-  "limits": {"payload_bytes": 1048576, "field_and_packed_item_occurrences": 4096, "message_nesting_depth": 2},
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_and_packed_item_occurrences": 4096,
+    "message_nesting_depth": 2
+  },
   "manifest_profile": {
     "content_hash": "SHA-256 of exact Homewalk MODEL artifact bytes; not a retroactive rule for existing ModelManifest consumers",
     "separate_manifest_identity": "SHA-256 of exact nested ModelManifest wire bytes",
     "allowed_roles": ["proposer"],
     "required_capabilities": ["MODEL_CAPABILITY_CLAIM_PROPOSAL"],
-    "forbidden_fields": ["context_limits", "latency_profile", "cost_profile", "calibration_profiles"],
+    "forbidden_fields": [
+      "context_limits",
+      "latency_profile",
+      "cost_profile",
+      "calibration_profiles"
+    ],
     "qualification": "NONE"
   },
   "owner_checks_required_separately": [
