@@ -1,0 +1,75 @@
+{
+  "implementation_revision": "094122a57bf0f542dd22ab4647af7afd664ccc27",
+  "status": "PASS",
+  "clean_before_and_after_each_executed_command": true,
+  "exact_output_archive": "094122a-logs.tar.gz",
+  "archive_sha256": "3fdb7ae68bd08e38796773affd238befc99de3859519e3a8b90294f5a137cfee",
+  "archive_bytes": 62615,
+  "archive_contents": [
+    "receipt.json",
+    "run.py",
+    "source-integrity.mjs",
+    "source-integrity.log",
+    "e02.log",
+    "rust-ingest.log",
+    "e03.log",
+    "e04.log",
+    "rust-review-model.log",
+    "model-config.log",
+    "model-review-postgres.log",
+    "python-contract.log",
+    "fmt.log",
+    "lint.log",
+    "test.log",
+    "persistence.log"
+  ],
+  "checks": {
+    "Original sources and canonical definitions": "PASS: 10 original files, unchanged baseline manifest and canonical task/spec/requirements",
+    "bash tests/homewalk_demo/e_02.sh": "PASS: payload6, capability3, Hub21, PostgreSQL6",
+    "Rust ingest contracts": "PASS: 3 tests",
+    "bash tests/homewalk_demo/e_03.sh": "PASS: 7 PostgreSQL scenarios",
+    "bash tests/homewalk_demo/e_04.sh": "PASS: 3 PostgreSQL scenarios",
+    "Rust review/model contracts": "PASS: review9 and binding4",
+    "Local model registrar configuration": "PASS: 1 test",
+    "Model binding and retained review PostgreSQL": "PASS: 5 scenarios, including restrictive-default concurrency and all ten native-document ordinal negatives",
+    "Python Homewalk contracts": "PASS: 27 tests",
+    "just fmt": "PASS",
+    "just lint": "PASS",
+    "just test": "PASS: includes 73 PostgreSQL cases, four-language conformance and 256-case property smoke",
+    "just memory-demo-persistence-test": "PASS: 7 tests in 28.308 seconds"
+  },
+  "review": {
+    "standards": "PASS: independent component reviews at E04 74a9cf5, model d279932 and E05 eb56ac3; coordinator integration at 094122a; zero open findings",
+    "spec": "PASS: independent component reviews at E04 74a9cf5, model d279932 and E05 eb56ac3; coordinator integration at 094122a; zero open findings",
+    "method": "Read-only independent reviews. Model inherited-isolation race and missing independent controls closed; native-document ordinal defect closed. Integrated owners are byte-identical to reviewed components. Code/evidence review is separate from this observed gate."
+  },
+  "development_evidence": {
+    "archive": "094122a-development-logs.tar.gz",
+    "sha256": "036db3defc165f06814d16b56f14b7e9de07da4cbf5ba069a29f7f71e9c7bd4b",
+    "bytes": 56833,
+    "scope": "Original model lane logs, model concurrency/negative-control remediation logs, E04 owner logs, E05 original/core/runtime logs and ten-role selector remediation logs. Includes intentionally failing RED and setup failures; files named tail omit startup output. Not a clean fixed-revision gate."
+  },
+  "skipped_or_unavailable": [
+    "Ordinary Cargo suite ignored 74 integration cases; 73 PostgreSQL cases separately passed through the included disposable harness.",
+    "Official Rerun 0.36.0 CLI acceptance NOT_RUN; ENGRAM_TEST_RERUN_BIN was not supplied.",
+    "Routine Python gate skipped persistence integration; explicit invocation separately ran all seven tests.",
+    "Toolchain lock check reported four skipped platform entries.",
+    "Lint used the AppendEvents bounded OpenAPI check because PyYAML was unavailable; full managed runtime contract checks passed.",
+    "The original E05 command tests/homewalk_demo/e_05.sh is not implemented. Its existing core tests and real retained-source PostgreSQL case ran by the exact commands in this receipt; full E05 validator acceptance is not claimed.",
+    "No actual Homewalk Swift/bridge, capture/device, native verifier, calibrated model, qualified scene/clock/frame or actual simulator was run; cross-repository acceptance remains NOT_RUN."
+  ],
+  "post_gate_documentation_checks": {
+    "archive": "094122a-delivery-checks.tar.gz",
+    "sha256": "266eb4a698c6aa25033bd2f301e0d79f6aca74cc8425504abc8b38a0be75edca",
+    "bytes": 4881,
+    "status": "PASS: delivery formatting, documentation build, artifact/source audit and unchanged non-documentation implementation",
+    "scope": "Post-gate documentation and metadata only, not a replacement full implementation test run. Archive includes exact outputs, commands and receipt."
+  },
+  "limitations": [
+    "Local binding proves exact signed registration and current read-only provenance, not activation, artifact/license/calibration qualification or model-to-Claim integration.",
+    "E04 supplies caller-owned canonical transactions, not Homewalk external candidate/anchor mapping.",
+    "E05 correlates exact retained sources, typed reviews and all signed ordinals; it does not qualify native media, current consent, geometry, independent roots or teaching, and creates no Claim/Belief/permit.",
+    "Import-v2 HTTP/journal integration and completed reviewed Claim/projection stages remain absent.",
+    "Original sources, baseline hashes, existing protocol precedence and canonical task statuses remain unchanged; no complete campaign task or cross-repository acceptance is inferred."
+  ]
+}

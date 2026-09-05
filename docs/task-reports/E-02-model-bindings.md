@@ -1,5 +1,10 @@
 # E-02/E-03 — local model-binding prerequisite (partial)
 
+Current integration: both independent review axes and the clean `094122a`
+full/persistence gates pass; [integration report](E-03-parallel-integration.md).
+Earlier pending-review/gate wording below records lane history, not the current
+delivery state or full model/campaign acceptance.
+
 ## Scope and source
 
 Bounded maintainer-assigned parallel slice from

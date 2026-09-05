@@ -87,3 +87,45 @@ assertion, pure fixture or working prerequisite is a complete task acceptance.
 Homewalk's actual Swift/bridge, native capture, calibrated models, qualified
 scene/clock/frame inputs, simulator and cross-repository acceptance remain
 NOT_RUN here. Canonical task statuses are unchanged.
+
+## Clean fixed integration gate and delivery
+
+At clean `094122a57bf0f542dd22ab4647af7afd664ccc27`, all thirteen commands
+passed with unchanged HEAD and no tracked or untracked changes before/after
+each command. Narrow E-02, E-03, E-04, core review/model/ingest, registrar
+configuration and Python27 checks pass; `just fmt`, `just lint`, `just test`
+and explicit `just memory-demo-persistence-test` all pass. Full tests executed
+73 named PostgreSQL scenarios, four-language conformance and the 256-case
+property smoke. Persistence ran seven tests in 28.308 seconds.
+
+The [exact receipt](../campaigns/persistent-memory/evidence/094122a.json)
+indexes the 16-member full-output archive and a separate development archive
+preserving original lane RED/GREEN and setup failures. The coordinator verified
+all thirteen log hashes/sizes, clean receipts, 73 named PostgreSQL successes,
+46 Homewalk consumer hashes and the descriptor12/17-file source tree. The
+ordinary Cargo suite ignored 74; 73 separately passed in the PostgreSQL harness.
+Official Rerun 0.36.0 remains NOT_RUN. Four toolchain platform entries were skipped;
+lint used bounded AppendEvents checking without PyYAML, while managed runtime
+checks passed. The routine persistence skip is covered by the explicit run.
+The original E-05 shell wrapper is still absent; its actual core and retained
+source PostgreSQL tests ran by the recorded direct commands. Full E-05 acceptance
+is not implied.
+
+Both independent integration review axes reported zero findings at this fixed
+revision. Delivery Standards verified all consumer hashes and archive guards;
+delivery Spec's P3 ambiguous request-domain label was clarified with explicit
+v1/v2 domains while preserving the old v1-only alias. It then reported zero
+remaining findings. No wire contract changed. Post-gate edits affect delivery
+documentation/evidence only; they are not a different tested implementation.
+
+The [24-row requirement delta](../campaigns/persistent-memory/REQUIREMENT_DELTA_094122a.md)
+separates implemented/tested prerequisites, remaining code and NOT_RUN acceptance
+without changing C-01's original reconciliation or canonical statuses. Its audit
+was written while the gate was running; this section and the exact receipt
+supersede that timing note, not its uncompleted acceptance boundaries. Later work
+must not cite this gate as verification of a newer implementation revision.
+
+Post-gate delivery formatting, documentation build, archive/source audit and
+the exact non-documentation diff check all pass. Their commands, outputs and
+receipt are retained in the separate delivery-checks archive indexed by the
+same evidence JSON. No implementation change followed the clean fixed gate.

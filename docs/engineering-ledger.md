@@ -14117,3 +14117,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   remain unchanged. Integration merge review, clean full gates and the exact
   consumer handoff are recorded separately in E-03-parallel-integration; no
   complete campaign, native/Swift/model/simulator or joint acceptance is inferred.
+- **Clean parallel integration checkpoint:** Fixed 094122a passed all thirteen
+  commands with unchanged clean HEAD: narrow gates, formatting, lint, full tests
+  with 73 actual PostgreSQL cases/four-language conformance/property256, and
+  explicit persistence7 in 28.308 seconds. Both independent integration review axes
+  reported zero findings. Exact outputs and lane RED/GREEN archives are retained
+  with hashes; official Rerun and external Homewalk/native/model/simulator checks
+  remain NOT_RUN. A 24-row E-02–E-05 requirement delta records missing code versus
+  tested prerequisites; the 46-file descriptor12 Homewalk tuple preserves v1/v2
+  hash-domain distinctions and existing routes. Post-gate evidence/docs do not
+  alter the tested implementation or canonical acceptance statuses.

@@ -86,21 +86,34 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ### Current delivery snapshot — 6 September 2026 local
 
-The current reviewed E-02 assertion-admission implementation checkpoint is
-`6aa34c06640e638674c1fdc20dcae83a8dd12d3e`, promoted to `main` after its
-[clean full gate](evidence/6aa34c0.json). Narrow checks, formatting, lint, full
-tests (including 66 PostgreSQL cases) and seven explicit persistence tests pass.
-The [consumer tuple](HOMEWALK_HANDOFF.json) pins this exact revision, descriptor11
-and 37 file hashes. Signed MODEL assessments and BRIDGE native-verification
-assertions now require exact source-policy permission and current role-bound
-grants. No actor/key is provisioned; native computation, model registration and
-import-v2 routing remain absent at this revision. This is not completion of a
-whole campaign task.
+The current reviewed parallel-prerequisite implementation checkpoint is
+`094122a57bf0f542dd22ab4647af7afd664ccc27`. Its
+[clean fixed gate](evidence/094122a.json) passed all 13 commands: narrow checks,
+formatting, lint, full tests (including 73 PostgreSQL cases) and seven explicit
+persistence tests. Both independent review axes passed for each lane and the
+coordinator's merge resolutions. Exact full outputs and development RED/GREEN
+logs are archived; skipped and unavailable checks are explicitly recorded.
+
+The [consumer tuple](HOMEWALK_HANDOFF.json) pins this implementation, descriptor12
+and 46 exact file hashes. It adds local signed model registration/provenance,
+caller-owned identity transaction prerequisites and retained source/review
+resolution, including all native-document ordinals. Four v1 HTTP routes remain
+unchanged: neither model registration nor the v2 review resolver is an added
+HTTP route. Native execution, qualified validation, external identity mappings,
+v2 journal/Claim/projection completion and Homewalk acceptance remain absent.
+No actor/key is provisioned and no whole campaign task is accepted.
+
+The preceding E-02 assertion-admission checkpoint was
+`6aa34c06640e638674c1fdc20dcae83a8dd12d3e`; its
+[clean full gate](evidence/6aa34c0.json) retains the historical 66 PostgreSQL and
+seven persistence passes. Its descriptor11/37-file tuple did not include the
+new local model, identity-transaction or source-review prerequisites.
 
 The preceding C-02 pure-contract implementation was
 `ad3fed62ee0d9eb8b8a8ff19fcad7ad175223fd2`; its independent
 [clean full gate](evidence/ad3fed6.json) remains retained. Its historical tuple
-did not support assertion admission. The new 6aa34c0 tuple supersedes it.
+did not support assertion admission. The 6aa34c0 and current 094122a tuples
+supersede it for their respective additive implementations.
 
 The previous main implementation checkpoint was
 `b1568e504cc94ea53508eac37de5d59c53619c7f`, the reviewed
@@ -108,16 +121,20 @@ MCAP source-byte import stage. Its [clean fixed gate](evidence/b1568e5.json) pas
 formatting, lint, full tests and explicit persistence, with exact outputs/skips.
 Its historical handoff pinned that revision, operations v2 plus
 import/review/identity/simulator v1, descriptor 10 and exact file hashes; the
-ad3fed6 and current 6aa34c0 tuples supersede it for the newer additive slices.
+ad3fed6, 6aa34c0 and current 094122a tuples supersede it for newer additive slices.
 The older contract-only descriptions above are delivery history, not the current
 route inventory. Native package/Claim/projection completion is still absent.
 
-Of 17 Engram campaign tasks, E-01/E-02/E-03/E-04/E-06/E-07 have working partial
-slices; E-05 and E-08 through E-17 still require their campaign implementation
-and acceptance. This is not a completion percentage: none of those slices is
+Of 17 Engram campaign tasks, E-01 through E-07 have working partial slices;
+E-08 through E-17 still require their campaign implementation and acceptance.
+E-05 currently supplies correlation and source-resolution prerequisites, not
+qualified observation/teaching validators. This is not a completion percentage:
+none of those slices is
 equated with complete task acceptance. C-01's original 304-row reconciliation
 is retained; current requirement deltas live in the task reports, including
-[E-02](../../task-reports/E-02.md) and [E-03](../../task-reports/E-03.md).
+[E-02](../../task-reports/E-02.md), [E-03](../../task-reports/E-03.md), the
+[24-row original E-02–E-05 delta](REQUIREMENT_DELTA_094122a.md) and
+[integration report](../../task-reports/E-03-parallel-integration.md).
 Engram-owned C-02 contracts and C-03 conservative profiles have advanced beyond
 the early slice, but joint compatibility and actual qualification remain open.
 Homewalk/device/model/simulator and cross-repository acceptance are NOT_RUN.
@@ -127,7 +144,8 @@ assigns three isolated implementation lanes and coordinator-owned integration,
 review and fixed-revision gates. It does not change these acceptance statuses.
 
 Next dependency work remains native/reviewed E-03 import, E-04 external mappings,
-E-05 source-bound validators, E-06/E-07 integration and E-08 freshness compilation.
+remaining E-05 source-bound validators, E-06/E-07 integration and E-08 freshness
+compilation.
 The E-03 source-byte continuation has its own verification boundary; the clean
 b1568e5 evidence must not be cited as testing later implementation revisions.
 
