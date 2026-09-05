@@ -30,7 +30,7 @@
     },
     {
       "path": "config/schema-registry/homewalk-ingest-v1-validator.json",
-      "sha256": "fa4a9799b84e356c852fe5e982f6c94462ca1be54216cba11a8f424d63a0a683"
+      "sha256": "c287b588fac00fa7ce860f8b79d75a72c6174fd470fa357592e3baaa77a08dcb"
     },
     {
       "path": "config/schema-registry/homewalk-payloads-v1-validator.json",
@@ -38,7 +38,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_admission.rs",
-      "sha256": "f7543ecf570f29a6b245e61b9c1836a52914c308ff338d8c7fcbd425815888d8"
+      "sha256": "ce6023e581c4abb3ba6d46fe42f765ffc9e1a9692a31a00401c63c1db482dafc"
     },
     {
       "path": "crates/engram-core/src/homewalk_demo.rs",
@@ -98,7 +98,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
-      "sha256": "ca96adb751be76f567ef79e09ea22a4565a7bf89fcaeada02b7e87e2fda8e15c"
+      "sha256": "66dd87b34eaf9e2e159144bb4ed215711edf30a33602e0c549329b4041467400"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",

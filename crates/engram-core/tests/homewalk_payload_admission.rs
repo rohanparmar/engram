@@ -169,7 +169,7 @@ fn ingest_assertions_count_nested_fields_before_typed_allocation() {
     // Independent counts from the wire generator: assessment has 12 root
     // fields + 2 probability fields. Native verification has 29 root fields,
     // ten documents (4 + 2 selector fields), two 3-field artifacts and one
-    // member (4 + 2 selector fields). Packed aspects count as one occurrence.
+    // member (4 + 2 selector fields), plus 4 packed scalar items.
     for (kind, registration, depth, count) in [
         (
             "assessment",
@@ -181,7 +181,7 @@ fn ingest_assertions_count_nested_fields_before_typed_allocation() {
             "verification",
             source_verification_schema_registration(),
             3,
-            101,
+            105,
         ),
     ] {
         let case = corpus["cases"]
@@ -229,6 +229,42 @@ fn ingest_assertions_count_nested_fields_before_typed_allocation() {
             })
         );
     }
+}
+
+#[test]
+fn packed_verification_aspects_are_bounded_before_typed_allocation() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+    ))
+    .unwrap();
+    let case = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["kind"] == "verification" && c["name"] == "golden")
+        .unwrap();
+    let wire = hex(case["wire_hex"].as_str().unwrap());
+    let mut value =
+        engram_core::proto::HomewalkSourceVerification::decode(wire.as_slice()).unwrap();
+    value.verified_aspects = vec![1; 4097];
+    let validate = source_verification_schema_registration().validator;
+    assert_eq!(
+        validate(&value.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS),
+        Err(PayloadValidationError::ResourceLimit {
+            resource: PayloadResource::CollectionItems,
+            actual: 4097,
+            maximum: 4096,
+        })
+    );
+    value.verified_aspects.clear();
+    let mut malformed = value.encode_to_vec();
+    // Field 19, one-byte packed segment, truncated varint. Preflight must
+    // diagnose it before the closed typed decoder can allocate repeated items.
+    malformed.extend([0x9a, 0x01, 0x01, 0x80]);
+    assert_eq!(
+        validate(&malformed, DEFAULT_PAYLOAD_RESOURCE_LIMITS),
+        Err(PayloadValidationError::Malformed)
+    );
 }
 
 #[test]

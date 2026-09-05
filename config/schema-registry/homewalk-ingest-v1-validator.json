@@ -18,13 +18,13 @@
     }
   ],
   "ordered_validators": [
-    "bounded-descriptor-field-preflight-v1",
+    "bounded-descriptor-field-and-packed-item-preflight-v1",
     "closed-protobuf-known-field-equality-v1",
     "homewalk-ingest-v1-canonical-mass-and-exact-byte-identity"
   ],
   "limits": {
     "payload_bytes": 1048576,
-    "field_occurrences_including_nested": 4096,
+    "field_and_packed_item_occurrences_including_nested": 4096,
     "message_nesting_depth": 32
   },
   "owner_checks_required_separately": [

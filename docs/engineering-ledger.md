@@ -14063,3 +14063,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   scenario pass. The scenario retains two exact source Events and no Claims or
   beliefs. Assertion admission is not native computation or model registration.
   Final fixed reviews/gates follow; E-02/E-03 and campaign acceptance stay partial.
+- **E-02 packed-field review correction:** Spec review identified a pre-decode
+  packed-enum budget bypass and stale normative registration wording. An
+  oversized public payload test reproduced late schema rejection; packed values
+  now consume the shared allocation-free preflight budget. The native golden
+  requires105 field/items, not101. Old registration identities remain intact.
+  Fixed7b7d436 passed narrow/format gates but stopped at a102-line test Clippy
+  check; full test/persistence were not run there. Exact outputs are archived.
+  Final remediation checks/reviews follow; no native qualification is inferred.

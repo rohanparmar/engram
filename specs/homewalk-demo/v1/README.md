@@ -286,8 +286,15 @@ runtime import and joint campaign acceptance are NOT_RUN here.
 assessment assertions, and `engram.homewalk-import/v2`. Descriptor 11 is additive;
 descriptors 1–10, signed CandidateBatch v1, and import/review v1 bytes, validators
 and digest meanings remain unchanged. The existing HTTP route remains v1 only.
-These additions are pure Rust/Python consumers, not registered source schemas,
-model-registration storage, a v2 HTTP route or implemented native verification.
+The native and assessment assertions now have role-bound source registrations:
+BRIDGE import grants may submit native assertions and MODEL import grants may
+submit assessments, each requiring its own explicit active source-policy Event
+permission and exact registered signature. Descriptor 11 and the separate
+`config/schema-registry/homewalk-ingest-v1-validator.json` pin bounded shape
+validation. Field occurrences and individual packed enum items share the supplied
+collection budget before typed allocation. Existing candidate/review validator
+identities remain unchanged. This is not model-registration storage, a v2 HTTP
+route or implemented native verification.
 `fixtures/ingest.json` is an independent synthetic wire corpus, not Homewalk
 execution or measured qualification. Generated bindings cover four languages.
 

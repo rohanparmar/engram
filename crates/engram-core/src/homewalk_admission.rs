@@ -136,6 +136,7 @@ fn validate_review_payload(
 
 #[derive(Clone, Copy)]
 enum Kind {
+    PackedEnum,
     Assessment,
     Probability,
     Verification,
@@ -168,7 +169,7 @@ fn preflight(
 }
 
 // This closed, acyclic descriptor subset has no Struct escape hatch. Count
-// every field occurrence (including scalar/repeated fields) before allocating
+// every field occurrence and packed scalar item before allocating
 // decoded messages; the new validator profile intentionally uses this stricter
 // collection budget without changing any existing Event payload validator.
 fn scan(
@@ -186,14 +187,7 @@ fn scan(
         });
     }
     while !wire.is_empty() {
-        *count += 1;
-        if *count > limits.max_collection_items {
-            return Err(PayloadValidationError::ResourceLimit {
-                resource: PayloadResource::CollectionItems,
-                actual: *count,
-                maximum: limits.max_collection_items,
-            });
-        }
+        count_item(count, limits)?;
         let key = decode_varint(&mut wire).map_err(|_| PayloadValidationError::Malformed)?;
         let tag = u32::try_from(key >> 3).map_err(|_| PayloadValidationError::Malformed)?;
         let (wire_type, child) = field(kind, tag).ok_or_else(closed_error)?;
@@ -211,10 +205,34 @@ fn scan(
                 .split_at_checked(len)
                 .ok_or(PayloadValidationError::Malformed)?;
             wire = tail;
-            if let Some(child) = child {
-                scan(value, child, depth + 1, count, limits)?;
+            match child {
+                Some(Kind::PackedEnum) => {
+                    let mut packed = value;
+                    while !packed.is_empty() {
+                        count_item(count, limits)?;
+                        decode_varint(&mut packed)
+                            .map_err(|_| PayloadValidationError::Malformed)?;
+                    }
+                }
+                Some(child) => scan(value, child, depth + 1, count, limits)?,
+                None => {}
             }
         }
+    }
+    Ok(())
+}
+
+fn count_item(
+    count: &mut usize,
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    *count += 1;
+    if *count > limits.max_collection_items {
+        return Err(PayloadValidationError::ResourceLimit {
+            resource: PayloadResource::CollectionItems,
+            actual: *count,
+            maximum: limits.max_collection_items,
+        });
     }
     Ok(())
 }
@@ -232,6 +250,7 @@ fn field(kind: Kind, tag: u32) -> Option<(u64, Option<Kind>)> {
         (Kind::Assessment, 14) => Some((2, Some(Kind::Probability))),
         (Kind::Verification, 8) => Some((2, Some(Kind::Document))),
         (Kind::Verification, 18) => Some((2, Some(Kind::Member))),
+        (Kind::Verification, 19) => Some((2, Some(Kind::PackedEnum))),
         (Kind::Assessment, 9 | 10 | 15)
         | (Kind::Probability, 2 | 3)
         | (Kind::Verification, 5 | 7 | 17)
@@ -245,7 +264,7 @@ fn field(kind: Kind, tag: u32) -> Option<(u64, Option<Kind>)> {
         | (Kind::Scalar, 5)
         | (Kind::Timestamp, 1 | 2) => Some((0, None)),
         (Kind::Assessment, 1..=8 | 11)
-        | (Kind::Verification, 1 | 2 | 4 | 6 | 9..=16 | 19)
+        | (Kind::Verification, 1 | 2 | 4 | 6 | 9..=16)
         | (Kind::Document, 3)
         | (Kind::Member, 2 | 3)
         | (Kind::Batch, 1 | 2 | 6)

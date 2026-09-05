@@ -297,16 +297,7 @@ async fn homewalk_ingest_assertions_require_exact_bridge_or_model_source() {
                 .disposition,
             EventAppendDisposition::Duplicate(_)
         ));
-        let event = EventEnvelope::decode(wire.as_slice()).unwrap();
-        let stored: Vec<u8> = admin
-            .query_one(
-                "SELECT protobuf FROM engram.event_admission_records WHERE event_id=$1",
-                &[&Uuid::from_slice(&event.event_id).unwrap()],
-            )
-            .await
-            .unwrap()
-            .get(0);
-        assert_eq!(stored, *wire);
+        assert_retained_source_wire(&admin, wire).await;
         store.revoke(grant.grant_id()).await.unwrap();
         assert_eq!(
             store
@@ -320,6 +311,19 @@ async fn homewalk_ingest_assertions_require_exact_bridge_or_model_source() {
     for (column, count) in [2_i64, 2, 0, 0].iter().enumerate() {
         assert_eq!(row.get::<_, i64>(column), *count);
     }
+}
+
+async fn assert_retained_source_wire(admin: &tokio_postgres::Client, wire: &[u8]) {
+    let event = EventEnvelope::decode(wire).unwrap();
+    let stored: Vec<u8> = admin
+        .query_one(
+            "SELECT protobuf FROM engram.event_admission_records WHERE event_id=$1",
+            &[&Uuid::from_slice(&event.event_id).unwrap()],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(stored, wire);
 }
 
 fn ingest_assertion_policy(
