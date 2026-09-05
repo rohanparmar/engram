@@ -65,6 +65,10 @@ No legacy opaque key is guessed or converted. Required missing, fractional,
 unrecognized or insufficient values reject structural compatibility. Sensors,
 effectors and skills must be AVAILABLE; DEGRADED is not AVAILABLE. Frame and
 privacy requirements must match the canonical manifest.
+Every required sensor's privacy declaration must also match the requested class.
+Global robot support cannot widen a sensor's narrower declaration. This local
+profile uses exact class equality, not an invented ordering between privacy
+categories; transfer across different classes remains conservatively unresolved.
 
 Passing this structural check establishes neither the truth of the declaration
 nor a binding/Decision. E-11/E-13/E-14 must also check actual measured receipts,

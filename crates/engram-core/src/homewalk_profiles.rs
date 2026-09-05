@@ -393,6 +393,12 @@ impl BodyRequirements {
         if !caps
             .privacy_classes()
             .any(|p| p as i32 == requirements.privacy_class)
+            || requirements.sensors.iter().any(|id| {
+                caps.sensors().iter().any(|sensor| {
+                    sensor.capability_id == *id
+                        && sensor.maximum_privacy_class != requirements.privacy_class
+                })
+            })
         {
             return Err(BodyFailure::UnsupportedPrivacy);
         }

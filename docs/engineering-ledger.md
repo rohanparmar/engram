@@ -13967,3 +13967,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   cache/dispatch dependency checks remain owner work; C-03 acceptance and all
   canonical statuses stay unchanged. See `docs/task-reports/C-03.md`; fixed
   review and full campaign gates follow, not borrowed from C-02's 239f222 run.
+- **C-03 review remediation:** Fixed-144e93d Standards review found one P2 missing
+  boundary-test gap; Spec found one P2 required-sensor privacy mismatch. Added
+  isolated byte/count/token/numeric/budget/mode/hash negatives and exact boundaries.
+  A sensor-PUBLIC/global-SITE_INTERNAL regression reproduced the false positive;
+  exact per-required-sensor privacy matching closes it without an assumed
+  category ordering. Profile4/limits5/manifest9 and Clippy passed. Fixed follow-up
+  and complete campaign gates remain pending; no qualification or owner runtime
+  acceptance is inferred.

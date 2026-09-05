@@ -227,6 +227,28 @@ fn homewalk_body_limit_boundaries_and_unavailable_domains_cannot_bind_silently()
 }
 
 #[test]
+fn homewalk_sensor_privacy_cannot_be_widened_by_manifest_global_support() {
+    use engram_core::homewalk_profiles::{BodyFailure, BodyRequirements};
+    let wire = br#"{"contract_version":"engram.homewalk-body-requirements/v1","sensors":["front-camera"],"effectors":[],"skills":[],"coordinate_frames":[],"privacy_class":2,"minimum_payload_grams":null,"available_clearance_width_mm":null}"#;
+    let requirements = BodyRequirements::decode_exact(wire).unwrap();
+    let mut robot = manifest("1");
+    assert_eq!(
+        requirements.check(&ValidatedRobotManifest::try_from_proto(robot.clone()).unwrap()),
+        Ok(())
+    );
+    robot.sensor_capabilities[0].maximum_privacy_class = PrivacyClass::Public as i32;
+    assert_eq!(
+        requirements.check(&ValidatedRobotManifest::try_from_proto(robot.clone()).unwrap()),
+        Err(BodyFailure::UnsupportedPrivacy)
+    );
+    robot.sensor_capabilities[0].maximum_privacy_class = PrivacyClass::SensitivePersonal as i32;
+    assert_eq!(
+        requirements.check(&ValidatedRobotManifest::try_from_proto(robot).unwrap()),
+        Err(BodyFailure::UnsupportedPrivacy)
+    );
+}
+
+#[test]
 fn rejects_duplicate_capability_identity() {
     let mut candidate = manifest("1");
     candidate
