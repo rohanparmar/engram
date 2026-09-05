@@ -86,8 +86,8 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ### Current delivery snapshot — 6 September 2026 local
 
-Main is pushed through `ce5d00f0b592c8ce022d5b4caec1ad3446683125`, the reviewed
-durable import journal. Its [clean fixed gate](evidence/ce5d00f.json) passed
+Main is pushed through `b1568e504cc94ea53508eac37de5d59c53619c7f`, the reviewed
+MCAP source-byte import stage. Its [clean fixed gate](evidence/b1568e5.json) passed
 formatting, lint, full tests and explicit persistence, with exact outputs/skips.
 The [Homewalk handoff](HOMEWALK_HANDOFF.json) now pins that revision, operations
 v2 plus import/review/identity/simulator v1, descriptor 10 and exact file hashes.
@@ -107,7 +107,7 @@ Homewalk/device/model/simulator and cross-repository acceptance are NOT_RUN.
 Next dependency work remains native/reviewed E-03 import, E-04 external mappings,
 E-05 source-bound validators, E-06/E-07 integration and E-08 freshness compilation.
 The E-03 source-byte continuation has its own verification boundary; the clean
-ce5d00f evidence must not be cited as testing later implementation revisions.
+b1568e5 evidence must not be cited as testing later implementation revisions.
 
 | Campaign work | Canonical task surfaces | Acceptance |
 |---|---|---|
