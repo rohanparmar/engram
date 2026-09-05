@@ -5,9 +5,11 @@ use std::io::Read as _;
 
 mod imports;
 mod postgres;
+mod review;
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
 };
+pub use review::ResolvedReviews;
 
 /// Value-free failures; never expose SQL, private profiles or bearer material.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

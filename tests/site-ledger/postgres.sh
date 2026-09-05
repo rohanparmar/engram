@@ -12,6 +12,9 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    review_cases::retained_reviews_require_current_controller_and_exact_source_owners)
+      printf 'homewalk_admission_postgres\n'
+      ;;
     homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion \
       |homewalk_import_http_denies_model_before_polling_body \
       |homewalk_import_resume_binds_sources_to_one_producer \
@@ -224,6 +227,7 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  review_cases::retained_reviews_require_current_controller_and_exact_source_owners
   homewalk_import_keys_and_receipts_survive_reconnect_without_false_completion
   homewalk_import_http_denies_model_before_polling_body
   homewalk_import_resume_binds_sources_to_one_producer

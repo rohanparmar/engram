@@ -14077,3 +14077,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   34-file Homewalk consumer tuple are retained; descriptor11 is an unreleased
   contract candidate, not native/model/Swift qualification or routed import v2.
   Subsequent E-02 assertion admission is outside this implementation/evidence.
+- **E-05 source-bound review prerequisites:** Added a pure all-or-none exact
+  candidate/assessment/review/native-assertion correlation seam and a distinct
+  Hub-owned retained-source resolver. Typed identity decisions are preserved;
+  they do not manufacture teaching, geometry qualification, SUPPORT or Authority.
+  Core9 and Python25 pass; the two-candidate coverage regression fails when its
+  final guard is removed. Real signed PostgreSQL source resolution, requester
+  expiry/revocation, restrictive source RLS, producer isolation and reconnect
+  tests pass, with unchanged E-02/E-03 regression coverage. Formatting/lint pass;
+  full integrated tests and fixed two-axis review remain pending. No new media
+  independent-root qualification, native execution, Claim/projection write,
+  schema/migration or canonical task-status change is claimed. See E-05 report.

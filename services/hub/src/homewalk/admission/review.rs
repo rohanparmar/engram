@@ -1,0 +1,203 @@
+//! Current-scope retained review resolution. No Claim, receipt or effect writes.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use engram_core::event::SchemaAdmission;
+use engram_core::homewalk_ingest::decode_verified_import_request;
+use engram_core::homewalk_profiles::WorldMemoryProfile;
+use engram_core::homewalk_review::{correlate_reviews, CorrelatedReviews};
+use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use tokio_postgres::{IsolationLevel, Transaction};
+use uuid::Uuid;
+
+use super::imports::accepted_sources;
+use super::postgres::{allows_source_payload, authorize_in_transaction};
+use super::{
+    CapabilityKind, CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore,
+    LocalHomewalkContext, SourceRole,
+};
+use crate::events::{require_current_local_candidate, scope_transaction};
+
+/// Owner-created point-in-time source resolution, distinct from the pure,
+/// unauthenticated correlation result. It is NOT a reusable current-access or
+/// write permit; every subsequent effect must recheck its own current grant.
+pub struct ResolvedReviews {
+    correlation: CorrelatedReviews,
+    request_sha256: [u8; 32],
+}
+
+impl ResolvedReviews {
+    /// Complete exact payload correlations; qualification remains pending.
+    #[must_use]
+    pub const fn correlation(&self) -> &CorrelatedReviews {
+        &self.correlation
+    }
+    /// Exact v2 request whose signed source records the owner resolved.
+    #[must_use]
+    pub const fn request_sha256(&self) -> &[u8; 32] {
+        &self.request_sha256
+    }
+}
+
+impl HomewalkAdmissionStore<'_> {
+    /// Resolve source-bound review inputs under a current local controller grant.
+    /// This is not a source-consent or action permit and does not run validators.
+    ///
+    /// # Errors
+    /// Rejects unavailable or hidden sources, stale grants and invalid bindings.
+    pub async fn resolve_reviews(
+        &mut self,
+        secret: &CapabilitySecret,
+        wire: &[u8],
+        profile: &WorldMemoryProfile,
+    ) -> Result<ResolvedReviews, Error> {
+        let tx = self
+            .ledger
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .map_err(|_| Error::Database)?;
+        let context = self.context.event_context(self.context.operator)?;
+        scope_transaction(&tx, &context)
+            .await
+            .map_err(|_| Error::Database)?;
+        let caller =
+            authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
+        if !matches!(caller.role(), SourceRole::Bridge | SourceRole::Human) {
+            return Err(Error::AccessDenied);
+        }
+        // Authentication precedes the closed command decoder.
+        let request = decode_verified_import_request(wire).map_err(|_| Error::InvalidEnvelope)?;
+        let inner = request
+            .request()
+            .import_request
+            .as_ref()
+            .ok_or(Error::InvalidEnvelope)?;
+        // Each closed list is <=256. Bound/deduplicate their union before SQL.
+        let ids: BTreeSet<_> = inner
+            .source_event_ids
+            .iter()
+            .chain(&inner.review_receipt_event_ids)
+            .cloned()
+            .collect();
+        if ids.len() > 512 {
+            return Err(Error::InvalidEnvelope);
+        }
+        let ids: Vec<_> = ids.into_iter().collect();
+        let policy = self
+            .ledger
+            .local_candidate
+            .as_ref()
+            .ok_or(Error::InvalidConfiguration)?;
+        require_current_local_candidate(&tx, &context, policy)
+            .await
+            .map_err(|_| Error::AccessDenied)?;
+        let sources =
+            accepted_sources(&tx, &self.context, &self.ledger.schema_admission, &ids).await?;
+        if sources.len() != ids.len() {
+            return Err(Error::AccessDenied);
+        }
+        let payloads = checked_payloads(
+            &tx,
+            &self.context,
+            &self.ledger.schema_admission,
+            policy,
+            &sources,
+        )
+        .await?;
+        for selection in &inner.source_evidence {
+            let event = self
+                .ledger
+                .schema_admission
+                .decode(
+                    sources
+                        .get(&selection.event_id)
+                        .ok_or(Error::AccessDenied)?,
+                )
+                .map_err(|_| Error::Database)?;
+            let ordinal = selection
+                .evidence_ref_ordinal
+                .ok_or(Error::InvalidEnvelope)? as usize;
+            if event.event().evidence_refs.get(ordinal).is_none() {
+                return Err(Error::InvalidEnvelope);
+            }
+        }
+        let result =
+            correlate_reviews(&request, &payloads, profile).map_err(|_| Error::InvalidEnvelope)?;
+        // No retained historical source grant is treated as current consent.
+        // Current requesting grant and full source-policy identity are rechecked
+        // while holding the same revocation lock, immediately before returning.
+        require_current_local_candidate(&tx, &context, policy)
+            .await
+            .map_err(|_| Error::AccessDenied)?;
+        authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
+        tx.commit().await.map_err(|_| Error::Database)?;
+        Ok(ResolvedReviews {
+            correlation: result,
+            request_sha256: *request.request_sha256(),
+        })
+    }
+}
+
+async fn checked_payloads(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    admission: &SchemaAdmission<'_>,
+    policy: &SourceAdmissionPolicySnapshot,
+    sources: &BTreeMap<Vec<u8>, Vec<u8>>,
+) -> Result<BTreeMap<Vec<u8>, Vec<u8>>, Error> {
+    let ids = sources
+        .keys()
+        .map(|id| Uuid::from_slice(id).map_err(|_| Error::Database))
+        .collect::<Result<Vec<_>, _>>()?;
+    // Attribution is the admission sidecar's original grant, not a caller role.
+    // The canonical Event and immutable Actor must also remain RLS-visible.
+    let rows = tx.query("SELECT s.event_id,g.actor_id,g.source_role,g.capability_kind
+        FROM engram.homewalk_source_admissions s
+        JOIN engram.homewalk_capability_grants g USING (tenant_id,site_id,grant_id)
+        JOIN engram.actors a ON (a.tenant_id,a.site_id,a.actor_id,a.actor_type)=(g.tenant_id,g.site_id,g.actor_id,g.actor_type)
+        JOIN engram.events e ON (e.tenant_id,e.site_id,e.event_id,e.source_actor_id)=(s.tenant_id,s.site_id,s.event_id,g.actor_id)
+        WHERE s.event_id=ANY($1) AND s.profile_sha256=$2 AND s.producer_namespace=$3 AND s.purpose=$4 ORDER BY s.event_id",
+        &[&ids, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str()]).await.map_err(|_| Error::Database)?;
+    if rows.len() != sources.len() {
+        return Err(Error::AccessDenied);
+    }
+    let mut payloads = BTreeMap::new();
+    for row in rows {
+        let id: Uuid = row.get(0);
+        let exact = sources
+            .get(id.as_bytes().as_slice())
+            .ok_or(Error::Database)?;
+        let event = policy
+            .evaluate(admission.decode(exact).map_err(|_| Error::Database)?)
+            .map_err(|_| Error::AccessDenied)?;
+        let role = SourceRole::from_str(row.get(2)).ok_or(Error::AccessDenied)?;
+        let expected_kind = if role == SourceRole::Human {
+            CapabilityKind::Review
+        } else {
+            CapabilityKind::Import
+        };
+        if event.event().source_actor_id != row.get::<_, Uuid>(1).as_bytes()
+            || row.get::<_, &str>(3) != expected_kind.as_str()
+            || !event.event().robot_id.is_empty()
+            || !event.event().robot_boot_id.is_empty()
+            || event.event().source_sequence.is_some()
+            || !allows_source_payload(role, expected_kind, event.event())
+        {
+            return Err(Error::AccessDenied);
+        }
+        payloads.insert(
+            id.as_bytes().to_vec(),
+            event
+                .event()
+                .payload
+                .as_ref()
+                .ok_or(Error::Database)?
+                .value
+                .clone(),
+        );
+    }
+    Ok(payloads)
+}
