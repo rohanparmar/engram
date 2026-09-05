@@ -2,6 +2,9 @@
 
 pub(crate) mod postgres;
 
+#[cfg(test)]
+mod transaction_tests;
+
 pub use postgres::{list_entities_in_scoped_transaction, AliasValidity, EntityRegistry};
 
 use std::error::Error;

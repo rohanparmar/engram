@@ -14086,3 +14086,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   inferred. At the maintainer's request, three isolated implementation lanes
   now own model bindings, identity and source validation, with coordinator
   integration and independent review rotation. Their changes require new gates.
+- **E-04 caller-owned identity transactions:** Extracted complete canonical
+  Entity/hypothesis and human resolution/reversal transaction bodies without new
+  tables, protocol or public APIs. Real PostgreSQL composition tests prove
+  caller-controlled rollback/commit, exact retries and retained Claim/merge
+  lineage. Three identity cases and all-target Hub Clippy passed after an
+  observed synthetic policy-pin fixture correction and test-only style cleanup.
+  Missing-helper RED and all failed attempts remain retained in the E-04 report.
+  External mappings, qualified Homewalk review/model integration and full E-04
+  acceptance remain pending; fixed-head reviews/full gates are separate.
