@@ -14127,3 +14127,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   tested prerequisites; the 46-file descriptor12 Homewalk tuple preserves v1/v2
   hash-domain distinctions and existing routes. Post-gate evidence/docs do not
   alter the tested implementation or canonical acceptance statuses.
+- **E-04 durable mapping schema prerequisite:** Migration0033 adds forced-RLS,
+  append-only external identity allocation, canonical review-effect indexes and
+  exact-selector EvidenceSegment bindings. Session-local object/anchor IDs stay
+  distinct from candidate assertion IDs and labels. The canonical security
+  matrix failed RED before the tables existed; clean migration plus generated
+  snapshot/restore and security checks then passed. This early dependency
+  checkpoint enables coordinator migration0034; source/current-access/mapping
+  execution and complete E-04 acceptance are not claimed. Exact outputs and
+  limits are in the E-04 report; original source/task statuses are unchanged.
