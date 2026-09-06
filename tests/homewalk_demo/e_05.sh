@@ -5,6 +5,9 @@ cd "$repo_root"
 ./scripts/mise.sh exec -- cargo test --locked -p engram-validators --test homewalk_demo
 ./scripts/mise.sh exec -- cargo test --locked -p engram-hub --test homewalk_measurement_profiles
 ./scripts/mise.sh exec -- bash tests/site-ledger/postgres.sh \
+  review_cases::qualification_cases::savepoint::unavailable_later_selector_commits_unknown_without_fresh_prefix \
+  review_cases::qualification_cases::savepoint::corrupt_later_selector_commits_contradict_without_fresh_prefix \
+  review_cases::qualification_cases::savepoint::native_member_mismatch_rolls_back_fresh_normalization_before_commit \
   review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs \
   review_cases::qualification_cases::retained_containment_uses_verified_measurements \
   review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit \

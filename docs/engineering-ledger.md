@@ -14247,3 +14247,18 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   leaves one explicit savepoint rollback evidence gap; remediation and final
   full-test/persistence gates remain pending. The task branch is pushed; main,
   the accepted Homewalk handoff and canonical statuses are unchanged.
+- **E-05 public savepoint rollback evidence:** On
+  `task/E-05-savepoint-evidence` from root `6d914b2`, three actual signed-source
+  PostgreSQL cases prove that missing/corrupt later selectors and native-member
+  hash mismatch return typed public results without committing fresh canonical
+  Segment/link/index rows. Transaction-lock observers prove the genuine first
+  pending prefix; restored pristine controls commit the expected real roots.
+  Removing the rollback deliberately makes all three tests fail, and restoring
+  unchanged production code passes. This addresses an evidence gap, not a claimed
+  production defect. Tests, additive harness inventory and the E-05 report are
+  the only changes; no schema/protocol/source-fixture or runtime behavior changes.
+  Six numerical, three profile and ten real PostgreSQL cases pass in the complete
+  narrow E-05 script. Formatting, Hub Clippy and changed-shell checks pass; root
+  fixed gates and independent remediation review remain pending. Native/model/identity and
+  complete campaign acceptance are unchanged. Reverting this checkpoint removes
+  regression evidence only, with no data rollback or migration operation.

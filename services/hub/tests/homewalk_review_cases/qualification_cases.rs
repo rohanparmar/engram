@@ -13,6 +13,7 @@ use engram_validators::homewalk_demo::Reason;
 
 mod expiry;
 mod probes;
+mod savepoint;
 
 const CLOCK: &[u8] = br#"{"contract_version":"engram.homewalk-clock-limits/v1","name":"clock","version":"1","maximum_uncertainty_ns":100}"#;
 const FRAME: &[u8] = br#"{"contract_version":"engram.homewalk-frame-limits/v1","name":"frame","version":"1","coordinate_frame":"map","maximum_age_ns":1000000000,"up_axis":"Z"}"#;
@@ -417,6 +418,17 @@ async fn admit_sources(
     request: &HomewalkVerifiedImportRequest,
     payloads: &std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
 ) -> Uuid {
+    admit_sources_with_second_selector(store, actors, grants, request, payloads, false).await
+}
+
+async fn admit_sources_with_second_selector(
+    store: &mut HomewalkAdmissionStore<'_>,
+    actors: &[Uuid; 5],
+    grants: &[engram_hub::homewalk::admission::IssuedCapability],
+    request: &HomewalkVerifiedImportRequest,
+    payloads: &std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
+    second_selector: bool,
+) -> Uuid {
     let inner = request.import_request.as_ref().unwrap();
     for id in inner
         .source_event_ids
@@ -460,6 +472,12 @@ async fn admit_sources(
                 frame_end: Some(1),
                 ..Default::default()
             }];
+            if second_selector {
+                let mut second = event.evidence_refs[0].clone();
+                second.frame_start = Some(1);
+                second.frame_end = Some(2);
+                event.evidence_refs.push(second);
+            }
         }
         let registration = *source_schema_registrations()
             .iter()

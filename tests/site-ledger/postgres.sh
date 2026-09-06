@@ -30,7 +30,10 @@ test_target_for() {
       |identity_owner_correction_keeps_unresolved_target_and_confirmed_new_guards)
       printf 'identity_owner_lib\n'
       ;;
-    review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs \
+    review_cases::qualification_cases::savepoint::unavailable_later_selector_commits_unknown_without_fresh_prefix \
+      |review_cases::qualification_cases::savepoint::corrupt_later_selector_commits_contradict_without_fresh_prefix \
+      |review_cases::qualification_cases::savepoint::native_member_mismatch_rolls_back_fresh_normalization_before_commit \
+      |review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs \
       |review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments \
       |review_cases::qualification_cases::retained_containment_uses_verified_measurements \
       |review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit \
@@ -281,6 +284,9 @@ default_tests=(
   identity_evidence_normalization_bounds_aggregate_source_deadline
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
   review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs
+  review_cases::qualification_cases::savepoint::unavailable_later_selector_commits_unknown_without_fresh_prefix
+  review_cases::qualification_cases::savepoint::corrupt_later_selector_commits_contradict_without_fresh_prefix
+  review_cases::qualification_cases::savepoint::native_member_mismatch_rolls_back_fresh_normalization_before_commit
   review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments
   review_cases::qualification_cases::retained_containment_uses_verified_measurements
   review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit
