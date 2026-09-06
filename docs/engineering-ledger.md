@@ -14347,3 +14347,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   native package/current-source composition, qualification, identity allocation
   and complete E04 acceptance remain separate; no protocol/policy/status changes
   or native execution are implied.
+- **Native AR review remediation:** Reproduced integer `-0` selfhash rejection
+  and incorrect floating-hash acceptance through the real public decoder. A
+  scratch-only, quote/escape-aware complete-token adjustment now preserves
+  Python integer identity without changing raw bytes, strings or floating
+  exponent forms. Independent Python oracles cover nine signed-zero controls
+  and actual 0/1/65,536/65,537 anchor plus 0/1/128/129 lineage arrays. Six guard
+  mutations fail as intended and production collection limits are restored
+  unchanged. The original seven native vectors remain intact. Exact RED/GREEN
+  evidence is retained in the AR report. All 194 core tests plus one doc, 31
+  Python tests, Clippy/Ruff, formatting and static lint pass; independent closure
+  and new combined full gates remain pending. No new dependency/feature, protocol, policy,
+  qualification, native execution or ROOMPLAN implementation is introduced.

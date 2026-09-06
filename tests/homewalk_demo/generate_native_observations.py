@@ -83,6 +83,79 @@ def vector(name, document):
     }
 
 
+def signed_zero_vectors():
+    document = anchor_document()
+    document["anchors"][0]["classification"]["label"] = (
+        'literal -0; quote "-0"; slash \\-0; café 🫖'
+    )
+    raw = json.dumps(document, indent=2, ensure_ascii=False)
+    result = []
+    cases = [
+        (token, raw.replace('"confidence": 0.875', f'"confidence": {token}', 1))
+        for token in ["-0", "-0.0", "-0e0", "-0E+0", "-0e-0"]
+    ]
+    cases += [
+        ("only-string-minus-zero", raw),
+        (
+            "unicode-escaped-minus-zero",
+            json.dumps(document).replace('"confidence": 0.875', '"confidence": -0', 1),
+        ),
+        (
+            "integer-field-minus-zero",
+            raw.replace('"observed_at_session_ns": 2', '"observed_at_session_ns": -0', 1),
+        ),
+        (
+            "matrix-inner-minus-zero",
+            raw.replace("[\n        1,\n        0,", "[\n        1,\n        -0,", 1),
+        ),
+    ]
+    for name, changed in cases:
+        material = json.loads(changed)
+        digest = hashlib.sha256(
+            json.dumps(material, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        ).hexdigest()
+        wire = changed[:-1] + f', "artifact_sha256": "{digest}"}}\n'
+        result.append(
+            {
+                "name": name,
+                "raw_json": wire,
+                "raw_sha256": hashlib.sha256(wire.encode()).hexdigest(),
+                "artifact_sha256": digest,
+            }
+        )
+    return result
+
+
+def collection_boundaries():
+    result = []
+    cases = [("anchors", count, 1) for count in [0, 1, 65536, 65537]]
+    cases += [("lineage", 1, count) for count in [0, 1, 128, 129]]
+    for family, anchors, lineage in cases:
+        document = anchor_document()
+        source = document["anchors"][0]
+        document["anchors"] = [
+            source | {"anchor_id": f"engram-boundary-{index}"} for index in range(anchors)
+        ]
+        document["parent_lineage_sha256"] = [f"{index:064x}" for index in range(lineage)]
+        material = json.dumps(
+            document, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode()
+        digest = hashlib.sha256(material).hexdigest()
+        document["artifact_sha256"] = digest
+        raw = json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        result.append(
+            {
+                "name": f"{family}-{anchors if family == 'anchors' else lineage}",
+                "anchors": anchors,
+                "lineage": lineage,
+                "artifact_sha256": digest,
+                "raw_sha256": hashlib.sha256(raw).hexdigest(),
+                "raw_bytes": len(raw),
+            }
+        )
+    return result
+
+
 def expected():
     ordinary = anchor_document()
     numbers = copy.deepcopy(ordinary)
@@ -132,6 +205,8 @@ def expected():
     return {
         "provenance": "Engram-authored synthetic data; no captured or copied Homewalk data",
         "native_source_revision": "fceb11b0879f276d4a7094dfaada74a9c7df1810",
+        "signed_zero_vectors": signed_zero_vectors(),
+        "collection_boundaries": collection_boundaries(),
         "vectors": [
             vector("ordinary", ordinary),
             vector("numeric-unicode", numbers),
@@ -148,9 +223,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    wire = json.dumps(expected(), indent=2, ensure_ascii=False) + "\n"
+    document = expected()
+    wire = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
     if args.write:
         OUTPUT.write_text(wire)
-    elif json.loads(OUTPUT.read_text()) != expected():
+    elif json.loads(OUTPUT.read_text()) != document:
         raise SystemExit("native observation fixture drift")
-    print("native observation Python oracle: 7 synthetic vectors")
+    print("native observation Python oracle: 7 base, 9 signed-zero, 8 collection vectors")

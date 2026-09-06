@@ -43,7 +43,12 @@ not RFC 8785, the integer-only package-index profile, or an Event/request hash.
 
 The observation-local encoder preserves integer versus float identity (`1`
 versus `1.0`), signed floating zero, Python exponent formatting and UTF-16 JSON
-escapes. Native JSON Schema integer fields also accept mathematically integral
+escapes. In particular, the integer token `-0` hashes as Python integer `0`,
+while `-0.0` and exponent forms such as `-0e-0` remain floating `-0.0`. After
+closed JSON validation, a quote/escape-aware lexical pass adjusts only complete
+integer `-0` tokens in a scratch parsing buffer to compensate for serde_json's
+float classification. No retained byte, raw digest, string or exponent sign is
+changed. Native JSON Schema integer fields also accept mathematically integral
 float encodings; the checked typed conversion does not rewrite hash material.
 `serde_json`'s existing pinned dependency enables `float_roundtrip` because an
 independent decimal regression otherwise decoded one ULP incorrectly. No
@@ -64,9 +69,16 @@ Read-only authenticated source inspection used the fixed Homewalk revision:
 - [JSON Schema numeric semantics](https://json-schema.org/understanding-json-schema/reference/numeric)
   distinguish mathematical integers from their JSON lexical encoding.
 
-The seven vectors are independently Engram-authored synthetic data, regenerated
+The seven base vectors, nine signed-zero controls and eight collection-endpoint
+hash recipes are independently Engram-authored synthetic data, regenerated
 by `tests/homewalk_demo/generate_native_observations.py`. Python's standard
 library provides the independent hash oracle. No Homewalk implementation or
 example is copied: the upstream CC0 notice is scoped to
 `fixtures/homewalk/golden-v2`, not the spatial `examples/` directory. Inspection
 does not prove Homewalk/Swift/device execution or cross-repository acceptance.
+
+Collection recipes independently pin hashes for actual anchor counts
+0/1/65,536/65,537 and lineage counts 0/1/128/129. Rust builds the complete
+documents, matches their exact raw hashes against Python, then calls the public
+decoder with sufficient byte budget. This avoids committing giant duplicated
+raw fixtures without omitting inclusive-limit or overflow evidence.

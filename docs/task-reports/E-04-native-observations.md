@@ -1,5 +1,81 @@
 # E-04 native AR source-observation prerequisite
 
+## Signed-zero and collection-bound review remediation
+
+The bounded remediation starts from the frozen AR checkpoint
+`6d981ec3c19cb29f2bd5d4043befd1f2322a9041` on
+`task/E-04-native-ar-fixes`. Independent Standards found one actual selfhash
+defect and one collection-limit evidence gap. This section records their
+implementation/evidence remediation, not self-certified review closure.
+
+Two public decoder regressions reproduced the real defect: a Python-hash-valid
+integer `-0` returned HashMismatch, while replacing its selfhash with the
+different floating `-0.0` hash incorrectly returned Ok. Pinned serde_json's
+`parse_number` classifies integer `-0` as floating negative zero; Python's
+native owner hashes it as integer `0`. The fix applies only after the complete
+closed JSON validation: a quote/escape-aware lexical pass replaces the minus
+of complete integer `-0` tokens with whitespace in a scratch parsing buffer.
+Both token boundaries are checked, so exponent `-0e-0`, genuine floating zero,
+string literals and escaped Unicode retain their native meaning. Retained
+bytes and raw SHA-256 are unchanged. No dependency/feature/version/lock change,
+new public constructor, authority, schema or guard relaxation is introduced.
+
+Nine independent Python oracle cases cover `-0`, `-0.0`, `-0e0`, `-0E+0`,
+`-0e-0`, literal/quoted/backslash string content, escaped and unescaped Unicode,
+an integer timestamp field and an inner matrix element. The first lexical-fix
+attempt still mishandled an exponent sign; that failure is retained separately,
+and complete start/end token checks made the full corpus pass. The wrong-hash
+negative remains required. The original seven vectors and exact embedded raw
+bytes compare identically to the frozen base.
+
+Eight compact Python-generated recipes independently pin the exact raw bytes'
+digest, length and native selfhash for actual anchor counts 0/1/65,536/65,537
+and sorted lineage counts 0/1/128/129. Rust creates the full documents with
+unique IDs, matches the independent raw digest before calling the public
+decoder, and uses a sufficient explicit byte budget. These are actual arrays,
+not only edits to declared limits. Both inclusive maxima pass; empty and
+overflowing collections fail. No giant duplicate fixture is committed.
+
+Six separate deliberate guard mutations each went RED: allowing empty anchors,
+lowering the inclusive anchor limit, allowing one extra anchor, and the
+corresponding three lineage changes. All original 1..65,536 and 1..128 guards
+were restored exactly before the final suite. These are sensitivity experiments
+closing missing evidence, not six newly discovered production defects.
+
+Exact development output is retained under
+`/tmp/engram-ar-remediation-evidence.SeXjKN/`. The public signed-zero command is
+`cargo test --locked -p engram-core --test homewalk_native_observations negative_zero`;
+the actual endpoint command filters `collection_endpoints`. Observed final
+results: all 194 engram-core tests plus one compile-fail doc test pass, including
+the ten AR public-seam tests; 31 Python tests, the expanded independent oracle,
+focused all-target Clippy/Ruff, `just fmt`, `just lint` and manifest checks pass.
+Full combined `just test`/persistence tests were not run in this parallel lane.
+Independent closure review, native package qualification and Homewalk/Swift/
+device acceptance remain parent-owned gates, never inferred from remediation.
+
+The sealed archive `/tmp/engram-ar-remediation-evidence.SeXjKN.tar.gz` contains
+21 exact streams and a README (23 tar entries including its directory), SHA-256
+`2f906544142487ad76067715a21ebb0a89ff993c905f5d0ce251186cb5f234ae`.
+
+Selected exact stream hashes (all streams retained, including the unsuccessful
+intermediate lexical attempt):
+
+| Stream | Result | SHA-256 |
+| --- | --- | --- |
+| `negative-zero-public-red.log` | both original public failures reproduced | `d644810e690a77293e1b6b604795268e7206dd9ca2065fb61a3f5ccb61dfd248` |
+| `negative-zero-complete-green.log` | nine cases and wrong-hash negative PASS | `466afc7c9998aaadfed26b8bf1eb69b7685ffb55bc423b051250ea30cc51d178` |
+| `anchor-empty-guard-mutation-red.log` | deliberate mutation RED | `b676237ce03eae646412b7e9190027188a90cfc67c4dff5f5303d81b4608e172` |
+| `anchor-inclusive-guard-mutation-red.log` | deliberate mutation RED | `951f194bdf5ee182c550e7aa1e4f4a12c8b25e1d6169a1ff99731d22168bdfcb` |
+| `anchor-overflow-guard-mutation-red.log` | deliberate mutation RED | `56a50ee3d35ef5a6d4b76aa310e919f00aaf7a50764d44a2938518836a54da40` |
+| `lineage-empty-guard-mutation-red.log` | deliberate mutation RED | `1f2f18b5e7a3c9f738f403f4417c1a7bc0287263eaff32d395fe503fd6be5f1f` |
+| `lineage-inclusive-guard-mutation-red.log` | deliberate mutation RED | `bc8561473cf651bb3e8d3a484bccbb832a70af463829d80d8278d6bcc87dc45e` |
+| `lineage-overflow-guard-mutation-red.log` | deliberate mutation RED | `93c6f49ef1f8006ad8197881ffcb9310b748bd9e1fc42d5cd5f778d47bf2acb1` |
+| `core-package-final.log` | 194 tests and one doc PASS | `0caf51b1692c5c0ff68f20daa28076c46895c65187a12d0d945c2cd9738d58e5` |
+| `python-contracts-final.log` | 31 tests PASS | `a4ffe70e5803b6b229c1e8177e5323ef57dcdbb817d1c07e4794654039a4f4d2` |
+| `just-lint.log` | complete static gate PASS | `8846e110fadd0a5a181f65d8ca4cb0c45cbdd218e8a611f5a3fdfbd324a1505a` |
+
+## Original AR checkpoint evidence
+
 Base: `7ceb362df77d341a48c1498863a489f172cb4e7d`; task branch
 `task/E-04-native-observations`. This is the explicitly assigned C02/E03/E04
 consumer slice, not completion of the original campaign requirements or mapped
