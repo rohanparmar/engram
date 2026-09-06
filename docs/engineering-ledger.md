@@ -14173,3 +14173,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Initial compiler and corruption-fixture setup failures are retained honestly.
   Full fixed integration gates, native verification, effects and canonical
   acceptance remain pending; this checkpoint unblocks the parallel owners.
+- **E-04 catalog-backed identity evidence:** Added a caller-owned normalization
+  seam that reopens actual signed MCAP selectors and retains exact source/content
+  lineage in once-allocated canonical Segments, without qualifying identity or
+  independent roots. Three PostgreSQL scenarios pass after a meaningful hidden
+  canonical-link retry RED/GREEN fix; original source/wire corruption and partial
+  rollback are covered. Formatting passes. The E-05 consumer, further boundary/
+  concurrent tests, integrated lint/full gates and independent review remain
+  pending; no full E-04 or campaign acceptance is inferred.

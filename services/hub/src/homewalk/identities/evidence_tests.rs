@@ -1,0 +1,477 @@
+//! Canonical catalog/transaction seam, using real synthetic MCAP and signed Events.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+use ed25519_dalek::SigningKey;
+use engram_core::event::{evidence_object_schema_registration, SchemaAdmission};
+use engram_core::proto::{
+    EventEnvelope, EvidenceObject, EvidenceReference, HomewalkSourceSelection,
+};
+use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
+use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use engram_evidence::{ContentSha256, EvidenceId, LocalLocator, PrivacyClass, StableLocator};
+use engram_mcap_adapter::IndexLimits;
+use prost::Message as _;
+use tokio_postgres::{Client, IsolationLevel, NoTls};
+use uuid::Uuid;
+
+use crate::events::{scope_transaction, EventAppendDisposition, SiteEventContext, SiteEventLedger};
+use crate::evidence::{
+    EvidenceAccessContext, EvidenceAccessPolicy, EvidenceOperation, IndexMcap, LocalSiteMcapCatalog,
+};
+
+#[derive(Clone)]
+struct ReadPolicy(Arc<AtomicBool>);
+impl EvidenceAccessPolicy for ReadPolicy {
+    fn authorize_catalog_lookup(
+        &self,
+        context: &EvidenceAccessContext,
+        _: EvidenceOperation,
+        evidence: EvidenceId,
+    ) -> bool {
+        self.0.load(Ordering::SeqCst)
+            && context == &access()
+            && evidence.as_bytes() == id(22).as_bytes()
+    }
+    fn authorize(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        privacy: PrivacyClass,
+    ) -> bool {
+        self.authorize_catalog_lookup(context, operation, evidence)
+            && privacy == PrivacyClass::SensitivePersonal
+    }
+    fn authorize_source(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        locator: &StableLocator,
+    ) -> bool {
+        self.authorize_catalog_lookup(context, operation, evidence)
+            && matches!(locator, StableLocator::Local(value) if value.root_id() == "identity-test" && value.relative_path() == "source.mcap")
+    }
+}
+
+struct Fixture {
+    root: PathBuf,
+    source: BTreeMap<Vec<u8>, Vec<u8>>,
+    catalog: LocalSiteMcapCatalog<ReadPolicy>,
+    permitted: Arc<AtomicBool>,
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(self.root.join("source.mcap"));
+        let _ = std::fs::remove_dir(&self.root);
+    }
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_is_exact_atomic_and_current() {
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let fixture = fixture(&url).await;
+    let mut client = connect(&url).await;
+    let tx = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::ReadCommitted)
+        .start()
+        .await
+        .unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let first: super::NormalizedIdentityEvidence =
+        super::normalize_identity_evidence_in_transaction(
+            &tx,
+            &access(),
+            &fixture.source,
+            &fixture.catalog,
+            &[selection(0)],
+        )
+        .await
+        .unwrap();
+    let item = first.get(&selection(0)).unwrap();
+    assert_eq!(item.resolved().messages().len(), 2);
+    assert_eq!(
+        item.resolved().messages()[0].log_time_ns(),
+        1_700_000_000_000_000_101
+    );
+    assert_eq!(item.selector().start_time.as_ref().unwrap().nanos, 101);
+    assert_eq!(item.resolved().content(), digest());
+    assert_eq!(item.source(), &selection(0));
+    tx.rollback().await.unwrap();
+    assert_eq!(normalized_count(&mut client).await, 0);
+
+    let tx = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::ReadCommitted)
+        .start()
+        .await
+        .unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let normalized = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)],
+    )
+    .await
+    .unwrap();
+    let committed_id = normalized.get(&selection(0)).unwrap().segment_id();
+    tx.commit().await.unwrap();
+    assert_eq!(normalized_count(&mut client).await, 1);
+    drop(client);
+
+    let mut client = connect(&url).await;
+    let tx = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::ReadCommitted)
+        .start()
+        .await
+        .unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let retry = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)],
+    )
+    .await
+    .unwrap();
+    assert_eq!(retry.get(&selection(0)).unwrap().segment_id(), committed_id);
+    tx.commit().await.unwrap();
+    fixture.permitted.store(false, Ordering::SeqCst);
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    assert!(super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)]
+    )
+    .await
+    .is_err());
+    tx.rollback().await.unwrap();
+    assert_eq!(normalized_count(&mut client).await, 1);
+}
+
+async fn normalized_count(client: &mut Client) -> i64 {
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let row = tx.query_one("SELECT (SELECT count(*) FROM engram.homewalk_identity_evidence),(SELECT count(*) FROM engram.evidence_segments),(SELECT count(*) FROM engram.event_evidence_segments)", &[]).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(row.get::<_, i64>(0), row.get::<_, i64>(1));
+    assert_eq!(row.get::<_, i64>(0), row.get::<_, i64>(2));
+    row.get(0)
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sources() {
+    use crate::evidence::EvidenceCatalogError as Error;
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let fixture = fixture(&url).await;
+    let mut client = connect(&url).await;
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let result = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0), selection(1)],
+    )
+    .await;
+    assert!(matches!(result, Err(Error::InvalidReference)));
+    tx.rollback().await.unwrap();
+    assert_eq!(normalized_count(&mut client).await, 0);
+    let mut changed_sources = fixture.source.clone();
+    changed_sources
+        .get_mut(&id(21).as_bytes().to_vec())
+        .unwrap()
+        .push(0);
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    assert!(matches!(
+        super::normalize_identity_evidence_in_transaction(
+            &tx,
+            &access(),
+            &changed_sources,
+            &fixture.catalog,
+            &[selection(0)]
+        )
+        .await,
+        Err(Error::Corrupt)
+    ));
+    tx.rollback().await.unwrap();
+    assert_eq!(normalized_count(&mut client).await, 0);
+    check_corrupt_source(&mut client, &fixture).await;
+    let admin = connect(&std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap()).await;
+    admin.batch_execute("CREATE POLICY e04_hide_source ON engram.event_admission_records AS RESTRICTIVE FOR SELECT TO engram_app USING (false)").await.unwrap();
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let hidden = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)],
+    )
+    .await;
+    tx.rollback().await.unwrap();
+    admin
+        .batch_execute("DROP POLICY e04_hide_source ON engram.event_admission_records")
+        .await
+        .unwrap();
+    assert!(matches!(hidden, Err(Error::NotFound)));
+    assert_eq!(normalized_count(&mut client).await, 0);
+}
+
+async fn check_corrupt_source(client: &mut Client, fixture: &Fixture) {
+    use crate::evidence::EvidenceCatalogError as Error;
+    let path = fixture.root.join("source.mcap");
+    let original = std::fs::read(&path).unwrap();
+    let mut changed = original.clone();
+    let sample = changed
+        .windows(14)
+        .position(|value| value == b"{\"sample\":101,")
+        .unwrap();
+    changed[sample + 12] = b'9';
+    std::fs::write(&path, changed).unwrap();
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let result = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)],
+    )
+    .await;
+    tx.rollback().await.unwrap();
+    std::fs::write(&path, original).unwrap();
+    assert!(matches!(result, Err(Error::ContentChanged)));
+    assert_eq!(normalized_count(client).await, 0);
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_rechecks_retained_lineage() {
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let fixture = fixture(&url).await;
+    let mut client = connect(&url).await;
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)],
+    )
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+    let admin = connect(&std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap()).await;
+    admin.batch_execute("CREATE POLICY e04_hide_normalized_link ON engram.event_evidence_segments AS RESTRICTIVE FOR SELECT TO engram_app USING (false)").await.unwrap();
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let hidden = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &access(),
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)],
+    )
+    .await;
+    tx.rollback().await.unwrap();
+    admin
+        .batch_execute("DROP POLICY e04_hide_normalized_link ON engram.event_evidence_segments")
+        .await
+        .unwrap();
+    assert!(
+        hidden.is_err(),
+        "an existing normalized ID must not bypass hidden canonical lineage"
+    );
+    assert_eq!(normalized_count(&mut client).await, 1);
+}
+
+async fn fixture(url: &str) -> Fixture {
+    let root = std::env::temp_dir().join(format!("engram-e04-selector-{}", Uuid::now_v7()));
+    std::fs::create_dir(&root).unwrap();
+    std::fs::copy(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../adapters/mcap/fixtures/synthetic-two-channel.mcap"),
+        root.join("source.mcap"),
+    )
+    .unwrap();
+    let bytes = std::fs::metadata(root.join("source.mcap")).unwrap().len();
+    let wire = source_wire(bytes);
+    let schemas = [evidence_object_schema_registration()];
+    let mut ledger =
+        SiteEventLedger::open_local_candidate(url, event_context(), &schemas, source_policy())
+            .await
+            .unwrap();
+    let result = ledger.append_local_candidate_batch(&[&wire]).await.unwrap();
+    assert!(matches!(
+        result.results[0].disposition,
+        EventAppendDisposition::Accepted(_)
+    ));
+    let permitted = Arc::new(AtomicBool::new(true));
+    let catalog = LocalSiteMcapCatalog::new(
+        url,
+        access(),
+        "identity-test",
+        &root,
+        limits(),
+        ReadPolicy(permitted.clone()),
+    )
+    .unwrap();
+    catalog
+        .index_mcap(&IndexMcap {
+            evidence_id: EvidenceId::new(*id(22).as_bytes()),
+            locator: StableLocator::Local(
+                LocalLocator::new("identity-test", "source.mcap").unwrap(),
+            ),
+            expected_content: Some(digest()),
+            privacy: PrivacyClass::SensitivePersonal,
+        })
+        .await
+        .unwrap();
+    Fixture {
+        root,
+        source: BTreeMap::from([(id(21).as_bytes().to_vec(), wire)]),
+        catalog,
+        permitted,
+    }
+}
+
+fn source_wire(bytes: u64) -> Vec<u8> {
+    let mut event = EventEnvelope::decode(
+        include_bytes!("../../../../../tests/fixtures/golden_event.pb").as_slice(),
+    )
+    .unwrap();
+    event.event_id = id(21).as_bytes().to_vec();
+    event.causal_parent_ids.clear();
+    let payload = event.payload.as_mut().unwrap();
+    let mut object = EvidenceObject::decode(payload.value.as_slice()).unwrap();
+    object.evidence_id = id(22).as_bytes().to_vec();
+    object.byte_size = bytes;
+    object.kind = engram_core::proto::EvidenceKind::Mcap as i32;
+    object.mime_type = "application/mcap".into();
+    object.encrypted = false;
+    object.key_reference.clear();
+    object.sha256 = digest().as_bytes().to_vec();
+    object.uri = "engram://synthetic/identity-source".into();
+    payload.value = object.encode_to_vec();
+    event.evidence_refs = vec![EvidenceReference {
+        evidence_id: id(22).as_bytes().to_vec(),
+        start_time: Some(prost_types::Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 101,
+        }),
+        channel_or_topic: "/camera/front/raw".into(),
+        ..Default::default()
+    }];
+    event.signature = None;
+    event.content_hash.clear();
+    let registrations = [evidence_object_schema_registration()];
+    let unsigned_wire = event.encode_to_vec();
+    let unsigned = SchemaAdmission::new(&registrations)
+        .unwrap()
+        .decode(&unsigned_wire)
+        .unwrap();
+    sign(
+        &unsigned,
+        &SigningKeyRecord::new(
+            &SigningKey::from_bytes(&[0x42; 32]),
+            KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0).unwrap(),
+        ),
+    )
+    .unwrap()
+    .wire()
+    .to_vec()
+}
+
+fn source_policy() -> SourceAdmissionPolicySnapshot {
+    let mut body: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../../../../../config/event-source-admission/draft-m1-002-source-profile.json"
+    ))
+    .unwrap();
+    body["sources"][0]["keys"][0]["public_key"] =
+        serde_json::json!(hex(SigningKey::from_bytes(&[0x42; 32])
+            .verifying_key()
+            .as_bytes()));
+    SourceAdmissionPolicySnapshot::compile(serde_json::to_vec(&body).unwrap().into_boxed_slice())
+        .unwrap()
+}
+
+fn digest() -> ContentSha256 {
+    // Existing independently pinned synthetic MCAP fixture digest.
+    ContentSha256::from_bytes([
+        0x24, 0xca, 0x1e, 0x65, 0xa0, 0x61, 0x64, 0xe3, 0xaf, 0x1b, 0x49, 0xf8, 0x6b, 0xf2, 0xad,
+        0x85, 0x18, 0x88, 0x91, 0x58, 0x82, 0xa1, 0x34, 0xb3, 0xfa, 0x3c, 0x14, 0x0d, 0x39, 0x7e,
+        0x91, 0x87,
+    ])
+}
+fn hex(bytes: &[u8]) -> String {
+    let mut text = String::new();
+    for byte in bytes {
+        write!(&mut text, "{byte:02x}").unwrap();
+    }
+    text
+}
+fn id(value: u8) -> Uuid {
+    Uuid::parse_str(&format!("01989abc-0000-7000-8000-{value:012x}")).unwrap()
+}
+fn event_context() -> SiteEventContext {
+    SiteEventContext::new(id(2), id(3), id(4), "fixture").unwrap()
+}
+fn access() -> EvidenceAccessContext {
+    EvidenceAccessContext::new(
+        *id(2).as_bytes(),
+        *id(3).as_bytes(),
+        *id(4).as_bytes(),
+        "fixture",
+    )
+    .unwrap()
+}
+fn selection(ordinal: u32) -> HomewalkSourceSelection {
+    HomewalkSourceSelection {
+        event_id: id(21).as_bytes().to_vec(),
+        evidence_ref_ordinal: Some(ordinal),
+    }
+}
+async fn connect(url: &str) -> Client {
+    let (client, connection) = tokio_postgres::connect(url, NoTls).await.unwrap();
+    tokio::spawn(async move {
+        connection.await.unwrap();
+    });
+    client
+}
+fn limits() -> IndexLimits {
+    IndexLimits {
+        max_file_bytes: 65_536,
+        max_record_bytes: 65_536,
+        max_chunks: 16,
+        max_decoded_chunk_bytes: 65_536,
+        max_total_decoded_chunk_bytes: 65_536,
+        max_schema_records: 16,
+        max_schema_bytes: 65_536,
+        max_channel_records: 16,
+        max_message_records: 256,
+        max_message_bytes: 65_536,
+        max_metadata_records: 16,
+        max_metadata_bytes: 65_536,
+        max_string_bytes: 4096,
+        max_attachment_records: 16,
+    }
+}

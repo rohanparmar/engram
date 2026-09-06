@@ -12,6 +12,11 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    identity_evidence_normalization_is_exact_atomic_and_current \
+      |identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sources \
+      |identity_evidence_normalization_rechecks_retained_lineage)
+      printf 'identity_evidence_lib\n'
+      ;;
     identity_owner_transaction_rolls_back_entity_and_hypothesis \
       |identity_owner_transaction_rolls_back_resolution_and_reversal)
       printf 'identity_owner_lib\n'
@@ -248,6 +253,9 @@ default_tests=(
   reviewed_source_cases::reviewed_source_routes_authorize_before_polling_untrusted_body
   identity_owner_transaction_rolls_back_entity_and_hypothesis
   identity_owner_transaction_rolls_back_resolution_and_reversal
+  identity_evidence_normalization_is_exact_atomic_and_current
+  identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sources
+  identity_evidence_normalization_rechecks_retained_lineage
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
   reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts
   reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts
@@ -347,6 +355,12 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     expected_test_name="inspector::tests::$acceptance_test"
     test_command=(
       ./scripts/mise.sh exec -- cargo test -p engram-inspector-api
+      "$expected_test_name" -- --exact --ignored --test-threads=1
+    )
+  elif [[ "$test_target" == "identity_evidence_lib" ]]; then
+    expected_test_name="homewalk::identities::evidence_tests::$acceptance_test"
+    test_command=(
+      ./scripts/mise.sh exec -- cargo test --locked -p engram-hub --lib
       "$expected_test_name" -- --exact --ignored --test-threads=1
     )
   elif [[ "$test_target" == "identity_owner_lib" ]]; then
