@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
     "api/homewalk-import-v2.openapi.yaml",
+    "python/engram/homewalk_review_inputs.py",
+    "config/schema-registry/homewalk-review-inputs-v1-validator.json",
     "proto/engram/v1/homewalk_review_inputs.proto",
     "proto/compatibility/draft-baselines/0013-homewalk-review-inputs.binpb",
     "specs/homewalk-demo/v1/review-inputs.md",

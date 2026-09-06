@@ -266,7 +266,7 @@ fn text(value: &str, max: usize) -> bool {
     !value.is_empty() && value.len() <= max && !value.chars().any(char::is_control)
 }
 
-fn timestamp(value: &prost_types::Timestamp) -> Result<(), ContractError> {
+pub(crate) fn timestamp(value: &prost_types::Timestamp) -> Result<(), ContractError> {
     check(
         (-62_135_596_800..=253_402_300_799).contains(&value.seconds)
             && (0..1_000_000_000).contains(&value.nanos),
@@ -277,7 +277,7 @@ fn time_key(value: &prost_types::Timestamp) -> (i64, i32) {
     (value.seconds, value.nanos)
 }
 
-fn interval(value: &TimeInterval) -> Result<(), ContractError> {
+pub(crate) fn interval(value: &TimeInterval) -> Result<(), ContractError> {
     let start = required(value.start.as_ref())?;
     timestamp(start)?;
     if let Some(end) = &value.end {
@@ -315,7 +315,7 @@ pub(crate) fn scope(value: &Scope) -> Result<(), ContractError> {
     Ok(())
 }
 
-fn artifact(value: &HomewalkArtifactReference, kind: i32) -> Result<(), ContractError> {
+pub(crate) fn artifact(value: &HomewalkArtifactReference, kind: i32) -> Result<(), ContractError> {
     let identity = required(value.artifact.as_ref())?;
     check(
         value.kind == kind

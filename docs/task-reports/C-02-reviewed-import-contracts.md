@@ -41,7 +41,7 @@ Exact RED/GREEN output is retained at `/tmp/engram-v2-receipt-evidence.yTGKDq`.
 and all 28 Homewalk Python tests pass. The consumer manifest was mechanically
 refreshed. Full fmt/lint/test and independent review of the final integrated
 revision remain coordinator-owned; this is an early requested contract handoff.
-# Descriptor 13 creation checkpoint (partial)
+## Descriptor 13 creation checkpoint (partial, d659d4c)
 
 The additive contracts and owner boundaries are recorded in
 `specs/homewalk-demo/v1/review-inputs.md`. Four-language bindings are generated
@@ -50,3 +50,32 @@ are preserved. The first public Rust declaration decoder was test-first:
 unresolved-import RED, then one independently encoded positive fixture GREEN.
 Remaining negative cases, teaching/measurement/effect consumers and Python
 conformance follow this checkpoint. It is not complete C-02 acceptance.
+
+## Closed input consumer continuation
+
+Four Rust/Python public decoders now validate the additive identity declaration,
+actual identity-effect receipt, explicit predicate teaching and SERVICE
+measurement profiles. The independent raw-wire corpus contains 112 cases,
+including unknown/duplicate/truncated fields, exact candidate-reference shape,
+SUBJECT-only effects, real RemainUnresolved resolution shape, canonical Person
+versus external object values, explicit correction lineage, nanosecond half-open
+intervals, artifact kinds, finite same-frame bounds and paired error inputs.
+Missing optional uncertainty remains absent; shape never confers qualification.
+
+Separate four-entry and explicit composite nine-entry registry constructors
+preserve original five-entry schemas and the separate model-binding profile.
+The golden Event retains exact bytes and schema-entry identity across five/nine
+registries but has distinct full-registry receipts. Runtime dispatch must check
+the original full receipt; root owns v2 ingress and mixed-source retained reads.
+Current runtime integration is tracked by coordinator checkpoint `50ab5f0`,
+which includes local v2 journal/routes; the earlier pure receipt section above
+does not describe current runtime absence.
+
+RED was observed separately for missing declaration, effect, teaching,
+measurement, Python and registration entry points. Evidence captures are at
+`/tmp/engram-review-inputs-evidence.r6ai2o` (named excerpts are not full logs).
+The final consumer corpus passed Rust and Python; original Homewalk consumer
+regressions also passed. All 30 Homewalk Python tests passed after mechanically
+refreshing the consumer manifest. Narrow core Clippy and `just fmt` passed.
+Full integrated fmt/lint/test, PostgreSQL effects and independent two-axis review
+remain coordinator-owned; none are implied by these synthetic codec checks.

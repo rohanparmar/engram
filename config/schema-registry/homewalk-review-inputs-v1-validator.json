@@ -1,0 +1,53 @@
+{
+  "validator_bundle": "engram.homewalk-review-inputs/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION_OR_QUALIFICATION",
+  "descriptor": "proto/compatibility/draft-baselines/0013-homewalk-review-inputs.binpb",
+  "descriptor_sha256": "14e83b65ecdb2c8328fe00d7d6dc34b3d6102422adcfbfe471ef003874131862",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.identity.observed",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkObservedIdentityDeclaration",
+      "schema_version": "homewalk-observed-identity-v1",
+      "required_source_role": "BRIDGE"
+    },
+    {
+      "event_type": "engram.homewalk.identity.mapping.recorded",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkIdentityMappingEffect",
+      "schema_version": "homewalk-identity-effect-v1",
+      "required_source_role": "BRIDGE_OR_EXPLICIT_SERVICE_OWNER"
+    },
+    {
+      "event_type": "engram.homewalk.predicate.taught",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkPredicateTeaching",
+      "schema_version": "homewalk-predicate-teaching-v1",
+      "required_source_role": "HUMAN"
+    },
+    {
+      "event_type": "engram.homewalk.observation.measured",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkObservationMeasurement",
+      "schema_version": "homewalk-observation-measurement-v1",
+      "required_source_role": "EXPLICIT_ALLOWLISTED_SERVICE_MEASUREMENT_OWNER"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-closed-field-path-preflight-v1",
+    "closed-protobuf-known-field-equality-v1",
+    "explicit-source-candidate-value-time-frame-and-effect-shape-v1"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_occurrences_including_nested": 4096,
+    "message_nesting_depth": 8,
+    "individual_string_or_bytes": 256
+  },
+  "owner_checks_required_separately": [
+    "exact-wire-signature-current-persisted-source-policy-and-original-registry-identity",
+    "immutable-actor-role-explicit-owner-allowlist-current-capability-and-scope",
+    "exact-retained-candidate-batch-source-native-member-and-artifact-correlation",
+    "PUBLIC_OBSERVED-session-slot-identity-not-assertion-ID-aliasing",
+    "canonical-owner-effects-with-distinct-history-row-and-signed-receipt-Event-IDs",
+    "explicit-HUMAN-teaching-not-identity-review-and-append-only-correction-lineage",
+    "independent-root-resolution-current-evidence-access-and-configured-measurement-limits",
+    "no-MODEL-self-qualification-no-caller-root-IDs-no-inferred-confidence-or-authority"
+  ]
+}

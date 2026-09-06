@@ -55,5 +55,20 @@ This profile applies only to these payloads. Signed Event wire is retained
 verbatim and is never normalized. Registration in a new schema profile must
 not rewrite existing five-entry source or one-entry model-binding registries.
 
+`review_input_schema_registrations()` exposes exactly the four new entries;
+`reviewed_source_schema_registrations()` explicitly composes the original five
+entries and those four. Its full nine-entry registry receipt is distinct even
+for an unchanged EvidenceObject. A receiving owner must preserve the original
+full registry identity on retry/read, not merely match an individual schema
+entry. Current policy checks remain mandatory. The v1 source route does not
+automatically accept this v2 profile. Mapping-effect ingress is owner-only;
+a valid BRIDGE payload cannot manufacture actual identity effects.
+
+Rust and Python expose `decode_observed_identity_declaration`,
+`decode_identity_mapping_effect`, `decode_predicate_teaching`, and
+`decode_observation_measurement`. They verify shape only. In particular an
+absent optional `clock_uncertainty_ns` remains absent, not measured zero;
+missing geometry, precision inputs or receiver limits cannot qualify a Claim.
+
 Synthetic codec fixtures are not signatures, qualification results, canonical
 owner effects, native/device execution or cross-repository acceptance evidence.
