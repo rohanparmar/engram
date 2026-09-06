@@ -65,6 +65,10 @@
       "sha256": "376b6b660742128647b551e05a21ef9753c2d743b8fe9c0b7264178641f74233"
     },
     {
+      "path": "crates/engram-core/src/homewalk_native_index.rs",
+      "sha256": "f022bb28bc552d997f38a2aba4a824488f641682a229ea699dcdae786e814dd2"
+    },
+    {
       "path": "crates/engram-core/src/homewalk_operations.rs",
       "sha256": "4eb89ad2906bc5645ccd48d0cf40b2548ce8c4554fd1ead83de391cdd36edb30"
     },
@@ -165,6 +169,14 @@
       "sha256": "2a5dd7c6da2f0d84157223836ab24ea9fc00e3a6727a71da8a5a9f862abd60b5"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/native-index-vectors.json",
+      "sha256": "50f01d72d5037d30a600b122000e90591ea426c1657fc4ddcc7b90ec070005c9"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/native-package-index.base64",
+      "sha256": "ef4cfe551f7edc68b5aec1bc1213a971fc1ddace50d64754340d4f69c79c0028"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/operations.json",
       "sha256": "bbe0bb856c8ff0a3e4caf12090964d5a68ee204a29a0fdf1077d5e4800fc7049"
     },
@@ -189,6 +201,10 @@
       "sha256": "9791f54493144da1c5cbd6e3843c12a3400782ae7d9220970b035fe73cdfc8ad"
     },
     {
+      "path": "specs/homewalk-demo/v1/native-index.md",
+      "sha256": "38c5e0a3d2e3bb82ecec3676119876efd29650c1e9dd437ddfca211aa5a05a93"
+    },
+    {
       "path": "specs/homewalk-demo/v1/review-inputs.md",
       "sha256": "a117f28a3c9bbce50b738a29826507b33771763c495248d5bd3f49c515849c4c"
     },
@@ -202,11 +218,15 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "1527d70d4af957f39ca2993222bdb67964f9c0fcdf23ab518608fab09dceb9b1"
+      "sha256": "9809dc397899d0e50061507d23970b98fa0fac07addb8cebccc0ee06d89d7373"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
       "sha256": "ded2c2701d7b6e39986b9814cdd4838ed2db782f7a2eca6738383275830b9d49"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_index_vectors.py",
+      "sha256": "b97e0b2deb0724625cd80627a698f4043a932086c33e6c31cc0c35198c6a5daa"
     },
     {
       "path": "tests/homewalk_demo/generate_operations.py",

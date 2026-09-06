@@ -14259,3 +14259,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Clippy reports that unused composition, and full fixed gates/review remain root
   work. No native qualification, Claim/projection, COMPLETE import, task-status
   promotion or Homewalk acceptance is implied.
+- **E-03 pinned native-index prerequisite:** Added an exact-byte Rust consumer
+  for the pinned Homewalk index schema and native self/logical hash recipes,
+  preserving native sizes, path uniqueness and explicit artifact-ID ambiguity.
+  Seven public Rust tests and eleven independently generated fixture variants
+  cover semantic/hash RED-GREEN, canonical JSON, integer and resource boundaries;
+  all 32 Python contract tests and focused Clippy pass. Fixture-specific CC0
+  provenance and original no-newline bytes are retained and the canonical
+  consumer manifest is mechanically updated. Full integrated gates and two-axis
+  review follow; native archives/FULL_HASH_TREE, current source qualification,
+  Claims/projection and full campaign acceptance remain incomplete. No registry,
+  descriptor, database, canonical task status or released tuple was changed.

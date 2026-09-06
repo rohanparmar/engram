@@ -9,6 +9,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "crates/engram-core/src/homewalk_native_index.rs",
+    "specs/homewalk-demo/v1/native-index.md",
+    "specs/homewalk-demo/v1/fixtures/native-package-index.base64",
+    "specs/homewalk-demo/v1/fixtures/native-index-vectors.json",
+    "tests/homewalk_demo/generate_native_index_vectors.py",
     "api/homewalk-sources-v2.openapi.yaml",
     "api/homewalk-import-v2.openapi.yaml",
     "python/engram/homewalk_review_inputs.py",
