@@ -19,7 +19,9 @@ test_target_for() {
       |identity_evidence_normalization_denies_each_context_mismatch_before_io \
       |identity_evidence_normalization_allocates_once_after_two_observed_waiters \
       |identity_evidence_normalization_binds_actual_catalog_actor_before_io \
-      |identity_evidence_normalization_bounds_aggregate_source_deadline)
+      |identity_evidence_normalization_bounds_aggregate_source_deadline \
+      |identity_evidence_normalization_bounds_aggregate_message_count \
+      |identity_evidence_catalog_reopens_numeric_message_order)
       printf 'identity_evidence_lib\n'
       ;;
     native_document_reads_exact_signed_whole_objects_without_effects \
@@ -35,7 +37,10 @@ test_target_for() {
       |identity_owner_correction_keeps_unresolved_target_and_confirmed_new_guards)
       printf 'identity_owner_lib\n'
       ;;
-    review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs \
+    review_cases::qualification_cases::savepoint::unavailable_later_selector_commits_unknown_without_fresh_prefix \
+      |review_cases::qualification_cases::savepoint::corrupt_later_selector_commits_contradict_without_fresh_prefix \
+      |review_cases::qualification_cases::savepoint::native_member_mismatch_rolls_back_fresh_normalization_before_commit \
+      |review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs \
       |review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments \
       |review_cases::qualification_cases::retained_containment_uses_verified_measurements \
       |review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit \
@@ -287,8 +292,13 @@ default_tests=(
   identity_evidence_normalization_allocates_once_after_two_observed_waiters
   identity_evidence_normalization_binds_actual_catalog_actor_before_io
   identity_evidence_normalization_bounds_aggregate_source_deadline
+  identity_evidence_normalization_bounds_aggregate_message_count
+  identity_evidence_catalog_reopens_numeric_message_order
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
   review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs
+  review_cases::qualification_cases::savepoint::unavailable_later_selector_commits_unknown_without_fresh_prefix
+  review_cases::qualification_cases::savepoint::corrupt_later_selector_commits_contradict_without_fresh_prefix
+  review_cases::qualification_cases::savepoint::native_member_mismatch_rolls_back_fresh_normalization_before_commit
   review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments
   review_cases::qualification_cases::retained_containment_uses_verified_measurements
   review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit

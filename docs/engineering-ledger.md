@@ -14247,6 +14247,70 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   leaves one explicit savepoint rollback evidence gap; remediation and final
   full-test/persistence gates remain pending. The task branch is pushed; main,
   the accepted Homewalk handoff and canonical statuses are unchanged.
+- **E-05 public savepoint rollback evidence:** On
+  `task/E-05-savepoint-evidence` from root `6d914b2`, three actual signed-source
+  PostgreSQL cases prove that missing/corrupt later selectors and native-member
+  hash mismatch return typed public results without committing fresh canonical
+  Segment/link/index rows. Transaction-lock observers prove the genuine first
+  pending prefix; restored pristine controls commit the expected real roots.
+  Removing the rollback deliberately makes all three tests fail, and restoring
+  unchanged production code passes. This addresses an evidence gap, not a claimed
+  production defect. Tests, additive harness inventory and the E-05 report are
+  the only changes; no schema/protocol/source-fixture or runtime behavior changes.
+  Six numerical, three profile and ten real PostgreSQL cases pass in the complete
+  narrow E-05 script. Formatting, Hub Clippy and changed-shell checks pass; root
+  fixed gates and independent remediation review remain pending. Native/model/identity and
+  complete campaign acceptance are unchanged. Reverting this checkpoint removes
+  regression evidence only, with no data rollback or migration operation.
+- **Reviewed-owner clean gate at 076c71e:** All seven exact fixed-revision
+  commands pass, including formatting, lint, the full gate's 99 actual
+  PostgreSQL cases, four-language conformance, 256-case property smoke and
+  seven explicit persistence tests (32.874 seconds). Complete outputs and
+  independent integrated Standards/Spec receipts are archived without changing
+  older evidence. Savepoint remediation is independently closed. Standards
+  retains one aggregate-message boundary evidence finding; its new authentic
+  fixture has subsequently reproduced a numeric catalog ordering defect outside
+  this fixed revision. That fix and its own review/gates are still required
+  before main promotion. Native reader/index/AR work remains separately scoped;
+  no native, cross-repository or full campaign acceptance is claimed. Original
+  sources, canonical statuses, main and the prior Homewalk handoff are unchanged.
+- **E-04 selected-message boundary and catalog ordering:** On
+  `task/E-04-message-boundary` from `f05f861`, actual signed MCAP/catalog work
+  proves 65,536 selected messages succeed and 65,537 returns `LimitExceeded`
+  after 63 genuine pending Segment/link/index writes; caller rollback leaves
+  zero rows, then the exact-limit positive commits. Repeated selections charge
+  work, not independent roots. A deliberate one-message cap increase is RED and
+  the unchanged production cap is GREEN. The authentic fixture also exposed
+  numeric message ordinals being sorted through a text SQL projection; an
+  independently failing eleven-message public reader case now passes with the
+  authorized one-line numeric-column ordering fix. This is production bug repair
+  plus required evidence, not test-only. Three PostgreSQL cases, formatting, Hub
+  Clippy, shell/Python checks and original fixture byte-idempotence pass. The
+  E-04 report separates all setup/diagnostic/interrupted attempts from real and
+  mutation RED controls. Immutable migration checks were not bypassed; protocol,
+  schema, source authorization and production resource caps are unchanged.
+  Independent fixed review/full root gates and actual native/campaign acceptance
+  remain pending. Rollback of this checkpoint would reintroduce the reader bug
+  and remove its evidence, but requires no data rollback or migration operation.
+- **Reviewed-owner delivery at 178ad3e:** Eight exact clean fixed-revision checks
+  pass, including the authentic aggregate-message/catalog regressions, E-05's
+  19 checks, 30 Python contracts, formatting, lint, full tests with 101 actual
+  PostgreSQL cases, four-language Event conformance and 256 property cases, and
+  seven explicit persistence tests (41.708 seconds). Independent integrated
+  Standards/Spec review plus exact remediation closure leaves zero actionable
+  findings in the delivered scope. Complete outputs and development failures,
+  genuine/mutation REDs, restored GREENs and review receipts are retained in
+  new hash-verified archives; older evidence is unchanged. The maintainer-
+  authorized main delivery updates the Homewalk lock to the exact implementation,
+  descriptor13/18 proto files and 58 file digests, including explicit additive v2
+  routes and preserved original receipt/version semantics. A fresh 24-row delta
+  separates implemented/tested owners from partial and NOT_RUN acceptance.
+  Original sources, baseline hashes, canonical task statuses and protocol
+  precedence are unchanged. Separate native branches are outside this gate;
+  actual native/mapping/Claim/projection composition and E-06/E-07 connection,
+  E-08 onward and Homewalk acceptance remain outstanding. This is not a protocol
+  release or full campaign completion. Delivery documentation is subsequent to
+  the fixed implementation and does not borrow its gate for newer code.
 - **E-03 native document/member reader (private prerequisite):** Added a single
   current-policy, exact-admission and descriptor-confined whole-DOCUMENT reader,
   with distinct typed document/member outputs and the pinned native archive

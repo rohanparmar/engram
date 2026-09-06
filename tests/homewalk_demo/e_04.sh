@@ -17,4 +17,6 @@ cd "$repo_root"
   identity_evidence_normalization_allocates_once_after_two_observed_waiters \
   identity_evidence_normalization_binds_actual_catalog_actor_before_io \
   identity_evidence_normalization_bounds_aggregate_source_deadline \
+  identity_evidence_normalization_bounds_aggregate_message_count \
+  identity_evidence_catalog_reopens_numeric_message_order \
   identity_hypothesis_exact_retry_survives_reconnect_and_projection_change

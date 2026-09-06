@@ -1,0 +1,194 @@
+{
+  "implementation_revision": "178ad3e831370f716bc693211fddca7a0652d515",
+  "status": "PASS_FIXED_CHECKS_PARTIAL_CAMPAIGN",
+  "clean_before_and_after_each_executed_command": true,
+  "exact_output_archive": "178ad3e-logs.tar.gz",
+  "archive_sha256": "941c69858907a39f1196085ebbfb7a5d5786a1407946a860952b33b3389d8342",
+  "archive_bytes": 71097,
+  "archive_contents": [
+    "receipt.json",
+    "run.py",
+    "source-integrity.mjs",
+    "source-integrity.log",
+    "message-boundary.log",
+    "e05.log",
+    "python-contract.log",
+    "fmt.log",
+    "lint.log",
+    "test.log",
+    "persistence.log",
+    "package-fixed.mjs",
+    "prepare-handoff.mjs",
+    "076-standards.md",
+    "076-spec.md",
+    "f1c92ec-standards.md",
+    "f1c92ec-spec.md"
+  ],
+  "checks": [
+    {
+      "name": "source-integrity",
+      "command": [
+        "node",
+        "/tmp/engram-numeric-owner-fixed.0XMGr6/source-integrity.mjs"
+      ],
+      "exit_code": 0,
+      "bytes": 1179,
+      "sha256": "3c363f46a401c130590f0882b20c6285019d58c4797abba5326533f9587d6b88"
+    },
+    {
+      "name": "message-boundary",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "identity_evidence_normalization_bounds_aggregate_message_count",
+        "identity_evidence_catalog_reopens_numeric_message_order",
+        "identity_evidence_normalization_is_exact_atomic_and_current"
+      ],
+      "exit_code": 0,
+      "bytes": 2348,
+      "sha256": "8ec8a382e683ec5d2f7585a431f47a1c7f40c043dc533daa73822a8169441bc1"
+    },
+    {
+      "name": "e05",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "bash",
+        "tests/homewalk_demo/e_05.sh"
+      ],
+      "exit_code": 0,
+      "bytes": 10112,
+      "sha256": "e1c95f347fcc8b3559535067e8cea798672fce6377e9d311f37d7ffd70b937fe"
+    },
+    {
+      "name": "python-contract",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "conformance",
+        "--group",
+        "docs",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-v"
+      ],
+      "exit_code": 0,
+      "bytes": 4808,
+      "sha256": "22a528d0dc207c58d15483485f3390e75ed45ed4c40e50cac0e526d4acd498d2"
+    },
+    {
+      "name": "fmt",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+      "exit_code": 0,
+      "bytes": 1487,
+      "sha256": "0d9921de167fdc464a490121ac916b74b10268494573a74e401205fb4287fe71"
+    },
+    {
+      "name": "lint",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "lint"],
+      "exit_code": 0,
+      "bytes": 18774,
+      "sha256": "6307350cca9e79b966df1c6b3c3e08504cadcefad3afbc78dec2674749ede0fc"
+    },
+    {
+      "name": "test",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "test"],
+      "exit_code": 0,
+      "bytes": 306449,
+      "sha256": "acb952ca4af49cba575a51817276eea84c0aaea226db1c7e99ec83beef2936db"
+    },
+    {
+      "name": "persistence",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "memory-demo-persistence-test"
+      ],
+      "exit_code": 0,
+      "bytes": 202,
+      "sha256": "cc390fc34d864f802476d3a763217807f06f8e697f146b8fa9abc90da4ab38ac"
+    }
+  ],
+  "observed_counts": {
+    "message_boundary_postgres": 3,
+    "e05_numerical": 6,
+    "e05_profiles": 3,
+    "e05_postgres": 10,
+    "python_contract": 30,
+    "full_gate_postgres": 101,
+    "ordinary_cargo_ignored": 102,
+    "conformance_languages": ["Python", "Rust", "TypeScript", "C++"],
+    "property_smoke_cases": 256,
+    "explicit_persistence": 7,
+    "persistence_seconds": 41.708
+  },
+  "review": {
+    "standards": "Integrated 076c71e review plus independent exact f1c92ec remediation closure: prior selected-message evidence finding closed; zero remaining actionable findings in the delivered scope. Root 178ad3e preserves the reviewed implementation and test bytes.",
+    "spec": "Integrated 076c71e and independent exact f1c92ec remediation reviews: zero actionable Spec findings or scope creep in the explicitly partial implementation.",
+    "receipts": [
+      {
+        "axis": "Standards integrated at 076c71e",
+        "file": "076-standards.md",
+        "sha256": "210394674f60f173f39203f61ca092bca697de1b7fc4d05fad568de00c275c91"
+      },
+      {
+        "axis": "Spec integrated at 076c71e",
+        "file": "076-spec.md",
+        "sha256": "c627df7fed25a415f42bc2ccef58ecaa54bebfb333e437dc06c1be63fed56d8c"
+      },
+      {
+        "axis": "Standards remediation at f1c92ec",
+        "file": "f1c92ec-standards.md",
+        "sha256": "4133bb27fc3f392c2c01125a524c1d51a8cf55122c8833e7d5139ca5c3ffc35b"
+      },
+      {
+        "axis": "Spec remediation at f1c92ec",
+        "file": "f1c92ec-spec.md",
+        "sha256": "00822a2339ff769bc25d1ca915dcdc0f4c2a08b432cae296002904654a8a8e25"
+      }
+    ]
+  },
+  "development_evidence": {
+    "archive": "178ad3e-development-logs.tar.gz",
+    "sha256": "991f5933a4425d73e2145cb954f66fefa124a317dde1defad6286705fb30ba35",
+    "bytes": 49055,
+    "original_files": 73,
+    "interpretation": "Exact E-04 development outputs, including E-05 savepoint evidence, numeric reader RED/GREEN, selected-work cap mutation RED/restored GREEN, setup failures and interrupted publication; independent remediation reviews and root historical delivery checks. Not a fixed gate and not an all-PASS archive."
+  },
+  "homewalk_handoff": {
+    "implementation_revision": "178ad3e831370f716bc693211fddca7a0652d515",
+    "descriptor_sequence": 13,
+    "schema_file_count": 18,
+    "exact_file_hashes": 58,
+    "cross_repository_acceptance": "NOT_RUN"
+  },
+  "skipped_or_unavailable": [
+    "Ordinary Cargo suites ignored 102 cases. The disposable PostgreSQL harness separately passed 101 actual cases; official Rerun 0.36.0 CLI remains NOT_RUN without ENGRAM_TEST_RERUN_BIN.",
+    "Routine Python persistence suite skipped its explicit integration. The separate invocation ran all seven tests successfully.",
+    "Toolchain lock check reported 28 updated platform entries and four skipped entries.",
+    "Lint used the PyYAML-unavailable bounded AppendEvents OpenAPI check; the full managed runtime contract passed within just test.",
+    "No actual Homewalk Swift/bridge, capture/device, native verifier, calibrated model, qualified scene/clock/frame or simulator was run. Local fixtures do not establish cross-repository acceptance.",
+    "Separate native DOCUMENT reader, index, AR decoder, archive and tree work are outside this implementation revision and these gate results."
+  ],
+  "limitations": [
+    "Reviewed native session, actual external mapping, Claim lifecycle and projection stage composition remain incomplete; COMPLETE remains unreachable.",
+    "Source-bound numerical checks, teaching, dependency roots and reports are not native, empirical, model or identity qualification or reusable action/access permits.",
+    "The implementation revision excludes subsequent delivery-only documentation. Earlier passing gates do not test later native branches.",
+    "Original sources, baseline manifest hashes, protocol precedence and canonical task statuses remain unchanged. No complete campaign task or protocol release is accepted."
+  ]
+}

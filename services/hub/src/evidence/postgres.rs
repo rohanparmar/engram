@@ -640,7 +640,7 @@ async fn load_catalog(
                     publish_time_ns::text
              FROM engram.mcap_messages
              WHERE evidence_id = $1
-             ORDER BY message_ordinal",
+             ORDER BY engram.mcap_messages.message_ordinal",
             &[&evidence],
         )
         .await
