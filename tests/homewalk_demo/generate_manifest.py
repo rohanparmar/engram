@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "specs/homewalk-demo/v1/fixtures/verified-responses.json",
     "proto/engram/v1/homewalk_model_binding.proto",
     "proto/compatibility/draft-baselines/0012-homewalk-model-binding.binpb",
     "config/schema-registry/homewalk-model-binding-v1-validator.json",
@@ -49,6 +50,7 @@ def expected_manifest(document):
         "operation_contract_version": "engram.homewalk-operations/v2",
         "simulator_adapter_version": "engram.homewalk-simulator/v1",
         "verified_import_contract_version": "engram.homewalk-import/v2",
+        "verified_import_receipt_contract_version": "engram.homewalk-import/v2",
         "assessment_contract_version": "engram.homewalk-assessment/v1",
         "source_verification_contract_version": "engram.homewalk-source-verification/v1",
         "local_model_binding_contract_version": "engram.homewalk-model-binding/v1",

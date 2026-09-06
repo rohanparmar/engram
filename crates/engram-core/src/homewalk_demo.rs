@@ -187,9 +187,27 @@ pub fn decode_import_receipt(
     expected: &ValidatedImportRequest,
     scope: &Scope,
 ) -> Result<HomewalkImportReceipt, ContractError> {
+    decode_receipt_profile(
+        wire,
+        expected.request(),
+        expected.request_sha256(),
+        scope,
+        IMPORT_VERSION,
+        b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0",
+    )
+}
+
+pub(crate) fn decode_receipt_profile(
+    wire: &[u8],
+    request: &HomewalkImportRequest,
+    request_sha256: &[u8; 32],
+    scope: &Scope,
+    version: &str,
+    domain: &[u8],
+) -> Result<HomewalkImportReceipt, ContractError> {
     let receipt: HomewalkImportReceipt = decode_closed(wire)?;
     require(
-        receipt.contract_version == IMPORT_VERSION,
+        receipt.contract_version == version,
         ContractError::UnsupportedContract,
     )?;
     crate::homewalk_operations::scope(scope)?;
@@ -206,20 +224,20 @@ pub fn decode_import_receipt(
         ContractError::InvalidArgument,
     )?;
     require(
-        receipt.request_sha256.as_slice() == expected.request_sha256()
-            && receipt.source_package_sha256 == expected.request.source_package_sha256,
+        receipt.request_sha256.as_slice() == request_sha256
+            && receipt.source_package_sha256 == request.source_package_sha256,
         ContractError::DigestConflict,
     )?;
     let mut unsigned = receipt.clone();
     unsigned.receipt_sha256.clear();
     let mut hash = Sha256::new();
-    hash.update(b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0");
+    hash.update(domain);
     hash.update(unsigned.encode_to_vec());
     require(
         hash.finalize().as_slice() == receipt.receipt_sha256,
         ContractError::DigestConflict,
     )?;
-    validate_receipt_effects(&receipt, expected.request())?;
+    validate_receipt_effects(&receipt, request)?;
     Ok(receipt)
 }
 
