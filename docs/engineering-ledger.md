@@ -14189,3 +14189,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Seven PostgreSQL cases, one boundary test and formatting pass. Native-origin
   proof, actual Entity allocation, remaining resource evidence and composed
   full gates remain pending; no campaign acceptance is inferred.
+- **E-02 model provenance compatibility (partial):** The read-only model-binding
+  owner reuses the source owner's exact original five/nine-entry schema-receipt
+  selection, retaining its separate one-entry binding registry and all current
+  source-policy/integrity/attribution checks. A real mixed-profile PostgreSQL
+  RED/GREEN proves cold resolution for all four batch/assessment combinations,
+  with independent receipt corruption/restoration and no read effects. All four
+  model PostgreSQL cases, narrow Clippy and 30 Python consumers pass; complete
+  development streams and boundaries are recorded in the model-binding report.
+  No model activation, reviewed Claim/projection, full campaign acceptance or
+  Homewalk execution is implied. Fixed integration/review gates follow in the
+  root lane.

@@ -8,7 +8,6 @@ use engram_core::entity::ScopeValue;
 use engram_core::event::{EventSchemaRegistration, SchemaAdmission};
 use engram_core::homewalk_admission::{
     candidate_assessment_schema_registration, candidate_batch_schema_registration,
-    source_schema_registrations,
 };
 use engram_core::homewalk_ingest::decode_candidate_assessment;
 use engram_core::homewalk_operations::decode_candidate_batch;
@@ -500,15 +499,15 @@ async fn read_admitted(
         &[&context.tenant,&context.site,&id]).await.map_err(database)?.ok_or(Error::NotFound)?;
     let wire: Vec<u8> = row.get(0);
     let is_binding = expected.event_type == model_binding_schema_registration().event_type;
-    let registry = if is_binding {
-        registrations()
+    let validated = if is_binding {
+        SchemaAdmission::new(registrations())
+            .map_err(|_| Error::InvalidStoredState)?
+            .decode(&wire)
+            .map_err(|_| Error::InvalidStoredState)?
     } else {
-        source_schema_registrations()
+        super::admission::decode_retained_source(&wire, &row.get::<_, Vec<u8>>(1))
+            .map_err(|_| Error::InvalidStoredState)?
     };
-    let admission = SchemaAdmission::new(registry).map_err(|_| Error::InvalidStoredState)?;
-    let validated = admission
-        .decode(&wire)
-        .map_err(|_| Error::InvalidStoredState)?;
     let matched = policy.evaluate(validated).map_err(|_| Error::Denied)?;
     let event = matched.event();
     validate_scope(context, event, uuid(&event.source_actor_id)?)?;

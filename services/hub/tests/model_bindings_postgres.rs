@@ -422,6 +422,8 @@ async fn model_binding_resolves_exact_admitted_model_provenance_without_effects(
     assert_eq!(resolved.provenance().content_hash().as_bytes(), &[7; 32]);
     assert_eq!(resolved.provenance().prompt_hash().as_bytes(), &[3; 32]);
     assert_eq!(resolved.provenance().input_hash().as_bytes(), &[0x22; 32]);
+    assert_mixed_original_registry_sources_resolve_cold(&admin, registrar, model, &registered)
+        .await;
     assert_unattributed_assessment_is_denied(
         &admin,
         &mut store,
@@ -458,6 +460,77 @@ async fn model_binding_resolves_exact_admitted_model_provenance_without_effects(
         &registered,
     )
     .await;
+}
+
+async fn assert_mixed_original_registry_sources_resolve_cold(
+    admin: &tokio_postgres::Client,
+    registrar: Uuid,
+    model: Uuid,
+    registered: &engram_hub::homewalk::model_bindings::ModelBindingReceipt,
+) {
+    use engram_core::homewalk_admission::{
+        candidate_assessment_schema_registration, candidate_batch_schema_registration,
+    };
+    use engram_hub::homewalk::admission::CapabilityKind;
+    let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let (mut sources, grant) = source_store(&database, registrar, model).await;
+    // Original5/original5 is exercised by the caller. Each other combination
+    // must preserve both genuine original receipts, not reconstruct all as9.
+    for (batch_v2, assessment_v2) in [(false, true), (true, false), (true, true)] {
+        let batch = batch();
+        let batch_wire = signed(model, &batch, candidate_batch_schema_registration());
+        let assessment = assessment_for(&batch_wire, &batch, registered);
+        let assessment_wire = signed(
+            model,
+            &assessment,
+            candidate_assessment_schema_registration(),
+        );
+        for (wire, v2) in [(&batch_wire, batch_v2), (&assessment_wire, assessment_v2)] {
+            if v2 {
+                sources
+                    .append_reviewed_source(grant.secret(), CapabilityKind::Import, wire)
+                    .await
+                    .unwrap();
+            } else {
+                sources
+                    .append_source(grant.secret(), CapabilityKind::Import, wire)
+                    .await
+                    .unwrap();
+            }
+        }
+        let assessment_id = Uuid::from_slice(
+            &EventEnvelope::decode(assessment_wire.as_slice())
+                .unwrap()
+                .event_id,
+        )
+        .unwrap();
+        let batch_id = Uuid::from_slice(&assessment.candidate_batch_event_id).unwrap();
+        let before = effect_counts(admin).await;
+        let mut cold = LocalModelBindingStore::open_local_candidate(
+            &database,
+            LocalModelBindingContext::decode_profile(&profile(registrar, "SERVICE")).unwrap(),
+            policy(registrar, model),
+        )
+        .await
+        .unwrap();
+        let resolved = cold.resolve(assessment_id).await.unwrap_or_else(|error| {
+            panic!("exact source registries batch_v2={batch_v2}, assessment_v2={assessment_v2}: {error}")
+        });
+        assert_eq!(resolved.registration(), registered);
+        assert_eq!(resolved.provenance().content_hash().as_bytes(), &[7; 32]);
+        assert_eq!(
+            effect_counts(admin).await,
+            before,
+            "read-only resolver effects"
+        );
+        assert_receipt_corruption_is_independently_denied(
+            admin,
+            &mut cold,
+            assessment_id,
+            &[assessment_id, batch_id],
+        )
+        .await;
+    }
 }
 
 async fn assert_assessment_mismatches_are_denied(

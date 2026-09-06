@@ -1,9 +1,12 @@
 # E-02/E-03 — local model-binding prerequisite (partial)
 
-Current integration: both independent review axes and the clean `094122a`
+Prior integration: both independent review axes and the clean `094122a`
 full/persistence gates pass; [integration report](E-03-parallel-integration.md).
 Earlier pending-review/gate wording below records lane history, not the current
 delivery state or full model/campaign acceptance.
+
+The additive mixed-source-registry continuation below is a later bounded slice;
+its full fixed-revision integration gate and independent review remain pending.
 
 ## Scope and source
 
@@ -155,6 +158,48 @@ and the non-database closed registrar configuration test also pass. Two new igno
 cases are added to the existing harness; original cases remain present.
 Integrated `just test`, fixed-revision evidence and follow-up independent review
 remain the root lane's responsibility; no full campaign acceptance is claimed.
+
+### Original source-profile compatibility continuation
+
+From signed source-admission prerequisite
+`c6ed6796856916d2125aab9223543571d6ea71cf` (merged locally as `2663095`),
+the read-only model resolver now uses the shared full-original-schema-receipt
+selector for retained assessment and batch Events. The separate one-entry
+model-binding registry is unchanged. The existing current-policy, signature,
+integrity/source receipt, immutable Actor/index and Homewalk MODEL attribution
+checks all still run; no resolver path appends or adopts an Event.
+
+The actual public PostgreSQL resolver test first failed on an original
+five-entry batch paired with a nine-entry reviewed-source assessment:
+`invalid retained model binding` (0.40 s). After the minimal selector reuse,
+all four batch/assessment combinations (5/5, 5/9, 9/5, 9/9) pass through a
+cold owner. Each new pair independently corrupts and restores the assessment's
+and batch's original schema, integrity and source-policy receipts: 18 added
+denial/restored-control checks. Canonical Event/admission/outbox/Claim counts
+do not change on resolver reads; the existing unattributed legacy Event,
+current-policy, index and model-provenance negatives remain in the same test.
+
+Post-format rerun: all four model PostgreSQL cases pass (registration 0.19 s,
+resolver 2.50 s, restrictive-default concurrency 0.28 s, immutable registrar
+role 0.12 s). Narrow Hub library/model-test Clippy and all 30 unchanged Python
+Homewalk consumers pass. Full `just fmt` passed, but also mechanically wrapped
+one line in the root-owned source-v2 OpenAPI file. That unrelated formatting
+change was restored byte-for-byte and reported to its owner for integrated
+format/manifest refresh; this checkpoint does not claim that file was fixed.
+The non-database closed registrar configuration case also passes. Complete
+`just lint` was attempted and stopped at the inherited Hub fuzz check because
+`services/hub/fuzz/Cargo.lock` requires an update under `--locked`; later lint
+checks did not run. The root owner was notified rather than changing its lock
+in this model-only slice. Full `just test` was not run here by coordination;
+the root lane owns the combined fixed-revision gate.
+
+Exact complete command streams are retained in
+`/tmp/engram-model-composite-evidence.Qsn37v`; its README records commands,
+hashes and remaining gates. The earlier missing-API compile result was setup,
+not the behavioral RED above. Protocol bytes, descriptors, migration 0032,
+source registration profiles and public v1 semantics are unchanged by this
+continuation. No full E-02/E-03, model activation, native Homewalk, Claim or
+projection acceptance is asserted.
 
 ## Files, compatibility and operations
 
