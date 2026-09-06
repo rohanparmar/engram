@@ -24,6 +24,21 @@ use crate::evidence::{
     EvidenceAccessContext, EvidenceAccessPolicy, EvidenceOperation, IndexMcap, LocalSiteMcapCatalog,
 };
 
+#[path = "evidence_tests/message_boundary.rs"]
+mod message_boundary;
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_catalog_reopens_numeric_message_order() {
+    message_boundary::check_numeric_order().await;
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_bounds_aggregate_message_count() {
+    message_boundary::check().await;
+}
+
 #[derive(Clone)]
 struct ReadPolicy(Arc<AtomicBool>);
 impl EvidenceAccessPolicy for ReadPolicy {
@@ -622,6 +637,16 @@ async fn fixture_with_joint_selector(url: &str, include_joint_selector: bool) ->
     .unwrap();
     let bytes = std::fs::metadata(root.join("source.mcap")).unwrap().len();
     let wire = source_wire(bytes, include_joint_selector);
+    fixture_from_source(url, root, wire, digest(), limits()).await
+}
+
+async fn fixture_from_source(
+    url: &str,
+    root: PathBuf,
+    wire: Vec<u8>,
+    content: ContentSha256,
+    index_limits: IndexLimits,
+) -> Fixture {
     let schemas = [evidence_object_schema_registration()];
     let mut ledger =
         SiteEventLedger::open_local_candidate(url, event_context(), &schemas, source_policy())
@@ -638,7 +663,7 @@ async fn fixture_with_joint_selector(url: &str, include_joint_selector: bool) ->
         access(),
         "identity-test",
         &root,
-        limits(),
+        index_limits,
         ReadPolicy(permitted.clone()),
     )
     .unwrap();
@@ -648,7 +673,7 @@ async fn fixture_with_joint_selector(url: &str, include_joint_selector: bool) ->
             locator: StableLocator::Local(
                 LocalLocator::new("identity-test", "source.mcap").unwrap(),
             ),
-            expected_content: Some(digest()),
+            expected_content: Some(content),
             privacy: PrivacyClass::SensitivePersonal,
         })
         .await
@@ -699,6 +724,10 @@ fn source_wire(bytes: u64, include_joint_selector: bool) -> Vec<u8> {
             ..Default::default()
         });
     }
+    sign_source(event)
+}
+
+fn sign_source(mut event: EventEnvelope) -> Vec<u8> {
     event.signature = None;
     event.content_hash.clear();
     let registrations = [evidence_object_schema_registration()];

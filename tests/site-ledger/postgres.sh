@@ -19,7 +19,9 @@ test_target_for() {
       |identity_evidence_normalization_denies_each_context_mismatch_before_io \
       |identity_evidence_normalization_allocates_once_after_two_observed_waiters \
       |identity_evidence_normalization_binds_actual_catalog_actor_before_io \
-      |identity_evidence_normalization_bounds_aggregate_source_deadline)
+      |identity_evidence_normalization_bounds_aggregate_source_deadline \
+      |identity_evidence_normalization_bounds_aggregate_message_count \
+      |identity_evidence_catalog_reopens_numeric_message_order)
       printf 'identity_evidence_lib\n'
       ;;
     identity_owner_transaction_rolls_back_entity_and_hypothesis \
@@ -282,6 +284,8 @@ default_tests=(
   identity_evidence_normalization_allocates_once_after_two_observed_waiters
   identity_evidence_normalization_binds_actual_catalog_actor_before_io
   identity_evidence_normalization_bounds_aggregate_source_deadline
+  identity_evidence_normalization_bounds_aggregate_message_count
+  identity_evidence_catalog_reopens_numeric_message_order
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
   review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs
   review_cases::qualification_cases::savepoint::unavailable_later_selector_commits_unknown_without_fresh_prefix

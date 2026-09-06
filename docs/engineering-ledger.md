@@ -14274,3 +14274,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   before main promotion. Native reader/index/AR work remains separately scoped;
   no native, cross-repository or full campaign acceptance is claimed. Original
   sources, canonical statuses, main and the prior Homewalk handoff are unchanged.
+- **E-04 selected-message boundary and catalog ordering:** On
+  `task/E-04-message-boundary` from `f05f861`, actual signed MCAP/catalog work
+  proves 65,536 selected messages succeed and 65,537 returns `LimitExceeded`
+  after 63 genuine pending Segment/link/index writes; caller rollback leaves
+  zero rows, then the exact-limit positive commits. Repeated selections charge
+  work, not independent roots. A deliberate one-message cap increase is RED and
+  the unchanged production cap is GREEN. The authentic fixture also exposed
+  numeric message ordinals being sorted through a text SQL projection; an
+  independently failing eleven-message public reader case now passes with the
+  authorized one-line numeric-column ordering fix. This is production bug repair
+  plus required evidence, not test-only. Three PostgreSQL cases, formatting, Hub
+  Clippy, shell/Python checks and original fixture byte-idempotence pass. The
+  E-04 report separates all setup/diagnostic/interrupted attempts from real and
+  mutation RED controls. Immutable migration checks were not bypassed; protocol,
+  schema, source authorization and production resource caps are unchanged.
+  Independent fixed review/full root gates and actual native/campaign acceptance
+  remain pending. Rollback of this checkpoint would reintroduce the reader bug
+  and remove its evidence, but requires no data rollback or migration operation.
