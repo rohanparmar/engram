@@ -14247,3 +14247,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   leaves one explicit savepoint rollback evidence gap; remediation and final
   full-test/persistence gates remain pending. The task branch is pushed; main,
   the accepted Homewalk handoff and canonical statuses are unchanged.
+- **Native AR observation consumer prerequisite:** Added an opaque closed
+  AR_ANCHOR decoder against pinned native schemas/owner semantics, preserving
+  original IDs, BODY and actual source classifications plus separate raw/self
+  hashes. Independent synthetic Python vectors exposed genuine float parsing,
+  integral-float and public-construction failures; retained regressions now
+  pass. The existing serde_json float-roundtrip feature is explicitly enabled,
+  without dependency/version/lock changes; workspace-unified compatibility needs
+  a new combined gate. 190 core tests plus one compile-fail doc, 31 Python tests,
+  focused Clippy/Ruff, formatting and static lint pass locally. The task report
+  preserves exact development evidence and missing full gates. ROOMPLAN,
+  native package/current-source composition, qualification, identity allocation
+  and complete E04 acceptance remain separate; no protocol/policy/status changes
+  or native execution are implied.
