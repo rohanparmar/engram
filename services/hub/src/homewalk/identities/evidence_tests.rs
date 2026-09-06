@@ -195,7 +195,7 @@ async fn identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sour
     assert_eq!(normalized_count(&mut client).await, 0);
     let mut changed_sources = fixture.source.clone();
     changed_sources
-        .get_mut(&id(21).as_bytes().to_vec())
+        .get_mut(id(21).as_bytes().as_slice())
         .unwrap()
         .push(0);
     let tx = client.transaction().await.unwrap();

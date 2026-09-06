@@ -14208,3 +14208,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   streams and revision/hash receipts are archived under the c6ed679 evidence
   name. E-04/Model fixes are integrated; E-05 consumer and clean combined gates
   remain pending, with intermediate unused-code warnings explicitly reported.
+- **E-04 atomic corrected-SAME prerequisite:** A real canonical-owner regression
+  reproduced deferred split validation rejecting a reversal plus fresh HUMAN
+  SAME at COMMIT. Forward migration0035 admits only the exact linked correction
+  history while preserving ordinary reversal, all prior checks and deferred
+  timing. Six PostgreSQL cases and clean migration/security/snapshot checks pass;
+  rollback/reconnect, immutable Claim lineage, unrelated HUMAN Event, actual
+  deferred corruption/RLS probes and unresolved/CONFIRM_NEW guards are covered.
+  The correction RFC and E-04 report retain rationale and exact RED/GREEN output.
+  Actual native-origin mapping, composed consumer lint/full gates and independent
+  fixed reviews remain pending. No source/protocol release or task-status
+  promotion is inferred from this prerequisite.

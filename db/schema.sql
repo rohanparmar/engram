@@ -4128,9 +4128,71 @@ BEGIN
     WHERE source.tenant_id = NEW.tenant_id
       AND source.site_id = NEW.site_id
       AND source.merge_id = NEW.compensates_merge_id
-      AND (
-          entity.status IS DISTINCT FROM source.prior_status
-          OR entity.merge_target_entity_id IS NOT NULL
+      AND NOT (
+          (
+              entity.status IS NOT DISTINCT FROM source.prior_status
+              AND entity.merge_target_entity_id IS NULL
+              AND entity.current_merge_id IS NULL
+          )
+          OR (
+              source.prior_status = 'UNRESOLVED'
+              AND entity.status = 'MERGED'
+              AND EXISTS (
+                  SELECT 1
+                  FROM engram.entity_merges AS replacement
+                  JOIN engram.entity_merge_sources AS replacement_source
+                    ON replacement_source.tenant_id = replacement.tenant_id
+                   AND replacement_source.site_id = replacement.site_id
+                   AND replacement_source.merge_id = replacement.merge_id
+                  JOIN engram.identity_hypotheses AS replacement_hypothesis
+                    ON replacement_hypothesis.tenant_id = replacement.tenant_id
+                   AND replacement_hypothesis.site_id = replacement.site_id
+                   AND replacement_hypothesis.hypothesis_id = replacement.source_hypothesis_id
+                  JOIN engram.identity_resolution_outcomes AS correction
+                    ON correction.tenant_id = replacement.tenant_id
+                   AND correction.site_id = replacement.site_id
+                   AND correction.resolution_id = replacement.resolution_id
+                  JOIN engram.actors AS reviewer
+                    ON reviewer.tenant_id = correction.tenant_id
+                   AND reviewer.site_id = correction.site_id
+                   AND reviewer.actor_id = correction.actor_id
+                  JOIN engram.entity_merges AS compensated
+                    ON compensated.tenant_id = NEW.tenant_id
+                   AND compensated.site_id = NEW.site_id
+                   AND compensated.merge_id = NEW.compensates_merge_id
+                  WHERE replacement.tenant_id = NEW.tenant_id
+                    AND replacement.site_id = NEW.site_id
+                    AND replacement.merge_id = entity.current_merge_id
+                    AND replacement.merge_id <> NEW.compensates_merge_id
+                    AND replacement.target_entity_id = entity.merge_target_entity_id
+                    AND replacement.decision_basis = 'HUMAN'
+                    AND replacement.source_event_id = NEW.source_event_id
+                    AND replacement.actor_id = NEW.actor_id
+                    AND replacement.purpose_scope = NEW.purpose_scope
+                    AND replacement.source_hypothesis_id <> compensated.source_hypothesis_id
+                    AND replacement_source.source_entity_id = source.source_entity_id
+                    AND replacement_source.prior_status = source.prior_status
+                    AND replacement_source.purpose_scope = NEW.purpose_scope
+                    AND replacement_hypothesis.observed_entity_id = source.source_entity_id
+                    AND replacement_hypothesis.status = 'UNRESOLVED'
+                    AND replacement_hypothesis.purpose_scope = NEW.purpose_scope
+                    AND correction.hypothesis_id = replacement.source_hypothesis_id
+                    AND correction.resolution_event_id = NEW.source_event_id
+                    AND correction.actor_id = NEW.actor_id
+                    AND correction.outcome = 'MERGE_EXISTING_ENTITY'
+                    AND correction.selected_entity_id = replacement.target_entity_id
+                    AND correction.merge_id = replacement.merge_id
+                    AND correction.purpose_scope = NEW.purpose_scope
+                    AND reviewer.actor_type = 'HUMAN'
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM engram.entity_splits AS later_split
+                        WHERE later_split.tenant_id = replacement.tenant_id
+                          AND later_split.site_id = replacement.site_id
+                          AND later_split.compensates_merge_id = replacement.merge_id
+                    )
+              )
+          )
       );
     SELECT entity.status::text, entity.merge_target_entity_id
     INTO source_projection_status, source_projection_target_id

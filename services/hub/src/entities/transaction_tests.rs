@@ -54,6 +54,379 @@ fn identity_owner_transaction_rolls_back_resolution_and_reversal() {
         .block_on(check_resolution_reversal_rollback());
 }
 
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_owner_correction_reverses_and_reresolves_in_one_transaction() {
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap();
+    let mut case = correction_case(&url, &admin_url).await;
+    let original_claim = case
+        .claims
+        .get_canonical_claim(source_claim().claim_id())
+        .await
+        .unwrap();
+    let mut client = connect(&url).await;
+    let tx = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::ReadCommitted)
+        .start()
+        .await
+        .unwrap();
+    append_correction(&tx, &case.first, 32).await;
+    assert_original_merge_current(&mut case).await;
+    tx.rollback().await.unwrap();
+    assert_original_merge_current(&mut case).await;
+    assert!(matches!(
+        case.workflow
+            .get_case(corrected_hypothesis().hypothesis_id())
+            .await,
+        Err(IdentityWorkflowError::NotFound)
+    ));
+    let tx = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::ReadCommitted)
+        .start()
+        .await
+        .unwrap();
+    append_correction(&tx, &case.first, 32).await;
+    tx.commit()
+        .await
+        .expect("canonical reversal and corrected SAME must commit atomically");
+    let stored = case
+        .entities
+        .get_entity(entity(15, EntityStatus::Unresolved).entity_id())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        stored.entity_id(),
+        entity(15, EntityStatus::Unresolved).entity_id()
+    );
+    assert_eq!(stored.status(), EntityStatus::Merged);
+    assert_eq!(
+        stored.merge_target(),
+        Some(entity(18, EntityStatus::Active).entity_id())
+    );
+    assert_eq!(
+        case.claims
+            .get_canonical_claim(source_claim().claim_id())
+            .await
+            .unwrap(),
+        original_claim
+    );
+    drop(client);
+    drop(case.workflow);
+    let mut workflow = IdentityWorkflow::open_local_candidate(&url, human_context())
+        .await
+        .unwrap();
+    assert_eq!(
+        workflow
+            .reverse_merge(correction_split(&case.first))
+            .await
+            .unwrap()
+            .disposition(),
+        IdentityAppendDisposition::Duplicate
+    );
+    assert_eq!(
+        workflow
+            .resolve(correction_resolution(32))
+            .await
+            .unwrap()
+            .disposition(),
+        IdentityAppendDisposition::Duplicate
+    );
+    case.entities
+        .record_hypothesis(&hypothesis())
+        .await
+        .unwrap();
+    case.entities
+        .record_hypothesis(&corrected_hypothesis())
+        .await
+        .unwrap();
+    let historical = workflow
+        .get_case(hypothesis().hypothesis_id())
+        .await
+        .unwrap();
+    assert_eq!(historical.merge(), case.first.case().merge());
+    assert!(historical.split().is_some());
+}
+
+struct CorrectionCase {
+    entities: EntityRegistry,
+    workflow: IdentityWorkflow,
+    claims: ClaimStore,
+    first: crate::identity::IdentityReceipt,
+}
+
+async fn assert_original_merge_current(case: &mut CorrectionCase) {
+    assert_eq!(
+        case.workflow
+            .get_case(hypothesis().hypothesis_id())
+            .await
+            .unwrap(),
+        *case.first.case()
+    );
+}
+
+async fn correction_case(url: &str, admin_url: &str) -> CorrectionCase {
+    seed_sources(url, admin_url).await;
+    seed_human_events(url, admin_url).await;
+    let mut entities = registry(url).await;
+    for input in [
+        entity(15, EntityStatus::Unresolved),
+        entity(16, EntityStatus::Active),
+        entity(18, EntityStatus::Active),
+    ] {
+        entities.create_entity(&input).await.unwrap();
+    }
+    entities.record_hypothesis(&hypothesis()).await.unwrap();
+    let mut claims = ClaimStore::open_local_candidate(
+        url,
+        ClaimStoreContext::new(id(2), id(3), id(17), "fixture").unwrap(),
+    )
+    .await
+    .unwrap();
+    claims.append_claim(&source_claim()).await.unwrap();
+    let mut workflow = IdentityWorkflow::open_local_candidate(url, human_context())
+        .await
+        .unwrap();
+    let first = workflow.resolve(resolution_command()).await.unwrap();
+    CorrectionCase {
+        entities,
+        workflow,
+        claims,
+        first,
+    }
+}
+
+fn correction_split(first: &crate::identity::IdentityReceipt) -> IdentityReverseMergeCommand {
+    IdentityReverseMergeCommand::new(
+        SplitId::from_bytes(id(60).into_bytes()).unwrap(),
+        first.case().merge().unwrap().merge_id,
+        EventId::from_bytes(id(32).into_bytes()).unwrap(),
+    )
+}
+
+fn correction_resolution(event: u8) -> IdentityResolutionCommand {
+    IdentityResolutionCommand::new(
+        ResolutionId::from_bytes(id(41).into_bytes()).unwrap(),
+        corrected_hypothesis().hypothesis_id(),
+        EventId::from_bytes(id(event).into_bytes()).unwrap(),
+        HumanIdentityOutcome::MergeExistingEntity(entity(18, EntityStatus::Active).entity_id()),
+        "synthetic explicitly corrected HUMAN match",
+    )
+    .unwrap()
+}
+
+async fn append_correction(
+    tx: &tokio_postgres::Transaction<'_>,
+    first: &crate::identity::IdentityReceipt,
+    event: u8,
+) -> crate::identity::IdentityReceipt {
+    scope_transaction(tx, &human_context()).await.unwrap();
+    let reversed = reverse_merge_in_transaction(tx, &human_context(), correction_split(first))
+        .await
+        .unwrap();
+    assert_eq!(
+        reversed.case().split().unwrap().affected_claim_ids,
+        vec![source_claim().claim_id()]
+    );
+    scope_transaction(tx, &context()).await.unwrap();
+    record_hypothesis_in_transaction(tx, &context(), policy(), &corrected_hypothesis())
+        .await
+        .unwrap();
+    scope_transaction(tx, &human_context()).await.unwrap();
+    let replacement = resolve_in_transaction(tx, &human_context(), correction_resolution(event))
+        .await
+        .unwrap();
+    assert_eq!(
+        replacement.case().merge().unwrap().affected_claim_ids,
+        vec![source_claim().claim_id()]
+    );
+    replacement
+}
+
+fn corrected_hypothesis() -> IdentityHypothesis {
+    correction_hypothesis_for(62, 15, 18)
+}
+
+fn correction_hypothesis_for(hypothesis_id: u8, observed: u8, target: u8) -> IdentityHypothesis {
+    IdentityHypothesis::new(
+        HypothesisId::from_bytes(id(hypothesis_id).into_bytes()).unwrap(),
+        EventId::from_bytes(id(1).into_bytes()).unwrap(),
+        entity(observed, EntityStatus::Unresolved).entity_id(),
+        ActorId::from_bytes(id(4).into_bytes()).unwrap(),
+        IdentityHypothesisStatus::Unresolved,
+        vec![
+            IdentityCandidateProbability::new(IdentityCandidate::NewEntity, 0.8).unwrap(),
+            IdentityCandidateProbability::new(
+                IdentityCandidate::Known(entity(target, EntityStatus::Active).entity_id()),
+                0.2,
+            )
+            .unwrap(),
+        ],
+        vec![EvidenceSegmentId::from_bytes(id(20).into_bytes()).unwrap()],
+        ProbabilityTolerance::new(0.000_001).unwrap(),
+    )
+    .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_owner_correction_rejects_unlinked_human_event_at_commit() {
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap();
+    let mut case = correction_case(&url, &admin_url).await;
+    let mut client = connect(&url).await;
+    let tx = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::ReadCommitted)
+        .start()
+        .await
+        .unwrap();
+    // Both Events are genuine admitted HUMAN inputs, but only Event32 performs
+    // the split. An unrelated Event33 must not satisfy one atomic correction.
+    append_correction(&tx, &case.first, 33).await;
+    assert_identity_constraint_error(tx.commit().await);
+    assert_original_merge_current(&mut case).await;
+    assert!(matches!(
+        case.workflow
+            .get_case(corrected_hypothesis().hypothesis_id())
+            .await,
+        Err(IdentityWorkflowError::NotFound)
+    ));
+}
+
+fn assert_identity_constraint_error(result: Result<(), tokio_postgres::Error>) {
+    let error = result.expect_err("malformed canonical history must fail closed");
+    let error = error
+        .as_db_error()
+        .expect("actual PostgreSQL constraint error");
+    assert_eq!(error.code().code(), "23514");
+    assert_eq!(error.message(), "entity registry invariant violation");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_owner_correction_rechecks_exact_deferred_lineage() {
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap();
+    let mut case = correction_case(&url, &admin_url).await;
+    let mut admin = connect(&admin_url).await;
+    for fault in 0..6 {
+        let tx = admin
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .unwrap();
+        tx.batch_execute("SET LOCAL ROLE engram_app").await.unwrap();
+        let replacement = append_correction(&tx, &case.first, 32).await;
+        // Test-owned rollback-only fault setup. Canonical owner insertion ran
+        // with origin triggers and real app RLS. Never disable validation.
+        tx.batch_execute("SET LOCAL ROLE NONE; SET LOCAL session_replication_role = replica")
+            .await
+            .unwrap();
+        let merge = Uuid::from_bytes(replacement.case().merge().unwrap().merge_id.into_bytes());
+        let mutation = match fault {
+            0 => None, // pristine control forces the same actual constraint
+            1 => Some(format!("UPDATE engram.entity_merges SET actor_id='{}' WHERE merge_id='{merge}'", id(4))),
+            2 => Some(format!("UPDATE engram.entity_merges SET purpose_scope=ARRAY['other'] WHERE merge_id='{merge}'")),
+            3 => Some(format!("UPDATE engram.identity_hypotheses SET observed_entity_id='{}' WHERE hypothesis_id='{}'", id(18), id(62))),
+            4 => Some(format!("UPDATE engram.identity_hypotheses SET status='CONFIRMED' WHERE hypothesis_id='{}'", id(62))),
+            5 => Some(format!("CREATE POLICY e04_hidden_replacement ON engram.entity_merges AS RESTRICTIVE FOR SELECT TO engram_app USING (merge_id <> '{merge}')")),
+            _ => unreachable!(),
+        };
+        if let Some(sql) = mutation {
+            tx.batch_execute(&sql).await.unwrap();
+        }
+        tx.batch_execute("SET LOCAL session_replication_role = origin; SET LOCAL ROLE engram_app")
+            .await
+            .unwrap();
+        let result = tx
+            .batch_execute("SET CONSTRAINTS engram.require_entity_split_members IMMEDIATE")
+            .await;
+        tx.rollback().await.unwrap(); // restore every fault before asserting
+        if fault == 0 {
+            result.expect("pristine canonical final history must pass");
+        } else {
+            assert_identity_constraint_error(result);
+        }
+        assert_original_merge_current(&mut case).await;
+    }
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_owner_correction_keeps_unresolved_target_and_confirmed_new_guards() {
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap();
+    let mut case = correction_case(&url, &admin_url).await;
+    case.entities
+        .create_entity(&entity(19, EntityStatus::Unresolved))
+        .await
+        .unwrap();
+    let unresolved_target = correction_hypothesis_for(63, 15, 19);
+    let mut client = connect(&url).await;
+    let tx = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::ReadCommitted)
+        .start()
+        .await
+        .unwrap();
+    scope_transaction(&tx, &human_context()).await.unwrap();
+    reverse_merge_in_transaction(&tx, &human_context(), correction_split(&case.first))
+        .await
+        .unwrap();
+    scope_transaction(&tx, &context()).await.unwrap();
+    record_hypothesis_in_transaction(&tx, &context(), policy(), &unresolved_target)
+        .await
+        .unwrap();
+    scope_transaction(&tx, &human_context()).await.unwrap();
+    let command = IdentityResolutionCommand::new(
+        ResolutionId::from_bytes(id(42).into_bytes()).unwrap(),
+        unresolved_target.hypothesis_id(),
+        EventId::from_bytes(id(32).into_bytes()).unwrap(),
+        HumanIdentityOutcome::MergeExistingEntity(entity(19, EntityStatus::Unresolved).entity_id()),
+        "unresolved target stays unresolved",
+    )
+    .unwrap();
+    assert!(matches!(
+        resolve_in_transaction(&tx, &human_context(), command).await,
+        Err(IdentityWorkflowError::Conflict)
+    ));
+    tx.rollback().await.unwrap();
+    assert_original_merge_current(&mut case).await;
+    let confirmed = correction_hypothesis_for(64, 19, 18);
+    case.entities.record_hypothesis(&confirmed).await.unwrap();
+    case.workflow
+        .resolve(
+            IdentityResolutionCommand::new(
+                ResolutionId::from_bytes(id(43).into_bytes()).unwrap(),
+                confirmed.hypothesis_id(),
+                EventId::from_bytes(id(33).into_bytes()).unwrap(),
+                HumanIdentityOutcome::ConfirmNewEntity,
+                "explicit new identity",
+            )
+            .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        case.entities
+            .record_hypothesis(&correction_hypothesis_for(65, 19, 18))
+            .await,
+        Err(super::EntityRegistryError::InvalidRequest)
+    );
+    assert_eq!(
+        case.entities
+            .get_entity(entity(19, EntityStatus::Active).entity_id())
+            .await
+            .unwrap(),
+        Some(entity(19, EntityStatus::Active))
+    );
+}
+
 async fn check_resolution_reversal_rollback() {
     let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
     let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap();
@@ -484,7 +857,7 @@ async fn seed_human_events(url: &str, admin_url: &str) {
     )
     .await
     .unwrap();
-    for suffix in [31, 32] {
+    for suffix in [31, 32, 33] {
         let mut event = EventEnvelope::decode(
             include_bytes!("../../../../tests/fixtures/golden_event.pb").as_slice(),
         )
