@@ -22,6 +22,11 @@ test_target_for() {
       |identity_evidence_normalization_bounds_aggregate_source_deadline)
       printf 'identity_evidence_lib\n'
       ;;
+    native_document_reads_exact_signed_whole_objects_without_effects \
+      |native_document_rejects_changed_sources_scope_and_revoked_policy \
+      |native_document_rechecks_relational_visibility_after_read)
+      printf 'native_document_lib\n'
+      ;;
     identity_owner_transaction_rolls_back_entity_and_hypothesis \
       |identity_owner_transaction_rolls_back_resolution_and_reversal \
       |identity_owner_correction_reverses_and_reresolves_in_one_transaction \
@@ -264,6 +269,9 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  native_document_reads_exact_signed_whole_objects_without_effects
+  native_document_rejects_changed_sources_scope_and_revoked_policy
+  native_document_rechecks_relational_visibility_after_read
   reviewed_source_cases::reviewed_source_routes_authorize_before_polling_untrusted_body
   identity_owner_transaction_rolls_back_entity_and_hypothesis
   identity_owner_transaction_rolls_back_resolution_and_reversal
@@ -387,6 +395,12 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     )
   elif [[ "$test_target" == "identity_evidence_lib" ]]; then
     expected_test_name="homewalk::identities::evidence_tests::$acceptance_test"
+    test_command=(
+      ./scripts/mise.sh exec -- cargo test --locked -p engram-hub --lib
+      "$expected_test_name" -- --exact --ignored --test-threads=1
+    )
+  elif [[ "$test_target" == "native_document_lib" ]]; then
+    expected_test_name="evidence::native_documents_tests::$acceptance_test"
     test_command=(
       ./scripts/mise.sh exec -- cargo test --locked -p engram-hub --lib
       "$expected_test_name" -- --exact --ignored --test-threads=1

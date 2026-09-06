@@ -1,10 +1,14 @@
 //! Event-first MCAP evidence catalog facade.
 
 mod local_manifest;
+pub(crate) mod native_documents;
 mod postgres;
 mod presigned_manifest;
 mod remote;
 mod site;
+
+#[cfg(test)]
+mod native_documents_tests;
 
 pub use local_manifest::{
     load_local_site_mcap_catalog, LocalEvidenceManifestError, LocalManifestEvidencePolicy,

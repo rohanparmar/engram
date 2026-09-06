@@ -14247,3 +14247,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   leaves one explicit savepoint rollback evidence gap; remediation and final
   full-test/persistence gates remain pending. The task branch is pushed; main,
   the accepted Homewalk handoff and canonical statuses are unchanged.
+- **E-03 native document/member reader (private prerequisite):** Added a single
+  current-policy, exact-admission and descriptor-confined whole-DOCUMENT reader,
+  with distinct typed document/member outputs and the pinned native archive
+  byte ceiling. Actual signed Event/PostgreSQL/tempfile tests cover exact bytes,
+  changed sources, selectors, scope, symlinks, limits and a committed visibility
+  revocation after I/O, with restored controls. An opaque-ID runtime RED/GREEN
+  preserves the original contract's no-trimming semantics. See
+  [reader report](task-reports/E-03-native-document-reader.md) for exact evidence
+  and source routing. The private reader is not yet consumed by the native owner;
+  Clippy reports that unused composition, and full fixed gates/review remain root
+  work. No native qualification, Claim/projection, COMPLETE import, task-status
+  promotion or Homewalk acceptance is implied.
