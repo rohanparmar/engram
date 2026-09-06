@@ -377,3 +377,97 @@ async fn reviewed_source_routes_authorize_before_polling_untrusted_body() {
             .is_empty());
     }
 }
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn reviewed_source_http_round_trips_exact_v2_and_rejects_implicit_upgrade() {
+    use axum::body::{to_bytes, Body};
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt as _;
+
+    let (_, _, actors, store, grants) = reviewed_fixture().await;
+    let router =
+        engram_hub::http::homewalk::router(std::sync::Arc::new(tokio::sync::Mutex::new(store)));
+    for (input, actor, suffix, capability) in [
+        (0, 2, "sources", "x-engram-import-capability"),
+        (2, 3, "reviews", "x-engram-review-capability"),
+        (3, 2, "sources", "x-engram-import-capability"),
+    ] {
+        let wire = signed_review_input(actors[actor], input);
+        let event = EventEnvelope::decode(wire.as_slice()).unwrap();
+        for disposition in ["ACCEPTED", "DUPLICATE"] {
+            let response = router
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method("POST")
+                        .uri(format!("/v2/homewalk/{suffix}"))
+                        .header(capability, grants[actor].secret().expose_header())
+                        .header(
+                            "x-engram-homewalk-contract",
+                            "engram.homewalk-source-admission/v2",
+                        )
+                        .header("content-type", "application/x-protobuf")
+                        .body(Body::from(wire.clone()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()["cache-control"], "no-store");
+            let value: serde_json::Value =
+                serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap())
+                    .unwrap();
+            assert_eq!(
+                value,
+                serde_json::json!({
+                    "contractVersion": "engram.homewalk-source-admission/v2",
+                    "eventId": Uuid::from_slice(&event.event_id).unwrap().to_string(),
+                    "disposition": disposition,
+                    "admissionScope": "local-development-only",
+                })
+            );
+        }
+        // Current authorized callers still cannot reinterpret a v2 payload as
+        // v1, or get body polling when its version header is already wrong.
+        let response = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/homewalk/{suffix}"))
+                    .header(capability, grants[actor].secret().expose_header())
+                    .header(
+                        "x-engram-homewalk-contract",
+                        "engram.homewalk-source-admission/v1",
+                    )
+                    .header("content-type", "application/x-protobuf")
+                    .body(Body::from(wire))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        for version in ["engram.homewalk-source-admission/v1", "future/v3"] {
+            let response = router
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method("POST")
+                        .uri(format!("/v2/homewalk/{suffix}"))
+                        .header(capability, grants[actor].secret().expose_header())
+                        .header("x-engram-homewalk-contract", version)
+                        .header("content-type", "application/x-protobuf")
+                        .body(Body::new(NeverPolledBody))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            assert!(to_bytes(response.into_body(), 4096)
+                .await
+                .unwrap()
+                .is_empty());
+        }
+    }
+}

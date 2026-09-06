@@ -582,6 +582,7 @@ dependencies = [
  "engram-query",
  "engram-replay",
  "engram-telemetry",
+ "engram-validators",
  "engram-version",
  "http-body-util",
  "hyper-rustls",
@@ -669,6 +670,13 @@ dependencies = [
  "opentelemetry",
  "opentelemetry_sdk",
  "serde_json",
+]
+
+[[package]]
+name = "engram-validators"
+version = "0.1.0-dev.0"
+dependencies = [
+ "engram-core",
 ]
 
 [[package]]

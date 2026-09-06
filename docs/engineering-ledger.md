@@ -14200,3 +14200,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   No model activation, reviewed Claim/projection, full campaign acceptance or
   Homewalk execution is implied. Fixed integration/review gates follow in the
   root lane.
+- **Reviewed-source integration evidence:** Added actual binary HTTP positive
+  and exact retry/version-boundary checks for declarations, teaching and
+  measurements, passing against PostgreSQL. All four new cases are in E-02's
+  explicit harness. The fuzz lock refresh adds only the existing local validators
+  dependency; no external version changes. All first 27 complete development
+  streams and revision/hash receipts are archived under the c6ed679 evidence
+  name. E-04/Model fixes are integrated; E-05 consumer and clean combined gates
+  remain pending, with intermediate unused-code warnings explicitly reported.

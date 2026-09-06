@@ -42,7 +42,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: [contractVersion, eventId, disposition, admissionScope]
+                required:
+                  [contractVersion, eventId, disposition, admissionScope]
                 properties:
                   contractVersion:
                     const: engram.homewalk-source-admission/v2

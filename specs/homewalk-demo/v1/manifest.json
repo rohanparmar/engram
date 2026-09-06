@@ -30,7 +30,7 @@
     },
     {
       "path": "api/homewalk-sources-v2.openapi.yaml",
-      "sha256": "de4c64be45f7445dbb51e5a62373b9be706702dbdf731987fd526ed1a8d1ae22"
+      "sha256": "5b3b58856f432daed47a645cc65843e6e9b641ac37659aaf952d79b0f0b40d60"
     },
     {
       "path": "buf.gen.yaml",
