@@ -25,6 +25,34 @@ pub const VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v1";
 pub const NATIVE_PROFILE: &str = "homewalk-fceb11b-native-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
+/// SHA-256 prefix for the unchanged receipt message with its digest omitted.
+/// This versioned domain must never seal a v1 receipt.
+pub const VERIFIED_IMPORT_RECEIPT_DOMAIN: &[u8] = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0";
+
+/// Correlate a v2 receipt with the entire exact wrapper and trusted caller scope.
+/// Verifies shape/hash/stage fields, not persistence, qualification or permission.
+///
+/// # Errors
+/// Rejects v1/unknown versions, non-profile bytes, wrong request/scope/digest and
+/// incomplete or conflicting stage effect declarations.
+pub fn decode_verified_import_receipt(
+    wire: &[u8],
+    expected: &ValidatedVerifiedImportRequest,
+    scope: &crate::proto::Scope,
+) -> Result<crate::proto::HomewalkImportReceipt, ContractError> {
+    crate::homewalk_demo::decode_receipt_profile(
+        wire,
+        expected
+            .request()
+            .import_request
+            .as_ref()
+            .ok_or(ContractError::InvalidArgument)?,
+        expected.request_sha256(),
+        scope,
+        VERIFIED_IMPORT_VERSION,
+        VERIFIED_IMPORT_RECEIPT_DOMAIN,
+    )
+}
 
 /// Exact command shape/identity, not a source admission or durable stage receipt.
 #[derive(Clone)]

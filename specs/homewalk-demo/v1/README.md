@@ -417,3 +417,28 @@ current consent, native execution, model qualification, a Claim permission or
 import completion. No v2 journal receipt or public endpoint is activated.
 Homewalk must not send v2 to the currently routed v1 journal or interpret MCAP
 verification as COMPLETE.
+
+### Correlated import-v2 receipt profile
+
+Reuse `HomewalkImportReceipt` with exact `contract_version =
+"engram.homewalk-import/v2"`. Identity is SHA-256 of
+`ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0` followed by the closed receipt with
+`receipt_sha256` omitted. `request_sha256` binds the exact entire verified-import
+wrapper under its V2 request domain, never the inner V1 digest. The archive hash
+must match the nested request and returned Scope must exactly equal the trusted
+caller's expected Scope.
+
+Rust/Python `homewalk_ingest::decode_verified_import_receipt` (Python uses `.`)
+take the validated wrapper and trusted Scope. `VERIFIED_IMPORT_RECEIPT_DOMAIN`
+exposes the exact seal prefix for the journal owner. Both retain the existing
+1 MiB closed profile, known phase, positive receipt revision, ordered bounded
+UUID lists, mapping/review membership and COMPLETE requirements. COMPLETE needs
+every requested source, verified evidence, resolved mappings, Claims and
+projection receipts without failure. Declared effect IDs do not prove those
+effects exist; current source/consent/qualification and durable truth remain
+owner checks. No v1 decoder, mapping version, signed Event or descriptor changes.
+
+`fixtures/verified-responses.json` has 51 independent positive/negative cases.
+`generate_responses.py --verified` selects it; the default still verifies the
+original 47 v1 cases byte-for-byte. Wrong domain, inner V1 digest and changed
+outer assessment references are rejected even with otherwise valid fields.

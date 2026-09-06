@@ -87,3 +87,20 @@ calibration proof remain owner checks. These pure consumer additions do not
 register new Event sources, activate import v2 transport, mint qualification or
 change native Homewalk code. Runtime owner integration remains E-02/E-03/E-04/E-05
 work; local vectors cannot establish cross-repository acceptance.
+
+## Correlated import-v2 receipts
+
+The approved additive C-02 continuation reuses `HomewalkImportReceipt` without
+changing a protobuf field or descriptor. Its explicit v2 profile uses
+`engram.homewalk-import/v2` and SHA-256 of
+`ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0` followed by the closed receipt bytes
+with `receipt_sha256` omitted. The returned request digest binds the entire
+verified-import wrapper, not its nested v1 request. Exact caller Scope, archive
+hash, ordered effect identities, mapping/review membership and COMPLETE checks
+retain the existing bounded receipt shape. Separate Rust/Python entry points
+reject v1; the v1 entry points retain their exact version/domain behavior.
+
+This is consumer correlation, not proof of a journal commit, native verification,
+current authorization or qualified projection. The Hub v2 route/journal owner
+must establish and persist each effect before declaring its stage. No existing
+v1 key, digest, payload bytes or signed Event is upgraded or reconstructed.

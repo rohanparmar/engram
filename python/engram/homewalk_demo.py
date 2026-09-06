@@ -112,10 +112,21 @@ def decode_import_receipt(
     wire: bytes, expected: ValidatedImportRequest, scope
 ) -> HomewalkImportReceipt:
     """Verify a returned projection's hash/bindings, not actual server-stage effects."""
+    return _decode_receipt_profile(
+        wire,
+        expected.request,
+        expected.request_sha256,
+        scope,
+        IMPORT_VERSION,
+        b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0",
+    )
+
+
+def _decode_receipt_profile(wire, request, request_sha256, scope, version, domain):
     from engram.homewalk_operations import _scope
 
     receipt = _decode_closed(wire, HomewalkImportReceipt)
-    _require(receipt.contract_version == IMPORT_VERSION, "unsupported_contract")
+    _require(receipt.contract_version == version, "unsupported_contract")
     _scope(scope)
     _require(
         _uuid_v7(receipt.import_id)
@@ -130,22 +141,19 @@ def decode_import_receipt(
         and _opaque_id(scope.purpose)
     )
     _require(
-        receipt.request_sha256 == expected.request_sha256
-        and receipt.source_package_sha256 == expected.request.source_package_sha256,
+        receipt.request_sha256 == request_sha256
+        and receipt.source_package_sha256 == request.source_package_sha256,
         "digest_conflict",
     )
     unsigned = HomewalkImportReceipt()
     unsigned.CopyFrom(receipt)
     unsigned.ClearField("receipt_sha256")
     _require(
-        hashlib.sha256(
-            b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0"
-            + unsigned.SerializeToString(deterministic=True)
-        ).digest()
+        hashlib.sha256(domain + unsigned.SerializeToString(deterministic=True)).digest()
         == receipt.receipt_sha256,
         "digest_conflict",
     )
-    _receipt_effects(receipt, expected.request)
+    _receipt_effects(receipt, request)
     return receipt
 
 

@@ -46,11 +46,11 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_demo.rs",
-      "sha256": "a356f902eaa5960035e1ef840d0eec80906cbda397281fcd6f98cfa4b412fa72"
+      "sha256": "4cb85b2e09e52498c690d5799dfbf9e4fd78a3a61dd703ada2b31cde3153ccee"
     },
     {
       "path": "crates/engram-core/src/homewalk_ingest.rs",
-      "sha256": "1f7daf4d12e26c248063ae2cf8f2ed0c4ee091155ab86ed60ea3c4475a200b4c"
+      "sha256": "376b6b660742128647b551e05a21ef9753c2d743b8fe9c0b7264178641f74233"
     },
     {
       "path": "crates/engram-core/src/homewalk_operations.rs",
@@ -102,11 +102,11 @@
     },
     {
       "path": "python/engram/homewalk_demo.py",
-      "sha256": "9365989ea381804102e5e2c73bce173d88868d53106f85ebcde74d4429024bd1"
+      "sha256": "6f977c082ff84f6e43997e6bdd6cad8b319f775cfb2395444d5036fcaf179d54"
     },
     {
       "path": "python/engram/homewalk_ingest.py",
-      "sha256": "c9d7a265a32dffc24a9a0073d27072a308a363d108008fe38db80202aafcdab9"
+      "sha256": "325e3eba13b5749db5224e49c4ad0be51421ba21840c26a7aad32c84cb22a4c9"
     },
     {
       "path": "python/engram/homewalk_model_binding.py",
@@ -118,7 +118,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
-      "sha256": "f72b8d76981a1b5d49b6ec8fcbda35aa3b31b3d1a3e7f9fa26eab232b1b3dcdd"
+      "sha256": "ca986923d543aeb6ef2b5fa13e982116ed9edefe186bc52d576de6f2c3bbb200"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
@@ -149,6 +149,10 @@
       "sha256": "985111cdd26d22fb691b4951e69ca27ccbe66d537303caa55ad73082c3c57802"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/verified-responses.json",
+      "sha256": "45fc2fd10e625fedeb2a3912df3247d8b36d2174fc11910aa63196cf9b9633a5"
+    },
+    {
       "path": "specs/homewalk-demo/v1/model-bindings.md",
       "sha256": "9791f54493144da1c5cbd6e3843c12a3400782ae7d9220970b035fe73cdfc8ad"
     },
@@ -162,7 +166,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "b6c04e2b015cdea840c6a06e6d5863a96535f57bb9dede790be4291044338cad"
+      "sha256": "f0d44224301cff0f4e3b811c5d2d6e62407b4dce8a9133356a5c6e563e7bdb33"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -174,7 +178,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_responses.py",
-      "sha256": "6dc07efb54193f3da3811741ae4a94c2eaf6ebaccbcbd172280ad9bcaa69f03c"
+      "sha256": "0d6d7993c8e925e833561a317e7a921df60f5ab653d466f89900ef9756cd9c9a"
     }
   ],
   "operation_contract_version": "engram.homewalk-operations/v2",
@@ -183,5 +187,6 @@
   "verified_import_contract_version": "engram.homewalk-import/v2",
   "assessment_contract_version": "engram.homewalk-assessment/v1",
   "source_verification_contract_version": "engram.homewalk-source-verification/v1",
-  "local_model_binding_contract_version": "engram.homewalk-model-binding/v1"
+  "local_model_binding_contract_version": "engram.homewalk-model-binding/v1",
+  "verified_import_receipt_contract_version": "engram.homewalk-import/v2"
 }

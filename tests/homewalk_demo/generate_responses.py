@@ -12,10 +12,29 @@ OUTPUT = Path(__file__).resolve().parents[2] / "specs/homewalk-demo/v1/fixtures/
 DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0"
 
 
-def responses():
+def responses(verified=False):
     request = next(
         case for case in fixture()["cases"] if case["kind"] == "import" and case["name"] == "golden"
     )
+    version = "engram.homewalk-import/v1"
+    receipt_domain = DOMAIN
+    source_ids = [uuid(1)]
+    package = b"\x11" * 32
+    if verified:
+        from generate_ingest import import_body, verified_import
+
+        inner = import_body()
+        wire = message(verified_import())
+        request = {
+            "wire_hex": wire.hex(),
+            "request_sha256": hashlib.sha256(
+                b"ENGRAM\0HOMEWALK_IMPORT_REQUEST\0V2\0" + wire
+            ).hexdigest(),
+        }
+        version = "engram.homewalk-import/v2"
+        receipt_domain = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
+        source_ids = inner[5]
+        package = inner[3][0]
     scope = message({1: [uuid(10)], 2: [uuid(11)], 8: ["fixture-contract"], 11: [2]})
     mapping = {
         1: ["engram.homewalk-identity/v1"],
@@ -29,15 +48,15 @@ def responses():
         10: [uuid(15)],
     }
     complete = {
-        1: ["engram.homewalk-import/v1"],
+        1: [version],
         2: [uuid(12)],
         3: [5],
-        4: [uuid(1)],
+        4: source_ids,
         5: [uuid(20)],
         6: [message(mapping)],
         7: [uuid(21)],
         8: [uuid(22)],
-        10: [b"\x11" * 32],
+        10: [package],
         11: [bytes.fromhex(request["request_sha256"])],
         13: [scope],
         14: [1],
@@ -45,7 +64,7 @@ def responses():
     cases = []
 
     def sealed(fields):
-        return message(fields | {12: [hashlib.sha256(DOMAIN + message(fields)).digest()]})
+        return message(fields | {12: [hashlib.sha256(receipt_domain + message(fields)).digest()]})
 
     def add(name, fields, error=None):
         cases.append({"name": name, "wire_hex": sealed(fields).hex(), "error": error})
@@ -131,8 +150,43 @@ def responses():
             },
         ]
     )
+    if verified:
+        add(
+            "inner_v1_request_digest",
+            complete
+            | {
+                11: [
+                    hashlib.sha256(
+                        b"ENGRAM\0HOMEWALK_IMPORT_REQUEST\0V1\0" + message(inner)
+                    ).digest()
+                ]
+            },
+            "digest_conflict",
+        )
+        add(
+            "v1_receipt_version",
+            complete | {1: ["engram.homewalk-import/v1"]},
+            "unsupported_contract",
+        )
+        cases.append(
+            {
+                "name": "v1_receipt_domain",
+                "wire_hex": message(
+                    complete | {12: [hashlib.sha256(DOMAIN + message(complete)).digest()]}
+                ).hex(),
+                "error": "digest_conflict",
+            }
+        )
+        cases.append(
+            {
+                "name": "different_outer_assessment",
+                "wire_hex": good.hex(),
+                "request_wire_hex": message(verified_import() | {5: [uuid(11)]}).hex(),
+                "error": "digest_conflict",
+            }
+        )
     return {
-        "format": "engram.homewalk-response-fixtures/v1",
+        "format": f"engram.homewalk-response-fixtures/v{2 if verified else 1}",
         "provenance": "SYNTHETIC independent wire writer; not durable import or Homewalk acceptance",
         "request_wire_hex": request["wire_hex"],
         "scope_wire_hex": scope.hex(),
@@ -143,10 +197,12 @@ def responses():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--verified", action="store_true")
     args = parser.parse_args()
-    document = responses()
+    document = responses(args.verified)
+    output = OUTPUT.with_name("verified-responses.json") if args.verified else OUTPUT
     if args.write:
-        OUTPUT.write_text(json.dumps(document, indent=2) + "\n")
-    elif json.loads(OUTPUT.read_text()) != document:
+        output.write_text(json.dumps(document, indent=2) + "\n")
+    elif json.loads(output.read_text()) != document:
         raise SystemExit("C-02 response fixture content drift")
     print(f"C-02 response fixture check passed: {len(document['cases'])} cases")

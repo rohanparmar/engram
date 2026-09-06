@@ -11,6 +11,7 @@ from engram.v1.homewalk_ingest_pb2 import (
 
 from engram.homewalk_demo import (
     _decode_closed,
+    _decode_receipt_profile,
     _ids,
     _opaque_id,
     _require,
@@ -24,6 +25,19 @@ ASSESSMENT_VERSION = "engram.homewalk-assessment/v1"
 VERIFICATION_VERSION = "engram.homewalk-source-verification/v1"
 NATIVE_PROFILE = "homewalk-fceb11b-native-verification/v1"
 VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
+VERIFIED_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
+
+
+def decode_verified_import_receipt(wire: bytes, expected, scope):
+    """Check exact v2 wrapper correlation, not committed effects or qualification."""
+    return _decode_receipt_profile(
+        wire,
+        expected.request.import_request,
+        expected.request_sha256,
+        scope,
+        VERIFIED_IMPORT_VERSION,
+        VERIFIED_IMPORT_RECEIPT_DOMAIN,
+    )
 
 
 @dataclass(frozen=True, repr=False)
