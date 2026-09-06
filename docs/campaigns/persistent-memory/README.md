@@ -86,22 +86,34 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ### Current delivery snapshot — 6 September 2026 local
 
-The current reviewed parallel-prerequisite implementation checkpoint is
-`094122a57bf0f542dd22ab4647af7afd664ccc27`. Its
-[clean fixed gate](evidence/094122a.json) passed all 13 commands: narrow checks,
-formatting, lint, full tests (including 73 PostgreSQL cases) and seven explicit
-persistence tests. Both independent review axes passed for each lane and the
-coordinator's merge resolutions. Exact full outputs and development RED/GREEN
-logs are archived; skipped and unavailable checks are explicitly recorded.
+The current reviewed source/validator-owner implementation checkpoint is
+`178ad3e831370f716bc693211fddca7a0652d515`. Its
+[clean fixed gate](evidence/178ad3e.json) passed all eight commands: narrow checks,
+formatting, lint, full tests (including 101 actual PostgreSQL cases) and seven
+explicit persistence tests. Independent integrated Standards/Spec reviews plus
+exact numeric-ordering/boundary remediation closure leave no actionable finding
+in this delivered scope. Exact full outputs, development RED/GREEN, interrupted
+attempts and review receipts are archived; skips are explicitly recorded in the
+[delivery report](../../task-reports/E-03-reviewed-owner-gate-178ad3e.md).
 
-The [consumer tuple](HOMEWALK_HANDOFF.json) pins this implementation, descriptor12
-and 46 exact file hashes. It adds local signed model registration/provenance,
-caller-owned identity transaction prerequisites and retained source/review
-resolution, including all native-document ordinals. Four v1 HTTP routes remain
-unchanged: neither model registration nor the v2 review resolver is an added
-HTTP route. Native execution, qualified validation, external identity mappings,
-v2 journal/Claim/projection completion and Homewalk acceptance remain absent.
-No actor/key is provisioned and no whole campaign task is accepted.
+The [consumer tuple](HOMEWALK_HANDOFF.json) pins this implementation, descriptor13
+(18 proto files) and 58 exact file hashes. Four additive v2 HTTP source, review,
+import and import-read routes now execute beside four unchanged v1 routes.
+Original five/nine-entry retained receipts, version-specific journal domains,
+signed HUMAN teaching and SERVICE measurements, real MCAP normalization/root
+deduplication and conservative source-bound numerical checks are implemented.
+Native qualification, actual external mappings, reviewed Claim/projection
+completion and Homewalk acceptance remain absent. No actor/key is provisioned
+and no whole campaign task is accepted. Separate native reader/index/AR/archive/
+tree development is outside this checkpoint and these test results.
+
+The preceding parallel-prerequisite checkpoint was
+`094122a57bf0f542dd22ab4647af7afd664ccc27`. Its
+[historical clean gate](evidence/094122a.json) passed all 13 commands, 73
+PostgreSQL cases and seven persistence tests. Its descriptor12/46-file tuple
+introduced local model registration, canonical identity transaction prerequisites
+and retained review resolution, but did not yet route v2 imports or qualify
+source-bound measurements. That evidence remains tied to its own revision.
 
 The preceding E-02 assertion-admission checkpoint was
 `6aa34c06640e638674c1fdc20dcae83a8dd12d3e`; its
@@ -112,7 +124,7 @@ new local model, identity-transaction or source-review prerequisites.
 The preceding C-02 pure-contract implementation was
 `ad3fed62ee0d9eb8b8a8ff19fcad7ad175223fd2`; its independent
 [clean full gate](evidence/ad3fed6.json) remains retained. Its historical tuple
-did not support assertion admission. The 6aa34c0 and current 094122a tuples
+did not support assertion admission. The later 6aa34c0, 094122a and current178ad3e tuples
 supersede it for their respective additive implementations.
 
 The previous main implementation checkpoint was
@@ -121,20 +133,22 @@ MCAP source-byte import stage. Its [clean fixed gate](evidence/b1568e5.json) pas
 formatting, lint, full tests and explicit persistence, with exact outputs/skips.
 Its historical handoff pinned that revision, operations v2 plus
 import/review/identity/simulator v1, descriptor 10 and exact file hashes; the
-ad3fed6, 6aa34c0 and current 094122a tuples supersede it for newer additive slices.
+ad3fed6, 6aa34c0, 094122a and current178ad3e tuples supersede it for newer additive slices.
 The older contract-only descriptions above are delivery history, not the current
 route inventory. Native package/Claim/projection completion is still absent.
 
 Of 17 Engram campaign tasks, E-01 through E-07 have working partial slices;
 E-08 through E-17 still require their campaign implementation and acceptance.
-E-05 currently supplies correlation and source-resolution prerequisites, not
-qualified observation/teaching validators. This is not a completion percentage:
+E-05 now supplies signed teaching, source-bound numerical checks and real media
+roots, but not native/model/identity qualification or a complete reviewed Claim
+lifecycle. This is not a completion percentage:
 none of those slices is
 equated with complete task acceptance. C-01's original 304-row reconciliation
 is retained; current requirement deltas live in the task reports, including
 [E-02](../../task-reports/E-02.md), [E-03](../../task-reports/E-03.md), the
-[24-row original E-02–E-05 delta](REQUIREMENT_DELTA_094122a.md) and
-[integration report](../../task-reports/E-03-parallel-integration.md).
+[historical 094122a delta](REQUIREMENT_DELTA_094122a.md), the current
+[24-row E-02–E-05 delta](REQUIREMENT_DELTA_178ad3e.md) and
+[delivery report](../../task-reports/E-03-reviewed-owner-gate-178ad3e.md).
 Engram-owned C-02 contracts and C-03 conservative profiles have advanced beyond
 the early slice, but joint compatibility and actual qualification remain open.
 Homewalk/device/model/simulator and cross-repository acceptance are NOT_RUN.
@@ -173,10 +187,12 @@ M0-008 is DONE. The other mapped canonical tasks remain TODO in the graph;
 existing source frequently represents tested bounded Draft implementations.
 Source presence, exercised behavior, and formal acceptance remain distinct.
 
-## Implementation checkpoint
+## Historical initial implementation checkpoint
 
-This campaign is **not implemented in full**. The current branch contains these
-reviewable candidate slices:
+This campaign is **not implemented in full**. The initial checkpoint described
+below predates recovery of the original bundle; the current delivery inventory
+above supersedes its missing-bundle and missing-code statements. That initial
+branch contained these reviewable candidate slices:
 
 | Task | Implemented here | Remaining boundary |
 |---|---|---|

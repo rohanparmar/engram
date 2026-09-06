@@ -14292,3 +14292,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Independent fixed review/full root gates and actual native/campaign acceptance
   remain pending. Rollback of this checkpoint would reintroduce the reader bug
   and remove its evidence, but requires no data rollback or migration operation.
+- **Reviewed-owner delivery at 178ad3e:** Eight exact clean fixed-revision checks
+  pass, including the authentic aggregate-message/catalog regressions, E-05's
+  19 checks, 30 Python contracts, formatting, lint, full tests with 101 actual
+  PostgreSQL cases, four-language Event conformance and 256 property cases, and
+  seven explicit persistence tests (41.708 seconds). Independent integrated
+  Standards/Spec review plus exact remediation closure leaves zero actionable
+  findings in the delivered scope. Complete outputs and development failures,
+  genuine/mutation REDs, restored GREENs and review receipts are retained in
+  new hash-verified archives; older evidence is unchanged. The maintainer-
+  authorized main delivery updates the Homewalk lock to the exact implementation,
+  descriptor13/18 proto files and 58 file digests, including explicit additive v2
+  routes and preserved original receipt/version semantics. A fresh 24-row delta
+  separates implemented/tested owners from partial and NOT_RUN acceptance.
+  Original sources, baseline hashes, canonical task statuses and protocol
+  precedence are unchanged. Separate native branches are outside this gate;
+  actual native/mapping/Claim/projection composition and E-06/E-07 connection,
+  E-08 onward and Homewalk acceptance remain outstanding. This is not a protocol
+  release or full campaign completion. Delivery documentation is subsequent to
+  the fixed implementation and does not borrow its gate for newer code.
