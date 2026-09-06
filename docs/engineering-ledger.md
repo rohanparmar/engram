@@ -14238,3 +14238,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   distinguishes this sensitivity check from a discovered defect. Message-count
   boundary evidence, native-origin mapping and integrated acceptance remain
   pending; this checkpoint changes tests and documentation only.
+- **Reviewed-owner integration checkpoint:** Signed source/model compatibility,
+  corrected-SAME history and deterministic source validators are combined at
+  `6d914b2`. E-04's 15 real PostgreSQL cases, formatting, lint and original-source
+  integrity pass on that clean revision; E-05's 16 checks pass on its clean
+  integrated predecessor. Complete outputs and fixed component review receipts
+  are archived in the reviewed-owner integration report. Independent Standards
+  leaves one explicit savepoint rollback evidence gap; remediation and final
+  full-test/persistence gates remain pending. The task branch is pushed; main,
+  the accepted Homewalk handoff and canonical statuses are unchanged.
