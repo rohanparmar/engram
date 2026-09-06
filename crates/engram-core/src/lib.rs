@@ -14,6 +14,7 @@ pub mod homewalk_ingest;
 pub mod homewalk_native_archive;
 pub mod homewalk_native_index;
 pub mod homewalk_native_observations;
+pub mod homewalk_native_tree;
 pub mod homewalk_operations;
 pub mod homewalk_profiles;
 pub mod homewalk_review;

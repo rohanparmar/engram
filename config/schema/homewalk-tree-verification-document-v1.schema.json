@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.dev/schema/homewalk-tree-verification-document/v1",
+  "title": "Engram-owned retained native tree verification projection",
+  "description": "A closed serialization of producer native-success evidence and original materialization inputs. Not a native-defined JSON format, source qualification or execution attestation. Consumers additionally reject duplicate fields and non-unsigned-integer number tokens and enforce trusted preparse/work budgets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "archive_sha256",
+    "hash_tree_exact_sha256",
+    "build_request",
+    "leaf_bindings",
+    "final_receipt_payload_profile",
+    "native_receipt"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-tree-verification-document/v1"
+    },
+    "archive_sha256": { "$ref": "#/$defs/hash" },
+    "hash_tree_exact_sha256": { "$ref": "#/$defs/hash" },
+    "build_request": { "$ref": "#/$defs/request" },
+    "leaf_bindings": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 1000000,
+      "items": { "$ref": "#/$defs/binding" }
+    },
+    "final_receipt_payload_profile": {
+      "enum": [
+        "engram.homewalk-final-package-receipt-json/v1",
+        "engram.homewalk-final-package-receipt-golden-v2-json/v1",
+        "engram.homewalk-final-package-receipt-test-text/v1"
+      ]
+    },
+    "native_receipt": { "$ref": "#/$defs/receipt" }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nullableHash": {
+      "anyOf": [{ "$ref": "#/$defs/hash" }, { "type": "null" }]
+    },
+    "privacy": { "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"] },
+    "applicability": { "enum": ["APPLICABLE", "NOT_APPLICABLE", "DEGRADED"] },
+    "degraded": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string", "minLength": 1, "maxLength": 256 }
+      ]
+    },
+    "applicabilityPair": {
+      "if": { "properties": { "applicability": { "const": "DEGRADED" } } },
+      "then": {
+        "properties": {
+          "degraded_state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "else": { "properties": { "degraded_state": { "type": "null" } } }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "algorithm",
+        "canonicalization",
+        "session_id",
+        "parent_receipt_sha256",
+        "privacy_label",
+        "applicability",
+        "degraded_state"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0.0" },
+        "algorithm": { "const": "SHA256_MERKLE_V1" },
+        "canonicalization": { "const": "HOMEWALK_HASH_TREE_V1" },
+        "session_id": {
+          "type": "string",
+          "minLength": 79,
+          "maxLength": 79,
+          "pattern": "^hw:v2:session:(?!00000000000000000000000000000000:)[0-9a-f]{32}:(?!00000000000000000000000000000000$)[0-9a-f]{32}$"
+        },
+        "parent_receipt_sha256": { "$ref": "#/$defs/nullableHash" },
+        "privacy_label": { "$ref": "#/$defs/privacy" },
+        "applicability": { "$ref": "#/$defs/applicability" },
+        "degraded_state": { "$ref": "#/$defs/degraded" }
+      },
+      "allOf": [{ "$ref": "#/$defs/applicabilityPair" }]
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["leaf_index", "member_path", "offset_bytes", "length_bytes"],
+      "properties": {
+        "leaf_index": { "type": "integer", "minimum": 0, "maximum": 999999 },
+        "member_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "^[a-z0-9][a-z0-9./-]*$(?![\\s\\S])"
+        },
+        "offset_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "length_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "status",
+        "input_sha256",
+        "expected_root_sha256",
+        "actual_root_sha256",
+        "failing_subtree",
+        "receipt_sha256",
+        "parent_receipt_sha256",
+        "privacy_label",
+        "applicability",
+        "degraded_state"
+      ],
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "minLength": 41,
+          "maxLength": 41,
+          "pattern": "^hash-tree-verify-[0-9a-f]{24}$"
+        },
+        "status": { "const": "PASS" },
+        "input_sha256": { "$ref": "#/$defs/hash" },
+        "expected_root_sha256": { "$ref": "#/$defs/hash" },
+        "actual_root_sha256": { "$ref": "#/$defs/hash" },
+        "failing_subtree": { "type": "null" },
+        "receipt_sha256": { "$ref": "#/$defs/hash" },
+        "parent_receipt_sha256": { "$ref": "#/$defs/nullableHash" },
+        "privacy_label": { "$ref": "#/$defs/privacy" },
+        "applicability": { "$ref": "#/$defs/applicability" },
+        "degraded_state": { "$ref": "#/$defs/degraded" }
+      },
+      "allOf": [{ "$ref": "#/$defs/applicabilityPair" }]
+    },
+    "finalReceiptJson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content_root_sha256", "status"],
+      "properties": {
+        "content_root_sha256": { "$ref": "#/$defs/hash" },
+        "status": { "const": "PASS" }
+      }
+    },
+    "finalReceiptGoldenJson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content_root_sha256", "status", "fixture_id"],
+      "properties": {
+        "content_root_sha256": { "$ref": "#/$defs/hash" },
+        "status": { "const": "PASS" },
+        "fixture_id": { "const": "homewalk-golden-v2" }
+      }
+    },
+    "finalReceiptText": {
+      "type": "string",
+      "pattern": "^final-package-receipt\ncontent_root_sha256=[0-9a-f]{64}\n$(?![\\s\\S])"
+    }
+  }
+}
