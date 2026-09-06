@@ -14153,3 +14153,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   in the 83768b4 development archive, including setup/test/lint failures.
   Reviewed local journal behavior remains distinct from incomplete downstream
   effects and the not-yet-run combined fixed full/persistence gate.
+- **E-05 deterministic continuation (partial):** Added a separate local
+  Homewalk validator module using canonical exact time and metric region types,
+  and a same-transaction Hub check/report seam reusing the whole retained-source
+  owner. Numerical and real PostgreSQL report RED/GREEN evidence is in
+  [E-05](task-reports/E-05.md). This checkpoint enables parallel journal and
+  identity owner composition, not completed teaching/measurement qualification,
+  durable validator receipts or belief projection. Frozen starter-v0 and
+  canonical statuses remain unchanged; full integration/review gates follow
+  the coordinated teaching/measurement/identity dependencies.

@@ -3,12 +3,14 @@
 use std::fmt::{self, Debug, Display, Formatter, Write as _};
 use std::io::Read as _;
 
-mod imports;
+pub(crate) mod imports;
 mod postgres;
-mod review;
+pub(crate) mod qualification;
+pub(crate) mod review;
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
 };
+pub use qualification::{CandidateQualification, ReviewQualification};
 pub use review::ResolvedReviews;
 
 /// Value-free failures; never expose SQL, private profiles or bearer material.

@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use engram_core::event::SchemaAdmission;
-use engram_core::homewalk_ingest::{decode_import_verification, decode_verified_import_request};
+use engram_core::homewalk_ingest::{
+    decode_import_verification, decode_verified_import_request, ValidatedVerifiedImportRequest,
+};
 use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::homewalk_review::{correlate_reviews, CorrelatedReviews};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -24,6 +26,28 @@ use crate::events::{require_current_local_candidate, scope_transaction};
 pub struct ResolvedReviews {
     correlation: CorrelatedReviews,
     request_sha256: [u8; 32],
+}
+
+/// Internal source-owner result created only after retained admission checks.
+/// It is transaction-local evidence, never a reusable authorization token.
+pub(crate) struct RetainedReviews {
+    pub(super) resolved: ResolvedReviews,
+    pub(super) request: ValidatedVerifiedImportRequest,
+    pub(super) sources: BTreeMap<Vec<u8>, Vec<u8>>,
+}
+
+impl RetainedReviews {
+    pub(crate) fn correlation(&self) -> &CorrelatedReviews {
+        self.resolved.correlation()
+    }
+
+    pub(crate) fn exact_sources(&self) -> &BTreeMap<Vec<u8>, Vec<u8>> {
+        &self.sources
+    }
+
+    pub(crate) fn request(&self) -> &ValidatedVerifiedImportRequest {
+        &self.request
+    }
 }
 
 impl ResolvedReviews {
@@ -63,95 +87,121 @@ impl HomewalkAdmissionStore<'_> {
         scope_transaction(&tx, &context)
             .await
             .map_err(|_| Error::Database)?;
-        let caller =
-            authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
-        if !matches!(caller.role(), SourceRole::Bridge | SourceRole::Human) {
-            return Err(Error::AccessDenied);
-        }
-        // Authentication precedes the closed command decoder.
-        let request = decode_verified_import_request(wire).map_err(|_| Error::InvalidEnvelope)?;
-        let inner = request
-            .request()
-            .import_request
-            .as_ref()
-            .ok_or(Error::InvalidEnvelope)?;
-        // Each closed list is <=256. Bound/deduplicate their union before SQL.
-        let ids: BTreeSet<_> = inner
-            .source_event_ids
-            .iter()
-            .chain(&inner.review_receipt_event_ids)
-            .cloned()
-            .collect();
-        if ids.len() > 512 {
-            return Err(Error::InvalidEnvelope);
-        }
-        let ids: Vec<_> = ids.into_iter().collect();
         let policy = self
             .ledger
             .local_candidate
             .as_ref()
             .ok_or(Error::InvalidConfiguration)?;
-        require_current_local_candidate(&tx, &context, policy)
-            .await
-            .map_err(|_| Error::AccessDenied)?;
-        let sources =
-            accepted_sources(&tx, &self.context, &self.ledger.schema_admission, &ids).await?;
-        if sources.len() != ids.len() {
-            return Err(Error::AccessDenied);
-        }
-        let payloads = checked_payloads(
+        let retained = resolve_reviews_in_transaction(
             &tx,
             &self.context,
             &self.ledger.schema_admission,
             policy,
-            &sources,
+            secret,
+            wire,
+            profile,
         )
         .await?;
-        let verification = decode_import_verification(
-            payloads
-                .get(&request.request().source_verification_event_id)
-                .ok_or(Error::AccessDenied)?,
-            &request,
-        )
-        .map_err(|_| Error::InvalidEnvelope)?;
-        for selection in inner.source_evidence.iter().map(Some).chain(
-            verification
-                .documents
-                .iter()
-                .map(|document| document.source.as_ref()),
-        ) {
-            let selection = selection.ok_or(Error::InvalidEnvelope)?;
-            let event = self
-                .ledger
-                .schema_admission
-                .decode(
-                    sources
-                        .get(&selection.event_id)
-                        .ok_or(Error::AccessDenied)?,
-                )
-                .map_err(|_| Error::Database)?;
-            let ordinal = selection
-                .evidence_ref_ordinal
-                .ok_or(Error::InvalidEnvelope)? as usize;
-            if event.event().evidence_refs.get(ordinal).is_none() {
-                return Err(Error::InvalidEnvelope);
-            }
-        }
-        let result =
-            correlate_reviews(&request, &payloads, profile).map_err(|_| Error::InvalidEnvelope)?;
-        // No retained historical source grant is treated as current consent.
-        // Current requesting grant and full source-policy identity are rechecked
-        // while holding the same revocation lock, immediately before returning.
-        require_current_local_candidate(&tx, &context, policy)
-            .await
-            .map_err(|_| Error::AccessDenied)?;
-        authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
         tx.commit().await.map_err(|_| Error::Database)?;
-        Ok(ResolvedReviews {
-            correlation: result,
-            request_sha256: *request.request_sha256(),
-        })
+        Ok(retained.resolved)
     }
+}
+
+/// Caller owns READ COMMITTED scoping and commit/rollback, and must recheck
+/// current authorization after any subsequent I/O/effects before committing.
+pub(crate) async fn resolve_reviews_in_transaction(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    admission: &SchemaAdmission<'_>,
+    policy: &SourceAdmissionPolicySnapshot,
+    secret: &CapabilitySecret,
+    wire: &[u8],
+    profile: &WorldMemoryProfile,
+) -> Result<RetainedReviews, Error> {
+    let caller = authorize_in_transaction(tx, context, secret, CapabilityKind::Import).await?;
+    if !matches!(caller.role(), SourceRole::Bridge | SourceRole::Human) {
+        return Err(Error::AccessDenied);
+    }
+    // Authentication precedes the closed command decoder.
+    let request = decode_verified_import_request(wire).map_err(|_| Error::InvalidEnvelope)?;
+    let inner = request
+        .request()
+        .import_request
+        .as_ref()
+        .ok_or(Error::InvalidEnvelope)?;
+    let ids: BTreeSet<_> = inner
+        .source_event_ids
+        .iter()
+        .chain(&inner.review_receipt_event_ids)
+        .cloned()
+        .collect();
+    if ids.len() > 512 {
+        return Err(Error::InvalidEnvelope);
+    }
+    let ids: Vec<_> = ids.into_iter().collect();
+    require_current_local_candidate(tx, &context.event_context(context.operator)?, policy)
+        .await
+        .map_err(|_| Error::AccessDenied)?;
+    let sources = accepted_sources(tx, context, admission, &ids).await?;
+    if sources.len() != ids.len() {
+        return Err(Error::AccessDenied);
+    }
+    let payloads = checked_payloads(tx, context, admission, policy, &sources).await?;
+    let verification = decode_import_verification(
+        payloads
+            .get(&request.request().source_verification_event_id)
+            .ok_or(Error::AccessDenied)?,
+        &request,
+    )
+    .map_err(|_| Error::InvalidEnvelope)?;
+    for selection in inner.source_evidence.iter().map(Some).chain(
+        verification
+            .documents
+            .iter()
+            .map(|document| document.source.as_ref()),
+    ) {
+        let selection = selection.ok_or(Error::InvalidEnvelope)?;
+        let event = admission
+            .decode(
+                sources
+                    .get(&selection.event_id)
+                    .ok_or(Error::AccessDenied)?,
+            )
+            .map_err(|_| Error::Database)?;
+        let ordinal = selection
+            .evidence_ref_ordinal
+            .ok_or(Error::InvalidEnvelope)? as usize;
+        if event.event().evidence_refs.get(ordinal).is_none() {
+            return Err(Error::InvalidEnvelope);
+        }
+    }
+    let correlation =
+        correlate_reviews(&request, &payloads, profile).map_err(|_| Error::InvalidEnvelope)?;
+    recheck_review_controller(tx, context, policy, secret).await?;
+    Ok(RetainedReviews {
+        resolved: ResolvedReviews {
+            correlation,
+            request_sha256: *request.request_sha256(),
+        },
+        request,
+        sources,
+    })
+}
+
+pub(crate) async fn recheck_review_controller(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    policy: &SourceAdmissionPolicySnapshot,
+    secret: &CapabilitySecret,
+) -> Result<(), Error> {
+    require_current_local_candidate(tx, &context.event_context(context.operator)?, policy)
+        .await
+        .map_err(|_| Error::AccessDenied)?;
+    let caller = authorize_in_transaction(tx, context, secret, CapabilityKind::Import).await?;
+    if !matches!(caller.role(), SourceRole::Bridge | SourceRole::Human) {
+        return Err(Error::AccessDenied);
+    }
+    Ok(())
 }
 
 async fn checked_payloads(

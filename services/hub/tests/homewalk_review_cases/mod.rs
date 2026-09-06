@@ -164,6 +164,23 @@ async fn retained_reviews_require_current_controller_and_exact_source_owners() {
         result.err()
     );
     check_native_document_ordinals(&mut store, &actors, &grants, &request, &payloads).await;
+    let qualification = store
+        .qualify_reviews(
+            grants[2].secret(),
+            &request.encode_to_vec(),
+            &review_profile(),
+            engram_core::claim::ExactTimestamp::new(1_700_000_000, 0).unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        qualification.candidates().len(),
+        1,
+        "all exact correlated candidates get explicit checks"
+    );
+    assert!(qualification.candidates()[0]
+        .reasons()
+        .contains(&engram_validators::homewalk_demo::Reason::CandidateTypeValid));
     drop(store);
     let mut reopened = HomewalkAdmissionStore::open_local_candidate(
         &database,
@@ -361,6 +378,14 @@ async fn check_denied_review_reads(
 ) {
     let wire = request.encode_to_vec();
     let profile = review_profile();
+    let at = engram_core::claim::ExactTimestamp::new(1_700_000_000, 0).unwrap();
+    assert_eq!(
+        store
+            .qualify_reviews(grants[1].secret(), b"malformed", &profile, at)
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
     assert_eq!(
         store
             .resolve_reviews(grants[1].secret(), b"malformed", &profile)
@@ -386,6 +411,45 @@ async fn check_denied_review_reads(
         .correlation()
         .pending_checks()
         .contains(&engram_core::homewalk_review::PendingReviewCheck::TeachingAttestation));
+    check_hidden_sources(store, admin, grants, request).await;
+    // Revoking source-append credentials is not deleting source evidence.
+    store.revoke(grants[0].grant_id()).await.unwrap();
+    assert!(store
+        .resolve_reviews(grants[2].secret(), &wire, &profile)
+        .await
+        .is_ok());
+    expiry_during_source_read(store, admin, request).await;
+    // Current caller revocation, unlike historical admission, always denies.
+    store.revoke(grants[2].grant_id()).await.unwrap();
+    assert_eq!(
+        store
+            .qualify_reviews(grants[2].secret(), &wire, &profile, at)
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+    assert_eq!(
+        store
+            .resolve_reviews(grants[2].secret(), &wire, &profile)
+            .await
+            .err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+    let row = admin.query_one("SELECT (SELECT count(*) FROM engram.homewalk_imports), (SELECT count(*) FROM engram.claims), (SELECT count(*) FROM engram.beliefs_current)", &[]).await.unwrap();
+    for column in 0..3 {
+        assert_eq!(row.get::<_, i64>(column), 0);
+    }
+}
+
+async fn check_hidden_sources(
+    store: &mut HomewalkAdmissionStore<'_>,
+    admin: &tokio_postgres::Client,
+    grants: &[engram_hub::homewalk::admission::IssuedCapability],
+    request: &HomewalkVerifiedImportRequest,
+) {
+    let wire = request.encode_to_vec();
+    let profile = review_profile();
+    let at = engram_core::claim::ExactTimestamp::new(1_700_000_000, 0).unwrap();
     let batch_id = Uuid::from_slice(&request.candidate_batch_event_id).unwrap();
     let model: Uuid = admin
         .query_one(
@@ -409,6 +473,14 @@ async fn check_denied_review_reads(
         admin.batch_execute(&format!("CREATE POLICY review_test_hide ON engram.{table} AS RESTRICTIVE FOR SELECT TO engram_app USING ({condition})")).await.unwrap();
         assert_eq!(
             store
+                .qualify_reviews(grants[2].secret(), &wire, &profile, at)
+                .await
+                .err(),
+            Some(HomewalkAdmissionError::AccessDenied),
+            "qualification hidden {table}"
+        );
+        assert_eq!(
+            store
                 .resolve_reviews(grants[2].secret(), &wire, &profile)
                 .await
                 .err(),
@@ -423,26 +495,6 @@ async fn check_denied_review_reads(
             .resolve_reviews(grants[2].secret(), &wire, &profile)
             .await
             .is_ok());
-    }
-    // Revoking source-append credentials is not deleting source evidence.
-    store.revoke(grants[0].grant_id()).await.unwrap();
-    assert!(store
-        .resolve_reviews(grants[2].secret(), &wire, &profile)
-        .await
-        .is_ok());
-    expiry_during_source_read(store, admin, request).await;
-    // Current caller revocation, unlike historical admission, always denies.
-    store.revoke(grants[2].grant_id()).await.unwrap();
-    assert_eq!(
-        store
-            .resolve_reviews(grants[2].secret(), &wire, &profile)
-            .await
-            .err(),
-        Some(HomewalkAdmissionError::AccessDenied)
-    );
-    let row = admin.query_one("SELECT (SELECT count(*) FROM engram.homewalk_imports), (SELECT count(*) FROM engram.claims), (SELECT count(*) FROM engram.beliefs_current)", &[]).await.unwrap();
-    for column in 0..3 {
-        assert_eq!(row.get::<_, i64>(column), 0);
     }
 }
 

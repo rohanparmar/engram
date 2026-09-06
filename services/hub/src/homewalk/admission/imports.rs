@@ -105,7 +105,7 @@ impl ImportCommand {
 
 // Local files and presigned reads share the existing catalog owner. Only that
 // owner can construct ResolvedEvidence; import callers cannot supply a verdict.
-pub(super) trait ImportEvidenceVerifier: Send + Sync {
+pub(crate) trait ImportEvidenceVerifier: Send + Sync {
     fn verify<'a>(
         &'a self,
         event_id: Uuid,

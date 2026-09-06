@@ -20,6 +20,7 @@ engram-query = { path = "../../crates/engram-query", version = "=0.1.0-dev.0" }
 engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" }
 engram-telemetry = { path = "../../crates/engram-telemetry", version = "=0.1.0-dev.0" }
 engram-version = { path = "../../crates/engram-version", version = "=0.1.0-dev.0" }
+engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 http-body-util = "=0.1.5"
 hyper-rustls = { version = "=0.27.9", default-features = false, features = ["http1", "ring", "tls12"] }
 hyper-util = { version = "=0.1.20", default-features = false, features = ["client-legacy", "http1", "tokio"] }

@@ -686,6 +686,7 @@ dependencies = [
  "engram-query",
  "engram-replay",
  "engram-telemetry",
+ "engram-validators",
  "engram-version",
  "http-body",
  "http-body-util",

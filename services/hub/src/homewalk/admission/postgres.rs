@@ -45,6 +45,28 @@ impl Debug for LocalHomewalkContext {
 }
 
 impl LocalHomewalkContext {
+    pub(crate) const fn tenant_id(&self) -> Uuid {
+        self.tenant
+    }
+    pub(crate) const fn site_id(&self) -> Uuid {
+        self.site
+    }
+    pub(crate) const fn operator_actor_id(&self) -> Uuid {
+        self.operator
+    }
+    pub(crate) fn purpose(&self) -> &str {
+        self.purpose.as_str()
+    }
+    pub(crate) fn producer_namespace(&self) -> &str {
+        self.producer.as_str()
+    }
+    pub(crate) const fn privacy_class(&self) -> PrivacyClass {
+        self.privacy
+    }
+    pub(crate) const fn profile_sha256(&self) -> &[u8; 32] {
+        &self.fingerprint
+    }
+
     /// Parse a bounded, closed operator-owned profile. This constrains execution
     /// to simulated identities; it does not assert that capture evidence itself
     /// is simulated or qualified, and never registers an actor or signing key.
