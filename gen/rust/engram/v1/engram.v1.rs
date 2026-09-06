@@ -5861,5 +5861,216 @@ impl HomewalkDispatchPhase {
         }
     }
 }
+/// Exact retained source tuple. Hashes identify payload bytes, not Event bytes.
+/// candidate_sha256 hashes the standalone nested candidate, without tag/length.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkCandidateReference {
+    #[prost(string, tag="1")]
+    pub source_session_id: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub source_package_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="3")]
+    pub imported_revision: u64,
+    #[prost(bytes="vec", tag="4")]
+    pub candidate_batch_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub candidate_batch_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="6")]
+    pub external_candidate_id: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="7")]
+    pub candidate_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+/// BRIDGE assertion of PUBLIC_OBSERVED, session-local identity provenance.
+/// The receiving owner verifies native CAPTURE members and current source policy;
+/// this assertion alone is not qualification, identity resolution or authority.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkObservedIdentityDeclaration {
+    /// Exactly "engram.homewalk-observed-identity/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub candidate: ::core::option::Option<HomewalkCandidateReference>,
+    #[prost(enumeration="HomewalkIdentitySlot", tag="3")]
+    pub slot: i32,
+    #[prost(enumeration="HomewalkObservedIdentityKind", tag="4")]
+    pub identity_kind: i32,
+    /// Must equal the selected candidate slot, never external_candidate_id by fiat.
+    #[prost(string, tag="5")]
+    pub external_identity_id: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="6")]
+    pub observed_sources: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+}
+/// BRIDGE/SERVICE receipt of actual canonical identity-owner effects, not a
+/// client command. The enclosing signed Event ID is mapping_receipt_event_id.
+/// v1 supports SUBJECT only: ENTITY_VALUE never borrows its assessment.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkIdentityMappingEffect {
+    /// Exactly "engram.homewalk-identity-effect/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub candidate: ::core::option::Option<HomewalkCandidateReference>,
+    #[prost(string, tag="3")]
+    pub producer_namespace: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="4")]
+    pub declaration_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub assessment_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub review_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="HomewalkIdentitySlot", tag="7")]
+    pub slot: i32,
+    #[prost(enumeration="HomewalkObservedIdentityKind", tag="8")]
+    pub identity_kind: i32,
+    #[prost(string, tag="9")]
+    pub external_identity_id: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="10")]
+    pub observed_entity_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="11")]
+    pub identity_hypothesis_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="HomewalkReviewDecision", tag="12")]
+    pub decision: i32,
+    /// Required for CONFIRM_NEW, SAME and canonical RemainUnresolved; absent REJECT.
+    #[prost(bytes="vec", tag="13")]
+    pub identity_resolution_id: ::prost::alloc::vec::Vec<u8>,
+    /// Required only for SAME.
+    #[prost(bytes="vec", tag="14")]
+    pub entity_merge_id: ::prost::alloc::vec::Vec<u8>,
+    /// A compensation requires an explicit previous receipt Event, not a row ID.
+    #[prost(bytes="vec", tag="15")]
+    pub compensation_split_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="16")]
+    pub supersedes_mapping_receipt_event_id: ::prost::alloc::vec::Vec<u8>,
+}
+/// Explicit HUMAN assertion of owned_by or normal_location. Identity decisions
+/// are not teaching. Retractions retain their separate canonical history path.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkPredicateTeaching {
+    /// Exactly "engram.homewalk-predicate-teaching/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub candidate: ::core::option::Option<HomewalkCandidateReference>,
+    #[prost(message, optional, tag="3")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(string, tag="4")]
+    pub subject_external_id: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub predicate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="8")]
+    pub world_valid_time: ::core::option::Option<TimeInterval>,
+    #[prost(message, repeated, tag="9")]
+    pub source_evidence: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    #[prost(bytes="vec", tag="10")]
+    pub supersedes_teaching_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(oneof="homewalk_predicate_teaching::TaughtValue", tags="6, 7")]
+    pub taught_value: ::core::option::Option<homewalk_predicate_teaching::TaughtValue>,
+}
+/// Nested message and enum types in `HomewalkPredicateTeaching`.
+pub mod homewalk_predicate_teaching {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum TaughtValue {
+        #[prost(string, tag="6")]
+        ExternalEntityValue(::prost::alloc::string::String),
+        /// An existing canonical entity (e.g. Person) is not an observed OBJECT.
+        #[prost(bytes, tag="7")]
+        CanonicalEntityId(::prost::alloc::vec::Vec<u8>),
+    }
+}
+/// Explicit configured SERVICE measurement owner assertion. No caller root IDs,
+/// pass/fail boolean, confidence or owner thresholds. The receiver independently
+/// verifies exact artifacts/sources and applies its own configured limits.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkObservationMeasurement {
+    /// Exactly "engram.homewalk-observation-measurement/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub candidate: ::core::option::Option<HomewalkCandidateReference>,
+    #[prost(message, repeated, tag="3")]
+    pub source_evidence: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    #[prost(message, optional, tag="4")]
+    pub clock_qualification: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="5")]
+    pub frame_qualification: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(message, optional, tag="6")]
+    pub quality_profile: ::core::option::Option<HomewalkArtifactReference>,
+    #[prost(string, tag="7")]
+    pub source_frame: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="8")]
+    pub measured_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="9")]
+    pub measurement_valid_time: ::core::option::Option<TimeInterval>,
+    #[prost(uint64, optional, tag="10")]
+    pub clock_uncertainty_ns: ::core::option::Option<u64>,
+    /// Optional shape, required by containment qualification. Frames must match
+    /// source_frame; each supplied bound requires its explicit error bound.
+    #[prost(message, optional, tag="11")]
+    pub subject_bounds: ::core::option::Option<Region3D>,
+    #[prost(message, optional, tag="12")]
+    pub reference_bounds: ::core::option::Option<Region3D>,
+    #[prost(double, optional, tag="13")]
+    pub subject_error_bound_m: ::core::option::Option<f64>,
+    #[prost(double, optional, tag="14")]
+    pub reference_error_bound_m: ::core::option::Option<f64>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkIdentitySlot {
+    Unspecified = 0,
+    Subject = 1,
+    EntityValue = 2,
+}
+impl HomewalkIdentitySlot {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_IDENTITY_SLOT_UNSPECIFIED",
+            Self::Subject => "HOMEWALK_IDENTITY_SLOT_SUBJECT",
+            Self::EntityValue => "HOMEWALK_IDENTITY_SLOT_ENTITY_VALUE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_IDENTITY_SLOT_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_IDENTITY_SLOT_SUBJECT" => Some(Self::Subject),
+            "HOMEWALK_IDENTITY_SLOT_ENTITY_VALUE" => Some(Self::EntityValue),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkObservedIdentityKind {
+    Unspecified = 0,
+    Object = 1,
+    ObservedAnchor = 2,
+}
+impl HomewalkObservedIdentityKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_OBSERVED_IDENTITY_KIND_UNSPECIFIED",
+            Self::Object => "HOMEWALK_OBSERVED_IDENTITY_KIND_OBJECT",
+            Self::ObservedAnchor => "HOMEWALK_OBSERVED_IDENTITY_KIND_OBSERVED_ANCHOR",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_OBSERVED_IDENTITY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_OBSERVED_IDENTITY_KIND_OBJECT" => Some(Self::Object),
+            "HOMEWALK_OBSERVED_IDENTITY_KIND_OBSERVED_ANCHOR" => Some(Self::ObservedAnchor),
+            _ => None,
+        }
+    }
+}
 include!("engram.v1.tonic.rs");
 // @@protoc_insertion_point(module)

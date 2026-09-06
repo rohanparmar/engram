@@ -41,3 +41,12 @@ Exact RED/GREEN output is retained at `/tmp/engram-v2-receipt-evidence.yTGKDq`.
 and all 28 Homewalk Python tests pass. The consumer manifest was mechanically
 refreshed. Full fmt/lint/test and independent review of the final integrated
 revision remain coordinator-owned; this is an early requested contract handoff.
+# Descriptor 13 creation checkpoint (partial)
+
+The additive contracts and owner boundaries are recorded in
+`specs/homewalk-demo/v1/review-inputs.md`. Four-language bindings are generated
+from canonical source with the existing pinned generator; descriptors 1–12
+are preserved. The first public Rust declaration decoder was test-first:
+unresolved-import RED, then one independently encoded positive fixture GREEN.
+Remaining negative cases, teaching/measurement/effect consumers and Python
+conformance follow this checkpoint. It is not complete C-02 acceptance.

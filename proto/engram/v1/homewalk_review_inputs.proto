@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+// Bootstrap draft additive Engram-owned inputs; no native or release acceptance.
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "engram/v1/homewalk_demo.proto";
+import "engram/v1/homewalk_operations.proto";
+import "google/protobuf/timestamp.proto";
+
+// Exact retained source tuple. Hashes identify payload bytes, not Event bytes.
+// candidate_sha256 hashes the standalone nested candidate, without tag/length.
+message HomewalkCandidateReference {
+  string source_session_id = 1;
+  bytes source_package_sha256 = 2;
+  uint64 imported_revision = 3;
+  bytes candidate_batch_event_id = 4;
+  bytes candidate_batch_sha256 = 5;
+  string external_candidate_id = 6;
+  bytes candidate_sha256 = 7;
+}
+
+enum HomewalkIdentitySlot {
+  HOMEWALK_IDENTITY_SLOT_UNSPECIFIED = 0;
+  HOMEWALK_IDENTITY_SLOT_SUBJECT = 1;
+  HOMEWALK_IDENTITY_SLOT_ENTITY_VALUE = 2;
+}
+
+enum HomewalkObservedIdentityKind {
+  HOMEWALK_OBSERVED_IDENTITY_KIND_UNSPECIFIED = 0;
+  HOMEWALK_OBSERVED_IDENTITY_KIND_OBJECT = 1;
+  HOMEWALK_OBSERVED_IDENTITY_KIND_OBSERVED_ANCHOR = 2;
+}
+
+// BRIDGE assertion of PUBLIC_OBSERVED, session-local identity provenance.
+// The receiving owner verifies native CAPTURE members and current source policy;
+// this assertion alone is not qualification, identity resolution or authority.
+message HomewalkObservedIdentityDeclaration {
+  // Exactly "engram.homewalk-observed-identity/v1".
+  string contract_version = 1;
+  HomewalkCandidateReference candidate = 2;
+  HomewalkIdentitySlot slot = 3;
+  HomewalkObservedIdentityKind identity_kind = 4;
+  // Must equal the selected candidate slot, never external_candidate_id by fiat.
+  string external_identity_id = 5;
+  repeated HomewalkSourceSelection observed_sources = 6;
+}
+
+// BRIDGE/SERVICE receipt of actual canonical identity-owner effects, not a
+// client command. The enclosing signed Event ID is mapping_receipt_event_id.
+// v1 supports SUBJECT only: ENTITY_VALUE never borrows its assessment.
+message HomewalkIdentityMappingEffect {
+  // Exactly "engram.homewalk-identity-effect/v1".
+  string contract_version = 1;
+  HomewalkCandidateReference candidate = 2;
+  string producer_namespace = 3;
+  bytes declaration_event_id = 4;
+  bytes assessment_event_id = 5;
+  bytes review_event_id = 6;
+  HomewalkIdentitySlot slot = 7;
+  HomewalkObservedIdentityKind identity_kind = 8;
+  string external_identity_id = 9;
+  bytes observed_entity_id = 10;
+  bytes identity_hypothesis_id = 11;
+  HomewalkReviewDecision decision = 12;
+  // Required for CONFIRM_NEW, SAME and canonical RemainUnresolved; absent REJECT.
+  bytes identity_resolution_id = 13;
+  // Required only for SAME.
+  bytes entity_merge_id = 14;
+  // A compensation requires an explicit previous receipt Event, not a row ID.
+  bytes compensation_split_id = 15;
+  bytes supersedes_mapping_receipt_event_id = 16;
+}
+
+// Explicit HUMAN assertion of owned_by or normal_location. Identity decisions
+// are not teaching. Retractions retain their separate canonical history path.
+message HomewalkPredicateTeaching {
+  // Exactly "engram.homewalk-predicate-teaching/v1".
+  string contract_version = 1;
+  HomewalkCandidateReference candidate = 2;
+  Scope scope = 3;
+  string subject_external_id = 4;
+  string predicate = 5;
+  oneof taught_value {
+    string external_entity_value = 6;
+    // An existing canonical entity (e.g. Person) is not an observed OBJECT.
+    bytes canonical_entity_id = 7;
+  }
+  TimeInterval world_valid_time = 8;
+  repeated HomewalkSourceSelection source_evidence = 9;
+  bytes supersedes_teaching_event_id = 10;
+}
+
+// Explicit configured SERVICE measurement owner assertion. No caller root IDs,
+// pass/fail boolean, confidence or owner thresholds. The receiver independently
+// verifies exact artifacts/sources and applies its own configured limits.
+message HomewalkObservationMeasurement {
+  // Exactly "engram.homewalk-observation-measurement/v1".
+  string contract_version = 1;
+  HomewalkCandidateReference candidate = 2;
+  repeated HomewalkSourceSelection source_evidence = 3;
+  HomewalkArtifactReference clock_qualification = 4;
+  HomewalkArtifactReference frame_qualification = 5;
+  HomewalkArtifactReference quality_profile = 6;
+  string source_frame = 7;
+  google.protobuf.Timestamp measured_at = 8;
+  TimeInterval measurement_valid_time = 9;
+  optional uint64 clock_uncertainty_ns = 10;
+  // Optional shape, required by containment qualification. Frames must match
+  // source_frame; each supplied bound requires its explicit error bound.
+  Region3D subject_bounds = 11;
+  Region3D reference_bounds = 12;
+  optional double subject_error_bound_m = 13;
+  optional double reference_error_bound_m = 14;
+}

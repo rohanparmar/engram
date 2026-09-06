@@ -10,6 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
     "api/homewalk-import-v2.openapi.yaml",
+    "proto/engram/v1/homewalk_review_inputs.proto",
+    "proto/compatibility/draft-baselines/0013-homewalk-review-inputs.binpb",
+    "specs/homewalk-demo/v1/review-inputs.md",
+    "specs/homewalk-demo/v1/fixtures/review-inputs.json",
+    "crates/engram-core/src/homewalk_review_inputs.rs",
+    "tests/homewalk_demo/generate_review_inputs.py",
     "specs/homewalk-demo/v1/fixtures/verified-responses.json",
     "proto/engram/v1/homewalk_model_binding.proto",
     "proto/compatibility/draft-baselines/0012-homewalk-model-binding.binpb",
@@ -55,6 +61,7 @@ def expected_manifest(document):
         "assessment_contract_version": "engram.homewalk-assessment/v1",
         "source_verification_contract_version": "engram.homewalk-source-verification/v1",
         "local_model_binding_contract_version": "engram.homewalk-model-binding/v1",
+        "review_input_descriptor_sequence": 13,
         "operation_pre_change_revision": "48bbb6e8df40b9ae11a3182b4976e97768b7265a",
     }
     paths = sorted({entry["path"] for entry in document["files"]} | set(ADDITIONS))
