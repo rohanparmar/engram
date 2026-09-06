@@ -70,20 +70,10 @@ pub(crate) async fn normalize_identity_evidence_in_transaction(
     verifier: &dyn ImportEvidenceVerifier,
     selections: &[HomewalkSourceSelection],
 ) -> Result<NormalizedIdentityEvidence, Error> {
-    if selections.is_empty() || selections.len() > MAX_SELECTIONS {
-        return Err(Error::LimitExceeded);
+    if verifier.access_context() != context {
+        return Err(Error::ScopeMismatch);
     }
-    let mut ordered = BTreeMap::new();
-    for selection in selections {
-        let id = Uuid::from_slice(&selection.event_id).map_err(|_| Error::InvalidReference)?;
-        let ordinal = selection
-            .evidence_ref_ordinal
-            .filter(|value| *value < 256)
-            .ok_or(Error::InvalidReference)?;
-        if ordered.insert((id, ordinal), selection).is_some() {
-            return Err(Error::InvalidReference);
-        }
-    }
+    let ordered = ordered_selections(selections)?;
     require_context(tx, context).await?;
     // A fixed total order avoids cross-selection deadlocks. Exact retries still
     // reopen source bytes/current policy before they may return an existing ID.
@@ -107,6 +97,29 @@ pub(crate) async fn normalize_identity_evidence_in_transaction(
     )
     .await
     .map_err(|_| Error::StorageUnavailable)?
+}
+
+fn ordered_selections(
+    selections: &[HomewalkSourceSelection],
+) -> Result<BTreeMap<(Uuid, u32), &HomewalkSourceSelection>, Error> {
+    if selections.is_empty() || selections.len() > MAX_SELECTIONS {
+        return Err(Error::LimitExceeded);
+    }
+    let mut ordered = BTreeMap::new();
+    for selection in selections {
+        let id = Uuid::from_slice(&selection.event_id).map_err(|_| Error::InvalidReference)?;
+        if id.get_version_num() != 7 || id.get_variant() != uuid::Variant::RFC4122 {
+            return Err(Error::InvalidReference);
+        }
+        let ordinal = selection
+            .evidence_ref_ordinal
+            .filter(|value| *value < 256)
+            .ok_or(Error::InvalidReference)?;
+        if ordered.insert((id, ordinal), selection).is_some() {
+            return Err(Error::InvalidReference);
+        }
+    }
+    Ok(ordered)
 }
 
 async fn normalize_all(
@@ -218,11 +231,12 @@ async fn require_context(
     tx: &Transaction<'_>,
     context: &EvidenceAccessContext,
 ) -> Result<(), Error> {
-    let row = tx.query_one("SELECT engram.current_tenant_id(),engram.current_site_id(),engram.current_actor_id(),current_setting('engram.purpose',true)", &[]).await.map_err(database)?;
+    let row = tx.query_one("SELECT engram.current_tenant_id(),engram.current_site_id(),engram.current_actor_id(),current_setting('engram.purpose',true),current_setting('transaction_isolation')", &[]).await.map_err(database)?;
     if row.get::<_, Option<Uuid>>(0) != Some(Uuid::from_bytes(*context.tenant_id()))
         || row.get::<_, Option<Uuid>>(1) != Some(Uuid::from_bytes(*context.site_id()))
         || row.get::<_, Option<Uuid>>(2) != Some(Uuid::from_bytes(*context.actor_id()))
         || row.get::<_, Option<String>>(3).as_deref() != Some(context.purpose())
+        || row.get::<_, &str>(4) != "read committed"
     {
         return Err(Error::ScopeMismatch);
     }
@@ -237,4 +251,86 @@ fn hex(bytes: &[u8]) -> String {
 }
 fn database(_: tokio_postgres::Error) -> Error {
     Error::StorageUnavailable
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn selection_bounds_and_order_are_exact() {
+        let event = |last| {
+            let mut bytes = [0_u8; 16];
+            bytes[6] = 0x70;
+            bytes[8] = 0x80;
+            bytes[15] = last;
+            bytes.to_vec()
+        };
+        let mut sources: Vec<_> = [2, 1]
+            .into_iter()
+            .flat_map(|last| {
+                let event_id = event(last);
+                (0..256).rev().map(move |ordinal| HomewalkSourceSelection {
+                    event_id: event_id.clone(),
+                    evidence_ref_ordinal: Some(ordinal),
+                })
+            })
+            .collect();
+        let ordered = ordered_selections(&sources).unwrap();
+        assert_eq!(ordered.len(), 512);
+        assert_eq!(
+            ordered.first_key_value().unwrap().0,
+            &(Uuid::from_slice(&event(1)).unwrap(), 0)
+        );
+        assert_eq!(
+            ordered.last_key_value().unwrap().0,
+            &(Uuid::from_slice(&event(2)).unwrap(), 255)
+        );
+        sources.push(HomewalkSourceSelection {
+            event_id: event(3),
+            evidence_ref_ordinal: Some(0),
+        });
+        assert!(matches!(
+            ordered_selections(&sources),
+            Err(Error::LimitExceeded)
+        ));
+        assert!(matches!(ordered_selections(&[]), Err(Error::LimitExceeded)));
+        let valid = HomewalkSourceSelection {
+            event_id: event(1),
+            evidence_ref_ordinal: Some(255),
+        };
+        assert_eq!(
+            ordered_selections(std::slice::from_ref(&valid))
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(matches!(
+            ordered_selections(&[valid.clone(), valid.clone()]),
+            Err(Error::InvalidReference)
+        ));
+        for invalid in [
+            HomewalkSourceSelection {
+                evidence_ref_ordinal: None,
+                ..valid.clone()
+            },
+            HomewalkSourceSelection {
+                evidence_ref_ordinal: Some(256),
+                ..valid.clone()
+            },
+            HomewalkSourceSelection {
+                event_id: vec![0; 15],
+                ..valid.clone()
+            },
+            HomewalkSourceSelection {
+                event_id: Uuid::nil().as_bytes().to_vec(),
+                ..valid
+            },
+        ] {
+            assert!(matches!(
+                ordered_selections(&[invalid]),
+                Err(Error::InvalidReference)
+            ));
+        }
+    }
 }

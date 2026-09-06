@@ -14,7 +14,11 @@ test_target_for() {
   case "$1" in
     identity_evidence_normalization_is_exact_atomic_and_current \
       |identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sources \
-      |identity_evidence_normalization_rechecks_retained_lineage)
+      |identity_evidence_normalization_rechecks_retained_lineage \
+      |identity_evidence_normalization_rejects_stale_transaction_snapshots \
+      |identity_evidence_normalization_denies_each_context_mismatch_before_io \
+      |identity_evidence_normalization_allocates_once_after_two_observed_waiters \
+      |identity_evidence_normalization_binds_actual_catalog_actor_before_io)
       printf 'identity_evidence_lib\n'
       ;;
     identity_owner_transaction_rolls_back_entity_and_hypothesis \
@@ -256,6 +260,10 @@ default_tests=(
   identity_evidence_normalization_is_exact_atomic_and_current
   identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sources
   identity_evidence_normalization_rechecks_retained_lineage
+  identity_evidence_normalization_rejects_stale_transaction_snapshots
+  identity_evidence_normalization_denies_each_context_mismatch_before_io
+  identity_evidence_normalization_allocates_once_after_two_observed_waiters
+  identity_evidence_normalization_binds_actual_catalog_actor_before_io
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
   reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts
   reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts

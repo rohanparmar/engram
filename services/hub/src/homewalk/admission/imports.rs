@@ -106,6 +106,8 @@ impl ImportCommand {
 // Local files and presigned reads share the existing catalog owner. Only that
 // owner can construct ResolvedEvidence; import callers cannot supply a verdict.
 pub(crate) trait ImportEvidenceVerifier: Send + Sync {
+    fn access_context(&self) -> &crate::evidence::EvidenceAccessContext;
+
     fn verify<'a>(
         &'a self,
         event_id: Uuid,
@@ -119,6 +121,10 @@ where
     S: McapIndexSource + Clone + Send + Sync,
     P: EvidenceAccessPolicy + Clone + Send + Sync,
 {
+    fn access_context(&self) -> &crate::evidence::EvidenceAccessContext {
+        self.access_context()
+    }
+
     fn verify<'a>(
         &'a self,
         event_id: Uuid,

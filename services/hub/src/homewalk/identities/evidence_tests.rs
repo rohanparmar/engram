@@ -304,6 +304,227 @@ async fn identity_evidence_normalization_rechecks_retained_lineage() {
     assert_eq!(normalized_count(&mut client).await, 1);
 }
 
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_rejects_stale_transaction_snapshots() {
+    use crate::evidence::EvidenceCatalogError as Error;
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let fixture = fixture(&url).await;
+    let mut client = connect(&url).await;
+    for isolation in [IsolationLevel::RepeatableRead, IsolationLevel::Serializable] {
+        let tx = client
+            .build_transaction()
+            .isolation_level(isolation)
+            .start()
+            .await
+            .unwrap();
+        scope_transaction(&tx, &event_context()).await.unwrap();
+        let result = super::normalize_identity_evidence_in_transaction(
+            &tx,
+            &access(),
+            &fixture.source,
+            &fixture.catalog,
+            &[selection(0)],
+        )
+        .await;
+        tx.rollback().await.unwrap();
+        assert!(
+            matches!(result, Err(Error::ScopeMismatch)),
+            "normalization must reject stale-snapshot transaction modes"
+        );
+        assert_eq!(normalized_count(&mut client).await, 0);
+    }
+}
+
+struct NeverVerify(EvidenceAccessContext);
+impl crate::homewalk::admission::imports::ImportEvidenceVerifier for NeverVerify {
+    fn access_context(&self) -> &EvidenceAccessContext {
+        &self.0
+    }
+
+    fn verify<'a>(
+        &'a self,
+        _: Uuid,
+        _: usize,
+        _: &'a [u8],
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = Result<
+                        engram_evidence::ResolvedEvidence,
+                        crate::evidence::EvidenceCatalogError,
+                    >,
+                > + Send
+                + 'a,
+        >,
+    > {
+        panic!("mismatched scope must fail before any catalog call")
+    }
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_denies_each_context_mismatch_before_io() {
+    use crate::evidence::EvidenceCatalogError as Error;
+    let mut client = connect(&std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap()).await;
+    for context in [
+        SiteEventContext::new(id(99), id(3), id(4), "fixture").unwrap(),
+        SiteEventContext::new(id(2), id(99), id(4), "fixture").unwrap(),
+        SiteEventContext::new(id(2), id(3), id(99), "fixture").unwrap(),
+        SiteEventContext::new(id(2), id(3), id(4), "other").unwrap(),
+    ] {
+        let tx = client.transaction().await.unwrap();
+        scope_transaction(&tx, &context).await.unwrap();
+        let result = super::normalize_identity_evidence_in_transaction(
+            &tx,
+            &access(),
+            &BTreeMap::new(),
+            &NeverVerify(access()),
+            &[selection(0)],
+        )
+        .await;
+        tx.rollback().await.unwrap();
+        assert!(matches!(result, Err(Error::ScopeMismatch)));
+        assert_eq!(normalized_count(&mut client).await, 0);
+    }
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_allocates_once_after_two_observed_waiters() {
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let fixture = Arc::new(fixture(&url).await);
+    let mut barrier = connect(&url).await;
+    let guard = barrier.transaction().await.unwrap();
+    let key = format!(
+        "engram-homewalk-identity-evidence-v1:{}:{}:fixture:{}:0",
+        id(2),
+        id(3),
+        id(21)
+    );
+    guard
+        .query_one(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
+            &[&key],
+        )
+        .await
+        .unwrap();
+    let (ready, mut started) = tokio::sync::mpsc::channel(2);
+    let mut tasks = Vec::new();
+    for _ in 0..2 {
+        let fixture = fixture.clone();
+        let url = url.clone();
+        let ready = ready.clone();
+        tasks.push(tokio::spawn(async move {
+            let mut client = connect(&url).await;
+            let pid: i32 = client
+                .query_one("SELECT pg_backend_pid()", &[])
+                .await
+                .unwrap()
+                .get(0);
+            let tx = client
+                .build_transaction()
+                .isolation_level(IsolationLevel::ReadCommitted)
+                .start()
+                .await
+                .unwrap();
+            scope_transaction(&tx, &event_context()).await.unwrap();
+            ready.send(pid).await.unwrap();
+            let result = super::normalize_identity_evidence_in_transaction(
+                &tx,
+                &access(),
+                &fixture.source,
+                &fixture.catalog,
+                &[selection(0)],
+            )
+            .await
+            .unwrap();
+            let id = result.get(&selection(0)).unwrap().segment_id();
+            tx.commit().await.unwrap();
+            id
+        }));
+    }
+    let pids = vec![started.recv().await.unwrap(), started.recv().await.unwrap()];
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        loop {
+            let count: i64 = guard.query_one("SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND pid=ANY($1) AND NOT granted", &[&pids]).await.unwrap().get(0);
+            if count == 2 { break; }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    }).await.expect("both actual normalization transactions must wait on the selector lock");
+    guard.commit().await.unwrap();
+    let first = tasks.remove(0).await.unwrap();
+    let second = tasks.remove(0).await.unwrap();
+    assert_eq!(first, second);
+    assert_eq!(normalized_count(&mut barrier).await, 1);
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_binds_actual_catalog_actor_before_io() {
+    use crate::evidence::EvidenceCatalogError as Error;
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let fixture = fixture(&url).await;
+    let admin = connect(&std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap()).await;
+    admin.execute("INSERT INTO engram.actors (tenant_id,site_id,actor_id,actor_type,purpose_scope) VALUES ($1,$2,$3,'SERVICE',ARRAY['fixture'])", &[&id(2), &id(3), &id(99)]).await.unwrap();
+    let actor_b = EvidenceAccessContext::new(
+        *id(2).as_bytes(),
+        *id(3).as_bytes(),
+        *id(99).as_bytes(),
+        "fixture",
+    )
+    .unwrap();
+    let denied_catalog = LocalSiteMcapCatalog::new(
+        &url,
+        actor_b.clone(),
+        "identity-test",
+        &fixture.root,
+        limits(),
+        ReadPolicy(fixture.permitted.clone()),
+    )
+    .unwrap();
+    let wire = &fixture.source[&id(21).as_bytes().to_vec()];
+    assert!(
+        fixture
+            .catalog
+            .open_exact_event_reference(id(21), 0, wire)
+            .await
+            .is_ok(),
+        "actor A is allowed on the actual catalog"
+    );
+    assert!(
+        matches!(
+            denied_catalog
+                .open_exact_event_reference(id(21), 0, wire)
+                .await,
+            Err(Error::PolicyDenied)
+        ),
+        "actor B is denied by the same actual catalog policy"
+    );
+    let mut client = connect(&url).await;
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(
+        &tx,
+        &SiteEventContext::new(id(2), id(3), id(99), "fixture").unwrap(),
+    )
+    .await
+    .unwrap();
+    let result = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &actor_b,
+        &fixture.source,
+        &fixture.catalog,
+        &[selection(0)],
+    )
+    .await;
+    tx.rollback().await.unwrap();
+    assert!(
+        matches!(result, Err(Error::ScopeMismatch)),
+        "B cannot borrow A's catalog authorization despite shared relational visibility"
+    );
+    assert_eq!(normalized_count(&mut client).await, 0);
+}
+
 async fn fixture(url: &str) -> Fixture {
     let root = std::env::temp_dir().join(format!("engram-e04-selector-{}", Uuid::now_v7()));
     std::fs::create_dir(&root).unwrap();

@@ -14181,3 +14181,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   rollback are covered. Formatting passes. The E-05 consumer, further boundary/
   concurrent tests, integrated lint/full gates and independent review remain
   pending; no full E-04 or campaign acceptance is inferred.
+- **E-04 normalizer scope remediation:** Independent Standards exposed a real
+  catalog-A/caller-B authorization pairing gap. The actual verifier context is
+  now bound before I/O, with two-actor RED/GREEN and rollback evidence. UUIDv7
+  and READ COMMITTED preflight were independently tightened; a two-writer test
+  observes both database lock waiters before proving one durable Segment.
+  Seven PostgreSQL cases, one boundary test and formatting pass. Native-origin
+  proof, actual Entity allocation, remaining resource evidence and composed
+  full gates remain pending; no campaign acceptance is inferred.
