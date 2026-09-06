@@ -8,17 +8,24 @@ use engram_core::homewalk_ingest::{
 };
 use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::homewalk_review::{correlate_reviews, CorrelatedReviews};
-use engram_core::source_admission::SourceAdmissionPolicySnapshot;
-use tokio_postgres::{IsolationLevel, Transaction};
+use engram_core::proto::EventEnvelope;
+use engram_core::source_admission::{
+    SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
+};
+use prost::Message as _;
+use tokio_postgres::{IsolationLevel, Row, Transaction};
 use uuid::Uuid;
 
 use super::imports::accepted_sources;
-use super::postgres::{allows_source_payload, authorize_in_transaction};
+use super::postgres::{allows_reviewed_source_payload, authorize_in_transaction};
 use super::{
     CapabilityKind, CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore,
     LocalHomewalkContext, SourceRole,
 };
-use crate::events::{require_current_local_candidate, scope_transaction};
+use crate::events::{
+    encode_integrity_receipt, encode_schema_receipt, encode_source_policy_receipt,
+    require_current_local_candidate, scope_transaction,
+};
 
 /// Owner-created point-in-time source resolution, distinct from the pure,
 /// unauthenticated correlation result. It is NOT a reusable current-access or
@@ -34,6 +41,7 @@ pub(crate) struct RetainedReviews {
     pub(super) resolved: ResolvedReviews,
     pub(super) request: ValidatedVerifiedImportRequest,
     pub(super) sources: BTreeMap<Vec<u8>, Vec<u8>>,
+    events: BTreeMap<Vec<u8>, EventEnvelope>,
 }
 
 impl RetainedReviews {
@@ -47,6 +55,10 @@ impl RetainedReviews {
 
     pub(crate) fn request(&self) -> &ValidatedVerifiedImportRequest {
         &self.request
+    }
+
+    pub(crate) fn events(&self) -> &BTreeMap<Vec<u8>, EventEnvelope> {
+        &self.events
     }
 }
 
@@ -146,46 +158,56 @@ pub(crate) async fn resolve_reviews_in_transaction(
     if sources.len() != ids.len() {
         return Err(Error::AccessDenied);
     }
-    let payloads = checked_payloads(tx, context, admission, policy, &sources).await?;
+    let checked = checked_payloads(tx, context, admission, policy, &sources).await?;
     let verification = decode_import_verification(
-        payloads
+        checked
+            .payloads
             .get(&request.request().source_verification_event_id)
             .ok_or(Error::AccessDenied)?,
         &request,
     )
     .map_err(|_| Error::InvalidEnvelope)?;
-    for selection in inner.source_evidence.iter().map(Some).chain(
-        verification
-            .documents
-            .iter()
-            .map(|document| document.source.as_ref()),
-    ) {
-        let selection = selection.ok_or(Error::InvalidEnvelope)?;
-        let event = admission
-            .decode(
-                sources
-                    .get(&selection.event_id)
-                    .ok_or(Error::AccessDenied)?,
-            )
-            .map_err(|_| Error::Database)?;
-        let ordinal = selection
-            .evidence_ref_ordinal
-            .ok_or(Error::InvalidEnvelope)? as usize;
-        if event.event().evidence_refs.get(ordinal).is_none() {
-            return Err(Error::InvalidEnvelope);
-        }
-    }
-    let correlation =
-        correlate_reviews(&request, &payloads, profile).map_err(|_| Error::InvalidEnvelope)?;
-    recheck_review_controller(tx, context, policy, secret).await?;
-    Ok(RetainedReviews {
+    let correlation = correlate_reviews(&request, &checked.payloads, profile)
+        .map_err(|_| Error::InvalidEnvelope)?;
+    let retained = RetainedReviews {
         resolved: ResolvedReviews {
             correlation,
             request_sha256: *request.request_sha256(),
         },
         request,
         sources,
-    })
+        events: checked.events,
+    };
+    for selection in retained
+        .request()
+        .request()
+        .import_request
+        .as_ref()
+        .ok_or(Error::InvalidEnvelope)?
+        .source_evidence
+        .iter()
+        .map(Some)
+        .chain(
+            verification
+                .documents
+                .iter()
+                .map(|document| document.source.as_ref()),
+        )
+    {
+        let selection = selection.ok_or(Error::InvalidEnvelope)?;
+        let event = retained
+            .events()
+            .get(&selection.event_id)
+            .ok_or(Error::AccessDenied)?;
+        let ordinal = selection
+            .evidence_ref_ordinal
+            .ok_or(Error::InvalidEnvelope)? as usize;
+        if event.evidence_refs.get(ordinal).is_none() {
+            return Err(Error::InvalidEnvelope);
+        }
+    }
+    recheck_review_controller(tx, context, policy, secret).await?;
+    Ok(retained)
 }
 
 pub(crate) async fn recheck_review_controller(
@@ -204,38 +226,54 @@ pub(crate) async fn recheck_review_controller(
     Ok(())
 }
 
+struct CheckedPayloads {
+    payloads: BTreeMap<Vec<u8>, Vec<u8>>,
+    events: BTreeMap<Vec<u8>, EventEnvelope>,
+}
+
 async fn checked_payloads(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     admission: &SchemaAdmission<'_>,
     policy: &SourceAdmissionPolicySnapshot,
     sources: &BTreeMap<Vec<u8>, Vec<u8>>,
-) -> Result<BTreeMap<Vec<u8>, Vec<u8>>, Error> {
+) -> Result<CheckedPayloads, Error> {
     let ids = sources
         .keys()
         .map(|id| Uuid::from_slice(id).map_err(|_| Error::Database))
         .collect::<Result<Vec<_>, _>>()?;
     // Attribution is the admission sidecar's original grant, not a caller role.
     // The canonical Event and immutable Actor must also remain RLS-visible.
-    let rows = tx.query("SELECT s.event_id,g.actor_id,g.source_role,g.capability_kind
+    let rows = tx.query("SELECT s.event_id,g.actor_id,g.source_role,g.capability_kind,
+        r.schema_receipt,r.integrity_profile,r.integrity_receipt,r.source_policy_profile,
+        r.source_policy_receipt,r.policy_snapshot_sha256,r.policy_epoch::text,
+        r.payload_type_url,r.admission_scope,r.purpose_scope AS admission_purposes,
+        e.event_type,e.schema_version,e.payload,e.content_hash,e.privacy_class::text,e.purpose_scope
         FROM engram.homewalk_source_admissions s
         JOIN engram.homewalk_capability_grants g USING (tenant_id,site_id,grant_id)
         JOIN engram.actors a ON (a.tenant_id,a.site_id,a.actor_id,a.actor_type)=(g.tenant_id,g.site_id,g.actor_id,g.actor_type)
         JOIN engram.events e ON (e.tenant_id,e.site_id,e.event_id,e.source_actor_id)=(s.tenant_id,s.site_id,s.event_id,g.actor_id)
+        JOIN engram.event_admission_records r ON (r.tenant_id,r.site_id,r.event_id)=(s.tenant_id,s.site_id,s.event_id)
         WHERE s.event_id=ANY($1) AND s.profile_sha256=$2 AND s.producer_namespace=$3 AND s.purpose=$4 ORDER BY s.event_id",
         &[&ids, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str()]).await.map_err(|_| Error::Database)?;
     if rows.len() != sources.len() {
         return Err(Error::AccessDenied);
     }
     let mut payloads = BTreeMap::new();
+    let mut events = BTreeMap::new();
     for row in rows {
         let id: Uuid = row.get(0);
         let exact = sources
             .get(id.as_bytes().as_slice())
             .ok_or(Error::Database)?;
         let event = policy
-            .evaluate(admission.decode(exact).map_err(|_| Error::Database)?)
+            .evaluate(super::schemas::decode_configured_or_retained_source(
+                admission,
+                exact,
+                &row.get::<_, Vec<u8>>("schema_receipt"),
+            )?)
             .map_err(|_| Error::AccessDenied)?;
+        check_stored_receipts(&row, context, policy, &event)?;
         let role = SourceRole::from_str(row.get(2)).ok_or(Error::AccessDenied)?;
         let expected_kind = if role == SourceRole::Human {
             CapabilityKind::Review
@@ -247,7 +285,7 @@ async fn checked_payloads(
             || !event.event().robot_id.is_empty()
             || !event.event().robot_boot_id.is_empty()
             || event.event().source_sequence.is_some()
-            || !allows_source_payload(role, expected_kind, event.event())
+            || !allows_reviewed_source_payload(role, expected_kind, event.event())
         {
             return Err(Error::AccessDenied);
         }
@@ -261,6 +299,45 @@ async fn checked_payloads(
                 .value
                 .clone(),
         );
+        events.insert(id.as_bytes().to_vec(), event.event().clone());
     }
-    Ok(payloads)
+    Ok(CheckedPayloads { payloads, events })
+}
+
+fn check_stored_receipts(
+    row: &Row,
+    context: &LocalHomewalkContext,
+    policy: &SourceAdmissionPolicySnapshot,
+    matched: &SourcePolicyMatchedEventEnvelope,
+) -> Result<(), Error> {
+    let event = matched.event();
+    let payload = event.payload.as_ref().ok_or(Error::Database)?;
+    let purposes = vec![context.purpose.as_str().to_owned()];
+    if row.get::<_, Vec<u8>>("schema_receipt") != encode_schema_receipt(matched.schema_receipt())
+        || row.get::<_, String>("integrity_profile") != matched.integrity_receipt().profile()
+        || row.get::<_, Vec<u8>>("integrity_receipt")
+            != encode_integrity_receipt(matched.integrity_receipt())
+        || row.get::<_, String>("source_policy_profile")
+            != matched.source_policy_match_receipt().profile()
+        || row.get::<_, Vec<u8>>("source_policy_receipt")
+            != encode_source_policy_receipt(matched.source_policy_match_receipt())
+        || row.get::<_, Vec<u8>>("policy_snapshot_sha256") != policy.sha256()
+        || row.get::<_, String>("policy_epoch") != policy.policy_epoch().to_string()
+        || row.get::<_, String>("payload_type_url") != payload.type_url
+        || row.get::<_, String>("admission_scope") != "local-development-only"
+        || row.get::<_, String>("event_type") != event.event_type
+        || row.get::<_, String>("schema_version") != event.schema_version
+        || row.get::<_, Vec<u8>>("payload") != payload.encode_to_vec()
+        || row.get::<_, Vec<u8>>("content_hash") != event.content_hash
+        || row.get::<_, String>("privacy_class")
+            != context
+                .privacy
+                .as_str_name()
+                .trim_start_matches("PRIVACY_CLASS_")
+        || row.get::<_, Vec<String>>("purpose_scope") != purposes
+        || row.get::<_, Vec<String>>("admission_purposes") != purposes
+    {
+        return Err(Error::Database);
+    }
+    Ok(())
 }

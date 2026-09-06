@@ -290,7 +290,8 @@ runtime import and joint campaign acceptance are NOT_RUN here.
 `homewalk_ingest.proto` adds closed, unreleased source-verification and MODEL
 assessment assertions, and `engram.homewalk-import/v2`. Descriptor 11 is additive;
 descriptors 1–10, signed CandidateBatch v1, and import/review v1 bytes, validators
-and digest meanings remain unchanged. The existing HTTP route remains v1 only.
+and digest meanings remain unchanged. Original v1 HTTP routes remain unchanged;
+the explicit v2 journal and additive source routes are separately named below.
 The native and assessment assertions now have role-bound source registrations:
 BRIDGE import grants may submit native assertions and MODEL import grants may
 submit assessments, each requiring its own explicit active source-policy Event
@@ -298,8 +299,8 @@ permission and exact registered signature. Descriptor 11 and the separate
 `config/schema-registry/homewalk-ingest-v1-validator.json` pin bounded shape
 validation. Field occurrences and individual packed enum items share the supplied
 collection budget before typed allocation. Existing candidate/review validator
-identities remain unchanged. Assertion admission is not model registration,
-a v2 HTTP route or implemented native verification. The separately implemented
+identities remain unchanged. Assertion admission is not model registration or
+implemented native verification. The separately implemented
 [local model-binding profile](model-bindings.md) supplies bounded signed
 registration and read-only provenance resolution; it does not activate models.
 `fixtures/ingest.json` is an independent synthetic wire corpus, not Homewalk
@@ -449,3 +450,24 @@ owner checks. No v1 decoder, mapping version, signed Event or descriptor changes
 `generate_responses.py --verified` selects it; the default still verifies the
 original 47 v1 cases byte-for-byte. Wrong domain, inner V1 digest and changed
 outer assessment references are rejected even with otherwise valid fields.
+
+### Explicit reviewed-source admission v2
+
+`POST /v2/homewalk/sources` and `POST /v2/homewalk/reviews` require the exact
+`engram.homewalk-source-admission/v2` header and use the nine-entry composite
+registry. Original v1 routes retain their five-entry ceiling. The additions
+are BRIDGE-signed observed-identity declarations and observation measurements,
+and HUMAN-signed predicate teaching. The fourth new payload, a canonical
+identity-mapping effect, is never accepted from these caller routes. All still
+require current scoped grants, immutable Actor identity and explicit active
+source-policy permissions; a declaration is not verified native membership,
+and a measurement is not a qualified model/frame/quality profile.
+
+Cold retained-source readers select each Event's original complete schema
+receipt, then check original integrity/source-policy receipts, indexed Event
+fields, exact source bytes and current policy. Mixed five/nine-entry records
+are supported without changing their original receipts or producer identity.
+Exact retries never upgrade historical admission. Teaching remains separate
+from identity review; source admission creates no Claims, mappings or Beliefs.
+See `api/homewalk-sources-v2.openapi.yaml`. Native provenance, qualification,
+reviewed effects and actual Homewalk consumer acceptance remain separate gates.

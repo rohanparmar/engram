@@ -392,7 +392,7 @@ pub(super) async fn accepted_sources(
         .iter()
         .map(|bytes| Uuid::from_slice(bytes).map_err(|_| Error::Database))
         .collect::<Result<Vec<_>, _>>()?;
-    let rows = tx.query("SELECT s.event_id,a.protobuf,s.wire_sha256 FROM engram.homewalk_source_admissions s
+    let rows = tx.query("SELECT s.event_id,a.protobuf,s.wire_sha256,a.schema_receipt FROM engram.homewalk_source_admissions s
         JOIN engram.event_admission_records a USING (tenant_id,site_id,event_id)
         WHERE s.event_id=ANY($1) AND s.profile_sha256=$2 AND s.producer_namespace=$3 AND s.purpose=$4 ORDER BY s.event_id",
         &[&ids,&&context.fingerprint[..],&context.producer.as_str(),&context.purpose.as_str()]).await.map_err(database)?;
@@ -403,7 +403,11 @@ pub(super) async fn accepted_sources(
         if Sha256::digest(&wire).as_slice() != digest {
             return Err(Error::Database);
         }
-        let event = admission.decode(&wire).map_err(|_| Error::Database)?;
+        let event = super::schemas::decode_configured_or_retained_source(
+            admission,
+            &wire,
+            &row.get::<_, Vec<u8>>(3),
+        )?;
         let id: Uuid = row.get(0);
         if event.event().event_id != id.as_bytes()
             || event.event().tenant_id != context.tenant.as_bytes()

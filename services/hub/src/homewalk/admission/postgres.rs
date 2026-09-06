@@ -8,10 +8,15 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use engram_core::entity::ScopeValue;
-use engram_core::event::{evidence_object_schema_registration, EventSchemaRegistration};
+use engram_core::event::{
+    evidence_object_schema_registration, EventSchemaRegistration, SchemaAdmission,
+};
 use engram_core::homewalk_admission::{
     candidate_assessment_schema_registration, candidate_batch_schema_registration,
     review_schema_registration, source_verification_schema_registration,
+};
+use engram_core::homewalk_review_inputs::{
+    review_input_schema_registrations, reviewed_source_schema_registrations,
 };
 use engram_core::proto::{EventEnvelope, PrivacyClass};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -405,6 +410,33 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         kind: CapabilityKind,
         wire: &[u8],
     ) -> Result<EventAppendResult, Error> {
+        self.append_profiled_source(secret, kind, wire, false).await
+    }
+
+    /// Admit an exact signed Event through the explicit additive nine-entry
+    /// source profile. Historical five-entry receipts and v1 ingress are unchanged.
+    /// Mapping-effect receipts are generated only by the canonical identity owner,
+    /// never accepted as caller commands on this seam.
+    ///
+    /// # Errors
+    /// Rejects invalid source roles, revoked grants, forbidden effects, changed
+    /// exact bytes, unavailable current policy and invalid signed wire.
+    pub async fn append_reviewed_source(
+        &mut self,
+        secret: &CapabilitySecret,
+        kind: CapabilityKind,
+        wire: &[u8],
+    ) -> Result<EventAppendResult, Error> {
+        self.append_profiled_source(secret, kind, wire, true).await
+    }
+
+    async fn append_profiled_source(
+        &mut self,
+        secret: &CapabilitySecret,
+        kind: CapabilityKind,
+        wire: &[u8],
+        reviewed: bool,
+    ) -> Result<EventAppendResult, Error> {
         if !matches!(kind, CapabilityKind::Import | CapabilityKind::Review) {
             return Err(Error::AccessDenied);
         }
@@ -429,11 +461,14 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         if source.role == SourceRole::Simulator {
             return Err(Error::AccessDenied);
         }
-        let validated = self
-            .ledger
-            .schema_admission
-            .decode(wire)
-            .map_err(|_| Error::InvalidEnvelope)?;
+        let reviewed_admission = reviewed
+            .then(|| SchemaAdmission::new(reviewed_source_schema_registrations()))
+            .transpose()
+            .map_err(|_| Error::InvalidConfiguration)?;
+        let admission = reviewed_admission
+            .as_ref()
+            .unwrap_or(&self.ledger.schema_admission);
+        let validated = admission.decode(wire).map_err(|_| Error::InvalidEnvelope)?;
         let event = validated.event();
         if event.source_actor_id.as_slice() != source.actor.as_bytes()
             || event.tenant_id.as_slice() != self.context.tenant.as_bytes()
@@ -449,7 +484,11 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         {
             return Err(Error::AccessDenied);
         }
-        if !allows_source_payload(source.role, kind, event) {
+        if !(if reviewed {
+            allows_reviewed_source_payload(source.role, kind, event)
+        } else {
+            allows_source_payload(source.role, kind, event)
+        }) {
             return Err(Error::AccessDenied);
         }
         let context = self.context.event_context(source.actor)?;
@@ -458,7 +497,7 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             .map_err(|_| Error::Database)?;
         let result = append_local_candidate_event_in_transaction(
             &transaction,
-            &self.ledger.schema_admission,
+            admission,
             self.ledger
                 .local_candidate
                 .as_ref()
@@ -572,6 +611,35 @@ pub(super) fn allows_source_payload(
                 .payload
                 .as_ref()
                 .is_some_and(|p| p.type_url == r.payload_type_url)
+    })
+}
+
+// The new wire profile is explicit; it never changes the five-entry v1 ceiling.
+// Immutable SERVICE/HUMAN Actor identity and exact actor/key/event-type permission
+// are still independently checked by the grant and current source-policy owners.
+pub(super) fn allows_reviewed_source_payload(
+    role: SourceRole,
+    kind: CapabilityKind,
+    event: &EventEnvelope,
+) -> bool {
+    if allows_source_payload(role, kind, event) {
+        return true;
+    }
+    let registrations = review_input_schema_registrations();
+    let allowed = match (role, kind) {
+        (SourceRole::Bridge, CapabilityKind::Import) => {
+            [Some(&registrations[0]), Some(&registrations[3])]
+        }
+        (SourceRole::Human, CapabilityKind::Review) => [Some(&registrations[2]), None],
+        _ => return false,
+    };
+    allowed.into_iter().flatten().any(|registration| {
+        event.event_type == registration.event_type
+            && event.schema_version == registration.schema_version
+            && event
+                .payload
+                .as_ref()
+                .is_some_and(|payload| payload.type_url == registration.payload_type_url)
     })
 }
 

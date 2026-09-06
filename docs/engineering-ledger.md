@@ -14162,3 +14162,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   durable validator receipts or belief projection. Frozen starter-v0 and
   canonical statuses remain unchanged; full integration/review gates follow
   the coordinated teaching/measurement/identity dependencies.
+- **E-02 additive reviewed-source prerequisite:** Explicit source-admission v2
+  admits exact signed BRIDGE declarations/measurements and HUMAN teaching under
+  current scoped grants and source policy; caller mapping-effect Events remain
+  forbidden. Original v1 five-entry admission and historical receipts are
+  unchanged. Cold mixed-profile source resolution now checks full original
+  schema/integrity/source-policy receipts and canonical indexed fields before
+  exposing typed retained Events. Controller RED/GREEN, role/cold retry and
+  corruption PostgreSQL checks plus formatting/Hub Clippy are recorded in E-02.
+  Initial compiler and corruption-fixture setup failures are retained honestly.
+  Full fixed integration gates, native verification, effects and canonical
+  acceptance remain pending; this checkpoint unblocks the parallel owners.

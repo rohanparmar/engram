@@ -21,6 +21,9 @@ test_target_for() {
       printf 'homewalk_admission_postgres\n'
       ;;
     verified_import_cases::verified_import_retains_outer_command_across_restart_and_version_collisions \
+      |reviewed_source_cases::reviewed_source_routes_authorize_before_polling_untrusted_body \
+      |reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts \
+      |reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts \
       |verified_import_cases::verified_import_http_round_trips_and_rejects_implicit_upgrades)
       printf 'homewalk_admission_postgres\n'
       ;;
@@ -242,9 +245,12 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  reviewed_source_cases::reviewed_source_routes_authorize_before_polling_untrusted_body
   identity_owner_transaction_rolls_back_entity_and_hypothesis
   identity_owner_transaction_rolls_back_resolution_and_reversal
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
+  reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts
+  reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts
   verified_import_cases::verified_import_http_denies_model_before_polling_body
   verified_import_cases::verified_import_retains_outer_command_across_restart_and_version_collisions
   verified_import_cases::verified_import_http_round_trips_and_rejects_implicit_upgrades

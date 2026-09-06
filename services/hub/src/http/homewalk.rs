@@ -25,6 +25,8 @@ type Store = Arc<Mutex<HomewalkAdmissionStore<'static>>>;
 
 /// Operational local source profile; it is not an import completion receipt.
 pub const SOURCE_CONTRACT: &str = "engram.homewalk-source-admission/v1";
+/// Explicit nine-entry reviewed-input profile; no v1 decoder is widened.
+pub const REVIEWED_SOURCE_CONTRACT: &str = "engram.homewalk-source-admission/v2";
 
 /// Mount only on the explicitly configured local Hub. Issuance/revocation remain
 /// trusted operator operations and are deliberately not exposed by this Router.
@@ -32,6 +34,8 @@ pub fn router(store: Store) -> Router {
     Router::new()
         .route("/v1/homewalk/sources", post(append_source))
         .route("/v1/homewalk/reviews", post(append_review))
+        .route("/v2/homewalk/sources", post(append_reviewed_source))
+        .route("/v2/homewalk/reviews", post(append_predicate_teaching))
         .route("/v1/homewalk/imports", post(reconcile_import))
         .route("/v1/homewalk/imports/{import_id}", get(get_import))
         .route("/v2/homewalk/imports", post(reconcile_verified_import))
@@ -58,13 +62,25 @@ async fn private_response(mut response: Response) -> Response {
 }
 
 async fn append_source(State(store): State<Store>, request: Request) -> Response {
-    append(&store, request, CapabilityKind::Import)
+    append(&store, request, CapabilityKind::Import, false)
         .await
         .unwrap_or_else(IntoResponse::into_response)
 }
 
 async fn append_review(State(store): State<Store>, request: Request) -> Response {
-    append(&store, request, CapabilityKind::Review)
+    append(&store, request, CapabilityKind::Review, false)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
+async fn append_reviewed_source(State(store): State<Store>, request: Request) -> Response {
+    append(&store, request, CapabilityKind::Import, true)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
+async fn append_predicate_teaching(State(store): State<Store>, request: Request) -> Response {
+    append(&store, request, CapabilityKind::Review, true)
         .await
         .unwrap_or_else(IntoResponse::into_response)
 }
@@ -287,6 +303,7 @@ async fn append(
     store: &Store,
     request: Request,
     kind: CapabilityKind,
+    reviewed: bool,
 ) -> Result<Response, StatusCode> {
     let secret = header_secret(request.headers(), kind)?;
     // No body extractor: even polling an untrusted request body happens only
@@ -297,8 +314,13 @@ async fn append(
         .authorize(&secret, kind)
         .await
         .map_err(status)?;
+    let expected = if reviewed {
+        REVIEWED_SOURCE_CONTRACT
+    } else {
+        SOURCE_CONTRACT
+    };
     if request.uri().query().is_some()
-        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(SOURCE_CONTRACT)
+        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(expected)
     {
         return Err(StatusCode::BAD_REQUEST);
     }
@@ -314,19 +336,20 @@ async fn append(
     .await
     .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
     .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
-    let receipt = store
-        .lock()
-        .await
-        .append_source(&secret, kind, &body)
-        .await
-        .map_err(status)?;
+    let mut store = store.lock().await;
+    let receipt = if reviewed {
+        store.append_reviewed_source(&secret, kind, &body).await
+    } else {
+        store.append_source(&secret, kind, &body).await
+    }
+    .map_err(status)?;
     let disposition = match receipt.disposition {
         EventAppendDisposition::Accepted(_) => "ACCEPTED",
         EventAppendDisposition::Duplicate(_) => "DUPLICATE",
         _ => return Err(StatusCode::INTERNAL_SERVER_ERROR),
     };
     Ok(Json(serde_json::json!({
-        "contractVersion": SOURCE_CONTRACT,
+        "contractVersion": expected,
         "eventId": receipt.event_id.ok_or(StatusCode::INTERNAL_SERVER_ERROR)?.to_string(),
         "disposition": disposition,
         "admissionScope": receipt.admission_scope.as_str()

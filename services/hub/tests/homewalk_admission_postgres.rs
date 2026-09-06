@@ -24,6 +24,9 @@ mod review_cases;
 #[path = "homewalk/verified_import_cases.rs"]
 mod verified_import_cases;
 
+#[path = "homewalk/reviewed_sources.rs"]
+mod reviewed_source_cases;
+
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap()
 }

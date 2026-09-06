@@ -28,7 +28,7 @@ fn golden(kind: &str) -> Vec<u8> {
         .collect()
 }
 
-fn correlated_payloads() -> (
+pub(super) fn correlated_payloads() -> (
     HomewalkVerifiedImportRequest,
     std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
 ) {
@@ -93,7 +93,7 @@ fn correlated_payloads() -> (
     (request, payloads)
 }
 
-fn review_profile() -> WorldMemoryProfile {
+pub(super) fn review_profile() -> WorldMemoryProfile {
     WorldMemoryProfile::decode_exact(
         include_bytes!("../../../../config/demo/world-memory-profile.json").to_vec(),
     )
@@ -279,6 +279,17 @@ async fn admit_review_sources(
     request: &HomewalkVerifiedImportRequest,
     payloads: &std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
 ) {
+    admit_profiled_review_sources(store, actors, grants, request, payloads, false).await;
+}
+
+pub(super) async fn admit_profiled_review_sources(
+    store: &mut HomewalkAdmissionStore<'_>,
+    actors: &[Uuid; 5],
+    grants: &[engram_hub::homewalk::admission::IssuedCapability],
+    request: &HomewalkVerifiedImportRequest,
+    payloads: &std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
+    mixed_profiles: bool,
+) {
     let inner = request.import_request.as_ref().unwrap();
     for id in inner
         .source_event_ids
@@ -322,10 +333,17 @@ async fn admit_review_sources(
         } else {
             CapabilityKind::Import
         };
-        store
-            .append_source(grants[index].secret(), kind, &wire)
-            .await
-            .unwrap();
+        if mixed_profiles && index != 0 {
+            store
+                .append_reviewed_source(grants[index].secret(), kind, &wire)
+                .await
+                .unwrap();
+        } else {
+            store
+                .append_source(grants[index].secret(), kind, &wire)
+                .await
+                .unwrap();
+        }
     }
 }
 

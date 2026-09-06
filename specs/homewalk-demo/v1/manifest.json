@@ -29,6 +29,10 @@
       "sha256": "8f8152aa8dadda5676a911d51507dde02b1de17a0ee44a336056844fc3ee8267"
     },
     {
+      "path": "api/homewalk-sources-v2.openapi.yaml",
+      "sha256": "de4c64be45f7445dbb51e5a62373b9be706702dbdf731987fd526ed1a8d1ae22"
+    },
+    {
       "path": "buf.gen.yaml",
       "sha256": "fa61fe2f10633059a01f4a02215cb1e0f90ac2fe00eacc0964ddc4c544183ca0"
     },
@@ -142,7 +146,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
-      "sha256": "08509ccfeb2a593ffde135d072e6630c9eb0cd61725b2a9ca8aa6bbc256b09aa"
+      "sha256": "b3230b8c6da4287ef55701bf7c3c938704533764b8f4a4fb99db9986a12b6587"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
@@ -198,7 +202,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "5dcf2bdeac938ebd57acfe41eb85fd49ebec51c10a2849ec290b34543822d47d"
+      "sha256": "1527d70d4af957f39ca2993222bdb67964f9c0fcdf23ab518608fab09dceb9b1"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -225,5 +229,6 @@
   "source_verification_contract_version": "engram.homewalk-source-verification/v1",
   "local_model_binding_contract_version": "engram.homewalk-model-binding/v1",
   "verified_import_receipt_contract_version": "engram.homewalk-import/v2",
-  "review_input_descriptor_sequence": 13
+  "review_input_descriptor_sequence": 13,
+  "reviewed_source_admission_contract_version": "engram.homewalk-source-admission/v2"
 }

@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: Engram local Homewalk reviewed-source admission
+  version: 0.0.2-local-unreleased
+  description: >-
+    Explicit additive nine-entry source profile. Original v1 routes and original
+    five-entry receipts are unchanged. Admission does not verify native origin,
+    qualify measurements, teach accepted Claims, resolve identities or grant actions.
+x-engram-canonical-proto: proto/engram/v1/event.proto
+x-engram-contract-version: engram.homewalk-source-admission/v2
+paths:
+  /v2/homewalk/sources:
+    post:
+      operationId: appendHomewalkReviewedSource
+      description: >-
+        Authenticate before body polling. Accepts the original CAPTURE and MODEL
+        source triples plus BRIDGE verification, observed-identity declarations
+        and observation measurements. Every Event requires an exact permitted
+        actor/key/Event-type under the current source policy. Declarations are
+        assertions, not proof of PUBLIC_OBSERVED membership. Measurement admission
+        is not a qualified measurement-owner or frame/clock/quality profile.
+        Caller-submitted identity-mapping effects and simulator inputs are denied.
+        Body, query, compression, duplicate-header, deadline, cache and retry
+        rules are identical to v1. A cross-profile exact retry preserves the
+        original full schema receipt; historical rows are never upgraded.
+      security:
+        - ImportCapability: []
+      parameters: &contractParameters
+        - in: header
+          name: X-Engram-Homewalk-Contract
+          required: true
+          schema:
+            type: string
+            const: engram.homewalk-source-admission/v2
+      requestBody: &eventBody
+        $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/requestBody
+      responses: &sourceResponses
+        "200":
+          description: Durable exact source Event, never accepted memory or an identity effect.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [contractVersion, eventId, disposition, admissionScope]
+                properties:
+                  contractVersion:
+                    const: engram.homewalk-source-admission/v2
+                  eventId:
+                    type: string
+                    format: uuid
+                  disposition:
+                    enum: [ACCEPTED, DUPLICATE]
+                  admissionScope:
+                    const: local-development-only
+        "400":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/400
+        "403":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/403
+        "408":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/408
+        "409":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/409
+        "413":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/413
+        "415":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/415
+        "503":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/503
+  /v2/homewalk/reviews:
+    post:
+      operationId: appendHomewalkPredicateTeaching
+      description: >-
+        HUMAN-only Review capability accepts the original identity review or
+        explicit predicate teaching Event. An identity review is never converted
+        into predicate teaching, and either admission alone leaves Claims pending.
+      security:
+        - ReviewCapability: []
+      parameters: *contractParameters
+      requestBody: *eventBody
+      responses: *sourceResponses
+components:
+  securitySchemes:
+    ImportCapability:
+      $ref: ./homewalk-sources-v1.openapi.yaml#/components/securitySchemes/ImportCapability
+    ReviewCapability:
+      $ref: ./homewalk-sources-v1.openapi.yaml#/components/securitySchemes/ReviewCapability
+x-engram-response-headers:
+  Cache-Control: no-store
+  Vary: X-Engram-Import-Capability, X-Engram-Review-Capability
+  X-Content-Type-Options: nosniff
