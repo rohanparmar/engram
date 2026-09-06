@@ -1,0 +1,150 @@
+{
+  "implementation_revision": "076c71eae581ac0ee2ffa9d10a589847244a2ca2",
+  "status": "PASS_FIXED_CHECKS_WITH_OPEN_FINDING",
+  "clean_before_and_after_each_executed_command": true,
+  "exact_output_archive": "076c71e-logs.tar.gz",
+  "archive_sha256": "b19a1afba72f58a92a715be9a2e4930eece8c8da289f4313019fce2a0e115b1b",
+  "archive_bytes": 66188,
+  "archive_contents": [
+    "receipt.json",
+    "run.py",
+    "source-integrity.mjs",
+    "source-integrity.log",
+    "e05.log",
+    "python-contract.log",
+    "fmt.log",
+    "lint.log",
+    "test.log",
+    "persistence.log",
+    "package-evidence.mjs",
+    "076-standards.md",
+    "076-spec.md"
+  ],
+  "checks": [
+    {
+      "name": "source-integrity",
+      "command": [
+        "node",
+        "/tmp/engram-reviewed-owner-fixed.xA1Blg/source-integrity.mjs"
+      ],
+      "exit_code": 0,
+      "bytes": 1179,
+      "sha256": "3c363f46a401c130590f0882b20c6285019d58c4797abba5326533f9587d6b88"
+    },
+    {
+      "name": "e05",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "bash",
+        "tests/homewalk_demo/e_05.sh"
+      ],
+      "exit_code": 0,
+      "bytes": 10112,
+      "sha256": "2fd1778f73075f2378e2a95b02b50c70177cb750ef23cf8fe4a9fd32565dc00d"
+    },
+    {
+      "name": "python-contract",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "conformance",
+        "--group",
+        "docs",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-v"
+      ],
+      "exit_code": 0,
+      "bytes": 4808,
+      "sha256": "9df1cd53ab112599f48984b15134efc172eca3de2838d5725e09f6f7f5d2d919"
+    },
+    {
+      "name": "fmt",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+      "exit_code": 0,
+      "bytes": 1416,
+      "sha256": "4801f64b45996d3bf64f265196aa8e5dc86eba69f3cb418bb3a33978c79e38e2"
+    },
+    {
+      "name": "lint",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "lint"],
+      "exit_code": 0,
+      "bytes": 18721,
+      "sha256": "bda571a57dddd0f6fc8ec32205c541bfe31507d57e9b24dc3328d2cde2d35adb"
+    },
+    {
+      "name": "test",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "test"],
+      "exit_code": 0,
+      "bytes": 306808,
+      "sha256": "7de25904d2c1576620ede8f73c543c5b93ddac1d4b955bfe05bb5a9ee1694ce0"
+    },
+    {
+      "name": "persistence",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "memory-demo-persistence-test"
+      ],
+      "exit_code": 0,
+      "bytes": 202,
+      "sha256": "2afa482abdbc50a12c73f0dc113569b807d01e3999982c05c98d853ca5019ec3"
+    }
+  ],
+  "observed_counts": {
+    "e05_numerical": 6,
+    "e05_profiles": 3,
+    "e05_postgres": 10,
+    "python_contract": 30,
+    "full_gate_postgres": 99,
+    "ordinary_cargo_ignored": 100,
+    "conformance_languages": ["Python", "Rust", "TypeScript", "C++"],
+    "property_smoke_cases": 256,
+    "explicit_persistence": 7,
+    "persistence_seconds": 32.874
+  },
+  "review": {
+    "standards": "One open P2 aggregate selected-message boundary evidence gap at this revision; no confirmed production defect in the review. Independent savepoint finding closure was separately verified.",
+    "spec": "Zero actionable Spec defects or scope creep in the explicitly partial integration. Missing native, mapping, Claim/projection and Swift/cross-repository requirements are not accepted.",
+    "receipts": [
+      {
+        "axis": "Standards",
+        "file": "076-standards.md",
+        "sha256": "210394674f60f173f39203f61ca092bca697de1b7fc4d05fad568de00c275c91"
+      },
+      {
+        "axis": "Spec",
+        "file": "076-spec.md",
+        "sha256": "c627df7fed25a415f42bc2ccef58ecaa54bebfb333e437dc06c1be63fed56d8c"
+      }
+    ]
+  },
+  "subsequent_observation": "The still-uncommitted authentic boundary regression exposed an existing catalog numeric ORDER BY alias defect. Its fix is not included in076. A green gate does not refute that later reproduction; do not promote this revision as defect-free or campaign complete.",
+  "skipped_or_unavailable": [
+    "Ordinary Cargo suites ignored100 cases.99 actual PostgreSQL cases passed separately through the included disposable harness; official Rerun0.36.0 CLI remains NOT_RUN without ENGRAM_TEST_RERUN_BIN.",
+    "Routine Python persistence suite skipped its explicit integration. The separate invocation ran all seven tests successfully.",
+    "Toolchain lock check reported28 updated platform entries and4 skipped entries.",
+    "Lint used the PyYAML-unavailable bounded AppendEvents OpenAPI check; the full managed runtime contract passed within just test.",
+    "No actual Homewalk Swift/bridge, capture/device, native verifier, calibrated model, qualified scene/clock/frame or simulator was run. Local fixtures do not prove cross-repository acceptance.",
+    "Separate native reader/index and AR decoder work, and the subsequent MCAP ordering/boundary fix, are outside this fixed revision and these results."
+  ],
+  "limitations": [
+    "Reviewed native session, actual external mapping, Claim lifecycle and projection stage composition remain incomplete; COMPLETE remains unreachable.",
+    "Source-bound numerical checks, teaching, dependency roots and reports are not native, empirical, model or identity qualification or reusable action/access permits.",
+    "Main remains aeeb3f4137ace7e8166553e8c185a94cee36d434; the Homewalk handoff remains at094122a57bf0f542dd22ab4647af7afd664ccc27 until a later reviewed delivery.",
+    "Original sources, baseline manifest hashes, protocol precedence and canonical task statuses remain unchanged."
+  ]
+}

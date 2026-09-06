@@ -1,5 +1,9 @@
 # Reviewed-source and validator owner integration
 
+Historical integration record below. The subsequent
+[clean 076c71e gate and independent review](E-03-reviewed-owner-gate-076c71e.md)
+close the savepoint evidence gap and record a separate open boundary finding.
+
 This checkpoint continues from main `aeeb3f4137ace7e8166553e8c185a94cee36d434`,
 preserving reviewed `5a6ad1c` foundations. Implementation revision:
 `6d914b2f881449202ae33711442c194b6b0399df`, on
