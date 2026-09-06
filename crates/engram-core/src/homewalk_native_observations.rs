@@ -186,8 +186,7 @@ pub fn decode_ar_anchor(wire: &[u8], maximum_bytes: usize) -> Result<NativeAncho
     // could erase them. The bounded raw input is the allocation budget.
     let document: AnchorDocument = serde_json::from_slice(wire).map_err(|_| Error::InvalidJson)?;
     validate(&document)?;
-    let mut material: serde_json::Value =
-        serde_json::from_slice(wire).map_err(|_| Error::InvalidJson)?;
+    let mut material = canonical::material(wire)?;
     material
         .as_object_mut()
         .ok_or(Error::InvalidJson)?

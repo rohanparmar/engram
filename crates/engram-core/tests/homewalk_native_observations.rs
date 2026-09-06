@@ -1,12 +1,94 @@
 use engram_core::homewalk_native_observations::{
     decode_ar_anchor, NativeAnchor, NativeAnchorKind, NativeObservationError as Error,
 };
+use sha2::{Digest, Sha256};
 
 fn vectors() -> serde_json::Value {
     serde_json::from_slice(include_bytes!(
         "../../../specs/homewalk-demo/v1/fixtures/native-observations.json"
     ))
     .unwrap()
+}
+
+#[test]
+fn native_anchor_preserves_python_integer_and_floating_negative_zero() {
+    let fixture = vectors();
+    for vector in fixture["signed_zero_vectors"].as_array().unwrap() {
+        let wire = vector["raw_json"].as_str().unwrap().as_bytes();
+        let parsed = decode_ar_anchor(wire, wire.len())
+            .unwrap_or_else(|error| panic!("{}: {error}", vector["name"]));
+        assert_eq!(hex(parsed.raw_sha256()), vector["raw_sha256"]);
+        assert_eq!(hex(parsed.artifact_sha256()), vector["artifact_sha256"]);
+    }
+}
+
+#[test]
+fn native_anchor_rejects_integer_negative_zero_with_floating_self_hash() {
+    let fixture = vectors();
+    let integer = &fixture["signed_zero_vectors"][0];
+    let float = &fixture["signed_zero_vectors"][1];
+    let changed = integer["raw_json"].as_str().unwrap().replace(
+        integer["artifact_sha256"].as_str().unwrap(),
+        float["artifact_sha256"].as_str().unwrap(),
+    );
+    assert_eq!(
+        decode_ar_anchor(changed.as_bytes(), changed.len()).unwrap_err(),
+        Error::HashMismatch
+    );
+}
+
+fn collection_endpoint(vector: &serde_json::Value) {
+    let mut document: serde_json::Value = serde_json::from_str(&ordinary()).unwrap();
+    let count = usize::try_from(vector["anchors"].as_u64().unwrap()).unwrap();
+    let lineage = vector["lineage"].as_u64().unwrap();
+    let source = document["anchors"][0].clone();
+    document["anchors"] = (0..count)
+        .map(|index| {
+            let mut anchor = source.clone();
+            anchor["anchor_id"] = format!("engram-boundary-{index}").into();
+            anchor
+        })
+        .collect::<Vec<_>>()
+        .into();
+    document["parent_lineage_sha256"] = (0..lineage)
+        .map(|index| format!("{index:064x}"))
+        .collect::<Vec<_>>()
+        .into();
+    document["artifact_sha256"] = vector["artifact_sha256"].clone();
+    let wire = serde_json::to_vec(&document).unwrap();
+    assert_eq!(
+        wire.len(),
+        usize::try_from(vector["raw_bytes"].as_u64().unwrap()).unwrap()
+    );
+    assert_eq!(hex(&Sha256::digest(&wire)), vector["raw_sha256"]);
+    if (1..=65_536).contains(&count) && (1..=128).contains(&lineage) {
+        let decoded = decode_ar_anchor(&wire, wire.len()).unwrap();
+        assert_eq!(decoded.anchors().len(), count);
+        assert_eq!(hex(decoded.artifact_sha256()), vector["artifact_sha256"]);
+    } else {
+        assert_eq!(
+            decode_ar_anchor(&wire, wire.len()).unwrap_err(),
+            Error::InvalidShape
+        );
+    }
+}
+
+#[test]
+fn native_anchor_enforces_actual_anchor_collection_endpoints() {
+    for vector in vectors()["collection_boundaries"].as_array().unwrap() {
+        if vector["name"].as_str().unwrap().starts_with("anchors-") {
+            collection_endpoint(vector);
+        }
+    }
+}
+
+#[test]
+fn native_anchor_enforces_actual_lineage_collection_endpoints() {
+    for vector in vectors()["collection_boundaries"].as_array().unwrap() {
+        if vector["name"].as_str().unwrap().starts_with("lineage-") {
+            collection_endpoint(vector);
+        }
+    }
 }
 
 fn hex(bytes: &[u8]) -> String {

@@ -4,6 +4,42 @@ use super::NativeObservationError as Error;
 use serde_json::Value;
 use std::fmt::Write;
 
+// The caller has already validated the complete closed JSON document. Python
+// parses the integer token -0 as int(0); serde_json instead makes it float(-0.0).
+// Correct only that token in a scratch parse buffer, never in retained bytes.
+pub(super) fn material(wire: &[u8]) -> Result<Value, Error> {
+    let mut scratch = wire.to_vec();
+    let mut quoted = false;
+    let mut escaped = false;
+    for (index, byte) in wire.iter().copied().enumerate() {
+        if quoted {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                quoted = false;
+            }
+        } else if byte == b'"' {
+            quoted = true;
+        } else if byte == b'-'
+            && index.checked_sub(1).is_none_or(|previous| {
+                matches!(
+                    wire[previous],
+                    b':' | b',' | b'[' | b' ' | b'\t' | b'\r' | b'\n'
+                )
+            })
+            && wire.get(index + 1) == Some(&b'0')
+            && wire.get(index + 2).is_none_or(|next| {
+                matches!(next, b',' | b']' | b'}' | b' ' | b'\t' | b'\r' | b'\n')
+            })
+        {
+            scratch[index] = b' ';
+        }
+    }
+    serde_json::from_slice(&scratch).map_err(|_| Error::InvalidJson)
+}
+
 pub(super) fn encode(value: &Value) -> Result<Vec<u8>, Error> {
     let mut output = String::new();
     append(value, &mut output)?;
