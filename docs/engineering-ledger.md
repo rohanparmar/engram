@@ -14359,3 +14359,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Python tests, Clippy/Ruff, formatting and static lint pass; independent closure
   and new combined full gates remain pending. No new dependency/feature, protocol, policy,
   qualification, native execution or ROOMPLAN implementation is introduced.
+- **Native archive byte-consistency prerequisite:** Added an opaque complete
+  HOMEWALK_ZIP_V1 container/index/member decoder with exact stored/decoded bytes,
+  canonical mandatory ZIP64 and both STORE/fixed-literal DEFLATE, original index
+  ownership and artifact ambiguity. Independent Python ZIP/zlib/CRC/hash vectors
+  and runtime byte/member ceilings retain public RED/GREEN and a sensitive
+  aggregate-budget mutation. Reused already-locked crc32fast1.5.0 with Cargo-only
+  dependency-edge refresh. The task report distinguishes pure byte consistency
+  from current source authority, native tree/authentication, qualification and
+  full campaign acceptance; root owns independent review and combined gates.

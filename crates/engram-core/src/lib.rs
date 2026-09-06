@@ -11,6 +11,7 @@ pub mod hash;
 pub mod homewalk_admission;
 pub mod homewalk_demo;
 pub mod homewalk_ingest;
+pub mod homewalk_native_archive;
 pub mod homewalk_native_index;
 pub mod homewalk_native_observations;
 pub mod homewalk_operations;
