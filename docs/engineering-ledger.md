@@ -14283,3 +14283,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   native package/current-source composition, qualification, identity allocation
   and complete E04 acceptance remain separate; no protocol/policy/status changes
   or native execution are implied.
+- **C-02/E-03 retained native full-tree seam:** Added an explicitly Engram-owned
+  role-7 projection and complete pure retained-byte tree verifier without
+  changing the native-success producer assertion, Event/protobuf/registry/routes
+  or policy/retention. The receiver checks exhaustive member/range bindings,
+  original request privacy, all seven classes/nodes/roots, distinct native
+  hashes, complete receipts and three closed final-payload profiles. Rust10,
+  independent Python oracle4, supplemental schema5 and all-target core Clippy
+  pass; pinned Python's optional schema dependency is explicitly skipped.
+  Actual byte/count boundaries and two killed-and-restored implementation
+  mutations are retained with exact log hashes in C-02 evidence. Root owns
+  combined fixed gates and two-axis review. No native/Swift/cross-repo execution,
+  source qualification, transformed leaf support, Claims/projection, COMPLETE
+  import or canonical task acceptance is asserted.

@@ -53,6 +53,10 @@
       "sha256": "0d765b51bd4862f6771bf606216febecd4f4e75fd87e8799a8038e222caa07ce"
     },
     {
+      "path": "config/schema/homewalk-tree-verification-document-v1.schema.json",
+      "sha256": "4713b9cc20945eca8af7ad5b14b31aba890fc0e5207b0708f2e67bf25343d63d"
+    },
+    {
       "path": "crates/engram-core/Cargo.toml",
       "sha256": "da4b55301a4baf154c59d5d5bdc61c62786691b3d8fdb68f8f157fd11fdab25e"
     },
@@ -81,6 +85,18 @@
       "sha256": "da0cd5fb3c36fefc5ccfe8e09000e0281f9efd2dec54dec11827a4c603cbdb11"
     },
     {
+      "path": "crates/engram-core/src/homewalk_native_tree.rs",
+      "sha256": "0ad101cb7c99d2afd9bc35d7ed44929f8d49870b10e3e0d48861242365c4b4a3"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_native_tree/json.rs",
+      "sha256": "7930f1b4cbb4a7e604b9765009d20e7ec5d2708fb0dd864fb0a48097c34d3547"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_native_tree/wire.rs",
+      "sha256": "f3dc57b7e42921dce52c7b83501494cef4de959759a0c2065550b24cd247a385"
+    },
+    {
       "path": "crates/engram-core/src/homewalk_operations.rs",
       "sha256": "4eb89ad2906bc5645ccd48d0cf40b2548ce8c4554fd1ead83de391cdd36edb30"
     },
@@ -95,6 +111,10 @@
     {
       "path": "crates/engram-core/tests/homewalk_native_observations.rs",
       "sha256": "4c11f2a957bfec3c312536665fafd38156c8ae234a2e93f5b2a899cc1fc7ff26"
+    },
+    {
+      "path": "crates/engram-core/tests/homewalk_native_tree.rs",
+      "sha256": "5837300bf1a2c97bd523c6cef93020636ae985c27994b63e8146e2a748c2db98"
     },
     {
       "path": "gen/manifest.sha256",
@@ -197,6 +217,10 @@
       "sha256": "ef4cfe551f7edc68b5aec1bc1213a971fc1ddace50d64754340d4f69c79c0028"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/native-tree.json",
+      "sha256": "7db603e27a404a5dd9f33257c101e0e8db9fc95237b0c7eff6288351eb229042"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/operations.json",
       "sha256": "bbe0bb856c8ff0a3e4caf12090964d5a68ee204a29a0fdf1077d5e4800fc7049"
     },
@@ -229,6 +253,10 @@
       "sha256": "94eb904d3b3c66c054e8b2f89c7c8381f99ea01396980cc8167c8971cf32e6dd"
     },
     {
+      "path": "specs/homewalk-demo/v1/native-tree-verification.md",
+      "sha256": "0393646f6663cebe968f39337b2ca9a4d14de32d7159ad2d0af5793ea4cc35f3"
+    },
+    {
       "path": "specs/homewalk-demo/v1/review-inputs.md",
       "sha256": "a117f28a3c9bbce50b738a29826507b33771763c495248d5bd3f49c515849c4c"
     },
@@ -242,7 +270,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "ad6bb219faaf911d93ffd1ffd9cc90963cf8e9e25de1033ed830eb82dd7e0262"
+      "sha256": "384e92c78dc351c79e4ec02c7b4e10d0c8422a82029e7402c484b1d11440f1de"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -255,6 +283,10 @@
     {
       "path": "tests/homewalk_demo/generate_native_observations.py",
       "sha256": "e7ff96cce5c887093b30935b56b35ed93b6bbc40ed2bb107f8a734c70ed2d972"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_tree.py",
+      "sha256": "59a747b8f9b2b2f557cc222024e2ae83b84bdb1e183669c90ec4e0c383365440"
     },
     {
       "path": "tests/homewalk_demo/generate_operations.py",
@@ -271,6 +303,10 @@
     {
       "path": "tests/homewalk_demo/test_native_observations.py",
       "sha256": "74c840a1c90699d17a201b0fff749f6b2dbf6622cbbba762ca2a7ad35e3926f4"
+    },
+    {
+      "path": "tests/homewalk_demo/test_native_tree.py",
+      "sha256": "7db83dac4eb53e48dee737fe9751a82677669ad7fd34393cb3092d688f842cc1"
     }
   ],
   "operation_contract_version": "engram.homewalk-operations/v2",
@@ -282,5 +318,6 @@
   "local_model_binding_contract_version": "engram.homewalk-model-binding/v1",
   "verified_import_receipt_contract_version": "engram.homewalk-import/v2",
   "review_input_descriptor_sequence": 13,
-  "reviewed_source_admission_contract_version": "engram.homewalk-source-admission/v2"
+  "reviewed_source_admission_contract_version": "engram.homewalk-source-admission/v2",
+  "native_tree_document_contract_version": "engram.homewalk-tree-verification-document/v1"
 }

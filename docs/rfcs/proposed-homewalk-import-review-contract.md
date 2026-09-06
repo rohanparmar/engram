@@ -88,6 +88,28 @@ register new Event sources, activate import v2 transport, mint qualification or
 change native Homewalk code. Runtime owner integration remains E-02/E-03/E-04/E-05
 work; local vectors cannot establish cross-repository acceptance.
 
+## Retained native tree document serialization
+
+The approved bounded C-02 continuation creates the missing, explicitly Engram-owned
+`engram.homewalk-tree-verification-document/v1` serialization for document role 7.
+The pinned native source defines a Rust verification receipt but no JSON serializer
+for that receipt or generic member/range materialization table. The new closed
+[document profile](../../specs/homewalk-demo/v1/native-tree-verification.md)
+retains all original non-leaf BuildRequest metadata, exhaustive original member
+range bindings, a complete native success receipt and three explicitly named
+final-payload profiles. Its schema does not compete with canonical Event/evidence
+types. Original source documents remain retained exactly.
+
+Existing `homewalk-fceb11b-native-verification/v1` continues to mean an actual
+producer assertion of successful native verification. Independent Engram tree
+consistency supplements that assertion and does not witness native execution,
+authorize a source, qualify observations or establish cross-repository acceptance.
+No protobuf, registry, route, v1/v2 Event/request/receipt bytes or native digest
+recipe is changed. Unsupported non-retained transformations remain implementation
+work, not campaign completion via a narrowed receiver. Trusted receiving budgets
+and a depth ceiling of 64 are explicit additive Engram profile decisions, not
+recovered native format limits or weakened privacy/retention rules.
+
 ## Correlated import-v2 receipts
 
 The approved additive C-02 continuation reuses `HomewalkImportReceipt` without
