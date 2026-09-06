@@ -6947,14 +6947,21 @@ CREATE TABLE engram.homewalk_imports (
     request_sha256 bytea NOT NULL,
     created_by_actor_id uuid NOT NULL,
     recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    contract_version text DEFAULT 'engram.homewalk-import/v1'::text NOT NULL,
     CONSTRAINT homewalk_imports_check CHECK ((purpose_scope = ARRAY[purpose])),
-    CONSTRAINT homewalk_imports_check1 CHECK ((request_sha256 = public.digest((decode('454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563100'::text, 'hex'::text) || request_wire), 'sha256'::text))),
+    CONSTRAINT homewalk_imports_contract_version_check CHECK ((contract_version = ANY (ARRAY['engram.homewalk-import/v1'::text, 'engram.homewalk-import/v2'::text]))),
     CONSTRAINT homewalk_imports_import_id_check CHECK ((NOT (uuid_extract_version(import_id) IS DISTINCT FROM 7))),
     CONSTRAINT homewalk_imports_imported_revision_check CHECK (((imported_revision >= (1)::numeric) AND (imported_revision <= '18446744073709551615'::numeric))),
     CONSTRAINT homewalk_imports_producer_namespace_check CHECK (engram.bounded_unique_ascii_tokens(ARRAY[producer_namespace], 1, 256)),
     CONSTRAINT homewalk_imports_profile_sha256_check CHECK ((octet_length(profile_sha256) = 32)),
     CONSTRAINT homewalk_imports_purpose_check CHECK ((engram.bounded_unique_ascii_tokens(ARRAY[purpose], 1, 256) AND (purpose <> '*'::text))),
     CONSTRAINT homewalk_imports_recorded_at_check CHECK (isfinite(recorded_at)),
+    CONSTRAINT homewalk_imports_request_digest_check CHECK ((request_sha256 = public.digest((decode(
+CASE contract_version
+    WHEN 'engram.homewalk-import/v1'::text THEN '454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563100'::text
+    WHEN 'engram.homewalk-import/v2'::text THEN '454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563200'::text
+    ELSE NULL::text
+END, 'hex'::text) || request_wire), 'sha256'::text))),
     CONSTRAINT homewalk_imports_request_sha256_check CHECK ((octet_length(request_sha256) = 32)),
     CONSTRAINT homewalk_imports_request_wire_check CHECK (((octet_length(request_wire) >= 1) AND (octet_length(request_wire) <= 1048576))),
     CONSTRAINT homewalk_imports_source_session_id_check CHECK (((octet_length(source_session_id) >= 1) AND (octet_length(source_session_id) <= 256)))

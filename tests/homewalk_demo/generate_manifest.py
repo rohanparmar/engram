@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "api/homewalk-import-v2.openapi.yaml",
     "specs/homewalk-demo/v1/fixtures/verified-responses.json",
     "proto/engram/v1/homewalk_model_binding.proto",
     "proto/compatibility/draft-baselines/0012-homewalk-model-binding.binpb",

@@ -17,6 +17,10 @@
       "sha256": "12e05f876dc5b78ce43a38a30ee6fd0f6253fcd982fe094197c5f7c2cc13d168"
     },
     {
+      "path": "api/homewalk-import-v2.openapi.yaml",
+      "sha256": "d72a4a75b82befc58ec9b45169c6eea72766e0f14171a5867bb7d3c5764346f4"
+    },
+    {
       "path": "api/homewalk-operations-v1.openapi.yaml",
       "sha256": "c0619a59683e49565fd8ffebdbe5aa6a2e667e8ccff35896d7dec6528783aaaa"
     },
@@ -166,7 +170,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "f0d44224301cff0f4e3b811c5d2d6e62407b4dce8a9133356a5c6e563e7bdb33"
+      "sha256": "8470b0d056b11aa9ecb24fc3a4542ea36455d34f88dcedad7eac6120d349e734"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",

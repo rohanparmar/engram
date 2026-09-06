@@ -12,9 +12,13 @@ use engram_core::homewalk_demo::{
     decode_import_receipt, decode_import_request, ContractError, ValidatedImportRequest,
     IMPORT_VERSION,
 };
+use engram_core::homewalk_ingest::{
+    decode_verified_import_receipt, decode_verified_import_request, ValidatedVerifiedImportRequest,
+    VERIFIED_IMPORT_RECEIPT_DOMAIN, VERIFIED_IMPORT_VERSION,
+};
 use engram_core::proto::{
     EngramErrorCode, HomewalkFailure, HomewalkFailureReason, HomewalkImportPhase as Phase,
-    HomewalkImportReceipt, Scope,
+    HomewalkImportReceipt, HomewalkImportRequest, Scope,
 };
 use engram_evidence::ResolvedEvidence;
 use prost::Message;
@@ -31,6 +35,73 @@ use crate::events::scope_transaction;
 use crate::evidence::{
     EvidenceAccessPolicy, EvidenceCatalogError, McapIndexSource, SiteMcapCatalog,
 };
+
+// A route chooses its decoder explicitly. Both versions share permanent keys,
+// transaction ordering and receipt storage, never request or receipt digests.
+enum ImportCommand {
+    V1(ValidatedImportRequest),
+    V2(ValidatedVerifiedImportRequest),
+}
+
+impl ImportCommand {
+    fn decode(wire: &[u8], verified: bool) -> Result<Self, ContractError> {
+        if verified {
+            decode_verified_import_request(wire).map(Self::V2)
+        } else {
+            decode_import_request(wire).map(Self::V1)
+        }
+    }
+
+    fn request(&self) -> &HomewalkImportRequest {
+        match self {
+            Self::V1(request) => request.request(),
+            Self::V2(request) => request
+                .request()
+                .import_request
+                .as_ref()
+                .expect("validated v2 command retains its required inner request"),
+        }
+    }
+
+    fn original_wire(&self) -> &[u8] {
+        match self {
+            Self::V1(request) => request.original_wire(),
+            Self::V2(request) => request.original_wire(),
+        }
+    }
+
+    fn request_sha256(&self) -> &[u8; 32] {
+        match self {
+            Self::V1(request) => request.request_sha256(),
+            Self::V2(request) => request.request_sha256(),
+        }
+    }
+
+    fn version(&self) -> &'static str {
+        match self {
+            Self::V1(_) => IMPORT_VERSION,
+            Self::V2(_) => VERIFIED_IMPORT_VERSION,
+        }
+    }
+
+    fn receipt_domain(&self) -> &'static [u8] {
+        match self {
+            Self::V1(_) => b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0",
+            Self::V2(_) => VERIFIED_IMPORT_RECEIPT_DOMAIN,
+        }
+    }
+
+    fn decode_receipt(
+        &self,
+        wire: &[u8],
+        scope: &Scope,
+    ) -> Result<HomewalkImportReceipt, ContractError> {
+        match self {
+            Self::V1(request) => decode_import_receipt(wire, request, scope),
+            Self::V2(request) => decode_verified_import_receipt(wire, request, scope),
+        }
+    }
+}
 
 // Local files and presigned reads share the existing catalog owner. Only that
 // owner can construct ResolvedEvidence; import callers cannot supply a verdict.
@@ -99,6 +170,33 @@ impl HomewalkAdmissionStore<'_> {
         key: &str,
         wire: &[u8],
     ) -> Result<Vec<u8>, Error> {
+        self.reconcile_versioned_import(secret, key, wire, false)
+            .await
+    }
+
+    /// Begin or resume the exact v2 command, without upgrading a v1 key.
+    /// The receipt binds the entire outer request, including retained review
+    /// and assessment references. Pending is not complete campaign acceptance.
+    ///
+    /// # Errors
+    /// Rejects invalid, unauthorized or conflicting commands and storage errors.
+    pub async fn reconcile_verified_import(
+        &mut self,
+        secret: &CapabilitySecret,
+        key: &str,
+        wire: &[u8],
+    ) -> Result<Vec<u8>, Error> {
+        self.reconcile_versioned_import(secret, key, wire, true)
+            .await
+    }
+
+    async fn reconcile_versioned_import(
+        &mut self,
+        secret: &CapabilitySecret,
+        key: &str,
+        wire: &[u8],
+        verified: bool,
+    ) -> Result<Vec<u8>, Error> {
         let tx = self
             .ledger
             .client
@@ -121,7 +219,7 @@ impl HomewalkAdmissionStore<'_> {
         {
             return Err(Error::InvalidEnvelope);
         }
-        let request = decode_import_request(wire).map_err(contract_error)?;
+        let request = ImportCommand::decode(wire, verified).map_err(contract_error)?;
         lock(&tx, &namespace_lock(&self.context)).await?;
         let id = reserve(&tx, &self.context, source.actor_id(), key, &request).await?;
         let prior = current(&tx, &self.context, id, &request).await?;
@@ -129,7 +227,7 @@ impl HomewalkAdmissionStore<'_> {
             prior
         } else {
             let initial = HomewalkImportReceipt {
-                contract_version: IMPORT_VERSION.into(),
+                contract_version: request.version().into(),
                 import_id: id.as_bytes().to_vec(),
                 phase: Phase::Started as i32,
                 source_package_sha256: request.request().source_package_sha256.clone(),
@@ -140,7 +238,8 @@ impl HomewalkAdmissionStore<'_> {
             };
             append_receipt(&tx, &self.context, id, initial, &request).await?
         };
-        let mut next = decode_import_receipt(&prior, &request, &receipt_scope(&self.context))
+        let mut next = request
+            .decode_receipt(&prior, &receipt_scope(&self.context))
             .map_err(|_| Error::Database)?;
         if matches!(
             Phase::try_from(next.phase),
@@ -199,6 +298,28 @@ impl HomewalkAdmissionStore<'_> {
         secret: &CapabilitySecret,
         id: Uuid,
     ) -> Result<Option<Vec<u8>>, Error> {
+        self.get_versioned_import(secret, id, false).await
+    }
+
+    /// Read a retained v2 receipt under current controller authorization.
+    /// Absent, hidden and other-version IDs are indistinguishable.
+    ///
+    /// # Errors
+    /// Denies invalid grants and inconsistent retained bytes.
+    pub async fn get_verified_import(
+        &mut self,
+        secret: &CapabilitySecret,
+        id: Uuid,
+    ) -> Result<Option<Vec<u8>>, Error> {
+        self.get_versioned_import(secret, id, true).await
+    }
+
+    async fn get_versioned_import(
+        &mut self,
+        secret: &CapabilitySecret,
+        id: Uuid,
+        verified: bool,
+    ) -> Result<Option<Vec<u8>>, Error> {
         let tx = self
             .ledger
             .client
@@ -213,11 +334,19 @@ impl HomewalkAdmissionStore<'_> {
         let source =
             authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
         controller(source.role())?;
-        let row = tx.query_opt("SELECT request_wire FROM engram.homewalk_imports WHERE import_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4",
-            &[&id,&&self.context.fingerprint[..],&self.context.producer.as_str(),&self.context.purpose.as_str()]).await.map_err(database)?;
+        let version = if verified {
+            VERIFIED_IMPORT_VERSION
+        } else {
+            IMPORT_VERSION
+        };
+        let row = tx.query_opt("SELECT request_wire,request_sha256 FROM engram.homewalk_imports WHERE import_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND contract_version=$5",
+            &[&id,&&self.context.fingerprint[..],&self.context.producer.as_str(),&self.context.purpose.as_str(),&version]).await.map_err(database)?;
         let result = if let Some(row) = row {
             let wire: Vec<u8> = row.get(0);
-            let request = decode_import_request(&wire).map_err(|_| Error::Database)?;
+            let request = ImportCommand::decode(&wire, verified).map_err(|_| Error::Database)?;
+            if row.get::<_, Vec<u8>>(1) != request.request_sha256() {
+                return Err(Error::Database);
+            }
             Some(
                 current(&tx, &self.context, id, &request)
                     .await?
@@ -291,7 +420,7 @@ pub(super) async fn accepted_sources(
 async fn verify_evidence(
     verifier: &dyn ImportEvidenceVerifier,
     sources: &BTreeMap<Vec<u8>, Vec<u8>>,
-    request: &ValidatedImportRequest,
+    request: &ImportCommand,
 ) -> Result<Vec<Vec<u8>>, EvidenceCatalogError> {
     let mut evidence_ids = Vec::new();
     for selection in &request.request().source_evidence {
@@ -386,10 +515,10 @@ async fn reserve(
     context: &LocalHomewalkContext,
     actor: Uuid,
     key: &str,
-    request: &ValidatedImportRequest,
+    request: &ImportCommand,
 ) -> Result<Uuid, Error> {
     let revision = request.request().imported_revision.to_string();
-    let rows = tx.query("SELECT i.import_id,i.request_sha256,i.request_wire,i.profile_sha256 FROM engram.homewalk_imports i
+    let rows = tx.query("SELECT i.import_id,i.request_sha256,i.request_wire,i.profile_sha256,i.contract_version FROM engram.homewalk_imports i
         WHERE i.tenant_id=$1 AND i.site_id=$2 AND i.producer_namespace=$3 AND
           ((i.source_session_id=$4 AND i.imported_revision=$5::text::numeric) OR EXISTS
             (SELECT 1 FROM engram.homewalk_import_keys k WHERE k.import_id=i.import_id AND k.caller_key=$6))",
@@ -404,6 +533,7 @@ async fn reserve(
         if digest != request.request_sha256()
             || wire != request.original_wire()
             || profile != context.fingerprint
+            || row.get::<_, String>(4) != request.version()
         {
             return Err(Error::Conflict);
         }
@@ -411,10 +541,10 @@ async fn reserve(
     } else {
         let id = Uuid::now_v7();
         tx.execute("INSERT INTO engram.homewalk_imports
-            (import_id,tenant_id,site_id,purpose,purpose_scope,profile_sha256,producer_namespace,source_session_id,imported_revision,request_wire,request_sha256,created_by_actor_id)
-            VALUES ($1,$2,$3,$4,ARRAY[$4]::text[],$5,$6,$7,$8::text::numeric,$9,$10,$11)",
+            (import_id,tenant_id,site_id,purpose,purpose_scope,profile_sha256,producer_namespace,source_session_id,imported_revision,request_wire,request_sha256,created_by_actor_id,contract_version)
+            VALUES ($1,$2,$3,$4,ARRAY[$4]::text[],$5,$6,$7,$8::text::numeric,$9,$10,$11,$12)",
             &[&id,&context.tenant,&context.site,&context.purpose.as_str(),&&context.fingerprint[..],&context.producer.as_str(),
-              &request.request().source_session_id,&revision,&request.original_wire(),&&request.request_sha256()[..],&actor]).await.map_err(database)?;
+              &request.request().source_session_id,&revision,&request.original_wire(),&&request.request_sha256()[..],&actor,&request.version()]).await.map_err(database)?;
         id
     };
     tx.execute("INSERT INTO engram.homewalk_import_keys (tenant_id,site_id,producer_namespace,caller_key,purpose,purpose_scope,import_id)
@@ -443,7 +573,7 @@ async fn current(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     id: Uuid,
-    request: &ValidatedImportRequest,
+    request: &ImportCommand,
 ) -> Result<Option<Vec<u8>>, Error> {
     let row = tx.query_opt("SELECT protobuf,wire_sha256,receipt_revision,phase FROM engram.homewalk_import_receipts WHERE import_id=$1 ORDER BY receipt_revision DESC LIMIT 1", &[&id]).await.map_err(database)?;
     let Some(row) = row else {
@@ -451,7 +581,8 @@ async fn current(
     };
     let wire: Vec<u8> = row.get(0);
     let digest: Vec<u8> = row.get(1);
-    let receipt = decode_import_receipt(&wire, request, &receipt_scope(context))
+    let receipt = request
+        .decode_receipt(&wire, &receipt_scope(context))
         .map_err(|_| Error::Database)?;
     if Sha256::digest(&wire).as_slice() != digest
         || receipt.import_id != id.as_bytes()
@@ -468,15 +599,17 @@ async fn append_receipt(
     context: &LocalHomewalkContext,
     id: Uuid,
     mut receipt: HomewalkImportReceipt,
-    request: &ValidatedImportRequest,
+    request: &ImportCommand,
 ) -> Result<Vec<u8>, Error> {
     receipt.receipt_sha256.clear();
     let mut hash = Sha256::new();
-    hash.update(b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V1\0");
+    hash.update(request.receipt_domain());
     hash.update(receipt.encode_to_vec());
     receipt.receipt_sha256 = hash.finalize().to_vec();
     let wire = receipt.encode_to_vec();
-    decode_import_receipt(&wire, request, &receipt_scope(context)).map_err(|_| Error::Database)?;
+    request
+        .decode_receipt(&wire, &receipt_scope(context))
+        .map_err(|_| Error::Database)?;
     let revision = i64::try_from(receipt.receipt_revision).map_err(|_| Error::Database)?;
     let phase = i16::try_from(receipt.phase).map_err(|_| Error::Database)?;
     tx.execute("INSERT INTO engram.homewalk_import_receipts (import_id,receipt_revision,tenant_id,site_id,producer_namespace,purpose,purpose_scope,phase,protobuf,wire_sha256)

@@ -1,0 +1,128 @@
+openapi: 3.1.0
+info:
+  title: Engram verified Homewalk import contract
+  version: 0.0.1-verified-import-unreleased
+  description: >-
+    Additive, explicitly selected v2 request and receipt profile. The closed
+    HomewalkVerifiedImportRequest binds the unchanged v1 inner command to exact
+    retained verification, candidate batch and assessment Events. Shape validity
+    is not source trust or native qualification. All four existing v1 Homewalk
+    routes and their wire/digest profiles remain unchanged. No cross-repository
+    or complete campaign acceptance is asserted by this local staged journal.
+x-engram-canonical-proto: proto/engram/v1/homewalk_ingest.proto
+x-engram-contract-version: engram.homewalk-import/v2
+x-engram-implementation-status: LOCAL_STAGED_IMPORT_INCOMPLETE
+security:
+  - ImportCapability: []
+paths:
+  /v2/homewalk/imports:
+    post:
+      operationId: beginOrReconcileVerifiedHomewalkImport
+      summary: Retain or reconcile the exact v2 import command
+      description: >-
+        A current BRIDGE or HUMAN Import grant is required before reading the
+        body. MODEL and CAPTURE grants do not control imports. Scope and producer
+        identity are server-derived. Exact outer bytes bind the permanent caller
+        key and session/revision across BOTH v1 and v2: changing either the bytes
+        or version conflicts even under a new caller key. There is no implicit
+        upgrade. An HTTP 200 receipt may be pending; COMPLETE requires all staged
+        effects. Uncompressed binary only, at most 1048576 bytes with a ten-second
+        body deadline. Query parameters are forbidden. Current authorization is
+        checked again inside the write transaction and before commit.
+      parameters:
+        - $ref: "./homewalk-demo-v1.openapi.yaml#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/ContractVersion"
+      requestBody:
+        required: true
+        content:
+          application/x-protobuf:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/x-protobuf
+              x-engram-message: engram.v1.HomewalkVerifiedImportRequest
+              x-engram-maximum-octets: 1048576
+      responses:
+        "200":
+          $ref: "#/components/responses/VerifiedImportReceipt"
+        "400":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/InvalidRequest"
+        "403":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Denied"
+        "408":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/BodyDeadline"
+        "409":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Conflict"
+        "413":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/TooLarge"
+        "415":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/MediaType"
+        "503":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable"
+  /v2/homewalk/imports/{import_id}:
+    get:
+      operationId: getVerifiedHomewalkImport
+      summary: Read a currently authorized retained v2 receipt without resuming
+      description: >-
+        Authenticate the controller before interpreting the path or reading any
+        body. Absent, hidden and v1 import IDs all return the same empty 404.
+        Body, query parameters and content encoding are forbidden. Reading the
+        receipt does not resume stages or confer current evidence read authority.
+      parameters:
+        - $ref: "#/components/parameters/ContractVersion"
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      responses:
+        "200":
+          $ref: "#/components/responses/VerifiedImportReceipt"
+        "400":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/InvalidRequest"
+        "403":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Denied"
+        "404":
+          description: Absent, hidden or other-version import; empty response.
+          headers:
+            Cache-Control:
+              $ref: "./homewalk-demo-v1.openapi.yaml#/components/headers/NoStore"
+            Vary:
+              $ref: "./homewalk-demo-v1.openapi.yaml#/components/headers/VaryCapability"
+        "408":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/BodyDeadline"
+        "503":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    ImportCapability:
+      $ref: "./homewalk-demo-v1.openapi.yaml#/components/securitySchemes/ImportCapability"
+  parameters:
+    ContractVersion:
+      name: X-Engram-Homewalk-Contract
+      in: header
+      required: true
+      schema:
+        type: string
+        const: engram.homewalk-import/v2
+  responses:
+    VerifiedImportReceipt:
+      description: >-
+        Exact retained HomewalkImportReceipt shape with contract_version v2.
+        request_sha256 uses the V2 request domain and entire exact outer command;
+        receipt_sha256 uses the V2 receipt domain. The v1 decoder rejects it.
+        Pending evidence or downstream stages never implies COMPLETE.
+      headers:
+        Cache-Control:
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/headers/NoStore"
+        Vary:
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/headers/VaryCapability"
+      content:
+        application/x-protobuf:
+          schema:
+            type: string
+            format: binary
+            contentMediaType: application/x-protobuf
+            x-engram-message: engram.v1.HomewalkImportReceipt
+            x-engram-maximum-octets: 1048576

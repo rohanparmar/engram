@@ -11,6 +11,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use engram_core::event::MAX_EVENT_ENVELOPE_BYTES;
 use engram_core::homewalk_demo::IMPORT_VERSION;
+use engram_core::homewalk_ingest::VERIFIED_IMPORT_VERSION;
 use engram_core::proto::{EngramErrorCode, HomewalkFailure, HomewalkFailureReason};
 use prost::Message;
 use tokio::sync::Mutex;
@@ -33,6 +34,8 @@ pub fn router(store: Store) -> Router {
         .route("/v1/homewalk/reviews", post(append_review))
         .route("/v1/homewalk/imports", post(reconcile_import))
         .route("/v1/homewalk/imports/{import_id}", get(get_import))
+        .route("/v2/homewalk/imports", post(reconcile_verified_import))
+        .route("/v2/homewalk/imports/{import_id}", get(get_verified_import))
         .with_state(store)
         .layer(axum::middleware::map_response(private_response))
 }
@@ -67,16 +70,24 @@ async fn append_review(State(store): State<Store>, request: Request) -> Response
 }
 
 async fn reconcile_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(import(&store, request).await)
+    import_response(import(&store, request, false).await)
 }
 
-async fn import(store: &Store, request: Request) -> Result<Response, ImportFailure> {
+async fn reconcile_verified_import(State(store): State<Store>, request: Request) -> Response {
+    import_response(import(&store, request, true).await)
+}
+
+async fn import(
+    store: &Store,
+    request: Request,
+    verified: bool,
+) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     authorize_controller(store, &secret).await?;
     if request.uri().query().is_some() {
         return Err(StatusCode::BAD_REQUEST.into());
     }
-    import_version(request.headers())?;
+    import_version(request.headers(), verified)?;
     let key = one_header(request.headers(), "idempotency-key")
         .ok_or(StatusCode::BAD_REQUEST)?
         .to_owned();
@@ -100,30 +111,44 @@ async fn import(store: &Store, request: Request) -> Result<Response, ImportFailu
     .await
     .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
     .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
-    let wire = store
-        .lock()
-        .await
-        .reconcile_import(&secret, &key, &body)
-        .await
-        .map_err(ImportFailure::from)?;
+    let mut store = store.lock().await;
+    let wire = if verified {
+        store.reconcile_verified_import(&secret, &key, &body).await
+    } else {
+        store.reconcile_import(&secret, &key, &body).await
+    }
+    .map_err(ImportFailure::from)?;
     Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
 }
 
 async fn get_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(read_import(&store, request).await)
+    import_response(read_import(&store, request, false).await)
 }
 
-async fn read_import(store: &Store, request: Request) -> Result<Response, ImportFailure> {
+async fn get_verified_import(State(store): State<Store>, request: Request) -> Response {
+    import_response(read_import(&store, request, true).await)
+}
+
+async fn read_import(
+    store: &Store,
+    request: Request,
+    verified: bool,
+) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     authorize_controller(store, &secret).await?;
     if request.uri().query().is_some() || request.headers().contains_key(header::CONTENT_ENCODING) {
         return Err(StatusCode::BAD_REQUEST.into());
     }
-    import_version(request.headers())?;
+    import_version(request.headers(), verified)?;
+    let prefix = if verified {
+        "/v2/homewalk/imports/"
+    } else {
+        "/v1/homewalk/imports/"
+    };
     let raw_id = request
         .uri()
         .path()
-        .strip_prefix("/v1/homewalk/imports/")
+        .strip_prefix(prefix)
         .ok_or(StatusCode::BAD_REQUEST)?;
     let id = uuid::Uuid::parse_str(raw_id).map_err(|_| StatusCode::BAD_REQUEST)?;
     if id.to_string() != raw_id
@@ -139,13 +164,14 @@ async fn read_import(store: &Store, request: Request) -> Result<Response, Import
     if !body.is_empty() {
         return Err(StatusCode::BAD_REQUEST.into());
     }
-    let wire = store
-        .lock()
-        .await
-        .get_import(&secret, id)
-        .await
-        .map_err(ImportFailure::from)?
-        .ok_or(StatusCode::NOT_FOUND)?;
+    let mut store = store.lock().await;
+    let wire = if verified {
+        store.get_verified_import(&secret, id).await
+    } else {
+        store.get_import(&secret, id).await
+    }
+    .map_err(ImportFailure::from)?
+    .ok_or(StatusCode::NOT_FOUND)?;
     Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
 }
 
@@ -185,9 +211,14 @@ impl From<HomewalkAdmissionError> for ImportFailure {
     }
 }
 
-fn import_version(headers: &HeaderMap) -> Result<(), ImportFailure> {
+fn import_version(headers: &HeaderMap, verified: bool) -> Result<(), ImportFailure> {
+    let expected = if verified {
+        VERIFIED_IMPORT_VERSION
+    } else {
+        IMPORT_VERSION
+    };
     match one_header(headers, "x-engram-homewalk-contract") {
-        Some(IMPORT_VERSION) => Ok(()),
+        Some(actual) if actual == expected => Ok(()),
         Some(_) => Err(ImportFailure::UnsupportedContract),
         None => Err(StatusCode::BAD_REQUEST.into()),
     }

@@ -16,7 +16,12 @@ test_target_for() {
       |identity_owner_transaction_rolls_back_resolution_and_reversal)
       printf 'identity_owner_lib\n'
       ;;
-    review_cases::retained_reviews_require_current_controller_and_exact_source_owners)
+    review_cases::retained_reviews_require_current_controller_and_exact_source_owners \
+      |verified_import_cases::verified_import_http_denies_model_before_polling_body)
+      printf 'homewalk_admission_postgres\n'
+      ;;
+    verified_import_cases::verified_import_retains_outer_command_across_restart_and_version_collisions \
+      |verified_import_cases::verified_import_http_round_trips_and_rejects_implicit_upgrades)
       printf 'homewalk_admission_postgres\n'
       ;;
     model_binding_is_exact_immutable_and_cold_retryable_without_claims \
@@ -240,6 +245,9 @@ default_tests=(
   identity_owner_transaction_rolls_back_entity_and_hypothesis
   identity_owner_transaction_rolls_back_resolution_and_reversal
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
+  verified_import_cases::verified_import_http_denies_model_before_polling_body
+  verified_import_cases::verified_import_retains_outer_command_across_restart_and_version_collisions
+  verified_import_cases::verified_import_http_round_trips_and_rejects_implicit_upgrades
   model_binding_is_exact_immutable_and_cold_retryable_without_claims
   model_binding_resolves_exact_admitted_model_provenance_without_effects
   model_binding_concurrent_exact_retry_ignores_restrictive_session_defaults

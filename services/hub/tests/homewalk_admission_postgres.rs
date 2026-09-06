@@ -21,6 +21,9 @@ use uuid::Uuid;
 #[path = "homewalk_review_cases/mod.rs"]
 mod review_cases;
 
+#[path = "homewalk/verified_import_cases.rs"]
+mod verified_import_cases;
+
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap()
 }

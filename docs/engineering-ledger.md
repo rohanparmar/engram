@@ -14136,3 +14136,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   checkpoint enables coordinator migration0034; source/current-access/mapping
   execution and complete E-04 acceptance are not claimed. Exact outputs and
   limits are in the E-04 report; original source/task statuses are unchanged.
+- **E-03 explicit v2 journal checkpoint:** Added separate v2 methods and HTTP
+  routes while reusing immutable journal/keys and catalog/source owners. Schema34
+  explicitly preserves v1 rows and selects distinct exact-outer-request digest
+  domains; cross-version keys cannot upgrade a session. Observed controller and
+  missing-column RED/GREEN loops, all ten E-03 PostgreSQL cases, Hub all-target
+  Clippy, formatting and canonical migration/security/snapshot checks passed.
+  Initial test-layout/compiler/lint failures remain in the development evidence.
+  This enables parallel owner composition; no reviewed Claim/projection, COMPLETE
+  import, full fixed-revision gate, Homewalk acceptance or task-status promotion
+  is asserted. See E-03 report for exact output hashes and remaining requirements.
