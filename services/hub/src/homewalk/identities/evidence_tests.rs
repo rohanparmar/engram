@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use ed25519_dalek::SigningKey;
@@ -525,7 +525,93 @@ async fn identity_evidence_normalization_binds_actual_catalog_actor_before_io() 
     assert_eq!(normalized_count(&mut client).await, 0);
 }
 
+// Delay only actual source I/O. The release path still authenticates the file
+// with the existing LocalMcapSource and never constructs a verified result.
+#[derive(Clone)]
+struct DelayedMcapSource {
+    inner: crate::evidence::LocalMcapSource,
+    reads: Arc<AtomicUsize>,
+    second_read: Arc<tokio::sync::Notify>,
+}
+
+impl crate::evidence::McapIndexSource for DelayedMcapSource {
+    async fn index(
+        &self,
+        locator: &StableLocator,
+        capability: &crate::evidence::ReadCapability,
+        expected: crate::evidence::ExpectedMcapObject,
+    ) -> Result<engram_mcap_adapter::RawMcapIndex, crate::evidence::EvidenceCatalogError> {
+        if self.reads.fetch_add(1, Ordering::SeqCst) == 1 {
+            self.second_read.notify_one();
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(6)).await;
+        self.inner.index(locator, capability, expected).await
+    }
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn identity_evidence_normalization_bounds_aggregate_source_deadline() {
+    use crate::evidence::{EvidenceCatalogError as Error, ReadCapability, SiteMcapCatalog};
+    let url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+    let fixture = fixture_with_joint_selector(&url, true).await;
+    let source = DelayedMcapSource {
+        inner: crate::evidence::LocalMcapSource::new("identity-test", &fixture.root, limits())
+            .unwrap(),
+        reads: Arc::new(AtomicUsize::new(0)),
+        second_read: Arc::new(tokio::sync::Notify::new()),
+    };
+    let catalog = SiteMcapCatalog::with_source(
+        &url,
+        access(),
+        source.clone(),
+        ReadCapability::CatalogLocator,
+        ReadPolicy(fixture.permitted.clone()),
+    )
+    .unwrap();
+    let mut client = connect(&url).await;
+    let tx = client.transaction().await.unwrap();
+    scope_transaction(&tx, &event_context()).await.unwrap();
+    let context = access();
+    let selected = [selection(0), selection(1)];
+    let normalize = super::normalize_identity_evidence_in_transaction(
+        &tx,
+        &context,
+        &fixture.source,
+        &catalog,
+        &selected,
+    );
+    let observe_partial = async {
+        tokio::time::timeout(
+            std::time::Duration::from_secs(9),
+            source.second_read.notified(),
+        )
+        .await
+        .expect("first actual source read must complete before the aggregate deadline");
+        let row = tx.query_one("SELECT (SELECT count(*) FROM engram.homewalk_identity_evidence), (SELECT count(*) FROM engram.evidence_segments), (SELECT count(*) FROM engram.event_evidence_segments)", &[]).await.unwrap();
+        for index in 0..3 {
+            assert_eq!(
+                row.get::<_, i64>(index),
+                1,
+                "genuine first selector is pending"
+            );
+        }
+    };
+    let (result, ()) = tokio::join!(normalize, observe_partial);
+    tx.rollback().await.unwrap();
+    assert!(
+        matches!(result, Err(Error::StorageUnavailable)),
+        "two individually bounded six-second reads must hit the one ten-second deadline"
+    );
+    assert_eq!(source.reads.load(Ordering::SeqCst), 2);
+    assert_eq!(normalized_count(&mut client).await, 0);
+}
+
 async fn fixture(url: &str) -> Fixture {
+    fixture_with_joint_selector(url, false).await
+}
+
+async fn fixture_with_joint_selector(url: &str, include_joint_selector: bool) -> Fixture {
     let root = std::env::temp_dir().join(format!("engram-e04-selector-{}", Uuid::now_v7()));
     std::fs::create_dir(&root).unwrap();
     std::fs::copy(
@@ -535,7 +621,7 @@ async fn fixture(url: &str) -> Fixture {
     )
     .unwrap();
     let bytes = std::fs::metadata(root.join("source.mcap")).unwrap().len();
-    let wire = source_wire(bytes);
+    let wire = source_wire(bytes, include_joint_selector);
     let schemas = [evidence_object_schema_registration()];
     let mut ledger =
         SiteEventLedger::open_local_candidate(url, event_context(), &schemas, source_policy())
@@ -575,7 +661,7 @@ async fn fixture(url: &str) -> Fixture {
     }
 }
 
-fn source_wire(bytes: u64) -> Vec<u8> {
+fn source_wire(bytes: u64, include_joint_selector: bool) -> Vec<u8> {
     let mut event = EventEnvelope::decode(
         include_bytes!("../../../../../tests/fixtures/golden_event.pb").as_slice(),
     )
@@ -602,6 +688,17 @@ fn source_wire(bytes: u64) -> Vec<u8> {
         channel_or_topic: "/camera/front/raw".into(),
         ..Default::default()
     }];
+    if include_joint_selector {
+        event.evidence_refs.push(EvidenceReference {
+            evidence_id: id(22).as_bytes().to_vec(),
+            start_time: Some(prost_types::Timestamp {
+                seconds: 1_700_000_000,
+                nanos: 300,
+            }),
+            channel_or_topic: "/joint_states/raw".into(),
+            ..Default::default()
+        });
+    }
     event.signature = None;
     event.content_hash.clear();
     let registrations = [evidence_object_schema_registration()];

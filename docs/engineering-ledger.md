@@ -14230,3 +14230,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   JSON Schema meta-validation was unavailable; full integrated gates and
   independent review remain pending. No native/model/profile qualification,
   canonical identity, Claim/projection or complete E-05 acceptance is inferred.
+- **E-04 aggregate deadline evidence:** A test-owned source delay still performs
+  real MCAP verification, observes the first selector's pending canonical rows,
+  then proves the single ten-second deadline and complete caller rollback. A
+  deliberate twenty-second mutation fails and the unchanged production timeout
+  passes, alongside the existing atomic/current-policy case. The E-04 report
+  distinguishes this sensitivity check from a discovered defect. Message-count
+  boundary evidence, native-origin mapping and integrated acceptance remain
+  pending; this checkpoint changes tests and documentation only.

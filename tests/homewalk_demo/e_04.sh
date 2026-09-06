@@ -16,4 +16,5 @@ cd "$repo_root"
   identity_evidence_normalization_denies_each_context_mismatch_before_io \
   identity_evidence_normalization_allocates_once_after_two_observed_waiters \
   identity_evidence_normalization_binds_actual_catalog_actor_before_io \
+  identity_evidence_normalization_bounds_aggregate_source_deadline \
   identity_hypothesis_exact_retry_survives_reconnect_and_projection_change
