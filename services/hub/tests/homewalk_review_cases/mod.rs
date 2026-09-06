@@ -1,5 +1,7 @@
 //! Real PostgreSQL/source owner tests using the shared public synthetic signer.
 
+mod qualification_cases;
+
 use super::*;
 use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::proto::{

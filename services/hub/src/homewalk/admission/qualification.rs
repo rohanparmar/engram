@@ -1,16 +1,21 @@
 //! Current-scope deterministic checks, not source/Claim/action permissions.
 
+mod evidence;
+mod inputs;
+mod measurement;
+mod profiles;
+pub use evidence::EvidenceDependencyRoot;
+pub use profiles::{MeasurementProfile, RetainedMeasurementArtifact};
+
 use engram_core::claim::{ExactTimestamp, WorldValidInterval};
 use engram_core::event::SchemaAdmission;
 use engram_core::homewalk_profiles::WorldMemoryProfile;
-use engram_core::proto::{HomewalkSourceSelection, HomewalkWorldCandidate, Scope};
+use engram_core::proto::{HomewalkWorldCandidate, Scope, TimeInterval};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
-use engram_validators::homewalk_demo::{validate_time, validate_type, Reason};
+use engram_validators::homewalk_demo::{validate_time, validate_type, Reason, Verdict};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::time::Duration;
 use tokio_postgres::{IsolationLevel, Transaction};
-use uuid::Uuid;
 
 use super::imports::ImportEvidenceVerifier;
 use super::review::{recheck_review_controller, resolve_reviews_in_transaction, RetainedReviews};
@@ -18,12 +23,13 @@ use super::{
     CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore, LocalHomewalkContext,
 };
 use crate::events::scope_transaction;
-use crate::evidence::EvidenceCatalogError;
+use crate::homewalk::identities::NormalizedIdentityEvidence;
 
 /// Per-candidate check results. Unknown reasons are first-class retained facts.
 pub struct CandidateQualification {
     candidate_id: String,
     reasons: Vec<Reason>,
+    dependency_roots: Vec<EvidenceDependencyRoot>,
 }
 
 impl CandidateQualification {
@@ -34,6 +40,30 @@ impl CandidateQualification {
     #[must_use]
     pub fn reasons(&self) -> &[Reason] {
         &self.reasons
+    }
+    /// Exact raw-message identities, never model output or independent-frame counts.
+    #[must_use]
+    pub fn dependency_roots(&self) -> &[EvidenceDependencyRoot] {
+        &self.dependency_roots
+    }
+    /// Complete conservative result; a successful named check cannot hide UNKNOWN.
+    #[must_use]
+    pub fn verdict(&self) -> Verdict {
+        if self
+            .reasons
+            .iter()
+            .any(|reason| reason.verdict() == Verdict::Contradict)
+        {
+            Verdict::Contradict
+        } else if self
+            .reasons
+            .iter()
+            .any(|reason| reason.verdict() == Verdict::Unknown)
+        {
+            Verdict::Unknown
+        } else {
+            Verdict::Support
+        }
     }
 }
 
@@ -48,6 +78,7 @@ pub struct ReviewQualification {
     scope: Scope,
     producer_namespace: String,
     source_profile_sha256: [u8; 32],
+    normalized_evidence: Option<NormalizedIdentityEvidence>,
 }
 
 impl ReviewQualification {
@@ -87,6 +118,11 @@ impl ReviewQualification {
     pub const fn source_profile_sha256(&self) -> &[u8; 32] {
         &self.source_profile_sha256
     }
+    /// Canonical evidence IDs for same-transaction owner composition; not access.
+    #[must_use]
+    pub fn normalized_evidence(&self) -> Option<&NormalizedIdentityEvidence> {
+        self.normalized_evidence.as_ref()
+    }
 }
 
 impl HomewalkAdmissionStore<'_> {
@@ -99,6 +135,34 @@ impl HomewalkAdmissionStore<'_> {
         wire: &[u8],
         profile: &WorldMemoryProfile,
         at: ExactTimestamp,
+    ) -> Result<ReviewQualification, Error> {
+        self.qualify_reviews_configured(secret, wire, profile, at, None)
+            .await
+    }
+
+    /// Apply explicitly configured measurements and separate HUMAN teaching.
+    /// Configuration is supplied by trusted local startup, never an HTTP body.
+    /// # Errors
+    /// Denies missing current access, invalid retained bindings and storage failure.
+    pub async fn qualify_reviews_with_measurements(
+        &mut self,
+        secret: &CapabilitySecret,
+        wire: &[u8],
+        profile: &WorldMemoryProfile,
+        at: ExactTimestamp,
+        measurements: &MeasurementProfile,
+    ) -> Result<ReviewQualification, Error> {
+        self.qualify_reviews_configured(secret, wire, profile, at, Some(measurements))
+            .await
+    }
+
+    async fn qualify_reviews_configured(
+        &mut self,
+        secret: &CapabilitySecret,
+        wire: &[u8],
+        profile: &WorldMemoryProfile,
+        at: ExactTimestamp,
+        measurements: Option<&MeasurementProfile>,
     ) -> Result<ReviewQualification, Error> {
         let tx = self
             .ledger
@@ -132,6 +196,7 @@ impl HomewalkAdmissionStore<'_> {
                 profile,
                 at,
                 evidence: self.evidence.as_deref(),
+                measurements,
             },
         )
         .await?;
@@ -145,6 +210,7 @@ pub(crate) struct QualificationInputs<'a> {
     pub(crate) profile: &'a WorldMemoryProfile,
     pub(crate) at: ExactTimestamp,
     pub(crate) evidence: Option<&'a dyn ImportEvidenceVerifier>,
+    pub(crate) measurements: Option<&'a MeasurementProfile>,
 }
 
 /// Caller owns READ COMMITTED scope and transaction completion. Both current
@@ -163,24 +229,44 @@ pub(crate) async fn qualify_reviews_in_transaction(
         profile,
         at,
         evidence,
+        measurements,
     } = inputs;
     let retained =
         resolve_reviews_in_transaction(tx, context, admission, policy, secret, wire, profile)
             .await?;
-    let source_checks = match evidence {
-        Some(verifier) => {
-            tokio::time::timeout(Duration::from_secs(10), source_checks(verifier, &retained))
-                .await
-                .unwrap_or_else(|_| Ok(BTreeMap::new()))?
-        }
-        None => BTreeMap::new(),
+    let scope = Scope {
+        tenant_id: context.tenant_id().as_bytes().to_vec(),
+        site_id: context.site_id().as_bytes().to_vec(),
+        purpose: context.purpose().into(),
+        privacy_class: context.privacy_class() as i32,
+        ..Default::default()
     };
+    let bound = inputs::BoundInputs::from_sources(&retained, retained.events(), &scope)?;
+    let source_checks = evidence::normalize(tx, context, &retained, evidence).await?;
     let candidates = retained
         .correlation()
         .batch()
         .candidates
         .iter()
-        .map(|candidate| evaluate_candidate(candidate, &retained, &source_checks, at, profile))
+        .map(|candidate| {
+            let mut result = evaluate_candidate(candidate, &retained, &source_checks, at, profile);
+            if let Ok(result) = &mut result {
+                if matches!(candidate.predicate.as_str(), "owned_by" | "normal_location") {
+                    result
+                        .reasons
+                        .push(teaching_reason(&bound, candidate, &source_checks));
+                } else {
+                    result.reasons.extend(measurement::evaluate(
+                        candidate,
+                        &bound,
+                        &source_checks,
+                        measurements,
+                        at,
+                    )?);
+                }
+            }
+            result
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let result = ReviewQualification {
         candidates,
@@ -193,89 +279,32 @@ pub(crate) async fn qualify_reviews_in_transaction(
             .map(|(id, wire)| (id.clone(), Sha256::digest(wire).into()))
             .collect(),
         evaluated_at: at,
-        scope: Scope {
-            tenant_id: context.tenant_id().as_bytes().to_vec(),
-            site_id: context.site_id().as_bytes().to_vec(),
-            purpose: context.purpose().into(),
-            privacy_class: context.privacy_class() as i32,
-            ..Default::default()
-        },
+        scope,
         producer_namespace: context.producer_namespace().into(),
         source_profile_sha256: *context.profile_sha256(),
+        normalized_evidence: source_checks.normalized,
     };
     recheck_review_controller(tx, context, policy, secret).await?;
     Ok((retained, result))
 }
 
-type SelectionKey = (Vec<u8>, u32);
-
-fn selection_key(selection: &HomewalkSourceSelection) -> Result<SelectionKey, Error> {
-    Ok((
-        selection.event_id.clone(),
-        selection
-            .evidence_ref_ordinal
-            .ok_or(Error::InvalidEnvelope)?,
-    ))
-}
-
-async fn source_checks(
-    verifier: &dyn ImportEvidenceVerifier,
-    retained: &RetainedReviews,
-) -> Result<BTreeMap<SelectionKey, Reason>, Error> {
-    let mut checks = BTreeMap::new();
-    for selection in retained.correlation().source_selections() {
-        let (id, ordinal) = selection_key(selection)?;
-        let wire = retained
-            .exact_sources()
-            .get(&id)
-            .ok_or(Error::AccessDenied)?;
-        let result = verifier
-            .verify(
-                Uuid::from_slice(&id).map_err(|_| Error::InvalidEnvelope)?,
-                ordinal as usize,
-                wire,
-            )
-            .await;
-        let reason = match result {
-            Ok(_) => Reason::SourceEvidenceVerified,
-            Err(
-                EvidenceCatalogError::PolicyDenied
-                | EvidenceCatalogError::InvalidCapability
-                | EvidenceCatalogError::InvalidContext
-                | EvidenceCatalogError::ScopeMismatch,
-            ) => return Err(Error::AccessDenied),
-            Err(
-                EvidenceCatalogError::ContentChanged
-                | EvidenceCatalogError::Corrupt
-                | EvidenceCatalogError::CatalogConflict,
-            ) => Reason::SourceEvidenceCorrupt,
-            Err(_) => Reason::SourceEvidenceUnavailable,
-        };
-        checks.insert((id, ordinal), reason);
-    }
-    Ok(checks)
-}
-
 fn evaluate_candidate(
     candidate: &HomewalkWorldCandidate,
     retained: &RetainedReviews,
-    sources: &BTreeMap<SelectionKey, Reason>,
+    sources: &evidence::QualifiedEvidence,
     at: ExactTimestamp,
     profile: &WorldMemoryProfile,
 ) -> Result<CandidateQualification, Error> {
-    let interval = candidate
-        .world_valid_time
-        .as_ref()
-        .ok_or(Error::InvalidEnvelope)?;
-    let start = timestamp(interval.start.as_ref().ok_or(Error::InvalidEnvelope)?)?;
-    let end = interval.end.as_ref().map(timestamp).transpose()?;
-    let valid = WorldValidInterval::new(start, end).map_err(|_| Error::InvalidEnvelope)?;
+    let valid = interval(
+        candidate
+            .world_valid_time
+            .as_ref()
+            .ok_or(Error::InvalidEnvelope)?,
+    )?;
     let mut reasons = vec![
         Reason::SourceAdmitted,
         validate_type(candidate),
         validate_time(valid, at),
-        Reason::ClockInputUnavailable,
-        Reason::GeometryInputUnavailable,
         Reason::NativeQualificationUnavailable,
         Reason::ModelQualificationUnavailable,
     ];
@@ -295,22 +324,41 @@ fn evaluate_candidate(
     } else {
         Reason::IdentityOwnerUnavailable
     });
-    if matches!(candidate.predicate.as_str(), "owned_by" | "normal_location") {
-        reasons.push(Reason::TeachingInputUnavailable);
-    }
-    for source in &candidate.source_evidence {
-        let reason = sources
-            .get(&selection_key(source)?)
-            .copied()
-            .unwrap_or(Reason::SourceEvidenceUnavailable);
-        if !reasons.contains(&reason) {
-            reasons.push(reason);
-        }
-    }
+    reasons.push(sources.reason);
     Ok(CandidateQualification {
         candidate_id: candidate.external_candidate_id.clone(),
         reasons,
+        dependency_roots: sources.roots(&candidate.source_evidence),
     })
+}
+
+fn teaching_reason(
+    inputs: &inputs::BoundInputs,
+    candidate: &HomewalkWorldCandidate,
+    sources: &evidence::QualifiedEvidence,
+) -> Reason {
+    let Some(teachings) = inputs.teachings.get(&candidate.external_candidate_id) else {
+        return Reason::TeachingInputUnavailable;
+    };
+    if teachings
+        .iter()
+        .any(|teaching| !teaching.supersedes_teaching_event_id.is_empty())
+    {
+        return Reason::TeachingLineageUnavailable;
+    }
+    if sources.normalized.is_none() {
+        return Reason::TeachingInputUnavailable;
+    }
+    // Exact matched assertions are not additional independent source roots.
+    Reason::TeachingConfirmed
+}
+
+fn interval(value: &TimeInterval) -> Result<WorldValidInterval, Error> {
+    WorldValidInterval::new(
+        timestamp(value.start.as_ref().ok_or(Error::InvalidEnvelope)?)?,
+        value.end.as_ref().map(timestamp).transpose()?,
+    )
+    .map_err(|_| Error::InvalidEnvelope)
 }
 
 fn timestamp(value: &prost_types::Timestamp) -> Result<ExactTimestamp, Error> {

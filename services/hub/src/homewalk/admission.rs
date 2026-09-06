@@ -11,7 +11,10 @@ mod schemas;
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
 };
-pub use qualification::{CandidateQualification, ReviewQualification};
+pub use qualification::{
+    CandidateQualification, EvidenceDependencyRoot, MeasurementProfile,
+    RetainedMeasurementArtifact, ReviewQualification,
+};
 pub use review::ResolvedReviews;
 pub(crate) use schemas::decode_retained_source;
 

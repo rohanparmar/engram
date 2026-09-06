@@ -30,6 +30,8 @@ pub enum Reason {
     ClockInputUnavailable,
     GeometryContained,
     GeometryOutside,
+    GeometrySupported,
+    GeometryNotSupported,
     GeometryUncertain,
     GeometryInputUnavailable,
     FrameTransformUnavailable,
@@ -44,24 +46,118 @@ pub enum Reason {
     IdentityRejected,
     IdentityOwnerUnavailable,
     TeachingInputUnavailable,
+    TeachingConfirmed,
+    TeachingLineageUnavailable,
+    MeasurementInputUnavailable,
+    MeasurementAmbiguous,
+    MeasurementProfileMismatch,
+    MeasurementTimeMismatch,
+    MetricPrecisionInsufficient,
+    SourceDerivationUnavailable,
     NativeQualificationUnavailable,
     ModelQualificationUnavailable,
     ProfileQualificationUnavailable,
 }
 
 impl Reason {
+    /// Complete immutable reason catalog for this local validator version.
+    pub const ALL: &'static [Self] = &[
+        Self::TimeWithinInterval,
+        Self::TimeNotYetValid,
+        Self::TimeExpired,
+        Self::ObservationFresh,
+        Self::ObservationInFuture,
+        Self::ObservationStale,
+        Self::ClockUncertain,
+        Self::ClockInputUnavailable,
+        Self::GeometryContained,
+        Self::GeometryOutside,
+        Self::GeometrySupported,
+        Self::GeometryNotSupported,
+        Self::GeometryUncertain,
+        Self::GeometryInputUnavailable,
+        Self::FrameTransformUnavailable,
+        Self::GeometryTimeDisjoint,
+        Self::CandidateTypeValid,
+        Self::CandidateTypeMismatch,
+        Self::SourceAdmitted,
+        Self::SourceEvidenceVerified,
+        Self::SourceEvidenceUnavailable,
+        Self::SourceEvidenceCorrupt,
+        Self::IdentityUnresolved,
+        Self::IdentityRejected,
+        Self::IdentityOwnerUnavailable,
+        Self::TeachingInputUnavailable,
+        Self::TeachingConfirmed,
+        Self::TeachingLineageUnavailable,
+        Self::MeasurementInputUnavailable,
+        Self::MeasurementAmbiguous,
+        Self::MeasurementProfileMismatch,
+        Self::MeasurementTimeMismatch,
+        Self::MetricPrecisionInsufficient,
+        Self::SourceDerivationUnavailable,
+        Self::NativeQualificationUnavailable,
+        Self::ModelQualificationUnavailable,
+        Self::ProfileQualificationUnavailable,
+    ];
+
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::TimeWithinInterval => "TIME_WITHIN_INTERVAL",
+            Self::TimeNotYetValid => "TIME_NOT_YET_VALID",
+            Self::TimeExpired => "TIME_EXPIRED",
+            Self::ObservationFresh => "OBSERVATION_FRESH",
+            Self::ObservationInFuture => "OBSERVATION_IN_FUTURE",
+            Self::ObservationStale => "OBSERVATION_STALE",
+            Self::ClockUncertain => "CLOCK_UNCERTAIN",
+            Self::ClockInputUnavailable => "CLOCK_INPUT_UNAVAILABLE",
+            Self::GeometryContained => "GEOMETRY_CONTAINED",
+            Self::GeometryOutside => "GEOMETRY_OUTSIDE",
+            Self::GeometrySupported => "GEOMETRY_SUPPORTED",
+            Self::GeometryNotSupported => "GEOMETRY_NOT_SUPPORTED",
+            Self::GeometryUncertain => "GEOMETRY_UNCERTAIN",
+            Self::GeometryInputUnavailable => "GEOMETRY_INPUT_UNAVAILABLE",
+            Self::FrameTransformUnavailable => "FRAME_TRANSFORM_UNAVAILABLE",
+            Self::GeometryTimeDisjoint => "GEOMETRY_TIME_DISJOINT",
+            Self::CandidateTypeValid => "CANDIDATE_TYPE_VALID",
+            Self::CandidateTypeMismatch => "CANDIDATE_TYPE_MISMATCH",
+            Self::SourceAdmitted => "SOURCE_ADMITTED",
+            Self::SourceEvidenceVerified => "SOURCE_EVIDENCE_VERIFIED",
+            Self::SourceEvidenceUnavailable => "SOURCE_EVIDENCE_UNAVAILABLE",
+            Self::SourceEvidenceCorrupt => "SOURCE_EVIDENCE_CORRUPT",
+            Self::IdentityUnresolved => "IDENTITY_UNRESOLVED",
+            Self::IdentityRejected => "IDENTITY_REJECTED",
+            Self::IdentityOwnerUnavailable => "IDENTITY_OWNER_UNAVAILABLE",
+            Self::TeachingInputUnavailable => "TEACHING_INPUT_UNAVAILABLE",
+            Self::TeachingConfirmed => "TEACHING_CONFIRMED",
+            Self::TeachingLineageUnavailable => "TEACHING_LINEAGE_UNAVAILABLE",
+            Self::MeasurementInputUnavailable => "MEASUREMENT_INPUT_UNAVAILABLE",
+            Self::MeasurementAmbiguous => "MEASUREMENT_AMBIGUOUS",
+            Self::MeasurementProfileMismatch => "MEASUREMENT_PROFILE_MISMATCH",
+            Self::MeasurementTimeMismatch => "MEASUREMENT_TIME_MISMATCH",
+            Self::MetricPrecisionInsufficient => "METRIC_PRECISION_INSUFFICIENT",
+            Self::SourceDerivationUnavailable => "SOURCE_DERIVATION_UNAVAILABLE",
+            Self::NativeQualificationUnavailable => "NATIVE_QUALIFICATION_UNAVAILABLE",
+            Self::ModelQualificationUnavailable => "MODEL_QUALIFICATION_UNAVAILABLE",
+            Self::ProfileQualificationUnavailable => "PROFILE_QUALIFICATION_UNAVAILABLE",
+        }
+    }
     #[must_use]
     pub const fn verdict(self) -> Verdict {
         match self {
             Self::TimeWithinInterval
             | Self::ObservationFresh
             | Self::GeometryContained
+            | Self::GeometrySupported
             | Self::CandidateTypeValid
             | Self::SourceAdmitted
-            | Self::SourceEvidenceVerified => Verdict::Support,
-            Self::GeometryOutside | Self::CandidateTypeMismatch | Self::SourceEvidenceCorrupt => {
-                Verdict::Contradict
-            }
+            | Self::SourceEvidenceVerified
+            | Self::TeachingConfirmed => Verdict::Support,
+            Self::GeometryOutside
+            | Self::GeometryNotSupported
+            | Self::CandidateTypeMismatch
+            | Self::SourceEvidenceCorrupt => Verdict::Contradict,
             _ => Verdict::Unknown,
         }
     }
@@ -111,34 +207,10 @@ pub struct GeometryInput<'a> {
 /// Conservative axis-aligned containment; transforms are never guessed.
 #[must_use]
 pub fn validate_containment(inner: &GeometryInput<'_>, outer: &GeometryInput<'_>) -> Reason {
-    let (Some(inner_error), Some(outer_error)) = (inner.maximum_error_m, outer.maximum_error_m)
-    else {
-        return Reason::GeometryInputUnavailable;
+    let error = match geometry_error(inner, outer) {
+        Ok(error) => error,
+        Err(reason) => return reason,
     };
-    if [inner_error, outer_error]
-        .iter()
-        .any(|v| !v.is_finite() || *v < 0.0)
-    {
-        return Reason::GeometryInputUnavailable;
-    }
-    if inner.region.coordinate_frame() != outer.region.coordinate_frame() {
-        return Reason::FrameTransformUnavailable;
-    }
-    if inner
-        .valid_time
-        .end()
-        .is_some_and(|end| end <= outer.valid_time.start())
-        || outer
-            .valid_time
-            .end()
-            .is_some_and(|end| end <= inner.valid_time.start())
-    {
-        return Reason::GeometryTimeDisjoint;
-    }
-    let error = inner_error + outer_error;
-    if !error.is_finite() {
-        return Reason::GeometryInputUnavailable;
-    }
     let mut contained = true;
     for axis in 0..3 {
         let lower = inner.region.minimum_m()[axis] - outer.region.minimum_m()[axis];
@@ -156,6 +228,84 @@ pub fn validate_containment(inner: &GeometryInput<'_>, outer: &GeometryInput<'_>
     } else {
         Reason::GeometryUncertain
     }
+}
+
+/// Conservative contact and horizontal overlap with explicit operator limits.
+/// Axis 0/1/2 means x/y/z increasing upward, never inferred from a frame name.
+#[must_use]
+pub fn validate_support(
+    subject: &GeometryInput<'_>,
+    reference: &GeometryInput<'_>,
+    up_axis: Option<usize>,
+    maximum_gap_m: Option<f64>,
+) -> Reason {
+    let (Some(axis), Some(gap_limit)) = (up_axis, maximum_gap_m) else {
+        return Reason::GeometryInputUnavailable;
+    };
+    if axis >= 3 || !gap_limit.is_finite() || gap_limit < 0.0 {
+        return Reason::GeometryInputUnavailable;
+    }
+    let error = match geometry_error(subject, reference) {
+        Ok(error) => error,
+        Err(reason) => return reason,
+    };
+    let gap = subject.region.minimum_m()[axis] - reference.region.maximum_m()[axis];
+    if !gap.is_finite() || !(gap - error).is_finite() || !(gap + error).is_finite() {
+        return Reason::GeometryInputUnavailable;
+    }
+    if gap + error < 0.0 || gap - error > gap_limit {
+        return Reason::GeometryNotSupported;
+    }
+    let mut certain = gap >= error && gap + error <= gap_limit;
+    for horizontal in (0..3).filter(|other| *other != axis) {
+        let overlap = subject.region.maximum_m()[horizontal]
+            .min(reference.region.maximum_m()[horizontal])
+            - subject.region.minimum_m()[horizontal].max(reference.region.minimum_m()[horizontal]);
+        if !overlap.is_finite() {
+            return Reason::GeometryInputUnavailable;
+        }
+        if overlap < -error {
+            return Reason::GeometryNotSupported;
+        }
+        certain &= overlap > error;
+    }
+    if certain {
+        Reason::GeometrySupported
+    } else {
+        Reason::GeometryUncertain
+    }
+}
+
+fn geometry_error(inner: &GeometryInput<'_>, outer: &GeometryInput<'_>) -> Result<f64, Reason> {
+    let (Some(inner_error), Some(outer_error)) = (inner.maximum_error_m, outer.maximum_error_m)
+    else {
+        return Err(Reason::GeometryInputUnavailable);
+    };
+    if [inner_error, outer_error]
+        .iter()
+        .any(|v| !v.is_finite() || *v < 0.0)
+    {
+        return Err(Reason::GeometryInputUnavailable);
+    }
+    if inner.region.coordinate_frame() != outer.region.coordinate_frame() {
+        return Err(Reason::FrameTransformUnavailable);
+    }
+    if inner
+        .valid_time
+        .end()
+        .is_some_and(|end| end <= outer.valid_time.start())
+        || outer
+            .valid_time
+            .end()
+            .is_some_and(|end| end <= inner.valid_time.start())
+    {
+        return Err(Reason::GeometryTimeDisjoint);
+    }
+    let error = inner_error + outer_error;
+    if !error.is_finite() {
+        return Err(Reason::GeometryInputUnavailable);
+    }
+    Ok(error)
 }
 
 /// Checks a declared timestamp's entire uncertainty interval against explicit

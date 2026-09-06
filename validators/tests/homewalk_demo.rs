@@ -6,6 +6,78 @@ fn timestamp(seconds: i64, nanos: u32) -> ExactTimestamp {
 }
 
 #[test]
+fn local_reason_catalog_is_versioned_and_frozen_independently_of_starter_v0() {
+    let mut actual = format!("{}\n", engram_validators::homewalk_demo::VERSION);
+    for reason in Reason::ALL {
+        let verdict = match reason.verdict() {
+            Verdict::Support => "SUPPORT",
+            Verdict::Contradict => "CONTRADICT",
+            Verdict::Unknown => "UNKNOWN",
+        };
+        actual.push_str(reason.code());
+        actual.push('\t');
+        actual.push_str(verdict);
+        actual.push('\n');
+    }
+    assert_eq!(actual, include_str!("../homewalk-demo/reasons.tsv"));
+}
+
+#[test]
+fn support_requires_explicit_up_axis_contact_gap_and_overlap() {
+    use engram_core::claim::Region3DValue;
+    use engram_validators::homewalk_demo::{validate_support, GeometryInput};
+    let valid = WorldValidInterval::new(timestamp(10, 0), Some(timestamp(20, 0))).unwrap();
+    let object = Region3DValue::new("map", [1.0, 1.0, 1.01], [2.0, 2.0, 2.0]).unwrap();
+    let table = Region3DValue::new("map", [0.0; 3], [3.0, 3.0, 1.0]).unwrap();
+    let mut inner = GeometryInput {
+        region: &object,
+        valid_time: valid,
+        maximum_error_m: Some(0.001),
+    };
+    let outer = GeometryInput {
+        region: &table,
+        valid_time: valid,
+        maximum_error_m: Some(0.001),
+    };
+    assert_eq!(
+        validate_support(&inner, &outer, Some(2), Some(0.02)),
+        Reason::GeometrySupported
+    );
+    assert_eq!(
+        validate_support(&inner, &outer, None, Some(0.02)),
+        Reason::GeometryInputUnavailable
+    );
+    assert_eq!(
+        validate_support(&inner, &outer, Some(2), None),
+        Reason::GeometryInputUnavailable
+    );
+    assert_eq!(
+        validate_support(&inner, &outer, Some(0), Some(0.02)),
+        Reason::GeometryNotSupported
+    );
+    assert_eq!(
+        validate_support(&inner, &outer, Some(2), Some(0.005)),
+        Reason::GeometryNotSupported
+    );
+    assert_eq!(
+        validate_support(&inner, &outer, Some(2), Some(0.01)),
+        Reason::GeometryUncertain
+    );
+    inner.maximum_error_m = Some(0.1);
+    assert_eq!(
+        validate_support(&inner, &outer, Some(2), Some(0.02)),
+        Reason::GeometryUncertain
+    );
+    inner.maximum_error_m = Some(0.001);
+    let beside = Region3DValue::new("map", [4.0, 4.0, 1.01], [5.0, 5.0, 2.0]).unwrap();
+    inner.region = &beside;
+    assert_eq!(
+        validate_support(&inner, &outer, Some(2), Some(0.02)),
+        Reason::GeometryNotSupported
+    );
+}
+
+#[test]
 fn observation_bounds_cover_uncertainty_without_rounding_or_defaults() {
     use engram_validators::homewalk_demo::validate_observation;
     let observed = timestamp(10, 10);

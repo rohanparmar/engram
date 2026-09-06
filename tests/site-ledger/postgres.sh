@@ -29,7 +29,11 @@ test_target_for() {
       |identity_owner_correction_keeps_unresolved_target_and_confirmed_new_guards)
       printf 'identity_owner_lib\n'
       ;;
-    review_cases::retained_reviews_require_current_controller_and_exact_source_owners \
+    review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs \
+      |review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments \
+      |review_cases::qualification_cases::retained_containment_uses_verified_measurements \
+      |review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit \
+      |review_cases::retained_reviews_require_current_controller_and_exact_source_owners \
       |verified_import_cases::verified_import_http_denies_model_before_polling_body)
       printf 'homewalk_admission_postgres\n'
       ;;
@@ -274,6 +278,10 @@ default_tests=(
   identity_evidence_normalization_allocates_once_after_two_observed_waiters
   identity_evidence_normalization_binds_actual_catalog_actor_before_io
   review_cases::retained_reviews_require_current_controller_and_exact_source_owners
+  review_cases::qualification_cases::retained_teaching_and_measurement_use_exact_owner_inputs
+  review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments
+  review_cases::qualification_cases::retained_containment_uses_verified_measurements
+  review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit
   reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts
   reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts
   reviewed_source_cases::reviewed_source_http_round_trips_exact_v2_and_rejects_implicit_upgrade

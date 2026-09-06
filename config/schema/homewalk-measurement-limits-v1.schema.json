@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "engram.homewalk-measurement-limits/v1",
+  "description": "Trusted local numerical check limits, never empirical qualification. Exact retained bytes are bounded to 16384 and SHA-256 pinned externally.",
+  "$defs": {
+    "identity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "uint64": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "name",
+        "version",
+        "maximum_uncertainty_ns"
+      ],
+      "properties": {
+        "contract_version": { "const": "engram.homewalk-clock-limits/v1" },
+        "name": { "$ref": "#/$defs/identity" },
+        "version": { "$ref": "#/$defs/identity" },
+        "maximum_uncertainty_ns": { "$ref": "#/$defs/uint64" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "name",
+        "version",
+        "coordinate_frame",
+        "maximum_age_ns",
+        "up_axis"
+      ],
+      "properties": {
+        "contract_version": { "const": "engram.homewalk-frame-limits/v1" },
+        "name": { "$ref": "#/$defs/identity" },
+        "version": { "$ref": "#/$defs/identity" },
+        "coordinate_frame": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "maximum_age_ns": { "$ref": "#/$defs/uint64" },
+        "up_axis": { "enum": ["X", "Y", "Z"] }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "name",
+        "version",
+        "maximum_error_m",
+        "maximum_support_gap_m"
+      ],
+      "properties": {
+        "contract_version": { "const": "engram.homewalk-quality-limits/v1" },
+        "name": { "$ref": "#/$defs/identity" },
+        "version": { "$ref": "#/$defs/identity" },
+        "maximum_error_m": { "type": "number", "minimum": 0 },
+        "maximum_support_gap_m": { "type": "number", "minimum": 0 }
+      }
+    }
+  ]
+}
