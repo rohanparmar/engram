@@ -404,7 +404,8 @@ bytes, and `source_manifest_sha256` means the complete manifest member bytes,
 not its self-digest. The request identity is
 SHA-256(`ENGRAM\0HOMEWALK_IMPORT_REQUEST\0V2\0` || exact wrapper bytes).
 No existing v1 digest/key is converted, and changed bytes under a permanent key
-remain a conflict when the journal owner integrates v2.
+remain a conflict in the explicitly versioned journal. The shared permanent
+caller key and session/revision namespace prevent an implicit v1/v2 upgrade.
 
 `decode_import_verification` checks session/revision, exact archive/manifest
 hashes, the complete selected-member set and document source-ID membership.
@@ -414,9 +415,15 @@ separately reopens retained signed sources under a current controller grant,
 checks source attribution, Actor roles, current policy and every selected member
 and native-document ordinal, then returns correlated review inputs. It is not
 current consent, native execution, model qualification, a Claim permission or
-import completion. No v2 journal receipt or public endpoint is activated.
-Homewalk must not send v2 to the currently routed v1 journal or interpret MCAP
-verification as COMPLETE.
+import completion. The opt-in local Hub exposes separate POST
+`/v2/homewalk/imports` and GET `/v2/homewalk/imports/{import_id}` routes under
+the exact v2 contract header; see `api/homewalk-import-v2.openapi.yaml`.
+They retain exact correlated pending receipts across reconnects. Current
+BRIDGE/HUMAN controller checks precede body reads and guard transaction commit.
+Existing v1 routes remain unchanged. Homewalk must not send v2 commands to v1
+routes or interpret MCAP verification as COMPLETE. Reviewed identity, qualified
+Claim and projection stages remain incomplete; local v2 routing is not native
+or cross-repository acceptance.
 
 ### Correlated import-v2 receipt profile
 

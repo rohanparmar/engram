@@ -14146,3 +14146,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   This enables parallel owner composition; no reviewed Claim/projection, COMPLETE
   import, full fixed-revision gate, Homewalk acceptance or task-status promotion
   is asserted. See E-03 report for exact output hashes and remaining requirements.
+- **E-03 checkpoint review and retained evidence:** Standards review at fixed
+  83768b4 found zero actionable findings; Spec found one stale canonical README
+  availability statement, now corrected with regenerated consumer hashes.
+  All fourteen development command outputs and revision receipts are retained
+  in the 83768b4 development archive, including setup/test/lint failures.
+  Reviewed local journal behavior remains distinct from incomplete downstream
+  effects and the not-yet-run combined fixed full/persistence gate.
