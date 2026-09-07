@@ -626,6 +626,14 @@ fn preflight(
             .ok_or(NativeMaterialError::ResourceLimit)?;
     }
     for member in &assertion.members {
+        // Every imported original is also a member of the complete decoded
+        // archive/tree set. Reject an impossible declared member before I/O;
+        // full decoded aggregate validation still belongs to the core parser.
+        if member.byte_count > limits.archive.max_decoded_bytes as u64
+            || member.byte_count > limits.tree.max_member_bytes.min(67_108_864)
+        {
+            return Err(NativeMaterialError::ResourceLimit);
+        }
         total = total
             .checked_add(
                 usize::try_from(member.byte_count)
