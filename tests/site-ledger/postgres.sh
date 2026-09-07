@@ -12,6 +12,18 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
+      |human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context \
+      |human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes \
+      |human_teaching_cases::human_teaching_changed_event_identity_is_a_conflict \
+      |human_teaching_cases::human_teaching_http_authorizes_before_body_and_rechecks_after_body \
+      |human_teaching_cases::human_teaching_rejects_roles_keys_source_spoofing_and_revoked_retry \
+      |human_teaching_cases::human_teaching_signed_malformed_payloads_do_not_append \
+      |human_teaching_cases::human_teaching_does_not_upgrade_installed_policy_or_old_teaching \
+      |human_teaching_cases::human_teaching_expiry_at_final_write_rolls_back_every_effect \
+      |human_teaching_cases::human_teaching_http_bounds_body_deadline_and_conflicts)
+      printf 'homewalk_admission_postgres\n'
+      ;;
     current_consent_receiver \
       |current_consent_manifest_scope \
       |current_consent_transaction_controls \
@@ -346,6 +358,16 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
+  human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
+  human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes
+  human_teaching_cases::human_teaching_changed_event_identity_is_a_conflict
+  human_teaching_cases::human_teaching_http_authorizes_before_body_and_rechecks_after_body
+  human_teaching_cases::human_teaching_rejects_roles_keys_source_spoofing_and_revoked_retry
+  human_teaching_cases::human_teaching_signed_malformed_payloads_do_not_append
+  human_teaching_cases::human_teaching_does_not_upgrade_installed_policy_or_old_teaching
+  human_teaching_cases::human_teaching_expiry_at_final_write_rolls_back_every_effect
+  human_teaching_cases::human_teaching_http_bounds_body_deadline_and_conflicts
   current_consent_receiver
   current_consent_manifest_scope
   current_consent_transaction_controls
