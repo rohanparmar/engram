@@ -14539,3 +14539,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   exactly. Original composition generator, native semantics/source baselines and
   acceptance statuses remain unchanged; exact RED/GREEN evidence is retained
   with `docs/task-reports/E-03-native-material.md` for fresh independent review.
+- **E-03/E-17 current-consent development checkpoint (2026-09-07):** Real
+  source-bound signed enrollment and short pre-I/O current-state checking pass
+  their first dedicated PostgreSQL RED/GREEN tracers. Additive migration 0036
+  isolates the opt-in receiver from ordinary import credentials. This checkpoint
+  is deliberately unfinished for parallel integration: final effects checking
+  fails closed, and withdrawal, revised-manifest, bridge/concurrency, schema and
+  lint qualification remain pending. The [development report](task-reports/E-03-current-consent.md)
+  retains precise evidence and NOT_RUNs. No status, native source, authority
+  activation or cross-repository acceptance is changed.
