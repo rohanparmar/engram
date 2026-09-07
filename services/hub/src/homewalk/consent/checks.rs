@@ -80,7 +80,7 @@ impl CurrentConsentJournal {
 
 pub(super) fn evaluate_current(
     authority: &InstalledConsentAuthority,
-    body: &wire::Enrollment,
+    body: &wire::EnrollmentCommand,
     current: &[u8],
     request: &ConsentUseRequest,
     now: DateTime<Utc>,

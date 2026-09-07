@@ -14570,3 +14570,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   RED; production scope validation and original standalone fixtures are unchanged.
   Combined owner tests, review and full acceptance remain pending as recorded in
   the [composition report](task-reports/E-03-native-composition-fixture.md).
+- **E-03 current-consent reviewability refactor (2026-09-07):** Extracted bounded
+  source/enrollment checks, grouped exact command signature bytes with prior head
+  identity, and separated standalone test defaults from the reusable enrollment
+  helper. Seven consent Clippy findings are removed without suppressions; the
+  isolated base's unconsumed native reader still blocks all-target lint. Fixed
+  mechanics and refactor PostgreSQL regressions pass; security/concurrency/schema
+  qualification remains in progress, with canonical statuses unchanged.

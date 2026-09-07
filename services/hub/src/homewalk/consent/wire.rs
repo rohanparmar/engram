@@ -56,7 +56,7 @@ pub(super) struct ParticipantAuthority {
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Enrollment {
+pub(super) struct EnrollmentCommand {
     pub contract_version: String,
     pub enrollment_id: String,
     pub native_tenant_id: String,
@@ -74,7 +74,7 @@ pub(super) struct Enrollment {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Coverage {
+pub(super) struct CoverageAgreement {
     pub contract_version: String,
     pub coverage_protocol: String,
     pub enrollment_id: String,
