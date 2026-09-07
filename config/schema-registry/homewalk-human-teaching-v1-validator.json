@@ -1,0 +1,34 @@
+{
+  "validator_bundle": "engram.homewalk-human-teaching-assertion/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION_OR_QUALIFICATION",
+  "descriptor": "proto/compatibility/draft-baselines/0014-homewalk-human-teaching.binpb",
+  "descriptor_sha256": "de2d6a22152b9f6f996cd31fcaa0e3647ad9b116cf3a7a13473126c5bd4283cd",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.human.teaching.asserted",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkHumanTeachingAssertion",
+      "schema_version": "homewalk-human-teaching-assertion-v1",
+      "required_source_role": "HUMAN"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-closed-field-path-preflight-v1-including-whole-wrapper",
+    "closed-protobuf-known-field-equality-v1",
+    "explicit-present-finite-zero-inclusive-human-prior-v1",
+    "unchanged-homewalk-predicate-teaching-v1-shape"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_occurrences_including_nested": 4096,
+    "message_nesting_depth": 8,
+    "individual_string_or_bytes": 256
+  },
+  "owner_checks_required_separately": [
+    "new-complete-HUMAN-signed-Event-never-rewritten-old-teaching-Event",
+    "exact-wire-signature-current-source-policy-original-registry-and-actor-identity",
+    "current-consent-authority-scope-time-and-exact-candidate-native-source-correlation",
+    "append-only-canonical-Claim-provenance-and-source-bound-qualification-receipt",
+    "no-MODEL-confidence-borrowing-no-default-prior-no-identity-review-as-teaching",
+    "no-LOCAL_UNQUALIFIED-promotion-no-generic-v0-starter-semantic-change"
+  ]
+}

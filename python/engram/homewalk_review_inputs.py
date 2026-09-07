@@ -160,6 +160,8 @@ def decode_observation_measurement(wire):
 # Closed paths, including canonical imported types, checked before decoding.
 # An int is a scalar wire kind; a string names a nested message node.
 _FIELDS = {
+    # A separate public decoder owns this new root; all old roots stay closed.
+    "human_teaching_assertion": {1: 2, 2: "teaching", 3: 1},
     "declaration": {1: 2, 2: "candidate", 3: 0, 4: 0, 5: 2, 6: "selection"},
     "effect": {
         **{tag: 2 for tag in (1, 3, 4, 5, 6, 9, 10, 11, 13, 14, 15, 16)},

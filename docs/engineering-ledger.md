@@ -14694,3 +14694,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   version recoverable in Git. The [storage note](campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md)
   records reconstruction and the original failed check. No security scanner
   exemption or prior gate claim is substituted for the required rerun.
+- **C-02 separate HUMAN teaching assertion (2026-09-08):** Added a separately
+  named/versioned three-field teaching contract with explicit finite, zero-valid
+  source confidence, generated four-language bindings and a separate one-entry
+  registry. Genuine confidence and cross-wrapper resource REDs precede GREENs;
+  original teaching/registries/fixtures and recovered source hashes are preserved.
+  All 87 locked Homewalk Python tests, eight new/old Rust contract tests, 11 core
+  doctests, strict all-target Clippy and protobuf compatibility checks pass in
+  development. The [bounded report](task-reports/C-02-human-teaching-assertion.md)
+  retains exact outputs, failures and limits. HUMAN admission, qualification,
+  Claim/Edge/projection effects, independent combined review/full gates and
+  Homewalk/device acceptance remain separate; no canonical status is advanced.

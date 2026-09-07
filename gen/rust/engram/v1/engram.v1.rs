@@ -3638,317 +3638,6 @@ impl HomewalkFailureReason {
         }
     }
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HomewalkIdentityProbability {
-    /// Explicit presence, including zero. Range 0..1,000,000.
-    #[prost(uint32, optional, tag="3")]
-    pub probability_ppm: ::core::option::Option<u32>,
-    #[prost(oneof="homewalk_identity_probability::Candidate", tags="1, 2")]
-    pub candidate: ::core::option::Option<homewalk_identity_probability::Candidate>,
-}
-/// Nested message and enum types in `HomewalkIdentityProbability`.
-pub mod homewalk_identity_probability {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Candidate {
-        #[prost(bytes, tag="1")]
-        KnownEntityId(::prost::alloc::vec::Vec<u8>),
-        /// Must be true; exactly one NEW_ENTITY arm per distribution, ordered first.
-        #[prost(bool, tag="2")]
-        NewEntity(bool),
-    }
-}
-/// Separately admitted MODEL assertion referencing, not replacing, an immutable
-/// candidate. Source-role, model registration, current policy, exact candidate
-/// and evidence binding remain receiving-owner checks; decoding proves no truth.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HomewalkCandidateAssessment {
-    /// Exactly "engram.homewalk-assessment/v1".
-    #[prost(string, tag="1")]
-    pub contract_version: ::prost::alloc::string::String,
-    #[prost(bytes="vec", tag="2")]
-    pub candidate_batch_event_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="3")]
-    pub candidate_batch_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="4")]
-    pub candidate_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="5")]
-    pub external_candidate_id: ::prost::alloc::string::String,
-    /// Exact admitted registration/binding evidence, not a client-minted ModelId.
-    #[prost(bytes="vec", tag="6")]
-    pub model_binding_event_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="7")]
-    pub canonical_model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="8")]
-    pub proposer_version: ::prost::alloc::string::String,
-    /// Claim confidence, never inferred from candidate uncertainty or HUMAN review.
-    #[prost(uint32, optional, tag="9")]
-    pub initial_confidence_ppm: ::core::option::Option<u32>,
-    #[prost(enumeration="HomewalkCalibrationStatus", tag="10")]
-    pub calibration_status: i32,
-    /// Fields 11..13 required only for CALIBRATED, absent for UNQUALIFIED.
-    #[prost(string, tag="11")]
-    pub calibration_domain: ::prost::alloc::string::String,
-    /// SHA-256 of exact retained profile bytes, not measured calibration itself.
-    #[prost(message, optional, tag="12")]
-    pub calibration_profile: ::core::option::Option<ArtifactVersion>,
-    #[prost(message, optional, tag="13")]
-    pub calibration_evaluation_receipt: ::core::option::Option<HomewalkSourceSelection>,
-    /// 1..256 entries: NEW_ENTITY first, then distinct known UUIDv7 IDs sorted.
-    #[prost(message, repeated, tag="14")]
-    pub identity_distribution: ::prost::alloc::vec::Vec<HomewalkIdentityProbability>,
-    /// Explicit 0 or 1 ppm, matching the canonical maximum tolerance of 1e-6.
-    /// Probability sum must be 1,000,000 +/- this tolerance, not auto-normalized.
-    #[prost(uint32, optional, tag="15")]
-    pub probability_tolerance_ppm: ::core::option::Option<u32>,
-}
-/// Reference to retained original bytes; never substitute its JSON self-digest.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HomewalkNativeDocument {
-    #[prost(enumeration="HomewalkNativeDocumentRole", tag="1")]
-    pub role: i32,
-    #[prost(message, optional, tag="2")]
-    pub source: ::core::option::Option<HomewalkSourceSelection>,
-    #[prost(bytes="vec", tag="3")]
-    pub exact_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag="4")]
-    pub byte_count: u64,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HomewalkNativeMemberBinding {
-    /// Exact signed Engram selector for an original package member's evidence.
-    #[prost(message, optional, tag="1")]
-    pub source: ::core::option::Option<HomewalkSourceSelection>,
-    /// Original manifest artifact identity, not a path, label or Engram EntityId.
-    #[prost(string, tag="2")]
-    pub manifest_artifact_id: ::prost::alloc::string::String,
-    #[prost(bytes="vec", tag="3")]
-    pub exact_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag="4")]
-    pub byte_count: u64,
-}
-/// Authorized producer ASSERTION of successful native verification, not an
-/// Engram proof. The receiving owner must check admitted actor/profile/policy,
-/// exact documents/membership and independently resolve imported evidence.
-/// Native verify_package alone does not rebuild the tree at the pinned source.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HomewalkSourceVerification {
-    /// Exactly "engram.homewalk-source-verification/v1".
-    #[prost(string, tag="1")]
-    pub contract_version: ::prost::alloc::string::String,
-    /// Exactly "homewalk-fceb11b-native-verification/v1"; full pin in C-02 profile.
-    #[prost(string, tag="2")]
-    pub native_profile: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="3")]
-    pub verifier_artifact: ::core::option::Option<ArtifactVersion>,
-    #[prost(string, tag="4")]
-    pub source_session_id: ::prost::alloc::string::String,
-    #[prost(uint64, tag="5")]
-    pub imported_revision: u64,
-    #[prost(bytes="vec", tag="6")]
-    pub archive_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag="7")]
-    pub archive_byte_count: u64,
-    /// Exactly roles 1..10 in order, with distinct signed selections.
-    #[prost(message, repeated, tag="8")]
-    pub documents: ::prost::alloc::vec::Vec<HomewalkNativeDocument>,
-    #[prost(bytes="vec", tag="9")]
-    pub manifest_self_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="10")]
-    pub index_self_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="11")]
-    pub logical_root_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="12")]
-    pub content_merkle_root_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="13")]
-    pub final_merkle_root_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="14")]
-    pub tree_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="15")]
-    pub seal_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="16")]
-    pub verification_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
-    #[prost(enumeration="HomewalkNativeAuthentication", tag="17")]
-    pub authentication: i32,
-    /// 1..256 entries ordered by (source Event, signed ordinal). Several
-    /// selections may belong to the same member; their size/hash must agree.
-    #[prost(message, repeated, tag="18")]
-    pub members: ::prost::alloc::vec::Vec<HomewalkNativeMemberBinding>,
-    /// Exactly MANIFEST, INDEX, ARCHIVE_MEMBERS, FULL_HASH_TREE in this order.
-    /// Selected-leaf proof or copied roots cannot substitute for FULL_HASH_TREE.
-    #[prost(enumeration="HomewalkNativeVerificationAspect", repeated, tag="19")]
-    pub verified_aspects: ::prost::alloc::vec::Vec<i32>,
-    #[prost(message, optional, tag="20")]
-    pub export_policy: ::core::option::Option<ArtifactVersion>,
-}
-/// New critical import inputs use a new command, not changed v1 semantics.
-/// This declaration does not activate an HTTP route or permit COMPLETE.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HomewalkVerifiedImportRequest {
-    /// Exactly "engram.homewalk-import/v2".
-    #[prost(string, tag="1")]
-    pub contract_version: ::prost::alloc::string::String,
-    /// Existing closed v1 request. In this v2 wrapper, package SHA is exact archive
-    /// SHA and manifest SHA is exact full manifest member SHA, not its self-digest.
-    #[prost(message, optional, tag="2")]
-    pub import_request: ::core::option::Option<HomewalkImportRequest>,
-    /// All referenced Events must occur in import_request.source_event_ids.
-    #[prost(bytes="vec", tag="3")]
-    pub source_verification_event_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="4")]
-    pub candidate_batch_event_id: ::prost::alloc::vec::Vec<u8>,
-    /// 1..256 sorted distinct assessment Events, disjoint from fields 3 and 4.
-    #[prost(bytes="vec", repeated, tag="5")]
-    pub candidate_assessment_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-}
-/// Bootstrap draft additive C-02 assertions, not Engram qualification or Authority.
-/// Existing signed candidate batches and import v1 bytes retain their meaning.
-/// Closed consumer profile: specs/homewalk-demo/v1/README.md.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum HomewalkCalibrationStatus {
-    Unspecified = 0,
-    Unqualified = 1,
-    Calibrated = 2,
-}
-impl HomewalkCalibrationStatus {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "HOMEWALK_CALIBRATION_STATUS_UNSPECIFIED",
-            Self::Unqualified => "HOMEWALK_CALIBRATION_STATUS_UNQUALIFIED",
-            Self::Calibrated => "HOMEWALK_CALIBRATION_STATUS_CALIBRATED",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "HOMEWALK_CALIBRATION_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
-            "HOMEWALK_CALIBRATION_STATUS_UNQUALIFIED" => Some(Self::Unqualified),
-            "HOMEWALK_CALIBRATION_STATUS_CALIBRATED" => Some(Self::Calibrated),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum HomewalkNativeDocumentRole {
-    Unspecified = 0,
-    Archive = 1,
-    SessionManifest = 2,
-    PackageIndex = 3,
-    SealReceipt = 4,
-    PackageVerificationReceipt = 5,
-    HashTree = 6,
-    TreeVerificationReceipt = 7,
-    ManifestValidationReceipt = 8,
-    ConsentReceipt = 9,
-    ExportReceipt = 10,
-}
-impl HomewalkNativeDocumentRole {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "HOMEWALK_NATIVE_DOCUMENT_ROLE_UNSPECIFIED",
-            Self::Archive => "HOMEWALK_NATIVE_DOCUMENT_ROLE_ARCHIVE",
-            Self::SessionManifest => "HOMEWALK_NATIVE_DOCUMENT_ROLE_SESSION_MANIFEST",
-            Self::PackageIndex => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_INDEX",
-            Self::SealReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_SEAL_RECEIPT",
-            Self::PackageVerificationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_VERIFICATION_RECEIPT",
-            Self::HashTree => "HOMEWALK_NATIVE_DOCUMENT_ROLE_HASH_TREE",
-            Self::TreeVerificationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_TREE_VERIFICATION_RECEIPT",
-            Self::ManifestValidationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT",
-            Self::ConsentReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT",
-            Self::ExportReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_ARCHIVE" => Some(Self::Archive),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_SESSION_MANIFEST" => Some(Self::SessionManifest),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_INDEX" => Some(Self::PackageIndex),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_SEAL_RECEIPT" => Some(Self::SealReceipt),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_VERIFICATION_RECEIPT" => Some(Self::PackageVerificationReceipt),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_HASH_TREE" => Some(Self::HashTree),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_TREE_VERIFICATION_RECEIPT" => Some(Self::TreeVerificationReceipt),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT" => Some(Self::ManifestValidationReceipt),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT" => Some(Self::ConsentReceipt),
-            "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT" => Some(Self::ExportReceipt),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum HomewalkNativeAuthentication {
-    Unspecified = 0,
-    NotConfigured = 1,
-    Verified = 2,
-}
-impl HomewalkNativeAuthentication {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "HOMEWALK_NATIVE_AUTHENTICATION_UNSPECIFIED",
-            Self::NotConfigured => "HOMEWALK_NATIVE_AUTHENTICATION_NOT_CONFIGURED",
-            Self::Verified => "HOMEWALK_NATIVE_AUTHENTICATION_VERIFIED",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "HOMEWALK_NATIVE_AUTHENTICATION_UNSPECIFIED" => Some(Self::Unspecified),
-            "HOMEWALK_NATIVE_AUTHENTICATION_NOT_CONFIGURED" => Some(Self::NotConfigured),
-            "HOMEWALK_NATIVE_AUTHENTICATION_VERIFIED" => Some(Self::Verified),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum HomewalkNativeVerificationAspect {
-    Unspecified = 0,
-    Manifest = 1,
-    Index = 2,
-    ArchiveMembers = 3,
-    FullHashTree = 4,
-}
-impl HomewalkNativeVerificationAspect {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_UNSPECIFIED",
-            Self::Manifest => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_MANIFEST",
-            Self::Index => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_INDEX",
-            Self::ArchiveMembers => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_ARCHIVE_MEMBERS",
-            Self::FullHashTree => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_FULL_HASH_TREE",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_UNSPECIFIED" => Some(Self::Unspecified),
-            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_MANIFEST" => Some(Self::Manifest),
-            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_INDEX" => Some(Self::Index),
-            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_ARCHIVE_MEMBERS" => Some(Self::ArchiveMembers),
-            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_FULL_HASH_TREE" => Some(Self::FullHashTree),
-            _ => None,
-        }
-    }
-}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ValidatorManifest {
     #[prost(bytes="vec", tag="1")]
@@ -4827,295 +4516,6 @@ impl CommitmentStatus {
             _ => None,
         }
     }
-}
-// Bootstrap draft reconstructed from the prose specification; not released v1.
-
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutPolicyBundleRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(bytes="vec", tag="2")]
-    pub policy_bundle: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, optional, tag="3")]
-    pub version: ::core::option::Option<ArtifactVersion>,
-    #[prost(message, optional, tag="4")]
-    pub signature: ::core::option::Option<Signature>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutPolicyBundleResponse {
-    #[prost(message, optional, tag="1")]
-    pub accepted_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(bool, tag="2")]
-    pub activated: bool,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ModelManifest {
-    #[prost(bytes="vec", tag="1")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub provider: ::prost::alloc::string::String,
-    #[prost(enumeration="ModelCapability", repeated, tag="4")]
-    pub capabilities: ::prost::alloc::vec::Vec<i32>,
-    #[prost(string, repeated, tag="5")]
-    pub modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, optional, tag="6")]
-    pub context_limits: ::core::option::Option<::prost_types::Struct>,
-    #[prost(message, optional, tag="7")]
-    pub latency_profile: ::core::option::Option<::prost_types::Struct>,
-    #[prost(message, optional, tag="8")]
-    pub cost_profile: ::core::option::Option<::prost_types::Struct>,
-    #[prost(string, tag="9")]
-    pub serving_protocol: ::prost::alloc::string::String,
-    #[prost(bool, tag="10")]
-    pub structured_output_supported: bool,
-    #[prost(enumeration="PrivacyClass", repeated, tag="11")]
-    pub allowed_privacy_classes: ::prost::alloc::vec::Vec<i32>,
-    #[prost(message, repeated, tag="12")]
-    pub calibration_profiles: ::prost::alloc::vec::Vec<ArtifactVersion>,
-    #[prost(string, tag="13")]
-    pub license: ::prost::alloc::string::String,
-    #[prost(string, tag="14")]
-    pub weight_location: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag="15")]
-    pub allowed_roles: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(bytes="vec", tag="16")]
-    pub content_hash: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PutModelManifestRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub model_manifest: ::core::option::Option<ModelManifest>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutModelManifestResponse {
-    #[prost(bytes="vec", tag="1")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub accepted_version: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct RiskProfile {
-    #[prost(string, tag="1")]
-    pub profile_id: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="3")]
-    pub policy: ::core::option::Option<::prost_types::Struct>,
-    #[prost(bytes="vec", tag="4")]
-    pub content_hash: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PutRiskProfileRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub risk_profile: ::core::option::Option<RiskProfile>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PutRiskProfileResponse {
-    #[prost(message, optional, tag="1")]
-    pub accepted_version: ::core::option::Option<ArtifactVersion>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ListRobotsRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub page: ::core::option::Option<CursorPageRequest>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ListRobotsResponse {
-    #[prost(message, repeated, tag="1")]
-    pub robots: ::prost::alloc::vec::Vec<RobotManifest>,
-    #[prost(message, optional, tag="2")]
-    pub page: ::core::option::Option<CursorPageResponse>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetHealthRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ComponentHealth {
-    #[prost(string, tag="1")]
-    pub component: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub status: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub safe_detail: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HealthReport {
-    #[prost(string, tag="1")]
-    pub status: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag="2")]
-    pub components: ::prost::alloc::vec::Vec<ComponentHealth>,
-    #[prost(message, optional, tag="3")]
-    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ModelInferenceRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(enumeration="ModelCapability", tag="2")]
-    pub capability: i32,
-    #[prost(enumeration="PrivacyClass", tag="3")]
-    pub privacy_class: i32,
-    #[prost(bool, tag="4")]
-    pub must_run_locally: bool,
-    #[prost(uint64, tag="5")]
-    pub latency_budget_ms: u64,
-    #[prost(double, tag="6")]
-    pub cost_budget: f64,
-    #[prost(message, repeated, tag="7")]
-    pub input_evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(bytes="vec", tag="8")]
-    pub structured_output_schema: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="9")]
-    pub prompt_template_version: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag="10")]
-    pub preferred_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="11")]
-    pub excluded_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag="12")]
-    pub cache_policy: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ModelInferenceResponse {
-    #[prost(message, optional, tag="1")]
-    pub model_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(bytes="vec", tag="2")]
-    pub output: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bool, tag="3")]
-    pub schema_valid: bool,
-    #[prost(bytes="vec", tag="4")]
-    pub input_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="5")]
-    pub prompt_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag="6")]
-    pub latency_ms: u64,
-    #[prost(message, optional, tag="7")]
-    pub usage: ::core::option::Option<ResourceUsage>,
-    #[prost(bool, tag="8")]
-    pub cache_hit: bool,
-    #[prost(string, repeated, tag="9")]
-    pub safety_flags: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct BatchModelInferenceRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, repeated, tag="2")]
-    pub requests: ::prost::alloc::vec::Vec<ModelInferenceRequest>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct BatchModelInferenceResponse {
-    #[prost(message, repeated, tag="1")]
-    pub responses: ::prost::alloc::vec::Vec<ModelInferenceResponse>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetModelHealthRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(bytes="vec", tag="2")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="3")]
-    pub model_version: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ModelHealth {
-    #[prost(bytes="vec", tag="1")]
-    pub model_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub model_version: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub status: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="4")]
-    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(string, repeated, tag="5")]
-    pub safe_warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ModelCapability {
-    Unspecified = 0,
-    EventExtraction = 1,
-    ClaimProposal = 2,
-    IdentityReview = 3,
-    TemporalReasoning = 4,
-    ContradictionAnalysis = 5,
-    VideoSummary = 6,
-    VerificationPlanning = 7,
-    Embedding = 8,
-    Reranking = 9,
-    ValidityEstimation = 10,
-    OutcomeEstimation = 11,
-    MemoryCompression = 12,
-}
-impl ModelCapability {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "MODEL_CAPABILITY_UNSPECIFIED",
-            Self::EventExtraction => "MODEL_CAPABILITY_EVENT_EXTRACTION",
-            Self::ClaimProposal => "MODEL_CAPABILITY_CLAIM_PROPOSAL",
-            Self::IdentityReview => "MODEL_CAPABILITY_IDENTITY_REVIEW",
-            Self::TemporalReasoning => "MODEL_CAPABILITY_TEMPORAL_REASONING",
-            Self::ContradictionAnalysis => "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS",
-            Self::VideoSummary => "MODEL_CAPABILITY_VIDEO_SUMMARY",
-            Self::VerificationPlanning => "MODEL_CAPABILITY_VERIFICATION_PLANNING",
-            Self::Embedding => "MODEL_CAPABILITY_EMBEDDING",
-            Self::Reranking => "MODEL_CAPABILITY_RERANKING",
-            Self::ValidityEstimation => "MODEL_CAPABILITY_VALIDITY_ESTIMATION",
-            Self::OutcomeEstimation => "MODEL_CAPABILITY_OUTCOME_ESTIMATION",
-            Self::MemoryCompression => "MODEL_CAPABILITY_MEMORY_COMPRESSION",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "MODEL_CAPABILITY_UNSPECIFIED" => Some(Self::Unspecified),
-            "MODEL_CAPABILITY_EVENT_EXTRACTION" => Some(Self::EventExtraction),
-            "MODEL_CAPABILITY_CLAIM_PROPOSAL" => Some(Self::ClaimProposal),
-            "MODEL_CAPABILITY_IDENTITY_REVIEW" => Some(Self::IdentityReview),
-            "MODEL_CAPABILITY_TEMPORAL_REASONING" => Some(Self::TemporalReasoning),
-            "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS" => Some(Self::ContradictionAnalysis),
-            "MODEL_CAPABILITY_VIDEO_SUMMARY" => Some(Self::VideoSummary),
-            "MODEL_CAPABILITY_VERIFICATION_PLANNING" => Some(Self::VerificationPlanning),
-            "MODEL_CAPABILITY_EMBEDDING" => Some(Self::Embedding),
-            "MODEL_CAPABILITY_RERANKING" => Some(Self::Reranking),
-            "MODEL_CAPABILITY_VALIDITY_ESTIMATION" => Some(Self::ValidityEstimation),
-            "MODEL_CAPABILITY_OUTCOME_ESTIMATION" => Some(Self::OutcomeEstimation),
-            "MODEL_CAPABILITY_MEMORY_COMPRESSION" => Some(Self::MemoryCompression),
-            _ => None,
-        }
-    }
-}
-/// Bootstrap draft local operator registration, not model activation or qualification.
-/// This payload is never accepted through the general Homewalk source routes.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HomewalkModelBinding {
-    /// Exactly "engram.homewalk-model-binding/v1".
-    #[prost(string, tag="1")]
-    pub contract_version: ::prost::alloc::string::String,
-    /// Reuse the canonical manifest; this new closed profile prohibits Struct
-    /// fields, calibration assertions and all roles except "proposer".
-    /// Only for this profile: content_hash is SHA-256 of exact MODEL artifact
-    /// bytes, not the manifest wire hash or the old VLM model/projector hash.
-    /// The owner separately retains SHA-256 of exact nested manifest wire bytes.
-    #[prost(message, optional, tag="2")]
-    pub manifest: ::core::option::Option<ModelManifest>,
-    /// Registered MODEL actor permitted to propose with this exact model version.
-    /// The signed Event author is a separately configured HUMAN/SERVICE registrar.
-    #[prost(bytes="vec", tag="3")]
-    pub proposing_actor_id: ::prost::alloc::vec::Vec<u8>,
 }
 /// Bootstrap draft additive unreleased C-02 contracts. No new service/route is implied by a
 /// declaration. Existing Events and fixture-v4 execution retain their contracts.
@@ -6071,6 +5471,622 @@ impl HomewalkObservedIdentityKind {
             _ => None,
         }
     }
+}
+/// A HUMAN must sign the complete new enclosing Event. This cannot be constructed
+/// by adding confidence to an old signed teaching Event. Identity review, MODEL
+/// confidence, configured defaults and schema validity do not supply this prior.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkHumanTeachingAssertion {
+    /// Exactly "engram.homewalk-human-teaching-assertion/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    /// The original v1 teaching shape/semantics remain unchanged and closed.
+    #[prost(message, optional, tag="2")]
+    pub teaching: ::core::option::Option<HomewalkPredicateTeaching>,
+    /// Explicitly present and finite in \[0,1\], including zero. This is an attributed
+    /// HUMAN prior, not calibrated probability, a Belief, qualification or Authority.
+    #[prost(double, optional, tag="3")]
+    pub initial_confidence: ::core::option::Option<f64>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkIdentityProbability {
+    /// Explicit presence, including zero. Range 0..1,000,000.
+    #[prost(uint32, optional, tag="3")]
+    pub probability_ppm: ::core::option::Option<u32>,
+    #[prost(oneof="homewalk_identity_probability::Candidate", tags="1, 2")]
+    pub candidate: ::core::option::Option<homewalk_identity_probability::Candidate>,
+}
+/// Nested message and enum types in `HomewalkIdentityProbability`.
+pub mod homewalk_identity_probability {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Candidate {
+        #[prost(bytes, tag="1")]
+        KnownEntityId(::prost::alloc::vec::Vec<u8>),
+        /// Must be true; exactly one NEW_ENTITY arm per distribution, ordered first.
+        #[prost(bool, tag="2")]
+        NewEntity(bool),
+    }
+}
+/// Separately admitted MODEL assertion referencing, not replacing, an immutable
+/// candidate. Source-role, model registration, current policy, exact candidate
+/// and evidence binding remain receiving-owner checks; decoding proves no truth.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkCandidateAssessment {
+    /// Exactly "engram.homewalk-assessment/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub candidate_batch_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub candidate_batch_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub candidate_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="5")]
+    pub external_candidate_id: ::prost::alloc::string::String,
+    /// Exact admitted registration/binding evidence, not a client-minted ModelId.
+    #[prost(bytes="vec", tag="6")]
+    pub model_binding_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="7")]
+    pub canonical_model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="8")]
+    pub proposer_version: ::prost::alloc::string::String,
+    /// Claim confidence, never inferred from candidate uncertainty or HUMAN review.
+    #[prost(uint32, optional, tag="9")]
+    pub initial_confidence_ppm: ::core::option::Option<u32>,
+    #[prost(enumeration="HomewalkCalibrationStatus", tag="10")]
+    pub calibration_status: i32,
+    /// Fields 11..13 required only for CALIBRATED, absent for UNQUALIFIED.
+    #[prost(string, tag="11")]
+    pub calibration_domain: ::prost::alloc::string::String,
+    /// SHA-256 of exact retained profile bytes, not measured calibration itself.
+    #[prost(message, optional, tag="12")]
+    pub calibration_profile: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="13")]
+    pub calibration_evaluation_receipt: ::core::option::Option<HomewalkSourceSelection>,
+    /// 1..256 entries: NEW_ENTITY first, then distinct known UUIDv7 IDs sorted.
+    #[prost(message, repeated, tag="14")]
+    pub identity_distribution: ::prost::alloc::vec::Vec<HomewalkIdentityProbability>,
+    /// Explicit 0 or 1 ppm, matching the canonical maximum tolerance of 1e-6.
+    /// Probability sum must be 1,000,000 +/- this tolerance, not auto-normalized.
+    #[prost(uint32, optional, tag="15")]
+    pub probability_tolerance_ppm: ::core::option::Option<u32>,
+}
+/// Reference to retained original bytes; never substitute its JSON self-digest.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkNativeDocument {
+    #[prost(enumeration="HomewalkNativeDocumentRole", tag="1")]
+    pub role: i32,
+    #[prost(message, optional, tag="2")]
+    pub source: ::core::option::Option<HomewalkSourceSelection>,
+    #[prost(bytes="vec", tag="3")]
+    pub exact_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub byte_count: u64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkNativeMemberBinding {
+    /// Exact signed Engram selector for an original package member's evidence.
+    #[prost(message, optional, tag="1")]
+    pub source: ::core::option::Option<HomewalkSourceSelection>,
+    /// Original manifest artifact identity, not a path, label or Engram EntityId.
+    #[prost(string, tag="2")]
+    pub manifest_artifact_id: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub exact_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub byte_count: u64,
+}
+/// Authorized producer ASSERTION of successful native verification, not an
+/// Engram proof. The receiving owner must check admitted actor/profile/policy,
+/// exact documents/membership and independently resolve imported evidence.
+/// Native verify_package alone does not rebuild the tree at the pinned source.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkSourceVerification {
+    /// Exactly "engram.homewalk-source-verification/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    /// Exactly "homewalk-fceb11b-native-verification/v1"; full pin in C-02 profile.
+    #[prost(string, tag="2")]
+    pub native_profile: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub verifier_artifact: ::core::option::Option<ArtifactVersion>,
+    #[prost(string, tag="4")]
+    pub source_session_id: ::prost::alloc::string::String,
+    #[prost(uint64, tag="5")]
+    pub imported_revision: u64,
+    #[prost(bytes="vec", tag="6")]
+    pub archive_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub archive_byte_count: u64,
+    /// Exactly roles 1..10 in order, with distinct signed selections.
+    #[prost(message, repeated, tag="8")]
+    pub documents: ::prost::alloc::vec::Vec<HomewalkNativeDocument>,
+    #[prost(bytes="vec", tag="9")]
+    pub manifest_self_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="10")]
+    pub index_self_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="11")]
+    pub logical_root_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="12")]
+    pub content_merkle_root_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="13")]
+    pub final_merkle_root_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="14")]
+    pub tree_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="15")]
+    pub seal_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="16")]
+    pub verification_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="HomewalkNativeAuthentication", tag="17")]
+    pub authentication: i32,
+    /// 1..256 entries ordered by (source Event, signed ordinal). Several
+    /// selections may belong to the same member; their size/hash must agree.
+    #[prost(message, repeated, tag="18")]
+    pub members: ::prost::alloc::vec::Vec<HomewalkNativeMemberBinding>,
+    /// Exactly MANIFEST, INDEX, ARCHIVE_MEMBERS, FULL_HASH_TREE in this order.
+    /// Selected-leaf proof or copied roots cannot substitute for FULL_HASH_TREE.
+    #[prost(enumeration="HomewalkNativeVerificationAspect", repeated, tag="19")]
+    pub verified_aspects: ::prost::alloc::vec::Vec<i32>,
+    #[prost(message, optional, tag="20")]
+    pub export_policy: ::core::option::Option<ArtifactVersion>,
+}
+/// New critical import inputs use a new command, not changed v1 semantics.
+/// This declaration does not activate an HTTP route or permit COMPLETE.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkVerifiedImportRequest {
+    /// Exactly "engram.homewalk-import/v2".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    /// Existing closed v1 request. In this v2 wrapper, package SHA is exact archive
+    /// SHA and manifest SHA is exact full manifest member SHA, not its self-digest.
+    #[prost(message, optional, tag="2")]
+    pub import_request: ::core::option::Option<HomewalkImportRequest>,
+    /// All referenced Events must occur in import_request.source_event_ids.
+    #[prost(bytes="vec", tag="3")]
+    pub source_verification_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub candidate_batch_event_id: ::prost::alloc::vec::Vec<u8>,
+    /// 1..256 sorted distinct assessment Events, disjoint from fields 3 and 4.
+    #[prost(bytes="vec", repeated, tag="5")]
+    pub candidate_assessment_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+}
+/// Bootstrap draft additive C-02 assertions, not Engram qualification or Authority.
+/// Existing signed candidate batches and import v1 bytes retain their meaning.
+/// Closed consumer profile: specs/homewalk-demo/v1/README.md.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkCalibrationStatus {
+    Unspecified = 0,
+    Unqualified = 1,
+    Calibrated = 2,
+}
+impl HomewalkCalibrationStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_CALIBRATION_STATUS_UNSPECIFIED",
+            Self::Unqualified => "HOMEWALK_CALIBRATION_STATUS_UNQUALIFIED",
+            Self::Calibrated => "HOMEWALK_CALIBRATION_STATUS_CALIBRATED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_CALIBRATION_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_CALIBRATION_STATUS_UNQUALIFIED" => Some(Self::Unqualified),
+            "HOMEWALK_CALIBRATION_STATUS_CALIBRATED" => Some(Self::Calibrated),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkNativeDocumentRole {
+    Unspecified = 0,
+    Archive = 1,
+    SessionManifest = 2,
+    PackageIndex = 3,
+    SealReceipt = 4,
+    PackageVerificationReceipt = 5,
+    HashTree = 6,
+    TreeVerificationReceipt = 7,
+    ManifestValidationReceipt = 8,
+    ConsentReceipt = 9,
+    ExportReceipt = 10,
+}
+impl HomewalkNativeDocumentRole {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_NATIVE_DOCUMENT_ROLE_UNSPECIFIED",
+            Self::Archive => "HOMEWALK_NATIVE_DOCUMENT_ROLE_ARCHIVE",
+            Self::SessionManifest => "HOMEWALK_NATIVE_DOCUMENT_ROLE_SESSION_MANIFEST",
+            Self::PackageIndex => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_INDEX",
+            Self::SealReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_SEAL_RECEIPT",
+            Self::PackageVerificationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_VERIFICATION_RECEIPT",
+            Self::HashTree => "HOMEWALK_NATIVE_DOCUMENT_ROLE_HASH_TREE",
+            Self::TreeVerificationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_TREE_VERIFICATION_RECEIPT",
+            Self::ManifestValidationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT",
+            Self::ConsentReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT",
+            Self::ExportReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_ARCHIVE" => Some(Self::Archive),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_SESSION_MANIFEST" => Some(Self::SessionManifest),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_INDEX" => Some(Self::PackageIndex),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_SEAL_RECEIPT" => Some(Self::SealReceipt),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PACKAGE_VERIFICATION_RECEIPT" => Some(Self::PackageVerificationReceipt),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_HASH_TREE" => Some(Self::HashTree),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_TREE_VERIFICATION_RECEIPT" => Some(Self::TreeVerificationReceipt),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT" => Some(Self::ManifestValidationReceipt),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT" => Some(Self::ConsentReceipt),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT" => Some(Self::ExportReceipt),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkNativeAuthentication {
+    Unspecified = 0,
+    NotConfigured = 1,
+    Verified = 2,
+}
+impl HomewalkNativeAuthentication {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_NATIVE_AUTHENTICATION_UNSPECIFIED",
+            Self::NotConfigured => "HOMEWALK_NATIVE_AUTHENTICATION_NOT_CONFIGURED",
+            Self::Verified => "HOMEWALK_NATIVE_AUTHENTICATION_VERIFIED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_NATIVE_AUTHENTICATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_NATIVE_AUTHENTICATION_NOT_CONFIGURED" => Some(Self::NotConfigured),
+            "HOMEWALK_NATIVE_AUTHENTICATION_VERIFIED" => Some(Self::Verified),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkNativeVerificationAspect {
+    Unspecified = 0,
+    Manifest = 1,
+    Index = 2,
+    ArchiveMembers = 3,
+    FullHashTree = 4,
+}
+impl HomewalkNativeVerificationAspect {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_UNSPECIFIED",
+            Self::Manifest => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_MANIFEST",
+            Self::Index => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_INDEX",
+            Self::ArchiveMembers => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_ARCHIVE_MEMBERS",
+            Self::FullHashTree => "HOMEWALK_NATIVE_VERIFICATION_ASPECT_FULL_HASH_TREE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_MANIFEST" => Some(Self::Manifest),
+            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_INDEX" => Some(Self::Index),
+            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_ARCHIVE_MEMBERS" => Some(Self::ArchiveMembers),
+            "HOMEWALK_NATIVE_VERIFICATION_ASPECT_FULL_HASH_TREE" => Some(Self::FullHashTree),
+            _ => None,
+        }
+    }
+}
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutPolicyBundleRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", tag="2")]
+    pub policy_bundle: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="3")]
+    pub version: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="4")]
+    pub signature: ::core::option::Option<Signature>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutPolicyBundleResponse {
+    #[prost(message, optional, tag="1")]
+    pub accepted_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(bool, tag="2")]
+    pub activated: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelManifest {
+    #[prost(bytes="vec", tag="1")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub provider: ::prost::alloc::string::String,
+    #[prost(enumeration="ModelCapability", repeated, tag="4")]
+    pub capabilities: ::prost::alloc::vec::Vec<i32>,
+    #[prost(string, repeated, tag="5")]
+    pub modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag="6")]
+    pub context_limits: ::core::option::Option<::prost_types::Struct>,
+    #[prost(message, optional, tag="7")]
+    pub latency_profile: ::core::option::Option<::prost_types::Struct>,
+    #[prost(message, optional, tag="8")]
+    pub cost_profile: ::core::option::Option<::prost_types::Struct>,
+    #[prost(string, tag="9")]
+    pub serving_protocol: ::prost::alloc::string::String,
+    #[prost(bool, tag="10")]
+    pub structured_output_supported: bool,
+    #[prost(enumeration="PrivacyClass", repeated, tag="11")]
+    pub allowed_privacy_classes: ::prost::alloc::vec::Vec<i32>,
+    #[prost(message, repeated, tag="12")]
+    pub calibration_profiles: ::prost::alloc::vec::Vec<ArtifactVersion>,
+    #[prost(string, tag="13")]
+    pub license: ::prost::alloc::string::String,
+    #[prost(string, tag="14")]
+    pub weight_location: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="15")]
+    pub allowed_roles: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bytes="vec", tag="16")]
+    pub content_hash: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PutModelManifestRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub model_manifest: ::core::option::Option<ModelManifest>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutModelManifestResponse {
+    #[prost(bytes="vec", tag="1")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub accepted_version: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RiskProfile {
+    #[prost(string, tag="1")]
+    pub profile_id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub policy: ::core::option::Option<::prost_types::Struct>,
+    #[prost(bytes="vec", tag="4")]
+    pub content_hash: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PutRiskProfileRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub risk_profile: ::core::option::Option<RiskProfile>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutRiskProfileResponse {
+    #[prost(message, optional, tag="1")]
+    pub accepted_version: ::core::option::Option<ArtifactVersion>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListRobotsRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub page: ::core::option::Option<CursorPageRequest>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListRobotsResponse {
+    #[prost(message, repeated, tag="1")]
+    pub robots: ::prost::alloc::vec::Vec<RobotManifest>,
+    #[prost(message, optional, tag="2")]
+    pub page: ::core::option::Option<CursorPageResponse>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetHealthRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ComponentHealth {
+    #[prost(string, tag="1")]
+    pub component: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub safe_detail: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HealthReport {
+    #[prost(string, tag="1")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="2")]
+    pub components: ::prost::alloc::vec::Vec<ComponentHealth>,
+    #[prost(message, optional, tag="3")]
+    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelInferenceRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(enumeration="ModelCapability", tag="2")]
+    pub capability: i32,
+    #[prost(enumeration="PrivacyClass", tag="3")]
+    pub privacy_class: i32,
+    #[prost(bool, tag="4")]
+    pub must_run_locally: bool,
+    #[prost(uint64, tag="5")]
+    pub latency_budget_ms: u64,
+    #[prost(double, tag="6")]
+    pub cost_budget: f64,
+    #[prost(message, repeated, tag="7")]
+    pub input_evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(bytes="vec", tag="8")]
+    pub structured_output_schema: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="9")]
+    pub prompt_template_version: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="10")]
+    pub preferred_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="11")]
+    pub excluded_model_families: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="12")]
+    pub cache_policy: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelInferenceResponse {
+    #[prost(message, optional, tag="1")]
+    pub model_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(bytes="vec", tag="2")]
+    pub output: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bool, tag="3")]
+    pub schema_valid: bool,
+    #[prost(bytes="vec", tag="4")]
+    pub input_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub prompt_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub latency_ms: u64,
+    #[prost(message, optional, tag="7")]
+    pub usage: ::core::option::Option<ResourceUsage>,
+    #[prost(bool, tag="8")]
+    pub cache_hit: bool,
+    #[prost(string, repeated, tag="9")]
+    pub safety_flags: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BatchModelInferenceRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, repeated, tag="2")]
+    pub requests: ::prost::alloc::vec::Vec<ModelInferenceRequest>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BatchModelInferenceResponse {
+    #[prost(message, repeated, tag="1")]
+    pub responses: ::prost::alloc::vec::Vec<ModelInferenceResponse>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetModelHealthRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", tag="2")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub model_version: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelHealth {
+    #[prost(bytes="vec", tag="1")]
+    pub model_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub model_version: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="4")]
+    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(string, repeated, tag="5")]
+    pub safe_warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ModelCapability {
+    Unspecified = 0,
+    EventExtraction = 1,
+    ClaimProposal = 2,
+    IdentityReview = 3,
+    TemporalReasoning = 4,
+    ContradictionAnalysis = 5,
+    VideoSummary = 6,
+    VerificationPlanning = 7,
+    Embedding = 8,
+    Reranking = 9,
+    ValidityEstimation = 10,
+    OutcomeEstimation = 11,
+    MemoryCompression = 12,
+}
+impl ModelCapability {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "MODEL_CAPABILITY_UNSPECIFIED",
+            Self::EventExtraction => "MODEL_CAPABILITY_EVENT_EXTRACTION",
+            Self::ClaimProposal => "MODEL_CAPABILITY_CLAIM_PROPOSAL",
+            Self::IdentityReview => "MODEL_CAPABILITY_IDENTITY_REVIEW",
+            Self::TemporalReasoning => "MODEL_CAPABILITY_TEMPORAL_REASONING",
+            Self::ContradictionAnalysis => "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS",
+            Self::VideoSummary => "MODEL_CAPABILITY_VIDEO_SUMMARY",
+            Self::VerificationPlanning => "MODEL_CAPABILITY_VERIFICATION_PLANNING",
+            Self::Embedding => "MODEL_CAPABILITY_EMBEDDING",
+            Self::Reranking => "MODEL_CAPABILITY_RERANKING",
+            Self::ValidityEstimation => "MODEL_CAPABILITY_VALIDITY_ESTIMATION",
+            Self::OutcomeEstimation => "MODEL_CAPABILITY_OUTCOME_ESTIMATION",
+            Self::MemoryCompression => "MODEL_CAPABILITY_MEMORY_COMPRESSION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "MODEL_CAPABILITY_UNSPECIFIED" => Some(Self::Unspecified),
+            "MODEL_CAPABILITY_EVENT_EXTRACTION" => Some(Self::EventExtraction),
+            "MODEL_CAPABILITY_CLAIM_PROPOSAL" => Some(Self::ClaimProposal),
+            "MODEL_CAPABILITY_IDENTITY_REVIEW" => Some(Self::IdentityReview),
+            "MODEL_CAPABILITY_TEMPORAL_REASONING" => Some(Self::TemporalReasoning),
+            "MODEL_CAPABILITY_CONTRADICTION_ANALYSIS" => Some(Self::ContradictionAnalysis),
+            "MODEL_CAPABILITY_VIDEO_SUMMARY" => Some(Self::VideoSummary),
+            "MODEL_CAPABILITY_VERIFICATION_PLANNING" => Some(Self::VerificationPlanning),
+            "MODEL_CAPABILITY_EMBEDDING" => Some(Self::Embedding),
+            "MODEL_CAPABILITY_RERANKING" => Some(Self::Reranking),
+            "MODEL_CAPABILITY_VALIDITY_ESTIMATION" => Some(Self::ValidityEstimation),
+            "MODEL_CAPABILITY_OUTCOME_ESTIMATION" => Some(Self::OutcomeEstimation),
+            "MODEL_CAPABILITY_MEMORY_COMPRESSION" => Some(Self::MemoryCompression),
+            _ => None,
+        }
+    }
+}
+/// Bootstrap draft local operator registration, not model activation or qualification.
+/// This payload is never accepted through the general Homewalk source routes.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkModelBinding {
+    /// Exactly "engram.homewalk-model-binding/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    /// Reuse the canonical manifest; this new closed profile prohibits Struct
+    /// fields, calibration assertions and all roles except "proposer".
+    /// Only for this profile: content_hash is SHA-256 of exact MODEL artifact
+    /// bytes, not the manifest wire hash or the old VLM model/projector hash.
+    /// The owner separately retains SHA-256 of exact nested manifest wire bytes.
+    #[prost(message, optional, tag="2")]
+    pub manifest: ::core::option::Option<ModelManifest>,
+    /// Registered MODEL actor permitted to propose with this exact model version.
+    /// The signed Event author is a separately configured HUMAN/SERVICE registrar.
+    #[prost(bytes="vec", tag="3")]
+    pub proposing_actor_id: ::prost::alloc::vec::Vec<u8>,
 }
 include!("engram.v1.tonic.rs");
 // @@protoc_insertion_point(module)
