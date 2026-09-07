@@ -14381,3 +14381,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   combined fixed gates and two-axis review. No native/Swift/cross-repo execution,
   source qualification, transformed leaf support, Claims/projection, COMPLETE
   import or canonical task acceptance is asserted.
+- **C-02 native manifest/receipt prerequisite:** Added opaque pure consumers for
+  the pinned SESSION_MANIFEST and actual manifest-validator receipt, retaining
+  complete intrinsic schema/reference/privacy/time checks, separate raw/self
+  hashes and immutable exact source-input pins. Actual arrays, independent
+  Python JSON/datetime oracles, a temporary read-only pinned-source collision
+  control and fourteen guard-removal sensitivity checks exercise the public
+  seams. Shared private JSON extraction preserves AR fixtures/semantics; the
+  explicitly approved existing chrono 0.4.45 core edge adds no package/version.
+  [The task report](task-reports/C-02-native-manifest.md) distinguishes observed
+  narrow tests from pending independent review/full integrated gates. No Event,
+  database, authority, policy, native execution or complete import/campaign
+  acceptance is implied; source files and task statuses remain unchanged.

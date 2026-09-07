@@ -41,7 +41,7 @@ separators=(",", ":"), allow_nan=False).encode()` after removing only
 remain pretty-printed; its separate SHA-256 covers every original byte. This is
 not RFC 8785, the integer-only package-index profile, or an Event/request hash.
 
-The observation-local encoder preserves integer versus float identity (`1`
+The private shared native JSON encoder preserves integer versus float identity (`1`
 versus `1.0`), signed floating zero, Python exponent formatting and UTF-16 JSON
 escapes. In particular, the integer token `-0` hashes as Python integer `0`,
 while `-0.0` and exponent forms such as `-0e-0` remain floating `-0.0`. After
