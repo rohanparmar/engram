@@ -1,6 +1,7 @@
 //! Synthetic original-byte inputs, admitted only through real public owners.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -155,12 +156,10 @@ fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
         let actor = id(&all["source_actors"][role]);
         let mut event_types: Vec<_> = registrations.iter().map(|r| r.event_type).collect();
         event_types.sort_unstable();
-        let public_key: String = key(actor)
-            .verifying_key()
-            .as_bytes()
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
+        let mut public_key = String::new();
+        for byte in key(actor).verifying_key().as_bytes() {
+            write!(public_key, "{byte:02x}").unwrap();
+        }
         rows.push(json!({
             "tenant_id": id(&p["tenant_id"]).simple().to_string(), "site_id":id(&p["site_id"]).simple().to_string(), "source_actor_id": actor.simple().to_string(),
             "allowed_event_types":event_types, "keys":[{"public_key": public_key, "not_before":{"seconds":1_700_000_000_i64,"nanos":0},"not_after":{"seconds":1_900_000_000_i64,"nanos":0},"lifecycle":"ACTIVE"}]
@@ -340,7 +339,7 @@ fn signed(
         seconds: 1_767_225_600,
         nanos: 0,
     });
-    event.recorded_at = event.observed_at.clone();
+    event.recorded_at = event.observed_at;
     event.privacy_class = PrivacyClass::SensitivePersonal as i32;
     event.retention_class = RetentionClass::AuditRequired as i32;
     event.event_type = registration.event_type.into();
@@ -492,6 +491,102 @@ pub struct PausedDocumentPolicy {
     pub paused: std::sync::atomic::AtomicBool,
 }
 
+/// An externally owned policy allows the final read, then withdraws future use.
+pub struct FinalReadRevocationPolicy {
+    pub inner: DocumentPolicy,
+    pub revoked: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    pub selected_checks: std::sync::atomic::AtomicUsize,
+}
+
+pub struct CountingDocumentPolicy {
+    pub inner: DocumentPolicy,
+    pub lookups: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl EvidenceAccessPolicy for CountingDocumentPolicy {
+    fn authorize_catalog_lookup(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+    ) -> bool {
+        self.lookups
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.inner
+            .authorize_catalog_lookup(context, operation, evidence)
+    }
+    fn authorize(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        privacy: EvidencePrivacy,
+    ) -> bool {
+        self.inner.authorize(context, operation, evidence, privacy)
+    }
+    fn authorize_source(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        locator: &StableLocator,
+    ) -> bool {
+        self.inner
+            .authorize_source(context, operation, evidence, locator)
+    }
+}
+
+impl EvidenceAccessPolicy for FinalReadRevocationPolicy {
+    fn authorize_catalog_lookup(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+    ) -> bool {
+        !self.revoked.load(std::sync::atomic::Ordering::SeqCst)
+            && self
+                .inner
+                .authorize_catalog_lookup(context, operation, evidence)
+    }
+    fn authorize(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        privacy: EvidencePrivacy,
+    ) -> bool {
+        !self.revoked.load(std::sync::atomic::Ordering::SeqCst)
+            && self.inner.authorize(context, operation, evidence, privacy)
+    }
+    fn authorize_source(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        locator: &StableLocator,
+    ) -> bool {
+        if self.revoked.load(std::sync::atomic::Ordering::SeqCst)
+            || !self
+                .inner
+                .authorize_source(context, operation, evidence, locator)
+        {
+            return false;
+        }
+        if matches!(locator,StableLocator::Local(local) if local.relative_path() == "document-10.bin")
+            && self
+                .selected_checks
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+                == 1
+        {
+            // The reader calls this boundary before and after original-byte I/O.
+            // This invocation approves the post-read check; later use is revoked.
+            self.revoked
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        true
+    }
+}
+
 impl EvidenceAccessPolicy for PausedDocumentPolicy {
     fn authorize_catalog_lookup(
         &self,
@@ -589,6 +684,38 @@ pub async fn prepare(all: &Value) -> Prepared {
     )
     .unwrap();
     let directory = Directory::new();
+    let entries = admit_documents(all, &p, &mut store, &grants[0], &assertion, &directory).await;
+    admit_payloads(all, &mut store, &grants, &request, &payloads).await;
+    let document_manifest = serde_json::to_vec(&json!({"profile":"engram.local-native-documents/v1","root_id":"native-import-fixture","tenant_id":p["tenant_id"],"site_id":p["site_id"],"actor_id":p["operator_actor_id"],"purpose":"fixture","maximum_document_bytes":1_048_576,"entries":entries.iter().map(|(id,path)|json!({"evidence_id":Uuid::from_bytes(*id).to_string(),"relative_path":path})).collect::<Vec<_>>()})).unwrap();
+    let document_policy = DocumentPolicy {
+        context: EvidenceAccessContext::new(
+            *id(&p["tenant_id"]).as_bytes(),
+            *id(&p["site_id"]).as_bytes(),
+            *id(&p["operator_actor_id"]).as_bytes(),
+            "fixture",
+        )
+        .unwrap(),
+        entries,
+    };
+    Prepared {
+        store,
+        journal,
+        grants,
+        request,
+        directory,
+        document_manifest,
+        document_policy,
+    }
+}
+
+async fn admit_documents(
+    all: &Value,
+    p: &Value,
+    store: &mut HomewalkAdmissionStore<'_>,
+    grant: &IssuedCapability,
+    assertion: &HomewalkSourceVerification,
+    directory: &Directory,
+) -> BTreeMap<[u8; 16], String> {
     let mut entries = BTreeMap::new();
     let mut documents: Vec<_> = assertion
         .documents
@@ -639,7 +766,7 @@ pub async fn prepare(all: &Value) -> Prepared {
             }],
         );
         let result = store
-            .append_source(grants[0].secret(), CapabilityKind::Import, &wire)
+            .append_source(grant.secret(), CapabilityKind::Import, &wire)
             .await
             .unwrap();
         assert!(
@@ -651,8 +778,18 @@ pub async fn prepare(all: &Value) -> Prepared {
             result.disposition
         );
     }
+    entries
+}
+
+async fn admit_payloads(
+    all: &Value,
+    store: &mut HomewalkAdmissionStore<'_>,
+    grants: &[IssuedCapability],
+    request: &HomewalkVerifiedImportRequest,
+    payloads: &BTreeMap<Vec<u8>, Vec<u8>>,
+) {
     let inner = request.import_request.as_ref().unwrap();
-    for (event_id, payload) in &payloads {
+    for (event_id, payload) in payloads {
         let (name, grant, registration, kind) = if event_id == &request.candidate_batch_event_id {
             (
                 "model",
@@ -702,25 +839,5 @@ pub async fn prepare(all: &Value) -> Prepared {
             "{:?}",
             result.disposition
         );
-    }
-    let document_manifest = serde_json::to_vec(&json!({"profile":"engram.local-native-documents/v1","root_id":"native-import-fixture","tenant_id":p["tenant_id"],"site_id":p["site_id"],"actor_id":p["operator_actor_id"],"purpose":"fixture","maximum_document_bytes":1_048_576,"entries":entries.iter().map(|(id,path)|json!({"evidence_id":Uuid::from_bytes(*id).to_string(),"relative_path":path})).collect::<Vec<_>>()})).unwrap();
-    let document_policy = DocumentPolicy {
-        context: EvidenceAccessContext::new(
-            *id(&p["tenant_id"]).as_bytes(),
-            *id(&p["site_id"]).as_bytes(),
-            *id(&p["operator_actor_id"]).as_bytes(),
-            "fixture",
-        )
-        .unwrap(),
-        entries,
-    };
-    Prepared {
-        store,
-        journal,
-        grants,
-        request,
-        directory,
-        document_manifest,
-        document_policy,
     }
 }
