@@ -14,6 +14,7 @@ import generate_native_manifest as manifest
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "specs/homewalk-demo/v1/fixtures/current-consent-profile.json"
 VECTORS = OUTPUT.with_name("current-consent.json")
+NEGATIVES = OUTPUT.with_name("current-consent-negatives.json")
 COMMAND_DOMAIN = b"ENGRAM\0CURRENT_CONSENT_COMMAND\0V1\0"
 HEAD_DOMAIN = b"ENGRAM\0CURRENT_CONSENT_HEAD\0V1\0"
 ENROLLMENT = "01989abc-0000-7000-8000-000000000030"
@@ -287,6 +288,18 @@ def profile():
     }
 
 
+def negative_vectors(profile_wire):
+    original = vectors(profile_wire)
+
+    def other_manifest_tenant(_inputs):
+        value = json.loads(original["manifest_utf8"])
+        value["privacy"]["tenant_id"] = "tenant:other"
+        manifest.seal(value)
+        return manifest.canonical(value)
+
+    return {"wrong_manifest_tenant": vectors(profile_wire, other_manifest_tenant)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
@@ -295,6 +308,7 @@ def main():
     for path, content in [
         (OUTPUT, wire),
         (VECTORS, (json.dumps(vectors(wire), indent=2, sort_keys=True) + "\n").encode()),
+        (NEGATIVES, (json.dumps(negative_vectors(wire), indent=2, sort_keys=True) + "\n").encode()),
     ]:
         if args.check:
             if path.read_bytes() != content:

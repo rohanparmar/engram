@@ -282,7 +282,7 @@
     },
     {
       "path": "services/hub/src/homewalk/consent/checks.rs",
-      "sha256": "3db3a1f9d899175e0ffae0142b34e7adbc9e6c577d6e60be18ec2eaa3f1c7abb"
+      "sha256": "221c93263acfbfa6d19747a0ec8bcde8ac855f410e2ccfdd3d90a7821f96edbc"
     },
     {
       "path": "services/hub/src/homewalk/consent/journal.rs",
@@ -306,7 +306,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_fixture.rs",
-      "sha256": "aebae69e85b726aff0e2078035afdd63715df5488bd2732a9c451d581900c6bd"
+      "sha256": "9eebaee609e598b82be0afe87db9e300704ba244a20f67b01bed820479f4ec08"
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_setup.rs",
@@ -314,7 +314,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_current_consent.rs",
-      "sha256": "9cd607daac7818f83ee7d1303d1c832b6a41b9054a655fce3d33b664194aa072"
+      "sha256": "8bac5d5d8983ad78d82f5cb105b1de3ba51363db983437888626dbe88b8e23c1"
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
@@ -331,6 +331,10 @@
     {
       "path": "specs/homewalk-demo/v1/fixtures/commands.json",
       "sha256": "510eef98e47a77bb735d8c17d53e95e371290b2376694f6a936f5c451a24a283"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/current-consent-negatives.json",
+      "sha256": "695add3d50e1aded94ed3477a6d88cdd12effef752bc0f173831491dc821475e"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/current-consent-profile.json",
@@ -462,7 +466,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_current_consent.py",
-      "sha256": "ccfa90d7326929127e3e2328dc0ddc3a89e1ea7b76e4465fa35620b1781ac7ff"
+      "sha256": "a385a377ecd9e57e1e7ff6678f2211a7ee803693aaa900ee318f95a391db274e"
     },
     {
       "path": "tests/homewalk_demo/generate_fixtures.py",
@@ -474,7 +478,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "84470cdcc687836b6fc9b586f760aa223634e127949eabc2cd8944dd0552a4bd"
+      "sha256": "a3187b34e8c0ab764f21175b6f500fc3042af96d8208f079b77feed9aeca0dd3"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
