@@ -27,6 +27,9 @@ mod verified_import_cases;
 #[path = "homewalk/reviewed_sources.rs"]
 mod reviewed_source_cases;
 
+#[path = "homewalk/human_teaching.rs"]
+mod human_teaching_cases;
+
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap()
 }

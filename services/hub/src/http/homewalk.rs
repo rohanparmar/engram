@@ -17,10 +17,10 @@ use engram_core::proto::{EngramErrorCode, HomewalkFailure, HomewalkFailureReason
 use prost::Message;
 use tokio::sync::Mutex;
 
-use crate::events::EventAppendDisposition;
+use crate::events::{EventAppendDisposition, EventAppendResult};
 use crate::homewalk::admission::{
     CapabilityKind, CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore,
-    NativeImportOwner, SourceRole,
+    HumanTeachingAdmissionStore, NativeImportOwner, SourceRole,
 };
 
 type Store = Arc<Mutex<HomewalkAdmissionStore<'static>>>;
@@ -29,6 +29,51 @@ type Store = Arc<Mutex<HomewalkAdmissionStore<'static>>>;
 pub const SOURCE_CONTRACT: &str = "engram.homewalk-source-admission/v1";
 /// Explicit nine-entry reviewed-input profile; no v1 decoder is widened.
 pub const REVIEWED_SOURCE_CONTRACT: &str = "engram.homewalk-source-admission/v2";
+/// Explicit one-entry assertion admission; not qualification or accepted memory.
+pub const HUMAN_TEACHING_CONTRACT: &str = "engram.homewalk-human-teaching-admission/v1";
+
+type HumanTeachingStore = Arc<Mutex<HumanTeachingAdmissionStore>>;
+
+/// Separately configured one-entry HUMAN assertion ingress; no existing route is widened.
+pub fn human_teaching_router(store: HumanTeachingStore) -> Router {
+    Router::new()
+        .route(
+            "/v1/homewalk/human-teaching-assertions",
+            post(append_human_teaching),
+        )
+        .with_state(store)
+        .layer(axum::middleware::map_response(private_response))
+}
+
+async fn append_human_teaching(
+    State(store): State<HumanTeachingStore>,
+    request: Request,
+) -> Response {
+    append_human_assertion(&store, request)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
+async fn append_human_assertion(
+    store: &HumanTeachingStore,
+    request: Request,
+) -> Result<Response, StatusCode> {
+    let secret = header_secret(request.headers(), CapabilityKind::Review)?;
+    store
+        .lock()
+        .await
+        .authorize(&secret)
+        .await
+        .map_err(status)?;
+    let wire = source_body(request, HUMAN_TEACHING_CONTRACT).await?;
+    let receipt = store
+        .lock()
+        .await
+        .append_human_teaching_assertion(&secret, &wire)
+        .await
+        .map_err(status)?;
+    source_response(receipt, HUMAN_TEACHING_CONTRACT)
+}
 
 /// Mount only on the explicitly configured local Hub. Issuance/revocation remain
 /// trusted operator operations and are deliberately not exposed by this Router.
@@ -363,6 +408,18 @@ async fn append(
     } else {
         SOURCE_CONTRACT
     };
+    let body = source_body(request, expected).await?;
+    let mut store = store.lock().await;
+    let receipt = if reviewed {
+        store.append_reviewed_source(&secret, kind, &body).await
+    } else {
+        store.append_source(&secret, kind, &body).await
+    }
+    .map_err(status)?;
+    source_response(receipt, expected)
+}
+
+async fn source_body(request: Request, expected: &str) -> Result<axum::body::Bytes, StatusCode> {
     if request.uri().query().is_some()
         || one_header(request.headers(), "x-engram-homewalk-contract") != Some(expected)
     {
@@ -373,20 +430,16 @@ async fn append(
     {
         return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE);
     }
-    let body = tokio::time::timeout(
+    tokio::time::timeout(
         Duration::from_secs(10),
         to_bytes(request.into_body(), MAX_EVENT_ENVELOPE_BYTES),
     )
     .await
     .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
-    .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
-    let mut store = store.lock().await;
-    let receipt = if reviewed {
-        store.append_reviewed_source(&secret, kind, &body).await
-    } else {
-        store.append_source(&secret, kind, &body).await
-    }
-    .map_err(status)?;
+    .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)
+}
+
+fn source_response(receipt: EventAppendResult, expected: &str) -> Result<Response, StatusCode> {
     let disposition = match receipt.disposition {
         EventAppendDisposition::Accepted(_) => "ACCEPTED",
         EventAppendDisposition::Duplicate(_) => "DUPLICATE",

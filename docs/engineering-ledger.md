@@ -14733,3 +14733,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   database harnesses. No production, migration or assertion relaxation is made;
   the [integration report](task-reports/E-03-native-joined.md) requires all four
   clean fixed gates again before delivery.
+- **E-02 separate HUMAN assertion receiving prerequisite (2026-09-08):** Add an
+  explicit one-entry receiver and opt-in exact HTTP route, reusing the existing
+  transaction-local append owner with final current REVIEW authorization. Retain
+  actual HUMAN signed-zero bytes and duplicate receipts; reject scope/role/key,
+  malformed source, changed identity and expired/revoked use. Original five/nine
+  registries, routes, source-policy bytes and all descriptors remain unchanged.
+  The [report](task-reports/E-02-human-assertion-admission.md) retains genuine
+  RED/GREEN, setup/style/docs failures, narrow PG evidence and the expected shared
+  manifest mismatch. Independent combined review, shared gate registration and
+  fixed full gates remain required. No Claim/Belief/qualification, deployment,
+  Homewalk acceptance or canonical status change is claimed.

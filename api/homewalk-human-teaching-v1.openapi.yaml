@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info:
+  title: Engram local HUMAN teaching assertion admission
+  version: 0.0.1-local-unreleased
+  description: >-
+    Explicit one-entry receiving profile for a newly HUMAN-signed complete Event.
+    Registration, admission, qualification and accepted memory are separate.
+    This route performs no native evidence I/O or Claim, Edge, identity, Belief,
+    consent-enrollment or physical effects. Old source routes remain unchanged.
+x-engram-canonical-proto: proto/engram/v1/event.proto
+x-engram-canonical-payload: proto/engram/v1/homewalk_human_teaching.proto
+x-engram-contract-version: engram.homewalk-human-teaching-admission/v1
+paths:
+  /v1/homewalk/human-teaching-assertions:
+    post:
+      operationId: appendHomewalkHumanTeachingAssertion
+      description: >-
+        Mounted only by explicit human_teaching_router composition with its
+        separately constructed local receiver. Authenticate the current HUMAN
+        REVIEW capability before polling any body. Require the exact permitted
+        source actor/key/Event type under the installed append-once source policy.
+        No policy upgrade is performed. The signed teaching Scope must match
+        the trusted tenant/site/purpose/privacy and contain no robot ID; the
+        outer Event also has no robot/boot/sequence identity. The payload is
+        exactly HomewalkHumanTeachingAssertion v1 with present finite [0,1]
+        initial confidence, including zero and signed-zero preservation. It is
+        an attributed prior, not calibrated truth or Authority. The entire new
+        Event is supplied as exact protobuf, never reconstructed from JSON or
+        by extending an old signed teaching Event. Authorization is rechecked
+        within the same append transaction after blocking writes, including
+        exact retries. Changed content under a retained Event ID is a conflict.
+        Native candidate/evidence correlation and qualification remain separate.
+      security:
+        - ReviewCapability: []
+      parameters:
+        - in: header
+          name: X-Engram-Homewalk-Contract
+          required: true
+          schema:
+            type: string
+            const: engram.homewalk-human-teaching-admission/v1
+      requestBody:
+        $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/requestBody
+      responses:
+        "200":
+          description: Durable exact source Event only; no accepted memory or qualified Claim.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  [contractVersion, eventId, disposition, admissionScope]
+                properties:
+                  contractVersion:
+                    const: engram.homewalk-human-teaching-admission/v1
+                  eventId:
+                    type: string
+                    format: uuid
+                  disposition:
+                    enum: [ACCEPTED, DUPLICATE]
+                  admissionScope:
+                    const: local-development-only
+        "400":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/400
+        "403":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/403
+        "408":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/408
+        "409":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/409
+        "413":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/413
+        "415":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/415
+        "503":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/503
+components:
+  securitySchemes:
+    ReviewCapability:
+      $ref: ./homewalk-sources-v1.openapi.yaml#/components/securitySchemes/ReviewCapability
+x-engram-response-headers:
+  Cache-Control: no-store
+  Vary: X-Engram-Import-Capability, X-Engram-Review-Capability
+  X-Content-Type-Options: nosniff
