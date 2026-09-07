@@ -20,7 +20,12 @@ test_target_for() {
       |current_consent_source_key_reference \
       |current_consent_enrollment_expiry \
       |current_consent_effect_expiry \
-      |current_consent_ticket_binding)
+      |current_consent_ticket_binding \
+      |current_consent_effect_wins_lock \
+      |current_consent_withdrawal_wins_lock \
+      |current_consent_append_history \
+      |current_consent_exact_corpus_limit \
+      |current_consent_authority_bindings)
       printf 'homewalk_current_consent\n'
       ;;
     native_import_retains_verified_stage_across_retry_and_reopen \
@@ -322,6 +327,11 @@ default_tests=(
   current_consent_enrollment_expiry
   current_consent_effect_expiry
   current_consent_ticket_binding
+  current_consent_effect_wins_lock
+  current_consent_withdrawal_wins_lock
+  current_consent_append_history
+  current_consent_exact_corpus_limit
+  current_consent_authority_bindings
   native_import_retains_verified_stage_across_retry_and_reopen
   native_import_rechecks_every_original_file_after_verified_staging
   native_import_observes_withdrawal_committed_during_document_io

@@ -414,7 +414,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/current-consent-owner.md",
-      "sha256": "390e0592e9f89bd5a1fe9db0c0180bc5f455dc5bc4153c0a7cda0ed105db82a0"
+      "sha256": "22f45f2f2270d0d1e7966d23f4659a755ce5f0548b6804354f398f88e254caa8"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
@@ -718,7 +718,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "dbaf74ffb69fd6a807216984909ddb405f998a9ab9e01bea66920b401dae7455"
+      "sha256": "3308de622f8a6b45b3ece8969b0df7a033ab66ea62a5616fa5cc99cf1c25d7c4"
     },
     {
       "path": "uv.lock",

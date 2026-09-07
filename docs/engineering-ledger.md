@@ -14620,3 +14620,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Python raw/signature/head oracles. The proposed receiver RFC remains unreleased,
   and independent integrated gates, native adoption and legal/erasure acceptance
   remain separate requirements with canonical task statuses unchanged.
+- **E-03 fixed-gate preparation (2026-09-07):** Eleven additional PostgreSQL
+  regressions pass on clean `7bcc01a`. The full lint gate exposes source schema
+  metadata 35 versus migration manifest 36; the existing static regression
+  reproduces it, then all eleven complete version checks pass after correcting
+  metadata and explicit test expectations. Final consent race/history tests are
+  integrated into the existing 136-case gate. Migration bytes and deployment are
+  unchanged; new fixed full gates and the two separate review axes remain pending.

@@ -68,3 +68,26 @@ exact released manifest/revision, not infer release from this draft file. The
 previous formal handoff is unchanged. C-02 and canonical campaign task statuses
 are unchanged; native import remains at `REVIEW_PENDING`, with reviewed effects,
 startup/HTTP composition and downstream acceptance still outstanding.
+
+## Integrated gate preparation
+
+At clean `7bcc01aabe8493d55bf701d4f0475fbd9552fa08`, receipt 46 executes
+all eleven additional lifecycle/policy/budget/controller cases through the shared
+PostgreSQL gate: eleven pass, no skips. Output is 8,292 bytes, SHA-256
+`304d99c4682dca8e6f0e012409e663a529a675364e898e4661cf068435ae6f66`.
+Full lint (47) fails before later checks because version metadata reports database
+schema 35 while the immutable source migration manifest contains 36. A mistaken
+narrow CLI invocation (48) runs no tests; the corrected static command (49)
+reproduces the mismatch. Updating the metadata and its explicit Rust/Python
+expectations makes all six static checks pass (50) and all eleven full runtime
+version checks pass (51). Formatting passes (52). This changes reported source
+schema identity, not migration bytes, deployment, public EMP version or release.
+
+The final consent test checkpoint adds both real lock orders, durable append
+history, configured exact corpus limit and authority-binding cases. All fourteen
+consent and eighteen native-import cases are now named in the existing full gate,
+bringing its default inventory to 136. The contract prose now distinguishes those
+implemented/local-tested features from the still-unrun integrated final gate.
+Independent reviews remain pinned to their exact requested revisions. The next
+clean fixed gate must verify this new combined implementation; earlier green
+checks do not substitute for it.

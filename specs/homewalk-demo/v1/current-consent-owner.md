@@ -1,11 +1,14 @@
 # Authenticated current-consent receiver (unreleased v1)
 
-Development checkpoint: enrollment, short pre-I/O checking, final transaction
-bridge, authenticated cumulative append and later manifest bindings pass first
-public PostgreSQL tracers. Suspension, adversarial/concurrency qualification and
-the complete machine schema remain under implementation. The requirements below
-describe the target receiving protocol, not completed acceptance or production
-activation.
+Development checkpoint: enrollment, pre-I/O checking, final transaction bridge,
+cumulative append, later manifest bindings and terminal suspension are implemented.
+Fourteen dedicated PostgreSQL cases cover local authority, expiry, lock ordering,
+retry/history, exact corpus limits and role/ticket isolation; author-lane results
+are recorded separately from the pending combined fixed gates. Seven implemented
+receiving shapes are closed by
+`config/schema/homewalk-current-consent-v1.schema.json`, with mandatory Python
+conformance and public Rust profile-decoder tests. The requirements below do not
+assert completed campaign acceptance or production activation.
 
 `engram.current-consent-owner/v1` is the Engram-owned receiving protocol assigned
 by C-02 for E-03/E-17. It does not release EMP, change native record semantics,
@@ -144,8 +147,8 @@ SECURITY DEFINER function obtains the session lock in the effects transaction
 and reads current state afterward, restoring every temporary caller GUC. The
 ticket authorizes that owner read only, not protected use; Rust must reevaluate
 native current state after waits and immediately before commit. This bridge's
-Rust consumer passes its first public transaction tracer; adversarial runtime
-qualification is still pending here.
+Rust consumer has local adversarial transaction and both lock-order regressions;
+independent integrated review and the complete fixed gate remain separate evidence.
 
 Forced RLS binds tenant/site/receiver actor, deliberately not a caller-purpose
 filter. Thus ALL-purpose withdrawal cannot disappear when a different controller
