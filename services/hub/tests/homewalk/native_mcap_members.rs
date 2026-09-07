@@ -1,10 +1,13 @@
 //! A selected native member retains a genuine MCAP object and signed selector.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use engram_core::proto::{EvidenceReference, HomewalkImportPhase, HomewalkImportReceipt};
+use engram_core::homewalk_native_material::NativeMaterialLimits;
+use engram_core::proto::{
+    EvidenceReference, HomewalkFailureReason, HomewalkImportPhase, HomewalkImportReceipt,
+};
 use engram_evidence::{ContentSha256, EvidenceId, LocalLocator, PrivacyClass, StableLocator};
 use engram_hub::evidence::{
     EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalogError, EvidenceOperation,
@@ -28,6 +31,8 @@ struct CatalogPolicy(fixture::DocumentPolicy, Arc<Control>);
 #[derive(Default)]
 struct Control {
     revoked: AtomicBool,
+    privacy_denied: AtomicBool,
+    native_lookups: AtomicUsize,
     pause_source: AtomicBool,
     source_finished: AtomicBool,
     revoke_at_final_check: AtomicBool,
@@ -58,6 +63,7 @@ impl EvidenceAccessPolicy for CatalogPolicy {
         privacy: PrivacyClass,
     ) -> bool {
         !self.1.revoked.load(Ordering::SeqCst)
+            && !self.1.privacy_denied.load(Ordering::SeqCst)
             && self.0.authorize(
                 context,
                 EvidenceOperation::OpenEventReference,
@@ -90,6 +96,7 @@ impl EvidenceAccessPolicy for NativePolicy {
         operation: EvidenceOperation,
         evidence: EvidenceId,
     ) -> bool {
+        self.0 .1.native_lookups.fetch_add(1, Ordering::SeqCst);
         self.0
              .0
             .authorize_catalog_lookup(context, operation, evidence)
@@ -171,6 +178,10 @@ impl Run {
 }
 
 async fn prepare(selector: EvidenceReference) -> Run {
+    prepare_with_limits(selector, fixture::limits()).await
+}
+
+async fn prepare_with_limits(selector: EvidenceReference, limits: NativeMaterialLimits) -> Run {
     let all = fixture::fixture();
     let fixture::Prepared {
         mut store,
@@ -237,7 +248,7 @@ async fn prepare(selector: EvidenceReference) -> Run {
         NativePolicy(policy),
         fixture::installation(&all),
         journal,
-        fixture::limits(),
+        limits,
     )
     .unwrap();
     control.source_finished.store(false, Ordering::SeqCst);
@@ -396,4 +407,296 @@ async fn native_mcap_member_rechecks_catalog_policy_at_final_stage() {
         Err(HomewalkAdmissionError::AccessDenied),
         "native policy does not substitute for the separately withdrawn catalog policy"
     );
+}
+
+fn receipt(wire: &[u8], phase: HomewalkImportPhase) -> HomewalkImportReceipt {
+    let value = HomewalkImportReceipt::decode(wire).unwrap();
+    assert_eq!(value.phase, phase as i32);
+    assert!(
+        value.claim_ids.is_empty()
+            && value.entity_mappings.is_empty()
+            && value.projection_receipt_ids.is_empty()
+    );
+    value
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_reopens_missing_original_and_resumes_exact_import() {
+    let mut run = prepare(selector()).await;
+    let initial = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::ReviewPending,
+    );
+    let original = run.directory.0.join("document-10.bin");
+    let held = run.directory.0.join("retained-original.mcap");
+    std::fs::rename(&original, &held).unwrap();
+    let pending = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::EvidencePending,
+    );
+    assert_eq!(initial.import_id, pending.import_id);
+    assert_eq!(
+        pending.failure.as_ref().unwrap().reason,
+        HomewalkFailureReason::RuntimeUnavailable as i32
+    );
+    assert!(pending.failure.as_ref().unwrap().retryable);
+    std::fs::rename(&held, &original).unwrap();
+    let resumed = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::ReviewPending,
+    );
+    assert_eq!(initial.import_id, resumed.import_id);
+    assert!(resumed.receipt_revision > pending.receipt_revision);
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_quarantines_changed_raw_file_permanently() {
+    let mut run = prepare(selector()).await;
+    let initial = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::ReviewPending,
+    );
+    let path = run.directory.0.join("document-10.bin");
+    let original = std::fs::read(&path).unwrap();
+    let mut changed = original.clone();
+    changed[0] ^= 1;
+    std::fs::write(&path, changed).unwrap();
+    let exact = run.reconcile().await.unwrap();
+    let quarantined = receipt(&exact, HomewalkImportPhase::Quarantined);
+    assert_eq!(initial.import_id, quarantined.import_id);
+    assert_eq!(
+        quarantined.failure.as_ref().unwrap().reason,
+        HomewalkFailureReason::DigestConflict as i32
+    );
+    assert!(!quarantined.failure.as_ref().unwrap().retryable);
+    std::fs::write(&path, original).unwrap();
+    assert_eq!(run.reconcile().await.unwrap(), exact);
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_preserves_conjunctive_time_and_frame_selector() {
+    let selected = EvidenceReference {
+        start_time: Some(prost_types::Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 101,
+        }),
+        end_time: Some(prost_types::Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 102,
+        }),
+        frame_start: Some(1),
+        frame_end: Some(2),
+        ..selector()
+    };
+    let mut run = prepare(selected).await;
+    let command =
+        engram_core::proto::HomewalkVerifiedImportRequest::decode(run.wire.as_slice()).unwrap();
+    let event =
+        Uuid::from_slice(&command.import_request.unwrap().source_evidence[0].event_id).unwrap();
+    let resolved = run.catalog.open_event_reference(event, 0).await.unwrap();
+    assert_eq!(resolved.messages().len(), 1);
+    assert_eq!(resolved.messages()[0].message_order(), 2);
+    assert_eq!(resolved.messages()[0].channel_message_order(), 1);
+    receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::ReviewPending,
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_quarantines_unknown_signed_topic() {
+    let mut run = prepare(EvidenceReference {
+        channel_or_topic: "/camera/not-present".into(),
+        ..Default::default()
+    })
+    .await;
+    let value = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::Quarantined,
+    );
+    assert!(!value.failure.unwrap().retryable);
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_quarantines_unresolvable_signed_frame() {
+    let mut run = prepare(EvidenceReference {
+        frame_start: Some(99),
+        frame_end: Some(100),
+        ..selector()
+    })
+    .await;
+    let value = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::Quarantined,
+    );
+    assert!(!value.failure.unwrap().retryable);
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_retains_capture_but_requires_current_controller() {
+    let mut run = prepare(selector()).await;
+    let initial = run.reconcile().await.unwrap();
+    receipt(&initial, HomewalkImportPhase::ReviewPending);
+    run.store.revoke(run.grants[0].grant_id()).await.unwrap();
+    assert_eq!(run.reconcile().await.unwrap(), initial);
+    run.store.revoke(run.grants[2].grant_id()).await.unwrap();
+    assert_eq!(
+        run.reconcile().await,
+        Err(HomewalkAdmissionError::AccessDenied)
+    );
+}
+
+async fn pause_import(
+    mut run: Run,
+) -> (
+    Arc<Control>,
+    tokio::task::JoinHandle<(Run, Result<Vec<u8>, HomewalkAdmissionError>)>,
+) {
+    let control = run.control.clone();
+    control.pause_source.store(true, Ordering::SeqCst);
+    let task = tokio::spawn(async move {
+        let result = run.reconcile().await;
+        (run, result)
+    });
+    tokio::time::timeout(Duration::from_secs(10), control.reached.notified())
+        .await
+        .unwrap();
+    (control, task)
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_rechecks_current_privacy_after_selector_io() {
+    let (control, task) = pause_import(prepare(selector()).await).await;
+    control.privacy_denied.store(true, Ordering::SeqCst);
+    control.release.notify_one();
+    assert_eq!(
+        task.await.unwrap().1,
+        Err(HomewalkAdmissionError::AccessDenied)
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_rechecks_source_visibility_after_selector_io() {
+    let run = prepare(selector()).await;
+    let command =
+        engram_core::proto::HomewalkVerifiedImportRequest::decode(run.wire.as_slice()).unwrap();
+    let event =
+        Uuid::from_slice(&command.import_request.unwrap().source_evidence[0].event_id).unwrap();
+    let admin = super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let (control, task) = pause_import(run).await;
+    // Disposable PostgreSQL policy owner changes visibility, not admitted bytes.
+    admin.batch_execute(&format!("CREATE POLICY native_mcap_hide ON engram.events AS RESTRICTIVE FOR SELECT TO engram_app USING (event_id <> '{event}'::uuid)")).await.unwrap();
+    control.release.notify_one();
+    assert_eq!(
+        task.await.unwrap().1,
+        Err(HomewalkAdmissionError::AccessDenied)
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_observes_signed_withdrawal_during_selector_io() {
+    let run = prepare(selector()).await;
+    let all = run.all.clone();
+    let mut withdrawal = fixture::withdrawal_receiver(&all).await;
+    let (control, task) = pause_import(run).await;
+    let head = tokio::time::timeout(
+        Duration::from_secs(5),
+        withdrawal.append(
+            all["consent"]["append_utf8"].as_str().unwrap().as_bytes(),
+            &super::setup::unhex(all["consent"]["append_signature_hex"].as_str().unwrap()),
+        ),
+    )
+    .await
+    .expect("pre-I/O current-consent check cannot retain the effects lock")
+    .unwrap();
+    assert_eq!(head.revision(), 2);
+    assert_eq!(
+        head.sha256().as_slice(),
+        super::setup::unhex(all["consent"]["append_head_sha256"].as_str().unwrap())
+    );
+    control.release.notify_one();
+    assert_eq!(
+        task.await.unwrap().1,
+        Err(HomewalkAdmissionError::AccessDenied)
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_charges_extra_catalog_read_before_protected_io() {
+    let all = fixture::fixture();
+    let assertion_wire = super::setup::unhex(all["assertion_hex"].as_str().unwrap());
+    let assertion =
+        engram_core::proto::HomewalkSourceVerification::decode(assertion_wire.as_slice()).unwrap();
+    let selected = fixture::bytes(&all["selected_member_base64"]);
+    let declared: u64 = assertion
+        .documents
+        .iter()
+        .map(|d| d.byte_count)
+        .chain(assertion.members.iter().map(|m| m.byte_count))
+        .sum();
+    let mut limits = fixture::limits();
+    limits.max_input_bytes = assertion_wire.len()
+        + usize::try_from(declared).unwrap()
+        + all["material"]["consent_corpus_utf8"]
+            .as_str()
+            .unwrap()
+            .len()
+        + selected.len()
+        - 1;
+    let mut run = prepare_with_limits(selector(), limits).await;
+    let value = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::EvidencePending,
+    );
+    assert!(value.failure.unwrap().retryable);
+    assert_eq!(
+        run.control.native_lookups.load(Ordering::SeqCst),
+        0,
+        "the additional actual MCAP selector read is charged before any original-file lookup"
+    );
+    assert!(!run.control.source_finished.load(Ordering::SeqCst));
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_mcap_member_without_catalog_stores_retryable_pending() {
+    let mut run = prepare(selector()).await;
+    run.store = fixture::reopen(&run.all).await;
+    let waiting = run.reconcile().await.unwrap();
+    let pending = receipt(&waiting, HomewalkImportPhase::EvidencePending);
+    assert_eq!(
+        pending.failure.as_ref().unwrap().reason,
+        HomewalkFailureReason::RuntimeUnavailable as i32
+    );
+    assert!(pending.failure.as_ref().unwrap().retryable);
+    assert_eq!(
+        run.store
+            .get_verified_import(
+                run.grants[2].secret(),
+                Uuid::from_slice(&pending.import_id).unwrap()
+            )
+            .await
+            .unwrap(),
+        Some(waiting)
+    );
+    run.store = fixture::reopen(&run.all)
+        .await
+        .with_mcap_catalog(run.catalog.clone())
+        .unwrap();
+    let resumed = receipt(
+        &run.reconcile().await.unwrap(),
+        HomewalkImportPhase::ReviewPending,
+    );
+    assert_eq!(resumed.import_id, pending.import_id);
+    assert!(resumed.receipt_revision > pending.receipt_revision);
 }
