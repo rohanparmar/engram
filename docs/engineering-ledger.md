@@ -14548,3 +14548,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   lint qualification remain pending. The [development report](task-reports/E-03-current-consent.md)
   retains precise evidence and NOT_RUNs. No status, native source, authority
   activation or cross-repository acceptance is changed.
+- **E-03 joined receiver/native import inputs (2026-09-07):** Added the exact
+  synthetic attestation-to-corpus-to-package-to-signed-enrollment fixture chain,
+  separate opaque verifier installation and scoped source profile. Three Python
+  checks and formatting pass; the composition report retains exact outputs.
+  Actual public Hub import tests and owner implementation run in separate lanes.
+  Source provenance, native execution and full task acceptance remain unclaimed.
