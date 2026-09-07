@@ -1,5 +1,7 @@
-use engram_hub::homewalk::consent::{ConsentError, ConsentUseRequest, InstalledConsentAuthority};
+use engram_hub::homewalk::consent::{ConsentError, InstalledConsentAuthority};
 
+#[path = "homewalk/current_consent_fixture.rs"]
+mod defaults;
 #[path = "homewalk/current_consent_setup.rs"]
 mod setup;
 
@@ -13,8 +15,8 @@ fn installed_consent_keys_are_explicit_without_enrolling_authority() {
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
 async fn current_consent_receiver() {
-    let mut journal = setup::receiver().await;
-    let fixture = setup::fixture();
+    let mut journal = defaults::receiver().await;
+    let fixture = defaults::fixture();
     let head = journal
         .enroll(
             fixture["enrollment_utf8"].as_str().unwrap().as_bytes(),
@@ -36,18 +38,7 @@ async fn current_consent_receiver() {
         journal.enroll(exact, &bad_signature).await,
         Err(ConsentError::AccessDenied)
     );
-    let body: serde_json::Value = serde_json::from_slice(exact).unwrap();
-    let request = ConsentUseRequest::new(
-        uuid::Uuid::parse_str(setup::profile()["receiver_actor_id"].as_str().unwrap()).unwrap(),
-        "fixture",
-        body["native_session_id"].as_str().unwrap(),
-        1,
-        setup::unhex(fixture["manifest_sha256"].as_str().unwrap())
-            .try_into()
-            .unwrap(),
-        [0x31; 32],
-    )
-    .unwrap();
+    let request = defaults::request(&fixture, "fixture", 1);
     journal.check_before_io(&request).await.unwrap();
     let manifest = engram_core::homewalk_native_manifest::decode_session_manifest(
         fixture["manifest_utf8"].as_str().unwrap().as_bytes(),
@@ -76,26 +67,11 @@ async fn current_consent_receiver() {
         bound.sha256().as_slice(),
         setup::unhex(fixture["binding_head_sha256"].as_str().unwrap())
     );
-    let second = ConsentUseRequest::new(
-        uuid::Uuid::parse_str(
-            setup::profile()["enrollment_key"]["actor_id"]
-                .as_str()
-                .unwrap(),
-        )
-        .unwrap(),
-        "second-purpose",
-        body["native_session_id"].as_str().unwrap(),
-        2,
-        setup::unhex(fixture["second_manifest_sha256"].as_str().unwrap())
-            .try_into()
-            .unwrap(),
-        [0x32; 32],
-    )
-    .unwrap();
+    let second = defaults::request(&fixture, "second-purpose", 2);
     journal.check_before_io(&second).await.unwrap();
     let update: serde_json::Value =
         serde_json::from_str(fixture["append_after_binding_utf8"].as_str().unwrap()).unwrap();
-    setup::admit_source(
+    defaults::admit_source(
         include_bytes!("../../../specs/homewalk-demo/v1/fixtures/current-consent-profile.json"),
         &fixture,
         &update["corpus"],

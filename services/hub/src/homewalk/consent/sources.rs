@@ -6,7 +6,9 @@ use engram_core::event::{
     evidence_object_schema_registration, SchemaAdmission, SchemaValidatedEventEnvelope,
 };
 use engram_core::proto::{EvidenceObject, PrivacyClass, RetentionClass};
-use engram_core::signature::{verify, KeyValidity, VerificationKeyRecord};
+use engram_core::signature::{
+    verify, IntegrityVerifiedEventEnvelope, KeyValidity, VerificationKeyRecord,
+};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use prost::Message as _;
 use sha2::{Digest, Sha256};
@@ -27,10 +29,54 @@ pub(super) struct RetainedSource {
     pub bytes: i64,
 }
 
+pub(super) async fn enrollment_sources(
+    tx: &Transaction<'_>,
+    authority: &InstalledConsentAuthority,
+    body: &wire::EnrollmentCommand,
+    now: DateTime<Utc>,
+) -> Result<Vec<RetainedSource>, Error> {
+    let p = &authority.profile;
+    let mut sources = vec![
+        resolve(
+            tx,
+            authority,
+            &body.corpus,
+            &p.enrollment_key,
+            p.maximum_corpus_bytes,
+        )
+        .await?,
+        resolve(tx, authority, &body.coverage, &p.verifier_key, 1_048_576).await?,
+    ];
+    for person in &body.participant_authorities {
+        validation::current_key(&person.key, now)?;
+        sources.push(
+            resolve(
+                tx,
+                authority,
+                &person.attestation,
+                &person.key,
+                4 * 1_048_576,
+            )
+            .await?,
+        );
+        sources.push(
+            resolve(
+                tx,
+                authority,
+                &person.verification,
+                &p.verifier_key,
+                1_048_576,
+            )
+            .await?,
+        );
+    }
+    Ok(sources)
+}
+
 pub(super) async fn resolve_known(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
-    body: &wire::Enrollment,
+    body: &wire::EnrollmentCommand,
     source: &wire::Source,
 ) -> Result<RetainedSource, Error> {
     let p = &authority.profile;
@@ -78,6 +124,44 @@ fn decode(wire: &[u8], receipt: &[u8]) -> Result<SchemaValidatedEventEnvelope, E
         .map_err(|_| Error::AccessDenied)
 }
 
+fn verify_source(
+    exact: &[u8],
+    schema: &[u8],
+    key: &wire::Key,
+) -> Result<IntegrityVerifiedEventEnvelope, Error> {
+    let public = VerifyingKey::from_bytes(&super::hex::<32>(&key.public_key_hex)?)
+        .map_err(|_| Error::AccessDenied)?;
+    let start = super::timestamp(&key.not_before_utc)?;
+    let end = super::timestamp(&key.not_after_utc)?;
+    let validity = KeyValidity::new(
+        start.timestamp(),
+        start.timestamp_subsec_nanos(),
+        end.timestamp(),
+        end.timestamp_subsec_nanos(),
+    )
+    .map_err(|_| Error::InvalidConfiguration)?;
+    verify(
+        decode(exact, schema)?,
+        &VerificationKeyRecord::new(&public, validity),
+    )
+    .map_err(|_| Error::AccessDenied)
+}
+
+async fn source_scope(tx: &Transaction<'_>, p: &wire::Profile) -> Result<(), Error> {
+    scope_transaction(
+        tx,
+        &SiteEventContext::new(
+            super::uuid(&p.tenant_id)?,
+            super::uuid(&p.site_id)?,
+            super::uuid(&p.receiver_actor_id)?,
+            &p.source_purpose,
+        )
+        .map_err(|_| Error::InvalidConfiguration)?,
+    )
+    .await
+    .map_err(|_| Error::Database)
+}
+
 pub(super) async fn resolve(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
@@ -88,18 +172,7 @@ pub(super) async fn resolve(
     let p = &authority.profile;
     let tenant = super::uuid(&p.tenant_id)?;
     let site = super::uuid(&p.site_id)?;
-    scope_transaction(
-        tx,
-        &SiteEventContext::new(
-            tenant,
-            site,
-            super::uuid(&p.receiver_actor_id)?,
-            &p.source_purpose,
-        )
-        .map_err(|_| Error::InvalidConfiguration)?,
-    )
-    .await
-    .map_err(|_| Error::Database)?;
+    source_scope(tx, p).await?;
     let bytes = validation::source_bytes(source, maximum)?;
     let event_id = super::uuid(&source.event_id)?;
     let evidence_id = super::uuid(&source.evidence_id)?;
@@ -112,22 +185,7 @@ pub(super) async fn resolve(
         WHERE r.event_id=$1",&[&event_id,&evidence_id]).await.map_err(|_|Error::Database)?.ok_or(Error::AccessDenied)?;
     let exact: Vec<u8> = row.get("protobuf");
     let schema: Vec<u8> = row.get("schema_receipt");
-    let public = VerifyingKey::from_bytes(&super::hex::<32>(&key.public_key_hex)?)
-        .map_err(|_| Error::AccessDenied)?;
-    let start = super::timestamp(&key.not_before_utc)?;
-    let end = super::timestamp(&key.not_after_utc)?;
-    let validity = KeyValidity::new(
-        start.timestamp(),
-        start.timestamp_subsec_nanos(),
-        end.timestamp(),
-        end.timestamp_subsec_nanos(),
-    )
-    .map_err(|_| Error::InvalidConfiguration)?;
-    let verified = verify(
-        decode(&exact, &schema)?,
-        &VerificationKeyRecord::new(&public, validity),
-    )
-    .map_err(|_| Error::AccessDenied)?;
+    let verified = verify_source(&exact, &schema, key)?;
     let policy_row=tx.query_opt("SELECT exact_policy,policy_snapshot_sha256,policy_epoch::text FROM engram.site_event_local_policy WHERE tenant_id=$1 AND site_id=$2",&[&tenant,&site]).await.map_err(|_|Error::Database)?.ok_or(Error::AccessDenied)?;
     let policy =
         SourceAdmissionPolicySnapshot::compile(policy_row.get::<_, Vec<u8>>(0).into_boxed_slice())
@@ -197,12 +255,7 @@ pub(super) async fn resolve(
     {
         return Err(Error::AccessDenied);
     }
-    let created = evidence.created_at.as_ref().ok_or(Error::AccessDenied)?;
-    if row.get::<_, DateTime<Utc>>("created_at").timestamp_micros()
-        != created.seconds * 1_000_000 + i64::from(created.nanos / 1000)
-    {
-        return Err(Error::AccessDenied);
-    }
+    check_created(&row, &evidence)?;
     Ok(RetainedSource {
         event_id,
         evidence_id,
@@ -210,4 +263,14 @@ pub(super) async fn resolve(
         sha256: digest,
         bytes: i64::try_from(bytes.len()).map_err(|_| Error::InvalidCommand)?,
     })
+}
+
+fn check_created(row: &tokio_postgres::Row, evidence: &EvidenceObject) -> Result<(), Error> {
+    let created = evidence.created_at.as_ref().ok_or(Error::AccessDenied)?;
+    if row.get::<_, DateTime<Utc>>("created_at").timestamp_micros()
+        != created.seconds * 1_000_000 + i64::from(created.nanos / 1000)
+    {
+        return Err(Error::AccessDenied);
+    }
+    Ok(())
 }

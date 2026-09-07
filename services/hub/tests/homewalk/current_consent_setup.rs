@@ -14,18 +14,6 @@ use sha2::{Digest, Sha256};
 use tokio_postgres::{Client, NoTls};
 use uuid::Uuid;
 
-pub fn fixture() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../specs/homewalk-demo/v1/fixtures/current-consent.json"
-    ))
-    .unwrap()
-}
-pub fn profile() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../specs/homewalk-demo/v1/fixtures/current-consent-profile.json"
-    ))
-    .unwrap()
-}
 pub fn unhex(s: &str) -> Vec<u8> {
     s.as_bytes()
         .chunks_exact(2)
@@ -125,26 +113,6 @@ pub fn signed_source(
     .unwrap()
     .wire()
     .to_vec()
-}
-
-pub async fn receiver() -> CurrentConsentJournal {
-    receiver_with(
-        include_bytes!("../../../../specs/homewalk-demo/v1/fixtures/current-consent-profile.json"),
-        &fixture(),
-    )
-    .await
-}
-
-/// Synthetic local enrollment setup through the real canonical source ledger.
-/// Alternate vectors must carry actual matching material and public test seeds.
-pub async fn receiver_with(profile_wire: &[u8], vectors: &Value) -> CurrentConsentJournal {
-    let policy = SourceAdmissionPolicySnapshot::compile(
-        serde_json::to_vec(&source_policy(profile_wire, vectors))
-            .unwrap()
-            .into_boxed_slice(),
-    )
-    .unwrap();
-    receiver_with_policy(profile_wire, vectors, policy).await
 }
 
 /// Supply one shared canonical policy from the outset; never replace its scope.
@@ -249,49 +217,6 @@ pub fn source_policy(profile_wire: &[u8], vectors: &Value) -> Value {
             "not_after":{"seconds":1_900_000_000_i64,"nanos":0},"lifecycle":"ACTIVE"}]
     })).collect());
     policy
-}
-
-pub async fn admit_source(
-    profile_wire: &[u8],
-    vectors: &Value,
-    source: &Value,
-    signer: &str,
-    actor: &str,
-) {
-    let p: Value = serde_json::from_slice(profile_wire).unwrap();
-    let registrations = [evidence_object_schema_registration()];
-    let mut ledger = SiteEventLedger::open_local_candidate(
-        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
-        SiteEventContext::new(
-            uuid(p["tenant_id"].as_str().unwrap()),
-            uuid(p["site_id"].as_str().unwrap()),
-            uuid(p["receiver_actor_id"].as_str().unwrap()),
-            p["source_purpose"].as_str().unwrap(),
-        )
-        .unwrap(),
-        &registrations,
-        SourceAdmissionPolicySnapshot::compile(
-            serde_json::to_vec(&source_policy(profile_wire, vectors))
-                .unwrap()
-                .into_boxed_slice(),
-        )
-        .unwrap(),
-    )
-    .await
-    .unwrap();
-    let exact = signed_source(&p, vectors, source, signer, actor);
-    let receipt = ledger
-        .append_local_candidate_batch(&[&exact])
-        .await
-        .unwrap();
-    assert!(
-        matches!(
-            receipt.results[0].disposition,
-            EventAppendDisposition::Accepted(_) | EventAppendDisposition::Duplicate(_)
-        ),
-        "{:?}",
-        receipt.results[0].disposition
-    );
 }
 
 fn hex(bytes: &[u8]) -> String {

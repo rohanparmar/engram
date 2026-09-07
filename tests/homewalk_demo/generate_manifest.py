@@ -40,6 +40,7 @@ ADDITIONS = (
     "services/hub/src/homewalk/consent/wire.rs",
     "services/hub/tests/homewalk_current_consent.rs",
     "services/hub/tests/homewalk/current_consent_setup.rs",
+    "services/hub/tests/homewalk/current_consent_fixture.rs",
     "specs/homewalk-demo/v1/current-consent-owner.md",
     "specs/homewalk-demo/v1/fixtures/current-consent-profile.json",
     "specs/homewalk-demo/v1/fixtures/current-consent.json",

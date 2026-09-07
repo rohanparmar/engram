@@ -45,6 +45,17 @@ none of migrations 0001–0035 changed.
 
 ## Original first-checkpoint inventory
 
+Subsequent refactor evidence: `33-fixed-mechanics-pg` passes on clean fixed
+`9354621964668694bcf62cdfa9a9d2d3f5782a8f`, 8.27 seconds. `36` passes the
+production refactor regression. `38` and narrow attempted `39` Clippy still
+FAIL solely on 21 inherited unconsumed native-reader items; all seven consent
+production findings are resolved without lint suppressions. Those failures do
+not qualify the integration-test lint surface, which the integrated root must
+check once it consumes the native reader. Reusable test setup now excludes
+standalone-only defaults; the dedicated fixture module owns those defaults and
+extra-source admission. This is a private refactor, not a new authority feature.
+No production API, native semantics or migration changes are included.
+
 Implemented and observed: closed installed key profile; real signed enrollment
 with exact retained canonical Event/EvidenceObject source verification; separate
 opt-in receiver credential; forced-RLS append-only enrollment/head/source/baseline
