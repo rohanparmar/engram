@@ -102,3 +102,55 @@ Homewalk must consume this exact unreleased receiving profile, native source
 pin, machine-schema/fixture manifest and the final integrated revision recorded
 by the root. This branch does not advance the existing published handoff tuple,
 the canonical task statuses or the definition of staged import COMPLETE.
+
+## Independent Spec review remediation at 565a9af
+
+The independent review of fixed `565a9afdb4816b9cb2d6ea9ab9e246ebcbc5b3c4`
+reported two P2 defects. Its original findings remain the immutable review of
+that revision; the earlier green slices above did not cover these defects.
+
+1. The tree's retained archive digest was a caller/projection label. A valid tree
+   and index B (golden-v2 final payload) could be relabeled with archive A's digest
+   while A's seal/verification hashes were consistently recomputed with B's root.
+   B's actual final receipt path/bytes were absent from A, yet receipt composition
+   returned success. The public regression reproduces precisely that result.
+   The tree now retains the actual checked `PackageIndex::exact_sha256()`, and
+   the seal consumer requires it to match A's actual archive index. Existing
+   complete path/size/hash validation binds that index to the checked members.
+2. `a/.homewalk` incorrectly passed the Rust destination check despite failing
+   the existing machine-schema regex. A rehashed independent receipt reproduces
+   success before the fix. The filename itself now requires a nonempty prefix
+   before `.homewalk`, retaining valid endpoints and dot-prefixed nonempty
+   names such as `a/..homewalk` and `a/.b.homewalk`.
+
+The fixes were developed in a new isolated worktree from exact reviewed
+`565a9af`, leaving original `5182164` clean. Each original minimized review
+recipe was exercised before its production change: cross-index RED/GREEN logs
+`01`/`02`, basename RED/GREEN `03`/`04`, under
+`/tmp/engram-native-seal-review-evidence.vMee6H`. Both REDs were real erroneous
+`Ok` results, not compilation or test-harness failures. Since the review supplied
+deterministic minimized recipes, no speculative bisection or additional
+hypothesis search was needed. No debug instrumentation, wire schema, dependency,
+recovered-source digest, protocol release, source authorization or campaign status changes.
+
+Development checks for this remediation (same evidence directory):
+
+- Focused actual-input index (7), seal (12), and tree (10) tests: all 29 PASS,
+  none ignored (`07-focused-regressions.log`, SHA-256
+  `9eca862703a743e27582b7ef86bcdb8ba71e38a035ee6626c32adbbf69520408`).
+  Existing actual byte/member endpoints remain covered.
+- Core all-target Clippy with warnings denied PASS (`11-clippy.log`);
+  Ruff checks and formatting PASS, and `just fmt` PASS (`12-fmt.log`).
+- Independent oracle/schema checks with supplemental Python 3.14: four PASS
+  (`08-python-oracles.log`). Pinned Python: three PASS, one explicit optional
+  `jsonschema` SKIP (`14-python-pinned.log`). Vector regeneration is unchanged
+  (`10-vector-drift.log`); regenerated manifest covers 101 files.
+- Documentation links, generated reference self-tests and strict MkDocs build
+  PASS (`15-docs.log`), using the root's inherited link fixes present at `565a9af`.
+- Redundant whole-core, full `just lint`, full `just test`, multi-language,
+  PostgreSQL and explicit persistence checks are NOT_RUN for this narrow fix,
+  per the coordinating root's instruction. Earlier checkpoint results are not
+  claimed as results for this remediation.
+
+The root owns independent review of the fix and combined fixed full gates;
+the original two P2 findings are not self-closed by their author.

@@ -294,11 +294,29 @@ def boundary(name):
     }
 
 
+def cross_index_substitution(original):
+    """Two individually consistent inputs with different actual final members."""
+    other = case(PROFILES[1])
+    projection = json.loads(other["projection_utf8"])
+    projection["archive_sha256"] = original["archive_sha256"]
+    other["projection_utf8"] = canonical(projection).decode()
+    other["archive_sha256"] = original["archive_sha256"]
+    receipt = receipts(original, seal_changes={"hash_tree_root_sha256": other["expected_root"]})
+    return dict(other_tree=other, receipt=receipt)
+
+
 def vectors():
+    original = composition()
     return dict(
         provenance="ENGRAM_SYNTHETIC_CONSISTENCY_NOT_NATIVE_EXECUTION",
         native_revision="fceb11b0879f276d4a7094dfaada74a9c7df1810",
-        composition=composition(),
+        composition=original,
+        cross_index_substitution=cross_index_substitution(original),
+        empty_basename_receipt=receipts(original, seal_changes={"destination_path": "a/.homewalk"}),
+        basename_positive_receipts=[
+            receipts(original, seal_changes={"destination_path": p})
+            for p in ("a/a.homewalk", "a/..homewalk", "a/.b.homewalk")
+        ],
     )
 
 

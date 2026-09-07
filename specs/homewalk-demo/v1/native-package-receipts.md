@@ -17,8 +17,12 @@ receipt byte streams, the opaque complete `NativeArchive`, its opaque
 1..=1,048,576-byte receiving ceiling applied separately to each receipt.
 No paths are opened and no producer-supplied limits are trusted. The complete
 archive/index owners retain their 64 MiB archive/decoded-byte and 65,536-member
-execution ceilings. The tree result now retains its checked archive identity,
-preventing rebinding a tree projection to another archive.
+execution ceilings. The tree result retains the exact digest of the canonical
+index bytes it checked, which bind its complete validated member map. The seal
+consumer must match this digest to the actual archive's checked index. The
+separately retained archive digest is a supplied projection label, not a digest
+computed by the tree verifier; comparing only that label cannot prevent a tree
+from another index/member set from being substituted.
 
 Native serialized unsigned integers must be represented as decimal integer JSON
 tokens supported by `u64`, not floats, negative values or overflow. This is a
@@ -27,6 +31,9 @@ mathematical integer definition. Whitespace/key order may vary; exact retained
 byte SHA-256 remains distinct from all framed receipt hashes. Native nullable
 metadata, original session IDs, destination paths and working-directory digests
 are preserved. Paths and keys are sensitive provenance; Debug/errors redact them.
+The native destination grammar requires a nonempty filename before `.homewalk`;
+an enclosing directory cannot supply it (`a/.homewalk` is invalid). Nonempty
+dot-prefixed filenames such as `a/..homewalk` remain supported by that grammar.
 
 ## Recomputed identities and copied metadata
 

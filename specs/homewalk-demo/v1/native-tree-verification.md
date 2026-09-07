@@ -54,6 +54,12 @@ indexed member's full SHA-256 and uncompressed size, exact path-set coverage,
 and the native member-count/decoded-byte ceilings. It does not parse or attest
 the ZIP, compression or HMAC: the native archive owner must independently do so.
 
+The opaque result retains `index_exact_sha256`, computed by the typed index
+owner from the actual canonical index bytes checked above. Receipt composition
+must match that digest to the actual archive's index. The separately retained
+`archive_sha256` is a supplied projection label, not a hash computed from ZIP
+bytes by this tree verifier; that label alone cannot bind the checked materials.
+
 Each range is a nonempty checked half-open slice of original **uncompressed
 member bytes**, with overflow and containment checks. Rehash the actual selected
 bytes, compare the native leaf length/hash, and forbid privacy downgrade relative

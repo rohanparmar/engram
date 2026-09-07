@@ -212,6 +212,10 @@ fn check_seal(
     require(
         (10..=240).contains(&path.len())
             && path.ends_with(".homewalk")
+            && path
+                .rsplit('/')
+                .next()
+                .is_some_and(|name| name.len() > ".homewalk".len())
             && path.split('/').all(|part| {
                 !part.is_empty()
                     && part != "."
@@ -252,6 +256,7 @@ fn check_seal(
     let index = archive.index();
     require(
         tree.archive_sha256() == archive.archive_sha256()
+            && tree.index_exact_sha256() == index.exact_sha256()
             && digest(&s.archive_sha256)? == *archive.archive_sha256()
             && s.archive_size_bytes == archive.exact_bytes().len() as u64
             && digest(&s.hash_tree_root_sha256)? == *tree.root_sha256()

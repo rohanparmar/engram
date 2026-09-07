@@ -62,6 +62,7 @@ type Error = NativeTreeError;
 /// Immutable full-tree consistency; never a native execution/trust receipt.
 pub struct NativeTreeConsistency {
     archive: [u8; 32],
+    index_exact: [u8; 32],
     root: [u8; 32],
     content_root: [u8; 32],
     tree: [u8; 32],
@@ -77,10 +78,16 @@ impl fmt::Debug for NativeTreeConsistency {
     }
 }
 impl NativeTreeConsistency {
-    /// Exact archive identity supplied to the complete checked projection.
+    /// Archive identity supplied to the projection, not recomputed archive bytes.
     #[must_use]
     pub const fn archive_sha256(&self) -> &[u8; 32] {
         &self.archive
+    }
+    /// Digest of the checked canonical index bytes that bind the complete member
+    /// map. A composing archive owner must match this, not only the archive label.
+    #[must_use]
+    pub const fn index_exact_sha256(&self) -> &[u8; 32] {
+        &self.index_exact
     }
     #[must_use]
     pub const fn root_sha256(&self) -> &[u8; 32] {
@@ -281,6 +288,7 @@ pub fn verify_full_hash_tree(
     check_receipts(&tree, &projection, &input_hash, strictest)?;
     Ok(NativeTreeConsistency {
         archive: *inputs.archive_sha256,
+        index_exact: *inputs.index.exact_sha256(),
         root: digest(&final_root)?,
         content_root: digest(&content_root)?,
         tree: digest(&tree_hash)?,

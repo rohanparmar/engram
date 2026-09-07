@@ -1,5 +1,6 @@
 use engram_core::homewalk_native_archive::NativeArchive;
 use engram_core::homewalk_native_archive::{decode_native_archive, NativeArchiveLimits};
+use engram_core::homewalk_native_index::decode_package_index;
 use engram_core::homewalk_native_seal::{
     verify_package_receipts, NativeAuthenticationConsistency, NativePackageReceiptConsistency,
     NativeSealAuthenticationInput, NativeSealError,
@@ -294,6 +295,96 @@ fn full_tree_result_cannot_be_rebound_to_another_archive() {
         check(&c, &c["receipts"][0], 1_048_576).unwrap_err(),
         NativeSealError::MetadataMismatch
     );
+}
+
+#[test]
+fn relabelled_archive_digest_cannot_substitute_another_checked_index_and_member_set() {
+    let all: Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/native-seal.json"
+    ))
+    .unwrap();
+    let substitute = &all["cross_index_substitution"];
+    let other = &substitute["other_tree"];
+    let receipt = &substitute["receipt"];
+    composition(&all["composition"], |archive, _| {
+        let index =
+            decode_package_index(other["index_utf8"].as_str().unwrap().as_bytes(), 1_048_576)
+                .unwrap();
+        assert_ne!(index.exact_sha256(), archive.index().exact_sha256());
+        let owned: std::collections::BTreeMap<_, _> = other["members"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(path, bytes)| (path.as_str(), decode(bytes.as_str().unwrap())))
+            .collect();
+        let members = owned
+            .iter()
+            .map(|(path, bytes)| (*path, bytes.as_slice()))
+            .collect();
+        let projection: Value =
+            serde_json::from_str(other["projection_utf8"].as_str().unwrap()).unwrap();
+        let final_path = projection["leaf_bindings"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["member_path"]
+            .as_str()
+            .unwrap();
+        assert!(archive.member_by_path(final_path).is_none());
+        let tree = verify_full_hash_tree(
+            NativeTreeInputs {
+                tree_document: other["tree_utf8"].as_str().unwrap().as_bytes(),
+                verification_document: other["projection_utf8"].as_str().unwrap().as_bytes(),
+                archive_sha256: archive.archive_sha256(),
+                index: &index,
+                members: &members,
+            },
+            NativeTreeLimits {
+                max_document_bytes: 1_048_576,
+                max_json_nodes: 10_000,
+                max_json_depth: 64,
+                max_leaves: 1_000,
+                max_tree_nodes: 2_000,
+                max_parent_digests: 1024,
+                max_member_bytes: 67_108_864,
+                max_selected_bytes: 67_108_864,
+                max_leaf_bytes: 1_073_741_824,
+            },
+        )
+        .unwrap();
+        assert_eq!(tree.archive_sha256(), archive.archive_sha256());
+        assert_eq!(tree.index_exact_sha256(), index.exact_sha256());
+        assert_eq!(
+            verify_package_receipts(
+                receipt["seal_utf8"].as_str().unwrap().as_bytes(),
+                receipt["verification_utf8"].as_str().unwrap().as_bytes(),
+                archive,
+                &tree,
+                NativeSealAuthenticationInput::NotConfigured,
+                1_048_576
+            )
+            .unwrap_err(),
+            NativeSealError::MetadataMismatch
+        );
+    });
+}
+
+#[test]
+fn destination_directory_cannot_supply_the_required_nonempty_file_basename() {
+    let all: Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/native-seal.json"
+    ))
+    .unwrap();
+    let receipt = &all["empty_basename_receipt"];
+    let document: Value = serde_json::from_str(receipt["seal_utf8"].as_str().unwrap()).unwrap();
+    assert_eq!(document["destination_path"], "a/.homewalk");
+    assert_eq!(
+        check(&all["composition"], receipt, 1_048_576).unwrap_err(),
+        NativeSealError::InvalidShape
+    );
+    for positive in all["basename_positive_receipts"].as_array().unwrap() {
+        assert!(check(&all["composition"], positive, 1_048_576).is_ok());
+    }
 }
 
 #[test]
