@@ -5,7 +5,7 @@ use engram_core::homewalk_review_inputs::{
 use engram_hub::events::EventAppendDisposition;
 use engram_hub::homewalk::admission::IssuedCapability;
 
-fn reviewed_policy(actors: &[Uuid; 5]) -> SourceAdmissionPolicySnapshot {
+pub(super) fn reviewed_policy(actors: &[Uuid; 5]) -> SourceAdmissionPolicySnapshot {
     let base = ingest_assertion_policy(actors[0], actors[1], actors[2], actors[3], actors[4]);
     let mut body: serde_json::Value = serde_json::from_slice(base.exact_bytes()).unwrap();
     let mut event_types: Vec<_> = reviewed_source_schema_registrations()
@@ -71,7 +71,7 @@ async fn reviewed_fixture() -> (
     (database, admin, actors, store, grants)
 }
 
-fn signed_review_input(actor: Uuid, index: usize) -> Vec<u8> {
+pub(super) fn signed_review_input(actor: Uuid, index: usize) -> Vec<u8> {
     let kind = ["declaration", "effect", "teaching", "measurement"][index];
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../specs/homewalk-demo/v1/fixtures/review-inputs.json"
