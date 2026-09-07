@@ -14715,3 +14715,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   source authentication, current consent, declaration correlation and mapping
   effects. Root fixed gates, shared manifest/handoff and both independent review
   axes remain required; original hashes and canonical statuses are unchanged.
+- **E-03 joined native receiving prerequisites (2026-09-08):** Integrate the
+  explicit HTTP owner, independent HUMAN prior contract, native observed-anchor
+  consistency and real MCAP member verification on current main. Preserve both
+  intents at additive ledger/test-module conflicts and regenerate the union
+  consumer manifest. Register all twenty added PG cases; keep author failures
+  and exact archives. The [integration report](task-reports/E-03-native-joined.md)
+  separates development checks from pending independent/fixed full gates and
+  mapping/qualified Claim/projection/startup acceptance. No canonical task status
+  or original source/baseline is changed.

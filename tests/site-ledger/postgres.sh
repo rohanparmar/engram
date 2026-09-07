@@ -57,7 +57,21 @@ test_target_for() {
       |native_http::native_http_reopens_missing_and_tampered_originals \
       |native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata \
       |native_http::native_http_authorizes_and_validates_headers_before_polling_body \
-      |native_http::native_http_rechecks_controller_after_body_read)
+      |native_http::native_http_rechecks_controller_after_body_read \
+      |native_mcap_members::native_mcap_member_keeps_signed_selector_through_retry_and_reopen \
+      |native_mcap_members::native_mcap_member_rechecks_catalog_policy_after_selector_io \
+      |native_mcap_members::native_mcap_member_rechecks_catalog_policy_at_final_stage \
+      |native_mcap_members::native_mcap_member_reopens_missing_original_and_resumes_exact_import \
+      |native_mcap_members::native_mcap_member_quarantines_changed_raw_file_permanently \
+      |native_mcap_members::native_mcap_member_preserves_conjunctive_time_and_frame_selector \
+      |native_mcap_members::native_mcap_member_quarantines_unknown_signed_topic \
+      |native_mcap_members::native_mcap_member_quarantines_unresolvable_signed_frame \
+      |native_mcap_members::native_mcap_member_retains_capture_but_requires_current_controller \
+      |native_mcap_members::native_mcap_member_rechecks_current_privacy_after_selector_io \
+      |native_mcap_members::native_mcap_member_rechecks_source_visibility_after_selector_io \
+      |native_mcap_members::native_mcap_member_observes_signed_withdrawal_during_selector_io \
+      |native_mcap_members::native_mcap_member_charges_extra_catalog_read_before_protected_io \
+      |native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending)
       printf 'homewalk_native_import\n'
       ;;
     identity_evidence_normalization_is_exact_atomic_and_current \
@@ -374,6 +388,20 @@ default_tests=(
   native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata
   native_http::native_http_authorizes_and_validates_headers_before_polling_body
   native_http::native_http_rechecks_controller_after_body_read
+  native_mcap_members::native_mcap_member_keeps_signed_selector_through_retry_and_reopen
+  native_mcap_members::native_mcap_member_rechecks_catalog_policy_after_selector_io
+  native_mcap_members::native_mcap_member_rechecks_catalog_policy_at_final_stage
+  native_mcap_members::native_mcap_member_reopens_missing_original_and_resumes_exact_import
+  native_mcap_members::native_mcap_member_quarantines_changed_raw_file_permanently
+  native_mcap_members::native_mcap_member_preserves_conjunctive_time_and_frame_selector
+  native_mcap_members::native_mcap_member_quarantines_unknown_signed_topic
+  native_mcap_members::native_mcap_member_quarantines_unresolvable_signed_frame
+  native_mcap_members::native_mcap_member_retains_capture_but_requires_current_controller
+  native_mcap_members::native_mcap_member_rechecks_current_privacy_after_selector_io
+  native_mcap_members::native_mcap_member_observes_signed_withdrawal_during_selector_io
+  native_mcap_members::native_mcap_member_rechecks_source_visibility_after_selector_io
+  native_mcap_members::native_mcap_member_charges_extra_catalog_read_before_protected_io
+  native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending
   native_document_reads_exact_signed_whole_objects_without_effects
   native_document_rejects_changed_sources_scope_and_revoked_policy
   native_document_rechecks_relational_visibility_after_read
