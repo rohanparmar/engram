@@ -577,6 +577,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "chrono",
+ "ed25519-dalek",
  "engram-append",
  "engram-core",
  "engram-evidence",

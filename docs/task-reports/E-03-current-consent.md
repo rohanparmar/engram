@@ -5,6 +5,46 @@ Base: `05e86e7e490402236ea739ab2c1e11065d24e460`; branch:
 integration checkpoint, not completed task acceptance. Canonical statuses,
 recovered originals, baseline hashes and existing native semantics are unchanged.
 
+## Incremental mechanics checkpoint after 4667773
+
+The first-checkpoint inventory below is retained as history. Subsequent public
+tracers now exercise the real private final-check bridge, READ COMMITTED despite
+the import login's different default, restored caller role/purpose, final reread,
+authenticated second manifest binding and participant-signed cumulative
+withdrawal. The same ALL-purpose withdrawal blocks original and revised manifests
+for two different controller actors/purposes. It does not create an independent
+consent authority per manifest. Original historical corpus remains immutable.
+
+Observed exact streams in the same evidence directory:
+
+- `18`: test-fixture argument compile error, not behavioral RED.
+- `19-final-effects-red`: real deny-all final stub rejected positive, FAILED.
+- `20`: implementation failed on ambiguous SQL digest parameter type; `21`
+  corrected the parameter to explicit `bytea`, first final bridge tracer PASS.
+- `22-manifest-binding-red`: expected positive rejected by stub, FAILED; `23`
+  exact authenticated revision2 binding PASS against independent head oracle.
+- `24-withdrawal-red`: actual participant-signed source admitted, append stub
+  rejected positive, FAILED; `25` cumulative withdrawal PASS, 10.04 seconds,
+  stream SHA-256 `e8263a86af145140de961cf89d1c26b5f016420e546115ff6a1236288b9f5392`.
+- `26`: `just fmt` PASS. `27`: Hub all-target Clippy FAILED: seven lane findings
+  (function size/arguments/borrow/style) plus inherited unconsumed native reader;
+  no lint policy was weakened. Cleanup remains pending.
+- `28`: root locked Ed25519 3.0.0 resolution PASS. `29`: fuzz locked check required
+  the newly direct Hub dependency edge; `30` regenerated offline with exactly one
+  dependency-list line and no package/version/pin change. Ed25519's local package
+  manifest declares BSD-3-Clause; final source/license receipts remain pending.
+
+Final checking no longer contains a deny-all stub. It remains internal to the
+trusted owner, while public `with_current_use` owns one actual effects transaction
+and checks before/after its transaction-local callback. No ticket/secret or
+authorization object is returned. Adversarial ticket/role/RLS, callback-write
+rollback, concurrency/expiry, retry/outbox and suspension qualification are still
+pending; this remains an unfinished development checkpoint, not acceptance.
+Migration 0036 is provisional/unreleased and its checksum changed accordingly;
+none of migrations 0001–0035 changed.
+
+## Original first-checkpoint inventory
+
 Implemented and observed: closed installed key profile; real signed enrollment
 with exact retained canonical Event/EvidenceObject source verification; separate
 opt-in receiver credential; forced-RLS append-only enrollment/head/source/baseline

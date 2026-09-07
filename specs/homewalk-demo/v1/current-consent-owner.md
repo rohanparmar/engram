@@ -1,10 +1,11 @@
 # Authenticated current-consent receiver (unreleased v1)
 
-Development checkpoint: enrollment and short pre-I/O checking are implemented
-and tested. Final effects checking deliberately fails closed. Append, later
-manifest bindings, suspension, public callback effects and the complete machine
-schema remain under implementation. The requirements below describe the target
-receiving protocol, not completed acceptance or production activation.
+Development checkpoint: enrollment, short pre-I/O checking, final transaction
+bridge, authenticated cumulative append and later manifest bindings pass first
+public PostgreSQL tracers. Suspension, adversarial/concurrency qualification and
+the complete machine schema remain under implementation. The requirements below
+describe the target receiving protocol, not completed acceptance or production
+activation.
 
 `engram.current-consent-owner/v1` is the Engram-owned receiving protocol assigned
 by C-02 for E-03/E-17. It does not release EMP, change native record semantics,
@@ -131,7 +132,8 @@ SECURITY DEFINER function obtains the session lock in the effects transaction
 and reads current state afterward, restoring every temporary caller GUC. The
 ticket authorizes that owner read only, not protected use; Rust must reevaluate
 native current state after waits and immediately before commit. This bridge's
-Rust consumer and adversarial runtime qualification are still pending here.
+Rust consumer passes its first public transaction tracer; adversarial runtime
+qualification is still pending here.
 
 Forced RLS binds tenant/site/receiver actor, deliberately not a caller-purpose
 filter. Thus ALL-purpose withdrawal cannot disappear when a different controller
