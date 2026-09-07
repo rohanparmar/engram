@@ -87,3 +87,41 @@ Swift/device, retained signed-source admission, complete current consent,
 transform/model qualification and cross-repository gates are NOT_RUN by this
 bounded lane. Root owns fresh independent review and combined clean fixed gates.
 No original task status or Homewalk handoff is advanced from these local tests.
+
+## Clean fixed implementation checkpoint
+
+Signed implementation `4b535fdcd0812069bdd38441eeab11bb61110fef` is pushed to
+`origin/task/E-03-native-material`. Base/merge-base remains
+`b55d279b3212474cec33d3562fb404fd1208332d`; the exact three-dot diff SHA-256 is
+`1e3b88afdcfae20d3424a4c1ba4aa9ee820e3778e71faa16b087b1522442d307`.
+All following receipts record this same implementation HEAD and an empty
+porcelain status both before and after their actual execution:
+
+| Log | Observed result |
+| --- | --- |
+| `31-fixed-core.log` | PASS: 265 runtime tests and 11 doc tests; one existing upstream-example test explicitly ignored |
+| `32-fixed-format.log` | `just fmt` PASS; no tracked change |
+| `33-fixed-pinned-python.log` | 3 PASS, 1 optional-jsonschema SKIP |
+| `34-fixed-system-schema-python.log` | 4 PASS, including actual receiving schemas/formats |
+| `35-fixed-manifest.log` | 128 file identities PASS |
+| `36-fixed-docs.log` | Strict build, links and broken-link/reference self-tests PASS |
+| `37-fixed-clippy.log` | Core all targets, warnings denied, PASS |
+| `38-fixed-ruff.log` | Scoped Python static checks PASS |
+
+Core ran from `2026-09-07T06:19:23.100026+00:00` to
+`2026-09-07T06:21:45.649314+00:00`, exit 0. Its full 29,733-byte stream SHA-256 is
+`1bb1016da9c0b907b8fd0b666df6f60fa65eff65ca97b5cb60ddab0fedef695b`.
+The explicit ignored native manifest upstream example is not executed or
+vendored by this lane. Full-repository and cross-repository NOT_RUN exclusions
+above remain unchanged; this whole-core check is not a full repository gate.
+
+Portable evidence: `/tmp/engram-native-material-4b535fd-evidence.tar.gz`,
+1,267,829 bytes, SHA-256
+`e50d5c4020f9c53563e109c04cbb3dbb2b87a8aa44ec78644b51b58e5f31ab4a`.
+Its `engram-native-material-evidence.0sjNQa/index.json` retains 38 verified exact
+command receipts, source snapshots, the implementation diff and changed-file
+archive, every individual raw-stream hash, all ten verified original baseline
+hashes and explicit skips. Index SHA-256:
+`2a8828621c30f3317db5ce60794215244f05c80e4b01abff9448dda421af241d`.
+This evidence/report follow-up changes documentation only. The implementation
+still requires independent Standards/Spec review and actual Hub integration.
