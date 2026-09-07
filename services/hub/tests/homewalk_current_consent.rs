@@ -111,3 +111,37 @@ async fn current_consent_receiver() {
         Err(ConsentError::AccessDenied)
     );
 }
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_manifest_scope() {
+    let negatives: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/current-consent-negatives.json"
+    ))
+    .unwrap();
+    let vectors = &negatives["wrong_manifest_tenant"];
+    let mut journal = defaults::receiver_from(defaults::PROFILE_WIRE, vectors).await;
+    journal
+        .enroll(
+            vectors["enrollment_utf8"].as_str().unwrap().as_bytes(),
+            &setup::unhex(vectors["enrollment_signature_hex"].as_str().unwrap()),
+        )
+        .await
+        .unwrap();
+    let request = defaults::request(vectors, "fixture", 1);
+    journal.check_before_io(&request).await.unwrap();
+    let manifest = engram_core::homewalk_native_manifest::decode_session_manifest(
+        vectors["manifest_utf8"].as_str().unwrap().as_bytes(),
+        engram_core::homewalk_native_manifest::ManifestParseLimits::new(1_048_576, 64).unwrap(),
+    )
+    .unwrap();
+    let mut effects = setup::connect("ENGRAM_CURRENT_CONSENT_IMPORT_URL").await;
+    assert_eq!(
+        journal
+            .with_current_use(&mut effects, &request, &manifest, |_| Box::pin(async {
+                Ok(())
+            }))
+            .await,
+        Err(ConsentError::AccessDenied)
+    );
+}

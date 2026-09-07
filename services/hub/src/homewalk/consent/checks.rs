@@ -100,7 +100,16 @@ pub(super) fn evaluate_current(
         .map(|a| a.participant_id.clone())
         .collect::<Vec<_>>();
     if let Some(manifest) = actual {
+        // This is a projection of already fully checked opaque privacy bytes,
+        // never a new caller-supplied manifest or an unchecked Value constructor.
+        #[derive(serde::Deserialize)]
+        struct NativeTenant<'a> {
+            tenant_id: &'a str,
+        }
+        let privacy: NativeTenant<'_> = serde_json::from_slice(manifest.privacy_canonical_bytes())
+            .map_err(|_| Error::AccessDenied)?;
         if super::hex::<32>(manifest.raw_sha256_hex())? != request.manifest_sha256
+            || privacy.tenant_id != body.native_tenant_id
             || manifest.session_id() != body.native_session_id
             || manifest.site_id() != body.native_site_id
             || manifest.participant_ids().collect::<Vec<_>>()
