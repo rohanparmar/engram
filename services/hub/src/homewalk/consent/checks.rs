@@ -6,7 +6,7 @@ use engram_core::homewalk_native_consent::{
 };
 use engram_core::homewalk_native_manifest::NativeSessionManifest;
 use std::fmt;
-use tokio_postgres::{IsolationLevel, Transaction};
+use tokio_postgres::IsolationLevel;
 
 use super::{
     journal, validation, wire, ConsentError as Error, ConsentUseRequest, CurrentConsentJournal,
@@ -27,17 +27,6 @@ impl RetainedConsentCorpus {
 }
 
 impl CurrentConsentJournal {
-    /// Development checkpoint: final effects checking is not implemented yet.
-    /// This deliberately rejects every call; enrollment is not a use permit.
-    pub(crate) async fn check_current_in_transaction(
-        &mut self,
-        _tx: &Transaction<'_>,
-        _request: &ConsentUseRequest,
-        _actual_manifest: &NativeSessionManifest,
-    ) -> Result<(), Error> {
-        Err(Error::AuthorityUnavailable)
-    }
-
     pub(crate) async fn retained_before_io(
         &mut self,
         request: &ConsentUseRequest,

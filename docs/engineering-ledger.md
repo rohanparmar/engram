@@ -14554,3 +14554,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   checks and formatting pass; the composition report retains exact outputs.
   Actual public Hub import tests and owner implementation run in separate lanes.
   Source provenance, native execution and full task acceptance remain unclaimed.
+- **E-03 current-consent incremental mechanics (2026-09-07):** Following the
+  explicitly unfinished enrollment checkpoint, first real PostgreSQL tracers
+  pass for the transaction-bound read bridge, same-authority imported revision2
+  and authenticated cumulative ALL-purpose withdrawal across two controller
+  purposes. Exact independent head oracles and behavioral REDs are retained in
+  the existing [report](task-reports/E-03-current-consent.md). Clippy cleanup,
+  adversarial/concurrency/suspension and complete schema acceptance remain open;
+  no canonical status or real native authority/deletion claim is advanced.

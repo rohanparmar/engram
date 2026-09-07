@@ -27,6 +27,44 @@ pub(super) struct RetainedSource {
     pub bytes: i64,
 }
 
+pub(super) async fn resolve_known(
+    tx: &Transaction<'_>,
+    authority: &InstalledConsentAuthority,
+    body: &wire::Enrollment,
+    source: &wire::Source,
+) -> Result<RetainedSource, Error> {
+    let p = &authority.profile;
+    scope_transaction(
+        tx,
+        &SiteEventContext::new(
+            super::uuid(&p.tenant_id)?,
+            super::uuid(&p.site_id)?,
+            super::uuid(&p.receiver_actor_id)?,
+            &p.source_purpose,
+        )
+        .map_err(|_| Error::InvalidConfiguration)?,
+    )
+    .await
+    .map_err(|_| Error::Database)?;
+    let row = tx
+        .query_opt(
+            "SELECT protobuf,schema_receipt FROM engram.event_admission_records WHERE event_id=$1",
+            &[&super::uuid(&source.event_id)?],
+        )
+        .await
+        .map_err(|_| Error::Database)?
+        .ok_or(Error::AccessDenied)?;
+    let event = decode(&row.get::<_, Vec<u8>>(0), &row.get::<_, Vec<u8>>(1))?;
+    let actor = Uuid::from_slice(&event.event().source_actor_id)
+        .map_err(|_| Error::AccessDenied)?
+        .to_string();
+    let key = std::iter::once(&p.enrollment_key)
+        .chain(body.participant_authorities.iter().map(|a| &a.key))
+        .find(|k| k.actor_id == actor)
+        .ok_or(Error::AccessDenied)?;
+    resolve(tx, authority, source, key, p.maximum_corpus_bytes).await
+}
+
 fn decode(wire: &[u8], receipt: &[u8]) -> Result<SchemaValidatedEventEnvelope, Error> {
     let registrations = [evidence_object_schema_registration()];
     let event = SchemaAdmission::new(&registrations)
