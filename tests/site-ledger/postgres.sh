@@ -12,6 +12,26 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    current_consent_receiver \
+      |current_consent_manifest_scope)
+      printf 'homewalk_current_consent\n'
+      ;;
+    native_import_retains_verified_stage_across_retry_and_reopen \
+      |native_import_rechecks_every_original_file_after_verified_staging \
+      |native_import_observes_withdrawal_committed_during_document_io \
+      |native_import_quarantines_changed_archive \
+      |native_import_quarantines_changed_session_manifest \
+      |native_import_quarantines_changed_package_index \
+      |native_import_quarantines_changed_seal_receipt \
+      |native_import_quarantines_changed_package_verification_receipt \
+      |native_import_quarantines_changed_hash_tree \
+      |native_import_quarantines_changed_tree_projection \
+      |native_import_quarantines_changed_manifest_validation_receipt \
+      |native_import_quarantines_changed_consent_receipt \
+      |native_import_quarantines_changed_export_receipt \
+      |native_import_quarantines_changed_original_member)
+      printf 'homewalk_native_import\n'
+      ;;
     identity_evidence_normalization_is_exact_atomic_and_current \
       |identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sources \
       |identity_evidence_normalization_rechecks_retained_lineage \
@@ -236,6 +256,14 @@ docker exec "$container" psql \
       NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
     GRANT engram_app TO engram_hub_test;
 
+    CREATE ROLE engram_consent_test LOGIN PASSWORD 'synthetic-receiver-only'
+      NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+    CREATE ROLE engram_consent_import_test LOGIN PASSWORD 'synthetic-import-only'
+      NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+    GRANT engram_app,engram_consent_receiver TO engram_consent_test;
+    GRANT engram_app TO engram_consent_import_test;
+    ALTER ROLE engram_consent_import_test SET default_transaction_isolation='repeatable read';
+
     INSERT INTO engram.tenants (tenant_id, display_name)
     VALUES ('01989abc-0000-7000-8000-000000000002', 'Golden fixture tenant');
     INSERT INTO engram.sites (site_id, tenant_id, display_name, purpose_scope)
@@ -274,6 +302,22 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  current_consent_receiver
+  current_consent_manifest_scope
+  native_import_retains_verified_stage_across_retry_and_reopen
+  native_import_rechecks_every_original_file_after_verified_staging
+  native_import_observes_withdrawal_committed_during_document_io
+  native_import_quarantines_changed_archive
+  native_import_quarantines_changed_session_manifest
+  native_import_quarantines_changed_package_index
+  native_import_quarantines_changed_seal_receipt
+  native_import_quarantines_changed_package_verification_receipt
+  native_import_quarantines_changed_hash_tree
+  native_import_quarantines_changed_tree_projection
+  native_import_quarantines_changed_manifest_validation_receipt
+  native_import_quarantines_changed_consent_receipt
+  native_import_quarantines_changed_export_receipt
+  native_import_quarantines_changed_original_member
   native_document_reads_exact_signed_whole_objects_without_effects
   native_document_rejects_changed_sources_scope_and_revoked_policy
   native_document_rechecks_relational_visibility_after_read
@@ -393,6 +437,18 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   database_name="engram_m1_004_${test_index}"
   docker exec "$container" createdb \
     --username postgres --owner postgres --template engram "$database_name"
+  if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" ]]; then
+    # Extend only this fresh test database's synthetic site, never the shared
+    # template or the scope of any existing acceptance case.
+    docker exec "$container" psql \
+      --no-psqlrc --username postgres --dbname "$database_name" --set ON_ERROR_STOP=1 \
+      --command "UPDATE engram.sites
+        SET purpose_scope=ARRAY['consent-authority','fixture','second-purpose']
+        WHERE site_id='01989abc-0000-7000-8000-000000000003';" >/dev/null
+    export ENGRAM_CURRENT_CONSENT_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:${host_port}/${database_name}"
+    export ENGRAM_CURRENT_CONSENT_OWNER_URL="postgresql://engram_consent_test:synthetic-receiver-only@127.0.0.1:${host_port}/${database_name}"
+    export ENGRAM_CURRENT_CONSENT_IMPORT_URL="postgresql://engram_consent_import_test:synthetic-import-only@127.0.0.1:${host_port}/${database_name}"
+  fi
   export ENGRAM_SITE_LEDGER_TEST_URL="postgresql://engram_hub_test:engram-hub-test@127.0.0.1:${host_port}/${database_name}"
   export ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:${host_port}/${database_name}"
   printf 'Running site-ledger acceptance case: %s\n' "$acceptance_test"

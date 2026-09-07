@@ -14583,3 +14583,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   passes after comparing the verified opaque privacy tenant to enrolled scope.
   Original inputs and all other native semantics are preserved. The receiver's
   remaining adversarial/concurrency qualification is still incomplete.
+- **E-03 native import mandatory gate (2026-09-07):** Registered two current
+  consent and fourteen native import cases in the existing fresh-database full
+  test harness, including all eleven individually named source-tamper cases.
+  Actual retry/reopen, missing/restore, withdrawal-during-I/O and quarantine
+  regressions pass; the [gate report](task-reports/E-03-native-mandatory-gate.md)
+  retains exact RED/GREEN outputs and separates working-tree checks from pending
+  fixed full gates. Native verification reaches REVIEW_PENDING, not full import
+  or campaign acceptance. Existing template scopes and canonical statuses remain.

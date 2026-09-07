@@ -8,8 +8,9 @@ compose_shell_scripts=(
   deploy/compose/migrator/run.sh
   deploy/compose/temporal/setup-postgres.sh
 )
-bash -n scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}"
-shellcheck scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}"
+homewalk_postgres_scripts=(tests/site-ledger/postgres.sh tests/homewalk_demo/*_postgres.sh)
+bash -n scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}" "${homewalk_postgres_scripts[@]}"
+shellcheck scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}" "${homewalk_postgres_scripts[@]}"
 just --fmt --check
 python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml").read_text())'
 python3 -c 'import ast, pathlib; [ast.parse(path.read_text()) for root in (pathlib.Path("scripts"), pathlib.Path("tests")) for path in root.rglob("*.py")]'

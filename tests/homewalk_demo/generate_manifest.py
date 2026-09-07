@@ -9,6 +9,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "services/hub/src/homewalk/admission.rs",
+    "services/hub/src/homewalk/admission/imports.rs",
+    "services/hub/src/homewalk/admission/native.rs",
+    "services/hub/tests/homewalk_native_import.rs",
+    "services/hub/tests/homewalk/native_import_fixture.rs",
+    "tests/homewalk_demo/native_import_postgres.sh",
+    "tests/site-ledger/postgres.sh",
     "tests/homewalk_demo/generate_native_import.py",
     "tests/homewalk_demo/test_native_import.py",
     "specs/homewalk-demo/v1/fixtures/native-import.json",

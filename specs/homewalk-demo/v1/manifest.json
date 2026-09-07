@@ -289,6 +289,18 @@
       "sha256": "954047c7116bd12f8b876f822207e7d66b0661625e8ab4d79328302dc8eb46e5"
     },
     {
+      "path": "services/hub/src/homewalk/admission.rs",
+      "sha256": "bd2aaf05c5a9abba197ad80d4d886b589e7f2e2151e2ae9db509df94f073ea95"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/imports.rs",
+      "sha256": "df79ca62f61e68e7016aba2895cefedce86b5be9caf9407b05fe06f78f6180d8"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/native.rs",
+      "sha256": "46e29e1fcbaed5cefc1bea5b3fbc0894f6d6edba1c2315831ae77cf1c25333ab"
+    },
+    {
       "path": "services/hub/src/homewalk/consent.rs",
       "sha256": "6d314f536690c218a4340190645654172a9c20f56afb263693a6014647f21f5d"
     },
@@ -333,8 +345,16 @@
       "sha256": "62d3724719a289c289230014d14355e9129abec2b7bcacb3e9475a53da756095"
     },
     {
+      "path": "services/hub/tests/homewalk/native_import_fixture.rs",
+      "sha256": "b4ac2c88053c53569d118f0b04b9275a85aa9266ebbbd66a3c0b377392da742b"
+    },
+    {
       "path": "services/hub/tests/homewalk_current_consent.rs",
       "sha256": "8bac5d5d8983ad78d82f5cb105b1de3ba51363db983437888626dbe88b8e23c1"
+    },
+    {
+      "path": "services/hub/tests/homewalk_native_import.rs",
+      "sha256": "1f2b26bdc84a680d02924ccfe1c9e2399e4ab2e5b4c0739f847339c8d07d58fd"
     },
     {
       "path": "services/hub/tests/homewalk_native_installation.rs",
@@ -526,7 +546,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "b97b1fda653c4f0ebae19e36c4cc0ebe2a0001954f96bf5d081fd4a7e72bf21a"
+      "sha256": "c26291a5cf0784b036f2c49af93b0babd82271ccdfdffead1d1b66536c253ce3"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -593,6 +613,10 @@
       "sha256": "838628c1e7db92e1f773b444cc2bbbf969385b76eee93234531ced2a846c7fd2"
     },
     {
+      "path": "tests/homewalk_demo/native_import_postgres.sh",
+      "sha256": "4ad2644c4490adf9b6af9894d5e33f1573ce4e68318994d50c56dfba763569e9"
+    },
+    {
       "path": "tests/homewalk_demo/test_native_access_receipts.py",
       "sha256": "27ed5af0b062622fdedb6bdcc5c9aab00008a8806453b0ac26ed62adcac86658"
     },
@@ -635,6 +659,10 @@
     {
       "path": "tests/homewalk_demo/test_native_tree.py",
       "sha256": "7db83dac4eb53e48dee737fe9751a82677669ad7fd34393cb3092d688f842cc1"
+    },
+    {
+      "path": "tests/site-ledger/postgres.sh",
+      "sha256": "ab20f4d9701fd5b7053a23689b453ba86735af50ea558d5a11dfd16e3cec372f"
     }
   ],
   "operation_contract_version": "engram.homewalk-operations/v2",
