@@ -471,6 +471,16 @@ async fn native_import_rechecks_external_policy_after_final_original_read() {
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_import_preflights_declared_member_against_decoded_archive_budget() {
+    preflights_declared_member_budget(false).await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_preflights_declared_member_against_tree_member_budget() {
+    preflights_declared_member_budget(true).await;
+}
+
+async fn preflights_declared_member_budget(tree: bool) {
     let all = fixture::fixture();
     let fixture::Prepared {
         mut store,
@@ -487,7 +497,12 @@ async fn native_import_preflights_declared_member_against_decoded_archive_budget
         lookups: lookups.clone(),
     };
     let mut limits = fixture::limits();
-    limits.archive.max_decoded_bytes = fixture::bytes(&all["selected_member_base64"]).len() - 1;
+    let maximum = fixture::bytes(&all["selected_member_base64"]).len() - 1;
+    if tree {
+        limits.tree.max_member_bytes = u64::try_from(maximum).unwrap();
+    } else {
+        limits.archive.max_decoded_bytes = maximum;
+    }
     let mut owner = NativeImportOwner::from_local_sources(
         &fixture::context(&all),
         &document_manifest,
@@ -517,4 +532,75 @@ async fn native_import_preflights_declared_member_against_decoded_archive_budget
     assert_eq!(receipt.phase, HomewalkImportPhase::EvidencePending as i32);
     assert!(receipt.failure.as_ref().unwrap().retryable);
     assert!(receipt.claim_ids.is_empty() && receipt.projection_receipt_ids.is_empty());
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_keeps_historical_capture_but_requires_current_controller() {
+    let all = fixture::fixture();
+    let fixture::Prepared {
+        mut store,
+        journal,
+        grants,
+        request,
+        directory,
+        document_manifest,
+        document_policy,
+    } = fixture::prepare(&all).await;
+    let mut owner = NativeImportOwner::from_local_sources(
+        &fixture::context(&all),
+        &document_manifest,
+        &directory.0,
+        document_policy,
+        fixture::installation(&all),
+        journal,
+        fixture::limits(),
+    )
+    .unwrap();
+    let wire = request.encode_to_vec();
+    let before = store
+        .reconcile_native_import(
+            grants[2].secret(),
+            "native-current-controller",
+            &wire,
+            &fixture::profile(),
+            &mut owner,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        HomewalkImportReceipt::decode(before.as_slice())
+            .unwrap()
+            .phase,
+        HomewalkImportPhase::ReviewPending as i32
+    );
+    // Capture admission grants are immutable source attribution, not current
+    // source-use consent. Their revocation prevents append, not retained reads.
+    store.revoke(grants[0].grant_id()).await.unwrap();
+    assert_eq!(
+        store
+            .reconcile_native_import(
+                grants[2].secret(),
+                "native-current-controller",
+                &wire,
+                &fixture::profile(),
+                &mut owner
+            )
+            .await
+            .unwrap(),
+        before
+    );
+    store.revoke(grants[2].grant_id()).await.unwrap();
+    assert_eq!(
+        store
+            .reconcile_native_import(
+                grants[2].secret(),
+                "native-current-controller",
+                &wire,
+                &fixture::profile(),
+                &mut owner
+            )
+            .await,
+        Err(HomewalkAdmissionError::AccessDenied)
+    );
 }
