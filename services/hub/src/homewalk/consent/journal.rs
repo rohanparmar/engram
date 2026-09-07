@@ -160,64 +160,22 @@ impl CurrentConsentJournal {
             let row=tx.query_one("SELECT revision,head_sha256 FROM engram.homewalk_consent_heads WHERE enrollment_id=$1 AND revision=1",&[&enrollment]).await.map_err(|_|Error::Database)?;
             let head=read_head(&row)?;tx.commit().await.map_err(|_|Error::Database)?;return Ok(head);
         }
-        let mut sources = Vec::new();
-        sources.push(
-            super::sources::resolve(
-                &tx,
-                authority,
-                &body.corpus,
-                &authority.profile.enrollment_key,
-                authority.profile.maximum_corpus_bytes,
-            )
-            .await?,
-        );
-        sources.push(
-            super::sources::resolve(
-                &tx,
-                authority,
-                &body.coverage,
-                &authority.profile.verifier_key,
-                1_048_576,
-            )
-            .await?,
-        );
-        for person in &body.participant_authorities {
-            super::validation::current_key(&person.key, now)?;
-            sources.push(
-                super::sources::resolve(
-                    &tx,
-                    authority,
-                    &person.attestation,
-                    &person.key,
-                    4 * 1_048_576,
-                )
-                .await?,
-            );
-            sources.push(
-                super::sources::resolve(
-                    &tx,
-                    authority,
-                    &person.verification,
-                    &authority.profile.verifier_key,
-                    1_048_576,
-                )
-                .await?,
-            );
-        }
+        let sources = super::sources::enrollment_sources(&tx, authority, &body, now).await?;
         owner_scope(&tx, authority).await?;
         let digest: [u8; 32] = Sha256::digest(wire).into();
         tx.execute("INSERT INTO engram.homewalk_consent_enrollments (enrollment_id,tenant_id,site_id,receiver_actor_id,native_session_id,profile_sha256,command_wire,command_sha256,signature) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-            &[&enrollment,&tenant,&site,&receiver,&body.native_session_id,&&authority.sha256[..],&wire,&&digest[..],&signature]).await.map_err(database_error)?;
+            &[&enrollment,&tenant,&site,&receiver,&body.native_session_id,&&authority.sha256[..],&wire,&&digest[..],&signature]).await.map_err(|error| database_error(&error))?;
         let head = append_head(
             &tx,
             authority,
             &body,
             "enrollment",
-            wire,
-            signature,
+            (wire, signature),
             &corpus,
-            0,
-            &[0; 32],
+            ConsentJournalHead {
+                revision: 0,
+                sha256: [0; 32],
+            },
         )
         .await?;
         insert_manifest(
@@ -244,7 +202,7 @@ impl CurrentConsentJournal {
     }
 }
 
-pub(super) fn database_error(error: tokio_postgres::Error) -> Error {
+pub(super) fn database_error(error: &tokio_postgres::Error) -> Error {
     if error.code() == Some(&tokio_postgres::error::SqlState::UNIQUE_VIOLATION) {
         Error::Conflict
     } else {
@@ -265,7 +223,7 @@ pub(super) fn read_head(row: &tokio_postgres::Row) -> Result<ConsentJournalHead,
 pub(super) async fn lock(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
-    body: &super::wire::Enrollment,
+    body: &super::wire::EnrollmentCommand,
 ) -> Result<(), Error> {
     tx.query_one(
         "SELECT engram.lock_current_consent($1,$2,$3,$4)",
@@ -284,15 +242,15 @@ pub(super) async fn lock(
 pub(super) async fn append_head(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
-    body: &super::wire::Enrollment,
+    body: &super::wire::EnrollmentCommand,
     request_id: &str,
-    wire: &[u8],
-    signature: &[u8],
+    command: (&[u8], &[u8]),
     corpus: &[u8],
-    prior_revision: u64,
-    prior: &[u8; 32],
+    previous: ConsentJournalHead,
 ) -> Result<ConsentJournalHead, Error> {
-    let revision = prior_revision.checked_add(1).ok_or(Error::Conflict)?;
+    let (wire, signature) = command;
+    let prior = &previous.sha256;
+    let revision = previous.revision.checked_add(1).ok_or(Error::Conflict)?;
     let sql_revision = i64::try_from(revision).map_err(|_| Error::Conflict)?;
     let enrollment = super::uuid(&body.enrollment_id)?;
     let mut hash = Sha256::new();
@@ -308,14 +266,14 @@ pub(super) async fn append_head(
     let wire_digest: [u8; 32] = Sha256::digest(wire).into();
     let corpus_digest: [u8; 32] = Sha256::digest(corpus).into();
     tx.execute("INSERT INTO engram.homewalk_consent_heads (enrollment_id,revision,tenant_id,site_id,receiver_actor_id,native_session_id,request_id,prior_head_sha256,head_sha256,command_wire,command_sha256,signature,corpus_wire,corpus_sha256,state) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'ACTIVE')",
-        &[&enrollment,&sql_revision,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&request_id,&&prior[..],&&sha256[..],&wire,&&wire_digest[..],&signature,&corpus,&&corpus_digest[..]]).await.map_err(database_error)?;
+        &[&enrollment,&sql_revision,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&request_id,&&prior[..],&&sha256[..],&wire,&&wire_digest[..],&signature,&corpus,&&corpus_digest[..]]).await.map_err(|error| database_error(&error))?;
     Ok(ConsentJournalHead { revision, sha256 })
 }
 
 pub(super) async fn insert_manifest(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
-    body: &super::wire::Enrollment,
+    body: &super::wire::EnrollmentCommand,
     revision: u64,
     imported_revision: u64,
     manifest_sha256: &[u8; 32],
@@ -323,20 +281,20 @@ pub(super) async fn insert_manifest(
 ) -> Result<(), Error> {
     let digest: [u8; 32] = Sha256::digest(historical).into();
     tx.execute("INSERT INTO engram.homewalk_consent_manifest_bindings (enrollment_id,revision,tenant_id,site_id,receiver_actor_id,native_session_id,imported_revision,manifest_sha256,historical_corpus_wire,historical_corpus_sha256) VALUES ($1,$2,$3,$4,$5,$6,$7::text::numeric,$8,$9,$10)",
-        &[&super::uuid(&body.enrollment_id)?,&i64::try_from(revision).map_err(|_|Error::Conflict)?,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&imported_revision.to_string(),&&manifest_sha256[..],&historical,&&digest[..]]).await.map_err(database_error)?;
+        &[&super::uuid(&body.enrollment_id)?,&i64::try_from(revision).map_err(|_|Error::Conflict)?,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&imported_revision.to_string(),&&manifest_sha256[..],&historical,&&digest[..]]).await.map_err(|error| database_error(&error))?;
     Ok(())
 }
 
 pub(super) async fn retain_sources(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
-    body: &super::wire::Enrollment,
+    body: &super::wire::EnrollmentCommand,
     revision: u64,
     sources: &[super::sources::RetainedSource],
 ) -> Result<(), Error> {
     for source in sources {
         tx.execute("INSERT INTO engram.homewalk_consent_sources (enrollment_id,revision,tenant_id,site_id,receiver_actor_id,native_session_id,event_id,evidence_id,event_wire_sha256,source_sha256,source_bytes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
-            &[&super::uuid(&body.enrollment_id)?,&i64::try_from(revision).map_err(|_|Error::Conflict)?,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&source.event_id,&source.evidence_id,&&source.wire_sha256[..],&&source.sha256[..],&source.bytes]).await.map_err(database_error)?;
+            &[&super::uuid(&body.enrollment_id)?,&i64::try_from(revision).map_err(|_|Error::Conflict)?,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&source.event_id,&source.evidence_id,&&source.wire_sha256[..],&&source.sha256[..],&source.bytes]).await.map_err(|error| database_error(&error))?;
     }
     Ok(())
 }
@@ -344,7 +302,7 @@ pub(super) async fn retain_sources(
 pub(super) async fn queue_withdrawals(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
-    body: &super::wire::Enrollment,
+    body: &super::wire::EnrollmentCommand,
     revision: u64,
     corpus: &[u8],
 ) -> Result<(), Error> {
@@ -368,7 +326,7 @@ pub(super) async fn queue_withdrawals(
                 .ok_or(Error::InvalidCommand)?,
         )?;
         tx.execute("INSERT INTO engram.homewalk_consent_deletion_outbox (enrollment_id,revision,tenant_id,site_id,receiver_actor_id,native_session_id,deletion_request_id,revocation_sha256,request_receipt_sha256) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING",
-            &[&super::uuid(&body.enrollment_id)?,&i64::try_from(revision).map_err(|_|Error::Conflict)?,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&request,&&revocation[..],&&receipt[..]]).await.map_err(database_error)?;
+            &[&super::uuid(&body.enrollment_id)?,&i64::try_from(revision).map_err(|_|Error::Conflict)?,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&request,&&revocation[..],&&receipt[..]]).await.map_err(|error| database_error(&error))?;
         let row=tx.query_one("SELECT revocation_sha256,request_receipt_sha256 FROM engram.homewalk_consent_deletion_outbox WHERE enrollment_id=$1 AND deletion_request_id=$2",&[&super::uuid(&body.enrollment_id)?,&request]).await.map_err(|_|Error::Database)?;
         if row.get::<_, Vec<u8>>(0) != revocation || row.get::<_, Vec<u8>>(1) != receipt {
             return Err(Error::Conflict);

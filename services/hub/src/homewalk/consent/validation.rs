@@ -59,14 +59,15 @@ pub(super) fn enrollment(
     authority: &InstalledConsentAuthority,
     wire: &[u8],
     signature: &[u8],
-) -> Result<(wire::Enrollment, Vec<u8>), Error> {
+) -> Result<(wire::EnrollmentCommand, Vec<u8>), Error> {
     signed(
         authority,
         &authority.profile.enrollment_key,
         wire,
         signature,
     )?;
-    let body: wire::Enrollment = serde_json::from_slice(wire).map_err(|_| Error::InvalidCommand)?;
+    let body: wire::EnrollmentCommand =
+        serde_json::from_slice(wire).map_err(|_| Error::InvalidCommand)?;
     if body.contract_version != "engram.current-consent-enrollment/v1"
         || body.imported_revision == 0
         || body.participant_authorities.is_empty()
@@ -83,7 +84,7 @@ pub(super) fn enrollment(
     let corpus = source_bytes(&body.corpus, authority.profile.maximum_corpus_bytes)?;
     check_corpus(&body, &corpus, authority.profile.maximum_corpus_bytes)?;
     let coverage_bytes = source_bytes(&body.coverage, 1_048_576)?;
-    let coverage: wire::Coverage =
+    let coverage: wire::CoverageAgreement =
         serde_json::from_slice(&coverage_bytes).map_err(|_| Error::InvalidCommand)?;
     let p = &authority.profile;
     let participants = body
@@ -112,8 +113,69 @@ pub(super) fn enrollment(
     {
         return Err(Error::AccessDenied);
     }
+    mappings(&body.use_mappings)?;
+    let mut actors = BTreeSet::new();
+    let mut keys = BTreeSet::new();
+    let mut material_bytes = coverage_bytes.len();
+    for a in &body.participant_authorities {
+        a.key.validate()?;
+        if !actors.insert(&a.key.actor_id)
+            || !keys.insert(&a.key.public_key_hex)
+            || [
+                &p.enrollment_key.actor_id,
+                &p.verifier_key.actor_id,
+                &p.receiver_actor_id,
+            ]
+            .contains(&&a.key.actor_id)
+            || [
+                &p.enrollment_key.public_key_hex,
+                &p.verifier_key.public_key_hex,
+            ]
+            .contains(&&a.key.public_key_hex)
+        {
+            return Err(Error::InvalidConfiguration);
+        }
+        let attestation = source_bytes(&a.attestation, 4 * 1_048_576)?;
+        let verification = source_bytes(&a.verification, 1_048_576)?;
+        material_bytes += attestation.len() + verification.len();
+        if material_bytes > 32 * 1_048_576 {
+            return Err(Error::InvalidCommand);
+        }
+        delegation(&body, a, &verification, &attestation)?;
+    }
+    Ok((body, corpus))
+}
+
+fn delegation(
+    body: &wire::EnrollmentCommand,
+    a: &wire::ParticipantAuthority,
+    verification: &[u8],
+    attestation: &[u8],
+) -> Result<(), Error> {
+    let v: wire::Delegation =
+        serde_json::from_slice(verification).map_err(|_| Error::InvalidCommand)?;
+    if v.contract_version != "engram.current-consent-delegation/v1"
+        || v.enrollment_id != body.enrollment_id
+        || v.native_tenant_id != body.native_tenant_id
+        || v.native_site_id != body.native_site_id
+        || v.native_session_id != body.native_session_id
+        || v.participant_id != a.participant_id
+        || v.authority_id != a.authority_id
+        || v.basis != a.basis
+        || v.attestation_method != a.attestation_method
+        || v.attestation_sha256 != sha_hex(attestation)
+        || v.signer_actor_id != a.key.actor_id
+        || v.signer_public_key_hex != a.key.public_key_hex
+        || v.assertions != ["EXPLICIT_CONSENT", "EXPLICIT_REVOCATION"]
+    {
+        return Err(Error::AccessDenied);
+    }
+    Ok(())
+}
+
+fn mappings(mappings: &[wire::UseMapping]) -> Result<(), Error> {
     let mut purposes = BTreeSet::new();
-    for mapping in &body.use_mappings {
+    for mapping in mappings {
         if !super::token(&mapping.engram_purpose)
             || !purposes.insert(&mapping.engram_purpose)
             || ![
@@ -145,57 +207,11 @@ pub(super) fn enrollment(
             return Err(Error::InvalidCommand);
         }
     }
-    let mut actors = BTreeSet::new();
-    let mut keys = BTreeSet::new();
-    let mut material_bytes = coverage_bytes.len();
-    for a in &body.participant_authorities {
-        a.key.validate()?;
-        if !actors.insert(&a.key.actor_id)
-            || !keys.insert(&a.key.public_key_hex)
-            || [
-                &p.enrollment_key.actor_id,
-                &p.verifier_key.actor_id,
-                &p.receiver_actor_id,
-            ]
-            .contains(&&a.key.actor_id)
-            || [
-                &p.enrollment_key.public_key_hex,
-                &p.verifier_key.public_key_hex,
-            ]
-            .contains(&&a.key.public_key_hex)
-        {
-            return Err(Error::InvalidConfiguration);
-        }
-        let attestation = source_bytes(&a.attestation, 4 * 1_048_576)?;
-        let verification = source_bytes(&a.verification, 1_048_576)?;
-        material_bytes += attestation.len() + verification.len();
-        if material_bytes > 32 * 1_048_576 {
-            return Err(Error::InvalidCommand);
-        }
-        let v: wire::Delegation =
-            serde_json::from_slice(&verification).map_err(|_| Error::InvalidCommand)?;
-        if v.contract_version != "engram.current-consent-delegation/v1"
-            || v.enrollment_id != body.enrollment_id
-            || v.native_tenant_id != body.native_tenant_id
-            || v.native_site_id != body.native_site_id
-            || v.native_session_id != body.native_session_id
-            || v.participant_id != a.participant_id
-            || v.authority_id != a.authority_id
-            || v.basis != a.basis
-            || v.attestation_method != a.attestation_method
-            || v.attestation_sha256 != sha_hex(&attestation)
-            || v.signer_actor_id != a.key.actor_id
-            || v.signer_public_key_hex != a.key.public_key_hex
-            || v.assertions != ["EXPLICIT_CONSENT", "EXPLICIT_REVOCATION"]
-        {
-            return Err(Error::AccessDenied);
-        }
-    }
-    Ok((body, corpus))
+    Ok(())
 }
 
 pub(super) fn check_corpus(
-    enrollment: &wire::Enrollment,
+    enrollment: &wire::EnrollmentCommand,
     bytes: &[u8],
     maximum: usize,
 ) -> Result<Value, Error> {
