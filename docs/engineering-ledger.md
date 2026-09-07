@@ -14453,3 +14453,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Original source/status/hash semantics and prior reviewed checkpoint remain
   unchanged. Root owns independent closure and the combined fixed full gate;
   pure consistency still confers no source/consent or import Authority.
+- **C-02 consent version evidence remediation at 3958f61 (2026-09-07):**
+  Addressed the independent Standards review's present-version test gap with
+  63 independently rehashed public corpus recipes across all seven auxiliary
+  and native schema/record version fields. Valid controls and exact typed
+  unsupported-versus-malformed failures accompany actual schema checks. Seven
+  individual production-guard mutations fail at the intended public case and
+  are restored byte-for-byte; production semantics and original evidence remain
+  unchanged. The consent task report retains exact RED/GREEN provenance and
+  skipped combined gates. Root owns fresh independent closure and the combined
+  fixed full/persistence gate; no canonical task or cross-repository acceptance
+  is claimed by this regression-only slice.

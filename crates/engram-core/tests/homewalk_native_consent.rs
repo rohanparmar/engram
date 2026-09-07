@@ -1,5 +1,5 @@
 use engram_core::homewalk_native_consent::{
-    decode_consent_corpus, evaluate_consistency, ConsentRequest,
+    decode_consent_corpus, evaluate_consistency, ConsentRequest, NativeConsentError,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -148,6 +148,49 @@ fn independently_rehashed_outer_records_do_not_mask_each_native_hash_guard() {
         assert_eq!(
             format!("{:?}", decode_consent_corpus(raw, raw.len()).unwrap_err()),
             "HashMismatch",
+            "{}",
+            case["name"]
+        );
+    }
+}
+
+#[test]
+fn every_present_version_guard_rejects_independently_rehashed_unsupported_records() {
+    let fixture = vectors();
+    let cases = fixture["version_cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 63);
+    for case in cases {
+        let path = case["path"].as_str().unwrap();
+        let mut value = fixture["corpus"].clone();
+        if let Some(replacement) = case.get("replacement") {
+            *value.pointer_mut(path).unwrap() = replacement.clone();
+        } else {
+            let (parent, field) = path.rsplit_once('/').unwrap();
+            value
+                .pointer_mut(parent)
+                .unwrap()
+                .as_object_mut()
+                .unwrap()
+                .remove(field);
+        }
+        rebind(&mut value);
+        let raw = canonical(&value);
+        assert_eq!(
+            hash(&raw),
+            case["raw_sha256"].as_str().unwrap(),
+            "{}",
+            case["name"]
+        );
+        assert_eq!(raw.len() as u64, case["bytes"].as_u64().unwrap());
+        let expected = match case["expected"].as_str().unwrap() {
+            "CONSISTENT" => Ok(()),
+            "UnsupportedVersion" => Err(NativeConsentError::UnsupportedVersion),
+            "InvalidRecord" => Err(NativeConsentError::InvalidRecord),
+            unexpected => panic!("unexpected version oracle result: {unexpected}"),
+        };
+        assert_eq!(
+            decode_consent_corpus(&raw, raw.len()).map(|_| ()),
+            expected,
             "{}",
             case["name"]
         );

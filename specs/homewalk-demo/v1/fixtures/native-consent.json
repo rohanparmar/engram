@@ -1704,5 +1704,504 @@
       "name": "revocation_operation",
       "corpus_utf8": "{\"consents\":[{\"allowed_purposes\":[\"EXPORT\",\"RECONSTRUCTION\"],\"applicability\":\"APPLICABLE\",\"authority\":{\"asserted_at_utc\":\"2026-01-01T00:00:00Z\",\"assertion_type\":\"EXPLICIT_CONSENT\",\"attestation_method\":\"IN_APP_CONFIRMATION\",\"authority_id\":\"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\",\"basis\":\"SELF\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"verification_receipt_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"consent_id\":\"consent:grant-0001\",\"consent_record_sha256\":\"1e1df8661c54fb6fab4a17688c4ed17137bba46ead1bccb4fc9d34c8f56a6106\",\"consent_record_version\":\"1.0.0\",\"created_at_utc\":\"2026-01-01T00:00:00Z\",\"degraded_state\":null,\"effective_at_utc\":\"2026-01-01T00:00:00Z\",\"expires_at_utc\":\"2027-01-01T00:00:00Z\",\"operation_receipt_sha256\":\"8ca56a96105dce41d15fc7c756ff963ddf4635f4c440a5cea48df5aba6f47a48\",\"parent_lineage_sha256\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"participant_id\":\"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\",\"participant_record_sha256\":\"91199bf80997185c1d68d619dfa22ec22b991ac83c8210e52c444e0c33669414\",\"privacy_label\":\"RESTRICTED\",\"recording_modalities\":[\"RGB_VIDEO\"],\"retention\":{\"action\":\"DELETE\",\"expires_at_utc\":\"2026-12-01T00:00:00Z\",\"policy_id\":\"synthetic\"},\"schema_version\":\"1.0.0\",\"sensitive_zone_rules\":[{\"decision\":\"ALLOW\",\"reason\":\"synthetic fixture\",\"zone_id\":\"zone:synthetic\"}],\"session_id\":\"hw:v2:session:11111111111111111111111111111111:22222222222222222222222222222222\",\"site_id\":\"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\"state\":\"GRANTED\",\"tenant_id\":\"tenant:synthetic-consent\"}],\"contract_version\":\"engram.homewalk-consent-corpus/v1\",\"participants\":[{\"alias\":{\"alias_sha256\":\"69c43285c879b9963c5cb396003834426582f00001756331e92427bc59a2986e\",\"scope\":\"SESSION\",\"source\":\"PARTICIPANT_CHOSEN\",\"value\":\"person-0001\"},\"applicability\":\"APPLICABLE\",\"consent_inference_prohibited\":true,\"consent_requirement\":\"OPTIONAL\",\"created_at_utc\":\"2026-01-01T00:00:00Z\",\"degraded_state\":null,\"parent_lineage_sha256\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"participant_id\":\"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\",\"participant_record_sha256\":\"91199bf80997185c1d68d619dfa22ec22b991ac83c8210e52c444e0c33669414\",\"participant_record_version\":\"1.0.0\",\"privacy_label\":\"CONFIDENTIAL\",\"role\":\"PARTICIPANT\",\"schema_version\":\"1.0.0\",\"session_id\":\"hw:v2:session:11111111111111111111111111111111:22222222222222222222222222222222\",\"site_id\":\"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\"tenant_id\":\"tenant:synthetic-consent\"}],\"revocations\":[{\"applicability\":\"APPLICABLE\",\"audit\":{\"event_sha256\":\"103ea77b0fb13f93c2266cc95cfd13cb0b9786832f36acea93a027e80ae28bf6\",\"mode\":\"APPEND_ONLY\",\"new_audit_head_sha256\":\"17abd76684940ee5428f0b5498c307a4d40499195ea1fbd146e2de5b489e03ae\",\"prior_audit_head_sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"authority\":{\"asserted_at_utc\":\"2026-01-01T00:00:00Z\",\"assertion_type\":\"EXPLICIT_REVOCATION\",\"attestation_method\":\"IN_APP_CONFIRMATION\",\"authority_id\":\"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\",\"basis\":\"SELF\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"verification_receipt_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"block_operations\":[\"BENCHMARK_SELECTION\",\"CAPTURE\",\"EXPORT\",\"MODEL_ACCESS\",\"PROCESSING\",\"RENDERING\",\"RETRIEVAL\",\"SUPPORT_PACKAGE\"],\"consent_id\":\"consent:grant-0001\",\"consent_record_sha256\":\"1e1df8661c54fb6fab4a17688c4ed17137bba46ead1bccb4fc9d34c8f56a6106\",\"created_at_utc\":\"2026-06-01T00:00:00Z\",\"degraded_state\":null,\"deletion_workflow\":{\"deletion_request_id\":\"deletion:sha256:0adcc9619e2326a87eda138fcb1bbf661577f0ffed358446c27947ba8fea7bfc\",\"request_receipt_sha256\":\"977392cbcbe8e61f57ba11763c06d42637865858a42b68c570e48f2db1cd8874\",\"requested_at_utc\":\"2026-06-01T00:00:00Z\",\"scope\":\"PARTICIPANT_EVIDENCE\",\"state\":\"QUEUED\"},\"effective_at_utc\":\"2026-06-01T00:00:00Z\",\"effective_session_time_ns\":123456,\"operation_receipt_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"parent_lineage_sha256\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"],\"participant_id\":\"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\",\"privacy_label\":\"RESTRICTED\",\"reason\":\"synthetic withdrawal \\ud83e\\uddea\",\"revocation_id\":\"revocation:withdraw-0001\",\"revocation_record_sha256\":\"1b01e6eb1200aec39e6ab32859d5b560d742ae677dcfcf75edf7ce5b50075471\",\"revocation_record_version\":\"1.0.0\",\"revoked_purposes\":[],\"schema_version\":\"1.0.0\",\"scope\":\"ALL\",\"session_id\":\"hw:v2:session:11111111111111111111111111111111:22222222222222222222222222222222\",\"site_id\":\"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\"tenant_id\":\"tenant:synthetic-consent\"}]}"
     }
+  ],
+  "version_cases": [
+    {
+      "name": "/contract_version/supported",
+      "path": "/contract_version",
+      "expected": "CONSISTENT",
+      "replacement": "engram.homewalk-consent-corpus/v1",
+      "raw_sha256": "d81a4f58a1e0c18528f373223626878f8406ddc2b8c4d4a6a2f04cfc9ee22271",
+      "bytes": 5137
+    },
+    {
+      "name": "/contract_version/unsupported",
+      "path": "/contract_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "engram.homewalk-consent-corpus/v2",
+      "raw_sha256": "42a55a641880424bd6a28cb9eb9b997ae534841196b76d06c9a619b6a49b594d",
+      "bytes": 5137
+    },
+    {
+      "name": "/contract_version/empty",
+      "path": "/contract_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "",
+      "raw_sha256": "3b5ca19c780eca2963cb3527481146a5aca6c1bd08ab7561261c1b9f698026da",
+      "bytes": 5104
+    },
+    {
+      "name": "/contract_version/number",
+      "path": "/contract_version",
+      "expected": "InvalidRecord",
+      "replacement": 1,
+      "raw_sha256": "ea24a34cf5af5c12044109864047f36d5399d89af3f9b42e48355ff46471ea75",
+      "bytes": 5103
+    },
+    {
+      "name": "/contract_version/boolean",
+      "path": "/contract_version",
+      "expected": "InvalidRecord",
+      "replacement": true,
+      "raw_sha256": "5c5cdad59a45f3f636e4157d2ab3e3f73edcafb7d4408ece81748ed8bcaef8ea",
+      "bytes": 5106
+    },
+    {
+      "name": "/contract_version/null",
+      "path": "/contract_version",
+      "expected": "InvalidRecord",
+      "replacement": null,
+      "raw_sha256": "5c336760a8da890c9ca926618ea9737cd71880eaf844c160b6dd373c76e74c6c",
+      "bytes": 5106
+    },
+    {
+      "name": "/contract_version/array",
+      "path": "/contract_version",
+      "expected": "InvalidRecord",
+      "replacement": [],
+      "raw_sha256": "e04c6b3b3b4c2bb5c9a45f66d88e1d129e8c714dd11f1aee7e5d3be7636c43e3",
+      "bytes": 5104
+    },
+    {
+      "name": "/contract_version/object",
+      "path": "/contract_version",
+      "expected": "InvalidRecord",
+      "replacement": {},
+      "raw_sha256": "7f93a2c2a0f07ee34634450a054fe487edbf5c45a115e26c77fb8025ad9ba863",
+      "bytes": 5104
+    },
+    {
+      "name": "/contract_version/missing",
+      "path": "/contract_version",
+      "expected": "InvalidRecord",
+      "raw_sha256": "289159b410b036778a3dab1c54692c785c7eed9b7d507693b507c447c95582a2",
+      "bytes": 5082
+    },
+    {
+      "name": "/participants/0/schema_version/supported",
+      "path": "/participants/0/schema_version",
+      "expected": "CONSISTENT",
+      "replacement": "1.0.0",
+      "raw_sha256": "d81a4f58a1e0c18528f373223626878f8406ddc2b8c4d4a6a2f04cfc9ee22271",
+      "bytes": 5137
+    },
+    {
+      "name": "/participants/0/schema_version/unsupported",
+      "path": "/participants/0/schema_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "2.0.0",
+      "raw_sha256": "3bc5f13e597f41d619a2c5e61d83cb8534162e1ea0804da3734bc64768663f4b",
+      "bytes": 5137
+    },
+    {
+      "name": "/participants/0/schema_version/empty",
+      "path": "/participants/0/schema_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "",
+      "raw_sha256": "982e3012a08dd480b9e71ba4951615b5998f70c56f1b159c14bd405fc0e83a06",
+      "bytes": 5132
+    },
+    {
+      "name": "/participants/0/schema_version/number",
+      "path": "/participants/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": 1,
+      "raw_sha256": "1346441fdcf9c10f38306b3709dd5da134982c667c15125e5674b2fb804093ac",
+      "bytes": 5131
+    },
+    {
+      "name": "/participants/0/schema_version/boolean",
+      "path": "/participants/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": true,
+      "raw_sha256": "241b7b10f1008d7f5775bd18a921845a6147ef05bccdb668ffef217d75a759e6",
+      "bytes": 5134
+    },
+    {
+      "name": "/participants/0/schema_version/null",
+      "path": "/participants/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": null,
+      "raw_sha256": "a3bceeff0afc1203895139d5d446722c4bd0c05dc8e50bd77d44b9597bc80412",
+      "bytes": 5134
+    },
+    {
+      "name": "/participants/0/schema_version/array",
+      "path": "/participants/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": [],
+      "raw_sha256": "b55c4a33661b83c700b6e2b27e02d12f0847321e2b0522adbdde9e396200d0b8",
+      "bytes": 5132
+    },
+    {
+      "name": "/participants/0/schema_version/object",
+      "path": "/participants/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": {},
+      "raw_sha256": "59c839492157bb7fff0b0782a1ce052bfce6038f2a0c3ec6c188471d7ece3a92",
+      "bytes": 5132
+    },
+    {
+      "name": "/participants/0/schema_version/missing",
+      "path": "/participants/0/schema_version",
+      "expected": "InvalidRecord",
+      "raw_sha256": "b8aadb5ffd73581d658af47e021ea08dd1739381a773949a9a0eadfc804fb325",
+      "bytes": 5112
+    },
+    {
+      "name": "/participants/0/participant_record_version/supported",
+      "path": "/participants/0/participant_record_version",
+      "expected": "CONSISTENT",
+      "replacement": "1.0.0",
+      "raw_sha256": "d81a4f58a1e0c18528f373223626878f8406ddc2b8c4d4a6a2f04cfc9ee22271",
+      "bytes": 5137
+    },
+    {
+      "name": "/participants/0/participant_record_version/unsupported",
+      "path": "/participants/0/participant_record_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "2.0.0",
+      "raw_sha256": "df55b241f17159e1073909c4ae24e9790f41475a1caa490c25a88aa3356b1e56",
+      "bytes": 5137
+    },
+    {
+      "name": "/participants/0/participant_record_version/empty",
+      "path": "/participants/0/participant_record_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "",
+      "raw_sha256": "cdddab483c5647d5aa0167ff9ca178d26314d22ac7da9f18371485362d2d6dbb",
+      "bytes": 5132
+    },
+    {
+      "name": "/participants/0/participant_record_version/number",
+      "path": "/participants/0/participant_record_version",
+      "expected": "InvalidRecord",
+      "replacement": 1,
+      "raw_sha256": "1802f0544bfb342b825d6788593bc1980f3a79116679e59087de391a98a5a0d3",
+      "bytes": 5131
+    },
+    {
+      "name": "/participants/0/participant_record_version/boolean",
+      "path": "/participants/0/participant_record_version",
+      "expected": "InvalidRecord",
+      "replacement": true,
+      "raw_sha256": "2a91965361bfa010502a1034df35e9e4567d3fa81b64964cbef089b62ad62421",
+      "bytes": 5134
+    },
+    {
+      "name": "/participants/0/participant_record_version/null",
+      "path": "/participants/0/participant_record_version",
+      "expected": "InvalidRecord",
+      "replacement": null,
+      "raw_sha256": "f7474831d6d2a482912b04ff3a500c2cf2da2a41e133998f6e351dec8be33c5c",
+      "bytes": 5134
+    },
+    {
+      "name": "/participants/0/participant_record_version/array",
+      "path": "/participants/0/participant_record_version",
+      "expected": "InvalidRecord",
+      "replacement": [],
+      "raw_sha256": "cf460e37dee5d1afb7c59753e7540c0fd281d5dae05573d1458128d51ea5c8b3",
+      "bytes": 5132
+    },
+    {
+      "name": "/participants/0/participant_record_version/object",
+      "path": "/participants/0/participant_record_version",
+      "expected": "InvalidRecord",
+      "replacement": {},
+      "raw_sha256": "a4959c085daae40ad819fed29bcb7271dd862b6f115458cd885b209e458ff75d",
+      "bytes": 5132
+    },
+    {
+      "name": "/participants/0/participant_record_version/missing",
+      "path": "/participants/0/participant_record_version",
+      "expected": "InvalidRecord",
+      "raw_sha256": "7f1bc7469c00c882c90c53be93ad08012bebe74d7b34bdb1794fa3454ff938df",
+      "bytes": 5100
+    },
+    {
+      "name": "/consents/0/schema_version/supported",
+      "path": "/consents/0/schema_version",
+      "expected": "CONSISTENT",
+      "replacement": "1.0.0",
+      "raw_sha256": "d81a4f58a1e0c18528f373223626878f8406ddc2b8c4d4a6a2f04cfc9ee22271",
+      "bytes": 5137
+    },
+    {
+      "name": "/consents/0/schema_version/unsupported",
+      "path": "/consents/0/schema_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "2.0.0",
+      "raw_sha256": "b8f217a7629451a77f6ddebe44178e16b3549340fbd3abce33af026415da1ab5",
+      "bytes": 5137
+    },
+    {
+      "name": "/consents/0/schema_version/empty",
+      "path": "/consents/0/schema_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "",
+      "raw_sha256": "feba1846f59422da8264b138fe4ee513872a40edad250613fe0a20cea90335aa",
+      "bytes": 5132
+    },
+    {
+      "name": "/consents/0/schema_version/number",
+      "path": "/consents/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": 1,
+      "raw_sha256": "8864a47cfdb53359236b13009914067cd2a9b11d50a20dced746a3b64d255042",
+      "bytes": 5131
+    },
+    {
+      "name": "/consents/0/schema_version/boolean",
+      "path": "/consents/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": true,
+      "raw_sha256": "12ee934d6f8fb7810189e5a1dc7f9367b53c63d614bec45214bcca645dc40707",
+      "bytes": 5134
+    },
+    {
+      "name": "/consents/0/schema_version/null",
+      "path": "/consents/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": null,
+      "raw_sha256": "4eb48edc9d10b6ea95e65c52f801222d1700bc23a0c468c0dc8c0caccc5cf703",
+      "bytes": 5134
+    },
+    {
+      "name": "/consents/0/schema_version/array",
+      "path": "/consents/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": [],
+      "raw_sha256": "e9063aa220e06d77dddac8525f0e768e766cc54ac63e75a743eca0f1ee0cd5c6",
+      "bytes": 5132
+    },
+    {
+      "name": "/consents/0/schema_version/object",
+      "path": "/consents/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": {},
+      "raw_sha256": "b6c7622266983e53430603d778cd3c89f5e0fc6519932f55f2af9cc07385fb1c",
+      "bytes": 5132
+    },
+    {
+      "name": "/consents/0/schema_version/missing",
+      "path": "/consents/0/schema_version",
+      "expected": "InvalidRecord",
+      "raw_sha256": "0bac6cf3293fd352fee006d1f2fd796d594f0de25ff722c4329b903786fb3687",
+      "bytes": 5112
+    },
+    {
+      "name": "/consents/0/consent_record_version/supported",
+      "path": "/consents/0/consent_record_version",
+      "expected": "CONSISTENT",
+      "replacement": "1.0.0",
+      "raw_sha256": "d81a4f58a1e0c18528f373223626878f8406ddc2b8c4d4a6a2f04cfc9ee22271",
+      "bytes": 5137
+    },
+    {
+      "name": "/consents/0/consent_record_version/unsupported",
+      "path": "/consents/0/consent_record_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "2.0.0",
+      "raw_sha256": "1f923b32af02a4701451a63a3d3f8c3e41e6c010eb612fbef2aff97e9aa41dfa",
+      "bytes": 5137
+    },
+    {
+      "name": "/consents/0/consent_record_version/empty",
+      "path": "/consents/0/consent_record_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "",
+      "raw_sha256": "2b24fd7ad04d1354cf745bce91668a825677a78677a0f09b9375e66571b0e679",
+      "bytes": 5132
+    },
+    {
+      "name": "/consents/0/consent_record_version/number",
+      "path": "/consents/0/consent_record_version",
+      "expected": "InvalidRecord",
+      "replacement": 1,
+      "raw_sha256": "b8425c8c7c9943872f50573db7f0528f42216219abac021588afe5695d711b23",
+      "bytes": 5131
+    },
+    {
+      "name": "/consents/0/consent_record_version/boolean",
+      "path": "/consents/0/consent_record_version",
+      "expected": "InvalidRecord",
+      "replacement": true,
+      "raw_sha256": "b41d61d2706915dd4b78858d1597e176d9f24c01520b3c4209b88f3e7d062646",
+      "bytes": 5134
+    },
+    {
+      "name": "/consents/0/consent_record_version/null",
+      "path": "/consents/0/consent_record_version",
+      "expected": "InvalidRecord",
+      "replacement": null,
+      "raw_sha256": "4c7f5455a1f2f88f9da87882454c2dc8b8d28dedce4f235714d36373e44bc639",
+      "bytes": 5134
+    },
+    {
+      "name": "/consents/0/consent_record_version/array",
+      "path": "/consents/0/consent_record_version",
+      "expected": "InvalidRecord",
+      "replacement": [],
+      "raw_sha256": "92077691f544847aeac64005a8ab839f792c7324ae169032e337ed7cd5884307",
+      "bytes": 5132
+    },
+    {
+      "name": "/consents/0/consent_record_version/object",
+      "path": "/consents/0/consent_record_version",
+      "expected": "InvalidRecord",
+      "replacement": {},
+      "raw_sha256": "c3b2f4151145e1467de189cd9f1e47ce3c275695567ac02ccc48c7df327256fb",
+      "bytes": 5132
+    },
+    {
+      "name": "/consents/0/consent_record_version/missing",
+      "path": "/consents/0/consent_record_version",
+      "expected": "InvalidRecord",
+      "raw_sha256": "32dddcbecb497557245550bf3dc21a11b47cb57367e1e07cf5957c0a2edd0ea7",
+      "bytes": 5104
+    },
+    {
+      "name": "/revocations/0/schema_version/supported",
+      "path": "/revocations/0/schema_version",
+      "expected": "CONSISTENT",
+      "replacement": "1.0.0",
+      "raw_sha256": "d81a4f58a1e0c18528f373223626878f8406ddc2b8c4d4a6a2f04cfc9ee22271",
+      "bytes": 5137
+    },
+    {
+      "name": "/revocations/0/schema_version/unsupported",
+      "path": "/revocations/0/schema_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "2.0.0",
+      "raw_sha256": "3d280b21105675966b0d5c5b96d7c1ac56bfb91efde99c2d285152757374339a",
+      "bytes": 5137
+    },
+    {
+      "name": "/revocations/0/schema_version/empty",
+      "path": "/revocations/0/schema_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "",
+      "raw_sha256": "2c7dca8378521155d29fcb9736edbc03f87c74ccc48bfccaf911ac415139d00c",
+      "bytes": 5132
+    },
+    {
+      "name": "/revocations/0/schema_version/number",
+      "path": "/revocations/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": 1,
+      "raw_sha256": "9b8ffe0b12e9b31894421859636baa7f1227aebd265e85fa94c963c54247a1ff",
+      "bytes": 5131
+    },
+    {
+      "name": "/revocations/0/schema_version/boolean",
+      "path": "/revocations/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": true,
+      "raw_sha256": "94ec9209f8517ec7aecd6e25b72e1ba3487b12a0748d7380dfc2e6d6b379e32a",
+      "bytes": 5134
+    },
+    {
+      "name": "/revocations/0/schema_version/null",
+      "path": "/revocations/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": null,
+      "raw_sha256": "6e7e43caf114deca3d044a4c1ec39cd536a6dbe359af20f683c10f5eb248c4c1",
+      "bytes": 5134
+    },
+    {
+      "name": "/revocations/0/schema_version/array",
+      "path": "/revocations/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": [],
+      "raw_sha256": "de195219cd24b1ca9b0f3aa32dc6c30f1b0ead149fd22e517a845972908b337c",
+      "bytes": 5132
+    },
+    {
+      "name": "/revocations/0/schema_version/object",
+      "path": "/revocations/0/schema_version",
+      "expected": "InvalidRecord",
+      "replacement": {},
+      "raw_sha256": "9aa30915e7acabb6133d108a82ae0ba89147f8cf56b1bdf499417fbcaadff11e",
+      "bytes": 5132
+    },
+    {
+      "name": "/revocations/0/schema_version/missing",
+      "path": "/revocations/0/schema_version",
+      "expected": "InvalidRecord",
+      "raw_sha256": "87f56170ceefa84ebafda812f73d7e456b94c615382c12e05631bdca51cf371f",
+      "bytes": 5112
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/supported",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "CONSISTENT",
+      "replacement": "1.0.0",
+      "raw_sha256": "d81a4f58a1e0c18528f373223626878f8406ddc2b8c4d4a6a2f04cfc9ee22271",
+      "bytes": 5137
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/unsupported",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "2.0.0",
+      "raw_sha256": "04c2b3661397c14a85e5944ca387b32c8b31c0e70ba8fdc5715533b868b91c65",
+      "bytes": 5137
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/empty",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "UnsupportedVersion",
+      "replacement": "",
+      "raw_sha256": "dda1d657315a091ac47f0c0258909150589ef8c0291fae2d6f2116799a49bf52",
+      "bytes": 5132
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/number",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "InvalidRecord",
+      "replacement": 1,
+      "raw_sha256": "68a68071a22ab6bd818ddf37766dddb7f177b495c19e9f0a4240f217229ae4ba",
+      "bytes": 5131
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/boolean",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "InvalidRecord",
+      "replacement": true,
+      "raw_sha256": "dbe25f8c377ebfbdf8bc39a6ecfcbbee1c40abefa6cc52aae2b8c8123227457a",
+      "bytes": 5134
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/null",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "InvalidRecord",
+      "replacement": null,
+      "raw_sha256": "ee71b624d0bf845832e59fb4c3a5ccfd1487b256b0e15258cd7a11cb775ca55e",
+      "bytes": 5134
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/array",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "InvalidRecord",
+      "replacement": [],
+      "raw_sha256": "538aae79a5915ac0074894930af05ed1630ea35e136bda95a27827fd3dc36951",
+      "bytes": 5132
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/object",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "InvalidRecord",
+      "replacement": {},
+      "raw_sha256": "af77d37967b957ec682dbd0bf355c1e150c7d3572e68d1213d31f1921d7d33a3",
+      "bytes": 5132
+    },
+    {
+      "name": "/revocations/0/revocation_record_version/missing",
+      "path": "/revocations/0/revocation_record_version",
+      "expected": "InvalidRecord",
+      "raw_sha256": "1b1d1d5a80604abe48e789f95ce1ff828a5017862fe6c0da82f7c8d5371b8910",
+      "bytes": 5101
+    }
   ]
 }
