@@ -887,6 +887,59 @@ def integrity_vectors():
     return result
 
 
+def version_corpus(case):
+    corpus = copy.deepcopy(vectors()["corpus"])
+    parts = case["path"].strip("/").split("/")
+    record = corpus if len(parts) == 1 else corpus[parts[0]][0]
+    if "replacement" in case:
+        record[parts[-1]] = case["replacement"]
+    else:
+        del record[parts[-1]]
+    rebind(corpus)
+    return corpus
+
+
+def version_vectors():
+    """Hash-valid recipes distinguish version guards from shape/hash rejection."""
+    result = []
+    for path in (
+        "/contract_version",
+        "/participants/0/schema_version",
+        "/participants/0/participant_record_version",
+        "/consents/0/schema_version",
+        "/consents/0/consent_record_version",
+        "/revocations/0/schema_version",
+        "/revocations/0/revocation_record_version",
+    ):
+        envelope = path == "/contract_version"
+        values = (
+            (
+                "supported",
+                "engram.homewalk-consent-corpus/v1" if envelope else "1.0.0",
+                "CONSISTENT",
+            ),
+            (
+                "unsupported",
+                "engram.homewalk-consent-corpus/v2" if envelope else "2.0.0",
+                "UnsupportedVersion",
+            ),
+            ("empty", "", "UnsupportedVersion"),
+            ("number", 1, "InvalidRecord"),
+            ("boolean", True, "InvalidRecord"),
+            ("null", None, "InvalidRecord"),
+            ("array", [], "InvalidRecord"),
+            ("object", {}, "InvalidRecord"),
+            ("missing", None, "InvalidRecord"),
+        )
+        for label, replacement, expected in values:
+            case = {"name": path + "/" + label, "path": path, "expected": expected}
+            if label != "missing":
+                case["replacement"] = replacement
+            raw = canonical(version_corpus(case))
+            result.append(case | {"raw_sha256": digest(raw), "bytes": len(raw)})
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
@@ -896,6 +949,7 @@ if __name__ == "__main__":
         "endpoint_cases": endpoint_vectors(),
         "numeric_cases": numeric_vectors(),
         "integrity_cases": integrity_vectors(),
+        "version_cases": version_vectors(),
     }
     for path, value in ((OUTPUT, data), (SCHEMA, schema())):
         rendered = json.dumps(value, indent=2, ensure_ascii=True) + "\n"

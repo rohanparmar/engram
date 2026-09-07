@@ -14464,3 +14464,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   [checkpoint report](task-reports/E-03-native-checkpoint-3958f61.md) and verified
   archive. Main, original source hashes, canonical statuses and Homewalk handoff
   remain unchanged; current authority and full campaign acceptance are not claimed.
+- **C-02 consent version evidence remediation at 3958f61 (2026-09-07):**
+  Addressed the independent Standards review's present-version test gap with
+  63 independently rehashed public corpus recipes across all seven auxiliary
+  and native schema/record version fields. Valid controls and exact typed
+  unsupported-versus-malformed failures accompany actual schema checks. Seven
+  individual production-guard mutations fail at the intended public case and
+  are restored byte-for-byte; production semantics and original evidence remain
+  unchanged. The consent task report retains exact RED/GREEN provenance and
+  skipped combined gates. Root owns fresh independent closure and the combined
+  fixed full/persistence gate; no canonical task or cross-repository acceptance
+  is claimed by this regression-only slice.

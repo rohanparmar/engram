@@ -17,6 +17,8 @@ from generate_native_consent import (
     rebind,
     schema,
     vectors,
+    version_corpus,
+    version_vectors,
 )
 
 try:
@@ -32,6 +34,7 @@ class NativeConsentOracle(unittest.TestCase):
             "endpoint_cases": endpoint_vectors(),
             "numeric_cases": numeric_vectors(),
             "integrity_cases": integrity_vectors(),
+            "version_cases": version_vectors(),
         }
         self.assertEqual(json.loads(OUTPUT.read_text()), expected)
         self.assertEqual(json.loads(SCHEMA.read_text()), schema())
@@ -69,6 +72,33 @@ class NativeConsentOracle(unittest.TestCase):
                 original["revocations"][0]["operation_receipt_sha256"],
             )
 
+    def test_version_recipes_bind_complete_rehashed_corpora(self):
+        cases = version_vectors()
+        self.assertEqual(len(cases), 63)
+        self.assertEqual(sum(c["expected"] == "CONSISTENT" for c in cases), 7)
+        self.assertEqual(sum(c["expected"] == "UnsupportedVersion" for c in cases), 14)
+        self.assertEqual(sum(c["expected"] == "InvalidRecord" for c in cases), 42)
+        original = vectors()["corpus"]
+        for case in cases:
+            with self.subTest(case=case["name"]):
+                corpus = version_corpus(case)
+                raw = canonical(corpus)
+                self.assertEqual(digest(raw), case["raw_sha256"])
+                self.assertEqual(len(raw), case["bytes"])
+                self.assertEqual(
+                    corpus["consents"][0]["participant_record_sha256"],
+                    corpus["participants"][0]["participant_record_sha256"],
+                )
+                self.assertEqual(
+                    corpus["revocations"][0]["consent_record_sha256"],
+                    corpus["consents"][0]["consent_record_sha256"],
+                )
+                if case["path"] != "/contract_version" and case["expected"] != "CONSISTENT":
+                    self.assertNotEqual(
+                        corpus["revocations"][0]["operation_receipt_sha256"],
+                        original["revocations"][0]["operation_receipt_sha256"],
+                    )
+
     @unittest.skipIf(
         jsonschema is None, "jsonschema unavailable: native consent machine-schema check NOT_RUN"
     )
@@ -89,6 +119,12 @@ class NativeConsentOracle(unittest.TestCase):
                 validator.is_valid(endpoint_corpus(case["kind"], case["count"])),
                 case["accepted"],
                 case,
+            )
+        for case in version_vectors():
+            self.assertEqual(
+                validator.is_valid(version_corpus(case)),
+                case["expected"] == "CONSISTENT",
+                case["name"],
             )
         unknown = copy.deepcopy(vectors()["corpus"])
         unknown["current_authorized"] = True

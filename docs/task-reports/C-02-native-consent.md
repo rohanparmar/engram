@@ -117,3 +117,65 @@ full gate. Homewalk/Swift/device/current-consent authority, producer-native
 execution, downstream qualified Claims and cross-repository acceptance are
 NOT_RUN here. The exact signed Engram implementation plus schema/fixture file
 hashes must accompany Homewalk's future consumer lock.
+
+## Standards review remediation: explicit present versions
+
+The independent Standards review of fixed integration
+`3958f612ee5b737c95191296391881fb952d3209` identified a P2 **test/evidence gap**:
+the prior missing-field negatives did not exercise present-but-unsupported
+version comparisons. This bounded remediation uses new isolated branch
+`task/C-02-consent-version-evidence`, based exactly on that reviewed revision.
+It does not rewrite the original `b458916` evidence or claim an observed
+production defect. Canonical source/task status and production code are unchanged.
+
+The public `decode_consent_corpus` regression covers all seven version fields:
+the auxiliary `contract_version`, and each participant/consent/revocation
+`schema_version` and native named record-version field. Each has nine cases:
+supported string, unsupported string, empty string, number, Boolean, null,
+array, object and missing field. The 63 recipes contain seven valid controls,
+14 exact `UnsupportedVersion` results and 42 exact `InvalidRecord` shape results.
+The actual unsupported strings are auxiliary `engram.homewalk-consent-corpus/v2`
+and embedded `2.0.0`; supported constants remain unchanged.
+
+Independent Python regenerates every self/domain hash and downstream
+participant→consent→revocation binding. Rust reconstructs the complete corpus,
+matches Python's exact canonical byte length and SHA-256, then asserts the exact
+public result. Thus rejection is not accidentally satisfied by stale hashes.
+The actual schema validator consumes the same valid and invalid corpora; raw
+corpus recipes keep the fixture addition small without omitting complete bytes
+from the runtime test. No production encoder is used for test expectations.
+
+Exact development output directory:
+`/tmp/engram-consent-version-evidence.qbDj8f/`. Every command has its unabridged
+log and receipt with command, times, SHA/byte size, Git HEAD and dirty/clean status.
+`02` is genuine runtime RED after replacing only the envelope version predicate
+with `true`; `04` is GREEN after restoring it. `05`–`10` independently bypass
+each native schema/record comparison by passing the supported constant instead
+of just that field. All seven mutations fail at the intended unsupported case,
+with actual `Ok(())` versus expected `Err(UnsupportedVersion)`, not a compiler
+error or unrelated hash error. Each mutation is restored immediately; the
+production file remains exactly SHA-256
+`21f9111be19691fbb3465b0714b5f6a0418186dca209b3584081a31a3d403380`.
+The supplement's portable archive retains all RED and restored GREEN outputs.
+
+The initial explicit Python3.14/jsonschema run (`03`) passes all six tests,
+including schema acceptance/rejection for all 63 version cases. Restored public
+tests (`12`) pass all eleven; strict all-target core Clippy (`13`), Python Ruff
+(`17`) and 118-file generated-manifest regeneration (`16`) pass. Pinned Python
+(`14`) passes five with one explicit optional-schema skip; explicit system
+schema (`15`) passes all six. An optional direct `.venv/bin/python -m mkdocs`
+attempt (`18`) fails because the default group does not install MkDocs. The
+documented `scripts/docs.sh links` wrapper (`19`) uses the existing locked docs
+group; the failed direct invocation is retained rather than relabeled as a
+source defect. No dependency pin changes are needed.
+
+Final narrow
+public tests, all-target Clippy, formatting, pinned Python, explicit system
+schema and generated-manifest results are recorded separately on the clean
+signed checkpoint. The full combined `just lint`, `just test` and explicit
+persistence integration are **NOT_RUN in this remediation lane**, because root
+is already running the combined fixed gate. Supplemental schema execution does
+not hide the optional jsonschema skip in the pinned environment. Root owns
+fresh independent finding closure; this author does not self-certify closure.
+No current consent authority, Homewalk/Swift/device execution, cross-repository
+or complete campaign-task acceptance is inferred from this local regression.
