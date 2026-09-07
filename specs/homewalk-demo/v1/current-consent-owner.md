@@ -118,6 +118,18 @@ identities to the append-only outbox. QUEUED is not deletion execution: derived
 memory invalidation, payload erasure, backups, legal holds and downstream receipts
 remain separate E-17/M13-003 work and acceptance.
 
+`engram.current-consent-suspension/v1` is a closed, enrollment-key-signed command
+with `enrollment_id`, `request_id`, `expected_revision`, `expected_head_sha256`
+and reason `AUTHORITY_WITHDRAWN` or `COVERAGE_INTERRUPTED`. It appends terminal
+SUSPENDED state under the same lock, retaining the exact current native corpus.
+There is no resume, replacement enrollment or independent manifest reset. Exact
+retry returns the same append identity; changed bytes conflict. Only the installed
+enrollment key must remain current for suspension, because withdrawing delegated
+use cannot depend on a still-current participant or verifier key. This does not
+create a native revocation record or a deletion-request identity. The receiving
+deployment must suspend before using a coverage arrangement known to be interrupted;
+actual upstream synchronization and authority qualification remain NOT_RUN.
+
 ## Database isolation
 
 Migration 0036 creates a distinct NOLOGIN/NOBYPASSRLS consent receiver role.

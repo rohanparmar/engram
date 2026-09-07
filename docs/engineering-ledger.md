@@ -14511,3 +14511,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   import-role direct reads, ticket minting, receiver-role assumption and forged
   ticket use are denied; exception recovery preserves caller scope. This remains
   a synthetic local receiver test, not native authority or campaign acceptance.
+- **E-03 current-consent authenticated lifecycle (2026-09-07):** Added terminal
+  signed suspension preserving native history and independently framed append
+  identity. Genuine PostgreSQL REDs exposed two copied-source metadata omissions
+  and a participant-key expiry gap after blocking enrollment work; restored
+  positive/negative checks pass. Actual effects expiry and transaction-bound
+  ticket replay/scope controls also pass. Broader concurrency and fixed integrated
+  gates remain pending; no native authority, erasure or campaign status claim.

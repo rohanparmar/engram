@@ -127,6 +127,24 @@ pub(super) struct Update {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub(super) struct Suspension {
+    pub contract_version: String,
+    pub enrollment_id: String,
+    pub request_id: String,
+    pub expected_revision: u64,
+    pub expected_head_sha256: String,
+    pub reason: SuspensionReason,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub(super) enum SuspensionReason {
+    AuthorityWithdrawn,
+    CoverageInterrupted,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct ManifestBinding {
     pub contract_version: String,
     pub enrollment_id: String,

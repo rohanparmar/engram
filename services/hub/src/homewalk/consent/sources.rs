@@ -5,7 +5,7 @@ use ed25519_dalek::VerifyingKey;
 use engram_core::event::{
     evidence_object_schema_registration, SchemaAdmission, SchemaValidatedEventEnvelope,
 };
-use engram_core::proto::{EvidenceObject, PrivacyClass, RetentionClass};
+use engram_core::proto::{EvidenceKind, EvidenceObject, PrivacyClass, RetentionClass};
 use engram_core::signature::{
     verify, IntegrityVerifiedEventEnvelope, KeyValidity, VerificationKeyRecord,
 };
@@ -255,7 +255,7 @@ pub(super) async fn resolve(
     {
         return Err(Error::AccessDenied);
     }
-    check_created(&row, &evidence)?;
+    check_metadata(&row, &evidence)?;
     Ok(RetainedSource {
         event_id,
         evidence_id,
@@ -265,10 +265,18 @@ pub(super) async fn resolve(
     })
 }
 
-fn check_created(row: &tokio_postgres::Row, evidence: &EvidenceObject) -> Result<(), Error> {
+fn check_metadata(row: &tokio_postgres::Row, evidence: &EvidenceObject) -> Result<(), Error> {
     let created = evidence.created_at.as_ref().ok_or(Error::AccessDenied)?;
+    let kind = EvidenceKind::try_from(evidence.kind).map_err(|_| Error::AccessDenied)?;
+    let key_reference = match (evidence.encrypted, evidence.key_reference.is_empty()) {
+        (false, true) => None,
+        (true, false) => Some(evidence.key_reference.as_slice()),
+        _ => return Err(Error::AccessDenied),
+    };
     if row.get::<_, DateTime<Utc>>("created_at").timestamp_micros()
         != created.seconds * 1_000_000 + i64::from(created.nanos / 1000)
+        || row.get::<_, String>("kind") != kind.as_str_name().trim_start_matches("EVIDENCE_KIND_")
+        || row.get::<_, Option<Vec<u8>>>("key_reference").as_deref() != key_reference
     {
         return Err(Error::AccessDenied);
     }

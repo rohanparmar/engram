@@ -171,7 +171,7 @@ impl CurrentConsentJournal {
             &body,
             "enrollment",
             (wire, signature),
-            &corpus,
+            (&corpus, HeadState::Active),
             ConsentJournalHead {
                 revision: 0,
                 sha256: [0; 32],
@@ -197,6 +197,9 @@ impl CurrentConsentJournal {
             .get(0);
         super::validation::current_key(&authority.profile.enrollment_key, final_now)?;
         super::validation::current_key(&authority.profile.verifier_key, final_now)?;
+        for participant in &body.participant_authorities {
+            super::validation::current_key(&participant.key, final_now)?;
+        }
         tx.commit().await.map_err(|_| Error::Database)?;
         Ok(head)
     }
@@ -245,10 +248,11 @@ pub(super) async fn append_head(
     body: &super::wire::EnrollmentCommand,
     request_id: &str,
     command: (&[u8], &[u8]),
-    corpus: &[u8],
+    material: (&[u8], HeadState),
     previous: ConsentJournalHead,
 ) -> Result<ConsentJournalHead, Error> {
     let (wire, signature) = command;
+    let (corpus, state) = material;
     let prior = &previous.sha256;
     let revision = previous.revision.checked_add(1).ok_or(Error::Conflict)?;
     let sql_revision = i64::try_from(revision).map_err(|_| Error::Conflict)?;
@@ -265,9 +269,23 @@ pub(super) async fn append_head(
     let sha256: [u8; 32] = hash.finalize().into();
     let wire_digest: [u8; 32] = Sha256::digest(wire).into();
     let corpus_digest: [u8; 32] = Sha256::digest(corpus).into();
-    tx.execute("INSERT INTO engram.homewalk_consent_heads (enrollment_id,revision,tenant_id,site_id,receiver_actor_id,native_session_id,request_id,prior_head_sha256,head_sha256,command_wire,command_sha256,signature,corpus_wire,corpus_sha256,state) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'ACTIVE')",
-        &[&enrollment,&sql_revision,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&request_id,&&prior[..],&&sha256[..],&wire,&&wire_digest[..],&signature,&corpus,&&corpus_digest[..]]).await.map_err(|error| database_error(&error))?;
+    tx.execute("INSERT INTO engram.homewalk_consent_heads (enrollment_id,revision,tenant_id,site_id,receiver_actor_id,native_session_id,request_id,prior_head_sha256,head_sha256,command_wire,command_sha256,signature,corpus_wire,corpus_sha256,state) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+        &[&enrollment,&sql_revision,&super::uuid(&authority.profile.tenant_id)?,&super::uuid(&authority.profile.site_id)?,&super::uuid(&authority.profile.receiver_actor_id)?,&body.native_session_id,&request_id,&&prior[..],&&sha256[..],&wire,&&wire_digest[..],&signature,&corpus,&&corpus_digest[..],&state.as_str()]).await.map_err(|error| database_error(&error))?;
     Ok(ConsentJournalHead { revision, sha256 })
+}
+
+pub(super) enum HeadState {
+    Active,
+    Suspended,
+}
+
+impl HeadState {
+    const fn as_str(&self) -> &'static str {
+        match self {
+            Self::Active => "ACTIVE",
+            Self::Suspended => "SUSPENDED",
+        }
+    }
 }
 
 pub(super) async fn insert_manifest(

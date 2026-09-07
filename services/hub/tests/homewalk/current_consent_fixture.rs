@@ -20,6 +20,22 @@ pub fn profile() -> Value {
     serde_json::from_slice(PROFILE_WIRE).unwrap()
 }
 
+pub fn sign_command(body: &Value, signer: &str) -> (Vec<u8>, Vec<u8>) {
+    use ed25519_dalek::Signer as _;
+    use sha2::{Digest as _, Sha256};
+    let key: [u8; 32] =
+        super::setup::unhex(fixture()["public_test_seeds_hex"][signer].as_str().unwrap())
+            .try_into()
+            .unwrap();
+    let exact = serde_json::to_vec(body).unwrap();
+    let mut framed = b"ENGRAM\0CURRENT_CONSENT_COMMAND\0V1\0".to_vec();
+    framed.extend(Sha256::digest(PROFILE_WIRE));
+    framed.extend(u64::try_from(exact.len()).unwrap().to_be_bytes());
+    framed.extend(&exact);
+    let signature = ed25519_dalek::SigningKey::from_bytes(&key).sign(&framed);
+    (exact, signature.to_bytes().to_vec())
+}
+
 pub fn request(vectors: &Value, purpose: &str, revision: u64) -> ConsentUseRequest {
     let p = profile();
     let body: Value = serde_json::from_str(vectors["enrollment_utf8"].as_str().unwrap()).unwrap();

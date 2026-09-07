@@ -6,7 +6,7 @@ use ed25519_dalek::{Signature, VerifyingKey};
 use engram_core::homewalk_native_consent::decode_consent_corpus;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{wire, ConsentError as Error, InstalledConsentAuthority};
 
@@ -231,20 +231,36 @@ pub(super) fn check_corpus(
         return Err(Error::AccessDenied);
     }
     let document: Value = serde_json::from_slice(bytes).map_err(|_| Error::InvalidCommand)?;
+    // Proof bytes belong to the authority, not to each native record. Hash each
+    // bounded proof once, including at the 4096-record native endpoints.
+    let proofs = enrollment
+        .participant_authorities
+        .iter()
+        .map(|a| {
+            Ok((
+                a.participant_id.as_str(),
+                (
+                    a,
+                    sha_hex(&source_bytes(&a.attestation, 4 * 1_048_576)?),
+                    sha_hex(&source_bytes(&a.verification, 1_048_576)?),
+                ),
+            ))
+        })
+        .collect::<Result<BTreeMap<_, _>, Error>>()?;
     for kind in ["consents", "revocations"] {
         for record in document[kind].as_array().ok_or(Error::InvalidCommand)? {
-            let a = enrollment
-                .participant_authorities
-                .iter()
-                .find(|a| record["participant_id"] == a.participant_id)
+            let (a, attestation_sha256, verification_sha256) = proofs
+                .get(
+                    record["participant_id"]
+                        .as_str()
+                        .ok_or(Error::AccessDenied)?,
+                )
                 .ok_or(Error::AccessDenied)?;
             if record["authority"]["authority_id"] != a.authority_id
                 || record["authority"]["basis"] != a.basis
                 || record["authority"]["attestation_method"] != a.attestation_method
-                || record["authority"]["evidence_sha256"]
-                    != sha_hex(&source_bytes(&a.attestation, 4 * 1_048_576)?)
-                || record["authority"]["verification_receipt_sha256"]
-                    != sha_hex(&source_bytes(&a.verification, 1_048_576)?)
+                || record["authority"]["evidence_sha256"] != *attestation_sha256
+                || record["authority"]["verification_receipt_sha256"] != *verification_sha256
                 || (kind == "consents"
                     && record["retention"]["policy_id"] != enrollment.retention_policy_id)
             {

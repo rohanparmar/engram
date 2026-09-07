@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "specs/homewalk-demo/v1/fixtures/current-consent-profile.json"
 VECTORS = OUTPUT.with_name("current-consent.json")
 NEGATIVES = OUTPUT.with_name("current-consent-negatives.json")
+LIFECYCLE = OUTPUT.with_name("current-consent-lifecycle.json")
 COMMAND_DOMAIN = b"ENGRAM\0CURRENT_CONSENT_COMMAND\0V1\0"
 HEAD_DOMAIN = b"ENGRAM\0CURRENT_CONSENT_HEAD\0V1\0"
 ENROLLMENT = "01989abc-0000-7000-8000-000000000030"
@@ -300,6 +301,36 @@ def negative_vectors(profile_wire):
     return {"wrong_manifest_tenant": vectors(profile_wire, other_manifest_tenant)}
 
 
+def lifecycle_vectors(profile_wire):
+    original = vectors(profile_wire)
+    suspension = {
+        "contract_version": "engram.current-consent-suspension/v1",
+        "enrollment_id": ENROLLMENT,
+        "request_id": "coverage-interrupted-1",
+        "expected_revision": 1,
+        "expected_head_sha256": original["enrollment_head_sha256"],
+        "reason": "COVERAGE_INTERRUPTED",
+    }
+    cases = {}
+    for name, changes, key in [
+        ("valid", {}, seed(0)),
+        ("wrong_signer", {}, seed(1)),
+        ("unknown_reason", {"reason": "RESUME"}, seed(0)),
+        ("unknown_field", {"complete": True}, seed(0)),
+        ("changed_retry", {"reason": "AUTHORITY_WITHDRAWN"}, seed(0)),
+    ]:
+        wire = canonical(suspension | changes)
+        signature = sign(profile_wire, wire, key)
+        cases[name] = {
+            "command_utf8": wire.decode(),
+            "signature_hex": signature.hex(),
+            "head_sha256": head(
+                profile_wire, 2, original["enrollment_head_sha256"], wire, signature
+            ),
+        }
+    return {"provenance": original["provenance"], "suspension": cases}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
@@ -309,6 +340,10 @@ def main():
         (OUTPUT, wire),
         (VECTORS, (json.dumps(vectors(wire), indent=2, sort_keys=True) + "\n").encode()),
         (NEGATIVES, (json.dumps(negative_vectors(wire), indent=2, sort_keys=True) + "\n").encode()),
+        (
+            LIFECYCLE,
+            (json.dumps(lifecycle_vectors(wire), indent=2, sort_keys=True) + "\n").encode(),
+        ),
     ]:
         if args.check:
             if path.read_bytes() != content:
