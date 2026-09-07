@@ -215,3 +215,52 @@ the isolated base's 21 unused native-reader findings, with no consent production
 finding; test-target lint is not qualified by that blocked run. No suppression
 or gate weakening is applied. Root's integrated real reader consumer is required
 for the complete all-target lint result.
+
+## Receiver security matrix checkpoint
+
+The local receiving mechanics now have actual PostgreSQL evidence for both
+commit orderings. `74-effect-first-race` observes the authenticated withdrawal
+waiting on the effect transaction's advisory lock; effects commit, then the
+withdrawal/outbox commits and later use denies. `75-withdrawal-first-race`
+observes both queued contenders, releases the blocker, commits withdrawal first,
+and proves the final effects owner reads the new head and does not run its write.
+The tests synchronize with PostgreSQL wait state, not an assumed sleep duration.
+
+`76-append-history` passes a real second-manifest final-use positive under the
+original session authority, then exact enrollment/binding/withdrawal retries
+after a receiver restart. Independently rehashed removal or alteration of old
+records is rejected even with admitted signed source material. A valid later
+grant appends but cannot override the original native ALL-purpose revocation.
+Both manifest revisions remain denied; there are exactly four heads, two original
+historical bindings and one unchanged QUEUED deletion-request identity.
+
+`77-exact-corpus-limit` admits an actual 1,048,576-byte native corpus at the
+configured bound, including exact source/coverage/command hashes, signature and
+framed-head values computed independently by Python; 1,048,577 bytes is rejected.
+`78-public-limits` checks profile corpus-budget and request-string/revision
+endpoints. These are not a 64-MiB load benchmark or new native collection stress
+claim; native participant/record limits remain enforced by the existing core
+consumer, whose separate fixtures are not relabeled as full receiver acceptance.
+
+`79-authority-bindings` rejects signed-but-altered complete coverage, attestation,
+verifier bytes, participant sets, native scope, source Event/Evidence references,
+unknown fields/version and wrong signer. No enrollment row appears from those
+attempts; the original exact enrollment and pre-I/O positive then succeed.
+Journal/request Debug assertions remain redacted.
+
+All five dedicated PostgreSQL cases pass; `80-matrix-fmt` and independent fixture
+regeneration `85-matrix-generator` pass. Exact command outputs, before/after source
+snapshots, durations and stream digests remain in the existing evidence directory.
+Root/fuzz locked Ed25519 resolution passes in `81`/`82`: existing version 3.0.0,
+no new package or version. `83`/`84` retain its complete BSD-3-Clause license and
+exact registry package metadata. Only the already-approved Hub dependency edge
+moved from dev to production; no hand-rolled signature implementation was added.
+
+The [proposed receiver RFC](../rfcs/proposed-current-consent-receiver.md) records
+the protocol, migration, privacy boundary and still-unqualified upstream duties.
+It is not a self-issued maintainer acceptance or native authority delegation.
+The owner mechanics are ready for independent integrated review. Full `just lint`,
+`just test`, persistence, deployment, native source adoption, legal authority,
+remote completeness and actual erasure remain NOT_RUN by this isolated lane.
+Root owns closed schema checks, all-target integrated lint and fixed full gates.
+Canonical E-03/E-17/C-02/M13 task statuses remain unchanged.

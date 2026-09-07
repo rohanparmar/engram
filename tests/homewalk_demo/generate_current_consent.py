@@ -328,7 +328,81 @@ def lifecycle_vectors(profile_wire):
                 profile_wire, 2, original["enrollment_head_sha256"], wire, signature
             ),
         }
-    return {"provenance": original["provenance"], "suspension": cases}
+    return {
+        "provenance": original["provenance"],
+        "suspension": cases,
+        "append": append_history_vectors(profile_wire, original),
+        "resource_boundary": resource_vectors(profile_wire, original),
+    }
+
+
+def resource_vectors(profile_wire, original):
+    maximum = json.loads(profile_wire)["maximum_corpus_bytes"]
+    body = json.loads(original["enrollment_utf8"])
+    corpus = base64.b64decode(body["corpus"]["bytes_base64"])
+    corpus += b" " * (maximum - len(corpus))
+    body["corpus"]["bytes_base64"] = base64.b64encode(corpus).decode()
+    coverage = json.loads(base64.b64decode(body["coverage"]["bytes_base64"]))
+    coverage["baseline_corpus_sha256"] = sha(corpus)
+    coverage_wire = canonical(coverage)
+    body["coverage"]["bytes_base64"] = base64.b64encode(coverage_wire).decode()
+    wire = canonical(body)
+    signature = sign(profile_wire, wire, seed(0))
+    return {
+        "exact_corpus_bytes": maximum,
+        "corpus_sha256": sha(corpus),
+        "coverage_sha256": sha(coverage_wire),
+        "enrollment_sha256": sha(wire),
+        "enrollment_signature_hex": signature.hex(),
+        "enrollment_head_sha256": head(profile_wire, 1, "0" * 64, wire, signature),
+    }
+
+
+def append_history_vectors(profile_wire, original):
+    update = json.loads(original["append_after_binding_utf8"])
+    prior = json.loads(base64.b64decode(update["corpus"]["bytes_base64"]))
+    later = copy.deepcopy(prior["consents"][0])
+    later["consent_id"] = "consent:grant-0002"
+    later["created_at_utc"] = "2026-07-01T00:00:00Z"
+    later["effective_at_utc"] = "2026-07-01T00:00:00Z"
+    native.rehash_consent(later)
+    next_corpus = copy.deepcopy(prior)
+    next_corpus["consents"].append(later)
+    removed = copy.deepcopy(next_corpus)
+    removed["revocations"] = []
+    altered = copy.deepcopy(next_corpus)
+    altered["consents"][0]["allowed_purposes"] = ["RECONSTRUCTION"]
+    native.rehash_consent(altered["consents"][0])
+    altered["revocations"][0]["consent_record_sha256"] = altered["consents"][0][
+        "consent_record_sha256"
+    ]
+    native.rehash_revocation(altered["revocations"][0])
+    cases = {}
+    key = bytes.fromhex(original["public_test_seeds_hex"]["participant"])
+    for number, (name, corpus) in enumerate(
+        [("later_grant", next_corpus), ("removed_revocation", removed), ("altered_prior", altered)]
+    ):
+        command = update | {
+            "request_id": name,
+            "expected_revision": 3,
+            "expected_head_sha256": original["append_after_binding_head_sha256"],
+            "corpus": source(0x46 + number, native.canonical(corpus)),
+        }
+        wire = canonical(command)
+        signature = sign(profile_wire, wire, key)
+        cases[name] = {
+            "command_utf8": wire.decode(),
+            "signature_hex": signature.hex(),
+            "head_sha256": head(
+                profile_wire, 4, original["append_after_binding_head_sha256"], wire, signature
+            ),
+        }
+    changed = canonical(update | {"expected_revision": 4})
+    cases["changed_retry"] = {
+        "command_utf8": changed.decode(),
+        "signature_hex": sign(profile_wire, changed, key).hex(),
+    }
+    return cases
 
 
 def main():

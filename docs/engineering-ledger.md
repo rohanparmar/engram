@@ -14612,3 +14612,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   fresh-database gate, retaining exact development failures and results in the
   [contract report](task-reports/C-02-current-consent-contracts.md). Full fixed
   review/gates, native adoption and complete import effects remain unclaimed.
+- **E-03 current-consent lock/history matrix (2026-09-07):** Both actual PostgreSQL
+  withdrawal/effects lock orders pass with observed wait-state synchronization.
+  Receiver restart and exact append retries preserve one deletion outbox identity;
+  later grants and independently rehashed history replacement cannot bypass old
+  native revocation. Actual configured corpus-byte endpoints match independent
+  Python raw/signature/head oracles. The proposed receiver RFC remains unreleased,
+  and independent integrated gates, native adoption and legal/erasure acceptance
+  remain separate requirements with canonical task statuses unchanged.
