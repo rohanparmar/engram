@@ -144,6 +144,37 @@ pub trait EvidenceAccessPolicy {
     ) -> bool;
 }
 
+impl<P: EvidenceAccessPolicy + ?Sized> EvidenceAccessPolicy for Box<P> {
+    fn authorize_catalog_lookup(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+    ) -> bool {
+        (**self).authorize_catalog_lookup(context, operation, evidence_id)
+    }
+
+    fn authorize(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+        privacy: PrivacyClass,
+    ) -> bool {
+        (**self).authorize(context, operation, evidence_id, privacy)
+    }
+
+    fn authorize_source(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+        locator: &StableLocator,
+    ) -> bool {
+        (**self).authorize_source(context, operation, evidence_id, locator)
+    }
+}
+
 /// Default production shape: no policy authority means no evidence access.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct DenyAllEvidencePolicy;

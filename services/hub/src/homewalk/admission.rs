@@ -4,6 +4,7 @@ use std::fmt::{self, Debug, Display, Formatter, Write as _};
 use std::io::Read as _;
 
 pub(crate) mod imports;
+mod native;
 mod postgres;
 pub(crate) mod qualification;
 pub(crate) mod review;
@@ -16,6 +17,7 @@ pub use qualification::{
     RetainedMeasurementArtifact, ReviewQualification,
 };
 pub use review::ResolvedReviews;
+pub use native::NativeImportOwner;
 pub(crate) use schemas::decode_retained_source;
 
 /// Value-free failures; never expose SQL, private profiles or bearer material.
