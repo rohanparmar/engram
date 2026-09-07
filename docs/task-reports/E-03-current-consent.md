@@ -45,6 +45,18 @@ none of migrations 0001–0035 changed.
 
 ## Original first-checkpoint inventory
 
+Native-tenant final-check regression: independent generator44 rehashes a complete
+manifest's changed privacy tenant and legitimately signs coverage/enrollment over
+that exact new raw hash while keeping the original native corpus tenant. Public
+PostgreSQL test `current_consent_manifest_scope` accepted it in genuine RED45.
+The final checker now compares a typed tenant projection from already-verified
+opaque privacy bytes to the enrolled native tenant. GREEN46 passes in 189.14
+seconds; stream SHA-256
+`ad1e83e77de36d0c4187e87625679c667292fed56254dd1755af33707d225ac1`.
+No core consumer or native wire shape changes. This new named test needs its own
+fresh database in the mandatory runner; root was informed. Other security matrix
+items remain pending and this narrow fix does not imply full acceptance.
+
 Subsequent refactor evidence: `33-fixed-mechanics-pg` passes on clean fixed
 `9354621964668694bcf62cdfa9a9d2d3f5782a8f`, 8.27 seconds. `36` passes the
 production refactor regression. `38` and narrow attempted `39` Clippy still

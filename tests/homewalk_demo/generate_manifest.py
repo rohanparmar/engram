@@ -44,6 +44,7 @@ ADDITIONS = (
     "specs/homewalk-demo/v1/current-consent-owner.md",
     "specs/homewalk-demo/v1/fixtures/current-consent-profile.json",
     "specs/homewalk-demo/v1/fixtures/current-consent.json",
+    "specs/homewalk-demo/v1/fixtures/current-consent-negatives.json",
     "tests/homewalk_demo/generate_current_consent.py",
     "tests/homewalk_demo/current_consent_postgres.sh",
     "config/schema/homewalk-package-receipts-v1.schema.json",

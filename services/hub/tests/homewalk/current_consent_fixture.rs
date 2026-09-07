@@ -46,13 +46,17 @@ pub fn request(vectors: &Value, purpose: &str, revision: u64) -> ConsentUseReque
 
 pub async fn receiver() -> CurrentConsentJournal {
     let vectors = fixture();
+    receiver_from(PROFILE_WIRE, &vectors).await
+}
+
+pub async fn receiver_from(profile_wire: &[u8], vectors: &Value) -> CurrentConsentJournal {
     let policy = SourceAdmissionPolicySnapshot::compile(
-        serde_json::to_vec(&super::setup::source_policy(PROFILE_WIRE, &vectors))
+        serde_json::to_vec(&super::setup::source_policy(profile_wire, vectors))
             .unwrap()
             .into_boxed_slice(),
     )
     .unwrap();
-    super::setup::receiver_with_policy(PROFILE_WIRE, &vectors, policy).await
+    super::setup::receiver_with_policy(profile_wire, vectors, policy).await
 }
 
 pub async fn admit_source(

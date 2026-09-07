@@ -14577,3 +14577,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   isolated base's unconsumed native reader still blocks all-target lint. Fixed
   mechanics and refactor PostgreSQL regressions pass; security/concurrency/schema
   qualification remains in progress, with canonical statuses unchanged.
+- **E-03 current-consent native-tenant fix (2026-09-07):** An independently
+  rehashed and correctly signed manifest/coverage pair exposed a missing final
+  native-tenant comparison. The real public PostgreSQL test fails before and
+  passes after comparing the verified opaque privacy tenant to enrolled scope.
+  Original inputs and all other native semantics are preserved. The receiver's
+  remaining adversarial/concurrency qualification is still incomplete.
