@@ -68,6 +68,9 @@ def fixtures():
         producer_namespace=source_profile["producer_namespace"],
         source_profile_sha256=source_profile_identity(source_profile),
         verification_actor_ids=[source_actors["bridge"]],
+        native_tenant_id=material["consent_request"]["tenant_id"],
+        native_site_id=material["consent_request"]["site_id"],
+        native_export_purpose=material["consent_request"]["purpose"],
     )
     fields, selected = assertion(material)
     for number, name in ((3, "verifier_artifact"), (20, "export_policy")):

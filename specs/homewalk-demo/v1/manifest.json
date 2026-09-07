@@ -378,7 +378,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-import.json",
-      "sha256": "8a8636d6435ec18725b68f346117e8db0f92fd1f6fba8ec5dfe250cf0469f1a0"
+      "sha256": "7b6ebbc5b2a43aa201ea27b85a4ef79f240b841334b30029097c645551937b0d"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-index-vectors.json",
@@ -534,7 +534,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_native_import.py",
-      "sha256": "a83bb17414801843bfb64c9c78d819321e9db9d9b6e4586fce95eac5fcbe7dce"
+      "sha256": "c387eb91bf39dffd6e7ba372ed01f41d63b3232b578b59f2ee723ba22dc53217"
     },
     {
       "path": "tests/homewalk_demo/generate_native_index_vectors.py",
@@ -594,7 +594,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_native_import.py",
-      "sha256": "e9795ac074cf1f11c4b5a78f40e4ba4c1d0a6e6a927f2cda81e13a512ef9fb84"
+      "sha256": "c49694cac55cb7500de370e299b825b62707dc362c6b15f7a01a993db5b25d9e"
     },
     {
       "path": "tests/homewalk_demo/test_native_installation.py",
