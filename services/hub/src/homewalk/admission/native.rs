@@ -13,7 +13,10 @@ use engram_core::homewalk_native_material::{
     NativeMaterialLimits,
 };
 use engram_core::homewalk_profiles::WorldMemoryProfile;
-use engram_core::proto::{ArtifactVersion, HomewalkSourceSelection, HomewalkSourceVerification};
+use engram_core::proto::{
+    ArtifactVersion, HomewalkImportPhase, HomewalkImportReceipt, HomewalkSourceSelection,
+    HomewalkSourceVerification,
+};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio_postgres::Transaction;
 
@@ -22,6 +25,7 @@ use super::{
     CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore, LocalHomewalkContext,
 };
 use crate::evidence::native_documents::{LocalNativeDocumentReader, NativeDocumentReadError};
+use crate::evidence::native_documents::{VerifiedNativeDocumentBytes, VerifiedNativeMemberBytes};
 use crate::evidence::{EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalogError};
 use crate::homewalk::consent::{ConsentError, ConsentUseRequest, CurrentConsentJournal};
 use crate::homewalk::native_installation::NativeVerifierInstallation;
@@ -87,7 +91,7 @@ impl NativeImportOwner {
 
 impl HomewalkAdmissionStore<'_> {
     /// Reconcile the existing exact v2 request and permanent import keys.
-    /// Actual byte verification advances only to REVIEW_PENDING. Every retry
+    /// Actual byte verification advances only to `REVIEW_PENDING`. Every retry
     /// rechecks current access and bytes; no receipt is a reusable use permit.
     /// Existing v1/v2 routes and their MCAP-only catalog behavior are unchanged.
     ///
@@ -192,22 +196,46 @@ pub(super) struct NativeImportVerification {
     installation: ArtifactVersion,
     evidence_ids: Vec<Vec<u8>>,
 }
-impl NativeImportVerification {
-    pub(super) fn evidence_ids(&self) -> &[Vec<u8>] {
-        &self.evidence_ids
-    }
-}
-
 impl NativeImportOwner {
-    pub(super) async fn verify_sources(
+    pub(super) async fn advance_receipt(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+        receipt: &mut HomewalkImportReceipt,
+    ) -> Result<Option<NativeImportVerification>, Error> {
+        match tokio::time::timeout(Duration::from_secs(20), self.verify_sources(attempt)).await {
+            Ok(Ok(result)) => {
+                receipt
+                    .verified_evidence_ids
+                    .clone_from(&result.evidence_ids);
+                receipt.phase = HomewalkImportPhase::ReviewPending as i32;
+                return Ok(Some(result));
+            }
+            Ok(Err(NativeImportFailure::Admission(error))) => return Err(error),
+            Ok(Err(NativeImportFailure::Evidence(error))) => {
+                super::imports::evidence_failure(receipt, error)?;
+            }
+            Err(_) => {
+                super::imports::evidence_failure(
+                    receipt,
+                    EvidenceCatalogError::StorageUnavailable,
+                )?;
+            }
+        }
+        // A negative receipt is metadata only, but must not return through
+        // withdrawn consent or hidden retained sources.
+        self.recheck_failed_attempt(attempt).await?;
+        Ok(None)
+    }
+
+    async fn verify_sources(
         &mut self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
     ) -> Result<NativeImportVerification, NativeImportFailure> {
         self.check_scope(attempt.context)?;
         let retained = attempt.resolve().await?;
         let at = database_time(attempt.tx).await?;
-        let binding = self
-            .installation
+        let installation = Arc::clone(&self.installation);
+        let binding = installation
             .bind(attempt.context, &retained, at)
             .map_err(|_| Error::AccessDenied)?;
         let assertion = binding.assertion();
@@ -226,68 +254,21 @@ impl NativeImportOwner {
             corpus.exact_bytes().len(),
             self.limits,
         )?;
-        let mut documents = Vec::with_capacity(10);
-        let mut members = Vec::with_capacity(assertion.members.len());
+        let documents = self
+            .read_documents(attempt, &retained, assertion, &request)
+            .await?;
+        let members = self
+            .read_members(attempt, &retained, assertion, &request)
+            .await?;
         let mut evidence_ids = Vec::new();
-        for declared in &assertion.documents {
-            self.consent
-                .check_before_io(&request)
-                .await
-                .map_err(consent_error)?;
-            let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
-            let exact = retained
-                .exact_sources()
-                .get(&source.event_id)
-                .ok_or(Error::AccessDenied)?;
-            let document = self
-                .reader
-                .read_in_transaction(attempt.tx, &self.context, declared, exact)
-                .await?;
-            self.consent
-                .check_before_io(&request)
-                .await
-                .map_err(consent_error)?;
-            if document.source() != source
-                || document.role() as i32 != declared.role
-                || document.sha256().as_slice() != declared.exact_sha256
-                || document.byte_count() != declared.byte_count
-            {
-                return Err(NativeMaterialError::DocumentMismatch.into());
-            }
+        for document in &documents {
             evidence_ids.push(evidence_id(&retained, document.source())?);
-            documents.push(document);
         }
-        for declared in &assertion.members {
-            self.consent
-                .check_before_io(&request)
-                .await
-                .map_err(consent_error)?;
-            let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
-            let exact = retained
-                .exact_sources()
-                .get(&source.event_id)
-                .ok_or(Error::AccessDenied)?;
-            let member = self
-                .reader
-                .read_member_in_transaction(attempt.tx, &self.context, declared, exact)
-                .await?;
-            self.consent
-                .check_before_io(&request)
-                .await
-                .map_err(consent_error)?;
-            if member.source() != source
-                || member.manifest_artifact_id() != declared.manifest_artifact_id
-                || member.sha256().as_slice() != declared.exact_sha256
-                || member.byte_count() != declared.byte_count
-            {
-                return Err(NativeMaterialError::MemberMismatch.into());
-            }
+        for member in &members {
             evidence_ids.push(evidence_id(&retained, member.source())?);
-            members.push(member);
         }
         evidence_ids.sort();
         evidence_ids.dedup();
-        let installation = Arc::clone(&self.installation);
         let context = attempt.context.clone();
         let limits = self.limits;
         // The core parses bounded exact inputs off the async executor. Timing out
@@ -298,11 +279,14 @@ impl NativeImportOwner {
                 .map_err(|_| Error::AccessDenied)?;
             let document_slices: [&[u8]; 10] = documents
                 .iter()
-                .map(|d| d.bytes())
+                .map(VerifiedNativeDocumentBytes::bytes)
                 .collect::<Vec<_>>()
                 .try_into()
                 .map_err(|_| Error::InvalidEnvelope)?;
-            let member_slices = members.iter().map(|m| m.bytes()).collect::<Vec<_>>();
+            let member_slices = members
+                .iter()
+                .map(VerifiedNativeMemberBytes::bytes)
+                .collect::<Vec<_>>();
             let material = verify_native_material(
                 NativeMaterialInputs {
                     assertion_wire: assertion_wire(&retained)?,
@@ -341,6 +325,19 @@ impl NativeImportOwner {
         verified: &NativeImportVerification,
     ) -> Result<(), Error> {
         self.check_scope(attempt.context)?;
+        self.installation
+            .check_installation_time(database_time(attempt.tx).await?)
+            .map_err(|_| Error::AccessDenied)?;
+        // Acquire the consent session lock before re-resolving source visibility:
+        // a withdrawal/owner-lock wait must not freeze an earlier policy read.
+        self.consent
+            .check_current_in_transaction(
+                attempt.tx,
+                &verified.request,
+                verified.material.manifest(),
+            )
+            .await
+            .map_err(consent_error)?;
         // Do not replace this with a controller-only recheck: every retained
         // source, Actor, policy receipt and exact evidence ordinal must survive.
         let current = attempt.resolve().await?;
@@ -370,6 +367,82 @@ impl NativeImportOwner {
         binding
             .recheck_time(database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)
+    }
+
+    async fn read_documents(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+        retained: &RetainedReviews,
+        assertion: &HomewalkSourceVerification,
+        request: &ConsentUseRequest,
+    ) -> Result<Vec<VerifiedNativeDocumentBytes>, NativeImportFailure> {
+        let mut documents = Vec::with_capacity(10);
+        for declared in &assertion.documents {
+            self.consent
+                .check_before_io(request)
+                .await
+                .map_err(consent_error)?;
+            let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
+            let exact = retained
+                .exact_sources()
+                .get(&source.event_id)
+                .ok_or(Error::AccessDenied)?;
+            let document = self
+                .reader
+                .read_in_transaction(attempt.tx, &self.context, declared, exact)
+                .await?;
+            self.consent
+                .check_before_io(request)
+                .await
+                .map_err(consent_error)?;
+            if document.source() != source
+                || document.role() as i32 != declared.role
+                || document.sha256().as_slice() != declared.exact_sha256
+                || document.byte_count() != declared.byte_count
+            {
+                return Err(NativeMaterialError::DocumentMismatch.into());
+            }
+            documents.push(document);
+        }
+        Ok(documents)
+    }
+
+    async fn read_members(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+        retained: &RetainedReviews,
+        assertion: &HomewalkSourceVerification,
+        request: &ConsentUseRequest,
+    ) -> Result<Vec<VerifiedNativeMemberBytes>, NativeImportFailure> {
+        let mut members = Vec::with_capacity(assertion.members.len());
+        for declared in &assertion.members {
+            self.consent
+                .check_before_io(request)
+                .await
+                .map_err(consent_error)?;
+            let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
+            let exact = retained
+                .exact_sources()
+                .get(&source.event_id)
+                .ok_or(Error::AccessDenied)?;
+            let member = self
+                .reader
+                .read_member_in_transaction(attempt.tx, &self.context, declared, exact)
+                .await?;
+            self.consent
+                .check_before_io(request)
+                .await
+                .map_err(consent_error)?;
+            if member.source() != source
+                || member.manifest_artifact_id() != declared.manifest_artifact_id
+                || member.sha256().as_slice() != declared.exact_sha256
+                || member.byte_count() != declared.byte_count
+            {
+                return Err(NativeMaterialError::MemberMismatch.into());
+            }
+            members.push(member);
+        }
+        Ok(members)
     }
 
     pub(super) async fn recheck_failed_attempt(
