@@ -138,6 +138,7 @@ CREATE TABLE engram.homewalk_consent_read_requests (
     profile_sha256 bytea NOT NULL CHECK (octet_length(profile_sha256)=32),
     imported_revision numeric(20,0) NOT NULL CHECK (imported_revision BETWEEN 1 AND 18446744073709551615),
     manifest_sha256 bytea NOT NULL CHECK (octet_length(manifest_sha256)=32),
+    import_request_sha256 bytea NOT NULL CHECK (octet_length(import_request_sha256)=32),
     recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     FOREIGN KEY (tenant_id,site_id,receiver_actor_id,native_session_id,enrollment_id)
         REFERENCES engram.homewalk_consent_enrollments
@@ -220,7 +221,7 @@ GRANT EXECUTE ON FUNCTION engram.current_tenant_id(), engram.current_site_id(),
 -- This is the only bridge available to engram_app. A trusted separate receiver
 -- issues the exact ticket; the read and locks execute inside the caller's tx.
 CREATE FUNCTION engram.read_current_consent(ticket bytea, receiver uuid)
-RETURNS TABLE (enrollment_wire bytea,current_corpus bytea,historical_corpus bytea,
+RETURNS TABLE (enrollment_wire bytea,enrollment_signature bytea,current_corpus bytea,historical_corpus bytea,
     journal_revision bigint,journal_head bytea,sampled_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,engram AS $read$
 DECLARE
@@ -239,7 +240,7 @@ BEGIN
           AND caller_actor_id=original_actor AND caller_purpose=saved_purpose;
     IF NOT FOUND THEN RAISE EXCEPTION 'consent read denied' USING ERRCODE='42501'; END IF;
     PERFORM engram.lock_current_consent(request.tenant_id,request.site_id,request.native_session_id,request.enrollment_id);
-    RETURN QUERY SELECT e.command_wire,h.corpus_wire,b.historical_corpus_wire,h.revision,h.head_sha256,clock_timestamp()
+    RETURN QUERY SELECT e.command_wire,e.signature,h.corpus_wire,b.historical_corpus_wire,h.revision,h.head_sha256,clock_timestamp()
         FROM engram.homewalk_consent_enrollments e
         JOIN LATERAL (SELECT * FROM engram.homewalk_consent_heads x WHERE x.enrollment_id=e.enrollment_id ORDER BY x.revision DESC LIMIT 1) h ON true
         JOIN engram.homewalk_consent_manifest_bindings b ON b.enrollment_id=e.enrollment_id

@@ -29,6 +29,8 @@ ADDITIONS = (
     "db/migrations/0036_homewalk_current_consent.sql",
     "services/hub/src/homewalk/consent.rs",
     "services/hub/src/homewalk/consent/checks.rs",
+    "services/hub/src/homewalk/consent/bridge.rs",
+    "services/hub/src/homewalk/consent/updates.rs",
     "services/hub/src/homewalk/consent/journal.rs",
     "services/hub/src/homewalk/consent/sources.rs",
     "services/hub/src/homewalk/consent/validation.rs",

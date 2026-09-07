@@ -2,9 +2,11 @@
 
 use std::fmt;
 
+mod bridge;
 mod checks;
 mod journal;
 mod sources;
+mod updates;
 mod validation;
 mod wire;
 
