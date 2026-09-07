@@ -94,7 +94,7 @@ The approved bounded C-02 continuation creates the missing, explicitly Engram-ow
 `engram.homewalk-tree-verification-document/v1` serialization for document role 7.
 The pinned native source defines a Rust verification receipt but no JSON serializer
 for that receipt or generic member/range materialization table. The new closed
-[document profile](../../specs/homewalk-demo/v1/native-tree-verification.md)
+[document profile](https://github.com/rohanparmar/engram/blob/2da55685a20334a029a354163055267754e7b4d1/specs/homewalk-demo/v1/native-tree-verification.md)
 retains all original non-leaf BuildRequest metadata, exhaustive original member
 range bindings, a complete native success receipt and three explicitly named
 final-payload profiles. Its schema does not compete with canonical Event/evidence
