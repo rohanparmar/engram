@@ -1,4 +1,4 @@
-//! Actual advisory-lock serialization, synchronized by observed PostgreSQL waits.
+//! Actual advisory-lock serialization, synchronized by observed `PostgreSQL` waits.
 
 use engram_core::homewalk_native_manifest::{decode_session_manifest, ManifestParseLimits};
 use engram_hub::homewalk::consent::{

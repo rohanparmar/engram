@@ -16,6 +16,7 @@ OUTPUT = ROOT / "specs/homewalk-demo/v1/fixtures/current-consent-profile.json"
 VECTORS = OUTPUT.with_name("current-consent.json")
 NEGATIVES = OUTPUT.with_name("current-consent-negatives.json")
 LIFECYCLE = OUTPUT.with_name("current-consent-lifecycle.json")
+EMPTY_BASELINE = OUTPUT.with_name("current-consent-empty-baseline.json")
 COMMAND_DOMAIN = b"ENGRAM\0CURRENT_CONSENT_COMMAND\0V1\0"
 HEAD_DOMAIN = b"ENGRAM\0CURRENT_CONSENT_HEAD\0V1\0"
 ENROLLMENT = "01989abc-0000-7000-8000-000000000030"
@@ -301,6 +302,42 @@ def negative_vectors(profile_wire):
     return {"wrong_manifest_tenant": vectors(profile_wire, other_manifest_tenant)}
 
 
+def empty_baseline_vectors(profile_wire):
+    """Re-sign complete original inputs, not a malformed checksum/signature shortcut."""
+    original = vectors(profile_wire)
+    cases = {}
+    for name, changes in [
+        ("valid", {}),
+        ("unknown_basis", {"basis": "UNKNOWN"}),
+        ("unknown_method", {"attestation_method": "UNKNOWN"}),
+        ("malformed_authority", {"authority_id": "not-a-native-participant"}),
+    ]:
+        body = json.loads(original["enrollment_utf8"])
+        corpus = json.loads(base64.b64decode(body["corpus"]["bytes_base64"]))
+        corpus["consents"] = []
+        corpus["revocations"] = []
+        corpus_wire = native.canonical(corpus)
+        body["corpus"] = source(0x41, corpus_wire)
+        coverage = json.loads(base64.b64decode(body["coverage"]["bytes_base64"]))
+        coverage["baseline_corpus_sha256"] = sha(corpus_wire)
+        body["coverage"] = source(0x42, canonical(coverage))
+        authority = body["participant_authorities"][0]
+        authority.update(changes)
+        delegation = json.loads(base64.b64decode(authority["verification"]["bytes_base64"]))
+        delegation.update(changes)
+        authority["verification"] = source(0x44, canonical(delegation))
+        wire = canonical(body)
+        signature = sign(profile_wire, wire, seed(0))
+        cases[name] = {
+            "enrollment_utf8": wire.decode(),
+            "enrollment_signature_hex": signature.hex(),
+            "enrollment_head_sha256": head(profile_wire, 1, "0" * 64, wire, signature),
+            "manifest_sha256": original["manifest_sha256"],
+            "public_test_seeds_hex": original["public_test_seeds_hex"],
+        }
+    return {"provenance": original["provenance"], "cases": cases}
+
+
 def lifecycle_vectors(profile_wire):
     original = vectors(profile_wire)
     suspension = {
@@ -414,6 +451,10 @@ def main():
         (OUTPUT, wire),
         (VECTORS, (json.dumps(vectors(wire), indent=2, sort_keys=True) + "\n").encode()),
         (NEGATIVES, (json.dumps(negative_vectors(wire), indent=2, sort_keys=True) + "\n").encode()),
+        (
+            EMPTY_BASELINE,
+            (json.dumps(empty_baseline_vectors(wire), indent=2, sort_keys=True) + "\n").encode(),
+        ),
         (
             LIFECYCLE,
             (json.dumps(lifecycle_vectors(wire), indent=2, sort_keys=True) + "\n").encode(),

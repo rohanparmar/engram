@@ -3,7 +3,7 @@
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, VerifyingKey};
-use engram_core::homewalk_native_consent::decode_consent_corpus;
+use engram_core::homewalk_native_consent::{decode_consent_corpus, validate_authority_identity};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -118,6 +118,14 @@ pub(super) fn enrollment(
     let mut keys = BTreeSet::new();
     let mut material_bytes = coverage_bytes.len();
     for a in &body.participant_authorities {
+        validate_authority_identity(
+            &a.authority_id,
+            &a.basis,
+            &a.attestation_method,
+            &a.participant_id,
+            &body.native_site_id,
+        )
+        .map_err(|_| Error::InvalidCommand)?;
         a.key.validate()?;
         if !actors.insert(&a.key.actor_id)
             || !keys.insert(&a.key.public_key_hex)

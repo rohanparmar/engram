@@ -656,31 +656,63 @@ fn authority(
 ) -> Result<(), Error> {
     require(
         a.assertion_type == assertion
-            && [
-                "IN_APP_CONFIRMATION",
-                "SIGNED_FORM",
-                "FORMAL_RECORDED_ATTESTATION",
-            ]
-            .contains(&a.attestation_method.as_str())
+            && digest(&a.evidence_sha256)
+            && digest(&a.verification_receipt_sha256),
+        Error::InvalidRecord,
+    )?;
+    validate_authority_identity(
+        &a.authority_id,
+        &a.basis,
+        &a.attestation_method,
+        participant,
+        site,
+    )?;
+    require(
+        time(&a.asserted_at_utc)? <= time(effective)?,
+        Error::InvalidRecord,
+    )
+}
+
+/// Check native authority identity consistency, never delegation or use permission.
+///
+/// `participant` and `site` come from an already validated native corpus. This
+/// checks the same closed basis/method vocabulary, native ID scope and SELF
+/// relationship used by native consent/revocation records, even without records.
+/// It authenticates no signer, attestation, legal authority or current consent.
+///
+/// # Errors
+/// Returns a value-free error for an unsupported vocabulary, invalid scoped
+/// authority ID or inconsistent SELF/representative relationship.
+pub fn validate_authority_identity(
+    authority_id: &str,
+    basis: &str,
+    attestation_method: &str,
+    participant: &str,
+    site: &str,
+) -> Result<(), NativeConsentError> {
+    require(
+        [
+            "IN_APP_CONFIRMATION",
+            "SIGNED_FORM",
+            "FORMAL_RECORDED_ATTESTATION",
+        ]
+        .contains(&attestation_method)
             && [
                 "SELF",
                 "AUTHORIZED_REPRESENTATIVE",
                 "GUARDIAN",
                 "LEGAL_ORDER",
             ]
-            .contains(&a.basis.as_str())
-            && digest(&a.evidence_sha256)
-            && digest(&a.verification_receipt_sha256),
+            .contains(&basis),
         Error::InvalidRecord,
     )?;
     require(
-        scoped(&a.authority_id, "participant")
+        scoped(authority_id, "participant")
             .is_some_and(|(parent, _)| site.rsplit(':').next() == Some(parent)),
         Error::ScopeMismatch,
     )?;
     require(
-        (a.basis == "SELF") == (a.authority_id == participant)
-            && time(&a.asserted_at_utc)? <= time(effective)?,
+        (basis == "SELF") == (authority_id == participant),
         Error::InvalidRecord,
     )
 }

@@ -6,6 +6,53 @@ use serde_json::Value;
 
 use super::{defaults, setup};
 
+pub async fn empty_baseline(name: &str, accepted: bool) {
+    let vectors: Value = serde_json::from_str(include_str!(
+        "../../../../specs/homewalk-demo/v1/fixtures/current-consent-empty-baseline.json"
+    ))
+    .unwrap();
+    let fixture = &vectors["cases"][name];
+    let body: Value = serde_json::from_str(fixture["enrollment_utf8"].as_str().unwrap()).unwrap();
+    let corpus_bytes = STANDARD
+        .decode(body["corpus"]["bytes_base64"].as_str().unwrap())
+        .unwrap();
+    let corpus =
+        engram_core::homewalk_native_consent::decode_consent_corpus(&corpus_bytes, 1_048_576)
+            .unwrap();
+    assert_eq!(corpus.participant_count(), 1);
+    assert_eq!(corpus.consent_count(), 0);
+    assert_eq!(corpus.revocation_count(), 0);
+    // Public setup admits all four exact EvidenceObject Events using their real
+    // installed enrollment, participant and verifier source keys before enrollment.
+    let mut journal = defaults::receiver_from(defaults::PROFILE_WIRE, fixture).await;
+    let request = defaults::request(fixture, "fixture", 1);
+    assert_eq!(
+        journal.check_before_io(&request).await,
+        Err(ConsentError::AccessDenied)
+    );
+    let result = journal
+        .enroll(
+            fixture["enrollment_utf8"].as_str().unwrap().as_bytes(),
+            &setup::unhex(fixture["enrollment_signature_hex"].as_str().unwrap()),
+        )
+        .await;
+    if accepted {
+        let head = result.unwrap();
+        assert_eq!(head.revision(), 1);
+        assert_eq!(
+            head.sha256().as_slice(),
+            setup::unhex(fixture["enrollment_head_sha256"].as_str().unwrap())
+        );
+    } else {
+        assert_eq!(result, Err(ConsentError::InvalidCommand), "{name}");
+    }
+    // Enrollment of a valid empty baseline delegates no native protected use.
+    assert_eq!(
+        journal.check_before_io(&request).await,
+        Err(ConsentError::AccessDenied)
+    );
+}
+
 pub async fn bindings() {
     let original = defaults::fixture();
     let mut journal = defaults::receiver().await;
@@ -79,11 +126,11 @@ fn alter(body: &mut Value, name: &str) {
         "attestation_bytes" => {
             body["participant_authorities"][0]["attestation"]["bytes_base64"] = STANDARD
                 .encode(b"ALTERED PUBLIC SYNTHETIC ATTESTATION")
-                .into()
+                .into();
         }
         "verification_bytes" => {
             body["participant_authorities"][0]["verification"]["bytes_base64"] =
-                STANDARD.encode(b"{}").into()
+                STANDARD.encode(b"{}").into();
         }
         "coverage_boolean" | "coverage_manifest" | "coverage_participants" => {
             let bytes = STANDARD
@@ -100,7 +147,7 @@ fn alter(body: &mut Value, name: &str) {
                 .into();
         }
         "missing_event" => {
-            body["corpus"]["event_id"] = "01989abc-0000-7000-8000-000000000999".into()
+            body["corpus"]["event_id"] = "01989abc-0000-7000-8000-000000000999".into();
         }
         "wrong_evidence" => body["corpus"]["evidence_id"] = body["coverage"]["evidence_id"].clone(),
         _ => panic!("unknown negative input"),

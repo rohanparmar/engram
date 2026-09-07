@@ -14627,3 +14627,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   metadata and explicit test expectations. Final consent race/history tests are
   integrated into the existing 136-case gate. Migration bytes and deployment are
   unchanged; new fixed full gates and the two separate review axes remain pending.
+- **E-03/C-02 intrinsic authority conformance (2026-09-07):** Correctly signed,
+  actually admitted empty native baselines exposed three genuine enrollment REDs:
+  unknown authority basis, unknown attestation method and malformed authority ID.
+  The Hub now reuses native intrinsic authority consistency validation, preserving
+  existing native semantics and exact fixture hashes. All three negatives and
+  the valid empty-baseline/no-use control pass; the full native corpus regression
+  passes. The [scoped report](task-reports/E-03-consent-authority-conformance.md)
+  retains evidence and separates local conformance from root's fixed combined
+  gates, independent review and unrun native/cross-repository acceptance.
