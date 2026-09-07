@@ -10,6 +10,7 @@ publish = false
 axum = "=0.8.9"
 base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
 chrono = "=0.4.45"
+ed25519-dalek = "=3.0.0"
 engram-append = { path = "../../crates/engram-append", version = "=0.1.0-dev.0" }
 engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
 engram-evidence = { path = "../../crates/engram-evidence", version = "=0.1.0-dev.0" }
@@ -40,7 +41,6 @@ tower = { version = "=0.5.3", features = ["util"] }
 uuid = { version = "=1.24.0", features = ["v7"] }
 
 [dev-dependencies]
-ed25519-dalek = "=3.0.0"
 engram-edge = { path = "../../crates/engram-edge", version = "=0.1.0-dev.0" }
 http-body = "=1.1.0"
 opentelemetry_sdk = { version = "=0.32.1", default-features = false, features = ["testing", "trace"] }

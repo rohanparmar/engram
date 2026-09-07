@@ -1,0 +1,150 @@
+# Authenticated current-consent receiver (unreleased v1)
+
+Development checkpoint: enrollment and short pre-I/O checking are implemented
+and tested. Final effects checking deliberately fails closed. Append, later
+manifest bindings, suspension, public callback effects and the complete machine
+schema remain under implementation. The requirements below describe the target
+receiving protocol, not completed acceptance or production activation.
+
+`engram.current-consent-owner/v1` is the Engram-owned receiving protocol assigned
+by C-02 for E-03/E-17. It does not release EMP, change native record semantics,
+activate production authority, or establish that Homewalk has adopted it.
+Homewalk must consume the exact reviewed contract, schema and implementation
+revision in the delivery lock. Real authority qualification, native adoption and
+cross-repository acceptance remain NOT_RUN.
+
+## What an enrollment means
+
+Installing keys is not enrollment. An authenticated enrollment binds one Engram
+tenant/site and native tenant/site/session to its complete participant set,
+exact original manifest and imported revision, exact original native corpus,
+per-participant authority/key/attestation/verifier sources, allowed operation /
+native purpose / zone / Engram-purpose mappings, and retention/deletion policy
+identity. Training is denied by this receiving profile. MODEL, ordinary HUMAN
+review, IMPORT/REVIEW capabilities, speech, presence and OPTIONAL labels cannot
+enroll authority.
+
+The coverage agreement is an actual retained, verifier-signed source, not an
+HTTP Boolean, offline install assertion, guessed TTL or file watermark. Its
+`coverage_protocol` names this contract and commits its signers to all of these
+obligations:
+
+1. The named authority has verified the participant/representative relationship,
+   exact attestation evidence, complete initial history and exact initial native
+   revocation head. It has explicitly delegated the listed Engram uses to this
+   named receiving decision owner; that delegation does not silently supersede
+   unrelated native consent decisions or purposes.
+2. Every in-scope withdrawal must synchronously reach this receiver and obtain
+   its committed append receipt **before** native acknowledgment of withdrawal.
+   Native processing must not acknowledge a withdrawal while deferring delivery
+   to an eventual/background queue. A disconnected receiver prevents completion
+   of the corresponding protected-use/withdrawal protocol, not consent checks.
+3. No out-of-band grant, replacement snapshot or independent per-manifest
+   enrollment may reset receiver history. Each later source record is submitted
+   by its enrolled authority, with the exact expected receiver revision/head.
+   An earlier applicable withdrawal remains effective despite a later grant.
+4. The receiver's session lock defines the commit order between delivered
+   withdrawals and Engram effects. This does not predict network arrival or
+   protect a withdrawal never delivered by an upstream that violates the
+   agreement. Homewalk must implement and qualify its side before real use.
+
+A signature proves who signed bytes, not legal sufficiency or actual remote
+behavior. The receiver enforces exact cryptographic/source/baseline bindings,
+monotone append-only state and serialization. Enrollment is not automatically
+performed at startup. The positive tests explicitly provision synthetic local
+authority and execute these real mechanics; there is no synthetic-allow branch.
+
+## Wire and retained source identities
+
+The closed startup profile is `engram.current-consent-authority/v1`. It pins
+separate enrollment/verifier actors, Ed25519 keys and exclusive key-validity
+intervals, the receiver actor, native source revision and the protected
+`source_purpose`. The receiver is local-only until separately qualified TLS and
+real deployment exist. No profile can turn itself into an enrolled authority.
+
+Enrollment, cumulative append and later manifest-binding commands retain exact
+UTF-8 JSON bytes. Detached Ed25519 signatures cover domain-separated command
+bytes and the exact installed-profile SHA-256; signatures are never reconstructed
+from decoded JSON. Unknown/duplicate fields and unsupported versions fail closed.
+Each native corpus is validated by the existing full native consumer; its raw
+SHA-256 is distinct from the native self-hashes and the Engram journal head.
+Every original command, signature, corpus and source binding is immutable.
+
+Each source supplies canonical base64 of exact original bytes and references a retained canonical
+EvidenceObject Event and evidence ID. The receiver loads the actual canonical
+Event wire and admission receipts, verifies its schema/signature and expected
+actor, then matches the exact EvidenceObject hash/length/scope to supplied bytes.
+Those retained source Events do not themselves delegate authority: the separately
+closed coverage/delegation receipt must bind every enrolled fact. No new authority
+Event is smuggled into the existing Homewalk capture/review source profiles.
+
+The pinned native source is Homewalk
+`fceb11b0879f276d4a7094dfaada74a9c7df1810`. Original participant, consent,
+revocation, audit and QUEUED deletion bytes/hashes retain that source's semantics.
+The Engram journal head is a separate framed digest, not the native Swift
+repository snapshot hash or an invented native audit head.
+
+## One session, multiple immutable manifest bindings
+
+The authoritative enrollment/session key excludes controller token, request
+purpose and imported manifest revision. Authenticated `BIND_MANIFEST` commands
+append an exact `(imported_revision, manifest_sha256)` and its original historical
+corpus under the existing authority; they never reset the cumulative current
+corpus or withdrawals. Historical records must already be exact known records,
+and the complete participant coverage must match. Reusing a revision with changed
+bytes conflicts. Earlier bindings and historical receipt bytes remain addressable.
+
+## Checking and transaction order
+
+Before protected document I/O, the short owner transaction checks the trusted
+enrolled session, exact authenticated assertion's manifest hash/imported revision,
+authority-owned complete participants and installed use mapping against the
+latest cumulative state. It may return the protected original historical corpus
+to the internal owner for exact receipt recomputation; neither those bytes nor a
+returned head are permits. This transaction ends before long document I/O.
+
+Final checking uses the effects transaction, explicitly READ COMMITTED. It takes
+the same domain-separated session/enrollment locks as every writer, **then** reads
+the current head, compares the complete actually verified manifest scope/raw hash /
+participants to the enrolled binding, and evaluates current native records using
+database `clock_timestamp()` after lock waits. It rechecks after any other blocking
+work, immediately before commit. No transaction-start clock, caller clock, reusable
+permit or prior pre-I/O result can bypass that check. Native grant and retention
+expiry remain exclusive; latest DENIED cannot fall back to an earlier grant.
+
+Withdrawals atomically append the current head and their native deletion-request
+identities to the append-only outbox. QUEUED is not deletion execution: derived
+memory invalidation, payload erasure, backups, legal holds and downstream receipts
+remain separate E-17/M13-003 work and acceptance.
+
+## Database isolation
+
+Migration 0036 creates a distinct NOLOGIN/NOBYPASSRLS consent receiver role.
+Ordinary `engram_app`, `engram_readonly` and PUBLIC receive no journal SELECT or
+INSERT rights. Deployment must explicitly provision the trusted receiver login's
+role membership; the migration does not grant consent rights to import clients.
+Only the separate receiver connection selects that role. Ordinary effects
+transactions cannot select it. The final bridge uses an internal random read
+ticket bound to the exact backend/transaction and actor/site/purpose/profile /
+session/manifest/revision/import-request identity. A narrowly privileged
+SECURITY DEFINER function obtains the session lock in the effects transaction
+and reads current state afterward, restoring every temporary caller GUC. The
+ticket authorizes that owner read only, not protected use; Rust must reevaluate
+native current state after waits and immediately before commit. This bridge's
+Rust consumer and adversarial runtime qualification are still pending here.
+
+Forced RLS binds tenant/site/receiver actor, deliberately not a caller-purpose
+filter. Thus ALL-purpose withdrawal cannot disappear when a different controller
+token or purpose requests use. This is a separate owner scope, not a wildcard or
+broadening of ordinary Event/evidence/import RLS. Canonical source resolution still
+uses its exact independently provisioned consent-source purpose. Immutable guards
+prohibit UPDATE, DELETE and TRUNCATE. No owner/superuser bypass is used by runtime.
+
+## Source provenance and limits
+
+Primary source: [native participant-consent contract](https://github.com/rohanparmar/Homewalk/blob/fceb11b0879f276d4a7094dfaada74a9c7df1810/docs/contracts/participant-consent.md)
+and [processing owner](https://github.com/rohanparmar/Homewalk/blob/fceb11b0879f276d4a7094dfaada74a9c7df1810/tools/consent_records_contract.py).
+The receiving protocol is Engram-authored; no upstream source is vendored, executed
+or relabeled as a qualified fixture. The existing native 64-participant /
+4096-consent / 4096-revocation limits remain. The installed corpus-byte budget is
+explicit and capped at 64 MiB; failures never silently truncate historical state.

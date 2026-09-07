@@ -1,0 +1,21 @@
+{
+  "contract_version": "engram.current-consent-authority/v1",
+  "enrollment_key": {
+    "actor_id": "01989abc-0000-7000-8000-000000000022",
+    "not_after_utc": "2027-01-01T00:00:00Z",
+    "not_before_utc": "2026-01-01T00:00:00Z",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+  },
+  "maximum_corpus_bytes": 1048576,
+  "native_revision": "fceb11b0879f276d4a7094dfaada74a9c7df1810",
+  "receiver_actor_id": "01989abc-0000-7000-8000-000000000021",
+  "site_id": "01989abc-0000-7000-8000-000000000003",
+  "source_purpose": "consent-authority",
+  "tenant_id": "01989abc-0000-7000-8000-000000000002",
+  "verifier_key": {
+    "actor_id": "01989abc-0000-7000-8000-000000000023",
+    "not_after_utc": "2027-01-01T00:00:00Z",
+    "not_before_utc": "2026-01-01T00:00:00Z",
+    "public_key_hex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+  }
+}
