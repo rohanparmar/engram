@@ -27,6 +27,17 @@ class NativeImportInputs(unittest.TestCase):
     def test_retained_fixture_is_reproducible(self):
         self.assertEqual(self.fixture, fixtures())
 
+    def test_installation_native_scope_matches_the_joined_consent_request(self):
+        descriptor = json.loads(self.fixture["installation"]["descriptor_utf8"])
+        request = self.fixture["material"]["consent_request"]
+        for installed, requested in (
+            ("native_tenant_id", "tenant_id"),
+            ("native_site_id", "site_id"),
+            ("native_export_purpose", "purpose"),
+        ):
+            with self.subTest(field=installed):
+                self.assertEqual(descriptor[installed], request[requested])
+
     def test_actual_authority_bytes_bind_the_corpus_before_manifest_and_coverage(self):
         authority = self.enrollment["participant_authorities"][0]
         corpus_raw = original(self.enrollment["corpus"])

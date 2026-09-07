@@ -14562,3 +14562,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the existing [report](task-reports/E-03-current-consent.md). Clippy cleanup,
   adversarial/concurrency/suspension and complete schema acceptance remain open;
   no canonical status or real native authority/deletion claim is advanced.
+- **E-03 joined fixture native scope correction (2026-09-07):** Reproduced
+  standalone-versus-joined tenant drift with a new fixture regression, also
+  independently detected by the public Rust test lane. The recipe now binds the
+  installation's native tenant/site/purpose to its exact consent request and
+  regenerates the descriptor digest. Four Python checks pass after the retained
+  RED; production scope validation and original standalone fixtures are unchanged.
+  Combined owner tests, review and full acceptance remain pending as recorded in
+  the [composition report](task-reports/E-03-native-composition-fixture.md).
