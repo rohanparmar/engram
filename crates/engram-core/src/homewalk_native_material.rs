@@ -1,5 +1,7 @@
 //! Complete supplied native material consistency, never current permission.
 
+pub mod observed_binding;
+
 use std::fmt;
 
 use serde_json::Value;
@@ -16,6 +18,7 @@ use crate::homewalk_native_archive::{
 use crate::homewalk_native_consent::{
     decode_consent_corpus, evaluate_consistency, ConsentRequest, NativeConsentError,
 };
+use crate::homewalk_native_index::PackageIndex;
 use crate::homewalk_native_manifest::{
     decode_manifest_validation_receipt, decode_session_manifest, ManifestParseLimits,
     ManifestValidationInputs, NativeManifestError, NativeSessionManifest,
@@ -91,6 +94,8 @@ pub struct NativeMaterialConsistency {
     assertion_sha256: [u8; 32],
     corpus_sha256: [u8; 32],
     authentication: NativeAuthenticationConsistency,
+    package_index: PackageIndex,
+    maximum_ancillary_bytes: usize,
 }
 impl fmt::Debug for NativeMaterialConsistency {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -211,14 +216,7 @@ pub fn verify_native_material(
         Error::DigestMismatch,
     )?;
     let authentication = receipts.authentication();
-    check(
-        assertion.authentication
-            == match authentication {
-                NativeAuthenticationConsistency::NotConfigured => 1,
-                NativeAuthenticationConsistency::HmacMatched => 2,
-            },
-        Error::AuthenticationMismatch,
-    )?;
+    check_authentication(assertion.authentication, authentication)?;
     let historical_request = check_access(
         inputs.documents[8],
         inputs.documents[9],
@@ -233,7 +231,23 @@ pub fn verify_native_material(
         authentication,
         assertion_sha256: sha(inputs.assertion_wire),
         corpus_sha256: sha(inputs.consent_corpus),
+        package_index: archive.into_index(),
+        maximum_ancillary_bytes: limits.archive.max_decoded_bytes,
     })
+}
+
+fn check_authentication(
+    declared: i32,
+    actual: NativeAuthenticationConsistency,
+) -> Result<(), Error> {
+    check(
+        declared
+            == match actual {
+                NativeAuthenticationConsistency::NotConfigured => 1,
+                NativeAuthenticationConsistency::HmacMatched => 2,
+            },
+        Error::AuthenticationMismatch,
+    )
 }
 
 fn preflight(inputs: &NativeMaterialInputs<'_>, limits: NativeMaterialLimits) -> Result<(), Error> {

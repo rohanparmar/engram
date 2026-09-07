@@ -14677,3 +14677,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   original audit failures/corrections and immutable-source/output verification
   are archived by the [delivery report](task-reports/E-03-native-gate-d757743.md).
   This receipt-only append changes no tested implementation or acceptance status.
+- **E-04 ancillary native consistency (2026-09-08):** The pure core now binds one
+  original AR artifact to its fully checked generic package entry, exact selected
+  manifest parent and native anchor/kind, without changing selected-member rules
+  or granting permission. Nineteen independently rebuilt synthetic vectors,
+  genuine public RED/GREEN checks, 39 focused Rust and 47 native Python tests pass;
+  BODY remains BODY. The [report](task-reports/E-04-native-observed-binding.md)
+  retains failures and distinguishes this prerequisite from actual MCAP/Hub
+  source authentication, current consent, declaration correlation and mapping
+  effects. Root fixed gates, shared manifest/handoff and both independent review
+  axes remain required; original hashes and canonical statuses are unchanged.
