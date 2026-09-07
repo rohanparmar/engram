@@ -14583,3 +14583,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   passes after comparing the verified opaque privacy tenant to enrolled scope.
   Original inputs and all other native semantics are preserved. The receiver's
   remaining adversarial/concurrency qualification is still incomplete.
+- **E-03 current-consent transaction controls (2026-09-07):** Real SQL callback
+  effects now have a retained guard-removal RED and restored GREEN proving the
+  final current-state check rolls back post-effect scope changes. Actual ordinary
+  import-role direct reads, ticket minting, receiver-role assumption and forged
+  ticket use are denied; exception recovery preserves caller scope. This remains
+  a synthetic local receiver test, not native authority or campaign acceptance.
