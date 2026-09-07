@@ -14453,3 +14453,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Original source/status/hash semantics and prior reviewed checkpoint remain
   unchanged. Root owns independent closure and the combined fixed full gate;
   pure consistency still confers no source/consent or import Authority.
+- **Native3958f61 integration and evidence (2026-09-07):** Combined manifest,
+  archive/tree/seal and historical access/corpus consumers; independent Spec
+  review closes two prior P2s, while Standards identifies one unsupported-version
+  regression gap. Fixed core252 plus10 docs, format, strict docs, supplemental
+  native schemas26 and explicit persistence7 pass. Full lint fails on the known
+  unconsumed private reader; full test stops at a missing local pinned mise cache.
+  Exact binary recovery restores all four unchanged fixture tests. All failures,
+  skips and narrower successes remain separate in the
+  [checkpoint report](task-reports/E-03-native-checkpoint-3958f61.md) and verified
+  archive. Main, original source hashes, canonical statuses and Homewalk handoff
+  remain unchanged; current authority and full campaign acceptance are not claimed.
