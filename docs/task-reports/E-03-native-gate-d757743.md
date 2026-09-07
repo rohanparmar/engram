@@ -104,3 +104,22 @@ producer/receiver interruption, Swift/bridge and complete cross-repository
 acceptance must run on its machine and publish its actual consumed revision.
 C-02 remains partial and C-03 qualification remains open; blanket approvals do
 not create missing empirical evidence. No canonical status is advanced.
+
+## Delivery review closure
+
+The separate fixed documentation delta `d757743...9d754da` received parallel
+independent review: Standards zero documented/heuristic findings; Spec zero
+actionable findings. Original reports, exact diff/identity, archive and source
+audits are preserved in the [delivery review archive](../campaigns/persistent-memory/evidence/9d754da-delivery-reviews.tar.gz):
+93,288 bytes, SHA-256
+`079af6bf56527c93c4038e30cde24c9561454f9f220ee12ca57f0fc4c393615f`.
+The Standards report digest is
+`c78ef0b8448e6e5c3fb665eaa31f42ce215d74ef44aaff305f6f620581982a84`;
+Spec is `cfb516f0ae7e850dbe01f1d9d82462f9ece90c19c75f6c640197166a6a987f0a`.
+These reviews audit delivery claims, not new execution or full campaign acceptance.
+
+The same archive preserves root's supplemental 32-member byte-for-byte audit:
+two checker failures from Rust test-name qualification assumptions (04/05), then
+06 PASS using the exact test name or its module-qualified suffix. Original
+checker versions and all outputs remain; no implementation/test/evidence bytes
+were changed. The corrected audit independently verifies all 142 named PG results.
