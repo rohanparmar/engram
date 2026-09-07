@@ -49,3 +49,31 @@ stage completion, E-04/E-05 integration and later dependency acceptance still
 have to occur in order. Original source bytes, baseline hashes and canonical
 task statuses remain unchanged. Homewalk/native/device/model/simulator and
 joint acceptance remain separate from Engram-local fixtures.
+
+## Continuation lanes — 8 September 2026 local
+
+The four prerequisite lanes are joined on `task/E-03-native-joined` at
+`3efe9691bd0848f99db1f8853d0d029eab524277`, based on main `4ecbcf0`.
+This adds optional native HTTP receiving, actual selected native MCAP verification,
+the separate HUMAN prior contract and pure AR identity consistency. Both independent
+review axes have no actionable findings, including the subsequent test-harness
+readiness correction. The original failed fixed gate is retained; corrected clean
+formatting, lint and seven persistence tests passed, while the full gate is running
+at this scheduling checkpoint. Main is not advanced on the strength of these
+partial results.
+
+The next three implementation lanes start from fixed `a82b3f6` (before the
+test-only readiness correction), with separate worktrees and Cargo caches:
+
+| Lane | Task branch | Owned change | Boundary |
+| --- | --- | --- | --- |
+| HUMAN receiving | `task/E-02-human-assertion-admission` | Explicit one-entry HUMAN receiver and separately mounted assertion route | No old registry widening, installed-policy mutation, Claim or qualification effects |
+| Reviewed native mappings | `task/E-04-native-reviewed-mapping` | Actual canonical identity effects from authenticated AR/MCAP/declaration/candidate/HUMAN review | Explicit opt-in signer/privacy configuration; no fabricated mapping Event, native role or canonical identity |
+| Projection safeguard | `task/E-05-homewalk-projection-guard` | Deny generic-validator downgrade of Homewalk Claim and correction lineage | Additive migration 0037 reserved; accepted 0001–0036 and frozen validator-v0 semantics unchanged |
+
+The root owns shared PG registration, consumer manifest/handoff, integration,
+fixed full gates and main pushes. Implementation agents commit/push their task
+branches and retain genuine RED/GREEN plus original preparation failures.
+Completed agents briefly rotate into independent review of changes they did not
+author, then return to their assigned lane. In-progress branch results are not
+attributed to the fixed joined revision or canonical task acceptance.

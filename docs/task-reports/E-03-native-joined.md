@@ -107,3 +107,24 @@ exact tested combined revision and descriptor14/consumer manifest identities.
 No Homewalk/Swift/device/native execution, empirical model or real-site/legal/
 physical/cross-repository acceptance ran here. Canonical task statuses are not
 advanced by these local prerequisites.
+
+## Fixed readiness follow-up reviews
+
+Both axes independently reviewed only `a82b3f6...3efe969`: one commit, thirteen
+files, exact diff SHA-256
+`763be70d41e6291a5e8378c59cfe969da1c67968f686058858d09def2fe77317`.
+Neither reviewer authored this root-only patch. Both read the exact original
+failure and retained evidence, checked the four-harness regression, shell syntax
+and 211 consumer hashes, and left the full runtime gates to the coordinator.
+
+- Standards: zero actionable documented/heuristic findings. Original report
+  SHA-256 `3a1aa45e2912a2e89dd27668e4515e2e2d16b5729d55fbe77ed5ac7ea1849b83`.
+  [Archive](../campaigns/persistent-memory/evidence/native-readiness-standards-3efe969.tar.gz):
+  7,564 bytes, SHA-256 `15900f0803e10da1db6a232226c8161b64f4b536673cbb47d59aae7f5b332269`.
+- Spec: zero actionable findings; no full-campaign acceptance inferred.
+  Original report SHA-256 `f6491f1d7651ba15c8e925221aa851a7d692aee9612d09d94ea9b4d229c294a2`.
+  [Archive](../campaigns/persistent-memory/evidence/native-readiness-spec-3efe969.tar.gz):
+  29,619 bytes, SHA-256 `23ed8536d9e1ad3caf6e78f0512390c4baf8930a4fb8d2bf4627b94205fb81af`.
+
+The [updated requirement delta](../campaigns/persistent-memory/REQUIREMENT_DELTA_3efe969.md)
+keeps all unimplemented downstream and unavailable external requirements explicit.
