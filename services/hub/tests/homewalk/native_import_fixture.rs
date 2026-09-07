@@ -27,12 +27,12 @@ use engram_core::proto::{
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::{EvidenceId, PrivacyClass as EvidencePrivacy, StableLocator};
-use engram_hub::events::EventAppendDisposition;
+use engram_hub::events::{EventAppendDisposition, SiteEventContext, SiteEventLedger};
 use engram_hub::evidence::{EvidenceAccessContext, EvidenceAccessPolicy, EvidenceOperation};
 use engram_hub::homewalk::admission::{
     CapabilityKind, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext, SourceRole,
 };
-use engram_hub::homewalk::consent::CurrentConsentJournal;
+use engram_hub::homewalk::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use engram_hub::homewalk::native_installation::{
     NativeVerifierInstallation, RetainedNativeArtifact,
 };
@@ -439,6 +439,102 @@ pub async fn reopen(all: &Value) -> HomewalkAdmissionStore<'static> {
     )
     .await
     .unwrap()
+}
+
+/// Admit the exact signed withdrawal corpus, without yet applying withdrawal.
+pub async fn withdrawal_receiver(all: &Value) -> CurrentConsentJournal {
+    let raw = all["authority_profile_utf8"].as_str().unwrap().as_bytes();
+    let p: Value = serde_json::from_slice(raw).unwrap();
+    let update: Value =
+        serde_json::from_str(all["consent"]["append_utf8"].as_str().unwrap()).unwrap();
+    let registrations = [evidence_object_schema_registration()];
+    let mut ledger = SiteEventLedger::open_local_candidate(
+        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
+        SiteEventContext::new(
+            id(&p["tenant_id"]),
+            id(&p["site_id"]),
+            id(&p["receiver_actor_id"]),
+            p["source_purpose"].as_str().unwrap(),
+        )
+        .unwrap(),
+        &registrations,
+        source_policy(all),
+    )
+    .await
+    .unwrap();
+    let exact = setup::signed_source(
+        &p,
+        &all["consent"],
+        &update["corpus"],
+        "participant",
+        update["signer_actor_id"].as_str().unwrap(),
+    );
+    let receipt = ledger
+        .append_local_candidate_batch(&[&exact])
+        .await
+        .unwrap();
+    assert!(matches!(
+        receipt.results[0].disposition,
+        EventAppendDisposition::Accepted(_) | EventAppendDisposition::Duplicate(_)
+    ));
+    CurrentConsentJournal::open_receiver(
+        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
+        InstalledConsentAuthority::decode(raw).unwrap(),
+    )
+    .await
+    .unwrap()
+}
+
+pub struct PausedDocumentPolicy {
+    pub inner: DocumentPolicy,
+    pub reached: std::sync::Arc<tokio::sync::Notify>,
+    pub release: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
+    pub paused: std::sync::atomic::AtomicBool,
+}
+
+impl EvidenceAccessPolicy for PausedDocumentPolicy {
+    fn authorize_catalog_lookup(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+    ) -> bool {
+        self.inner
+            .authorize_catalog_lookup(context, operation, evidence)
+    }
+    fn authorize(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        privacy: EvidencePrivacy,
+    ) -> bool {
+        self.inner.authorize(context, operation, evidence, privacy)
+    }
+    fn authorize_source(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence: EvidenceId,
+        locator: &StableLocator,
+    ) -> bool {
+        if !self
+            .inner
+            .authorize_source(context, operation, evidence, locator)
+        {
+            return false;
+        }
+        if !self.paused.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            self.reached.notify_one();
+            return self
+                .release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(10))
+                .is_ok();
+        }
+        true
+    }
 }
 
 pub async fn prepare(all: &Value) -> Prepared {
