@@ -12,7 +12,7 @@ name = "engram-mcap"
 path = "src/main.rs"
 
 [dependencies]
-crc32fast = "=1.5.0"
+crc32fast = "=1.5.1"
 mcap = { path = "../../third_party/mcap", version = "=0.25.0" }
 sha2 = "=0.10.9"
 
