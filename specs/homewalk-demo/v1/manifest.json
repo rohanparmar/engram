@@ -138,7 +138,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_seal.rs",
-      "sha256": "502fedb19dad8a208906d749a8534267feb22e8f5fc0141ea97305bb143fd28d"
+      "sha256": "b79fe933f3ee456d0ccb0aa6914e64db2c37acb709ba7afc9fc844c10893bad4"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_seal/wire.rs",
@@ -150,7 +150,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_tree.rs",
-      "sha256": "8392b47da731f668790362252797ec046ca4c9944040991f97cd4cafc1821d0f"
+      "sha256": "6131aef6b4f9f85499de81c89cd5b056448eee2dcaac6093886f60312057bfa0"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_tree/json.rs",
@@ -194,7 +194,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_seal.rs",
-      "sha256": "197433285634f759753d39ad87072fa9e32a765d46d8db7ca6e85c78a03c1a53"
+      "sha256": "ac7ab60e7d9fecbca17bd84d4251870d7b667702525111d0bb5b9249821640a8"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_tree.rs",
@@ -318,7 +318,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-seal.json",
-      "sha256": "0169f105ab8185c1f365a073ecf379ea5624e6493ce33d02157e58dcd2334b62"
+      "sha256": "842cb1b6f471a2343e7ef0301ae6f24fa8ab974eb28d4e71a2d5f4f89457a6a3"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-tree.json",
@@ -386,11 +386,11 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-package-receipts.md",
-      "sha256": "54963648ecf4b86edbb5a357599f3d2c2ec98bc1c0d6da3dc29302dfc1f46ea3"
+      "sha256": "9e51e33a7231a8bc77e8560218efc4aa9432445e96b4b9ddfa9d1883904fc510"
     },
     {
       "path": "specs/homewalk-demo/v1/native-tree-verification.md",
-      "sha256": "0393646f6663cebe968f39337b2ca9a4d14de32d7159ad2d0af5793ea4cc35f3"
+      "sha256": "2175e8eab0eee0e03b6e4f5745b2b84e033e72100527be050516a3698739963f"
     },
     {
       "path": "specs/homewalk-demo/v1/review-inputs.md",
@@ -438,7 +438,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_native_seal.py",
-      "sha256": "eb14d2323c47797545d1ac0797d343889c46c9c21d9798ed073dce2b994df088"
+      "sha256": "e86ec2f57071bb8a9698d18f640f64a5fa925649399f3049aff091c0f541938c"
     },
     {
       "path": "tests/homewalk_demo/generate_native_tree.py",
@@ -478,7 +478,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_native_seal.py",
-      "sha256": "8599af761f9d0b27ec556d3b64d12b5509cfac82c98e39e908f841d0710ae68a"
+      "sha256": "eb8eacd19a0809269e8d274c4b06f96384029668b3770ab8a522e7f0a5595d37"
     },
     {
       "path": "tests/homewalk_demo/test_native_tree.py",

@@ -14442,3 +14442,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   passing checks, representation/source provenance and required current Hub
   authority/recheck composition. Original task/source baselines and all Event,
   policy, native producer, retention and dispatch semantics remain unchanged.
+- **Native seal Spec review remediation at 565a9af (2026-09-07):** Reproduced
+  both independently reported P2s through public tests: a relabeled archive
+  digest allowed another index/member set's valid tree, and `a/.homewalk`
+  violated the existing destination schema. The opaque tree now retains the
+  actual checked canonical index digest and receipt composition matches it to
+  the actual archive index; basename checks require a filename before the
+  suffix without rejecting valid dot-prefixed names. Independent Python
+  counterexamples preserve fully recomputed hashes, with real RED/GREEN logs.
+  Original source/status/hash semantics and prior reviewed checkpoint remain
+  unchanged. Root owns independent closure and the combined fixed full gate;
+  pure consistency still confers no source/consent or import Authority.
