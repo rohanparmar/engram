@@ -80,11 +80,9 @@ impl CurrentConsentJournal {
             authority,
             &body,
             &update.request_id,
-            exact,
-            signature,
+            (exact, signature),
             &next,
-            previous.revision,
-            &previous.sha256,
+            previous,
         )
         .await?;
         journal::retain_sources(&tx, authority, &body, head.revision, &[source]).await?;
@@ -170,11 +168,9 @@ impl CurrentConsentJournal {
             authority,
             &body,
             &binding.request_id,
-            exact,
-            signature,
+            (exact, signature),
             &current,
-            previous.revision,
-            &previous.sha256,
+            previous,
         )
         .await?;
         journal::insert_manifest(
@@ -268,7 +264,7 @@ async fn locked_enrollment(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
     id: &str,
-) -> Result<wire::Enrollment, Error> {
+) -> Result<wire::EnrollmentCommand, Error> {
     let row=tx.query_opt("SELECT command_wire,signature FROM engram.homewalk_consent_enrollments WHERE enrollment_id=$1 AND profile_sha256=$2",
         &[&super::uuid(id)?,&&authority.sha256[..]]).await.map_err(|_|Error::Database)?.ok_or(Error::AccessDenied)?;
     let (body, _) = validation::enrollment(
@@ -282,7 +278,7 @@ async fn locked_enrollment(
 
 async fn retry(
     tx: &Transaction<'_>,
-    body: &wire::Enrollment,
+    body: &wire::EnrollmentCommand,
     id: &str,
     wire: &[u8],
     signature: &[u8],
@@ -300,7 +296,7 @@ async fn retry(
 
 async fn current(
     tx: &Transaction<'_>,
-    body: &wire::Enrollment,
+    body: &wire::EnrollmentCommand,
     revision: u64,
     head: &str,
 ) -> Result<(ConsentJournalHead, Vec<u8>), Error> {
@@ -321,7 +317,7 @@ async fn current(
 async fn check_keys(
     tx: &Transaction<'_>,
     authority: &InstalledConsentAuthority,
-    body: &wire::Enrollment,
+    body: &wire::EnrollmentCommand,
 ) -> Result<(), Error> {
     let now = tx
         .query_one("SELECT clock_timestamp()", &[])
