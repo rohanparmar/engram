@@ -165,3 +165,24 @@ The canonical manifest is regenerated and verifies 135 file identities.
 Independent review of this hook, the actual joined receiver/Hub import test,
 and clean combined lint/full-test/persistence remain NOT_RUN at this checkpoint.
 No canonical task status, original source hash or downstream handoff changes.
+
+## Joined receiving inputs (development, 2026-09-07)
+
+The `generate_native_import.py` recipe now joins the receiver's real synthetic
+attestation/delegation bytes, native corpus and complete package before signing
+coverage and enrollment. It retains a separate opaque installation and an exact
+local source profile. Consent and import use one configured `fixture` purpose
+under a single site source-policy snapshot; their signing keys, source roles and
+receiver/import credentials remain separate. Original standalone vectors are
+unchanged. The new fixture is not Homewalk output or native qualification.
+
+Three Python checks pass: deterministic regeneration; actual attestation/corpus/
+manifest/coverage identities; and independent Ed25519 verification over exact
+profile-bound command bytes, including rejection of changed bytes. `just fmt`
+passes. Exact command receipts `13` through `16` are retained in
+`/tmp/engram-native-hub-evidence.hKPqng`; the formatted test output is 613 bytes,
+SHA-256 `3b062978284c467bbd0ddbb1a8a562bcc6d1b8c218f6863545e2062a1fc530ae`.
+The regenerated consumer manifest contains 152 identities. Public Rust and actual
+joined PostgreSQL import tests are now assigned their own implementation lane;
+they are NOT_RUN by this fixture commit, as are its independent review and the
+clean combined lint/full-test/persistence gate. No completed import is claimed.
