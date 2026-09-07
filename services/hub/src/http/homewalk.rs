@@ -8,17 +8,19 @@ use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
 use engram_core::event::MAX_EVENT_ENVELOPE_BYTES;
 use engram_core::homewalk_demo::IMPORT_VERSION;
 use engram_core::homewalk_ingest::VERIFIED_IMPORT_VERSION;
+use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::proto::{EngramErrorCode, HomewalkFailure, HomewalkFailureReason};
 use prost::Message;
 use tokio::sync::Mutex;
 
 use crate::events::EventAppendDisposition;
 use crate::homewalk::admission::{
-    CapabilityKind, CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore, SourceRole,
+    CapabilityKind, CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore,
+    NativeImportOwner, SourceRole,
 };
 
 type Store = Arc<Mutex<HomewalkAdmissionStore<'static>>>;
@@ -31,6 +33,33 @@ pub const REVIEWED_SOURCE_CONTRACT: &str = "engram.homewalk-source-admission/v2"
 /// Mount only on the explicitly configured local Hub. Issuance/revocation remain
 /// trusted operator operations and are deliberately not exposed by this Router.
 pub fn router(store: Store) -> Router {
+    configured_router(store, None)
+}
+
+/// Mount the same routes with one explicitly installed native import owner.
+/// Only v2 import POST changes: it reuses the native owner's current source,
+/// evidence and consent checks. Metadata GET and every legacy route are unchanged.
+/// No installation, credential issuance or rotation endpoint is exposed.
+pub fn router_with_native_import(
+    store: Store,
+    profile: WorldMemoryProfile,
+    owner: NativeImportOwner,
+) -> Router {
+    configured_router(store, Some(NativeHttpOwner { profile, owner }))
+}
+
+struct NativeHttpOwner {
+    profile: WorldMemoryProfile,
+    owner: NativeImportOwner,
+}
+
+fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
+    let verified_import = match native {
+        Some(native) => {
+            post(reconcile_native_import).layer(Extension(Arc::new(Mutex::new(native))))
+        }
+        None => post(reconcile_verified_import),
+    };
     Router::new()
         .route("/v1/homewalk/sources", post(append_source))
         .route("/v1/homewalk/reviews", post(append_review))
@@ -38,7 +67,7 @@ pub fn router(store: Store) -> Router {
         .route("/v2/homewalk/reviews", post(append_predicate_teaching))
         .route("/v1/homewalk/imports", post(reconcile_import))
         .route("/v1/homewalk/imports/{import_id}", get(get_import))
-        .route("/v2/homewalk/imports", post(reconcile_verified_import))
+        .route("/v2/homewalk/imports", verified_import)
         .route("/v2/homewalk/imports/{import_id}", get(get_verified_import))
         .with_state(store)
         .layer(axum::middleware::map_response(private_response))
@@ -86,17 +115,26 @@ async fn append_predicate_teaching(State(store): State<Store>, request: Request)
 }
 
 async fn reconcile_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(import(&store, request, false).await)
+    import_response(import(&store, request, false, None).await)
 }
 
 async fn reconcile_verified_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(import(&store, request, true).await)
+    import_response(import(&store, request, true, None).await)
+}
+
+async fn reconcile_native_import(
+    State(store): State<Store>,
+    Extension(native): Extension<Arc<Mutex<NativeHttpOwner>>>,
+    request: Request,
+) -> Response {
+    import_response(import(&store, request, true, Some(&native)).await)
 }
 
 async fn import(
     store: &Store,
     request: Request,
     verified: bool,
+    native: Option<&Mutex<NativeHttpOwner>>,
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     authorize_controller(store, &secret).await?;
@@ -128,7 +166,13 @@ async fn import(
     .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
     .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
     let mut store = store.lock().await;
-    let wire = if verified {
+    let wire = if let Some(native) = native {
+        let mut native = native.lock().await;
+        let NativeHttpOwner { profile, owner } = &mut *native;
+        store
+            .reconcile_native_import(&secret, &key, &body, profile, owner)
+            .await
+    } else if verified {
         store.reconcile_verified_import(&secret, &key, &body).await
     } else {
         store.reconcile_import(&secret, &key, &body).await

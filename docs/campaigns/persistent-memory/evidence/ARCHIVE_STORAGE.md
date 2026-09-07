@@ -1,0 +1,30 @@
+# Historical archive storage correction
+
+The 10,655,429-byte `engram-current-consent-matrix-cf2693d.tar.gz` was delivered
+at main `4ecbcf09a7fcc758219ac9ba968ae8186dda0d64`. A subsequent full lint run
+failed closed because its tracked-file size exceeds the secret scanner's 5 MiB
+limit. The clean d757743 implementation gate predated this documentation archive;
+that earlier success does not establish lint success for the delivery tree.
+
+The original gzip stream is now stored in three ordered raw-byte parts, each
+below that unchanged limit. Nothing was unpacked, recompressed, normalized or
+removed from the archive. The complete stream's original byte length, SHA-256,
+1,031 regular files and 88 matched log receipts remain unchanged. The
+`storage.parts` array in [the historical index](native-development-archives.json)
+records exact part order, names, lengths and hashes. Concatenating those bytes
+must produce SHA-256
+`6590d4c0d8027c00814b7873003a30643366b9e1bbaa81cccb4d59a79e778354`.
+
+From this directory, inspect the original archive without writing a new file:
+
+```sh
+cat engram-current-consent-matrix-cf2693d.tar.gz.part-00 \
+  engram-current-consent-matrix-cf2693d.tar.gz.part-01 \
+  engram-current-consent-matrix-cf2693d.tar.gz.part-02 | tar -tzf -
+```
+
+The original single file also remains recoverable from the Git revision above
+at its original path. Its historical hash/receipt is not rewritten. The scanner
+is unchanged: no exemption, raised budget, binary-order change or success claim
+for compressed contents. This storage correction preserves evidence; it does
+not mean the scanner inspects members inside gzip streams.

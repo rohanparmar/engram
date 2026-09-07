@@ -9,6 +9,8 @@ use prost::Message;
 
 #[path = "homewalk/native_import_fixture.rs"]
 mod fixture;
+#[path = "homewalk/native_http.rs"]
+mod native_http;
 #[path = "homewalk/native_negative_receipts.rs"]
 mod negative_receipts;
 #[path = "homewalk/current_consent_setup.rs"]

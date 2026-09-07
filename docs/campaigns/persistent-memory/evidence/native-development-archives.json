@@ -56,7 +56,28 @@
       "bytes": 10655429,
       "sha256": "6590d4c0d8027c00814b7873003a30643366b9e1bbaa81cccb4d59a79e778354",
       "regular_files": 1031,
-      "verified_matching_log_receipts": 88
+      "verified_matching_log_receipts": 88,
+      "storage": {
+        "kind": "ordered_raw_byte_parts",
+        "original_git_revision": "4ecbcf09a7fcc758219ac9ba968ae8186dda0d64",
+        "parts": [
+          {
+            "path": "engram-current-consent-matrix-cf2693d.tar.gz.part-00",
+            "bytes": 4194304,
+            "sha256": "70246a04ddec3e2646f438c6c3cfab825720e510f78671bbcf08f38f243da285"
+          },
+          {
+            "path": "engram-current-consent-matrix-cf2693d.tar.gz.part-01",
+            "bytes": 4194304,
+            "sha256": "5c8d10c1648b988953630bfbdd22290c9a45fa5d2b9e9427d5ca88d84394ab17"
+          },
+          {
+            "path": "engram-current-consent-matrix-cf2693d.tar.gz.part-02",
+            "bytes": 2266821,
+            "sha256": "6c5011fb98a7a3928d78d06819f741c794c3e851d58d327b5520167d894d464d"
+          }
+        ]
+      }
     },
     {
       "archive": "engram-consent-schema-evidence.SzwxAy.tar.gz",

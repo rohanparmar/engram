@@ -51,7 +51,13 @@ test_target_for() {
       |native_import_quarantines_changed_manifest_validation_receipt \
       |native_import_quarantines_changed_consent_receipt \
       |native_import_quarantines_changed_export_receipt \
-      |native_import_quarantines_changed_original_member)
+      |native_import_quarantines_changed_original_member \
+      |native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly \
+      |native_http::native_http_default_router_does_not_implicitly_install_native_owner \
+      |native_http::native_http_reopens_missing_and_tampered_originals \
+      |native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata \
+      |native_http::native_http_authorizes_and_validates_headers_before_polling_body \
+      |native_http::native_http_rechecks_controller_after_body_read)
       printf 'homewalk_native_import\n'
       ;;
     identity_evidence_normalization_is_exact_atomic_and_current \
@@ -362,6 +368,12 @@ default_tests=(
   native_import_quarantines_changed_consent_receipt
   native_import_quarantines_changed_export_receipt
   native_import_quarantines_changed_original_member
+  native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly
+  native_http::native_http_default_router_does_not_implicitly_install_native_owner
+  native_http::native_http_reopens_missing_and_tampered_originals
+  native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata
+  native_http::native_http_authorizes_and_validates_headers_before_polling_body
+  native_http::native_http_rechecks_controller_after_body_read
   native_document_reads_exact_signed_whole_objects_without_effects
   native_document_rejects_changed_sources_scope_and_revoked_policy
   native_document_rechecks_relational_visibility_after_read

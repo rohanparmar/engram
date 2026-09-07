@@ -18,6 +18,8 @@ ADDITIONS = (
     "services/hub/src/homewalk/admission/imports.rs",
     "services/hub/src/homewalk/admission/native.rs",
     "services/hub/tests/homewalk_native_import.rs",
+    "services/hub/tests/homewalk/native_http.rs",
+    "specs/homewalk-demo/v1/native-http.md",
     "services/hub/tests/homewalk/native_import_fixture.rs",
     "services/hub/tests/homewalk/native_negative_receipts.rs",
     "tests/homewalk_demo/native_import_postgres.sh",

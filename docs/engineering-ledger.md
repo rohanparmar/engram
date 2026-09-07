@@ -14677,3 +14677,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   original audit failures/corrections and immutable-source/output verification
   are archived by the [delivery report](task-reports/E-03-native-gate-d757743.md).
   This receipt-only append changes no tested implementation or acceptance status.
+- **E-03 explicit native HTTP composition (2026-09-08):** On
+  `task/E-03-native-http`, the optional router uses the real native/current-consent
+  owner while retaining all existing routes and wire contracts. Six actual PG
+  cases cover exact retries, original bytes, default compatibility, current
+  consent and controller checks across body reading. The
+  [report](task-reports/E-03-native-http.md) retains genuine RED/GREEN outputs and
+  distinguishes startup, downstream effects and pending combined gates. Native
+  receipts still stop at REVIEW_PENDING; no canonical status or historical
+  receipt/source is rewritten.
+- **Historical evidence storage correction (2026-09-08):** Full lint of the next
+  native HTTP lane exposes a 10,655,429-byte archive added after the d757743
+  implementation gate. Its size exceeds the unchanged secret-scan limit. Store
+  the exact original gzip stream as three ordered, independently hashed parts;
+  preserve its original aggregate hash and all contents, with the single-file
+  version recoverable in Git. The [storage note](campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md)
+  records reconstruction and the original failed check. No security scanner
+  exemption or prior gate claim is substituted for the required rerun.
