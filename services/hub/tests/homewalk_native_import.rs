@@ -2,7 +2,7 @@
 
 use engram_core::homewalk_native_material::{verify_native_material, NativeMaterialInputs};
 use engram_core::homewalk_native_seal::NativeSealAuthenticationInput;
-use engram_core::proto::{HomewalkImportPhase, HomewalkImportReceipt};
+use engram_core::proto::{HomewalkFailureReason, HomewalkImportPhase, HomewalkImportReceipt};
 use engram_hub::homewalk::admission::{HomewalkAdmissionError, NativeImportOwner};
 use engram_hub::homewalk::consent::InstalledConsentAuthority;
 use prost::Message;
@@ -43,7 +43,19 @@ fn joined_package_retains_actual_consent_and_installation_bytes() {
     );
     InstalledConsentAuthority::decode(all["authority_profile_utf8"].as_str().unwrap().as_bytes())
         .unwrap();
-    fixture::installation(&all);
+    let installation = fixture::installation(&all);
+    assert_eq!(
+        result.historical_request().tenant_id,
+        installation.native_tenant_id()
+    );
+    assert_eq!(
+        result.historical_request().site_id,
+        installation.native_site_id()
+    );
+    assert_eq!(
+        result.historical_request().purpose,
+        installation.native_export_purpose()
+    );
     let (request, payloads) = fixture::request_and_payloads(&all);
     let command = request.encode_to_vec();
     let decoded = engram_core::homewalk_ingest::decode_verified_import_request(&command).unwrap();
@@ -148,5 +160,177 @@ async fn native_import_retains_verified_stage_across_retry_and_reopen() {
             )
             .await,
         Err(HomewalkAdmissionError::Conflict)
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_rechecks_every_original_file_after_verified_staging() {
+    let all = fixture::fixture();
+    let fixture::Prepared {
+        mut store,
+        journal,
+        grants,
+        request,
+        directory,
+        document_manifest,
+        document_policy,
+    } = fixture::prepare(&all).await;
+    let wire = request.encode_to_vec();
+    let mut owner = NativeImportOwner::from_local_sources(
+        &fixture::context(&all),
+        &document_manifest,
+        &directory.0,
+        document_policy,
+        fixture::installation(&all),
+        journal,
+        fixture::limits(),
+    )
+    .unwrap();
+    let initial = store
+        .reconcile_native_import(
+            grants[2].secret(),
+            "native-files",
+            &wire,
+            &fixture::profile(),
+            &mut owner,
+        )
+        .await
+        .unwrap();
+    let initial = HomewalkImportReceipt::decode(initial.as_slice()).unwrap();
+    assert_eq!(initial.phase, HomewalkImportPhase::ReviewPending as i32);
+    for index in 0..11 {
+        // Ten native roles plus the selected original manifest member. Move
+        // only a file this fixture owns; restore its unchanged original bytes.
+        let path = directory.0.join(format!("document-{index}.bin"));
+        let retained = directory.0.join(format!("retained-{index}.bin"));
+        std::fs::rename(&path, &retained).unwrap();
+        let waiting = store
+            .reconcile_native_import(
+                grants[2].secret(),
+                "native-files",
+                &wire,
+                &fixture::profile(),
+                &mut owner,
+            )
+            .await
+            .unwrap();
+        let waiting = HomewalkImportReceipt::decode(waiting.as_slice()).unwrap();
+        assert_eq!(waiting.import_id, initial.import_id);
+        assert_eq!(
+            waiting.phase,
+            HomewalkImportPhase::EvidencePending as i32,
+            "original document {index} must be reopened"
+        );
+        let failure = waiting.failure.as_ref().unwrap();
+        assert_eq!(
+            failure.reason,
+            HomewalkFailureReason::RuntimeUnavailable as i32
+        );
+        assert!(failure.retryable);
+        assert!(waiting.claim_ids.is_empty() && waiting.projection_receipt_ids.is_empty());
+        std::fs::rename(&retained, &path).unwrap();
+        let resumed = store
+            .reconcile_native_import(
+                grants[2].secret(),
+                "native-files",
+                &wire,
+                &fixture::profile(),
+                &mut owner,
+            )
+            .await
+            .unwrap();
+        let resumed = HomewalkImportReceipt::decode(resumed.as_slice()).unwrap();
+        assert_eq!(resumed.import_id, initial.import_id);
+        assert_eq!(resumed.phase, HomewalkImportPhase::ReviewPending as i32);
+        assert!(resumed.receipt_revision > waiting.receipt_revision);
+        assert!(resumed.claim_ids.is_empty() && resumed.projection_receipt_ids.is_empty());
+    }
+}
+
+#[tokio::test]
+#[ignore = "fresh dedicated PostgreSQL per document index: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_quarantines_changed_retained_file() {
+    let index: usize = std::env::var("ENGRAM_NATIVE_IMPORT_DOCUMENT_INDEX")
+        .unwrap_or_else(|_| "0".into())
+        .parse()
+        .unwrap();
+    assert!(
+        index < 11,
+        "test document index is bounded to the exact bundle"
+    );
+    let all = fixture::fixture();
+    let fixture::Prepared {
+        mut store,
+        journal,
+        grants,
+        request,
+        directory,
+        document_manifest,
+        document_policy,
+    } = fixture::prepare(&all).await;
+    let wire = request.encode_to_vec();
+    let mut owner = NativeImportOwner::from_local_sources(
+        &fixture::context(&all),
+        &document_manifest,
+        &directory.0,
+        document_policy,
+        fixture::installation(&all),
+        journal,
+        fixture::limits(),
+    )
+    .unwrap();
+    let initial = store
+        .reconcile_native_import(
+            grants[2].secret(),
+            "native-changed-file",
+            &wire,
+            &fixture::profile(),
+            &mut owner,
+        )
+        .await
+        .unwrap();
+    let initial = HomewalkImportReceipt::decode(initial.as_slice()).unwrap();
+    assert_eq!(initial.phase, HomewalkImportPhase::ReviewPending as i32);
+    let path = directory.0.join(format!("document-{index}.bin"));
+    let original = std::fs::read(&path).unwrap();
+    let mut changed = original.clone();
+    changed[0] ^= 1;
+    std::fs::write(&path, &changed).unwrap();
+    let quarantined = store
+        .reconcile_native_import(
+            grants[2].secret(),
+            "native-changed-file",
+            &wire,
+            &fixture::profile(),
+            &mut owner,
+        )
+        .await
+        .unwrap();
+    let receipt = HomewalkImportReceipt::decode(quarantined.as_slice()).unwrap();
+    assert_eq!(receipt.import_id, initial.import_id);
+    assert_eq!(
+        receipt.phase,
+        HomewalkImportPhase::Quarantined as i32,
+        "tampered original {index}"
+    );
+    let failure = receipt.failure.as_ref().unwrap();
+    assert_eq!(failure.reason, HomewalkFailureReason::DigestConflict as i32);
+    assert!(!failure.retryable);
+    assert!(receipt.claim_ids.is_empty() && receipt.projection_receipt_ids.is_empty());
+    std::fs::write(path, original).unwrap();
+    assert_eq!(
+        store
+            .reconcile_native_import(
+                grants[2].secret(),
+                "native-changed-file",
+                &wire,
+                &fixture::profile(),
+                &mut owner
+            )
+            .await
+            .unwrap(),
+        quarantined,
+        "quarantine is terminal under the existing immutable import contract"
     );
 }
