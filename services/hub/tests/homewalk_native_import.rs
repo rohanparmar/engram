@@ -418,3 +418,103 @@ async fn native_import_observes_withdrawal_committed_during_document_io() {
         Err(HomewalkAdmissionError::AccessDenied)
     );
 }
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_rechecks_external_policy_after_final_original_read() {
+    let all = fixture::fixture();
+    let fixture::Prepared {
+        mut store,
+        journal,
+        grants,
+        request,
+        directory,
+        document_manifest,
+        document_policy,
+    } = fixture::prepare(&all).await;
+    let revoked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let policy = fixture::FinalReadRevocationPolicy {
+        inner: document_policy,
+        revoked: revoked.clone(),
+        selected_checks: std::sync::atomic::AtomicUsize::new(0),
+    };
+    let mut owner = NativeImportOwner::from_local_sources(
+        &fixture::context(&all),
+        &document_manifest,
+        &directory.0,
+        policy,
+        fixture::installation(&all),
+        journal,
+        fixture::limits(),
+    )
+    .unwrap();
+    let result = store
+        .reconcile_native_import(
+            grants[2].secret(),
+            "native-final-policy",
+            &request.encode_to_vec(),
+            &fixture::profile(),
+            &mut owner,
+        )
+        .await;
+    assert!(
+        revoked.load(std::sync::atomic::Ordering::SeqCst),
+        "must reach the final selected member post-read policy boundary"
+    );
+    assert_eq!(
+        result,
+        Err(HomewalkAdmissionError::AccessDenied),
+        "the earlier read approval cannot authorize later journal effects"
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_preflights_declared_member_against_decoded_archive_budget() {
+    let all = fixture::fixture();
+    let fixture::Prepared {
+        mut store,
+        journal,
+        grants,
+        request,
+        directory,
+        document_manifest,
+        document_policy,
+    } = fixture::prepare(&all).await;
+    let lookups = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let policy = fixture::CountingDocumentPolicy {
+        inner: document_policy,
+        lookups: lookups.clone(),
+    };
+    let mut limits = fixture::limits();
+    limits.archive.max_decoded_bytes = fixture::bytes(&all["selected_member_base64"]).len() - 1;
+    let mut owner = NativeImportOwner::from_local_sources(
+        &fixture::context(&all),
+        &document_manifest,
+        &directory.0,
+        policy,
+        fixture::installation(&all),
+        journal,
+        limits,
+    )
+    .unwrap();
+    let result = store
+        .reconcile_native_import(
+            grants[2].secret(),
+            "native-preflight-budget",
+            &request.encode_to_vec(),
+            &fixture::profile(),
+            &mut owner,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        lookups.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "known over-budget original member must fail before protected lookup/I/O"
+    );
+    let receipt = HomewalkImportReceipt::decode(result.as_slice()).unwrap();
+    assert_eq!(receipt.phase, HomewalkImportPhase::EvidencePending as i32);
+    assert!(receipt.failure.as_ref().unwrap().retryable);
+    assert!(receipt.claim_ids.is_empty() && receipt.projection_receipt_ids.is_empty());
+}
