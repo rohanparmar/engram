@@ -248,17 +248,29 @@ async fn native_import_rechecks_every_original_file_after_verified_staging() {
     }
 }
 
-#[tokio::test]
-#[ignore = "fresh dedicated PostgreSQL per document index: tests/homewalk_demo/native_import_postgres.sh"]
-async fn native_import_quarantines_changed_retained_file() {
-    let index: usize = std::env::var("ENGRAM_NATIVE_IMPORT_DOCUMENT_INDEX")
-        .unwrap_or_else(|_| "0".into())
-        .parse()
-        .unwrap();
-    assert!(
-        index < 11,
-        "test document index is bounded to the exact bundle"
-    );
+macro_rules! changed_file_cases {
+    ($($name:ident: $index:expr),+ $(,)?) => { $(
+        #[tokio::test]
+        #[ignore = "fresh dedicated PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+        async fn $name() { quarantines_changed_retained_file($index).await; }
+    )+ };
+}
+
+changed_file_cases! {
+    native_import_quarantines_changed_archive: 0,
+    native_import_quarantines_changed_session_manifest: 1,
+    native_import_quarantines_changed_package_index: 2,
+    native_import_quarantines_changed_seal_receipt: 3,
+    native_import_quarantines_changed_package_verification_receipt: 4,
+    native_import_quarantines_changed_hash_tree: 5,
+    native_import_quarantines_changed_tree_projection: 6,
+    native_import_quarantines_changed_manifest_validation_receipt: 7,
+    native_import_quarantines_changed_consent_receipt: 8,
+    native_import_quarantines_changed_export_receipt: 9,
+    native_import_quarantines_changed_original_member: 10,
+}
+
+async fn quarantines_changed_retained_file(index: usize) {
     let all = fixture::fixture();
     let fixture::Prepared {
         mut store,
@@ -332,5 +344,77 @@ async fn native_import_quarantines_changed_retained_file() {
             .unwrap(),
         quarantined,
         "quarantine is terminal under the existing immutable import contract"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_observes_withdrawal_committed_during_document_io() {
+    let all = fixture::fixture();
+    let fixture::Prepared {
+        mut store,
+        journal,
+        grants,
+        request,
+        directory,
+        document_manifest,
+        document_policy,
+    } = fixture::prepare(&all).await;
+    let mut withdrawal = fixture::withdrawal_receiver(&all).await;
+    let reached = std::sync::Arc::new(tokio::sync::Notify::new());
+    let (release, wait) = std::sync::mpsc::channel();
+    let policy = fixture::PausedDocumentPolicy {
+        inner: document_policy,
+        reached: reached.clone(),
+        release: std::sync::Mutex::new(wait),
+        paused: std::sync::atomic::AtomicBool::new(false),
+    };
+    let mut owner = NativeImportOwner::from_local_sources(
+        &fixture::context(&all),
+        &document_manifest,
+        &directory.0,
+        policy,
+        fixture::installation(&all),
+        journal,
+        fixture::limits(),
+    )
+    .unwrap();
+    let wire = request.encode_to_vec();
+    let importing = tokio::spawn(async move {
+        store
+            .reconcile_native_import(
+                grants[2].secret(),
+                "native-withdrawal-race",
+                &wire,
+                &fixture::profile(),
+                &mut owner,
+            )
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(5), reached.notified())
+        .await
+        .expect("actual original source I/O must be reached");
+    let head = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        withdrawal.append(
+            all["consent"]["append_utf8"].as_str().unwrap().as_bytes(),
+            &setup::unhex(all["consent"]["append_signature_hex"].as_str().unwrap()),
+        ),
+    )
+    .await
+    .expect("pre-I/O consent transaction must not hold the final effects lock")
+    .unwrap();
+    assert_eq!(head.revision(), 2);
+    assert_eq!(
+        head.sha256().as_slice(),
+        setup::unhex(all["consent"]["append_head_sha256"].as_str().unwrap())
+    );
+    release.send(()).unwrap();
+    assert_eq!(
+        tokio::time::timeout(std::time::Duration::from_secs(5), importing)
+            .await
+            .unwrap()
+            .unwrap(),
+        Err(HomewalkAdmissionError::AccessDenied)
     );
 }
