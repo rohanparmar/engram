@@ -14604,3 +14604,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   positive/negative checks pass. Actual effects expiry and transaction-bound
   ticket replay/scope controls also pass. Broader concurrency and fixed integrated
   gates remain pending; no native authority, erasure or campaign status claim.
+- **C-02 current-consent closed receiving contracts (2026-09-07):** Added the
+  seven implemented receiving shapes, 402 nested-field conformance mutations and
+  public Rust profile-decoder checks. A retained RED exposed an absent optional
+  date-time checker; managed conformance dependencies now require it. Integrated
+  native/consent test Clippy passes without suppressions. Expanded the existing
+  fresh-database gate, retaining exact development failures and results in the
+  [contract report](task-reports/C-02-current-consent-contracts.md). Full fixed
+  review/gates, native adoption and complete import effects remain unclaimed.

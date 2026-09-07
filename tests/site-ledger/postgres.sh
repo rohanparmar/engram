@@ -13,12 +13,23 @@ fail() {
 test_target_for() {
   case "$1" in
     current_consent_receiver \
-      |current_consent_manifest_scope)
+      |current_consent_manifest_scope \
+      |current_consent_transaction_controls \
+      |current_consent_suspension \
+      |current_consent_source_kind \
+      |current_consent_source_key_reference \
+      |current_consent_enrollment_expiry \
+      |current_consent_effect_expiry \
+      |current_consent_ticket_binding)
       printf 'homewalk_current_consent\n'
       ;;
     native_import_retains_verified_stage_across_retry_and_reopen \
       |native_import_rechecks_every_original_file_after_verified_staging \
       |native_import_observes_withdrawal_committed_during_document_io \
+      |native_import_rechecks_external_policy_after_final_original_read \
+      |native_import_preflights_declared_member_against_decoded_archive_budget \
+      |native_import_preflights_declared_member_against_tree_member_budget \
+      |native_import_keeps_historical_capture_but_requires_current_controller \
       |native_import_quarantines_changed_archive \
       |native_import_quarantines_changed_session_manifest \
       |native_import_quarantines_changed_package_index \
@@ -304,9 +315,20 @@ cd "$repo_root"
 default_tests=(
   current_consent_receiver
   current_consent_manifest_scope
+  current_consent_transaction_controls
+  current_consent_suspension
+  current_consent_source_kind
+  current_consent_source_key_reference
+  current_consent_enrollment_expiry
+  current_consent_effect_expiry
+  current_consent_ticket_binding
   native_import_retains_verified_stage_across_retry_and_reopen
   native_import_rechecks_every_original_file_after_verified_staging
   native_import_observes_withdrawal_committed_during_document_io
+  native_import_rechecks_external_policy_after_final_original_read
+  native_import_preflights_declared_member_against_decoded_archive_budget
+  native_import_preflights_declared_member_against_tree_member_budget
+  native_import_keeps_historical_capture_but_requires_current_controller
   native_import_quarantines_changed_archive
   native_import_quarantines_changed_session_manifest
   native_import_quarantines_changed_package_index
