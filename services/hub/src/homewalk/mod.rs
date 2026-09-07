@@ -3,3 +3,4 @@
 pub mod admission;
 pub mod identities;
 pub mod model_bindings;
+pub mod native_installation;

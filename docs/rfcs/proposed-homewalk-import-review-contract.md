@@ -6,6 +6,26 @@
 - Canonical source: `proto/engram/v1/homewalk_demo.proto`.
 - Full contract and limitations: `specs/homewalk-demo/v1/README.md`.
 
+## Trusted native installation continuation
+
+The approved bounded C-02 continuation defines the separately named
+`engram.homewalk-native-installation/v1` trusted-startup descriptor; its full
+profile is `specs/homewalk-demo/v1/native-installation.md`. Neither original
+`verifier_artifact` nor `export_policy` is reinterpreted as JSON. Their exact
+opaque retained bytes and complete references are checked independently of the
+descriptor's exact identity. Closed native HMAC and signed-export-with-native-
+authentication-not-configured modes stay distinct. Descriptor and explicit
+per-artifact receiving bounds are 16 KiB and at most 64 MiB respectively.
+
+Actual SERVICE/BRIDGE provenance is derived only from retained admission, not a
+caller Boolean or the installation actor list. Default configuration is absent;
+immutable startup replacement requires quiescing the old owner and resolving
+durable transaction outcomes. No HTTP installation, hot reload, native executable
+execution, export-policy body interpretation, current consent, qualification,
+real-site activation or cross-repository acceptance is conferred. Authentic
+artifact bodies/semantics and actual native execution remain missing inputs.
+Canonical protocols, original source/baseline hashes and statuses are unchanged.
+
 ## Decision
 
 Keep protobuf authoritative and project binary messages through the separately

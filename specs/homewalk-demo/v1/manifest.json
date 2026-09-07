@@ -65,6 +65,10 @@
       "sha256": "ecde878b7e3d85b7207dacf59f0cb30f7172d00a6af8e0b087e242cf7a38ad76"
     },
     {
+      "path": "config/schema/homewalk-native-installation-v1.schema.json",
+      "sha256": "158998ef2e6e9d32e664cba239261e063af35e9e11ea7ff50d9dd61249d5e1f9"
+    },
+    {
       "path": "config/schema/homewalk-package-receipts-v1.schema.json",
       "sha256": "9ac65fa8be1f0a6d842bc79ff064478ccedac0a78e1191dae4844f961e029c19"
     },
@@ -281,6 +285,14 @@
       "sha256": "954047c7116bd12f8b876f822207e7d66b0661625e8ab4d79328302dc8eb46e5"
     },
     {
+      "path": "services/hub/src/homewalk/native_installation.rs",
+      "sha256": "ac37388418c36ac364f062b9a24f7f70c336bfb5369136cacb11a6f076a39ea5"
+    },
+    {
+      "path": "services/hub/tests/homewalk_native_installation.rs",
+      "sha256": "9b008c4bded9cf9f576273dadbf819b839448416dafc1650efa238dc26905dd6"
+    },
+    {
       "path": "specs/homewalk-demo/v1/README.md",
       "sha256": "b3230b8c6da4287ef55701bf7c3c938704533764b8f4a4fb99db9986a12b6587"
     },
@@ -319,6 +331,10 @@
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-index-vectors.json",
       "sha256": "50f01d72d5037d30a600b122000e90591ea426c1657fc4ddcc7b90ec070005c9"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/native-installation.json",
+      "sha256": "6146a6d11afe36d17a0bc18fef4606b43e9bb96493a20d5d8f39d03273cf3282"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-manifest.json",
@@ -393,6 +409,10 @@
       "sha256": "38c5e0a3d2e3bb82ecec3676119876efd29650c1e9dd437ddfca211aa5a05a93"
     },
     {
+      "path": "specs/homewalk-demo/v1/native-installation.md",
+      "sha256": "82996b5df21188b7f4fb14a29675814c934841c925bac12956b7e5bcff80b3f7"
+    },
+    {
       "path": "specs/homewalk-demo/v1/native-manifest-inputs.json",
       "sha256": "5bbcf4cc8fc5c6935cf9f82bc6831c41f8676f039fbb42e259c5ded0802027b8"
     },
@@ -430,7 +450,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "d92215b23b0734b983595b1202554385310d1d9c70b33e7e510d9877edb82f22"
+      "sha256": "a39b290af8d187f66b7a38e001b85d155c8e3d5d70ffedb2692d9169b83ddae2"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -455,6 +475,10 @@
     {
       "path": "tests/homewalk_demo/generate_native_index_vectors.py",
       "sha256": "b97e0b2deb0724625cd80627a698f4043a932086c33e6c31cc0c35198c6a5daa"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_installation.py",
+      "sha256": "8d6ac2abbdecdea7b7c7d83436bb0118e9f3dc6aa817bf69e17f44d7f985bf75"
     },
     {
       "path": "tests/homewalk_demo/generate_native_manifest.py",
@@ -505,6 +529,10 @@
       "sha256": "295afcecefe715f1a94b6fb2a039fff6c5d0986d912cfc84cec4c2ac4ac571f4"
     },
     {
+      "path": "tests/homewalk_demo/test_native_installation.py",
+      "sha256": "73df3a5de9b9a40b7784f5730af8dead953e9f67bed350abc960b4698987f24a"
+    },
+    {
       "path": "tests/homewalk_demo/test_native_manifest.py",
       "sha256": "9ea47fd52c125a769adc470c7e3b8a06389d1a27c3adb0ab062adb370fcc86f4"
     },
@@ -536,5 +564,6 @@
   "review_input_descriptor_sequence": 13,
   "reviewed_source_admission_contract_version": "engram.homewalk-source-admission/v2",
   "native_tree_document_contract_version": "engram.homewalk-tree-verification-document/v1",
-  "native_package_receipts_contract_version": "engram.homewalk-package-receipts/v1"
+  "native_package_receipts_contract_version": "engram.homewalk-package-receipts/v1",
+  "native_installation_contract_version": "engram.homewalk-native-installation/v1"
 }
