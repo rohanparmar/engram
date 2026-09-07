@@ -14,11 +14,13 @@ use engram_core::homewalk_native_material::{
 };
 use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::proto::{
-    ArtifactVersion, HomewalkImportPhase, HomewalkImportReceipt, HomewalkSourceSelection,
-    HomewalkSourceVerification,
+    ArtifactVersion, EventEnvelope, EvidenceKind, EvidenceObject, HomewalkImportPhase,
+    HomewalkImportReceipt, HomewalkSourceSelection, HomewalkSourceVerification,
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use prost::Message;
 use tokio_postgres::Transaction;
+use uuid::Uuid;
 
 use super::review::{resolve_reviews_in_transaction, RetainedReviews};
 use super::{
@@ -127,6 +129,7 @@ pub(super) struct NativeImportAttempt<'a, 'tx, 'registry> {
     pub secret: &'a CapabilitySecret,
     pub wire: &'a [u8],
     pub profile: &'a WorldMemoryProfile,
+    pub evidence: Option<&'a dyn super::imports::ImportEvidenceVerifier>,
 }
 
 impl NativeImportAttempt<'_, '_, '_> {
@@ -242,7 +245,14 @@ impl NativeImportOwner {
         let assertion = binding.assertion();
         let assertion_bytes = assertion_wire(&retained)?;
         // Declared whole-object/repeated-member costs are charged before I/O.
-        preflight(assertion, assertion_bytes.len(), 0, self.limits)?;
+        let catalog_bytes = catalog_read_bytes(&retained, assertion)?;
+        preflight(
+            assertion,
+            assertion_bytes.len(),
+            0,
+            catalog_bytes,
+            self.limits,
+        )?;
         let request = consent_request(attempt.context, &retained, assertion)?;
         let corpus = self
             .consent
@@ -253,6 +263,7 @@ impl NativeImportOwner {
             assertion,
             assertion_bytes.len(),
             corpus.exact_bytes().len(),
+            catalog_bytes,
             self.limits,
         )?;
         let documents = self
@@ -440,6 +451,9 @@ impl NativeImportOwner {
                 .recheck_in_transaction(attempt.tx, &self.context, source, digest, bytes, exact)
                 .await
                 .map_err(|_| Error::AccessDenied)?;
+            if is_mcap_source(exact)? {
+                recheck_catalog(attempt, &self.context, source, exact).await?;
+            }
         }
         Ok(())
     }
@@ -466,6 +480,33 @@ impl NativeImportOwner {
                 .reader
                 .read_member_in_transaction(attempt.tx, &self.context, declared, exact)
                 .await?;
+            if member.is_mcap() {
+                self.consent
+                    .check_before_io(request)
+                    .await
+                    .map_err(consent_error)?;
+                let verifier = attempt.evidence.ok_or(NativeImportFailure::Evidence(
+                    EvidenceCatalogError::StorageUnavailable,
+                ))?;
+                if verifier.access_context() != &self.context {
+                    return Err(Error::AccessDenied.into());
+                }
+                let resolved = verifier
+                    .verify(
+                        Uuid::from_slice(&source.event_id).map_err(|_| Error::InvalidEnvelope)?,
+                        source.evidence_ref_ordinal.ok_or(Error::InvalidEnvelope)? as usize,
+                        exact,
+                    )
+                    .await
+                    .map_err(NativeImportFailure::Evidence)?;
+                if resolved.evidence_id().as_bytes().as_slice() != evidence_id(retained, source)?
+                    || resolved.content().as_bytes() != member.sha256()
+                    || resolved.file_bytes() != member.byte_count()
+                {
+                    return Err(NativeMaterialError::MemberMismatch.into());
+                }
+                recheck_catalog(attempt, &self.context, source, exact).await?;
+            }
             self.consent
                 .check_before_io(request)
                 .await
@@ -613,10 +654,12 @@ fn preflight(
     assertion: &HomewalkSourceVerification,
     assertion_bytes: usize,
     corpus_bytes: usize,
+    catalog_bytes: usize,
     limits: NativeMaterialLimits,
 ) -> Result<(), NativeMaterialError> {
     let mut total = assertion_bytes
         .checked_add(corpus_bytes)
+        .and_then(|bytes| bytes.checked_add(catalog_bytes))
         .ok_or(NativeMaterialError::ResourceLimit)?;
     if corpus_bytes > limits.max_corpus_bytes.min(67_108_864) {
         return Err(NativeMaterialError::ResourceLimit);
@@ -659,4 +702,56 @@ fn preflight(
         return Err(NativeMaterialError::ResourceLimit);
     }
     Ok(())
+}
+
+fn catalog_read_bytes(
+    retained: &RetainedReviews,
+    assertion: &HomewalkSourceVerification,
+) -> Result<usize, NativeImportFailure> {
+    let mut total = 0_usize;
+    for member in &assertion.members {
+        let source = member.source.as_ref().ok_or(Error::InvalidEnvelope)?;
+        let wire = retained
+            .exact_sources()
+            .get(&source.event_id)
+            .ok_or(Error::AccessDenied)?;
+        if is_mcap_source(wire)? {
+            total = total
+                .checked_add(
+                    usize::try_from(member.byte_count)
+                        .map_err(|_| NativeMaterialError::ResourceLimit)?,
+                )
+                .ok_or(NativeMaterialError::ResourceLimit)?;
+        }
+    }
+    Ok(total)
+}
+
+fn is_mcap_source(wire: &[u8]) -> Result<bool, Error> {
+    let event = EventEnvelope::decode(wire).map_err(|_| Error::InvalidEnvelope)?;
+    let payload = event.payload.ok_or(Error::InvalidEnvelope)?;
+    let object =
+        EvidenceObject::decode(payload.value.as_slice()).map_err(|_| Error::InvalidEnvelope)?;
+    Ok(object.kind == EvidenceKind::Mcap as i32)
+}
+
+async fn recheck_catalog(
+    attempt: &NativeImportAttempt<'_, '_, '_>,
+    context: &EvidenceAccessContext,
+    source: &HomewalkSourceSelection,
+    wire: &[u8],
+) -> Result<(), Error> {
+    let verifier = attempt.evidence.ok_or(Error::AccessDenied)?;
+    if verifier.access_context() != context {
+        return Err(Error::AccessDenied);
+    }
+    verifier
+        .recheck(
+            attempt.tx,
+            Uuid::from_slice(&source.event_id).map_err(|_| Error::InvalidEnvelope)?,
+            source.evidence_ref_ordinal.ok_or(Error::InvalidEnvelope)? as usize,
+            wire,
+        )
+        .await
+        .map_err(|_| Error::AccessDenied)
 }

@@ -16,7 +16,7 @@ docker run --detach --name "$container" --env POSTGRES_DB=engram \
 trap cleanup EXIT
 ready=false
 for ((attempt=0; attempt<600; attempt+=1)); do
-  if docker exec "$container" psql --no-psqlrc -U postgres -d engram -c 'SELECT 1' >/dev/null 2>&1; then
+  if docker exec "$container" psql --no-psqlrc --host=127.0.0.1 -U postgres -d engram -c 'SELECT 1' >/dev/null 2>&1; then
     ready=true
     break
   fi
