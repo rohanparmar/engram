@@ -53,6 +53,10 @@
       "sha256": "0d765b51bd4862f6771bf606216febecd4f4e75fd87e8799a8038e222caa07ce"
     },
     {
+      "path": "config/schema/homewalk-consent-corpus-v1.schema.json",
+      "sha256": "53f885748971ed10723fdc9f50641b7868b488b48c7db43334b0dcb2fe475a1b"
+    },
+    {
       "path": "config/schema/homewalk-native-consent-receipt-v1.schema.json",
       "sha256": "292281712273462052f9983b3e90d6647a133adde652e9bf5c7be60e313ac096"
     },
@@ -99,6 +103,14 @@
     {
       "path": "crates/engram-core/src/homewalk_native_archive/literal.rs",
       "sha256": "fae36fca8b404adad2876a0a3a559aace447a343314dca571948419b979ff9c0"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_native_consent.rs",
+      "sha256": "21f9111be19691fbb3465b0714b5f6a0418186dca209b3584081a31a3d403380"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_native_consent/wire.rs",
+      "sha256": "05a20aa53b6f959cd34aa56192114a74868f4dfc6e328e19c3e48c3ea9999230"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_index.rs",
@@ -167,6 +179,10 @@
     {
       "path": "crates/engram-core/tests/homewalk_native_archive.rs",
       "sha256": "da8e7f793e9dc043d8ca76d20599c8dc08e4a85dc806aa3969dca4f1f6faef73"
+    },
+    {
+      "path": "crates/engram-core/tests/homewalk_native_consent.rs",
+      "sha256": "d8438965090d4f2c55a0be8e58618e1cfb5294a1f8e68c7d97f15ccf033b82c4"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_manifest.rs",
@@ -281,6 +297,10 @@
       "sha256": "2695f49279572bd12edcb560ec9deec7152869b61156b6792a812d115c3eb943"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/native-consent.json",
+      "sha256": "f9f778b37810199c9c2605a9129c2ce97d0643eb65ebc22b5ba9a0d86b9ca2ee"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/native-index-vectors.json",
       "sha256": "50f01d72d5037d30a600b122000e90591ea426c1657fc4ddcc7b90ec070005c9"
     },
@@ -341,6 +361,14 @@
       "sha256": "02163c27774c0969d657b0a0f6cf8c2a39122ad11ce335d5cede3bf56312cc09"
     },
     {
+      "path": "specs/homewalk-demo/v1/native-consent-corpus.md",
+      "sha256": "812191b42b0bb7e2fca448765fadac967aaf15af94673d363738f64749d9074c"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/native-consent-sources.json",
+      "sha256": "8360b67452ccb8eded755b7855fcf67695147c17a406bd34b7d66d8e004dbfd7"
+    },
+    {
       "path": "specs/homewalk-demo/v1/native-index.md",
       "sha256": "38c5e0a3d2e3bb82ecec3676119876efd29650c1e9dd437ddfca211aa5a05a93"
     },
@@ -378,7 +406,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "667916dfe64e1c7c4f2bd5ef57f7298559c84acd3402ef01c3e7a068646ae30d"
+      "sha256": "99fbaaa7d1b5d9678d751d61a407bec500ad430198601fd6b4cd2076c7fbba7f"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -391,6 +419,10 @@
     {
       "path": "tests/homewalk_demo/generate_native_archive.py",
       "sha256": "c639ebcb37f0276685404857be6c3d64e570709e019bbfb26803f03c3a624787"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_consent.py",
+      "sha256": "f7e23f9fcba7479e37f81c5a01fea4bc1c0d770640e3c15d4d48f7569f2c2eba"
     },
     {
       "path": "tests/homewalk_demo/generate_native_index_vectors.py",
@@ -431,6 +463,10 @@
     {
       "path": "tests/homewalk_demo/test_native_archive.py",
       "sha256": "a1b0bdadf2712820ebbf4fcc5fb755018342d39b78fa73058fde892512512ea5"
+    },
+    {
+      "path": "tests/homewalk_demo/test_native_consent.py",
+      "sha256": "3ace4afba0d5cbff9768074b7f2441dde89448266de12bab0e775db30d2d49ae"
     },
     {
       "path": "tests/homewalk_demo/test_native_manifest.py",

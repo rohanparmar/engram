@@ -14432,3 +14432,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Historical consistency never grants current consent/export/import permission.
   The report retains exact development results and pending combined review/full
   gates. Source hashes, canonical task statuses and Homewalk lock are unchanged.
+- **C-02 retained consent corpus prerequisite:** Added the separately named
+  Engram auxiliary envelope over original participant/consent/revocation records,
+  full native shape/hash/scope/lineage/time/audit/deletion consistency and opaque
+  historical request evaluation. Independent Python oracles and actual record/
+  byte ceilings exercise ten Rust tests; ten guard mutations are killed and
+  restored. No supplied list/receipt becomes current consent authority. The
+  [task report](task-reports/C-02-native-consent.md) retains exact failed and
+  passing checks, representation/source provenance and required current Hub
+  authority/recheck composition. Original task/source baselines and all Event,
+  policy, native producer, retention and dispatch semantics remain unchanged.

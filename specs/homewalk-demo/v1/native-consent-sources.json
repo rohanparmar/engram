@@ -1,0 +1,13 @@
+{
+  "homewalk_revision": "fceb11b0879f276d4a7094dfaada74a9c7df1810",
+  "status": "READ_ONLY_SOURCE_INSPECTION_NOT_NATIVE_EXECUTION",
+  "engram_auxiliary_contract": "engram.homewalk-consent-corpus/v1",
+  "files": {
+    "tools/consent_records_contract.py": "2615bd0152d844efc57e64f9ec627a73aa9dcf8422c9713e2c1e748a9ca5699e",
+    "schemas/participant-record.schema.json": "30889317ed19700b7a06e9b1cf857fa259702f214ea4f7ecb7cf3bce33b5186d",
+    "schemas/consent-record.schema.json": "e394160b34ef427ce5bb5ca8ad9cb651fb29940e2e46363bd6b0363069537976",
+    "schemas/consent-revocation.schema.json": "d2005c90142ac892ee6a08d1ec0bff1e69bf00cec203f4b7dcdc82a1cd00da05",
+    "docs/contracts/participant-consent.md": "e4823f0a095d8d1fabe1ac3d148bfa27ab8cdb4fb82cff113acf16fe8905bc6d"
+  },
+  "redistribution": "No upstream implementation or example bytes vendored; schema and synthetic oracles independently authored in Engram."
+}

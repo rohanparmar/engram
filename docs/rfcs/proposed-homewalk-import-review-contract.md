@@ -110,6 +110,20 @@ work, not campaign completion via a narrowed receiver. Trusted receiving budgets
 and a depth ceiling of 64 are explicit additive Engram profile decisions, not
 recovered native format limits or weakened privacy/retention rules.
 
+## Retained consent corpus auxiliary input
+
+The approved bounded C-02 continuation adds the separately named closed
+`engram.homewalk-consent-corpus/v1` (profile:
+`specs/homewalk-demo/v1/native-consent-corpus.md`)
+envelope for exact native participant, consent and revocation records. It does
+not replace any of the ten native document roles. The pure receiver validates
+all original record fields and native hash relationships, then recomputes the
+per-request historical receipt. Neither a valid corpus nor that receipt is
+current consent Authority. Trusted completeness, identity, freshness and
+commit-time reevaluation remain Hub owner obligations; no capability token or
+caller-qualified Boolean fills them. Native consent/retention rules, canonical
+Event/protobuf bytes and task acceptance statuses do not change.
+
 ## Correlated import-v2 receipts
 
 The approved additive C-02 continuation reuses `HomewalkImportReceipt` without

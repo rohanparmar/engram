@@ -1,0 +1,697 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.dev/schemas/homewalk-consent-corpus/v1",
+  "title": "Engram retained native consent corpus, not current authority",
+  "$defs": {
+    "participant": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^tenant:[a-z0-9][a-z0-9._-]{2,63}$"
+        },
+        "site_id": {
+          "type": "string",
+          "pattern": "^hw:v2:site:0{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^hw:v2:session:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "participant_id": {
+          "type": "string",
+          "pattern": "^hw:v2:participant:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "created_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "applicability": {
+          "enum": ["APPLICABLE", "DEGRADED", "NOT_APPLICABLE"]
+        },
+        "degraded_state": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "privacy_label": {
+          "enum": ["CONFIDENTIAL", "RESTRICTED"]
+        },
+        "parent_lineage_sha256": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "participant_record_version": {
+          "const": "1.0.0"
+        },
+        "participant_record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "alias": {
+          "type": "object",
+          "properties": {
+            "alias_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "scope": {
+              "const": "SESSION"
+            },
+            "source": {
+              "enum": [
+                "PARTICIPANT_CHOSEN",
+                "OPERATOR_ENTERED",
+                "AUTHORIZED_REPRESENTATIVE_ENTERED"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
+            }
+          },
+          "required": ["alias_sha256", "scope", "source", "value"],
+          "additionalProperties": false
+        },
+        "role": {
+          "enum": [
+            "RECORDER",
+            "PARTICIPANT",
+            "AUTHORIZED_REPRESENTATIVE",
+            "BYSTANDER"
+          ]
+        },
+        "consent_inference_prohibited": {
+          "const": true
+        },
+        "consent_requirement": {
+          "enum": ["REQUIRED", "OPTIONAL"]
+        }
+      },
+      "required": [
+        "schema_version",
+        "tenant_id",
+        "site_id",
+        "session_id",
+        "participant_id",
+        "created_at_utc",
+        "applicability",
+        "degraded_state",
+        "privacy_label",
+        "parent_lineage_sha256",
+        "participant_record_version",
+        "participant_record_sha256",
+        "alias",
+        "role",
+        "consent_inference_prohibited",
+        "consent_requirement"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "applicability": {
+                "const": "DEGRADED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "degraded_state": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "degraded_state": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "consent": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^tenant:[a-z0-9][a-z0-9._-]{2,63}$"
+        },
+        "site_id": {
+          "type": "string",
+          "pattern": "^hw:v2:site:0{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^hw:v2:session:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "participant_id": {
+          "type": "string",
+          "pattern": "^hw:v2:participant:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "created_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "applicability": {
+          "const": "APPLICABLE"
+        },
+        "degraded_state": {
+          "type": "null"
+        },
+        "privacy_label": {
+          "const": "RESTRICTED"
+        },
+        "parent_lineage_sha256": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "consent_record_version": {
+          "const": "1.0.0"
+        },
+        "consent_record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "operation_receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "consent_id": {
+          "type": "string",
+          "pattern": "^consent:[a-z][a-z0-9.-]{2,95}$"
+        },
+        "participant_record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "state": {
+          "enum": ["GRANTED", "DENIED"]
+        },
+        "allowed_purposes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "BENCHMARK",
+              "CAPTURE",
+              "DELETION",
+              "EXPORT",
+              "RECONSTRUCTION",
+              "REVIEW",
+              "SIMULATION",
+              "SUPPORT"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "recording_modalities": {
+          "type": "array",
+          "items": {
+            "enum": ["AUDIO", "DEPTH", "MOTION", "RGB_VIDEO", "SPATIAL"]
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "asserted_at_utc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "assertion_type": {
+              "const": "EXPLICIT_CONSENT"
+            },
+            "attestation_method": {
+              "enum": [
+                "IN_APP_CONFIRMATION",
+                "SIGNED_FORM",
+                "FORMAL_RECORDED_ATTESTATION"
+              ]
+            },
+            "authority_id": {
+              "type": "string",
+              "pattern": "^hw:v2:participant:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+            },
+            "basis": {
+              "enum": [
+                "SELF",
+                "AUTHORIZED_REPRESENTATIVE",
+                "GUARDIAN",
+                "LEGAL_ORDER"
+              ]
+            },
+            "evidence_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "verification_receipt_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "asserted_at_utc",
+            "assertion_type",
+            "attestation_method",
+            "authority_id",
+            "basis",
+            "evidence_sha256",
+            "verification_receipt_sha256"
+          ],
+          "additionalProperties": false
+        },
+        "effective_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "retention": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": ["DELETE", "REVIEW", "LEGAL_HOLD"]
+            },
+            "expires_at_utc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "policy_id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9._-]{2,63}$"
+            }
+          },
+          "required": ["action", "expires_at_utc", "policy_id"],
+          "additionalProperties": false
+        },
+        "sensitive_zone_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "zone_id": {
+                "type": "string",
+                "pattern": "^zone:[a-z][a-z0-9.-]{2,95}$"
+              },
+              "decision": {
+                "enum": ["ALLOW", "DENY"]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "required": ["zone_id", "decision", "reason"],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "tenant_id",
+        "site_id",
+        "session_id",
+        "participant_id",
+        "created_at_utc",
+        "applicability",
+        "degraded_state",
+        "privacy_label",
+        "parent_lineage_sha256",
+        "consent_record_version",
+        "consent_record_sha256",
+        "operation_receipt_sha256",
+        "consent_id",
+        "participant_record_sha256",
+        "state",
+        "allowed_purposes",
+        "recording_modalities",
+        "authority",
+        "effective_at_utc",
+        "expires_at_utc",
+        "retention",
+        "sensitive_zone_rules"
+      ],
+      "additionalProperties": false
+    },
+    "revocation": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^tenant:[a-z0-9][a-z0-9._-]{2,63}$"
+        },
+        "site_id": {
+          "type": "string",
+          "pattern": "^hw:v2:site:0{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^hw:v2:session:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "participant_id": {
+          "type": "string",
+          "pattern": "^hw:v2:participant:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "created_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "applicability": {
+          "const": "APPLICABLE"
+        },
+        "degraded_state": {
+          "type": "null"
+        },
+        "privacy_label": {
+          "const": "RESTRICTED"
+        },
+        "parent_lineage_sha256": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "minItems": 2,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "revocation_record_version": {
+          "const": "1.0.0"
+        },
+        "revocation_record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "operation_receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "revocation_id": {
+          "type": "string",
+          "pattern": "^revocation:[a-z][a-z0-9.-]{2,95}$"
+        },
+        "consent_id": {
+          "type": "string",
+          "pattern": "^consent:[a-z][a-z0-9.-]{2,95}$"
+        },
+        "consent_record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "asserted_at_utc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "assertion_type": {
+              "const": "EXPLICIT_REVOCATION"
+            },
+            "attestation_method": {
+              "enum": [
+                "IN_APP_CONFIRMATION",
+                "SIGNED_FORM",
+                "FORMAL_RECORDED_ATTESTATION"
+              ]
+            },
+            "authority_id": {
+              "type": "string",
+              "pattern": "^hw:v2:participant:(?!0{32}:)[0-9a-f]{32}:(?!0{32}$)[0-9a-f]{32}$"
+            },
+            "basis": {
+              "enum": [
+                "SELF",
+                "AUTHORIZED_REPRESENTATIVE",
+                "GUARDIAN",
+                "LEGAL_ORDER"
+              ]
+            },
+            "evidence_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "verification_receipt_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "asserted_at_utc",
+            "assertion_type",
+            "attestation_method",
+            "authority_id",
+            "basis",
+            "evidence_sha256",
+            "verification_receipt_sha256"
+          ],
+          "additionalProperties": false
+        },
+        "effective_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effective_session_time_ns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775000
+        },
+        "scope": {
+          "enum": ["ALL", "PURPOSES"]
+        },
+        "revoked_purposes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "BENCHMARK",
+              "CAPTURE",
+              "DELETION",
+              "EXPORT",
+              "RECONSTRUCTION",
+              "REVIEW",
+              "SIMULATION",
+              "SUPPORT"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "block_operations": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "BENCHMARK_SELECTION",
+              "CAPTURE",
+              "EXPORT",
+              "MODEL_ACCESS",
+              "PROCESSING",
+              "RENDERING",
+              "RETRIEVAL",
+              "SUPPORT_PACKAGE"
+            ]
+          },
+          "minItems": 8,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "event_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "mode": {
+              "const": "APPEND_ONLY"
+            },
+            "new_audit_head_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "prior_audit_head_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "event_sha256",
+            "mode",
+            "new_audit_head_sha256",
+            "prior_audit_head_sha256"
+          ],
+          "additionalProperties": false
+        },
+        "deletion_workflow": {
+          "type": "object",
+          "properties": {
+            "deletion_request_id": {
+              "type": "string",
+              "pattern": "^deletion:sha256:[0-9a-f]{64}$"
+            },
+            "request_receipt_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "requested_at_utc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "scope": {
+              "const": "PARTICIPANT_EVIDENCE"
+            },
+            "state": {
+              "const": "QUEUED"
+            }
+          },
+          "required": [
+            "deletion_request_id",
+            "request_receipt_sha256",
+            "requested_at_utc",
+            "scope",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "tenant_id",
+        "site_id",
+        "session_id",
+        "participant_id",
+        "created_at_utc",
+        "applicability",
+        "degraded_state",
+        "privacy_label",
+        "parent_lineage_sha256",
+        "revocation_record_version",
+        "revocation_record_sha256",
+        "operation_receipt_sha256",
+        "revocation_id",
+        "consent_id",
+        "consent_record_sha256",
+        "authority",
+        "effective_at_utc",
+        "effective_session_time_ns",
+        "scope",
+        "revoked_purposes",
+        "block_operations",
+        "reason",
+        "audit",
+        "deletion_workflow"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "ALL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "revoked_purposes": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "revoked_purposes": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-consent-corpus/v1"
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/participant"
+      },
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": false
+    },
+    "consents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/consent"
+      },
+      "minItems": 0,
+      "maxItems": 4096,
+      "uniqueItems": false
+    },
+    "revocations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/revocation"
+      },
+      "minItems": 0,
+      "maxItems": 4096,
+      "uniqueItems": false
+    }
+  },
+  "required": ["contract_version", "participants", "consents", "revocations"],
+  "additionalProperties": false
+}
