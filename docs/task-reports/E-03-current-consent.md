@@ -152,7 +152,7 @@ savepoint rollback preserves the original caller role, actor and purpose.
 
 Evidence in `/tmp/engram-current-consent-evidence.4ZckAX`:
 
-- `51-transaction-final-guard-red`: removing only the final post-effect check
+- `51-final-scope-mutation-red`: removing only the final post-effect check
   caused the scope-change case to commit incorrectly, genuine behavioral RED;
   stream SHA-256 `c879a574c1cb662bf1a81a9b88b801384e85c5745f373402e046dd0c4ff7a5a1`.
 - `52-transaction-controls-green`: restored the exact original bridge bytes,
@@ -163,3 +163,55 @@ Two unnecessary timestamp clones in the shared test helper are removed, without
 suppression. Valid-ticket replay/scope, lock races, source-copy integrity,
 key-expiry and suspension qualification remain incomplete. Root owns complete
 schemas and the combined fixed full gate; neither is claimed by this increment.
+
+## Authenticated suspension, metadata integrity and expiry
+
+The real public receiver now implements terminal authenticated suspension without
+altering original native corpus bytes or manufacturing a deletion request. The
+independent Python lifecycle fixture covers exact head framing, wrong signer,
+unknown fields/reason and changed-byte retry. Restart and original enrollment
+retry do not reset suspension.
+
+Two actual source-copy negatives exposed missing signed/copy comparisons for
+evidence kind and key reference. Each test corrupts one synthetic retained row
+using the disposable database administrator, restores its immutable trigger
+before calling the public receiver, verifies rejection, restores exact metadata,
+then observes positive enrollment. This is corruption testing, not an ordinary
+writer permission. Production source checks now compare both copied fields.
+
+A database trigger entered while an enrolled participant key was still valid,
+blocked the actual insert past that key's deadline, and exposed a missing final
+participant-key recheck. The receiver now checks every participant again after
+blocking enrollment work. A separate effects callback waits past an actual
+database-clock key deadline; its write is rolled back by the final check. No
+production TTL or caller-supplied currentness is introduced.
+
+Additional exact streams in `/tmp/engram-current-consent-evidence.4ZckAX`:
+
+| Evidence | Observed result |
+| --- | --- |
+| `56-suspension-red` → `57-suspension-green` | Genuine deny-all positive RED → PASS |
+| `58-source-kind-red` → `60-source-kind-green` | Incorrect enrollment accepted → rejected and restored positive PASS |
+| `59-source-key-reference-red` → `61-source-key-reference-green` | Incorrect enrollment accepted → rejected and restored positive PASS |
+| `62-enrollment-expiry-red` → `63-enrollment-expiry-green` | Expired-key enrollment committed → entire enrollment rolled back PASS |
+| `64-ticket-binding` | PASS: same active transaction reread; wrong transaction/backend/actor/purpose/profile/revision/manifest/receiver/tenant/site and later-transaction replay denied |
+| `65-effect-expiry` | PASS: actual callback write rolled back after database-clock participant-key expiry |
+
+The ticket test uses only explicitly public synthetic bytes through the actual
+separate receiver SQL credential; it adds no production ticket constructor. It
+observes both advisory locks held in the caller transaction and checks caller
+GUC restoration after success and errors. Proof hashes are cached once per
+bounded participant, rather than re-decoding large proofs per native record.
+Full lock-race/retry/resource endpoint qualification is still in progress;
+independent review, combined gates and native adoption remain unclaimed.
+
+`66-ticket-backend-guard-red` removed only the SQL backend equality guard and
+observed wrong-backend acceptance. Restoring migration 0036 byte-for-byte
+(SHA-256 `34c960527e02fe8c08bcc4d4abfe3c6ec1cc0b0852a52ce2a4e0602ca3a248b2`)
+returns PASS in `68-ticket-restored-green` (stream SHA-256
+`7fd48868c5d61923e5ffb983bcdaaa27fee8a3a0af2e0df1d2dd82dc83dd458e`).
+`67-lifecycle-fmt` passes. `69-lifecycle-clippy` remains blocked exclusively by
+the isolated base's 21 unused native-reader findings, with no consent production
+finding; test-target lint is not qualified by that blocked run. No suppression
+or gate weakening is applied. Root's integrated real reader consumer is required
+for the complete all-target lint result.

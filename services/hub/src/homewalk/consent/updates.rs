@@ -7,6 +7,85 @@ use super::{
 use tokio_postgres::{IsolationLevel, Transaction};
 
 impl CurrentConsentJournal {
+    /// Permanently suspend this delegated journal without changing native records.
+    ///
+    /// # Errors
+    /// Rejects unauthenticated commands or a stale or conflicting journal head.
+    pub async fn suspend(
+        &mut self,
+        exact: &[u8],
+        signature: &[u8],
+    ) -> Result<ConsentJournalHead, Error> {
+        let authority = &self.authority;
+        validation::signed(
+            authority,
+            &authority.profile.enrollment_key,
+            exact,
+            signature,
+        )?;
+        let suspension: wire::Suspension =
+            serde_json::from_slice(exact).map_err(|_| Error::InvalidCommand)?;
+        command_identity(
+            &suspension.enrollment_id,
+            &suspension.request_id,
+            suspension.expected_revision,
+            &suspension.expected_head_sha256,
+        )?;
+        if suspension.contract_version != "engram.current-consent-suspension/v1" {
+            return Err(Error::InvalidCommand);
+        }
+        match suspension.reason {
+            wire::SuspensionReason::AuthorityWithdrawn
+            | wire::SuspensionReason::CoverageInterrupted => {}
+        }
+        let tx = self
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .map_err(|_| Error::Database)?;
+        journal::owner_scope(&tx, authority).await?;
+        let body = locked_enrollment(&tx, authority, &suspension.enrollment_id).await?;
+        // Suspension needs the installed enrollment signer, not continued
+        // participant or verifier validity: it only removes delegated use.
+        let now = tx
+            .query_one("SELECT clock_timestamp()", &[])
+            .await
+            .map_err(|_| Error::Database)?
+            .get(0);
+        validation::current_key(&authority.profile.enrollment_key, now)?;
+        if let Some(head) = retry(&tx, &body, &suspension.request_id, exact, signature).await? {
+            tx.commit().await.map_err(|_| Error::Database)?;
+            return Ok(head);
+        }
+        let (previous, corpus) = current(
+            &tx,
+            &body,
+            suspension.expected_revision,
+            &suspension.expected_head_sha256,
+        )
+        .await?;
+        let head = journal::append_head(
+            &tx,
+            authority,
+            &body,
+            &suspension.request_id,
+            (exact, signature),
+            (&corpus, journal::HeadState::Suspended),
+            previous,
+        )
+        .await?;
+        let final_now = tx
+            .query_one("SELECT clock_timestamp()", &[])
+            .await
+            .map_err(|_| Error::Database)?
+            .get(0);
+        validation::current_key(&authority.profile.enrollment_key, final_now)?;
+        tx.commit().await.map_err(|_| Error::Database)?;
+        Ok(head)
+    }
+
     /// Append authenticated cumulative native records and withdrawal outbox work.
     ///
     /// # Errors
@@ -81,7 +160,7 @@ impl CurrentConsentJournal {
             &body,
             &update.request_id,
             (exact, signature),
-            &next,
+            (&next, journal::HeadState::Active),
             previous,
         )
         .await?;
@@ -169,7 +248,7 @@ impl CurrentConsentJournal {
             &body,
             &binding.request_id,
             (exact, signature),
-            &current,
+            (&current, journal::HeadState::Active),
             previous,
         )
         .await?;

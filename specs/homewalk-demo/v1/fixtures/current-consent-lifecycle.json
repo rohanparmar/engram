@@ -1,0 +1,30 @@
+{
+  "provenance": "ENGRAM_SYNTHETIC_LOCAL_AUTHORITY_NOT_NATIVE_OR_LEGAL_QUALIFICATION",
+  "suspension": {
+    "changed_retry": {
+      "command_utf8": "{\"contract_version\":\"engram.current-consent-suspension/v1\",\"enrollment_id\":\"01989abc-0000-7000-8000-000000000030\",\"expected_head_sha256\":\"495b34fa59b203504a0db32251be973226f7b77b3fef42aac2071829d80e47cc\",\"expected_revision\":1,\"reason\":\"AUTHORITY_WITHDRAWN\",\"request_id\":\"coverage-interrupted-1\"}",
+      "head_sha256": "4a13912c4525bb6135be5db4d9bdb9ed2dd636602a6f68283725624f2dcb537a",
+      "signature_hex": "145394f2933d9c3f3b6dcb7abb81d514dd02f9eb2f0dd15921933ce34ed28e0040cd400cf265b01f8b4f01450e66fda5da28762d3accdce548c2a91708132f02"
+    },
+    "unknown_field": {
+      "command_utf8": "{\"complete\":true,\"contract_version\":\"engram.current-consent-suspension/v1\",\"enrollment_id\":\"01989abc-0000-7000-8000-000000000030\",\"expected_head_sha256\":\"495b34fa59b203504a0db32251be973226f7b77b3fef42aac2071829d80e47cc\",\"expected_revision\":1,\"reason\":\"COVERAGE_INTERRUPTED\",\"request_id\":\"coverage-interrupted-1\"}",
+      "head_sha256": "26713a0a8536f9f44b68c45e251aeef89d376da01122d2801083a8d750ee741d",
+      "signature_hex": "551109116349ba10fc035091cea9b583960fe954f57cc0e11ffc72185c73866bc292fdd8a2e24f81733ce0affdc80381cd496031924d937b16839ce5e1296206"
+    },
+    "unknown_reason": {
+      "command_utf8": "{\"contract_version\":\"engram.current-consent-suspension/v1\",\"enrollment_id\":\"01989abc-0000-7000-8000-000000000030\",\"expected_head_sha256\":\"495b34fa59b203504a0db32251be973226f7b77b3fef42aac2071829d80e47cc\",\"expected_revision\":1,\"reason\":\"RESUME\",\"request_id\":\"coverage-interrupted-1\"}",
+      "head_sha256": "ddb8eba92f211a9fe2c01b0f12c309acadc85f8bf0b1ebb5b3aed0f4cbf4c120",
+      "signature_hex": "5e3c9761eb044fdbef22c1ec7afddeb042bfd57a3e633751d56df25d73bab22cd2b88aa8a922442b4e744c53c91d3f3fc5544eda4c6dcca5bcbe7e57e0de440b"
+    },
+    "valid": {
+      "command_utf8": "{\"contract_version\":\"engram.current-consent-suspension/v1\",\"enrollment_id\":\"01989abc-0000-7000-8000-000000000030\",\"expected_head_sha256\":\"495b34fa59b203504a0db32251be973226f7b77b3fef42aac2071829d80e47cc\",\"expected_revision\":1,\"reason\":\"COVERAGE_INTERRUPTED\",\"request_id\":\"coverage-interrupted-1\"}",
+      "head_sha256": "b8c1931f74cd900f913f96bccfa8e916c421157c01d485058b0ad11df25cb6ab",
+      "signature_hex": "777798a5b98849443c98e415e70c797e934c63f228787fd3c1bac4fcce82fc1c8d36f45c1bae8bfc0722041bffab1a0c2f974d3bde0aba0f70ba5414de144509"
+    },
+    "wrong_signer": {
+      "command_utf8": "{\"contract_version\":\"engram.current-consent-suspension/v1\",\"enrollment_id\":\"01989abc-0000-7000-8000-000000000030\",\"expected_head_sha256\":\"495b34fa59b203504a0db32251be973226f7b77b3fef42aac2071829d80e47cc\",\"expected_revision\":1,\"reason\":\"COVERAGE_INTERRUPTED\",\"request_id\":\"coverage-interrupted-1\"}",
+      "head_sha256": "a9a27158d9626c8e2a24fbd8886ccb19813d53fe762afbcffff284fde608f743",
+      "signature_hex": "56b0576b4c6db1122e353d39068ea2683c7510500a8386545e3d217e261017df10403c8e7e519d38a4486f8db0942e22322aec5cfc301843c31211f433772403"
+    }
+  }
+}
