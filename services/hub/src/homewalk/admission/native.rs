@@ -346,6 +346,8 @@ impl NativeImportOwner {
         {
             return Err(Error::AccessDenied);
         }
+        self.recheck_evidence(attempt, &current, verified.material.assertion())
+            .await?;
         let binding = self
             .installation
             .bind(attempt.context, &current, database_time(attempt.tx).await?)
@@ -405,6 +407,40 @@ impl NativeImportOwner {
             documents.push(document);
         }
         Ok(documents)
+    }
+
+    async fn recheck_evidence(
+        &self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+        retained: &RetainedReviews,
+        assertion: &HomewalkSourceVerification,
+    ) -> Result<(), Error> {
+        let documents = assertion.documents.iter().map(|document| {
+            (
+                document.source.as_ref(),
+                document.exact_sha256.as_slice(),
+                document.byte_count,
+            )
+        });
+        let members = assertion.members.iter().map(|member| {
+            (
+                member.source.as_ref(),
+                member.exact_sha256.as_slice(),
+                member.byte_count,
+            )
+        });
+        for (source, digest, bytes) in documents.chain(members) {
+            let source = source.ok_or(Error::InvalidEnvelope)?;
+            let exact = retained
+                .exact_sources()
+                .get(&source.event_id)
+                .ok_or(Error::AccessDenied)?;
+            self.reader
+                .recheck_in_transaction(attempt.tx, &self.context, source, digest, bytes, exact)
+                .await
+                .map_err(|_| Error::AccessDenied)?;
+        }
+        Ok(())
     }
 
     async fn read_members(
