@@ -2,7 +2,7 @@
 
 Development checkpoint: enrollment, pre-I/O checking, final transaction bridge,
 cumulative append, later manifest bindings and terminal suspension are implemented.
-Fourteen dedicated PostgreSQL cases cover local authority, expiry, lock ordering,
+Eighteen dedicated PostgreSQL cases cover local authority, expiry, lock ordering,
 retry/history, exact corpus limits and role/ticket isolation; author-lane results
 are recorded separately from the pending combined fixed gates. Seven implemented
 receiving shapes are closed by

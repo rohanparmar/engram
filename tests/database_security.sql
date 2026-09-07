@@ -34,7 +34,7 @@ $function$;
 
 SELECT pg_temp.assert_true(
     (
-        SELECT count(*) = 3
+        SELECT count(*) = 4
            AND bool_and(
                NOT rolcanlogin
                AND NOT rolsuper
@@ -45,7 +45,9 @@ SELECT pg_temp.assert_true(
                AND NOT rolbypassrls
            )
         FROM pg_roles
-        WHERE rolname IN ('engram_owner', 'engram_app', 'engram_readonly')
+        WHERE rolname IN (
+            'engram_owner', 'engram_app', 'engram_readonly', 'engram_consent_receiver'
+        )
     ),
     'required roles must exist with least-privilege attributes'
 );
@@ -58,12 +60,14 @@ SELECT pg_temp.assert_true(
         WHERE granted_role.rolname IN (
                   'engram_owner',
                   'engram_app',
-                  'engram_readonly'
+                  'engram_readonly',
+                  'engram_consent_receiver'
               )
            OR member_role.rolname IN (
                   'engram_owner',
                   'engram_app',
-                  'engram_readonly'
+                  'engram_readonly',
+                  'engram_consent_receiver'
               )
     ),
     'capability roles must not participate in any unreviewed role membership'
@@ -339,7 +343,17 @@ SELECT pg_temp.assert_true(
     'PUBLIC must have no table privileges in Engram schemas'
 );
 
-CREATE TEMP TABLE expected_scoped_tables (table_name text PRIMARY KEY);
+CREATE TEMP TABLE expected_scoped_tables (
+    table_name text PRIMARY KEY,
+    receiver_only boolean NOT NULL DEFAULT false
+);
+INSERT INTO expected_scoped_tables (table_name, receiver_only) VALUES
+    ('homewalk_consent_enrollments', true),
+    ('homewalk_consent_heads', true),
+    ('homewalk_consent_manifest_bindings', true),
+    ('homewalk_consent_sources', true),
+    ('homewalk_consent_deletion_outbox', true),
+    ('homewalk_consent_read_requests', true);
 INSERT INTO expected_scoped_tables (table_name) VALUES
     ('homewalk_capability_grants'),
     ('homewalk_capability_revocations'),
@@ -437,7 +451,7 @@ CREATE TEMP TABLE expected_app_table_privileges (
     PRIMARY KEY (table_name, privilege_type)
 );
 INSERT INTO expected_app_table_privileges
-SELECT table_name, 'SELECT' FROM expected_scoped_tables;
+SELECT table_name, 'SELECT' FROM expected_scoped_tables WHERE NOT receiver_only;
 DELETE FROM expected_app_table_privileges
 WHERE table_name = 'sync_control_outcomes'
   AND privilege_type = 'SELECT';
@@ -561,7 +575,7 @@ CREATE TEMP TABLE expected_readonly_table_privileges (
 INSERT INTO expected_readonly_table_privileges
 SELECT table_name, 'SELECT'
 FROM expected_scoped_tables
-WHERE table_name NOT IN (
+WHERE NOT receiver_only AND table_name NOT IN (
     'homewalk_capability_grants',
     'homewalk_capability_revocations',
     'homewalk_source_admissions',
@@ -895,7 +909,7 @@ SELECT pg_temp.assert_true(
     NOT EXISTS (
         SELECT 1
         FROM expected_scoped_tables AS expected
-        WHERE NOT EXISTS (
+        WHERE NOT expected.receiver_only AND (NOT EXISTS (
             SELECT 1
             FROM pg_policies AS policy
             WHERE policy.schemaname = 'engram'
@@ -928,9 +942,84 @@ SELECT pg_temp.assert_true(
               AND policy.policyname = 'engram_readonly_operation'
               AND policy.permissive = 'PERMISSIVE'
               AND policy.cmd = 'SELECT'
+        ))
+    ),
+    'every ordinary scoped table needs a restrictive context guard and explicit operation policy'
+);
+
+-- Consent is a distinct credential domain: no direct app/readonly access, even
+-- to metadata. Keep its exact grant matrix separate from ordinary scoped tables.
+WITH expected AS (
+    SELECT table_name, privilege_type
+    FROM expected_scoped_tables
+    CROSS JOIN (VALUES ('SELECT'), ('INSERT')) AS grants(privilege_type)
+    WHERE receiver_only
+), actual AS (
+    SELECT relation.relname::text AS table_name, access.privilege_type
+    FROM pg_class AS relation
+    JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
+    CROSS JOIN LATERAL aclexplode(
+        COALESCE(relation.relacl, acldefault('r', relation.relowner))
+    ) AS access
+    JOIN pg_roles AS grantee ON grantee.oid = access.grantee
+    WHERE namespace.nspname IN ('engram', 'engram_meta')
+      AND relation.relkind IN ('r', 'p')
+      AND grantee.rolname = 'engram_consent_receiver'
+)
+SELECT pg_temp.assert_true(
+    NOT EXISTS ((SELECT * FROM actual) EXCEPT (SELECT * FROM expected))
+    AND NOT EXISTS ((SELECT * FROM expected) EXCEPT (SELECT * FROM actual))
+    AND NOT EXISTS (
+        SELECT 1 FROM expected_scoped_tables AS expected
+        WHERE expected.receiver_only AND (
+            has_any_column_privilege('engram_app', 'engram.' || expected.table_name, 'SELECT,INSERT,UPDATE,REFERENCES')
+            OR has_any_column_privilege('engram_readonly', 'engram.' || expected.table_name, 'SELECT,INSERT,UPDATE,REFERENCES')
         )
     ),
-    'every scoped table needs a restrictive context guard and explicit operation policy'
+    'only the consent receiver may select/append the six private consent tables'
+);
+SELECT pg_temp.assert_true(
+    NOT EXISTS (
+        SELECT 1 FROM expected_scoped_tables AS expected
+        WHERE expected.receiver_only AND (
+            (SELECT count(*) FROM pg_policies AS policy
+             WHERE policy.schemaname = 'engram' AND policy.tablename = expected.table_name) <> 2
+            OR NOT EXISTS (
+                SELECT 1 FROM pg_policies AS policy
+                WHERE policy.schemaname = 'engram' AND policy.tablename = expected.table_name
+                  AND policy.policyname = 'consent_owner_scope'
+                  AND policy.permissive = 'RESTRICTIVE' AND policy.cmd = 'ALL'
+                  AND policy.roles = ARRAY['engram_consent_receiver']::name[]
+                  AND policy.qual IS NOT NULL AND policy.with_check = policy.qual
+            )
+            OR NOT EXISTS (
+                SELECT 1 FROM pg_policies AS policy
+                WHERE policy.schemaname = 'engram' AND policy.tablename = expected.table_name
+                  AND policy.policyname = 'consent_receiver_operation'
+                  AND policy.permissive = 'PERMISSIVE' AND policy.cmd = 'ALL'
+                  AND policy.roles = ARRAY['engram_consent_receiver']::name[]
+                  AND policy.qual = 'true' AND policy.with_check = 'true'
+            )
+        )
+    )
+    AND NOT has_schema_privilege('engram_consent_receiver', 'engram', 'CREATE')
+    AND NOT has_schema_privilege('engram_consent_receiver', 'public', 'CREATE'),
+    'private consent tables require exactly their receiver-scoped restrictive and operation policies'
+);
+SELECT pg_temp.assert_true(
+    (
+        SELECT procedure.prosecdef
+           AND procedure.proconfig = ARRAY['search_path=pg_catalog, engram']
+           AND owner.rolname = 'engram_consent_receiver'
+        FROM pg_proc AS procedure
+        JOIN pg_roles AS owner ON owner.oid = procedure.proowner
+        WHERE procedure.oid = 'engram.read_current_consent(bytea,uuid)'::regprocedure
+    )
+    AND has_function_privilege('engram_app', 'engram.read_current_consent(bytea,uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('engram_readonly', 'engram.read_current_consent(bytea,uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('engram_app', 'engram.lock_current_consent(uuid,uuid,text,uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('engram_readonly', 'engram.lock_current_consent(uuid,uuid,text,uuid)', 'EXECUTE'),
+    'the app-only consent read bridge must run as the limited non-owner receiver with a fixed search path'
 );
 
 SELECT pg_temp.assert_true(

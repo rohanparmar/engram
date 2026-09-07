@@ -222,7 +222,15 @@
     },
     {
       "path": "db/migrations/0036_homewalk_current_consent.sql",
-      "sha256": "34c960527e02fe8c08bcc4d4abfe3c6ec1cc0b0852a52ce2a4e0602ca3a248b2"
+      "sha256": "3bf427ad135382bd92c2b37f6042efbcf76390728c71b08307164136d4828cd0"
+    },
+    {
+      "path": "db/migrations/manifest.sha256",
+      "sha256": "1187721bbfdfcaa8de6e77b4d5d2eedfb2322f417ee08966e49b9a332cd34967"
+    },
+    {
+      "path": "db/schema.sql",
+      "sha256": "4e92312f3207640b65937a7a8402b639b35712c3dff5f972ef60b77b4a3a90d5"
     },
     {
       "path": "docs/rfcs/proposed-current-consent-receiver.md",
@@ -418,7 +426,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/current-consent-owner.md",
-      "sha256": "4c434ea6fb882fc78d8a66146c99c4c459edc86366304c6fd97df96bf40dc30f"
+      "sha256": "f3d63809b2a0f6f1fcda9976eb9426c72f9b46eb18188667231481d5e0f5a3d8"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
@@ -589,6 +597,10 @@
       "sha256": "a117f28a3c9bbce50b738a29826507b33771763c495248d5bd3f49c515849c4c"
     },
     {
+      "path": "tests/database_security.sql",
+      "sha256": "e681a766aee8a6a767ca0bb5c666c5e7f47837e64d8b8434aa8433f817f1acd1"
+    },
+    {
       "path": "tests/homewalk_demo/current_consent_postgres.sh",
       "sha256": "6c9eb46b24ac42dff92dc2a6f784cf41bfc006d6d5c292284ecac9c1529554ae"
     },
@@ -606,7 +618,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "d4fc23abfcf5ba1f43f6ec36d72597bb4b0e76aad1afca45e26fc46111d6e430"
+      "sha256": "eaa3fcb19dbeb61d7b749b886c125a7ead7da02f378a4d540b6bd2cb124fd082"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -730,7 +742,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "a54d578bf756ec1e6759c7930fa8b2acbc6ce8f84209088bd53b9ec4d4bae82e"
+      "sha256": "5a784d5a4dfe047487f3f6b93374e777c8828195d2acabef38cf7b2643b3eff6"
     },
     {
       "path": "uv.lock",

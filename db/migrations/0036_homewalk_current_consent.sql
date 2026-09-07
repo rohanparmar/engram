@@ -2,8 +2,14 @@
 DO $receiver_role$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'engram_consent_receiver') THEN
-        CREATE ROLE engram_consent_receiver NOLOGIN NOSUPERUSER NOCREATEDB
-            NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+        -- Roles are cluster-global; concurrent database bootstraps can both
+        -- observe absence. Match 0001's race handling, then validate the winner.
+        BEGIN
+            CREATE ROLE engram_consent_receiver NOLOGIN NOSUPERUSER NOCREATEDB
+                NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+        EXCEPTION
+            WHEN duplicate_object OR unique_violation THEN NULL;
+        END;
     END IF;
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'engram_consent_receiver'
         AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole
@@ -134,7 +140,7 @@ CREATE TABLE engram.homewalk_consent_read_requests (
     transaction_id xid8 NOT NULL,
     backend_pid integer NOT NULL,
     caller_actor_id uuid NOT NULL,
-    caller_purpose text NOT NULL CHECK (octet_length(caller_purpose) BETWEEN 1 AND 256 AND caller_purpose<>'*'),
+    caller_purpose text NOT NULL CHECK (octet_length(caller_purpose) >= 1 AND octet_length(caller_purpose) <= 256 AND caller_purpose<>'*'),
     profile_sha256 bytea NOT NULL CHECK (octet_length(profile_sha256)=32),
     imported_revision numeric(20,0) NOT NULL CHECK (imported_revision BETWEEN 1 AND 18446744073709551615),
     manifest_sha256 bytea NOT NULL CHECK (octet_length(manifest_sha256)=32),

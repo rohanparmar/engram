@@ -14644,3 +14644,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   passes. The [scoped report](task-reports/E-03-consent-authority-conformance.md)
   retains evidence and separates local conformance from root's fixed combined
   gates, independent review and unrun native/cross-repository acceptance.
+- **E-03 consent database integration (2026-09-07):** The actual full database
+  gate exposed a cluster-global receiver-role race, stale snapshot, dump/restore
+  expression drift and missing security inventory. Two pre-acceptance fixes to
+  undeployed 0036 reuse existing bootstrap/normalization patterns; accepted
+  migrations and baseline hashes are preserved. Mechanical schema regeneration
+  and explicit receiver-only ACL/RLS checks pass the complete database gate in
+  development. The [report](task-reports/E-03-consent-database-gate.md) retains
+  every failure and provisional hash. The shared gate registers 142 real cases;
+  clean fixed full gates and independent review remain pending, with no task
+  status advanced or cross-repository acceptance claimed.

@@ -1600,6 +1600,43 @@ $$;
 ALTER FUNCTION engram.guard_claim_parent_references() OWNER TO engram_owner;
 
 --
+-- Name: guard_current_consent_append(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_current_consent_append() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'engram'
+    AS $$
+DECLARE
+    previous engram.homewalk_consent_heads%ROWTYPE;
+    profile bytea;
+BEGIN
+    PERFORM engram.lock_current_consent(NEW.tenant_id,NEW.site_id,NEW.native_session_id,NEW.enrollment_id);
+    NEW.recorded_at := clock_timestamp();
+    IF TG_TABLE_NAME='homewalk_consent_heads' THEN
+        SELECT * INTO previous FROM engram.homewalk_consent_heads
+            WHERE enrollment_id=NEW.enrollment_id ORDER BY revision DESC LIMIT 1;
+        IF NEW.revision<>coalesce(previous.revision,0)+1
+            OR NEW.prior_head_sha256<>coalesce(previous.head_sha256,decode(repeat('00',32),'hex'))
+            OR previous.state='SUSPENDED' THEN
+            RAISE EXCEPTION 'consent head conflict' USING ERRCODE='23514';
+        END IF;
+        SELECT profile_sha256 INTO STRICT profile FROM engram.homewalk_consent_enrollments WHERE enrollment_id=NEW.enrollment_id;
+        IF NEW.head_sha256<>public.digest(
+            decode('454e4752414d0043555252454e545f434f4e53454e545f4845414400563100','hex')
+            ||profile||uuid_send(NEW.enrollment_id)||int8send(NEW.revision)||NEW.prior_head_sha256
+            ||int8send(octet_length(NEW.command_wire)::bigint)||NEW.command_wire||NEW.signature,'sha256') THEN
+            RAISE EXCEPTION 'consent head digest mismatch' USING ERRCODE='23514';
+        END IF;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_current_consent_append() OWNER TO engram_owner;
+
+--
 -- Name: guard_entity_alias_insert(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -3093,6 +3130,28 @@ $$;
 ALTER FUNCTION engram.guard_sync_control_request_audit() OWNER TO engram_owner;
 
 --
+-- Name: lock_current_consent(uuid, uuid, text, uuid); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'engram'
+    AS $$
+DECLARE
+    scope_bytes bytea := uuid_send(tenant)||uuid_send(site)||int8send(octet_length(native_session)::bigint)||convert_to(native_session,'UTF8');
+    key_bytes bytea;
+BEGIN
+    key_bytes := public.digest(decode('454e4752414d0043555252454e545f434f4e53454e545f53455353494f4e00563100','hex')||scope_bytes,'sha256');
+    PERFORM pg_advisory_xact_lock(('x'||substr(encode(key_bytes,'hex'),1,16))::bit(64)::bigint);
+    key_bytes := public.digest(decode('454e4752414d0043555252454e545f434f4e53454e545f454e524f4c4c4d454e5400563100','hex')||scope_bytes||uuid_send(enrollment),'sha256');
+    PERFORM pg_advisory_xact_lock(('x'||substr(encode(key_bytes,'hex'),1,16))::bit(64)::bigint);
+END
+$$;
+
+
+ALTER FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid) OWNER TO engram_owner;
+
+--
 -- Name: prepare_claim_edge_record_time(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -3258,6 +3317,49 @@ CREATE FUNCTION engram.protobuf_timestamp_upper_projection(seconds bigint, nanos
 
 
 ALTER FUNCTION engram.protobuf_timestamp_upper_projection(seconds bigint, nanos integer) OWNER TO engram_owner;
+
+--
+-- Name: read_current_consent(bytea, uuid); Type: FUNCTION; Schema: engram; Owner: engram_consent_receiver
+--
+
+CREATE FUNCTION engram.read_current_consent(ticket bytea, receiver uuid) RETURNS TABLE(enrollment_wire bytea, enrollment_signature bytea, current_corpus bytea, historical_corpus bytea, journal_revision bigint, journal_head bytea, sampled_at timestamp with time zone)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'engram'
+    AS $$
+DECLARE
+    saved_actor text := current_setting('engram.actor_id',true);
+    saved_purpose text := current_setting('engram.purpose',true);
+    request engram.homewalk_consent_read_requests%ROWTYPE;
+    original_actor uuid := engram.current_actor_id();
+BEGIN
+    IF current_setting('transaction_isolation')<>'read committed' OR octet_length(ticket)<>32 THEN
+        RAISE EXCEPTION 'consent read denied' USING ERRCODE='42501';
+    END IF;
+    PERFORM set_config('engram.actor_id',receiver::text,true),set_config('engram.purpose','engram-current-consent',true);
+    SELECT * INTO request FROM engram.homewalk_consent_read_requests
+        WHERE ticket_sha256=public.digest(ticket,'sha256')
+          AND transaction_id=pg_current_xact_id() AND backend_pid=pg_backend_pid()
+          AND caller_actor_id=original_actor AND caller_purpose=saved_purpose;
+    IF NOT FOUND THEN RAISE EXCEPTION 'consent read denied' USING ERRCODE='42501'; END IF;
+    PERFORM engram.lock_current_consent(request.tenant_id,request.site_id,request.native_session_id,request.enrollment_id);
+    RETURN QUERY SELECT e.command_wire,e.signature,h.corpus_wire,b.historical_corpus_wire,h.revision,h.head_sha256,clock_timestamp()
+        FROM engram.homewalk_consent_enrollments e
+        JOIN LATERAL (SELECT * FROM engram.homewalk_consent_heads x WHERE x.enrollment_id=e.enrollment_id ORDER BY x.revision DESC LIMIT 1) h ON true
+        JOIN engram.homewalk_consent_manifest_bindings b ON b.enrollment_id=e.enrollment_id
+        WHERE e.enrollment_id=request.enrollment_id AND e.profile_sha256=request.profile_sha256
+          AND b.imported_revision=request.imported_revision AND b.manifest_sha256=request.manifest_sha256
+          AND h.state='ACTIVE';
+    IF NOT FOUND THEN RAISE EXCEPTION 'consent read denied' USING ERRCODE='42501'; END IF;
+    PERFORM set_config('engram.actor_id',coalesce(saved_actor,''),true),set_config('engram.purpose',coalesce(saved_purpose,''),true);
+EXCEPTION WHEN OTHERS THEN
+    -- PL/pgSQL exception subtransactions also roll back local GUC changes.
+    PERFORM set_config('engram.actor_id',coalesce(saved_actor,''),true),set_config('engram.purpose',coalesce(saved_purpose,''),true);
+    RAISE EXCEPTION 'consent read denied' USING ERRCODE='42501';
+END
+$$;
+
+
+ALTER FUNCTION engram.read_current_consent(ticket bytea, receiver uuid) OWNER TO engram_consent_receiver;
 
 --
 -- Name: record_sync_pause_ack(uuid, uuid, numeric, uuid, numeric, uuid, bytea, text); Type: FUNCTION; Schema: engram; Owner: engram_owner
@@ -6851,6 +6953,186 @@ ALTER TABLE ONLY engram.homewalk_capability_revocations FORCE ROW LEVEL SECURITY
 ALTER TABLE engram.homewalk_capability_revocations OWNER TO engram_owner;
 
 --
+-- Name: homewalk_consent_deletion_outbox; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_consent_deletion_outbox (
+    enrollment_id uuid NOT NULL,
+    revision bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receiver_actor_id uuid NOT NULL,
+    native_session_id text NOT NULL,
+    deletion_request_id text NOT NULL,
+    revocation_sha256 bytea NOT NULL,
+    request_receipt_sha256 bytea CONSTRAINT homewalk_consent_deletion_outbo_request_receipt_sha256_not_null NOT NULL,
+    state text DEFAULT 'QUEUED'::text NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_consent_deletion_outbox_deletion_request_id_check CHECK ((deletion_request_id ~ '^deletion:sha256:[0-9a-f]{64}$'::text)),
+    CONSTRAINT homewalk_consent_deletion_outbox_request_receipt_sha256_check CHECK ((octet_length(request_receipt_sha256) = 32)),
+    CONSTRAINT homewalk_consent_deletion_outbox_revocation_sha256_check CHECK ((octet_length(revocation_sha256) = 32)),
+    CONSTRAINT homewalk_consent_deletion_outbox_state_check CHECK ((state = 'QUEUED'::text))
+);
+
+ALTER TABLE ONLY engram.homewalk_consent_deletion_outbox FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_consent_deletion_outbox OWNER TO engram_owner;
+
+--
+-- Name: homewalk_consent_enrollments; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_consent_enrollments (
+    enrollment_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receiver_actor_id uuid NOT NULL,
+    native_session_id text NOT NULL,
+    profile_sha256 bytea NOT NULL,
+    command_wire bytea NOT NULL,
+    command_sha256 bytea NOT NULL,
+    signature bytea NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_consent_enrollments_check CHECK ((command_sha256 = public.digest(command_wire, 'sha256'::text))),
+    CONSTRAINT homewalk_consent_enrollments_command_wire_check CHECK (((octet_length(command_wire) >= 1) AND (octet_length(command_wire) <= 134217728))),
+    CONSTRAINT homewalk_consent_enrollments_enrollment_id_check CHECK ((NOT (uuid_extract_version(enrollment_id) IS DISTINCT FROM 7))),
+    CONSTRAINT homewalk_consent_enrollments_native_session_id_check CHECK (((octet_length(native_session_id) >= 1) AND (octet_length(native_session_id) <= 256))),
+    CONSTRAINT homewalk_consent_enrollments_profile_sha256_check CHECK ((octet_length(profile_sha256) = 32)),
+    CONSTRAINT homewalk_consent_enrollments_signature_check CHECK ((octet_length(signature) = 64))
+);
+
+ALTER TABLE ONLY engram.homewalk_consent_enrollments FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_consent_enrollments OWNER TO engram_owner;
+
+--
+-- Name: homewalk_consent_heads; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_consent_heads (
+    enrollment_id uuid NOT NULL,
+    revision bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receiver_actor_id uuid NOT NULL,
+    native_session_id text NOT NULL,
+    request_id text NOT NULL,
+    prior_head_sha256 bytea NOT NULL,
+    head_sha256 bytea NOT NULL,
+    command_wire bytea NOT NULL,
+    command_sha256 bytea NOT NULL,
+    signature bytea NOT NULL,
+    corpus_wire bytea NOT NULL,
+    corpus_sha256 bytea NOT NULL,
+    state text NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_consent_heads_check CHECK ((command_sha256 = public.digest(command_wire, 'sha256'::text))),
+    CONSTRAINT homewalk_consent_heads_check1 CHECK ((corpus_sha256 = public.digest(corpus_wire, 'sha256'::text))),
+    CONSTRAINT homewalk_consent_heads_command_wire_check CHECK (((octet_length(command_wire) >= 1) AND (octet_length(command_wire) <= 134217728))),
+    CONSTRAINT homewalk_consent_heads_corpus_wire_check CHECK (((octet_length(corpus_wire) >= 1) AND (octet_length(corpus_wire) <= 67108864))),
+    CONSTRAINT homewalk_consent_heads_head_sha256_check CHECK ((octet_length(head_sha256) = 32)),
+    CONSTRAINT homewalk_consent_heads_prior_head_sha256_check CHECK ((octet_length(prior_head_sha256) = 32)),
+    CONSTRAINT homewalk_consent_heads_request_id_check CHECK ((request_id ~ '^[A-Za-z0-9._:-]{1,128}$'::text)),
+    CONSTRAINT homewalk_consent_heads_revision_check CHECK ((revision > 0)),
+    CONSTRAINT homewalk_consent_heads_signature_check CHECK ((octet_length(signature) = 64)),
+    CONSTRAINT homewalk_consent_heads_state_check CHECK ((state = ANY (ARRAY['ACTIVE'::text, 'SUSPENDED'::text])))
+);
+
+ALTER TABLE ONLY engram.homewalk_consent_heads FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_consent_heads OWNER TO engram_owner;
+
+--
+-- Name: homewalk_consent_manifest_bindings; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_consent_manifest_bindings (
+    enrollment_id uuid NOT NULL,
+    revision bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receiver_actor_id uuid NOT NULL,
+    native_session_id text NOT NULL,
+    imported_revision numeric(20,0) NOT NULL,
+    manifest_sha256 bytea NOT NULL,
+    historical_corpus_wire bytea CONSTRAINT homewalk_consent_manifest_bindi_historical_corpus_wire_not_null NOT NULL,
+    historical_corpus_sha256 bytea CONSTRAINT homewalk_consent_manifest_bin_historical_corpus_sha256_not_null NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_consent_manifest_bindings_check CHECK ((historical_corpus_sha256 = public.digest(historical_corpus_wire, 'sha256'::text))),
+    CONSTRAINT homewalk_consent_manifest_bindings_historical_corpus_wire_check CHECK (((octet_length(historical_corpus_wire) >= 1) AND (octet_length(historical_corpus_wire) <= 67108864))),
+    CONSTRAINT homewalk_consent_manifest_bindings_imported_revision_check CHECK (((imported_revision >= (1)::numeric) AND (imported_revision <= '18446744073709551615'::numeric))),
+    CONSTRAINT homewalk_consent_manifest_bindings_manifest_sha256_check CHECK ((octet_length(manifest_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.homewalk_consent_manifest_bindings FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_consent_manifest_bindings OWNER TO engram_owner;
+
+--
+-- Name: homewalk_consent_read_requests; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_consent_read_requests (
+    ticket_sha256 bytea NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receiver_actor_id uuid NOT NULL,
+    enrollment_id uuid NOT NULL,
+    native_session_id text NOT NULL,
+    transaction_id xid8 NOT NULL,
+    backend_pid integer NOT NULL,
+    caller_actor_id uuid NOT NULL,
+    caller_purpose text NOT NULL,
+    profile_sha256 bytea NOT NULL,
+    imported_revision numeric(20,0) NOT NULL,
+    manifest_sha256 bytea NOT NULL,
+    import_request_sha256 bytea NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_consent_read_requests_caller_purpose_check CHECK (((octet_length(caller_purpose) >= 1) AND (octet_length(caller_purpose) <= 256) AND (caller_purpose <> '*'::text))),
+    CONSTRAINT homewalk_consent_read_requests_import_request_sha256_check CHECK ((octet_length(import_request_sha256) = 32)),
+    CONSTRAINT homewalk_consent_read_requests_imported_revision_check CHECK (((imported_revision >= (1)::numeric) AND (imported_revision <= '18446744073709551615'::numeric))),
+    CONSTRAINT homewalk_consent_read_requests_manifest_sha256_check CHECK ((octet_length(manifest_sha256) = 32)),
+    CONSTRAINT homewalk_consent_read_requests_profile_sha256_check CHECK ((octet_length(profile_sha256) = 32)),
+    CONSTRAINT homewalk_consent_read_requests_ticket_sha256_check CHECK ((octet_length(ticket_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.homewalk_consent_read_requests FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_consent_read_requests OWNER TO engram_owner;
+
+--
+-- Name: homewalk_consent_sources; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_consent_sources (
+    enrollment_id uuid NOT NULL,
+    revision bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receiver_actor_id uuid NOT NULL,
+    native_session_id text NOT NULL,
+    event_id uuid NOT NULL,
+    evidence_id uuid NOT NULL,
+    event_wire_sha256 bytea NOT NULL,
+    source_sha256 bytea NOT NULL,
+    source_bytes bigint NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_consent_sources_event_wire_sha256_check CHECK ((octet_length(event_wire_sha256) = 32)),
+    CONSTRAINT homewalk_consent_sources_source_bytes_check CHECK (((source_bytes >= 1) AND (source_bytes <= 67108864))),
+    CONSTRAINT homewalk_consent_sources_source_sha256_check CHECK ((octet_length(source_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.homewalk_consent_sources FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_consent_sources OWNER TO engram_owner;
+
+--
 -- Name: homewalk_external_identities; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -8960,6 +9242,78 @@ ALTER TABLE ONLY engram.homewalk_capability_revocations
 
 
 --
+-- Name: homewalk_consent_deletion_outbox homewalk_consent_deletion_outbox_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_deletion_outbox
+    ADD CONSTRAINT homewalk_consent_deletion_outbox_pkey PRIMARY KEY (enrollment_id, deletion_request_id);
+
+
+--
+-- Name: homewalk_consent_enrollments homewalk_consent_enrollments_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_enrollments
+    ADD CONSTRAINT homewalk_consent_enrollments_pkey PRIMARY KEY (enrollment_id);
+
+
+--
+-- Name: homewalk_consent_enrollments homewalk_consent_enrollments_tenant_id_site_id_native_sessi_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_enrollments
+    ADD CONSTRAINT homewalk_consent_enrollments_tenant_id_site_id_native_sessi_key UNIQUE (tenant_id, site_id, native_session_id);
+
+
+--
+-- Name: homewalk_consent_enrollments homewalk_consent_enrollments_tenant_id_site_id_receiver_act_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_enrollments
+    ADD CONSTRAINT homewalk_consent_enrollments_tenant_id_site_id_receiver_act_key UNIQUE (tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id);
+
+
+--
+-- Name: homewalk_consent_heads homewalk_consent_heads_enrollment_id_request_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_heads
+    ADD CONSTRAINT homewalk_consent_heads_enrollment_id_request_id_key UNIQUE (enrollment_id, request_id);
+
+
+--
+-- Name: homewalk_consent_heads homewalk_consent_heads_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_heads
+    ADD CONSTRAINT homewalk_consent_heads_pkey PRIMARY KEY (enrollment_id, revision);
+
+
+--
+-- Name: homewalk_consent_manifest_bindings homewalk_consent_manifest_bindings_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_manifest_bindings
+    ADD CONSTRAINT homewalk_consent_manifest_bindings_pkey PRIMARY KEY (enrollment_id, imported_revision);
+
+
+--
+-- Name: homewalk_consent_read_requests homewalk_consent_read_requests_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_read_requests
+    ADD CONSTRAINT homewalk_consent_read_requests_pkey PRIMARY KEY (ticket_sha256);
+
+
+--
+-- Name: homewalk_consent_sources homewalk_consent_sources_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_sources
+    ADD CONSTRAINT homewalk_consent_sources_pkey PRIMARY KEY (enrollment_id, revision, event_id, evidence_id);
+
+
+--
 -- Name: homewalk_external_identities homewalk_external_identities_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -10217,6 +10571,41 @@ CREATE INDEX sync_control_requests_pending_dispatch_idx ON engram.sync_control_r
 
 
 --
+-- Name: homewalk_consent_deletion_outbox current_consent_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER current_consent_append BEFORE INSERT ON engram.homewalk_consent_deletion_outbox FOR EACH ROW EXECUTE FUNCTION engram.guard_current_consent_append();
+
+
+--
+-- Name: homewalk_consent_enrollments current_consent_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER current_consent_append BEFORE INSERT ON engram.homewalk_consent_enrollments FOR EACH ROW EXECUTE FUNCTION engram.guard_current_consent_append();
+
+
+--
+-- Name: homewalk_consent_heads current_consent_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER current_consent_append BEFORE INSERT ON engram.homewalk_consent_heads FOR EACH ROW EXECUTE FUNCTION engram.guard_current_consent_append();
+
+
+--
+-- Name: homewalk_consent_manifest_bindings current_consent_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER current_consent_append BEFORE INSERT ON engram.homewalk_consent_manifest_bindings FOR EACH ROW EXECUTE FUNCTION engram.guard_current_consent_append();
+
+
+--
+-- Name: homewalk_consent_sources current_consent_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER current_consent_append BEFORE INSERT ON engram.homewalk_consent_sources FOR EACH ROW EXECUTE FUNCTION engram.guard_current_consent_append();
+
+
+--
 -- Name: belief_history enqueue_belief_projection_outbox; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -10844,6 +11233,48 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_capability_revocations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_consent_deletion_outbox reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_consent_deletion_outbox FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_consent_enrollments reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_consent_enrollments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_consent_heads reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_consent_heads FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_consent_manifest_bindings reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_consent_manifest_bindings FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_consent_read_requests reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_consent_read_requests FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: homewalk_consent_sources reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_consent_sources FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -12285,6 +12716,94 @@ ALTER TABLE ONLY engram.homewalk_capability_revocations
 
 
 --
+-- Name: homewalk_consent_deletion_outbox homewalk_consent_deletion_out_tenant_id_site_id_receiver_a_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_deletion_outbox
+    ADD CONSTRAINT homewalk_consent_deletion_out_tenant_id_site_id_receiver_a_fkey FOREIGN KEY (tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id) REFERENCES engram.homewalk_consent_enrollments(tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id);
+
+
+--
+-- Name: homewalk_consent_deletion_outbox homewalk_consent_deletion_outbox_enrollment_id_revision_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_deletion_outbox
+    ADD CONSTRAINT homewalk_consent_deletion_outbox_enrollment_id_revision_fkey FOREIGN KEY (enrollment_id, revision) REFERENCES engram.homewalk_consent_heads(enrollment_id, revision);
+
+
+--
+-- Name: homewalk_consent_enrollments homewalk_consent_enrollments_tenant_id_site_id_receiver_ac_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_enrollments
+    ADD CONSTRAINT homewalk_consent_enrollments_tenant_id_site_id_receiver_ac_fkey FOREIGN KEY (tenant_id, site_id, receiver_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: homewalk_consent_heads homewalk_consent_heads_tenant_id_site_id_receiver_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_heads
+    ADD CONSTRAINT homewalk_consent_heads_tenant_id_site_id_receiver_actor_id_fkey FOREIGN KEY (tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id) REFERENCES engram.homewalk_consent_enrollments(tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id);
+
+
+--
+-- Name: homewalk_consent_manifest_bindings homewalk_consent_manifest_bin_tenant_id_site_id_receiver_a_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_manifest_bindings
+    ADD CONSTRAINT homewalk_consent_manifest_bin_tenant_id_site_id_receiver_a_fkey FOREIGN KEY (tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id) REFERENCES engram.homewalk_consent_enrollments(tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id);
+
+
+--
+-- Name: homewalk_consent_manifest_bindings homewalk_consent_manifest_bindings_enrollment_id_revision_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_manifest_bindings
+    ADD CONSTRAINT homewalk_consent_manifest_bindings_enrollment_id_revision_fkey FOREIGN KEY (enrollment_id, revision) REFERENCES engram.homewalk_consent_heads(enrollment_id, revision);
+
+
+--
+-- Name: homewalk_consent_read_requests homewalk_consent_read_request_tenant_id_site_id_receiver_a_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_read_requests
+    ADD CONSTRAINT homewalk_consent_read_request_tenant_id_site_id_receiver_a_fkey FOREIGN KEY (tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id) REFERENCES engram.homewalk_consent_enrollments(tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id);
+
+
+--
+-- Name: homewalk_consent_sources homewalk_consent_sources_enrollment_id_revision_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_sources
+    ADD CONSTRAINT homewalk_consent_sources_enrollment_id_revision_fkey FOREIGN KEY (enrollment_id, revision) REFERENCES engram.homewalk_consent_heads(enrollment_id, revision);
+
+
+--
+-- Name: homewalk_consent_sources homewalk_consent_sources_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_sources
+    ADD CONSTRAINT homewalk_consent_sources_tenant_id_site_id_event_id_fkey FOREIGN KEY (tenant_id, site_id, event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: homewalk_consent_sources homewalk_consent_sources_tenant_id_site_id_evidence_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_sources
+    ADD CONSTRAINT homewalk_consent_sources_tenant_id_site_id_evidence_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id) REFERENCES engram.evidence_objects(tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: homewalk_consent_sources homewalk_consent_sources_tenant_id_site_id_receiver_actor__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_consent_sources
+    ADD CONSTRAINT homewalk_consent_sources_tenant_id_site_id_receiver_actor__fkey FOREIGN KEY (tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id) REFERENCES engram.homewalk_consent_enrollments(tenant_id, site_id, receiver_actor_id, native_session_id, enrollment_id);
+
+
+--
 -- Name: homewalk_external_identities homewalk_external_identities_tenant_id_site_id_declaration_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -13195,6 +13714,90 @@ ALTER TABLE engram.claims ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.commitments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_consent_deletion_outbox consent_owner_scope; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_owner_scope ON engram.homewalk_consent_deletion_outbox AS RESTRICTIVE TO engram_consent_receiver USING (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text))) WITH CHECK (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text)));
+
+
+--
+-- Name: homewalk_consent_enrollments consent_owner_scope; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_owner_scope ON engram.homewalk_consent_enrollments AS RESTRICTIVE TO engram_consent_receiver USING (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text))) WITH CHECK (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text)));
+
+
+--
+-- Name: homewalk_consent_heads consent_owner_scope; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_owner_scope ON engram.homewalk_consent_heads AS RESTRICTIVE TO engram_consent_receiver USING (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text))) WITH CHECK (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text)));
+
+
+--
+-- Name: homewalk_consent_manifest_bindings consent_owner_scope; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_owner_scope ON engram.homewalk_consent_manifest_bindings AS RESTRICTIVE TO engram_consent_receiver USING (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text))) WITH CHECK (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text)));
+
+
+--
+-- Name: homewalk_consent_read_requests consent_owner_scope; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_owner_scope ON engram.homewalk_consent_read_requests AS RESTRICTIVE TO engram_consent_receiver USING (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text))) WITH CHECK (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text)));
+
+
+--
+-- Name: homewalk_consent_sources consent_owner_scope; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_owner_scope ON engram.homewalk_consent_sources AS RESTRICTIVE TO engram_consent_receiver USING (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text))) WITH CHECK (((tenant_id = engram.current_tenant_id()) AND (site_id = engram.current_site_id()) AND (receiver_actor_id = engram.current_actor_id()) AND (engram.current_purpose() = 'engram-current-consent'::text)));
+
+
+--
+-- Name: homewalk_consent_deletion_outbox consent_receiver_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_deletion_outbox TO engram_consent_receiver USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_consent_enrollments consent_receiver_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_enrollments TO engram_consent_receiver USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_consent_heads consent_receiver_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_heads TO engram_consent_receiver USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_consent_manifest_bindings consent_receiver_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_manifest_bindings TO engram_consent_receiver USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_consent_read_requests consent_receiver_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_read_requests TO engram_consent_receiver USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_consent_sources consent_receiver_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_sources TO engram_consent_receiver USING (true) WITH CHECK (true);
+
 
 --
 -- Name: action_outcome_evidence engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
@@ -15213,6 +15816,42 @@ ALTER TABLE engram.homewalk_capability_grants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.homewalk_capability_revocations ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: homewalk_consent_deletion_outbox; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_consent_deletion_outbox ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_consent_enrollments; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_consent_enrollments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_consent_heads; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_consent_heads ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_consent_manifest_bindings; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_consent_manifest_bindings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_consent_read_requests; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_consent_read_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: homewalk_consent_sources; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_consent_sources ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: homewalk_external_identities; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -15552,6 +16191,7 @@ CREATE POLICY sync_control_writer_owner_session_read ON engram.hub_sync_sessions
 
 GRANT USAGE ON SCHEMA engram TO engram_app;
 GRANT USAGE ON SCHEMA engram TO engram_readonly;
+GRANT USAGE ON SCHEMA engram TO engram_consent_receiver;
 
 
 --
@@ -15602,6 +16242,7 @@ GRANT ALL ON FUNCTION engram.claim_edge_cycle_family(kind engram.claim_edge_kind
 REVOKE ALL ON FUNCTION engram.current_actor_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.current_actor_id() TO engram_app;
 GRANT ALL ON FUNCTION engram.current_actor_id() TO engram_readonly;
+GRANT ALL ON FUNCTION engram.current_actor_id() TO engram_consent_receiver;
 
 
 --
@@ -15611,6 +16252,7 @@ GRANT ALL ON FUNCTION engram.current_actor_id() TO engram_readonly;
 REVOKE ALL ON FUNCTION engram.current_purpose() FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.current_purpose() TO engram_app;
 GRANT ALL ON FUNCTION engram.current_purpose() TO engram_readonly;
+GRANT ALL ON FUNCTION engram.current_purpose() TO engram_consent_receiver;
 
 
 --
@@ -15620,6 +16262,7 @@ GRANT ALL ON FUNCTION engram.current_purpose() TO engram_readonly;
 REVOKE ALL ON FUNCTION engram.current_site_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.current_site_id() TO engram_app;
 GRANT ALL ON FUNCTION engram.current_site_id() TO engram_readonly;
+GRANT ALL ON FUNCTION engram.current_site_id() TO engram_consent_receiver;
 
 
 --
@@ -15629,6 +16272,7 @@ GRANT ALL ON FUNCTION engram.current_site_id() TO engram_readonly;
 REVOKE ALL ON FUNCTION engram.current_tenant_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.current_tenant_id() TO engram_app;
 GRANT ALL ON FUNCTION engram.current_tenant_id() TO engram_readonly;
+GRANT ALL ON FUNCTION engram.current_tenant_id() TO engram_consent_receiver;
 
 
 --
@@ -15689,6 +16333,14 @@ REVOKE ALL ON FUNCTION engram.guard_claim_entity_references() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION engram.guard_claim_parent_references() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_current_consent_append(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_current_consent_append() FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.guard_current_consent_append() TO engram_consent_receiver;
 
 
 --
@@ -15818,6 +16470,14 @@ REVOKE ALL ON FUNCTION engram.guard_sync_control_request_audit() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid) TO engram_consent_receiver;
+
+
+--
 -- Name: FUNCTION prepare_claim_edge_record_time(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -15855,6 +16515,14 @@ GRANT ALL ON FUNCTION engram.protobuf_timestamp_upper_projection(seconds bigint,
 
 
 --
+-- Name: FUNCTION read_current_consent(ticket bytea, receiver uuid); Type: ACL; Schema: engram; Owner: engram_consent_receiver
+--
+
+REVOKE ALL ON FUNCTION engram.read_current_consent(ticket bytea, receiver uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.read_current_consent(ticket bytea, receiver uuid) TO engram_app;
+
+
+--
 -- Name: FUNCTION record_sync_pause_ack(p_control_request_id uuid, p_session_id uuid, p_session_epoch numeric, p_directive_id uuid, p_directive_revision numeric, p_ack_message_id uuid, p_ack_operation_digest bytea, p_status text); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -15874,6 +16542,7 @@ REVOKE ALL ON FUNCTION engram.reject_immutable_column_rewrite() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION engram.reject_immutable_mutation() FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.reject_immutable_mutation() TO engram_consent_receiver;
 
 
 --
@@ -16821,6 +17490,48 @@ GRANT SELECT,INSERT ON TABLE engram.homewalk_capability_grants TO engram_app;
 --
 
 GRANT SELECT,INSERT ON TABLE engram.homewalk_capability_revocations TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_consent_deletion_outbox; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_consent_deletion_outbox TO engram_consent_receiver;
+
+
+--
+-- Name: TABLE homewalk_consent_enrollments; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_consent_enrollments TO engram_consent_receiver;
+
+
+--
+-- Name: TABLE homewalk_consent_heads; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_consent_heads TO engram_consent_receiver;
+
+
+--
+-- Name: TABLE homewalk_consent_manifest_bindings; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_consent_manifest_bindings TO engram_consent_receiver;
+
+
+--
+-- Name: TABLE homewalk_consent_read_requests; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_consent_read_requests TO engram_consent_receiver;
+
+
+--
+-- Name: TABLE homewalk_consent_sources; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_consent_sources TO engram_consent_receiver;
 
 
 --
