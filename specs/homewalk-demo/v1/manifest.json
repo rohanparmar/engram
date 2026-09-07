@@ -418,7 +418,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_native_installation.rs",
-      "sha256": "9b008c4bded9cf9f576273dadbf819b839448416dafc1650efa238dc26905dd6"
+      "sha256": "f067ab61e511f01ede92dad55dd798b3957cacb878b967c4908303a36b7f2c9c"
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",

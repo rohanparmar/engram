@@ -124,10 +124,7 @@ fn both_opaque_artifacts_accept_the_receiver_ceiling_and_reject_one_byte_over() 
     let all = fixture();
     let original: Value = serde_json::from_str(all["descriptor_utf8"].as_str().unwrap()).unwrap();
     let mut bytes = vec![0xa5; MAXIMUM];
-    let hash = Sha256::digest(&bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>();
+    let hash = format!("{:x}", Sha256::digest(&bytes));
     for role in ["verifier_artifact", "export_policy"] {
         let mut body = original.clone();
         body[role]["content_sha256"] = Value::String(hash.clone());
@@ -185,10 +182,10 @@ fn both_opaque_artifacts_accept_the_receiver_ceiling_and_reject_one_byte_over() 
 fn installation_time_is_owner_supplied_and_half_open_to_the_nanosecond() {
     let installation = install_case(&fixture()["cases"][0]).unwrap();
     for (seconds, nanos, accepted) in [
-        (1767225599, 999_999_999, false),
-        (1767225600, 0, true),
-        (1798761599, 999_999_999, true),
-        (1798761600, 0, false),
+        (1_767_225_599, 999_999_999, false),
+        (1_767_225_600, 0, true),
+        (1_798_761_599, 999_999_999, true),
+        (1_798_761_600, 0, false),
     ] {
         assert_eq!(
             installation

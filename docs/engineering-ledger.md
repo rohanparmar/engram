@@ -14654,3 +14654,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   every failure and provisional hash. The shared gate registers 142 real cases;
   clean fixed full gates and independent review remain pending, with no task
   status advanced or cross-repository acceptance claimed.
+- **E-03 native-installation lint correction (2026-09-07):** Fixed-checkpoint
+  all-target lint exposes five test-style findings. Equivalent numeric literal
+  spelling and standard digest formatting remove them without suppressions or
+  changed assertions. Isolated workspace Clippy and all five installation tests
+  pass. The [database gate report](task-reports/E-03-consent-database-gate.md)
+  distinguishes these development checks, the clean seven-test persistence pass,
+  the rejected ambient-image test invocation and pending final fixed gates.

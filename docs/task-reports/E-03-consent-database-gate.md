@@ -56,3 +56,21 @@ the full fixed gate and independent final review are still required. Native
 verification still stops at REVIEW_PENDING. Complete mapping/Claim/validator/
 projection composition, E-06/E-07 connections, E-08–E-17, Homewalk adoption and
 native/device acceptance remain distinct outstanding work.
+
+## Fixed-checkpoint lint follow-up
+
+Clean `1a2cc09` formatting and all seven explicit persistence tests pass (69/72).
+Full lint 70 finds four unseparated timestamp literals and a per-byte formatting
+loop in the native-installation tests. The correction changes no test value or
+production behavior: use separated numeric literals and the digest's existing
+lower-hex formatter. In the isolated worktree based on `1a2cc09`, strict targeted
+Clippy 74, workspace/all-target Clippy 76 and all five installation tests 77 pass.
+Receipt 75 retains the exact patch. These commands explicitly select that separate
+worktree's Cargo manifest; the runner's root HEAD/status still identify the clean
+integration checkout, not an allegedly clean remediation revision.
+
+Full-test attempt 71 fails six security self-test assertions because root supplied
+an ambient `ENGRAM_DATABASE_TEST_IMAGE` override forbidden by the existing gate.
+The corrected invocation 73 removes that override; no security test is weakened.
+That attempt's final result and the new combined fixed gates are recorded in the
+delivery receipt, not inferred here. All original failures and outputs are kept.
