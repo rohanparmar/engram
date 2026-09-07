@@ -16,7 +16,7 @@ use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::{ContentSha256, EvidenceId, LocalLocator, PrivacyClass, StableLocator};
 use engram_mcap_adapter::IndexLimits;
 use prost::Message as _;
-use tokio_postgres::{Client, IsolationLevel, NoTls};
+use tokio_postgres::{Client, IsolationLevel, NoTls, Transaction};
 use uuid::Uuid;
 
 use crate::events::{scope_transaction, EventAppendDisposition, SiteEventContext, SiteEventLedger};
@@ -355,6 +355,22 @@ struct NeverVerify(EvidenceAccessContext);
 impl crate::homewalk::admission::imports::ImportEvidenceVerifier for NeverVerify {
     fn access_context(&self) -> &EvidenceAccessContext {
         &self.0
+    }
+
+    fn recheck<'a>(
+        &'a self,
+        _: &'a Transaction<'_>,
+        _: Uuid,
+        _: usize,
+        _: &'a [u8],
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<Output = Result<(), crate::evidence::EvidenceCatalogError>>
+                + Send
+                + 'a,
+        >,
+    > {
+        panic!("mismatched scope must fail before any catalog call")
     }
 
     fn verify<'a>(

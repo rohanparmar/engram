@@ -1,4 +1,4 @@
-//! Whole retained DOCUMENT bytes for the native receiver, never qualification.
+//! Whole retained native originals, preserving DOCUMENT roles and MCAP members.
 
 use std::collections::HashMap;
 use std::fmt::{self, Display, Formatter};
@@ -135,6 +135,7 @@ struct VerifiedObjectBytes {
     bytes: Vec<u8>,
     sha256: [u8; 32],
     source: HomewalkSourceSelection,
+    mcap: bool,
 }
 
 impl fmt::Debug for VerifiedNativeDocumentBytes {
@@ -174,6 +175,9 @@ impl fmt::Debug for VerifiedNativeMemberBytes {
 }
 
 impl VerifiedNativeMemberBytes {
+    pub(crate) const fn is_mcap(&self) -> bool {
+        self.object.mcap
+    }
     pub(crate) fn bytes(&self) -> &[u8] {
         &self.object.bytes
     }
@@ -207,7 +211,8 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
         if context != &self.context {
             return Err(Error::ScopeMismatch);
         }
-        let selected = WholeObject::decode(Some(source), digest, size, exact_source_event_wire)?;
+        let selected =
+            WholeObject::decode(Some(source), digest, size, exact_source_event_wire, true)?;
         let locator = self
             .entries
             .get(&selected.evidence_id)
@@ -242,6 +247,7 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
             &document.exact_sha256,
             document.byte_count,
             exact_source_event_wire,
+            false,
         )?;
         let object = self
             .read_object(transaction, context, selected, exact_source_event_wire)
@@ -269,6 +275,7 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
             &member.exact_sha256,
             member.byte_count,
             exact_source_event_wire,
+            true,
         )?;
         let object = self
             .read_object(transaction, context, selected, exact_source_event_wire)
@@ -314,6 +321,7 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
             bytes,
             sha256: expected,
             source: selected.source,
+            mcap: selected.object.kind == EvidenceKind::Mcap as i32,
         })
     }
 
@@ -356,6 +364,7 @@ impl WholeObject {
         digest: &[u8],
         size: u64,
         wire: &[u8],
+        allow_mcap: bool,
     ) -> Result<Self, Error> {
         let source = source.ok_or(Error::InvalidReference)?;
         let ordinal = source.evidence_ref_ordinal.ok_or(Error::InvalidReference)?;
@@ -372,11 +381,6 @@ impl WholeObject {
         if source.event_id != event.event_id
             || event.event_type != EVIDENCE_OBJECT_EVENT_TYPE
             || event.schema_version != EVIDENCE_OBJECT_SCHEMA_VERSION
-            || reference
-                != &(EvidenceReference {
-                    evidence_id: reference.evidence_id.clone(),
-                    ..Default::default()
-                })
         {
             return Err(Error::InvalidReference);
         }
@@ -386,7 +390,13 @@ impl WholeObject {
         }
         let object = EvidenceObject::decode(payload.value.as_slice())
             .map_err(|_| Error::InvalidReference)?;
-        if object.kind != EvidenceKind::Document as i32
+        let whole_document = object.kind == EvidenceKind::Document as i32
+            && reference
+                == &(EvidenceReference {
+                    evidence_id: reference.evidence_id.clone(),
+                    ..Default::default()
+                });
+        if !(whole_document || (allow_mcap && object.kind == EvidenceKind::Mcap as i32))
             || object.encrypted
             || !object.key_reference.is_empty()
             || object.evidence_id != reference.evidence_id
@@ -483,7 +493,12 @@ async fn require_retained(
         || row.get::<_, Vec<u8>>(7) != event.content_hash
         || row.get::<_, String>(8) != privacy
         || row.get::<_, Vec<String>>(9) != purposes
-        || row.get::<_, String>(10) != "DOCUMENT"
+        || row.get::<_, String>(10)
+            != if object.kind == EvidenceKind::Mcap as i32 {
+                "MCAP"
+            } else {
+                "DOCUMENT"
+            }
         || row.get::<_, Vec<u8>>(11) != object.sha256
         || row.get::<_, String>(12).parse::<u64>().ok() != Some(object.byte_size)
         || row.get::<_, String>(13) != privacy

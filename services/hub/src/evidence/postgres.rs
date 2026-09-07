@@ -660,7 +660,7 @@ async fn load_catalog(
     .map_err(|_| EvidenceCatalogError::Corrupt)
 }
 
-fn locator_from_row(row: &Row) -> Result<StableLocator, EvidenceCatalogError> {
+pub(super) fn locator_from_row(row: &Row) -> Result<StableLocator, EvidenceCatalogError> {
     match row.get::<_, String>(2).as_str() {
         "LOCAL" => LocalLocator::new(
             &row.get::<_, Option<String>>(3)
@@ -717,7 +717,7 @@ fn parse_u64(row: &Row, index: usize) -> Result<u64, EvidenceCatalogError> {
         .map_err(|_| EvidenceCatalogError::Corrupt)
 }
 
-fn parse_privacy(value: &str) -> Result<PrivacyClass, EvidenceCatalogError> {
+pub(super) fn parse_privacy(value: &str) -> Result<PrivacyClass, EvidenceCatalogError> {
     match value {
         "PUBLIC" => Ok(PrivacyClass::Public),
         "SITE_INTERNAL" => Ok(PrivacyClass::SiteInternal),

@@ -110,6 +110,14 @@ impl ImportCommand {
 pub(crate) trait ImportEvidenceVerifier: Send + Sync {
     fn access_context(&self) -> &crate::evidence::EvidenceAccessContext;
 
+    fn recheck<'a>(
+        &'a self,
+        tx: &'a Transaction<'_>,
+        event_id: Uuid,
+        ordinal: usize,
+        exact_wire: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Result<(), EvidenceCatalogError>> + Send + 'a>>;
+
     fn verify<'a>(
         &'a self,
         event_id: Uuid,
@@ -125,6 +133,16 @@ where
 {
     fn access_context(&self) -> &crate::evidence::EvidenceAccessContext {
         self.access_context()
+    }
+
+    fn recheck<'a>(
+        &'a self,
+        tx: &'a Transaction<'_>,
+        event_id: Uuid,
+        ordinal: usize,
+        exact_wire: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Result<(), EvidenceCatalogError>> + Send + 'a>> {
+        Box::pin(self.recheck_native_event_reference(tx, event_id, ordinal, exact_wire))
     }
 
     fn verify<'a>(
@@ -243,6 +261,7 @@ impl HomewalkAdmissionStore<'_> {
                     secret,
                     wire,
                     profile,
+                    evidence: self.evidence.as_deref(),
                 })
             })
             .transpose()?;
