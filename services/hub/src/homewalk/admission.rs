@@ -3,12 +3,14 @@
 use std::fmt::{self, Debug, Display, Formatter, Write as _};
 use std::io::Read as _;
 
+mod human_teaching;
 pub(crate) mod imports;
 mod native;
 mod postgres;
 pub(crate) mod qualification;
 pub(crate) mod review;
 mod schemas;
+pub use human_teaching::HumanTeachingAdmissionStore;
 pub use native::NativeImportOwner;
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,

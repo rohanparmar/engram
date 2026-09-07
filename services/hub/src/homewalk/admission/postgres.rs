@@ -410,7 +410,8 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         kind: CapabilityKind,
         wire: &[u8],
     ) -> Result<EventAppendResult, Error> {
-        self.append_profiled_source(secret, kind, wire, false).await
+        self.append_profiled_source(secret, kind, wire, SourceProfile::Original)
+            .await
     }
 
     /// Admit an exact signed Event through the explicit additive nine-entry
@@ -427,15 +428,16 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         kind: CapabilityKind,
         wire: &[u8],
     ) -> Result<EventAppendResult, Error> {
-        self.append_profiled_source(secret, kind, wire, true).await
+        self.append_profiled_source(secret, kind, wire, SourceProfile::Reviewed)
+            .await
     }
 
-    async fn append_profiled_source(
+    pub(super) async fn append_profiled_source(
         &mut self,
         secret: &CapabilitySecret,
         kind: CapabilityKind,
         wire: &[u8],
-        reviewed: bool,
+        profile: SourceProfile,
     ) -> Result<EventAppendResult, Error> {
         if !matches!(kind, CapabilityKind::Import | CapabilityKind::Review) {
             return Err(Error::AccessDenied);
@@ -461,7 +463,7 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         if source.role == SourceRole::Simulator {
             return Err(Error::AccessDenied);
         }
-        let reviewed_admission = reviewed
+        let reviewed_admission = matches!(profile, SourceProfile::Reviewed)
             .then(|| SchemaAdmission::new(reviewed_source_schema_registrations()))
             .transpose()
             .map_err(|_| Error::InvalidConfiguration)?;
@@ -484,12 +486,18 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         {
             return Err(Error::AccessDenied);
         }
-        if !(if reviewed {
-            allows_reviewed_source_payload(source.role, kind, event)
-        } else {
-            allows_source_payload(source.role, kind, event)
-        }) {
+        let allowed = match profile {
+            SourceProfile::Original => allows_source_payload(source.role, kind, event),
+            SourceProfile::Reviewed => allows_reviewed_source_payload(source.role, kind, event),
+            SourceProfile::HumanTeaching => {
+                super::human_teaching::allows_payload(source.role, kind, event)
+            }
+        };
+        if !allowed {
             return Err(Error::AccessDenied);
+        }
+        if matches!(profile, SourceProfile::HumanTeaching) {
+            super::human_teaching::require_scope(&self.context, event)?;
         }
         let context = self.context.event_context(source.actor)?;
         scope_transaction(&transaction, &context)
@@ -507,6 +515,16 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         )
         .await
         .map_err(|_| Error::Database)?;
+        if matches!(profile, SourceProfile::HumanTeaching)
+            && matches!(
+                result.disposition,
+                EventAppendDisposition::Rejected(
+                    crate::events::EventAppendReason::IdentityConflict
+                )
+            )
+        {
+            return Err(Error::Conflict);
+        }
         if !matches!(
             result.disposition,
             EventAppendDisposition::Accepted(_) | EventAppendDisposition::Duplicate(_)
@@ -581,6 +599,14 @@ async fn bind_source(
         }
     }
     Ok(())
+}
+
+/// Private selection; public constructors retain independently closed registries.
+#[derive(Clone, Copy)]
+pub(super) enum SourceProfile {
+    Original,
+    Reviewed,
+    HumanTeaching,
 }
 
 // One closed role ceiling for new ingress and retained source reads. This does
