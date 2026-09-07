@@ -1,5 +1,6 @@
 use engram_core::homewalk_native_consent::{
-    decode_consent_corpus, evaluate_consistency, ConsentRequest, NativeConsentError,
+    decode_consent_corpus, evaluate_consistency, validate_authority_identity, ConsentRequest,
+    NativeConsentError,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -10,6 +11,82 @@ fn vectors() -> Value {
         "../../../specs/homewalk-demo/v1/fixtures/native-consent.json"
     ))
     .unwrap()
+}
+
+#[test]
+fn authority_identity_consistency_is_intrinsic_and_never_a_use_permit() {
+    let site = "hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111";
+    let participant =
+        "hw:v2:participant:11111111111111111111111111111111:22222222222222222222222222222222";
+    let representative =
+        "hw:v2:participant:11111111111111111111111111111111:33333333333333333333333333333333";
+    for method in [
+        "IN_APP_CONFIRMATION",
+        "SIGNED_FORM",
+        "FORMAL_RECORDED_ATTESTATION",
+    ] {
+        assert_eq!(
+            validate_authority_identity(participant, "SELF", method, participant, site),
+            Ok(())
+        );
+        for basis in ["AUTHORIZED_REPRESENTATIVE", "GUARDIAN", "LEGAL_ORDER"] {
+            assert_eq!(
+                validate_authority_identity(representative, basis, method, participant, site),
+                Ok(())
+            );
+            assert_eq!(
+                validate_authority_identity(participant, basis, method, participant, site),
+                Err(NativeConsentError::InvalidRecord)
+            );
+        }
+        assert_eq!(
+            validate_authority_identity(representative, "SELF", method, participant, site),
+            Err(NativeConsentError::InvalidRecord)
+        );
+    }
+    for (authority, basis, method, error) in [
+        (
+            participant,
+            "UNKNOWN",
+            "IN_APP_CONFIRMATION",
+            NativeConsentError::InvalidRecord,
+        ),
+        (
+            participant,
+            "SELF",
+            "UNKNOWN",
+            NativeConsentError::InvalidRecord,
+        ),
+        (
+            "not-a-native-participant",
+            "SELF",
+            "IN_APP_CONFIRMATION",
+            NativeConsentError::ScopeMismatch,
+        ),
+        (
+            "hw:v2:participant:44444444444444444444444444444444:33333333333333333333333333333333",
+            "GUARDIAN",
+            "SIGNED_FORM",
+            NativeConsentError::ScopeMismatch,
+        ),
+        (
+            "hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000000",
+            "GUARDIAN",
+            "SIGNED_FORM",
+            NativeConsentError::ScopeMismatch,
+        ),
+        (
+            "hw:v2:participant:00000000000000000000000000000000:33333333333333333333333333333333",
+            "GUARDIAN",
+            "SIGNED_FORM",
+            NativeConsentError::ScopeMismatch,
+        ),
+    ] {
+        assert_eq!(
+            validate_authority_identity(authority, basis, method, participant, site),
+            Err(error)
+        );
+    }
 }
 
 #[test]

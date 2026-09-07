@@ -238,3 +238,27 @@ async fn current_consent_exact_corpus_limit() {
 async fn current_consent_authority_bindings() {
     authority::bindings().await;
 }
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_empty_baseline() {
+    authority::empty_baseline("valid", true).await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_empty_baseline_unknown_basis() {
+    authority::empty_baseline("unknown_basis", false).await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_empty_baseline_unknown_method() {
+    authority::empty_baseline("unknown_method", false).await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_empty_baseline_malformed_authority() {
+    authority::empty_baseline("malformed_authority", false).await;
+}

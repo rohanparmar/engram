@@ -58,6 +58,14 @@ monotone append-only state and serialization. Enrollment is not automatically
 performed at startup. The positive tests explicitly provision synthetic local
 authority and execute these real mechanics; there is no synthetic-allow branch.
 
+An initial native corpus may contain participants but no consent or revocation
+records. Enrollment still validates every participant authority's native ID,
+closed basis and attestation-method vocabulary, same-site scope and SELF versus
+representative relationship through the shared native consistency validator.
+Matching verifier text alone cannot make an invalid authority description valid.
+A valid empty baseline can enroll but does not permit protected use. These
+intrinsic consistency checks do not establish legal or current authority.
+
 ## Wire and retained source identities
 
 The closed startup profile is `engram.current-consent-authority/v1`. It pins

@@ -14635,3 +14635,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   regressions and strict test Clippy pass; exact outputs and unchanged metadata
   GET semantics are retained in the [correction report](task-reports/E-03-native-negative-receipts.md).
   Final fixed gates and independent review remain required; no status is advanced.
+- **E-03/C-02 intrinsic authority conformance (2026-09-07):** Correctly signed,
+  actually admitted empty native baselines exposed three genuine enrollment REDs:
+  unknown authority basis, unknown attestation method and malformed authority ID.
+  The Hub now reuses native intrinsic authority consistency validation, preserving
+  existing native semantics and exact fixture hashes. All three negatives and
+  the valid empty-baseline/no-use control pass; the full native corpus regression
+  passes. The [scoped report](task-reports/E-03-consent-authority-conformance.md)
+  retains evidence and separates local conformance from root's fixed combined
+  gates, independent review and unrun native/cross-repository acceptance.
