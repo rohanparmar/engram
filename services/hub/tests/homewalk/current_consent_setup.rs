@@ -251,6 +251,49 @@ pub fn source_policy(profile_wire: &[u8], vectors: &Value) -> Value {
     policy
 }
 
+pub async fn admit_source(
+    profile_wire: &[u8],
+    vectors: &Value,
+    source: &Value,
+    signer: &str,
+    actor: &str,
+) {
+    let p: Value = serde_json::from_slice(profile_wire).unwrap();
+    let registrations = [evidence_object_schema_registration()];
+    let mut ledger = SiteEventLedger::open_local_candidate(
+        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
+        SiteEventContext::new(
+            uuid(p["tenant_id"].as_str().unwrap()),
+            uuid(p["site_id"].as_str().unwrap()),
+            uuid(p["receiver_actor_id"].as_str().unwrap()),
+            p["source_purpose"].as_str().unwrap(),
+        )
+        .unwrap(),
+        &registrations,
+        SourceAdmissionPolicySnapshot::compile(
+            serde_json::to_vec(&source_policy(profile_wire, vectors))
+                .unwrap()
+                .into_boxed_slice(),
+        )
+        .unwrap(),
+    )
+    .await
+    .unwrap();
+    let exact = signed_source(&p, vectors, source, signer, actor);
+    let receipt = ledger
+        .append_local_candidate_batch(&[&exact])
+        .await
+        .unwrap();
+    assert!(
+        matches!(
+            receipt.results[0].disposition,
+            EventAppendDisposition::Accepted(_) | EventAppendDisposition::Duplicate(_)
+        ),
+        "{:?}",
+        receipt.results[0].disposition
+    );
+}
+
 fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
     let mut s = String::new();

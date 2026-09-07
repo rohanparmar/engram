@@ -202,7 +202,7 @@
     },
     {
       "path": "db/migrations/0036_homewalk_current_consent.sql",
-      "sha256": "db6c9eaf9bda65523832b8c265e7f77b131cf8e81a3ac5a916245da3fa36def5"
+      "sha256": "34c960527e02fe8c08bcc4d4abfe3c6ec1cc0b0852a52ce2a4e0602ca3a248b2"
     },
     {
       "path": "gen/manifest.sha256",
@@ -274,11 +274,15 @@
     },
     {
       "path": "services/hub/src/homewalk/consent.rs",
-      "sha256": "def36a42f632cefcd63621cc3d650d1e8c810b55765849527fd1a295ce7cae25"
+      "sha256": "6d314f536690c218a4340190645654172a9c20f56afb263693a6014647f21f5d"
+    },
+    {
+      "path": "services/hub/src/homewalk/consent/bridge.rs",
+      "sha256": "5ea0a9456bf462d387ca75bed772558312e7a5db06486dd29fdc96a3e9fbd527"
     },
     {
       "path": "services/hub/src/homewalk/consent/checks.rs",
-      "sha256": "2a343929396c677b6bea9d23b6bc5157490027993dc163f857b87b9701a5be02"
+      "sha256": "bd79062c146fa532c184751780bdc0506ca632d0aacd21cbf2ede69a37004033"
     },
     {
       "path": "services/hub/src/homewalk/consent/journal.rs",
@@ -286,7 +290,11 @@
     },
     {
       "path": "services/hub/src/homewalk/consent/sources.rs",
-      "sha256": "b903c0fb1bd8e5d0aba48eb4c2852fd9e292008e806838e261e012d0bd74e4ae"
+      "sha256": "7d8514b628c2210e988fd4f75f4bb0c097fcdf0cbb51b25b00be75f164a81ba4"
+    },
+    {
+      "path": "services/hub/src/homewalk/consent/updates.rs",
+      "sha256": "927f93ea9402061d809638dee0b90e1b2d7c5cce86f041ec3729b97bd2daa955"
     },
     {
       "path": "services/hub/src/homewalk/consent/validation.rs",
@@ -298,11 +306,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_setup.rs",
-      "sha256": "6c9acbec9889b2d6dab7cb5eacf34ffb6ee7cb719259ea18fdba72edc20d587c"
+      "sha256": "c10fa927f9fa5462dd94f4b82d891e1868d579aa4455acf133db16eca16eb731"
     },
     {
       "path": "services/hub/tests/homewalk_current_consent.rs",
-      "sha256": "9b447bf7fe168244aeac596ebb834ce5b23cc2bb70656d05a450334dd4cad6fb"
+      "sha256": "7c889511605e88c7793ab946927c2e6c97c6a3a1ef89b6ea3adeb7918fe55c47"
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
@@ -310,7 +318,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/current-consent-owner.md",
-      "sha256": "09928a6e0f8b95f21c2fb41bbe94cae7614b4bff1dc5e556d0c6791ccb508d95"
+      "sha256": "2bf95d6f2c8441e271700177e1694e04b82a625d74532ba56b0043139058c130"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
@@ -462,7 +470,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "7bb0ebc461aa5fa65231faa31858c050d4f5d22585a8a68ca5aa2564c938d542"
+      "sha256": "8e3f88bb858ec50c441faf51dcfe256c7247a325c8582756aaa1e61e708d8f98"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
