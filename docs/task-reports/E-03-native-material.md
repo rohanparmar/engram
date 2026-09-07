@@ -125,3 +125,46 @@ hashes and explicit skips. Index SHA-256:
 `2a8828621c30f3317db5ce60794215244f05c80e4b01abff9448dda421af241d`.
 This evidence/report follow-up changes documentation only. The implementation
 still requires independent Standards/Spec review and actual Hub integration.
+
+## Independent review correction: imported-member privacy regression
+
+The independent Standards review found a P2 missing regression for the existing
+manifest-to-index non-downgrade comparison, not an observed production bypass.
+Review report SHA-256:
+`8adf368db403f96ee8bac6448ddc650ff5a771bfa3da2dab81935566eb002777`.
+This bounded follow-up starts from signed docs checkpoint
+`5d74d75090d2aab322dd134997ed4a0ae34e8f4b`; production semantics and the original
+`generate_native_composition.py` are unchanged.
+
+The native-material generator now independently rebuilds a complete package
+pair with the same original selected MCAP bytes and RESTRICTED manifest artifact.
+Both have an intrinsically valid CONFIDENTIAL index package default and tree
+build request; the indexed selected member is either RESTRICTED (valid control)
+or CONFIDENTIAL (actual downgrade). Manifest/archive/index/tree/receipt byte and
+hash correlations are rebuilt together. Independent Python checks extract the
+actual archive, reconstruct its tree and verify unchanged original member bytes.
+
+New public Rust test
+`manifest_artifact_privacy_cannot_be_downgraded_by_a_fully_rehashed_index` calls
+the real combined consumer: control `Ok`, downgrade `MemberMismatch`. Removing
+only the privacy comparison produced erroneous `Ok` at this exact runtime test;
+`03-privacy-guard-red.log` retains exit 101, 1,791 bytes, SHA-256
+`6aa57ff11abb36bba49067e0a2746a003ba7a383c06f4a77aca879f4d53822c1`.
+The harmless unused-variable/helper warnings during that mutation are not its
+failure cause; the actual test panics on the erroneous `Ok`.
+
+Restored production SHA-256 is exactly
+`40fa6c7585a7efaa665fa29a39fc6e601d67f1fccb0a7df3cb81bb74a67a3678`,
+identical to the original reviewed implementation. New command receipts and
+the exact mutation source snapshot are retained separately under
+`/tmp/engram-native-material-privacy-evidence.wFiNzu`; earlier fixed evidence is
+not rewritten. This closes the authored regression gap for fresh independent
+review; it does not supply independent self-clearance or campaign acceptance.
+Full repository, persistence and native/cross-repository gates remain NOT_RUN
+by this bounded evidence follow-up.
+
+Restored public `05` passes all nine material tests, supplemental Python `04`
+passes all five tests including schemas, format `06`, manifest128 `07`, all-target
+Clippy `08`, strict docs `09` and scoped Ruff `10` pass. These command receipts
+record the exact development state; clean signed-revision narrow reruns are
+retained separately, without relabeling the earlier fixed whole-core evidence.

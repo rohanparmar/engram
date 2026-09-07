@@ -343,3 +343,30 @@ fn complete_corpus_ceiling_cannot_be_expanded_by_owner_or_aggregate_budget() {
     case.corpus.push(b' ');
     assert_eq!(case.check(permitted).unwrap_err(), Error::ResourceLimit);
 }
+
+#[test]
+fn manifest_artifact_privacy_cannot_be_downgraded_by_a_fully_rehashed_index() {
+    let vectors: Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+    ))
+    .unwrap();
+    let cases = vectors["cases"].as_array().unwrap();
+    let retained = Case::from_vector(
+        cases
+            .iter()
+            .find(|v| v["name"] == "member-privacy-preserved")
+            .unwrap(),
+    );
+    let downgraded = Case::from_vector(
+        cases
+            .iter()
+            .find(|v| v["name"] == "member-privacy-downgraded")
+            .unwrap(),
+    );
+    assert_eq!(retained.selected, downgraded.selected);
+    assert!(retained.check(limits()).is_ok());
+    assert_eq!(
+        downgraded.check(limits()).unwrap_err(),
+        Error::MemberMismatch
+    );
+}
