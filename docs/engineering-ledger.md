@@ -14487,3 +14487,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   hash/status, native execution or cross-repository acceptance changed. Report:
   `docs/task-reports/E-03-native-composition-fixture.md`; root owns independent
   review, final combined gate and actual Hub/current-consent integration.
+- **E-03 pure native material composition (2026-09-07):** Added the production
+  bounded composition over the complete closed source assertion, ten original
+  documents, original selected manifest members, auxiliary historical corpus and
+  explicit seal authentication input. Existing consumers now enforce the actual
+  archive/index/manifest/tree/receipt correlations together; an index-only AR
+  import returns `NotManifestArtifact`. Independent rehashed fixtures exercise
+  foreign receipts, all asserted digest domains, HMAC state and full historical
+  privacy/corpus correlations. Real input-boundary and temporary guard REDs are
+  retained before restored GREEN. Opaque facts are not source trust, current
+  authority, native execution or import acceptance. The task report is
+  `docs/task-reports/E-03-native-material.md`; Hub/current-journal integration,
+  independent review and combined clean gates remain coordinating-root work.
