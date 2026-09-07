@@ -102,6 +102,10 @@ impl<'a> NativeArchive<'a> {
     pub const fn index(&self) -> &PackageIndex {
         &self.index
     }
+    /// Retain checked index facts after discarding the original container view.
+    pub(crate) fn into_index(self) -> PackageIndex {
+        self.index
+    }
     /// Includes `index/package-index.json` first, followed by sorted members.
     #[must_use]
     pub fn members(&self) -> &[NativeMember<'a>] {
