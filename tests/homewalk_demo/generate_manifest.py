@@ -9,6 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-native-consent-receipt-v1.schema.json",
+    "config/schema/homewalk-native-export-receipt-v1.schema.json",
+    "crates/engram-core/src/homewalk_native_access_receipts.rs",
+    "crates/engram-core/tests/homewalk_native_access_receipts.rs",
+    "specs/homewalk-demo/v1/native-access-receipts.md",
+    "specs/homewalk-demo/v1/fixtures/native-access-receipts.json",
+    "tests/homewalk_demo/generate_native_access_receipts.py",
+    "tests/homewalk_demo/test_native_access_receipts.py",
     "crates/engram-core/src/homewalk_native_archive.rs",
     "crates/engram-core/src/homewalk_native_archive/container.rs",
     "crates/engram-core/src/homewalk_native_archive/literal.rs",

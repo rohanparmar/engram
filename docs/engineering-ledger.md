@@ -14407,3 +14407,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   narrow tests from pending independent review/full integrated gates. No Event,
   database, authority, policy, native execution or complete import/campaign
   acceptance is implied; source files and task statuses remain unchanged.
+- **C-02 historical access-receipt prerequisite:** Added two closed original
+  native per-request EXPORT receipt consumers, explicit source-family profiles,
+  independent Python oracle and separate raw/operation/receipt hashes. A genuine
+  public UTC-year-spill RED established native consent's additional UTC range;
+  export preserves native aware-datetime behavior. Five public tests and core
+  230 plus seven compile-fail docs pass; one manifest-source test is explicitly
+  ignored. Core Clippy passes after a test-only formatting-allocation fix.
+  Historical consistency never grants current consent/export/import permission.
+  The report retains exact development results and pending combined review/full
+  gates. Source hashes, canonical task statuses and Homewalk lock are unchanged.

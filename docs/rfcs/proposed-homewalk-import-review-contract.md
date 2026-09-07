@@ -126,3 +126,23 @@ This is consumer correlation, not proof of a journal commit, native verification
 current authorization or qualified projection. The Hub v2 route/journal owner
 must establish and persist each effect before declaring its stage. No existing
 v1 key, digest, payload bytes or signed Event is upgraded or reconstructed.
+
+## Native per-request consent and export document families
+
+The approved bounded C-02 continuation explicitly binds document roles 9 and 10
+to the original pinned `consent_records_contract.py::evaluate_request` and
+`privacy_contract.py::authorize_access` outputs, both with operation EXPORT.
+The receiving profile `specs/homewalk-demo/v1/native-access-receipts.md`
+and two closed machine schemas preserve native fields, version and canonical
+hash recipes. This creates the missing consumer contracts; it does not treat
+the original INTERFACES checklist as a previously finalized machine schema.
+
+Opaque historical results prove intrinsic consistency only. Complete current
+consent/revocation authority, actual underlying records, manifest privacy and
+trusted export capability binding remain mandatory real-owner work. No caller
+receipt boolean or label grants admission or permission. The 1 MiB receiving
+ceiling and RFC3339 representation restriction are explicit additive profile
+decisions, not claims about upstream file limits or weakened retention rules.
+No EMP/Event schema, native producer output, source policy, import digest or
+canonical task status changes. Homewalk execution and joint acceptance remain
+not run; the published handoff is not silently advanced by this prerequisite.
