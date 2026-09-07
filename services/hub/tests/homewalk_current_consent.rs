@@ -1,11 +1,19 @@
 use engram_hub::homewalk::consent::{ConsentError, InstalledConsentAuthority};
 
+#[path = "homewalk/current_consent_authority.rs"]
+mod authority;
 #[path = "homewalk/current_consent_fixture.rs"]
 mod defaults;
 #[path = "homewalk/current_consent_expiry.rs"]
 mod expiry;
+#[path = "homewalk/current_consent_history.rs"]
+mod history;
 #[path = "homewalk/current_consent_lifecycle.rs"]
 mod lifecycle;
+#[path = "homewalk/current_consent_limits.rs"]
+mod limits;
+#[path = "homewalk/current_consent_races.rs"]
+mod races;
 #[path = "homewalk/current_consent_setup.rs"]
 mod setup;
 #[path = "homewalk/current_consent_tickets.rs"]
@@ -194,4 +202,39 @@ async fn current_consent_effect_expiry() {
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
 async fn current_consent_ticket_binding() {
     tickets::binding().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_effect_wins_lock() {
+    races::effect_first().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_withdrawal_wins_lock() {
+    races::withdrawal_first().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_append_history() {
+    history::durable().await;
+}
+
+#[test]
+fn current_consent_public_input_limits() {
+    limits::inputs();
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_exact_corpus_limit() {
+    limits::corpus().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_authority_bindings() {
+    authority::bindings().await;
 }
