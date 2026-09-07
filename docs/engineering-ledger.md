@@ -14487,3 +14487,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   hash/status, native execution or cross-repository acceptance changed. Report:
   `docs/task-reports/E-03-native-composition-fixture.md`; root owns independent
   review, final combined gate and actual Hub/current-consent integration.
+- **Native fixed05 gate and reviewed composition integration (2026-09-07):**
+  Full `just test` passes on clean `05e86e7`, including 104 actual PostgreSQL
+  scenarios, four-language conformance and 256 property cases. Explicit
+  persistence7 and supplemental native schemas27 pass on the same revision.
+  Full lint still fails on 21 unwired private reader diagnostics; no suppression
+  or campaign acceptance is inferred. Both independent05 reviews are clear.
+  Separately reviewed synthetic composition `d265b1b` is integrated as `b55d279`;
+  it does not inherit the earlier full gate. The
+  [fixed gate report](task-reports/E-03-native-gate-05e86e7.md) retains all exact
+  outputs/skips and both lane reviews. Original sources/statuses, main and the
+  Homewalk handoff remain unchanged; current authority and actual import effects
+  remain active implementation work.
