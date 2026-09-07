@@ -9,6 +9,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "proto/engram/v1/homewalk_human_teaching.proto",
+    "proto/compatibility/draft-baselines/0014-homewalk-human-teaching.binpb",
+    "config/schema-registry/homewalk-human-teaching-v1-validator.json",
+    "crates/engram-core/src/homewalk_human_teaching.rs",
+    "crates/engram-core/tests/homewalk_human_teaching_contract.rs",
+    "python/engram/homewalk_human_teaching.py",
+    "specs/homewalk-demo/v1/human-teaching.md",
+    "specs/homewalk-demo/v1/fixtures/human-teaching.json",
+    "tests/homewalk_demo/generate_human_teaching.py",
+    "tests/homewalk_demo/test_human_teaching.py",
+    "docs/rfcs/proposed-human-teaching-assertion.md",
     "config/schema/homewalk-current-consent-v1.schema.json",
     "tests/homewalk_demo/test_current_consent_schema.py",
     "services/hub/tests/current_consent_contract.rs",
@@ -201,6 +212,8 @@ def expected_manifest(document):
         "reviewed_source_admission_contract_version": "engram.homewalk-source-admission/v2",
         "local_model_binding_contract_version": "engram.homewalk-model-binding/v1",
         "review_input_descriptor_sequence": 13,
+        "human_teaching_assertion_contract_version": "engram.homewalk-human-teaching-assertion/v1",
+        "human_teaching_assertion_descriptor_sequence": 14,
         "operation_pre_change_revision": "48bbb6e8df40b9ae11a3182b4976e97768b7265a",
     }
     paths = sorted({entry["path"] for entry in document["files"]} | set(ADDITIONS))

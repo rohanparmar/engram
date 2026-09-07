@@ -307,6 +307,7 @@ fn version(actual: &str, expected: &str) -> Result<(), ContractError> {
 
 #[derive(Clone, Copy)]
 enum Node {
+    HumanTeachingAssertion,
     Declaration,
     Effect,
     Teaching,
@@ -319,6 +320,16 @@ enum Node {
     Artifact,
     ArtifactVersion,
     Region,
+}
+
+// One new private root, not a new legacy registration. Nesting and aggregate
+// fields are charged to the whole wrapper before any generated allocation.
+pub(crate) fn preflight_human_teaching(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    wire_check(!wire.is_empty() && wire.len() <= MAX_COMMAND_BYTES)?;
+    scan(wire, Node::HumanTeachingAssertion, 1, &mut 0, limits)
 }
 
 // Reject unknown paths and budget field occurrences before allocating generated
@@ -378,6 +389,7 @@ fn scan(
         )?;
         let key = decode_varint(&mut wire).map_err(|_| closed_error())?;
         let (kind, child) = match (node, key >> 3) {
+            (Node::HumanTeachingAssertion, 2) => (2, Some(Node::Teaching)),
             (Node::Declaration | Node::Effect | Node::Teaching | Node::Measurement, 2) => {
                 (2, Some(Node::Candidate))
             }
@@ -388,7 +400,9 @@ fn scan(
             (Node::Measurement, 8) | (Node::Interval, 1 | 2) => (2, Some(Node::Timestamp)),
             (Node::Measurement | Node::Scope, 9) | (Node::Teaching, 8) => (2, Some(Node::Interval)),
             (Node::Measurement, 11 | 12) => (2, Some(Node::Region)),
-            (Node::Measurement, 13 | 14) | (Node::Region, 2..=7) => (1, None),
+            (Node::HumanTeachingAssertion, 3)
+            | (Node::Measurement, 13 | 14)
+            | (Node::Region, 2..=7) => (1, None),
             (Node::Artifact, 2) => (2, Some(Node::ArtifactVersion)),
             (Node::Teaching, 3) => (2, Some(Node::Scope)),
             (Node::Timestamp, 1 | 2)
@@ -401,7 +415,7 @@ fn scan(
             | (Node::Selection, 2) => (0, None),
             (Node::Declaration, 1 | 5)
             | (Node::Candidate, 1 | 2 | 4..=7)
-            | (Node::Selection | Node::Region, 1)
+            | (Node::HumanTeachingAssertion | Node::Selection | Node::Region, 1)
             | (Node::Effect, 1 | 3..=6 | 9..=11 | 13..=16)
             | (Node::Teaching, 1 | 4..=7 | 10)
             | (Node::Scope, 1..=8 | 10)

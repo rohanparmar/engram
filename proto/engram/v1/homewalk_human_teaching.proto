@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+// Bootstrap draft additive HUMAN assertion; no release, admission or qualification.
+
+package engram.v1;
+
+import "engram/v1/homewalk_review_inputs.proto";
+
+// A HUMAN must sign the complete new enclosing Event. This cannot be constructed
+// by adding confidence to an old signed teaching Event. Identity review, MODEL
+// confidence, configured defaults and schema validity do not supply this prior.
+message HomewalkHumanTeachingAssertion {
+  // Exactly "engram.homewalk-human-teaching-assertion/v1".
+  string contract_version = 1;
+  // The original v1 teaching shape/semantics remain unchanged and closed.
+  HomewalkPredicateTeaching teaching = 2;
+  // Explicitly present and finite in [0,1], including zero. This is an attributed
+  // HUMAN prior, not calibrated probability, a Belief, qualification or Authority.
+  optional double initial_confidence = 3;
+}
