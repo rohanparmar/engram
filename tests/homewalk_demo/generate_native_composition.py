@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -36,10 +37,18 @@ def rescope(value, site):
     return value
 
 
-def build(site="1" * 32):
-    original = rescope(consent.vectors(), site)
+def build(site="1" * 32, *, consent_inputs=None):
+    # The receiver fixture supplies actual synthetic attestation/delegation
+    # identities before the package is built and coverage is signed. Preserve
+    # those inputs; default vectors retain their original historical bytes.
+    original = (
+        rescope(consent.vectors(), site)
+        if consent_inputs is None
+        else copy.deepcopy(consent_inputs)
+    )
     corpus, request = original["corpus"], original["request"]
-    consent.rebind(corpus)
+    if consent_inputs is None:
+        consent.rebind(corpus)
     verdict, access = consent.oracle_decision(corpus, request)
     assert verdict == "CONSISTENT"
     session_id = request["session_id"]

@@ -1,13 +1,14 @@
 """Exact synthetic native composition, not native execution or import acceptance."""
 
 import base64
+import copy
 import io
 import json
 import unittest
 import zipfile
 
-from generate_native_composition import OUTPUT, ROOT, fixtures, sha
-from generate_native_consent import oracle_decision
+from generate_native_composition import OUTPUT, ROOT, build, fixtures, sha
+from generate_native_consent import oracle_decision, rebind, vectors
 from test_native_tree import rebuild_retained
 
 try:
@@ -23,6 +24,34 @@ def documents(value):
 
 
 class NativeCompositionOracle(unittest.TestCase):
+    def test_supplied_authority_corpus_is_preserved_in_the_complete_package(self):
+        inputs = vectors()
+        authority = inputs["corpus"]["consents"][0]["authority"]
+        authority["evidence_sha256"] = sha(b"synthetic explicit self attestation")
+        authority["verification_receipt_sha256"] = sha(b"synthetic signed delegation")
+        rebind(inputs["corpus"])
+        before = copy.deepcopy(inputs)
+        bundle = build(consent_inputs=inputs)
+        self.assertEqual(inputs, before, "fixture composition must not mutate signed inputs")
+        self.assertEqual(json.loads(bundle["consent_corpus_utf8"]), before["corpus"])
+        self.assertEqual(bundle["consent_request"], before["request"])
+        docs = documents(bundle)
+        decision, receipt = oracle_decision(before["corpus"], before["request"])
+        self.assertEqual(decision, "CONSISTENT")
+        self.assertEqual(json.loads(docs["CONSENT_RECEIPT"]), receipt)
+        actual_manifest = json.loads(docs["SESSION_MANIFEST"])
+        self.assertEqual(
+            actual_manifest["privacy"]["consent"]["receipt_sha256"],
+            before["corpus"]["consents"][0]["operation_receipt_sha256"],
+        )
+        self.assertNotEqual(docs["ARCHIVE"], documents(build())["ARCHIVE"])
+        with zipfile.ZipFile(io.BytesIO(docs["ARCHIVE"])) as archive:
+            self.assertEqual(archive.read("manifest/session.json"), docs["SESSION_MANIFEST"])
+            self.assertEqual(archive.read("index/package-index.json"), docs["PACKAGE_INDEX"])
+        for item in bundle["documents"]:
+            self.assertEqual(item["exact_sha256"], sha(docs[item["role"]]))
+            self.assertEqual(item["byte_count"], len(docs[item["role"]]))
+
     def test_retained_fixture_is_reproducible_and_both_scopes_are_distinct(self):
         value = json.loads(OUTPUT.read_text())
         self.assertEqual(value, fixtures())

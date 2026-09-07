@@ -14522,3 +14522,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   records absent authentic inputs, quiesced rotation limits, optional-schema skip,
   known unused private-binding lint failure and the root-owned combined owner/
   current-consent/full-persistence acceptance work.
+- **E-03 exact consent/package fixture join (2026-09-07):** Added a supplied
+  corpus/request hook to the independent ten-document fixture builder, preserving
+  caller inputs and byte-identical defaults. Five Python checks and formatting
+  pass after a retained missing-interface RED. Clean combined verifier/installation
+  checks pass 13 public tests at `fe76027`; unused-owner warnings and full gates
+  remain open. The composition task report retains exact logs and hashes. This
+  enables real receiver integration tests; it does not itself establish authority,
+  native execution, import effects or campaign acceptance.

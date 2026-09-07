@@ -137,3 +137,31 @@ COMPLETE or close C-02 acceptance.
 Homewalk must consume the eventual reviewed Engram implementation revision plus
 the exact updated contract/fixture manifest and unchanged full native source pin.
 This task branch does not alter `HOMEWALK_HANDOFF.json` or publish a protocol release.
+
+## Supplied consent corpus integration hook (2026-09-07)
+
+At integration base `fe76027b7c0a7ea9ed5c4b4772a7622e667862c4`, the independent
+fixture builder gains `build(site, consent_inputs=...)`. Explicit corpus/request
+inputs are copied without rescoping, rebinding or mutation, so a receiver test can
+first produce actual synthetic attestation/delegation bytes, then derive the
+consent corpus, complete package, and finally signed coverage/enrollment. The
+default retained fixture remains byte-identical. This is fixture composition,
+not an authority implementation or a native execution result.
+
+Five Python tests pass, including exact supplied corpus/request preservation,
+historical receipt reconstruction, archived manifest/index identity and all ten
+document hashes. The first new test failed because the fixture builder lacked
+the keyword (`TypeError`); that is a missing-interface RED, not evidence of a
+production authorization bypass. The implemented hook turns that same test
+GREEN. `just fmt` passes with the disclosed working changes. Separately, all
+eight native-material and five installation public Rust tests passed on clean
+`fe76027`; their 27 unused reader/installation warnings remain explicit.
+
+Exact commands, raw outputs, exit codes and before/after worktree identities:
+`/tmp/engram-native-hub-fe76027-evidence.tar.gz`, 5,755 bytes, 11 members, five
+individually verified command receipts. SHA-256:
+`b0c255546387092d7ff20b3a57fbcf3f51e11321cc49e01f2857eb863cf645d9`.
+The canonical manifest is regenerated and verifies 135 file identities.
+Independent review of this hook, the actual joined receiver/Hub import test,
+and clean combined lint/full-test/persistence remain NOT_RUN at this checkpoint.
+No canonical task status, original source hash or downstream handoff changes.

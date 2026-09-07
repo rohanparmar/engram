@@ -466,7 +466,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_native_composition.py",
-      "sha256": "42fcbfce07898f2249a4f15a1f39691df717c8598c908a447ec5d03ced04d036"
+      "sha256": "8dbd852647a5852e85f4c70fb2ce465c4f3ab32f51a413de48268e576ff49144"
     },
     {
       "path": "tests/homewalk_demo/generate_native_consent.py",
@@ -522,7 +522,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_native_composition.py",
-      "sha256": "f8d39d5fdf1e1b0c0b2846acf6edcf19fcbb27855cadeb349a42c292f84a9710"
+      "sha256": "31b306f98868db14e03317477fa3eb065b64a025abc665f4da9992f73ea45d8a"
     },
     {
       "path": "tests/homewalk_demo/test_native_consent.py",
