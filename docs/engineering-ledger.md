@@ -14487,3 +14487,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   hash/status, native execution or cross-repository acceptance changed. Report:
   `docs/task-reports/E-03-native-composition-fixture.md`; root owns independent
   review, final combined gate and actual Hub/current-consent integration.
+- **C-02 trusted native installation prerequisite (2026-09-07):** Added a
+  separately versioned Engram trusted-startup descriptor retaining both native
+  verifier/export-policy bodies as opaque exact bytes. Closed authentication
+  modes, exact artifact/scope/actor binding and half-open owner time do not become
+  permission or native execution proof. Public tests cover 140 rehashed cases and
+  real 16 KiB/64 MiB receiver boundaries; a real auth-shape RED and four independent
+  guard-removal REDs are retained. No original sources, statuses, protocol/native
+  semantics or acceptance changed. The [task report](task-reports/C-02-native-installation.md)
+  records absent authentic inputs, quiesced rotation limits, optional-schema skip,
+  known unused private-binding lint failure and the root-owned combined owner/
+  current-consent/full-persistence acceptance work.
