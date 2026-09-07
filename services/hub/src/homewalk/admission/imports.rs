@@ -16,6 +16,7 @@ use engram_core::homewalk_ingest::{
     decode_verified_import_receipt, decode_verified_import_request, ValidatedVerifiedImportRequest,
     VERIFIED_IMPORT_RECEIPT_DOMAIN, VERIFIED_IMPORT_VERSION,
 };
+use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_core::proto::{
     EngramErrorCode, HomewalkFailure, HomewalkFailureReason, HomewalkImportPhase as Phase,
     HomewalkImportReceipt, HomewalkImportRequest, Scope,
@@ -26,6 +27,7 @@ use sha2::{Digest, Sha256};
 use tokio_postgres::{IsolationLevel, Transaction};
 use uuid::Uuid;
 
+use super::native::{NativeImportAttempt, NativeImportFailure, NativeImportOwner};
 use super::postgres::{authorize_in_transaction, lock};
 use super::{
     CapabilityKind, CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore,
@@ -176,7 +178,7 @@ impl HomewalkAdmissionStore<'_> {
         key: &str,
         wire: &[u8],
     ) -> Result<Vec<u8>, Error> {
-        self.reconcile_versioned_import(secret, key, wire, false)
+        self.reconcile_versioned_import(secret, key, wire, false, None)
             .await
     }
 
@@ -192,16 +194,17 @@ impl HomewalkAdmissionStore<'_> {
         key: &str,
         wire: &[u8],
     ) -> Result<Vec<u8>, Error> {
-        self.reconcile_versioned_import(secret, key, wire, true)
+        self.reconcile_versioned_import(secret, key, wire, true, None)
             .await
     }
 
-    async fn reconcile_versioned_import(
+    pub(super) async fn reconcile_versioned_import(
         &mut self,
         secret: &CapabilitySecret,
         key: &str,
         wire: &[u8],
         verified: bool,
+        mut native: Option<(&WorldMemoryProfile, &mut NativeImportOwner)>,
     ) -> Result<Vec<u8>, Error> {
         let tx = self
             .ledger
@@ -250,7 +253,8 @@ impl HomewalkAdmissionStore<'_> {
         if matches!(
             Phase::try_from(next.phase),
             Ok(Phase::Started | Phase::EvidencePending)
-        ) {
+        ) || (native.is_some() && next.phase == Phase::ReviewPending as i32)
+        {
             let before = next.clone();
             let sources = accepted_sources(
                 &tx,
@@ -263,7 +267,43 @@ impl HomewalkAdmissionStore<'_> {
             next.phase = Phase::EvidencePending as i32;
             next.verified_evidence_ids.clear();
             next.failure = None;
-            if let Some(verifier) = &self.evidence {
+            let mut native_verified = None;
+            if let Some((profile, owner)) = native.as_mut() {
+                let attempt = NativeImportAttempt {
+                    tx: &tx,
+                    context: &self.context,
+                    admission: &self.ledger.schema_admission,
+                    policy: self
+                        .ledger
+                        .local_candidate
+                        .as_ref()
+                        .ok_or(Error::InvalidConfiguration)?,
+                    secret,
+                    wire,
+                    profile,
+                };
+                match tokio::time::timeout(Duration::from_secs(20), owner.verify_sources(&attempt))
+                    .await
+                {
+                    Ok(Ok(result)) => {
+                        next.verified_evidence_ids = result.evidence_ids().to_vec();
+                        next.phase = Phase::ReviewPending as i32;
+                        native_verified = Some(result);
+                    }
+                    Ok(Err(NativeImportFailure::Admission(error))) => return Err(error),
+                    Ok(Err(NativeImportFailure::Evidence(error))) => {
+                        evidence_failure(&mut next, error)?
+                    }
+                    Err(_) => {
+                        evidence_failure(&mut next, EvidenceCatalogError::StorageUnavailable)?
+                    }
+                }
+                // Failed attempts can retain only value-free stage metadata.
+                // They still must not return through withdrawn or hidden sources.
+                if native_verified.is_none() {
+                    owner.recheck_failed_attempt(&attempt).await?;
+                }
+            } else if let Some(verifier) = &self.evidence {
                 match tokio::time::timeout(
                     Duration::from_secs(10),
                     verify_evidence(verifier.as_ref(), &sources, &request),
@@ -277,17 +317,40 @@ impl HomewalkAdmissionStore<'_> {
                     }
                 }
             }
-            if next != before {
+            let result = if next != before {
                 next.receipt_revision = next
                     .receipt_revision
                     .checked_add(1)
                     .ok_or(Error::Database)?;
-                let result = append_receipt(&tx, &self.context, id, next, &request).await?;
-                authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import)
+                append_receipt(&tx, &self.context, id, next, &request).await?
+            } else {
+                prior
+            };
+            if let (Some((profile, owner)), Some(verification)) =
+                (native.as_mut(), native_verified.as_ref())
+            {
+                owner
+                    .recheck(
+                        &NativeImportAttempt {
+                            tx: &tx,
+                            context: &self.context,
+                            admission: &self.ledger.schema_admission,
+                            policy: self
+                                .ledger
+                                .local_candidate
+                                .as_ref()
+                                .ok_or(Error::InvalidConfiguration)?,
+                            secret,
+                            wire,
+                            profile,
+                        },
+                        verification,
+                    )
                     .await?;
-                tx.commit().await.map_err(database)?;
-                return Ok(result);
             }
+            authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
+            tx.commit().await.map_err(database)?;
+            return Ok(result);
         }
         authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
         tx.commit().await.map_err(database)?;

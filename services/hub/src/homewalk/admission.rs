@@ -9,6 +9,7 @@ mod postgres;
 pub(crate) mod qualification;
 pub(crate) mod review;
 mod schemas;
+pub use native::NativeImportOwner;
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
 };
@@ -17,7 +18,6 @@ pub use qualification::{
     RetainedMeasurementArtifact, ReviewQualification,
 };
 pub use review::ResolvedReviews;
-pub use native::NativeImportOwner;
 pub(crate) use schemas::decode_retained_source;
 
 /// Value-free failures; never expose SQL, private profiles or bearer material.

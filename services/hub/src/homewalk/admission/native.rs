@@ -3,14 +3,27 @@
 use std::fmt;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
-use engram_core::homewalk_native_material::NativeMaterialLimits;
+use chrono::{DateTime, Utc};
+use engram_core::claim::ExactTimestamp;
+use engram_core::event::SchemaAdmission;
+use engram_core::homewalk_native_material::{
+    verify_native_material, NativeMaterialConsistency, NativeMaterialError, NativeMaterialInputs,
+    NativeMaterialLimits,
+};
 use engram_core::homewalk_profiles::WorldMemoryProfile;
+use engram_core::proto::{ArtifactVersion, HomewalkSourceSelection, HomewalkSourceVerification};
+use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use tokio_postgres::Transaction;
 
-use super::{CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore, LocalHomewalkContext};
-use crate::evidence::native_documents::LocalNativeDocumentReader;
-use crate::evidence::{EvidenceAccessContext, EvidenceAccessPolicy};
-use crate::homewalk::consent::CurrentConsentJournal;
+use super::review::{resolve_reviews_in_transaction, RetainedReviews};
+use super::{
+    CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore, LocalHomewalkContext,
+};
+use crate::evidence::native_documents::{LocalNativeDocumentReader, NativeDocumentReadError};
+use crate::evidence::{EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalogError};
+use crate::homewalk::consent::{ConsentError, ConsentUseRequest, CurrentConsentJournal};
 use crate::homewalk::native_installation::NativeVerifierInstallation;
 
 /// Immutable trusted startup composition and separately credentialed consent
@@ -44,7 +57,7 @@ impl NativeImportOwner {
         consent: CurrentConsentJournal,
         limits: NativeMaterialLimits,
     ) -> Result<Self, Error> {
-        if limits.max_input_bytes == 0 || limits.max_document_bytes == 0 || limits.max_corpus_bytes == 0 {
+        if !valid_limits(limits) {
             return Err(Error::InvalidConfiguration);
         }
         let context = EvidenceAccessContext::new(
@@ -52,29 +65,467 @@ impl NativeImportOwner {
             *context.site_id().as_bytes(),
             *context.operator_actor_id().as_bytes(),
             context.purpose(),
-        ).map_err(|_| Error::InvalidConfiguration)?;
+        )
+        .map_err(|_| Error::InvalidConfiguration)?;
         let policy: Box<dyn EvidenceAccessPolicy + Send + Sync> = Box::new(policy);
-        let reader = LocalNativeDocumentReader::from_manifest(document_manifest, context.clone(), root, policy)
-            .map_err(|_| Error::InvalidConfiguration)?;
-        Ok(Self { context, reader, installation: Arc::new(installation), consent, limits })
+        let reader = LocalNativeDocumentReader::from_manifest(
+            document_manifest,
+            context.clone(),
+            root,
+            policy,
+        )
+        .map_err(|_| Error::InvalidConfiguration)?;
+        Ok(Self {
+            context,
+            reader,
+            installation: Arc::new(installation),
+            consent,
+            limits,
+        })
     }
 }
 
 impl HomewalkAdmissionStore<'_> {
     /// Reconcile the existing exact v2 request and permanent import keys.
-    /// Development checkpoint: the native owner is deliberately unavailable
-    /// until current-consent and actual-byte verification are composed.
+    /// Actual byte verification advances only to REVIEW_PENDING. Every retry
+    /// rechecks current access and bytes; no receipt is a reusable use permit.
+    /// Existing v1/v2 routes and their MCAP-only catalog behavior are unchanged.
     ///
     /// # Errors
-    /// This initial test seam denies every attempt; no receipt/effect is written.
+    /// Denies invalid/currently unauthorized inputs. Missing or corrupt evidence
+    /// produces the existing typed pending/quarantine receipt. The 30-second
+    /// deadline withholds effects but does not hard-cancel running blocking work;
+    /// retry exact bytes to reconcile an ambiguous commit response.
     pub async fn reconcile_native_import(
         &mut self,
-        _secret: &CapabilitySecret,
-        _key: &str,
-        _wire: &[u8],
-        _profile: &WorldMemoryProfile,
-        _owner: &mut NativeImportOwner,
+        secret: &CapabilitySecret,
+        key: &str,
+        wire: &[u8],
+        profile: &WorldMemoryProfile,
+        owner: &mut NativeImportOwner,
     ) -> Result<Vec<u8>, Error> {
-        Err(Error::AccessDenied)
+        tokio::time::timeout(
+            Duration::from_secs(30),
+            self.reconcile_versioned_import(secret, key, wire, true, Some((profile, owner))),
+        )
+        .await
+        .map_err(|_| Error::Database)?
     }
+}
+
+/// All references remain inside the one journal/effects transaction.
+pub(super) struct NativeImportAttempt<'a, 'tx, 'registry> {
+    pub tx: &'a Transaction<'tx>,
+    pub context: &'a LocalHomewalkContext,
+    pub admission: &'a SchemaAdmission<'registry>,
+    pub policy: &'a SourceAdmissionPolicySnapshot,
+    pub secret: &'a CapabilitySecret,
+    pub wire: &'a [u8],
+    pub profile: &'a WorldMemoryProfile,
+}
+
+impl NativeImportAttempt<'_, '_, '_> {
+    async fn resolve(&self) -> Result<RetainedReviews, Error> {
+        resolve_reviews_in_transaction(
+            self.tx,
+            self.context,
+            self.admission,
+            self.policy,
+            self.secret,
+            self.wire,
+            self.profile,
+        )
+        .await
+    }
+}
+
+pub(super) enum NativeImportFailure {
+    Admission(Error),
+    Evidence(EvidenceCatalogError),
+}
+impl From<Error> for NativeImportFailure {
+    fn from(error: Error) -> Self {
+        Self::Admission(error)
+    }
+}
+impl From<NativeDocumentReadError> for NativeImportFailure {
+    fn from(error: NativeDocumentReadError) -> Self {
+        use NativeDocumentReadError as D;
+        match error {
+            D::InvalidConfiguration => Self::Admission(Error::InvalidConfiguration),
+            D::ScopeMismatch | D::PolicyDenied => Self::Admission(Error::AccessDenied),
+            D::InvalidReference => Self::Evidence(EvidenceCatalogError::InvalidReference),
+            D::NotFound => Self::Evidence(EvidenceCatalogError::NotFound),
+            D::ContentChanged => Self::Evidence(EvidenceCatalogError::ContentChanged),
+            D::ResourceLimit => Self::Evidence(EvidenceCatalogError::LimitExceeded),
+            D::SourceUnavailable | D::StorageUnavailable => {
+                Self::Evidence(EvidenceCatalogError::StorageUnavailable)
+            }
+        }
+    }
+}
+impl From<NativeMaterialError> for NativeImportFailure {
+    fn from(error: NativeMaterialError) -> Self {
+        use NativeMaterialError as M;
+        Self::Evidence(match error {
+            M::ResourceLimit => EvidenceCatalogError::LimitExceeded,
+            M::DocumentMismatch
+            | M::DigestMismatch
+            | M::ManifestMismatch
+            | M::MemberMismatch
+            | M::ReceiptMismatch => EvidenceCatalogError::ContentChanged,
+            M::InvalidAssertion
+            | M::InvalidDocument
+            | M::NotManifestArtifact
+            | M::AuthenticationMismatch
+            | M::ConsentMismatch
+            | M::ExportMismatch => EvidenceCatalogError::InvalidReference,
+        })
+    }
+}
+
+/// Private transaction-local evidence, deliberately not publicly constructible.
+pub(super) struct NativeImportVerification {
+    retained: RetainedReviews,
+    material: NativeMaterialConsistency,
+    request: ConsentUseRequest,
+    installation: ArtifactVersion,
+    evidence_ids: Vec<Vec<u8>>,
+}
+impl NativeImportVerification {
+    pub(super) fn evidence_ids(&self) -> &[Vec<u8>] {
+        &self.evidence_ids
+    }
+}
+
+impl NativeImportOwner {
+    pub(super) async fn verify_sources(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+    ) -> Result<NativeImportVerification, NativeImportFailure> {
+        self.check_scope(attempt.context)?;
+        let retained = attempt.resolve().await?;
+        let at = database_time(attempt.tx).await?;
+        let binding = self
+            .installation
+            .bind(attempt.context, &retained, at)
+            .map_err(|_| Error::AccessDenied)?;
+        let assertion = binding.assertion();
+        let assertion_bytes = assertion_wire(&retained)?;
+        // Declared whole-object/repeated-member costs are charged before I/O.
+        preflight(assertion, assertion_bytes.len(), 0, self.limits)?;
+        let request = consent_request(attempt.context, &retained, assertion)?;
+        let corpus = self
+            .consent
+            .retained_before_io(&request)
+            .await
+            .map_err(consent_error)?;
+        preflight(
+            assertion,
+            assertion_bytes.len(),
+            corpus.exact_bytes().len(),
+            self.limits,
+        )?;
+        let mut documents = Vec::with_capacity(10);
+        let mut members = Vec::with_capacity(assertion.members.len());
+        let mut evidence_ids = Vec::new();
+        for declared in &assertion.documents {
+            self.consent
+                .check_before_io(&request)
+                .await
+                .map_err(consent_error)?;
+            let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
+            let exact = retained
+                .exact_sources()
+                .get(&source.event_id)
+                .ok_or(Error::AccessDenied)?;
+            let document = self
+                .reader
+                .read_in_transaction(attempt.tx, &self.context, declared, exact)
+                .await?;
+            self.consent
+                .check_before_io(&request)
+                .await
+                .map_err(consent_error)?;
+            if document.source() != source
+                || document.role() as i32 != declared.role
+                || document.sha256().as_slice() != declared.exact_sha256
+                || document.byte_count() != declared.byte_count
+            {
+                return Err(NativeMaterialError::DocumentMismatch.into());
+            }
+            evidence_ids.push(evidence_id(&retained, document.source())?);
+            documents.push(document);
+        }
+        for declared in &assertion.members {
+            self.consent
+                .check_before_io(&request)
+                .await
+                .map_err(consent_error)?;
+            let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
+            let exact = retained
+                .exact_sources()
+                .get(&source.event_id)
+                .ok_or(Error::AccessDenied)?;
+            let member = self
+                .reader
+                .read_member_in_transaction(attempt.tx, &self.context, declared, exact)
+                .await?;
+            self.consent
+                .check_before_io(&request)
+                .await
+                .map_err(consent_error)?;
+            if member.source() != source
+                || member.manifest_artifact_id() != declared.manifest_artifact_id
+                || member.sha256().as_slice() != declared.exact_sha256
+                || member.byte_count() != declared.byte_count
+            {
+                return Err(NativeMaterialError::MemberMismatch.into());
+            }
+            evidence_ids.push(evidence_id(&retained, member.source())?);
+            members.push(member);
+        }
+        evidence_ids.sort();
+        evidence_ids.dedup();
+        let installation = Arc::clone(&self.installation);
+        let context = attempt.context.clone();
+        let limits = self.limits;
+        // The core parses bounded exact inputs off the async executor. Timing out
+        // the caller withholds effects; already running CPU work is not cancelled.
+        let verified = tokio::task::spawn_blocking(move || {
+            let binding = installation
+                .bind(&context, &retained, at)
+                .map_err(|_| Error::AccessDenied)?;
+            let document_slices: [&[u8]; 10] = documents
+                .iter()
+                .map(|d| d.bytes())
+                .collect::<Vec<_>>()
+                .try_into()
+                .map_err(|_| Error::InvalidEnvelope)?;
+            let member_slices = members.iter().map(|m| m.bytes()).collect::<Vec<_>>();
+            let material = verify_native_material(
+                NativeMaterialInputs {
+                    assertion_wire: assertion_wire(&retained)?,
+                    documents: document_slices,
+                    selected_members: &member_slices,
+                    consent_corpus: corpus.exact_bytes(),
+                    authentication: binding.authentication(),
+                },
+                limits,
+            )?;
+            if material.historical_request().tenant_id != binding.native_tenant_id()
+                || material.historical_request().site_id != binding.native_site_id()
+                || material.historical_request().purpose != binding.native_export_purpose()
+                || material.manifest().site_id() != binding.native_site_id()
+            {
+                return Err(NativeImportFailure::Admission(Error::AccessDenied));
+            }
+            let installation = binding.descriptor_reference().clone();
+            Ok(NativeImportVerification {
+                retained,
+                material,
+                request,
+                installation,
+                evidence_ids,
+            })
+        })
+        .await
+        .map_err(|_| NativeImportFailure::Evidence(EvidenceCatalogError::StorageUnavailable))??;
+        self.recheck(attempt, &verified).await?;
+        Ok(verified)
+    }
+
+    pub(super) async fn recheck(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+        verified: &NativeImportVerification,
+    ) -> Result<(), Error> {
+        self.check_scope(attempt.context)?;
+        // Do not replace this with a controller-only recheck: every retained
+        // source, Actor, policy receipt and exact evidence ordinal must survive.
+        let current = attempt.resolve().await?;
+        if current.exact_sources() != verified.retained.exact_sources()
+            || current.request().original_wire() != verified.retained.request().original_wire()
+        {
+            return Err(Error::AccessDenied);
+        }
+        let binding = self
+            .installation
+            .bind(attempt.context, &current, database_time(attempt.tx).await?)
+            .map_err(|_| Error::AccessDenied)?;
+        if binding.assertion() != verified.material.assertion()
+            || binding.descriptor_reference() != &verified.installation
+        {
+            return Err(Error::AccessDenied);
+        }
+        self.consent
+            .check_current_in_transaction(
+                attempt.tx,
+                &verified.request,
+                verified.material.manifest(),
+            )
+            .await
+            .map_err(consent_error)?;
+        // A fresh clock follows any consent lock wait and post-write validation.
+        binding
+            .recheck_time(database_time(attempt.tx).await?)
+            .map_err(|_| Error::AccessDenied)
+    }
+
+    pub(super) async fn recheck_failed_attempt(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+    ) -> Result<(), Error> {
+        let retained = attempt.resolve().await?;
+        let binding = self
+            .installation
+            .bind(attempt.context, &retained, database_time(attempt.tx).await?)
+            .map_err(|_| Error::AccessDenied)?;
+        let request = consent_request(attempt.context, &retained, binding.assertion())?;
+        self.consent
+            .check_before_io(&request)
+            .await
+            .map_err(consent_error)?;
+        binding
+            .recheck_time(database_time(attempt.tx).await?)
+            .map_err(|_| Error::AccessDenied)
+    }
+
+    fn check_scope(&self, context: &LocalHomewalkContext) -> Result<(), Error> {
+        if self.context.tenant_id() != context.tenant_id().as_bytes()
+            || self.context.site_id() != context.site_id().as_bytes()
+            || self.context.actor_id() != context.operator_actor_id().as_bytes()
+            || self.context.purpose() != context.purpose()
+        {
+            return Err(Error::AccessDenied);
+        }
+        Ok(())
+    }
+}
+
+fn assertion_wire(retained: &RetainedReviews) -> Result<&[u8], Error> {
+    retained
+        .events()
+        .get(&retained.request().request().source_verification_event_id)
+        .and_then(|event| event.payload.as_ref())
+        .map(|payload| payload.value.as_slice())
+        .ok_or(Error::AccessDenied)
+}
+
+fn consent_request(
+    context: &LocalHomewalkContext,
+    retained: &RetainedReviews,
+    assertion: &HomewalkSourceVerification,
+) -> Result<ConsentUseRequest, Error> {
+    let inner = retained
+        .request()
+        .request()
+        .import_request
+        .as_ref()
+        .ok_or(Error::InvalidEnvelope)?;
+    ConsentUseRequest::new(
+        context.operator_actor_id(),
+        context.purpose(),
+        &assertion.source_session_id,
+        assertion.imported_revision,
+        inner
+            .source_manifest_sha256
+            .as_slice()
+            .try_into()
+            .map_err(|_| Error::InvalidEnvelope)?,
+        *retained.request().request_sha256(),
+    )
+    .map_err(consent_error)
+}
+
+fn evidence_id(
+    retained: &RetainedReviews,
+    source: &HomewalkSourceSelection,
+) -> Result<Vec<u8>, Error> {
+    let ordinal = source.evidence_ref_ordinal.ok_or(Error::InvalidEnvelope)? as usize;
+    retained
+        .events()
+        .get(&source.event_id)
+        .and_then(|event| event.evidence_refs.get(ordinal))
+        .map(|reference| reference.evidence_id.clone())
+        .ok_or(Error::AccessDenied)
+}
+
+async fn database_time(tx: &Transaction<'_>) -> Result<ExactTimestamp, Error> {
+    let at: DateTime<Utc> = tx
+        .query_one("SELECT clock_timestamp()", &[])
+        .await
+        .map_err(|_| Error::Database)?
+        .get(0);
+    ExactTimestamp::new(at.timestamp(), at.timestamp_subsec_nanos()).map_err(|_| Error::Database)
+}
+
+fn consent_error(error: ConsentError) -> Error {
+    match error {
+        ConsentError::InvalidConfiguration => Error::InvalidConfiguration,
+        ConsentError::AuthorityUnavailable | ConsentError::Database => Error::Database,
+        ConsentError::InvalidCommand | ConsentError::AccessDenied => Error::AccessDenied,
+        ConsentError::Conflict => Error::Conflict,
+    }
+}
+
+fn valid_limits(limits: NativeMaterialLimits) -> bool {
+    limits.max_input_bytes > 0
+        && limits.max_document_bytes > 0
+        && limits.max_corpus_bytes > 0
+        && (1..=67_108_864).contains(&limits.archive.max_archive_bytes)
+        && (1..=67_108_864).contains(&limits.archive.max_decoded_bytes)
+        && (1..=65_536).contains(&limits.archive.max_members)
+        && limits.tree.max_document_bytes > 0
+        && limits.tree.max_json_nodes > 0
+        && limits.tree.max_json_depth > 0
+        && limits.tree.max_leaves > 0
+        && limits.tree.max_tree_nodes > 0
+        && limits.tree.max_member_bytes > 0
+        && limits.tree.max_selected_bytes > 0
+        && limits.tree.max_leaf_bytes > 0
+}
+
+fn preflight(
+    assertion: &HomewalkSourceVerification,
+    assertion_bytes: usize,
+    corpus_bytes: usize,
+    limits: NativeMaterialLimits,
+) -> Result<(), NativeMaterialError> {
+    let mut total = assertion_bytes
+        .checked_add(corpus_bytes)
+        .ok_or(NativeMaterialError::ResourceLimit)?;
+    if corpus_bytes > limits.max_corpus_bytes.min(67_108_864) {
+        return Err(NativeMaterialError::ResourceLimit);
+    }
+    for document in &assertion.documents {
+        let bytes =
+            usize::try_from(document.byte_count).map_err(|_| NativeMaterialError::ResourceLimit)?;
+        let ceiling = match document.role {
+            1 => limits.archive.max_archive_bytes,
+            4 | 5 | 9 | 10 => limits.max_document_bytes.min(1_048_576),
+            6 | 7 => limits
+                .max_document_bytes
+                .min(limits.tree.max_document_bytes),
+            _ => limits.max_document_bytes,
+        };
+        if bytes > ceiling {
+            return Err(NativeMaterialError::ResourceLimit);
+        }
+        total = total
+            .checked_add(bytes)
+            .ok_or(NativeMaterialError::ResourceLimit)?;
+    }
+    for member in &assertion.members {
+        total = total
+            .checked_add(
+                usize::try_from(member.byte_count)
+                    .map_err(|_| NativeMaterialError::ResourceLimit)?,
+            )
+            .ok_or(NativeMaterialError::ResourceLimit)?;
+    }
+    if total > limits.max_input_bytes {
+        return Err(NativeMaterialError::ResourceLimit);
+    }
+    Ok(())
 }
