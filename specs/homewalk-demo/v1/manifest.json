@@ -181,6 +181,10 @@
       "sha256": "da8e7f793e9dc043d8ca76d20599c8dc08e4a85dc806aa3969dca4f1f6faef73"
     },
     {
+      "path": "crates/engram-core/tests/homewalk_native_composition.rs",
+      "sha256": "94aa2f92cf14f17766dd139320fe2f5f703da1f22397295eb479271c560eb5f5"
+    },
+    {
       "path": "crates/engram-core/tests/homewalk_native_consent.rs",
       "sha256": "af64d07f5a5172aba74ec12a638d6fdf229a67b4a49f79a97a687820973300df"
     },
@@ -297,6 +301,10 @@
       "sha256": "2695f49279572bd12edcb560ec9deec7152869b61156b6792a812d115c3eb943"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/native-composition.json",
+      "sha256": "3f9186ba74ea819b3cf8c0fa5bff6c69dbccf06d5c48b5fa842d4e0e73a4ac67"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/native-consent.json",
       "sha256": "400f0d8a906f598531182b732b904732c113d50a9474896d9c7484d4425c5ca3"
     },
@@ -406,7 +414,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "99fbaaa7d1b5d9678d751d61a407bec500ad430198601fd6b4cd2076c7fbba7f"
+      "sha256": "a79de864d03e601b76567a8f7104345cdd273fae9d41205b442c67c931e18598"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -419,6 +427,10 @@
     {
       "path": "tests/homewalk_demo/generate_native_archive.py",
       "sha256": "c639ebcb37f0276685404857be6c3d64e570709e019bbfb26803f03c3a624787"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_composition.py",
+      "sha256": "42fcbfce07898f2249a4f15a1f39691df717c8598c908a447ec5d03ced04d036"
     },
     {
       "path": "tests/homewalk_demo/generate_native_consent.py",
@@ -463,6 +475,10 @@
     {
       "path": "tests/homewalk_demo/test_native_archive.py",
       "sha256": "a1b0bdadf2712820ebbf4fcc5fb755018342d39b78fa73058fde892512512ea5"
+    },
+    {
+      "path": "tests/homewalk_demo/test_native_composition.py",
+      "sha256": "f8d39d5fdf1e1b0c0b2846acf6edcf19fcbb27855cadeb349a42c292f84a9710"
     },
     {
       "path": "tests/homewalk_demo/test_native_consent.py",

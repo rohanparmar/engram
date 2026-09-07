@@ -14475,3 +14475,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   skipped combined gates. Root owns fresh independent closure and the combined
   fixed full/persistence gate; no canonical task or cross-repository acceptance
   is claimed by this regression-only slice.
+- **E-03 synthetic ten-document consumer composition (2026-09-07):** Added one
+  coherent exact archive/index/full manifest/tree/seal/consent/export byte set,
+  original auxiliary consent corpus and independently rehashed foreign-scope
+  control. Real archived placeholder-manifest rejection was observed before
+  rebuilding the fixture; all existing public consumers now compose in four
+  Rust tests, with independent Python ZIP/tree/schema/corpus checks. Exact
+  existing synthetic MCAP bytes and an indexed standalone AR_ANCHOR are retained;
+  its own index artifact ID is explicitly not a session-manifest artifact ID or
+  imported identity qualification. No production verifier, authority, source
+  hash/status, native execution or cross-repository acceptance changed. Report:
+  `docs/task-reports/E-03-native-composition-fixture.md`; root owns independent
+  review, final combined gate and actual Hub/current-consent integration.
