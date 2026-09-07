@@ -254,8 +254,10 @@ docker run --detach --name "$container" \
 
 ready=false
 for ((attempt = 1; attempt <= 600; attempt += 1)); do
+  # The entrypoint's temporary initialization server accepts only Unix sockets.
+  # Require the final TCP server before applying migrations.
   if docker exec "$container" psql \
-      --no-psqlrc --username postgres --dbname engram \
+      --no-psqlrc --host=127.0.0.1 --username postgres --dbname engram \
       --command 'SELECT 1' >/dev/null 2>&1; then
     ready=true
     break

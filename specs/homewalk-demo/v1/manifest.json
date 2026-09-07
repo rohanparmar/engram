@@ -345,6 +345,10 @@
       "sha256": "8d974b1ff26b4202a2768db005d469d80fe0bbbb45b7fbc9689ee6b4d07702c4"
     },
     {
+      "path": "scripts/test.sh",
+      "sha256": "d5b7894ba6b9a54c1eb76f9c139d813d0619e56d2aa68095534039be085188da"
+    },
+    {
       "path": "services/hub/src/evidence/native_documents.rs",
       "sha256": "ca4bdea15640b736e9fa622c6664a3274cca3ddf9e019ee6e74e867be8ab2c9e"
     },
@@ -686,7 +690,7 @@
     },
     {
       "path": "tests/homewalk_demo/current_consent_postgres.sh",
-      "sha256": "6c9eb46b24ac42dff92dc2a6f784cf41bfc006d6d5c292284ecac9c1529554ae"
+      "sha256": "20caa5ea85c4a9341a6dc90c15ea07077cbc49224b34a1e50bb7afcb6dbca7a7"
     },
     {
       "path": "tests/homewalk_demo/generate_current_consent.py",
@@ -706,7 +710,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "0cbfa874dc129b7b5f80bd4a3d72e3656de022947198fba896660149e73998f0"
+      "sha256": "6d39dae91501408fb981401acb16f1d315aed10021f08d22bd37105fc55e8c08"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -841,8 +845,12 @@
       "sha256": "7db83dac4eb53e48dee737fe9751a82677669ad7fd34393cb3092d688f842cc1"
     },
     {
+      "path": "tests/postgres_readiness_contract.py",
+      "sha256": "7fcbe5610b4abe2bbe11ef892198d03490daed027a397c8da0b2ecbe6f68ff9b"
+    },
+    {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "c855dfe5dcca47d2d2ab76cf5f00a644fd9b67c3175319eff9e541255cfc2a8d"
+      "sha256": "798254603d2e87342d36d1bca121bccfba347ebaed83d9f9c6ac5bb4ed6e9fa4"
     },
     {
       "path": "uv.lock",

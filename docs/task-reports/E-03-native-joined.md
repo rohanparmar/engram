@@ -49,17 +49,59 @@ Exact author archives are preserved without recompression:
   229,378 bytes, SHA-256 `6fda7626402d13cc1d909bff2d25879952ae3adee362ba42cfc8f57e27a2d25c`.
 - [HTTP](../campaigns/persistent-memory/evidence/native-http-development.tar.gz):
   29,321 bytes, SHA-256 `19bda5ab78132f9490106fdb9d851ad9c3b210a039ee3bbaa07d73bbed626c26`.
+- [MCAP](../campaigns/persistent-memory/evidence/native-mcap-development.tar.gz):
+  106,791 bytes, SHA-256 `a2f24c6c4edc4c7df4e4ab0c7f7adf42027bb457c807080a2e42e177da99ea5d`.
+  This seals 65 exact attempts (54 pass, 11 genuine RED/setup/test failures),
+  including all fourteen actual PG cases passing on clean `4a190fa`, final
+  strict Hub Clippy and formatting, and the original DOCUMENT retry control.
+  Its 164 entries include the complete source-traced author handoff and inventory;
+  that inventory records the 19 explicitly ignored Hub unit cases separately.
 
 The earlier 10 MiB historical archive remains byte-identical in ordered parts;
 its original aggregate hash/Git blob are preserved by the
 [storage note](../campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md).
 The secret scanner is unchanged and the HTTP lane's full lint now passes.
 
+Joined evidence (exact command outputs and failures retained):
+
+| Archive | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Standards review](../campaigns/persistent-memory/evidence/native-joined-standards-a82b3f6.tar.gz) | 332365 | `0e7900de77afe57be29ded1b65cde479c944086994a782276eaf17934a8b0447` |
+| [Spec review](../campaigns/persistent-memory/evidence/native-joined-spec-a82b3f6.tar.gz) | 147051 | `46802c7cde373a0d61fce6129e6780317bdbd133e6b0142dc9d72c8af694ece6` |
+| [Failed fixed gate](../campaigns/persistent-memory/evidence/native-joined-failed-gate-a82b3f6.tar.gz) | 25737 | `2a8abc23c1d0f0af5bceb6c7f8884cca683f3c665b4c752a82c49bb5d18748e2` |
+| [Joined development](../campaigns/persistent-memory/evidence/native-joined-development.tar.gz) | 23454 | `11eca816b1e589fed369802ad4d96612a30d502831fe9a7b2e89070ad7eab711` |
+
+Review/gate archives exclude only their Git worktrees and build caches. The
+development archive includes runs 01–09: seven passing checks and both the wrong
+test-target and genuine readiness-regression failures. Run 09 passes the actual
+PostgreSQL `current_consent_receiver` case through the corrected shared harness
+(one passed, zero ignored, nineteen filtered; this is not the full matrix).
+
 ## Pending gates and handoff
 
-Independent Standards and Spec reviews plus clean fixed formatting, lint, full
-test and explicit persistence integration remain required for this combined
-revision. No prior d757743 result substitutes for them. The current Homewalk lock
+Independent Standards and Spec reviews of main `4ecbcf0` through fixed `a82b3f6`
+both found zero actionable findings for the bounded prerequisites. The exact
+review reports are preserved in the archives above. They do not award
+campaign acceptance or substitute for the root's actual database gate.
+
+Clean fixed `a82b3f6` formatting, lint and all seven explicit persistence tests
+passed. The full test gate failed after migration tests and before site-ledger
+cases: the socket-only readiness probe observed PostgreSQL's temporary
+initialization server, which shut down before the first schema command. Exact
+original output is retained as `/tmp/engram-a82-fixed-gates.bUvUQY/05-test.log`
+(88,457 bytes, SHA-256
+`96726a36def095b0dd0cf1751016f32e74c3bc79ff524fbf81b887a687fec738`);
+this run is **failed**, not a passing full gate. Its receipt records clean HEAD
+before and after and exit code 2. The four preceding exact receipts remain intact.
+
+The corrective harness change requires TCP readiness in both the shared
+site-ledger and narrow current-consent harnesses, matching the already-correct
+migration/native harnesses. A new full-gate regression check fails for both old
+probes and passes for all four corrected probes (development runs 05/06).
+Production code, migrations, test filters and acceptance assertions are unchanged.
+All four mandatory gates must run again on the corrected clean fixed revision.
+No prior d757743 or partly green a82b3f6 result substitutes for them.
+The current Homewalk lock
 still pins the last reviewed delivery; the next delivery must update it to the
 exact tested combined revision and descriptor14/consumer manifest identities.
 No Homewalk/Swift/device/native execution, empirical model or real-site/legal/

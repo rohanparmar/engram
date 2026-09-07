@@ -14724,3 +14724,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   separates development checks from pending independent/fixed full gates and
   mapping/qualified Claim/projection/startup acceptance. No canonical task status
   or original source/baseline is changed.
+- **E-03 joined-gate startup correction (2026-09-08):** Both independent review
+  axes found no actionable findings at `a82b3f6`; fixed formatting, lint and seven
+  explicit persistence tests passed, but the full gate failed on the shared
+  PostgreSQL harness's temporary Unix-socket initialization server. Retain the
+  failed output and require final TCP readiness in both affected test harnesses.
+  The regression test first fails for both old probes, then passes for all four
+  database harnesses. No production, migration or assertion relaxation is made;
+  the [integration report](task-reports/E-03-native-joined.md) requires all four
+  clean fixed gates again before delivery.
