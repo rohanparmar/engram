@@ -14562,3 +14562,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   checks and formatting pass; the composition report retains exact outputs.
   Actual public Hub import tests and owner implementation run in separate lanes.
   Source provenance, native execution and full task acceptance remain unclaimed.
+- **E-03 joined fixture native scope correction (2026-09-07):** Reproduced
+  standalone-versus-joined tenant drift with a new fixture regression, also
+  independently detected by the public Rust test lane. The recipe now binds the
+  installation's native tenant/site/purpose to its exact consent request and
+  regenerates the descriptor digest. Four Python checks pass after the retained
+  RED; production scope validation and original standalone fixtures are unchanged.
+  Combined owner tests, review and full acceptance remain pending as recorded in
+  the [composition report](task-reports/E-03-native-composition-fixture.md).

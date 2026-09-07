@@ -186,3 +186,24 @@ The regenerated consumer manifest contains 152 identities. Public Rust and actua
 joined PostgreSQL import tests are now assigned their own implementation lane;
 they are NOT_RUN by this fixture commit, as are its independent review and the
 clean combined lint/full-test/persistence gate. No completed import is claimed.
+
+## Joined installation scope correction (2026-09-07)
+
+At integration base `eb1060b9e067f0defbc7dcf9961d789c7810f36a`, a new
+fixture-level regression detects the standalone installation tenant incorrectly
+retained by the joined recipe: `tenant:synthetic` instead of the consent request's
+`tenant:synthetic-consent`. The generator now copies the exact native tenant,
+site and export purpose from that joined request and regenerates its descriptor
+digest. Production scope validation is unchanged. Four Python tests pass after
+the observed tenant-mismatch RED; original standalone fixtures are unchanged.
+
+Exact command streams and revision/dirty-state receipts `20` through `22` are
+retained in `/tmp/engram-native-hub-evidence.hKPqng`. RED output: 1,835 bytes,
+SHA-256 `19b83e1ca78f11ed0336201c2c083a6694ad4a707e295dd59cbf92f692ecf5ed`.
+GREEN output: 792 bytes, SHA-256
+`69e34c4a8a8f78b4ac6982b389718d3f64103b685035c37e8b86fe20f69df883`.
+The separate public Rust test lane independently reproduced the same mismatch;
+its corrected-fixture rerun and the actual public import implementation remain
+pending at this fixture correction. Full combined lint/test/persistence and
+independent joined-owner review are still NOT_RUN for this revision. No campaign
+acceptance or downstream protocol release is implied.
