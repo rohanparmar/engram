@@ -9,6 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-package-receipts-v1.schema.json",
+    "crates/engram-core/src/homewalk_native_seal.rs",
+    "crates/engram-core/src/homewalk_native_seal/wire.rs",
+    "crates/engram-core/tests/homewalk_native_seal.rs",
+    "specs/homewalk-demo/v1/native-package-receipts.md",
+    "specs/homewalk-demo/v1/fixtures/native-seal.json",
+    "tests/homewalk_demo/generate_native_seal.py",
+    "tests/homewalk_demo/test_native_seal.py",
     "crates/engram-core/src/homewalk_native_archive.rs",
     "crates/engram-core/src/homewalk_native_archive/container.rs",
     "crates/engram-core/src/homewalk_native_archive/literal.rs",
@@ -105,6 +113,7 @@ def expected_manifest(document):
         "assessment_contract_version": "engram.homewalk-assessment/v1",
         "source_verification_contract_version": "engram.homewalk-source-verification/v1",
         "native_tree_document_contract_version": "engram.homewalk-tree-verification-document/v1",
+        "native_package_receipts_contract_version": "engram.homewalk-package-receipts/v1",
         "reviewed_source_admission_contract_version": "engram.homewalk-source-admission/v2",
         "local_model_binding_contract_version": "engram.homewalk-model-binding/v1",
         "review_input_descriptor_sequence": 13,

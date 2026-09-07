@@ -61,6 +61,7 @@ type Error = NativeTreeError;
 
 /// Immutable full-tree consistency; never a native execution/trust receipt.
 pub struct NativeTreeConsistency {
+    archive: [u8; 32],
     root: [u8; 32],
     content_root: [u8; 32],
     tree: [u8; 32],
@@ -76,6 +77,11 @@ impl fmt::Debug for NativeTreeConsistency {
     }
 }
 impl NativeTreeConsistency {
+    /// Exact archive identity supplied to the complete checked projection.
+    #[must_use]
+    pub const fn archive_sha256(&self) -> &[u8; 32] {
+        &self.archive
+    }
     #[must_use]
     pub const fn root_sha256(&self) -> &[u8; 32] {
         &self.root
@@ -274,6 +280,7 @@ pub fn verify_full_hash_tree(
     let input_hash = request_hash(&projection.build_request, &tree.leaves);
     check_receipts(&tree, &projection, &input_hash, strictest)?;
     Ok(NativeTreeConsistency {
+        archive: *inputs.archive_sha256,
         root: digest(&final_root)?,
         content_root: digest(&content_root)?,
         tree: digest(&tree_hash)?,

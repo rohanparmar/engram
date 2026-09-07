@@ -14407,3 +14407,18 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   narrow tests from pending independent review/full integrated gates. No Event,
   database, authority, policy, native execution or complete import/campaign
   acceptance is implied; source files and task statuses remain unchanged.
+- **C-02/E-03 native seal/verification prerequisite (2026-09-07):** Added a closed
+  original-object receipt consumer over actual opaque archive/index/full-tree
+  results, distinct raw/framed hashes, all copied metadata, independently
+  derived native required-space and explicit HMAC/unsigned consistency. Exact
+  server key authority and current consent remain Hub work; no secret enters
+  a wire schema or diagnostic. Actual 64 MiB/65,536-member positives, complete
+  65,537 negative, 1 MiB receipt endpoints and independent Python HMAC vectors
+  pass. Three deliberately removed checks each produce RED and are restored.
+  Whole core228 plus three docs, all-target Clippy and supplemental Python/schema3
+  pass; routine Python reports two PASS/one optional-schema SKIP. Root/fuzz
+  resolution adds only already-locked hmac0.13.0 and sha2-auth0.11.0 edges.
+  Report: `docs/task-reports/C-02-native-package-receipts.md`. Root owns fixed
+  combined formatting/lint/full test/persistence and independent two-axis review.
+  No native execution, qualification, COMPLETE import, cross-repository or
+  canonical task acceptance is claimed.

@@ -53,12 +53,16 @@
       "sha256": "0d765b51bd4862f6771bf606216febecd4f4e75fd87e8799a8038e222caa07ce"
     },
     {
+      "path": "config/schema/homewalk-package-receipts-v1.schema.json",
+      "sha256": "9ac65fa8be1f0a6d842bc79ff064478ccedac0a78e1191dae4844f961e029c19"
+    },
+    {
       "path": "config/schema/homewalk-tree-verification-document-v1.schema.json",
       "sha256": "4713b9cc20945eca8af7ad5b14b31aba890fc0e5207b0708f2e67bf25343d63d"
     },
     {
       "path": "crates/engram-core/Cargo.toml",
-      "sha256": "003deb28b8e068c681bbc0d55d05a7bd2aacf36c628c911a3a9708fdfe69866d"
+      "sha256": "826e91fb3ac142fb21d388c90ca65f46791503005413b4e57547bf2f578259f5"
     },
     {
       "path": "crates/engram-core/src/homewalk_admission.rs",
@@ -109,12 +113,20 @@
       "sha256": "708b80129596fa307cfb60371c692e2bade63cdd17bfb84fc970486d329b0e7d"
     },
     {
+      "path": "crates/engram-core/src/homewalk_native_seal.rs",
+      "sha256": "502fedb19dad8a208906d749a8534267feb22e8f5fc0141ea97305bb143fd28d"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_native_seal/wire.rs",
+      "sha256": "17c4e1b706f38662b720c51ee2141a9f1cdda0d0050dd2ef490afc93a4062e3a"
+    },
+    {
       "path": "crates/engram-core/src/homewalk_native_timestamp.rs",
       "sha256": "669f4b32b5885089c96e802e95586f5e8953ba1b71ba0675ea6f9a2291f9147f"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_tree.rs",
-      "sha256": "0ad101cb7c99d2afd9bc35d7ed44929f8d49870b10e3e0d48861242365c4b4a3"
+      "sha256": "8392b47da731f668790362252797ec046ca4c9944040991f97cd4cafc1821d0f"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_tree/json.rs",
@@ -147,6 +159,10 @@
     {
       "path": "crates/engram-core/tests/homewalk_native_observations.rs",
       "sha256": "fb9dae38caf444a278bbde2011bf6d03eec19c22d91d9c4b6d77db732c29eecc"
+    },
+    {
+      "path": "crates/engram-core/tests/homewalk_native_seal.rs",
+      "sha256": "197433285634f759753d39ad87072fa9e32a765d46d8db7ca6e85c78a03c1a53"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_tree.rs",
@@ -261,6 +277,10 @@
       "sha256": "ef4cfe551f7edc68b5aec1bc1213a971fc1ddace50d64754340d4f69c79c0028"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/native-seal.json",
+      "sha256": "0169f105ab8185c1f365a073ecf379ea5624e6493ce33d02157e58dcd2334b62"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/native-tree.json",
       "sha256": "7db603e27a404a5dd9f33257c101e0e8db9fc95237b0c7eff6288351eb229042"
     },
@@ -313,6 +333,10 @@
       "sha256": "64c642d502633c0b05d9c0f3b37476bbe40c1a0bbf83793b6c59c45f25786cf0"
     },
     {
+      "path": "specs/homewalk-demo/v1/native-package-receipts.md",
+      "sha256": "54963648ecf4b86edbb5a357599f3d2c2ec98bc1c0d6da3dc29302dfc1f46ea3"
+    },
+    {
       "path": "specs/homewalk-demo/v1/native-tree-verification.md",
       "sha256": "0393646f6663cebe968f39337b2ca9a4d14de32d7159ad2d0af5793ea4cc35f3"
     },
@@ -330,7 +354,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "5bfe7c6e5ecbbc3d4ee1dde22c1ffb8ce6cb607dcd116a33aae00264947098bd"
+      "sha256": "a224d0595690f5ef30d070384c7fb06a212cecb0af2c6bb488fe459b8edf17e9"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -351,6 +375,10 @@
     {
       "path": "tests/homewalk_demo/generate_native_observations.py",
       "sha256": "f397d0c444869b1c7ad9b89df863f5e4a4b92d9dca21c3005b0f6c888c0de9e2"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_seal.py",
+      "sha256": "eb14d2323c47797545d1ac0797d343889c46c9c21d9798ed073dce2b994df088"
     },
     {
       "path": "tests/homewalk_demo/generate_native_tree.py",
@@ -381,6 +409,10 @@
       "sha256": "74c840a1c90699d17a201b0fff749f6b2dbf6622cbbba762ca2a7ad35e3926f4"
     },
     {
+      "path": "tests/homewalk_demo/test_native_seal.py",
+      "sha256": "8599af761f9d0b27ec556d3b64d12b5509cfac82c98e39e908f841d0710ae68a"
+    },
+    {
       "path": "tests/homewalk_demo/test_native_tree.py",
       "sha256": "7db83dac4eb53e48dee737fe9751a82677669ad7fd34393cb3092d688f842cc1"
     }
@@ -395,5 +427,6 @@
   "verified_import_receipt_contract_version": "engram.homewalk-import/v2",
   "review_input_descriptor_sequence": 13,
   "reviewed_source_admission_contract_version": "engram.homewalk-source-admission/v2",
-  "native_tree_document_contract_version": "engram.homewalk-tree-verification-document/v1"
+  "native_tree_document_contract_version": "engram.homewalk-tree-verification-document/v1",
+  "native_package_receipts_contract_version": "engram.homewalk-package-receipts/v1"
 }

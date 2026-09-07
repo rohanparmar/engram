@@ -16,6 +16,7 @@ pub mod homewalk_native_index;
 mod homewalk_native_json;
 pub mod homewalk_native_manifest;
 pub mod homewalk_native_observations;
+pub mod homewalk_native_seal;
 mod homewalk_native_timestamp;
 pub mod homewalk_native_tree;
 pub mod homewalk_operations;

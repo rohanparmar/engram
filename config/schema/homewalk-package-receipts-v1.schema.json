@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.dev/schemas/homewalk-package-receipts/v1",
+  "title": "Engram consumer of pinned native package receipts, not authorization",
+  "oneOf": [{ "$ref": "#/$defs/seal" }, { "$ref": "#/$defs/verification" }],
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "nullableDigest": {
+      "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }]
+    },
+    "session": {
+      "type": "string",
+      "pattern": "^hw:v2:session:(?!00000000000000000000000000000000:)[0-9a-f]{32}:(?!00000000000000000000000000000000$)[0-9a-f]{32}$"
+    },
+    "privacy": { "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"] },
+    "applicability": { "enum": ["APPLICABLE", "NOT_APPLICABLE", "DEGRADED"] },
+    "degraded": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "string", "minLength": 1, "maxLength": 256 }
+      ]
+    },
+    "archiveSize": { "type": "integer", "minimum": 1, "maximum": 67108864 },
+    "degradedCondition": {
+      "if": { "properties": { "applicability": { "const": "DEGRADED" } } },
+      "then": {
+        "properties": { "degraded_state": { "type": "string", "minLength": 1 } }
+      },
+      "else": { "properties": { "degraded_state": { "type": "null" } } }
+    },
+    "authentication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "key_id",
+        "signed_receipt_sha256",
+        "signature_hex"
+      ],
+      "properties": {
+        "algorithm": { "const": "HMAC_SHA256_V1" },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "signed_receipt_sha256": { "$ref": "#/$defs/digest" },
+        "signature_hex": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "seal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicability",
+        "archive_profile",
+        "archive_sha256",
+        "archive_size_bytes",
+        "authentication",
+        "container_metadata_differences",
+        "degraded_state",
+        "destination_path",
+        "hash_tree_root_sha256",
+        "index_sha256",
+        "logical_root_sha256",
+        "operation_id",
+        "parent_receipt_sha256",
+        "privacy_label",
+        "publish_disposition",
+        "receipt_sha256",
+        "required_space_bytes",
+        "schema_version",
+        "session_id",
+        "status",
+        "unsigned_receipt_sha256",
+        "working_directory_sha256"
+      ],
+      "allOf": [{ "$ref": "#/$defs/degradedCondition" }],
+      "properties": {
+        "applicability": { "$ref": "#/$defs/applicability" },
+        "archive_profile": { "const": "HOMEWALK_ZIP_V1" },
+        "archive_sha256": { "$ref": "#/$defs/digest" },
+        "archive_size_bytes": { "$ref": "#/$defs/archiveSize" },
+        "authentication": {
+          "oneOf": [{ "$ref": "#/$defs/authentication" }, { "type": "null" }]
+        },
+        "container_metadata_differences": {
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "FILESYSTEM_ALLOCATION",
+              "PUBLISH_TIMESTAMP",
+              "STAGING_VOLUME"
+            ]
+          }
+        },
+        "degraded_state": { "$ref": "#/$defs/degraded" },
+        "destination_path": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 240,
+          "pattern": "^[a-z0-9._-]+(?:/[a-z0-9._-]+)*\\.homewalk$",
+          "not": { "pattern": "(^|/)\\.\\.?(/|$)" }
+        },
+        "hash_tree_root_sha256": { "$ref": "#/$defs/digest" },
+        "index_sha256": { "$ref": "#/$defs/digest" },
+        "logical_root_sha256": { "$ref": "#/$defs/digest" },
+        "operation_id": {
+          "type": "string",
+          "pattern": "^package-seal-[0-9a-f]{24}$"
+        },
+        "parent_receipt_sha256": { "$ref": "#/$defs/nullableDigest" },
+        "privacy_label": { "$ref": "#/$defs/privacy" },
+        "publish_disposition": { "enum": ["PUBLISHED", "ALREADY_PUBLISHED"] },
+        "receipt_sha256": { "$ref": "#/$defs/digest" },
+        "required_space_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 135266304
+        },
+        "schema_version": { "const": "1.0.0" },
+        "session_id": { "$ref": "#/$defs/session" },
+        "status": { "const": "PASS" },
+        "unsigned_receipt_sha256": { "$ref": "#/$defs/digest" },
+        "working_directory_sha256": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicability",
+        "archive_sha256",
+        "archive_size_bytes",
+        "authentication_status",
+        "degraded_state",
+        "hash_tree_root_sha256",
+        "index_sha256",
+        "logical_root_sha256",
+        "member_count",
+        "operation_id",
+        "parent_receipt_sha256",
+        "privacy_label",
+        "receipt_sha256",
+        "schema_version",
+        "seal_receipt_sha256",
+        "session_id",
+        "status",
+        "total_uncompressed_bytes"
+      ],
+      "allOf": [{ "$ref": "#/$defs/degradedCondition" }],
+      "properties": {
+        "applicability": { "$ref": "#/$defs/applicability" },
+        "archive_sha256": { "$ref": "#/$defs/digest" },
+        "archive_size_bytes": { "$ref": "#/$defs/archiveSize" },
+        "authentication_status": { "enum": ["VERIFIED", "NOT_CONFIGURED"] },
+        "degraded_state": { "$ref": "#/$defs/degraded" },
+        "hash_tree_root_sha256": { "$ref": "#/$defs/digest" },
+        "index_sha256": { "$ref": "#/$defs/digest" },
+        "logical_root_sha256": { "$ref": "#/$defs/digest" },
+        "member_count": { "type": "integer", "minimum": 1, "maximum": 65536 },
+        "operation_id": {
+          "type": "string",
+          "pattern": "^package-verify-[0-9a-f]{24}$"
+        },
+        "parent_receipt_sha256": { "$ref": "#/$defs/nullableDigest" },
+        "privacy_label": { "$ref": "#/$defs/privacy" },
+        "receipt_sha256": { "$ref": "#/$defs/digest" },
+        "schema_version": { "const": "1.0.0" },
+        "seal_receipt_sha256": { "$ref": "#/$defs/digest" },
+        "session_id": { "$ref": "#/$defs/session" },
+        "status": { "const": "PASS" },
+        "total_uncompressed_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 549755813888
+        }
+      }
+    }
+  }
+}

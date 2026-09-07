@@ -126,3 +126,25 @@ This is consumer correlation, not proof of a journal commit, native verification
 current authorization or qualified projection. The Hub v2 route/journal owner
 must establish and persist each effect before declaring its stage. No existing
 v1 key, digest, payload bytes or signed Event is upgraded or reconstructed.
+
+## Native seal and actual package-verification consumer
+
+The same approved C-02 continuation adds the unreleased
+`engram.homewalk-package-receipts/v1` receiving profile, documented in
+`specs/homewalk-demo/v1/native-package-receipts.md`. Roles 4 and 5 retain the
+original native `1.0.0` objects, not a convenient JSON reconstruction of an
+Engram Event. A closed machine schema and independent Python oracle accompany
+the opaque Rust consumer over actual complete archive/index/full-tree results.
+All native framed hashes and copied metadata are checked separately; a new
+tree archive-identity getter prevents mixing proof inputs. The receiving
+document ceiling is explicitly 1 MiB per receipt.
+
+Native HMAC matching uses exact algorithm/key identity and the caller-supplied
+algorithm secret, with no secret in the wire schema or result. That pure
+interface is not server configuration: the receiving Hub must resolve the
+key's current scoped authority and independently approve unsigned-export
+policy. `NotConfigured` and `HmacMatched` cannot confer consent, Ed25519
+admission, native execution, publication durability or import completion.
+Original working-directory recovery inputs remain producer provenance.
+The source-native byte/count limits and every original source/task status
+remain unchanged; full campaign acceptance is not reduced to this slice.
