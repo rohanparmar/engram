@@ -27,7 +27,7 @@ use sha2::{Digest, Sha256};
 use tokio_postgres::{IsolationLevel, Transaction};
 use uuid::Uuid;
 
-use super::native::{NativeImportAttempt, NativeImportFailure, NativeImportOwner};
+use super::native::{NativeImportAttempt, NativeImportOwner};
 use super::postgres::{authorize_in_transaction, lock};
 use super::{
     CapabilityKind, CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore,
@@ -220,36 +220,32 @@ impl HomewalkAdmissionStore<'_> {
         let source =
             authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
         controller(source.role())?;
-        if key.is_empty()
-            || key.len() > 128
-            || !key
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
-        {
-            return Err(Error::InvalidEnvelope);
-        }
+        validate_key(key)?;
         let request = ImportCommand::decode(wire, verified).map_err(contract_error)?;
         lock(&tx, &namespace_lock(&self.context)).await?;
         let id = reserve(&tx, &self.context, source.actor_id(), key, &request).await?;
-        let prior = current(&tx, &self.context, id, &request).await?;
-        let prior = if let Some(prior) = prior {
-            prior
-        } else {
-            let initial = HomewalkImportReceipt {
-                contract_version: request.version().into(),
-                import_id: id.as_bytes().to_vec(),
-                phase: Phase::Started as i32,
-                source_package_sha256: request.request().source_package_sha256.clone(),
-                request_sha256: request.request_sha256().to_vec(),
-                scope: Some(receipt_scope(&self.context)),
-                receipt_revision: 1,
-                ..HomewalkImportReceipt::default()
-            };
-            append_receipt(&tx, &self.context, id, initial, &request).await?
-        };
+        let prior = current_or_started(&tx, &self.context, id, &request).await?;
         let mut next = request
             .decode_receipt(&prior, &receipt_scope(&self.context))
             .map_err(|_| Error::Database)?;
+        let native_profile = native.as_ref().map(|(profile, _)| *profile);
+        let attempt = native_profile
+            .map(|profile| {
+                Ok::<_, Error>(NativeImportAttempt {
+                    tx: &tx,
+                    context: &self.context,
+                    admission: &self.ledger.schema_admission,
+                    policy: self
+                        .ledger
+                        .local_candidate
+                        .as_ref()
+                        .ok_or(Error::InvalidConfiguration)?,
+                    secret,
+                    wire,
+                    profile,
+                })
+            })
+            .transpose()?;
         if matches!(
             Phase::try_from(next.phase),
             Ok(Phase::Started | Phase::EvidencePending)
@@ -268,41 +264,8 @@ impl HomewalkAdmissionStore<'_> {
             next.verified_evidence_ids.clear();
             next.failure = None;
             let mut native_verified = None;
-            if let Some((profile, owner)) = native.as_mut() {
-                let attempt = NativeImportAttempt {
-                    tx: &tx,
-                    context: &self.context,
-                    admission: &self.ledger.schema_admission,
-                    policy: self
-                        .ledger
-                        .local_candidate
-                        .as_ref()
-                        .ok_or(Error::InvalidConfiguration)?,
-                    secret,
-                    wire,
-                    profile,
-                };
-                match tokio::time::timeout(Duration::from_secs(20), owner.verify_sources(&attempt))
-                    .await
-                {
-                    Ok(Ok(result)) => {
-                        next.verified_evidence_ids = result.evidence_ids().to_vec();
-                        next.phase = Phase::ReviewPending as i32;
-                        native_verified = Some(result);
-                    }
-                    Ok(Err(NativeImportFailure::Admission(error))) => return Err(error),
-                    Ok(Err(NativeImportFailure::Evidence(error))) => {
-                        evidence_failure(&mut next, error)?
-                    }
-                    Err(_) => {
-                        evidence_failure(&mut next, EvidenceCatalogError::StorageUnavailable)?
-                    }
-                }
-                // Failed attempts can retain only value-free stage metadata.
-                // They still must not return through withdrawn or hidden sources.
-                if native_verified.is_none() {
-                    owner.recheck_failed_attempt(&attempt).await?;
-                }
+            if let (Some((_, owner)), Some(attempt)) = (native.as_mut(), attempt.as_ref()) {
+                native_verified = owner.advance_receipt(attempt, &mut next).await?;
             } else if let Some(verifier) = &self.evidence {
                 match tokio::time::timeout(
                     Duration::from_secs(10),
@@ -317,36 +280,19 @@ impl HomewalkAdmissionStore<'_> {
                     }
                 }
             }
-            let result = if next != before {
+            let result = if next == before {
+                prior
+            } else {
                 next.receipt_revision = next
                     .receipt_revision
                     .checked_add(1)
                     .ok_or(Error::Database)?;
                 append_receipt(&tx, &self.context, id, next, &request).await?
-            } else {
-                prior
             };
-            if let (Some((profile, owner)), Some(verification)) =
-                (native.as_mut(), native_verified.as_ref())
+            if let (Some((_, owner)), Some(attempt), Some(verification)) =
+                (native.as_mut(), attempt.as_ref(), native_verified.as_ref())
             {
-                owner
-                    .recheck(
-                        &NativeImportAttempt {
-                            tx: &tx,
-                            context: &self.context,
-                            admission: &self.ledger.schema_admission,
-                            policy: self
-                                .ledger
-                                .local_candidate
-                                .as_ref()
-                                .ok_or(Error::InvalidConfiguration)?,
-                            secret,
-                            wire,
-                            profile,
-                        },
-                        verification,
-                    )
-                    .await?;
+                owner.recheck(attempt, verification).await?;
             }
             authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
             tx.commit().await.map_err(database)?;
@@ -438,6 +384,18 @@ fn controller(role: SourceRole) -> Result<(), Error> {
     }
 }
 
+fn validate_key(key: &str) -> Result<(), Error> {
+    if key.is_empty()
+        || key.len() > 128
+        || !key
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
+    {
+        return Err(Error::InvalidEnvelope);
+    }
+    Ok(())
+}
+
 #[allow(
     clippy::needless_pass_by_value,
     reason = "matches Result::map_err without repetitive adapter closures"
@@ -516,7 +474,7 @@ async fn verify_evidence(
     Ok(evidence_ids)
 }
 
-fn evidence_failure(
+pub(super) fn evidence_failure(
     receipt: &mut HomewalkImportReceipt,
     error: EvidenceCatalogError,
 ) -> Result<(), Error> {
@@ -665,6 +623,28 @@ async fn current(
         return Err(Error::Database);
     }
     Ok(Some(wire))
+}
+
+async fn current_or_started(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    id: Uuid,
+    request: &ImportCommand,
+) -> Result<Vec<u8>, Error> {
+    if let Some(prior) = current(tx, context, id, request).await? {
+        return Ok(prior);
+    }
+    let initial = HomewalkImportReceipt {
+        contract_version: request.version().into(),
+        import_id: id.as_bytes().to_vec(),
+        phase: Phase::Started as i32,
+        source_package_sha256: request.request().source_package_sha256.clone(),
+        request_sha256: request.request_sha256().to_vec(),
+        scope: Some(receipt_scope(context)),
+        receipt_revision: 1,
+        ..HomewalkImportReceipt::default()
+    };
+    append_receipt(tx, context, id, initial, request).await
 }
 
 async fn append_receipt(
