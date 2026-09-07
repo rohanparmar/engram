@@ -192,6 +192,31 @@ impl VerifiedNativeMemberBytes {
 }
 
 impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
+    /// Recheck the exact original source, canonical object and current local
+    /// policy without reopening media. The effects owner calls this after any
+    /// intervening work and again after writes, inside the same transaction.
+    pub(crate) async fn recheck_in_transaction(
+        &self,
+        transaction: &Transaction<'_>,
+        context: &EvidenceAccessContext,
+        source: &HomewalkSourceSelection,
+        digest: &[u8],
+        size: u64,
+        exact_source_event_wire: &[u8],
+    ) -> Result<(), Error> {
+        if context != &self.context {
+            return Err(Error::ScopeMismatch);
+        }
+        let selected = WholeObject::decode(Some(source), digest, size, exact_source_event_wire)?;
+        let locator = self
+            .entries
+            .get(&selected.evidence_id)
+            .ok_or(Error::PolicyDenied)?;
+        self.authorize(&selected, locator)?;
+        require_retained(transaction, context, &selected, exact_source_event_wire).await?;
+        self.authorize(&selected, locator)
+    }
+
     /// Reopen complete DOCUMENT bytes in the caller's READ COMMITTED transaction.
     /// Current signed-source admission belongs to the retained-source owner;
     /// this read checks its exact original Event plus authoritative `EvidenceObject`.
