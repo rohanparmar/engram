@@ -633,6 +633,13 @@ impl EvidenceAccessPolicy for PausedDocumentPolicy {
 }
 
 pub async fn prepare(all: &Value) -> Prepared {
+    prepare_with_member_reference(all, None).await
+}
+
+pub async fn prepare_with_member_reference(
+    all: &Value,
+    member_reference: Option<EvidenceReference>,
+) -> Prepared {
     let mut journal = setup::receiver_with_policy(
         all["authority_profile_utf8"].as_str().unwrap().as_bytes(),
         &all["consent"],
@@ -684,7 +691,16 @@ pub async fn prepare(all: &Value) -> Prepared {
     )
     .unwrap();
     let directory = Directory::new();
-    let entries = admit_documents(all, &p, &mut store, &grants[0], &assertion, &directory).await;
+    let entries = admit_documents(
+        all,
+        &p,
+        &mut store,
+        &grants[0],
+        &assertion,
+        &directory,
+        member_reference,
+    )
+    .await;
     admit_payloads(all, &mut store, &grants, &request, &payloads).await;
     let document_manifest = serde_json::to_vec(&json!({"profile":"engram.local-native-documents/v1","root_id":"native-import-fixture","tenant_id":p["tenant_id"],"site_id":p["site_id"],"actor_id":p["operator_actor_id"],"purpose":"fixture","maximum_document_bytes":1_048_576,"entries":entries.iter().map(|(id,path)|json!({"evidence_id":Uuid::from_bytes(*id).to_string(),"relative_path":path})).collect::<Vec<_>>()})).unwrap();
     let document_policy = DocumentPolicy {
@@ -715,6 +731,7 @@ async fn admit_documents(
     grant: &IssuedCapability,
     assertion: &HomewalkSourceVerification,
     directory: &Directory,
+    member_reference: Option<EvidenceReference>,
 ) -> BTreeMap<[u8; 16], String> {
     let mut entries = BTreeMap::new();
     let mut documents: Vec<_> = assertion
@@ -733,6 +750,7 @@ async fn admit_documents(
         bytes(&all["selected_member_base64"]),
     ));
     for (index, (selection, content)) in documents.iter().enumerate() {
+        let mcap = index == assertion.documents.len() && member_reference.is_some();
         let evidence_id = Uuid::from_slice(&selection.event_id).unwrap();
         let path = format!("document-{index}.bin");
         std::fs::write(directory.0.join(&path), content).unwrap();
@@ -741,9 +759,18 @@ async fn admit_documents(
             evidence_id: evidence_id.as_bytes().to_vec(),
             site_id: id(&p["site_id"]).as_bytes().to_vec(),
             source_actor_id: id(&all["source_actors"]["capture"]).as_bytes().to_vec(),
-            kind: EvidenceKind::Document as i32,
+            kind: if mcap {
+                EvidenceKind::Mcap
+            } else {
+                EvidenceKind::Document
+            } as i32,
             uri: format!("fixture-native:{evidence_id}"),
-            mime_type: "application/octet-stream".into(),
+            mime_type: if mcap {
+                "application/x-mcap"
+            } else {
+                "application/octet-stream"
+            }
+            .into(),
             byte_size: content.len() as u64,
             sha256: Sha256::digest(content).to_vec(),
             created_at: Some(prost_types::Timestamp {
@@ -762,7 +789,11 @@ async fn admit_documents(
             object.encode_to_vec(),
             vec![EvidenceReference {
                 evidence_id: evidence_id.as_bytes().to_vec(),
-                ..Default::default()
+                ..if mcap {
+                    member_reference.clone().unwrap()
+                } else {
+                    EvidenceReference::default()
+                }
             }],
         );
         let result = store
