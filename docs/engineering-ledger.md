@@ -14661,3 +14661,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   pass. The [database gate report](task-reports/E-03-consent-database-gate.md)
   distinguishes these development checks, the clean seven-test persistence pass,
   the rejected ambient-image test invocation and pending final fixed gates.
+- **E-03 native/current-consent fixed delivery (2026-09-08):** Clean immutable
+  `d757743` passes formatting, lint, full tests with 142 actual PostgreSQL cases,
+  four-language Event conformance, 256 property cases and seven explicit
+  persistence tests. Original failures, environment correction, skipped checks,
+  author archives and both independent review axes are retained by the
+  [delivery report](task-reports/E-03-native-gate-d757743.md). Both original Spec
+  findings have independent real regression closure. The 190-file Homewalk lock
+  pins this revision without implying native/Swift adoption. Native import still
+  stops at REVIEW_PENDING; mappings, qualified Claim/projection composition and
+  downstream campaign work remain open. All canonical task statuses and original
+  source/baseline hashes are preserved.

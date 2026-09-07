@@ -84,7 +84,33 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ## Engram scope and traceability
 
-### Current delivery snapshot — 6 September 2026 local
+### Current delivery snapshot — 8 September 2026 local
+
+The current native/current-consent checkpoint is
+`d757743a82e74f9d6a29dd0a88a2621a89d933a5`. Its
+[clean fixed gate](evidence/d757743.json) passed formatting, lint, full tests
+(including 142 actual PostgreSQL cases), four-language Event conformance,
+256 property cases and all seven explicit persistence tests. Independent
+Standards and Spec review closed both original Spec findings with actual
+regressions; final integration and style followups have zero remaining findings.
+The [delivery report](../../task-reports/E-03-native-gate-d757743.md) preserves
+exact outputs, original failed attempts, skipped checks and review boundaries.
+
+The [consumer tuple](HOMEWALK_HANDOFF.json) pins this exact implementation and
+190 file identities. Descriptor13 and all 18 proto files are unchanged. Actual
+native original-byte consistency, installation checks, current source policy,
+separately credentialed participant-consent receiving and transaction-bound
+withdrawal checks are implemented locally. The native Rust import owner reaches
+REVIEW_PENDING only; it is not connected to startup/HTTP or complete mapping,
+Claim, validator and projection stages. Participant consent is not capability
+or physical Authority. Deletion requests are not payload erasure. No Homewalk,
+native/device, model qualification or complete campaign acceptance is inferred.
+
+The [24-row requirement delta](REQUIREMENT_DELTA_d757743.md) distinguishes these
+tested prerequisites from remaining acceptance. C-01's original reconciliation,
+original source hashes and all canonical task statuses remain unchanged.
+
+### Previous reviewed-owner checkpoint — 6 September 2026 local
 
 The current reviewed source/validator-owner implementation checkpoint is
 `178ad3e831370f716bc693211fddca7a0652d515`. Its
@@ -96,7 +122,7 @@ in this delivered scope. Exact full outputs, development RED/GREEN, interrupted
 attempts and review receipts are archived; skips are explicitly recorded in the
 [delivery report](../../task-reports/E-03-reviewed-owner-gate-178ad3e.md).
 
-The [consumer tuple](HOMEWALK_HANDOFF.json) pins this implementation, descriptor13
+That checkpoint's historical consumer tuple pinned its implementation, descriptor13
 (18 proto files) and 58 exact file hashes. Four additive v2 HTTP source, review,
 import and import-read routes now execute beside four unchanged v1 routes.
 Original five/nine-entry retained receipts, version-specific journal domains,
@@ -146,9 +172,10 @@ none of those slices is
 equated with complete task acceptance. C-01's original 304-row reconciliation
 is retained; current requirement deltas live in the task reports, including
 [E-02](../../task-reports/E-02.md), [E-03](../../task-reports/E-03.md), the
-[historical 094122a delta](REQUIREMENT_DELTA_094122a.md), the current
-[24-row E-02–E-05 delta](REQUIREMENT_DELTA_178ad3e.md) and
-[delivery report](../../task-reports/E-03-reviewed-owner-gate-178ad3e.md).
+[historical 094122a delta](REQUIREMENT_DELTA_094122a.md), the historical
+[178ad3e delta](REQUIREMENT_DELTA_178ad3e.md), and the current
+[24-row E-02–E-05 delta](REQUIREMENT_DELTA_d757743.md) and
+[delivery report](../../task-reports/E-03-native-gate-d757743.md).
 Engram-owned C-02 contracts and C-03 conservative profiles have advanced beyond
 the early slice, but joint compatibility and actual qualification remain open.
 Homewalk/device/model/simulator and cross-repository acceptance are NOT_RUN.
