@@ -85,6 +85,46 @@ class NativeMaterialOracle(unittest.TestCase):
                     schema, format_checker=jsonschema.FormatChecker()
                 ).validate(json.loads(docs[index]))
 
+    def test_member_privacy_vectors_rebuild_real_index_without_changing_selected_bytes(self):
+        selected = []
+        for row in vectors()["cases"]:
+            if not row["name"].startswith("member-privacy-"):
+                continue
+            docs = documents(row)
+            with zipfile.ZipFile(io.BytesIO(docs[0])) as archive:
+                members = {p: archive.read(p) for p in archive.namelist()}
+            self.assertEqual(members["manifest/session.json"], docs[1])
+            self.assertEqual(members["index/package-index.json"], docs[2])
+            rebuild_retained(
+                {
+                    "tree_utf8": docs[5].decode(),
+                    "projection_utf8": docs[6].decode(),
+                    "index_utf8": docs[2].decode(),
+                    "members": {p: base64.b64encode(raw).decode() for p, raw in members.items()},
+                }
+            )
+            artifact = json.loads(docs[1])["artifacts"][0]
+            entry = next(
+                e
+                for e in json.loads(docs[2])["entries"]
+                if e["artifact_id"] == artifact["artifact_id"]
+            )
+            self.assertEqual(artifact["privacy_label"], "RESTRICTED")
+            self.assertEqual(
+                entry["privacy_label"], "CONFIDENTIAL" if row["expected_error"] else "RESTRICTED"
+            )
+            self.assertEqual(
+                row["expected_error"],
+                "MemberMismatch" if row["name"].endswith("downgraded") else None,
+            )
+            raw = base64.b64decode(row["selected_members_base64"][0])
+            self.assertEqual(raw, members[entry["path"]])
+            self.assertEqual(sha(raw), artifact["sha256"])
+            self.assertEqual(len(raw), artifact["size_bytes"])
+            selected.append(raw)
+        self.assertEqual(len(selected), 2)
+        self.assertEqual(selected[0], selected[1])
+
 
 if __name__ == "__main__":
     unittest.main()

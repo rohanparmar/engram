@@ -91,6 +91,14 @@ including rehashed mixed original documents, full digest-domain mismatches,
 non-manifest imports, HMAC/unsigned controls and rebuilt privacy failures.
 No test-side inequality is claimed as production rejection.
 
+The manifest-to-index privacy boundary has a separate fully rehashed package
+pair: the selected original MCAP and manifest artifact remain RESTRICTED, while
+an intrinsically valid CONFIDENTIAL package default permits either a RESTRICTED
+indexed member (accepted control) or CONFIDENTIAL indexed member (typed
+`MemberMismatch`). Original archive/index/tree/package receipt hashes are rebuilt
+independently. Removing only the production privacy comparison makes the latter
+reach an erroneous `Ok`; the guard is restored unchanged before final checks.
+
 The Hub must still resolve exact retained signed source slices; authenticate
 source/native verifier/export artifact provenance and native execution; enforce
 admission, visibility and RLS; establish complete fresh current consent; use its

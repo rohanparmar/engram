@@ -14499,3 +14499,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   authority, native execution or import acceptance. The task report is
   `docs/task-reports/E-03-native-material.md`; Hub/current-journal integration,
   independent review and combined clean gates remain coordinating-root work.
+- **E-03 imported-member privacy regression (2026-09-07):** Addressed independent
+  Standards P2 evidence gap with a complete independently rehashed package pair:
+  identical RESTRICTED manifest artifact/member bytes, valid equal-label indexed
+  control and a CONFIDENTIAL indexed downgrade. The real material consumer
+  returns `MemberMismatch`; removing only its privacy comparison produces
+  erroneous `Ok` at the new public regression. Production bytes are restored
+  exactly. Original composition generator, native semantics/source baselines and
+  acceptance statuses remain unchanged; exact RED/GREEN evidence is retained
+  with `docs/task-reports/E-03-native-material.md` for fresh independent review.

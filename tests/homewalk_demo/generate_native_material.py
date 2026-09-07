@@ -86,7 +86,7 @@ def replace_document(bundle, index, raw):
     bundle["documents"][index] = document(bundle["documents"][index]["role"], raw)
 
 
-def changed_privacy(bundle, path, replacement):
+def changed_privacy(bundle, path, replacement, *, indexed_artifact_privacy=None):
     """Rebuild original manifest/member/tree/container/receipts, not just outer hashes."""
     bundle = copy.deepcopy(bundle)
     docs = [base64.b64decode(item["base64"]) for item in bundle["documents"]]
@@ -101,6 +101,17 @@ def changed_privacy(bundle, path, replacement):
         members = {p: archive.read(p) for p in archive.namelist()}
     members["manifest/session.json"] = manifest_raw
     tree, projection, index = json.loads(docs[5]), json.loads(docs[6]), json.loads(docs[2])
+    if indexed_artifact_privacy is not None:
+        # A lower package default permits this entry intrinsically; only the
+        # manifest-to-selected-index-member guard should reject a downgrade.
+        index["privacy_label"] = "CONFIDENTIAL"
+        projection["build_request"]["privacy_label"] = "CONFIDENTIAL"
+        selected_entry = next(
+            entry
+            for entry in index["entries"]
+            if entry["path"] == bundle["member_paths"]["evidence"]
+        )
+        selected_entry["privacy_label"] = indexed_artifact_privacy
     leaves = tree["leaves"]
     manifest_leaf = next(i for i, leaf in enumerate(leaves) if leaf["kind"] == "MANIFEST")
     leaves[manifest_leaf].update(content_sha256=sha(manifest_raw), length_bytes=len(manifest_raw))
@@ -369,6 +380,20 @@ def cases(base):
         ),
     ):
         add(name, changed_privacy(base, path, replacement), "ExportMismatch")
+    for name, classification, error in (
+        ("member-privacy-preserved", "RESTRICTED", None),
+        ("member-privacy-downgraded", "CONFIDENTIAL", "MemberMismatch"),
+    ):
+        add(
+            name,
+            changed_privacy(
+                base,
+                ["consent", "state"],
+                "GRANTED",
+                indexed_artifact_privacy=classification,
+            ),
+            error,
+        )
     return result
 
 
