@@ -591,9 +591,25 @@ async fn native_mcap_member_rechecks_source_visibility_after_selector_io() {
     let event =
         Uuid::from_slice(&command.import_request.unwrap().source_evidence[0].event_id).unwrap();
     let admin = super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    // Install the restrictive test policy before the importer holds relation
+    // locks. Flip only its external visibility row while the read is paused;
+    // DDL during that pause would wait for the importer instead of changing use.
+    admin
+        .batch_execute(&format!(
+        "CREATE TABLE engram.native_mcap_visibility (allowed boolean NOT NULL);
+         INSERT INTO engram.native_mcap_visibility VALUES (true);
+         GRANT SELECT ON engram.native_mcap_visibility TO engram_app;
+         CREATE POLICY native_mcap_hide ON engram.events AS RESTRICTIVE FOR SELECT TO engram_app
+         USING (event_id <> '{event}'::uuid OR (SELECT allowed FROM engram.native_mcap_visibility))"
+    ))
+        .await
+        .unwrap();
     let (control, task) = pause_import(run).await;
     // Disposable PostgreSQL policy owner changes visibility, not admitted bytes.
-    admin.batch_execute(&format!("CREATE POLICY native_mcap_hide ON engram.events AS RESTRICTIVE FOR SELECT TO engram_app USING (event_id <> '{event}'::uuid)")).await.unwrap();
+    admin
+        .batch_execute("UPDATE engram.native_mcap_visibility SET allowed=false")
+        .await
+        .unwrap();
     control.release.notify_one();
     assert_eq!(
         task.await.unwrap().1,
