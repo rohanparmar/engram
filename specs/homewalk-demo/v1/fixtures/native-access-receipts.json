@@ -1,0 +1,917 @@
+{
+  "provenance": "Engram-authored synthetic values; no native execution or current consent",
+  "source_revision": "fceb11b0879f276d4a7094dfaada74a9c7df1810",
+  "cases": [
+    {
+      "family": "consent",
+      "name": "base",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"b6df31adf9376ca8266f627c15e555b038a03bc33fdf741e809f972037a39939\"\n}\n",
+      "exact_sha256": "8af916f4b96677d080a61d4d27e7b34fde4828dc754b6ffff7b5db0111e6d6f6",
+      "operation_receipt_sha256": "b6df31adf9376ca8266f627c15e555b038a03bc33fdf741e809f972037a39939",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-BENCHMARK",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"BENCHMARK\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-4119190423ffb81b4374ea6e\",\n  \"operation_receipt_sha256\": \"05ff828bd86c8b98d58cd59717fd043e58282853ee92ddef724364ba3ea30bc7\"\n}\n",
+      "exact_sha256": "b6fcd530c96eba518dcf7679c667634e26cee2e9f18a8f4f9eacb3a43a3cdc83",
+      "operation_receipt_sha256": "05ff828bd86c8b98d58cd59717fd043e58282853ee92ddef724364ba3ea30bc7",
+      "operation_id": "consent-access-4119190423ffb81b4374ea6e",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-CAPTURE",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"CAPTURE\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-1ee87704f31c353f8e83ad92\",\n  \"operation_receipt_sha256\": \"fb2824406aa3ccbaf2ff786be29f2b9bab55a000a2ea55b5e23e7e07e899113f\"\n}\n",
+      "exact_sha256": "978500a9e01044a36a8816ed139ad286320cf91b05d057962703156193493d65",
+      "operation_receipt_sha256": "fb2824406aa3ccbaf2ff786be29f2b9bab55a000a2ea55b5e23e7e07e899113f",
+      "operation_id": "consent-access-1ee87704f31c353f8e83ad92",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-DELETION",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"DELETION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-8551d6adf9110f056ad01c9a\",\n  \"operation_receipt_sha256\": \"4b28892c456b88e06aa43bd7416ef962346dfc80e1b8b5dc1a57b292a06123cd\"\n}\n",
+      "exact_sha256": "f6037b8c8f16f951d9465e4d8b1bb1781b37e74362ced6058aa4ff06a1db19af",
+      "operation_receipt_sha256": "4b28892c456b88e06aa43bd7416ef962346dfc80e1b8b5dc1a57b292a06123cd",
+      "operation_id": "consent-access-8551d6adf9110f056ad01c9a",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-EXPORT",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"EXPORT\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b957246e99eed4c7670b8984\",\n  \"operation_receipt_sha256\": \"c77066c20314afb1a21871847d4bf56aee4ec1244d358e6e22772fd7f1627456\"\n}\n",
+      "exact_sha256": "cb53d1a96f92ddb89cd8074c8d075a6d27484de1036a22ba08849e6956392160",
+      "operation_receipt_sha256": "c77066c20314afb1a21871847d4bf56aee4ec1244d358e6e22772fd7f1627456",
+      "operation_id": "consent-access-b957246e99eed4c7670b8984",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-RECONSTRUCTION",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"b6df31adf9376ca8266f627c15e555b038a03bc33fdf741e809f972037a39939\"\n}\n",
+      "exact_sha256": "8af916f4b96677d080a61d4d27e7b34fde4828dc754b6ffff7b5db0111e6d6f6",
+      "operation_receipt_sha256": "b6df31adf9376ca8266f627c15e555b038a03bc33fdf741e809f972037a39939",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-REVIEW",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"REVIEW\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-5d42b1e9545205ea7fb3de76\",\n  \"operation_receipt_sha256\": \"b54464a6aaabb69b06ffe7376507a141902690293bf147be3c1fef9cc152d8f2\"\n}\n",
+      "exact_sha256": "1416785e18f342a92d3ed12a4731047523254f70fd0373bdf34e1224731f81a9",
+      "operation_receipt_sha256": "b54464a6aaabb69b06ffe7376507a141902690293bf147be3c1fef9cc152d8f2",
+      "operation_id": "consent-access-5d42b1e9545205ea7fb3de76",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-SIMULATION",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"SIMULATION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-2b18b43dd93976a757edbcf5\",\n  \"operation_receipt_sha256\": \"a73f4576747a80e5a9209731f9170ed1b228e38dc4748f8c6a2565c0d1940018\"\n}\n",
+      "exact_sha256": "001931f697f4cbe6e4fd7d1065674765927e26bee8743027b64e33dca011ae1a",
+      "operation_receipt_sha256": "a73f4576747a80e5a9209731f9170ed1b228e38dc4748f8c6a2565c0d1940018",
+      "operation_id": "consent-access-2b18b43dd93976a757edbcf5",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "purpose-SUPPORT",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"SUPPORT\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-f9666e7a2c71de35955f6879\",\n  \"operation_receipt_sha256\": \"b1c74a4cdcc7c6ce011c749c24f374d626044944e34904f4869514574d3ed289\"\n}\n",
+      "exact_sha256": "abb510e707bd8ff60f3cfdb7773195046b60e89c3b7322f0c37292767904f9da",
+      "operation_receipt_sha256": "b1c74a4cdcc7c6ce011c749c24f374d626044944e34904f4869514574d3ed289",
+      "operation_id": "consent-access-f9666e7a2c71de35955f6879",
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "base",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"ecf7216efa35e2ca9b344a42c66d9b813a6e89456d53731dc26622073129d72c\"\n}\n",
+      "exact_sha256": "8c440ee911015a239223cbbcab1407be1f9c7d9b87abeccf9fb697aca9063c43",
+      "operation_receipt_sha256": "ecf7216efa35e2ca9b344a42c66d9b813a6e89456d53731dc26622073129d72c",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-BENCHMARK",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"BENCHMARK\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"604b4a827731447cf236bbcad69cd75689a4eb08788dec345c74d9b27244a0c5\"\n}\n",
+      "exact_sha256": "fb61b65728b0b4442bedfcce9ef3a7696cfb0e690b5f18d69cf36703e81a9ecd",
+      "operation_receipt_sha256": "604b4a827731447cf236bbcad69cd75689a4eb08788dec345c74d9b27244a0c5",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-CAPTURE",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"CAPTURE\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"037841e0dec9ece1bc63dde92f88a68494195fb21e8b84e93ecb37be87407d39\"\n}\n",
+      "exact_sha256": "daffe66a2bae06720226df7849227904bc86e247c9590e25352b133574665109",
+      "operation_receipt_sha256": "037841e0dec9ece1bc63dde92f88a68494195fb21e8b84e93ecb37be87407d39",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-DELETION",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"DELETION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"2b549a885610f8692c0fb4a5853dfd751b18f890be17540d83d5a5a4d537c140\"\n}\n",
+      "exact_sha256": "de20972cf8266fdd1b40f76e1a60f0fdcd043ddfcdba5f64477bbf57c1e57550",
+      "operation_receipt_sha256": "2b549a885610f8692c0fb4a5853dfd751b18f890be17540d83d5a5a4d537c140",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-EXPORT",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"EXPORT\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"98869ad1e848e8cbc5befcf6896f9e5f60d57650822b67b82feac31432a846c3\"\n}\n",
+      "exact_sha256": "ccafa03f9630a05d19bf23ac3a1564d33397b5cd71afa386d0f163ff4410ad3e",
+      "operation_receipt_sha256": "98869ad1e848e8cbc5befcf6896f9e5f60d57650822b67b82feac31432a846c3",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-RECONSTRUCTION",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"ecf7216efa35e2ca9b344a42c66d9b813a6e89456d53731dc26622073129d72c\"\n}\n",
+      "exact_sha256": "8c440ee911015a239223cbbcab1407be1f9c7d9b87abeccf9fb697aca9063c43",
+      "operation_receipt_sha256": "ecf7216efa35e2ca9b344a42c66d9b813a6e89456d53731dc26622073129d72c",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-REVIEW",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"REVIEW\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"1b2c935669eb4b1b37fe1b43352e05da3358743e0729202368dac4af6707e1d5\"\n}\n",
+      "exact_sha256": "fe0998596fa878f5c8a28978bc613328a067bb1ac380b8b49297811a520bf6a4",
+      "operation_receipt_sha256": "1b2c935669eb4b1b37fe1b43352e05da3358743e0729202368dac4af6707e1d5",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-SIMULATION",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"SIMULATION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"2187514bdec4fc14c481d49889859b6db71369f20aa4c6d18ff73ba912ba8bf9\"\n}\n",
+      "exact_sha256": "ba823a6f1dee4788d360b811d603911958368983855459d5df5cda949195a227",
+      "operation_receipt_sha256": "2187514bdec4fc14c481d49889859b6db71369f20aa4c6d18ff73ba912ba8bf9",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "purpose-SUPPORT",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"SUPPORT\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"da043c611f8f4bf108525d6b11f50fa952335a475ab40e2c0818a90fa371f52e\"\n}\n",
+      "exact_sha256": "c9553baf8c925df2cbc81797994d6ac3000659bf6cb8cc9a2f006d665adfde90",
+      "operation_receipt_sha256": "da043c611f8f4bf108525d6b11f50fa952335a475ab40e2c0818a90fa371f52e",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "participants-1",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\"\n  ],\n  \"consent_record_sha256\": [\n    \"0000000000000000000000000000000000000000000000000000000000000000\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-00\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-40b0085bb961c534750e7b68\",\n  \"operation_receipt_sha256\": \"dc3e241eee3619e935f25c1d024fd4cf900c112fb7e5e95ac03274af08bb9d06\"\n}\n",
+      "exact_sha256": "084385ed60de6ebf1a5a4dcb9e07124d9ae8c382a59f5045b266a0a1d883aa09",
+      "operation_receipt_sha256": "dc3e241eee3619e935f25c1d024fd4cf900c112fb7e5e95ac03274af08bb9d06",
+      "operation_id": "consent-access-40b0085bb961c534750e7b68",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "participants-64",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000004\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000005\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000006\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000007\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000008\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000009\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000010\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000011\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000012\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000013\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000014\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000015\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000016\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000017\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000018\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000019\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000020\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000021\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000022\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000023\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000024\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000025\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000026\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000027\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000028\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000029\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000030\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000031\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000032\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000033\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000034\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000035\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000036\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000037\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000038\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000039\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000040\"\n  ],\n  \"consent_record_sha256\": [\n    \"0000000000000000000000000000000000000000000000000000000000000000\",\n    \"0000000000000000000000000000000000000000000000000000000000000001\",\n    \"0000000000000000000000000000000000000000000000000000000000000002\",\n    \"0000000000000000000000000000000000000000000000000000000000000003\",\n    \"0000000000000000000000000000000000000000000000000000000000000004\",\n    \"0000000000000000000000000000000000000000000000000000000000000005\",\n    \"0000000000000000000000000000000000000000000000000000000000000006\",\n    \"0000000000000000000000000000000000000000000000000000000000000007\",\n    \"0000000000000000000000000000000000000000000000000000000000000008\",\n    \"0000000000000000000000000000000000000000000000000000000000000009\",\n    \"000000000000000000000000000000000000000000000000000000000000000a\",\n    \"000000000000000000000000000000000000000000000000000000000000000b\",\n    \"000000000000000000000000000000000000000000000000000000000000000c\",\n    \"000000000000000000000000000000000000000000000000000000000000000d\",\n    \"000000000000000000000000000000000000000000000000000000000000000e\",\n    \"000000000000000000000000000000000000000000000000000000000000000f\",\n    \"0000000000000000000000000000000000000000000000000000000000000010\",\n    \"0000000000000000000000000000000000000000000000000000000000000011\",\n    \"0000000000000000000000000000000000000000000000000000000000000012\",\n    \"0000000000000000000000000000000000000000000000000000000000000013\",\n    \"0000000000000000000000000000000000000000000000000000000000000014\",\n    \"0000000000000000000000000000000000000000000000000000000000000015\",\n    \"0000000000000000000000000000000000000000000000000000000000000016\",\n    \"0000000000000000000000000000000000000000000000000000000000000017\",\n    \"0000000000000000000000000000000000000000000000000000000000000018\",\n    \"0000000000000000000000000000000000000000000000000000000000000019\",\n    \"000000000000000000000000000000000000000000000000000000000000001a\",\n    \"000000000000000000000000000000000000000000000000000000000000001b\",\n    \"000000000000000000000000000000000000000000000000000000000000001c\",\n    \"000000000000000000000000000000000000000000000000000000000000001d\",\n    \"000000000000000000000000000000000000000000000000000000000000001e\",\n    \"000000000000000000000000000000000000000000000000000000000000001f\",\n    \"0000000000000000000000000000000000000000000000000000000000000020\",\n    \"0000000000000000000000000000000000000000000000000000000000000021\",\n    \"0000000000000000000000000000000000000000000000000000000000000022\",\n    \"0000000000000000000000000000000000000000000000000000000000000023\",\n    \"0000000000000000000000000000000000000000000000000000000000000024\",\n    \"0000000000000000000000000000000000000000000000000000000000000025\",\n    \"0000000000000000000000000000000000000000000000000000000000000026\",\n    \"0000000000000000000000000000000000000000000000000000000000000027\",\n    \"0000000000000000000000000000000000000000000000000000000000000028\",\n    \"0000000000000000000000000000000000000000000000000000000000000029\",\n    \"000000000000000000000000000000000000000000000000000000000000002a\",\n    \"000000000000000000000000000000000000000000000000000000000000002b\",\n    \"000000000000000000000000000000000000000000000000000000000000002c\",\n    \"000000000000000000000000000000000000000000000000000000000000002d\",\n    \"000000000000000000000000000000000000000000000000000000000000002e\",\n    \"000000000000000000000000000000000000000000000000000000000000002f\",\n    \"0000000000000000000000000000000000000000000000000000000000000030\",\n    \"0000000000000000000000000000000000000000000000000000000000000031\",\n    \"0000000000000000000000000000000000000000000000000000000000000032\",\n    \"0000000000000000000000000000000000000000000000000000000000000033\",\n    \"0000000000000000000000000000000000000000000000000000000000000034\",\n    \"0000000000000000000000000000000000000000000000000000000000000035\",\n    \"0000000000000000000000000000000000000000000000000000000000000036\",\n    \"0000000000000000000000000000000000000000000000000000000000000037\",\n    \"0000000000000000000000000000000000000000000000000000000000000038\",\n    \"0000000000000000000000000000000000000000000000000000000000000039\",\n    \"000000000000000000000000000000000000000000000000000000000000003a\",\n    \"000000000000000000000000000000000000000000000000000000000000003b\",\n    \"000000000000000000000000000000000000000000000000000000000000003c\",\n    \"000000000000000000000000000000000000000000000000000000000000003d\",\n    \"000000000000000000000000000000000000000000000000000000000000003e\",\n    \"000000000000000000000000000000000000000000000000000000000000003f\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-00\",\n    \"person-01\",\n    \"person-02\",\n    \"person-03\",\n    \"person-04\",\n    \"person-05\",\n    \"person-06\",\n    \"person-07\",\n    \"person-08\",\n    \"person-09\",\n    \"person-10\",\n    \"person-11\",\n    \"person-12\",\n    \"person-13\",\n    \"person-14\",\n    \"person-15\",\n    \"person-16\",\n    \"person-17\",\n    \"person-18\",\n    \"person-19\",\n    \"person-20\",\n    \"person-21\",\n    \"person-22\",\n    \"person-23\",\n    \"person-24\",\n    \"person-25\",\n    \"person-26\",\n    \"person-27\",\n    \"person-28\",\n    \"person-29\",\n    \"person-30\",\n    \"person-31\",\n    \"person-32\",\n    \"person-33\",\n    \"person-34\",\n    \"person-35\",\n    \"person-36\",\n    \"person-37\",\n    \"person-38\",\n    \"person-39\",\n    \"person-40\",\n    \"person-41\",\n    \"person-42\",\n    \"person-43\",\n    \"person-44\",\n    \"person-45\",\n    \"person-46\",\n    \"person-47\",\n    \"person-48\",\n    \"person-49\",\n    \"person-50\",\n    \"person-51\",\n    \"person-52\",\n    \"person-53\",\n    \"person-54\",\n    \"person-55\",\n    \"person-56\",\n    \"person-57\",\n    \"person-58\",\n    \"person-59\",\n    \"person-60\",\n    \"person-61\",\n    \"person-62\",\n    \"person-63\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-42b38facaec87c1b36c8e987\",\n  \"operation_receipt_sha256\": \"33bbc58f9cf8cb863539e3a4f68b82ec4f5880d4b0426a69fb77b6d4215d5162\"\n}\n",
+      "exact_sha256": "258102d61809229c0966c523e20a736d768f6e80a9bee441ecda70243ac660e8",
+      "operation_receipt_sha256": "33bbc58f9cf8cb863539e3a4f68b82ec4f5880d4b0426a69fb77b6d4215d5162",
+      "operation_id": "consent-access-42b38facaec87c1b36c8e987",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "duplicate-digest-is-not-inferred-authority",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"4444444444444444444444444444444444444444444444444444444444444444\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-2afb9f0f58fad4526b9fd46a\",\n  \"operation_receipt_sha256\": \"f1eb4c0c811f387203a39d03650ec9e8efd91582801ba9a8dc1fb548ec5e12e6\"\n}\n",
+      "exact_sha256": "0e63294f91f1423f5f8bc7731d8c11b1e152c318ce39e0bd88e2eb7e4dbc5aac",
+      "operation_receipt_sha256": "f1eb4c0c811f387203a39d03650ec9e8efd91582801ba9a8dc1fb548ec5e12e6",
+      "operation_id": "consent-access-2afb9f0f58fad4526b9fd46a",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "alias-order-follows-participants",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"z-last\",\n    \"a-first\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"4e044df7fc0594a8e0c0c47b82f89e3293d9ab6ebecce8fe18b4e5f0d698f0ca\"\n}\n",
+      "exact_sha256": "bcbadab107abe53fd9576a55b5ed35a93a9032fd3ba7204f98db67ce0091f2a0",
+      "operation_receipt_sha256": "4e044df7fc0594a8e0c0c47b82f89e3293d9ab6ebecce8fe18b4e5f0d698f0ca",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "alias-limits",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"abc\",\n    \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"17039d5d0066d7261ad5be802628cc0b3582137b4c721edf0302f177c61c0b35\"\n}\n",
+      "exact_sha256": "6b5356da1a09c78f2e119d6a60d614c0809f8f04603b35dbb7f17eb94b32a991",
+      "operation_receipt_sha256": "17039d5d0066d7261ad5be802628cc0b3582137b4c721edf0302f177c61c0b35",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "zone-minimum",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:abc\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-9fe670d4c2762e583b78c8f6\",\n  \"operation_receipt_sha256\": \"7826c5acfab9cbe27b0b794e6cca8c19902421b28701cef1425ea371214fda9b\"\n}\n",
+      "exact_sha256": "def90e765445a3f09e1919f5802c94748cd6fee76a8737558a14bc0f99228721",
+      "operation_receipt_sha256": "7826c5acfab9cbe27b0b794e6cca8c19902421b28701cef1425ea371214fda9b",
+      "operation_id": "consent-access-9fe670d4c2762e583b78c8f6",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "zone-maximum",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-d5b7731af97997bc171b2915\",\n  \"operation_receipt_sha256\": \"ab8de3692cfca8bb862764049b54e7ef0c36b2d1ceb31630f7787e877b622f5e\"\n}\n",
+      "exact_sha256": "1e717a77bef6a2859e44daa95961ba3bf2ef6a523e47d7c46fdf85e21126c0d3",
+      "operation_receipt_sha256": "ab8de3692cfca8bb862764049b54e7ef0c36b2d1ceb31630f7787e877b622f5e",
+      "operation_id": "consent-access-d5b7731af97997bc171b2915",
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "offset-order",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T13:00:00+02:00\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"a6b774afdfe75588c2ef4f4581ad90d5977dd4dc5a37cb03a0ad8e83fb8330df\"\n}\n",
+      "exact_sha256": "7ab2f9da215aa55c77708e3436f46be8b939fc9c687a6b85a6b808ec4f22a2f1",
+      "operation_receipt_sha256": "a6b774afdfe75588c2ef4f4581ad90d5977dd4dc5a37cb03a0ad8e83fb8330df",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "offset-order",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"ecf7216efa35e2ca9b344a42c66d9b813a6e89456d53731dc26622073129d72c\"\n}\n",
+      "exact_sha256": "8c440ee911015a239223cbbcab1407be1f9c7d9b87abeccf9fb697aca9063c43",
+      "operation_receipt_sha256": "ecf7216efa35e2ca9b344a42c66d9b813a6e89456d53731dc26622073129d72c",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "preepoch-microsecond-equal",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"1970-01-01T00:59:59.9999990+01:00\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"1969-12-31T23:59:59.9999999Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b8f51e8798f128467b2d7c6d\",\n  \"operation_receipt_sha256\": \"8730a72a56faa59a9088724d74d4b23b9e511427887726fb4c08ad6c582bfcd3\"\n}\n",
+      "exact_sha256": "adfbcd77865e5388ece82a8335e19ad9b7f1b86f05aaaf9a975fc840a2b4745d",
+      "operation_receipt_sha256": "8730a72a56faa59a9088724d74d4b23b9e511427887726fb4c08ad6c582bfcd3",
+      "operation_id": "consent-access-b8f51e8798f128467b2d7c6d",
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "preepoch-microsecond-equal",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"1970-01-01T00:59:59.9999990+01:00\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"e12001532d42da1585b83ab27e397fc91b815935da3a849dfdb148cbf531e7e3\"\n}\n",
+      "exact_sha256": "b9f95d099302888226ef3bf1d876bb6f0883e953e16a3e65d23bfc77b0d82885",
+      "operation_receipt_sha256": "e12001532d42da1585b83ab27e397fc91b815935da3a849dfdb148cbf531e7e3",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "submicrosecond-equal",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00.0000001Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T12:00:00.0000009Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-6b366c253eb73079ba2f3d8b\",\n  \"operation_receipt_sha256\": \"662229e56445634f0e6748904f52488de3ba9c611c549ac520bda0433a3c0296\"\n}\n",
+      "exact_sha256": "f7f5120da37dfa3c5ca104f0c815d4ba2191be76beb69ddf48fcff9d0a418fbc",
+      "operation_receipt_sha256": "662229e56445634f0e6748904f52488de3ba9c611c549ac520bda0433a3c0296",
+      "operation_id": "consent-access-6b366c253eb73079ba2f3d8b",
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "submicrosecond-equal",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00.0000001Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"fd4216717acc471c50f27cabcc1e4d8b43a81969cde794baebf74157f479b9cb\"\n}\n",
+      "exact_sha256": "bea89f1f964bfac256901ca9b75db5ec13123618f5d620c9e21fc95ec9cc4aac",
+      "operation_receipt_sha256": "fd4216717acc471c50f27cabcc1e4d8b43a81969cde794baebf74157f479b9cb",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "consent",
+      "name": "leap-date",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2024-02-29T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2024-02-29T12:00:00Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-03c9a6e5bc49b8dda491ad39\",\n  \"operation_receipt_sha256\": \"83118e66a8602d542f1265070adf6fa6ed949c9428ce13e55a1c1db46fffcc31\"\n}\n",
+      "exact_sha256": "8e1b2981163923536d304f343f60cd7b4f51e18973e14c780cf5dc6d42222696",
+      "operation_receipt_sha256": "83118e66a8602d542f1265070adf6fa6ed949c9428ce13e55a1c1db46fffcc31",
+      "operation_id": "consent-access-03c9a6e5bc49b8dda491ad39",
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "leap-date",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2024-02-29T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"43fc31730ac68fde89664ee57e5d13f1ac32b95093b6dd804b8c9b95668f2e63\"\n}\n",
+      "exact_sha256": "7467a56333cb6361121d3f39f1fdd2281b85af1240ab4af91f442f74b74a6f29",
+      "operation_receipt_sha256": "43fc31730ac68fde89664ee57e5d13f1ac32b95093b6dd804b8c9b95668f2e63",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "local-year-spill-valid-0001-01-01T00:00:00+01:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"0001-01-01T00:00:00+01:00\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"0a3475e878a93430802429fbb97de8ac98e6016393acd3d77c9b71be67a03418\"\n}\n",
+      "exact_sha256": "336a195835d282e0cbaa85d1062b3c31680e596375896c04142b402974682de6",
+      "operation_receipt_sha256": "0a3475e878a93430802429fbb97de8ac98e6016393acd3d77c9b71be67a03418",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "local-year-spill-valid-9999-12-31T23:59:59-01:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"9999-12-31T23:59:59-01:00\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"a8d91b37a6f05855d7f7c77b0be981e6539f3dee6bcc9ce37052e5e15e3e2f15\"\n}\n",
+      "exact_sha256": "5691308a1de7bef02da9a061f041bc65e67f89a55ea6d5b02af202bf1708835e",
+      "operation_receipt_sha256": "a8d91b37a6f05855d7f7c77b0be981e6539f3dee6bcc9ce37052e5e15e3e2f15",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "tenant-endpoint-10",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:0ab\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"17b9f912e02838c662dfa0f3e22e7fa336dd292a4ab2b068b91a3fe95dfdad96\"\n}\n",
+      "exact_sha256": "8fdefa01f773bea6267a0f3f9e1944be1fd50c31da9c3ff0719b04ba7df53fbd",
+      "operation_receipt_sha256": "17b9f912e02838c662dfa0f3e22e7fa336dd292a4ab2b068b91a3fe95dfdad96",
+      "operation_id": null,
+      "expected_error": null
+    },
+    {
+      "family": "export",
+      "name": "tenant-endpoint-71",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"a7646be2dccc9f3721786d0b519a298814bce3a5e074447b28439ab401e81694\"\n}\n",
+      "exact_sha256": "cfdeebee9ffbf02754d4a636996dd1642cab1ca1a176e7ed500f141e44d8af8a",
+      "operation_receipt_sha256": "a7646be2dccc9f3721786d0b519a298814bce3a5e074447b28439ab401e81694",
+      "operation_id": null,
+      "expected_error": null
+    }
+  ],
+  "negative_cases": [
+    {
+      "family": "consent",
+      "name": "invalid-schema_version",
+      "wire": "{\n  \"schema_version\": \"1.0.1\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"02179501e8d7ddff73cec282cfbc2f8105221c3a7a542269325742f74597bdd5\"\n}\n",
+      "exact_sha256": "f1e46855e8b4af6628889e946d317734d0605cd5c55f9eea9f732f569be0ff3b",
+      "operation_receipt_sha256": "02179501e8d7ddff73cec282cfbc2f8105221c3a7a542269325742f74597bdd5",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "invalid-operation",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"PROCESSING\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-e12c26d8d84f2963b53b6e08\",\n  \"operation_receipt_sha256\": \"3935b0c4c95efba80be157a597591512ad7f91de559f2932957629cf3f0da392\"\n}\n",
+      "exact_sha256": "bcbba752b3b7562a804afcaac8c78c058849ff3239d4021c6fdd7e115a02d9a2",
+      "operation_receipt_sha256": "3935b0c4c95efba80be157a597591512ad7f91de559f2932957629cf3f0da392",
+      "operation_id": "consent-access-e12c26d8d84f2963b53b6e08",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "invalid-purpose",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"UNKNOWN\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-aa777cde47acaee8302f85f0\",\n  \"operation_receipt_sha256\": \"92f3764afce98737c8cdb0a5adee4ac64d200a6636d25902d076a0e525f79be0\"\n}\n",
+      "exact_sha256": "9280b58b3b41fff216ec763f2007d64585c24a6b053011ec52450e8def34cf91",
+      "operation_receipt_sha256": "92f3764afce98737c8cdb0a5adee4ac64d200a6636d25902d076a0e525f79be0",
+      "operation_id": "consent-access-aa777cde47acaee8302f85f0",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "invalid-authorized",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": false,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"a1c42e81dd938781f9b1043f34cf9e4251b161ae4fb7f4638f4296759e4fecd1\"\n}\n",
+      "exact_sha256": "e830c8b3a945dd47cd6922024d99dd9ebc48b079221c0e5ac3744c522a762be5",
+      "operation_receipt_sha256": "a1c42e81dd938781f9b1043f34cf9e4251b161ae4fb7f4638f4296759e4fecd1",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "invalid-decision_code",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"PASS\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"178f9cc15c0fdd7843cb005837facc026f1afbc8188f59c92a42e6becf2fec14\"\n}\n",
+      "exact_sha256": "c001b67e5ac14849de40027cff88df323e591dab16f33d57e506ec79cb3815b4",
+      "operation_receipt_sha256": "178f9cc15c0fdd7843cb005837facc026f1afbc8188f59c92a42e6becf2fec14",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "wrong-receipt-hash",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}\n",
+      "exact_sha256": "4192fdb425df1dfa34860fa5d6b0d13ea534c496fce36830c5b296c54175bddd",
+      "operation_receipt_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "HashMismatch"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-2026-01-02T12:00:00z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-cb721c974c00c04ae9a4f012\",\n  \"operation_receipt_sha256\": \"1d46d3f83983c42f6dfd930e1c9eb786ac9e239aada02dd754a98d9dd7534d9c\"\n}\n",
+      "exact_sha256": "fe7f914d930dab3b8f1c7d703e11b1acf4542487a0f35cffdf434cd88e2aca0e",
+      "operation_receipt_sha256": "1d46d3f83983c42f6dfd930e1c9eb786ac9e239aada02dd754a98d9dd7534d9c",
+      "operation_id": "consent-access-cb721c974c00c04ae9a4f012",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-2026-01-02T12:00:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-86d5a5347d49b846d6be2da0\",\n  \"operation_receipt_sha256\": \"1a4a3396aa7b87ad54a4976e45306e18b58e28d6db63db2a3c2cdda42e0dc7a7\"\n}\n",
+      "exact_sha256": "36c9b0ea18f839f79bd3127a3a5ea96bc06b1f7c99218a0a8594ab970e2b1661",
+      "operation_receipt_sha256": "1a4a3396aa7b87ad54a4976e45306e18b58e28d6db63db2a3c2cdda42e0dc7a7",
+      "operation_id": "consent-access-86d5a5347d49b846d6be2da0",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-2026-02-30T12:00:00Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-02-30T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-7b29cb6ae5b85be8209c876e\",\n  \"operation_receipt_sha256\": \"14ce402bc4022ede64ba9afa6fed8e1433c757c8f539f7c5a1a491aba2e1db23\"\n}\n",
+      "exact_sha256": "a69d8d0131b645e7bfb5655465c27b91c9b00527ad1981cddc8b077f1105b87d",
+      "operation_receipt_sha256": "14ce402bc4022ede64ba9afa6fed8e1433c757c8f539f7c5a1a491aba2e1db23",
+      "operation_id": "consent-access-7b29cb6ae5b85be8209c876e",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-2026-01-02T12:00:60Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:60Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-98f1cf00b07fce8f14834b81\",\n  \"operation_receipt_sha256\": \"b39c848f99c6b1c8b180e76863b4c7a09740220a19ce24fd121648e8e5115696\"\n}\n",
+      "exact_sha256": "11606347817bffd7df71c669b9dd4557148168956a935acad9cf2b4751fdb82e",
+      "operation_receipt_sha256": "b39c848f99c6b1c8b180e76863b4c7a09740220a19ce24fd121648e8e5115696",
+      "operation_id": "consent-access-98f1cf00b07fce8f14834b81",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-2026-01-02T24:00:00Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T24:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-3b20681eff361f295421b230\",\n  \"operation_receipt_sha256\": \"fb0e62013c3bd80728a426f5c410fe4539de4ef5babb8bbf4d2c91a81cee0693\"\n}\n",
+      "exact_sha256": "47900d9b550660fea96b7fbe17d24e158f34d7280e36103183e4eb55062728ea",
+      "operation_receipt_sha256": "fb0e62013c3bd80728a426f5c410fe4539de4ef5babb8bbf4d2c91a81cee0693",
+      "operation_id": "consent-access-3b20681eff361f295421b230",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-0000-01-02T12:00:00Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"0000-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-65ec831c7af396e453eaecaf\",\n  \"operation_receipt_sha256\": \"e00207cb92eee3ac9954ab1525773142dc1546fe99a32996898f22fa9a8aa604\"\n}\n",
+      "exact_sha256": "048788fe59f6bdeb830d4449afeaad391d22a82142e4b5cad9eee4b0d1b2e62d",
+      "operation_receipt_sha256": "e00207cb92eee3ac9954ab1525773142dc1546fe99a32996898f22fa9a8aa604",
+      "operation_id": "consent-access-65ec831c7af396e453eaecaf",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-2026-01-02T12:00:00+24:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00+24:00\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-2a9e582b33c63d6d2b33de47\",\n  \"operation_receipt_sha256\": \"b58f6c2d6af8f9f05698d3f3be7b96150d3ab5cd8e3a99a16bf696f67aca9370\"\n}\n",
+      "exact_sha256": "0b515be96cfcc2fced10948257eaa70d2685daf8e9d34c11ac0f1badc9a805f8",
+      "operation_receipt_sha256": "b58f6c2d6af8f9f05698d3f3be7b96150d3ab5cd8e3a99a16bf696f67aca9370",
+      "operation_id": "consent-access-2a9e582b33c63d6d2b33de47",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unsupported-time-2026-01-02 12:00:00+00:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02 12:00:00+00:00\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-327281607ddfd7340d96b125\",\n  \"operation_receipt_sha256\": \"b6a2d4712d8cda5d2e843d122929514390be08e16dbddb104f00a2b9f9954b4b\"\n}\n",
+      "exact_sha256": "f7d9e7636831012083a19be98c6dc244df353933ea5f95c993eeb090d4271a8d",
+      "operation_receipt_sha256": "b6a2d4712d8cda5d2e843d122929514390be08e16dbddb104f00a2b9f9954b4b",
+      "operation_id": "consent-access-327281607ddfd7340d96b125",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "invalid-schema_version",
+      "wire": "{\n  \"schema_version\": \"1.0.1\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"79abbbcb6a599e2bb6da8b7763e4b481306d3b192b5a053797dddc6fbaeb3f4b\"\n}\n",
+      "exact_sha256": "7b2e3fd3209a2f13ad9c68a92c83b22d36bc8dd3d7264b62154130f9d3b4801d",
+      "operation_receipt_sha256": "79abbbcb6a599e2bb6da8b7763e4b481306d3b192b5a053797dddc6fbaeb3f4b",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "invalid-operation",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"PROCESSING\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"0278ddfc7ea012122f8f1bed50f7d4b781774a05d5d52fc5b6a381ce0fc958b4\"\n}\n",
+      "exact_sha256": "da854c6664aa94946fcbc0f47b498390d19c162005897c36f69e47ac89fdb7a6",
+      "operation_receipt_sha256": "0278ddfc7ea012122f8f1bed50f7d4b781774a05d5d52fc5b6a381ce0fc958b4",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "invalid-purpose",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"UNKNOWN\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"ff42d0491e43390be74d7b499c0bf5662399a459e96dfbf790340d7f2e89acae\"\n}\n",
+      "exact_sha256": "d036c0efc765a85402498015f4657c359ba28c406fd37783a4246477d3460311",
+      "operation_receipt_sha256": "ff42d0491e43390be74d7b499c0bf5662399a459e96dfbf790340d7f2e89acae",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "invalid-authorized",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": false,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"c07f1327716adf2f9380bbab0d6586a986e5c96e94e54fae948dfc04c23486bb\"\n}\n",
+      "exact_sha256": "272bafbb2353f9763caaaf12f9078c0b256f689ac36615bc643314b6631838f2",
+      "operation_receipt_sha256": "c07f1327716adf2f9380bbab0d6586a986e5c96e94e54fae948dfc04c23486bb",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "invalid-decision_code",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"PASS\",\n  \"operation_receipt_sha256\": \"63cb834ec5602d6130fb80ddf1a6c72059f44598d644143ed0a0691c1fe5aade\"\n}\n",
+      "exact_sha256": "8c8d2d6cca60803f25364b410a12fb54a437ed470ca1402e34bd82015dbf5666",
+      "operation_receipt_sha256": "63cb834ec5602d6130fb80ddf1a6c72059f44598d644143ed0a0691c1fe5aade",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "wrong-receipt-hash",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}\n",
+      "exact_sha256": "966294a022db8536e26eb5cf930e0d3ce51c93b25244183ab89ae040885caea0",
+      "operation_receipt_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "operation_id": null,
+      "expected_error": "HashMismatch"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-2026-01-02T12:00:00z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"94248465f22393d9c6f3f6609384e8775fe9272dc1c34e9c1bb9620972183826\"\n}\n",
+      "exact_sha256": "20d242a7dfa3d13e773539c815669e19199abc1e73d300d63ed17b883fab37c0",
+      "operation_receipt_sha256": "94248465f22393d9c6f3f6609384e8775fe9272dc1c34e9c1bb9620972183826",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-2026-01-02T12:00:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"36e328e367d6dd2f24935bc2d352eef8b6c8a799b918edf1714b815fe66ab99c\"\n}\n",
+      "exact_sha256": "42dcaa8edaacbc0bace8cdb8684011d1090be33d04e3cb13ba8aa6e90b64459c",
+      "operation_receipt_sha256": "36e328e367d6dd2f24935bc2d352eef8b6c8a799b918edf1714b815fe66ab99c",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-2026-02-30T12:00:00Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-02-30T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"460d36ef2fdf666f0961bf94b89592e4052ff20c7cd7b47546ebdee3f250e897\"\n}\n",
+      "exact_sha256": "b43ecc8c1ef2bad2da4caf7df1fd6c5a2684960aaef19a88de460610eda988cb",
+      "operation_receipt_sha256": "460d36ef2fdf666f0961bf94b89592e4052ff20c7cd7b47546ebdee3f250e897",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-2026-01-02T12:00:60Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:60Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"7b2bd7b4e1418518d62d77fd67efe19e5a21676bf76c25872dbf1864db99f98b\"\n}\n",
+      "exact_sha256": "43c4c20a26499bbace54b22c2c55cea2cd99def9f86ee27593c0889ed910f0df",
+      "operation_receipt_sha256": "7b2bd7b4e1418518d62d77fd67efe19e5a21676bf76c25872dbf1864db99f98b",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-2026-01-02T24:00:00Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T24:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"42082bd579544bd465c1265bed0180fa390869b1e05100593eb7493d6128a4c7\"\n}\n",
+      "exact_sha256": "98e16a2f8aad2c7c7e65f4d973d94554e66bbe7811ebc597a816f13321ac6479",
+      "operation_receipt_sha256": "42082bd579544bd465c1265bed0180fa390869b1e05100593eb7493d6128a4c7",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-0000-01-02T12:00:00Z",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"0000-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"fa97fb9b7f439973236dcd50c8deaa3156c3ebcf7e6b0e059ed9363a47d21568\"\n}\n",
+      "exact_sha256": "9b8e9358d147d63b87cd038df6922ea5c66c9754a457e8f45504b8a865fece82",
+      "operation_receipt_sha256": "fa97fb9b7f439973236dcd50c8deaa3156c3ebcf7e6b0e059ed9363a47d21568",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-2026-01-02T12:00:00+24:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00+24:00\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"5ee4e9c809bc38da838ab448ec82625460e0dd44a62dcbf45b87113e933ae7c9\"\n}\n",
+      "exact_sha256": "e40647e92674dbe195c2d26cce5ba8e1f31af72d8c49c699840c377b819f68d2",
+      "operation_receipt_sha256": "5ee4e9c809bc38da838ab448ec82625460e0dd44a62dcbf45b87113e933ae7c9",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "unsupported-time-2026-01-02 12:00:00+00:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02 12:00:00+00:00\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"dd4a78a1cb4d866c8de0e414685c1cf3f92e03d12f87aca43d6777296236bb1f\"\n}\n",
+      "exact_sha256": "2b30d67d7149a6999b302e5b3cb7f007c0e7ede3fd239b4edec4730aa4343f35",
+      "operation_receipt_sha256": "dd4a78a1cb4d866c8de0e414685c1cf3f92e03d12f87aca43d6777296236bb1f",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "participants-0",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [],\n  \"consent_record_sha256\": [],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-1a7c5a908eb5e9f576726323\",\n  \"operation_receipt_sha256\": \"63a6b95f045956452466e24bcaf07049b719f9f447b67be0a289c9c7e14b6bb8\"\n}\n",
+      "exact_sha256": "f5f930331699930b3311a5e4f547d1c63a29e93f342b093409b2ba5a0f56440f",
+      "operation_receipt_sha256": "63a6b95f045956452466e24bcaf07049b719f9f447b67be0a289c9c7e14b6bb8",
+      "operation_id": "consent-access-1a7c5a908eb5e9f576726323",
+      "expected_error": "ResourceLimit"
+    },
+    {
+      "family": "consent",
+      "name": "participants-65",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000001\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000004\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000005\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000006\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000007\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000008\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000009\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000000f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000010\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000011\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000012\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000013\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000014\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000015\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000016\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000017\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000018\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000019\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000001f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000020\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000021\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000022\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000023\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000024\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000025\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000026\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000027\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000028\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000029\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000002f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000030\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000031\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000032\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000033\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000034\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000035\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000036\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000037\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000038\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000039\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003a\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003b\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003c\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003d\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003e\",\n    \"hw:v2:participant:11111111111111111111111111111111:0000000000000000000000000000003f\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000040\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000041\"\n  ],\n  \"consent_record_sha256\": [\n    \"0000000000000000000000000000000000000000000000000000000000000000\",\n    \"0000000000000000000000000000000000000000000000000000000000000001\",\n    \"0000000000000000000000000000000000000000000000000000000000000002\",\n    \"0000000000000000000000000000000000000000000000000000000000000003\",\n    \"0000000000000000000000000000000000000000000000000000000000000004\",\n    \"0000000000000000000000000000000000000000000000000000000000000005\",\n    \"0000000000000000000000000000000000000000000000000000000000000006\",\n    \"0000000000000000000000000000000000000000000000000000000000000007\",\n    \"0000000000000000000000000000000000000000000000000000000000000008\",\n    \"0000000000000000000000000000000000000000000000000000000000000009\",\n    \"000000000000000000000000000000000000000000000000000000000000000a\",\n    \"000000000000000000000000000000000000000000000000000000000000000b\",\n    \"000000000000000000000000000000000000000000000000000000000000000c\",\n    \"000000000000000000000000000000000000000000000000000000000000000d\",\n    \"000000000000000000000000000000000000000000000000000000000000000e\",\n    \"000000000000000000000000000000000000000000000000000000000000000f\",\n    \"0000000000000000000000000000000000000000000000000000000000000010\",\n    \"0000000000000000000000000000000000000000000000000000000000000011\",\n    \"0000000000000000000000000000000000000000000000000000000000000012\",\n    \"0000000000000000000000000000000000000000000000000000000000000013\",\n    \"0000000000000000000000000000000000000000000000000000000000000014\",\n    \"0000000000000000000000000000000000000000000000000000000000000015\",\n    \"0000000000000000000000000000000000000000000000000000000000000016\",\n    \"0000000000000000000000000000000000000000000000000000000000000017\",\n    \"0000000000000000000000000000000000000000000000000000000000000018\",\n    \"0000000000000000000000000000000000000000000000000000000000000019\",\n    \"000000000000000000000000000000000000000000000000000000000000001a\",\n    \"000000000000000000000000000000000000000000000000000000000000001b\",\n    \"000000000000000000000000000000000000000000000000000000000000001c\",\n    \"000000000000000000000000000000000000000000000000000000000000001d\",\n    \"000000000000000000000000000000000000000000000000000000000000001e\",\n    \"000000000000000000000000000000000000000000000000000000000000001f\",\n    \"0000000000000000000000000000000000000000000000000000000000000020\",\n    \"0000000000000000000000000000000000000000000000000000000000000021\",\n    \"0000000000000000000000000000000000000000000000000000000000000022\",\n    \"0000000000000000000000000000000000000000000000000000000000000023\",\n    \"0000000000000000000000000000000000000000000000000000000000000024\",\n    \"0000000000000000000000000000000000000000000000000000000000000025\",\n    \"0000000000000000000000000000000000000000000000000000000000000026\",\n    \"0000000000000000000000000000000000000000000000000000000000000027\",\n    \"0000000000000000000000000000000000000000000000000000000000000028\",\n    \"0000000000000000000000000000000000000000000000000000000000000029\",\n    \"000000000000000000000000000000000000000000000000000000000000002a\",\n    \"000000000000000000000000000000000000000000000000000000000000002b\",\n    \"000000000000000000000000000000000000000000000000000000000000002c\",\n    \"000000000000000000000000000000000000000000000000000000000000002d\",\n    \"000000000000000000000000000000000000000000000000000000000000002e\",\n    \"000000000000000000000000000000000000000000000000000000000000002f\",\n    \"0000000000000000000000000000000000000000000000000000000000000030\",\n    \"0000000000000000000000000000000000000000000000000000000000000031\",\n    \"0000000000000000000000000000000000000000000000000000000000000032\",\n    \"0000000000000000000000000000000000000000000000000000000000000033\",\n    \"0000000000000000000000000000000000000000000000000000000000000034\",\n    \"0000000000000000000000000000000000000000000000000000000000000035\",\n    \"0000000000000000000000000000000000000000000000000000000000000036\",\n    \"0000000000000000000000000000000000000000000000000000000000000037\",\n    \"0000000000000000000000000000000000000000000000000000000000000038\",\n    \"0000000000000000000000000000000000000000000000000000000000000039\",\n    \"000000000000000000000000000000000000000000000000000000000000003a\",\n    \"000000000000000000000000000000000000000000000000000000000000003b\",\n    \"000000000000000000000000000000000000000000000000000000000000003c\",\n    \"000000000000000000000000000000000000000000000000000000000000003d\",\n    \"000000000000000000000000000000000000000000000000000000000000003e\",\n    \"000000000000000000000000000000000000000000000000000000000000003f\",\n    \"0000000000000000000000000000000000000000000000000000000000000040\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-00\",\n    \"person-01\",\n    \"person-02\",\n    \"person-03\",\n    \"person-04\",\n    \"person-05\",\n    \"person-06\",\n    \"person-07\",\n    \"person-08\",\n    \"person-09\",\n    \"person-10\",\n    \"person-11\",\n    \"person-12\",\n    \"person-13\",\n    \"person-14\",\n    \"person-15\",\n    \"person-16\",\n    \"person-17\",\n    \"person-18\",\n    \"person-19\",\n    \"person-20\",\n    \"person-21\",\n    \"person-22\",\n    \"person-23\",\n    \"person-24\",\n    \"person-25\",\n    \"person-26\",\n    \"person-27\",\n    \"person-28\",\n    \"person-29\",\n    \"person-30\",\n    \"person-31\",\n    \"person-32\",\n    \"person-33\",\n    \"person-34\",\n    \"person-35\",\n    \"person-36\",\n    \"person-37\",\n    \"person-38\",\n    \"person-39\",\n    \"person-40\",\n    \"person-41\",\n    \"person-42\",\n    \"person-43\",\n    \"person-44\",\n    \"person-45\",\n    \"person-46\",\n    \"person-47\",\n    \"person-48\",\n    \"person-49\",\n    \"person-50\",\n    \"person-51\",\n    \"person-52\",\n    \"person-53\",\n    \"person-54\",\n    \"person-55\",\n    \"person-56\",\n    \"person-57\",\n    \"person-58\",\n    \"person-59\",\n    \"person-60\",\n    \"person-61\",\n    \"person-62\",\n    \"person-63\",\n    \"person-64\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-5b8b6365417981bc37937e1c\",\n  \"operation_receipt_sha256\": \"91585db5a862b3b52debbf581ea3b9f3570587a74c928d5c2d7e3e6cdcd20277\"\n}\n",
+      "exact_sha256": "9abf431a1c16fa14d8b1debd87c81c05772d08e050aadbf43fd7f1e4ecd670cc",
+      "operation_receipt_sha256": "91585db5a862b3b52debbf581ea3b9f3570587a74c928d5c2d7e3e6cdcd20277",
+      "operation_id": "consent-access-5b8b6365417981bc37937e1c",
+      "expected_error": "ResourceLimit"
+    },
+    {
+      "family": "consent",
+      "name": "duplicate-participant",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-30c466322070f24cd7923297\",\n  \"operation_receipt_sha256\": \"bc41a3c7f7eec1513202384b2085a3aaf5483584b12441fc19086507209a284e\"\n}\n",
+      "exact_sha256": "d27fe7488b22872f1960f1424213fb73e83f5dc99a3a65b5484d30c2c1f3bbec",
+      "operation_receipt_sha256": "bc41a3c7f7eec1513202384b2085a3aaf5483584b12441fc19086507209a284e",
+      "operation_id": "consent-access-30c466322070f24cd7923297",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unordered-participant",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-140c0b6e94cbf2686b69a21d\",\n  \"operation_receipt_sha256\": \"d82a6d8bc1983e2dccf103375d6976d0cf96cada10333b75b4be2c9987b3375c\"\n}\n",
+      "exact_sha256": "d1b13902f94382a14702049111c7cb5f51905f86803b009b0a239107ce2df9aa",
+      "operation_receipt_sha256": "d82a6d8bc1983e2dccf103375d6976d0cf96cada10333b75b4be2c9987b3375c",
+      "operation_id": "consent-access-140c0b6e94cbf2686b69a21d",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "cross-site",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:22222222222222222222222222222222:33333333333333333333333333333333\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-d48a77b3b9055a9ec4d43912\",\n  \"operation_receipt_sha256\": \"ad3cac49c9a704b61e6ca1ecb153cf600c34d3696f60dd7b61974e0818d53969\"\n}\n",
+      "exact_sha256": "a204953230e88da5478caa9b6fc01f7b47e159c61eb91f0047c2e8558e558467",
+      "operation_receipt_sha256": "ad3cac49c9a704b61e6ca1ecb153cf600c34d3696f60dd7b61974e0818d53969",
+      "operation_id": "consent-access-d48a77b3b9055a9ec4d43912",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "zero-participant",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000000\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-7871e3add55ce686e4275bd1\",\n  \"operation_receipt_sha256\": \"81768d4d8b0c146e1e20ddc96781d0be754588a2af267a3cec7f6e96e0edee58\"\n}\n",
+      "exact_sha256": "f472028d6e698724cbc7c39371156ca8dcb99032883886965e7668c568f5ddf6",
+      "operation_receipt_sha256": "81768d4d8b0c146e1e20ddc96781d0be754588a2af267a3cec7f6e96e0edee58",
+      "operation_id": "consent-access-7871e3add55ce686e4275bd1",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "zero-site",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:00000000000000000000000000000000:00000000000000000000000000000002\",\n    \"hw:v2:participant:00000000000000000000000000000000:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-196970310fb387f4b15c1044\",\n  \"operation_receipt_sha256\": \"8fb5df9c8d76723ec26d13a3f0ac1b5f88b2600ed60b0d3edf4cad690f8248e5\"\n}\n",
+      "exact_sha256": "16ac0a9ec3ca52ee6c3129c62f05d37af5053af0bdcbe7b64d097dd04c5d2a74",
+      "operation_receipt_sha256": "8fb5df9c8d76723ec26d13a3f0ac1b5f88b2600ed60b0d3edf4cad690f8248e5",
+      "operation_id": "consent-access-196970310fb387f4b15c1044",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "duplicate-alias",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-one\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"de80345c51d977ef2dc10a5435e726cc1907c5a6d58591a62d94dceaf84dccf6\"\n}\n",
+      "exact_sha256": "bdc466463df63592d8b8117ac90bde35eac3a6058b824bda1b921729a0208641",
+      "operation_receipt_sha256": "de80345c51d977ef2dc10a5435e726cc1907c5a6d58591a62d94dceaf84dccf6",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "missing-alias",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"f8ec44fc27ff7238358f22911fce594b3c9ea06242c86165371a5d1e3504f1c5\"\n}\n",
+      "exact_sha256": "dfe06eea6489dbfbdf2e2a4dba3b619aee439baaf6e0697edda783bf85f198a7",
+      "operation_receipt_sha256": "f8ec44fc27ff7238358f22911fce594b3c9ea06242c86165371a5d1e3504f1c5",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "alias-upper",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"Person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"1c13e251ac64f8531428cccf4422ce7920c7cc085845096412e77cee434dfe9d\"\n}\n",
+      "exact_sha256": "b151f914bbd43364934890d279c64b80753b7cef2a6baf5ae530ae1040543c9a",
+      "operation_receipt_sha256": "1c13e251ac64f8531428cccf4422ce7920c7cc085845096412e77cee434dfe9d",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "alias-short",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"ab\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"d389f8eb1ae7c424661e5dd241f64080bafa40e312baaae92ecd90fefcb772b1\"\n}\n",
+      "exact_sha256": "259ee487f80c2d0141acad59cc83e364c91f6594c2eeaa0d87d2b8fe659ba430",
+      "operation_receipt_sha256": "d389f8eb1ae7c424661e5dd241f64080bafa40e312baaae92ecd90fefcb772b1",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "alias-long",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"7ec5a4640af1ab20c480f696a94d37b4da9479d02fb8d38fa70b227cd93b5017\"\n}\n",
+      "exact_sha256": "2a1fd2bff50209d68e6c422e6cb955aecd9188684196bb6f7bde94272d10ffe3",
+      "operation_receipt_sha256": "7ec5a4640af1ab20c480f696a94d37b4da9479d02fb8d38fa70b227cd93b5017",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "alias-end",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one-\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"9a8598d4fa0ee00b1cfdbfac507ac953252782731d8398bf7bd4be607e82767d\"\n}\n",
+      "exact_sha256": "491e96dba0f77cee8396db67d7bb5f6edbd16b7a2e90f6a78c5eb486e83b65f4",
+      "operation_receipt_sha256": "9a8598d4fa0ee00b1cfdbfac507ac953252782731d8398bf7bd4be607e82767d",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "alias-unicode",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-\\u00e9\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"cd31e6d56bc9482e9b10e245cab86ccba5c63548f2d487d945a2961a83811cc3\"\n}\n",
+      "exact_sha256": "a62f5fadd6215e49a41743fd37aa387083f91358eca1c024354bef36d1f26809",
+      "operation_receipt_sha256": "cd31e6d56bc9482e9b10e245cab86ccba5c63548f2d487d945a2961a83811cc3",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "missing-record",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-5a7b237c06568c1a9302abe5\",\n  \"operation_receipt_sha256\": \"db32d24ef1efe4e092b1ee560e9f4f6ee4e221a75ecbf31fa3870a393c4a0366\"\n}\n",
+      "exact_sha256": "76410e441fc1e572b12abd68abf383e6e2369d19eadc7ad317a3c889f1129693",
+      "operation_receipt_sha256": "db32d24ef1efe4e092b1ee560e9f4f6ee4e221a75ecbf31fa3870a393c4a0366",
+      "operation_id": "consent-access-5a7b237c06568c1a9302abe5",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "unordered-record",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"5555555555555555555555555555555555555555555555555555555555555555\",\n    \"4444444444444444444444444444444444444444444444444444444444444444\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-372b730aa4f6844f5c0db205\",\n  \"operation_receipt_sha256\": \"9ec1e370f85a2f68fabac63d58c633962f87c15690139dd345d8f79f6909f655\"\n}\n",
+      "exact_sha256": "947895da7b9d7c15f000a206a9ae5d1eecf28ac35c97ab82ec5ea6fd34f83f34",
+      "operation_receipt_sha256": "9ec1e370f85a2f68fabac63d58c633962f87c15690139dd345d8f79f6909f655",
+      "operation_id": "consent-access-372b730aa4f6844f5c0db205",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "upper-record",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n    \"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-3f723a3e14f19e7063cad031\",\n  \"operation_receipt_sha256\": \"535bbb704ba1fd9d51d28eef8aa6fdbb588c98180b198adb483744d6154b5182\"\n}\n",
+      "exact_sha256": "53c42514c47c22d47269e0fe3bc9fe8376c66a4582c4c3876d4d312c33e02172",
+      "operation_receipt_sha256": "535bbb704ba1fd9d51d28eef8aa6fdbb588c98180b198adb483744d6154b5182",
+      "operation_id": "consent-access-3f723a3e14f19e7063cad031",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "zone-short",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:ab\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-80cfdeddee47763c355224d4\",\n  \"operation_receipt_sha256\": \"f154b0dfa053d01c1c7f33cfc3174df4f1983439538141a75c6aa897978bfc6b\"\n}\n",
+      "exact_sha256": "ebd692939b8ac47280ebac9def530146820b0de6068ab6ff90b0e9abfe7a95f1",
+      "operation_receipt_sha256": "f154b0dfa053d01c1c7f33cfc3174df4f1983439538141a75c6aa897978bfc6b",
+      "operation_id": "consent-access-80cfdeddee47763c355224d4",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "zone-long",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-fb19bd5d01627c7353fc3c7e\",\n  \"operation_receipt_sha256\": \"b352bc733ea94f53dd7eab324f0623cc0cd2bea2b41d98f0b6cde26a648239ed\"\n}\n",
+      "exact_sha256": "9d0c886bd6db8d48db1714661cea18fd4a7140943cbf3e5f63252c131d9558ec",
+      "operation_receipt_sha256": "b352bc733ea94f53dd7eab324f0623cc0cd2bea2b41d98f0b6cde26a648239ed",
+      "operation_id": "consent-access-fb19bd5d01627c7353fc3c7e",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "zone-slash",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:abc/def\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-65ef4223af511a929bf111b9\",\n  \"operation_receipt_sha256\": \"06e9265f9497dfce41ae66df9998aa2d8dbfa2f8764a2e0549577873938665d7\"\n}\n",
+      "exact_sha256": "d9f0be7a7518925298663e6377b7f06c8b0f100a865e916719add12b876a0e96",
+      "operation_receipt_sha256": "06e9265f9497dfce41ae66df9998aa2d8dbfa2f8764a2e0549577873938665d7",
+      "operation_id": "consent-access-65ef4223af511a929bf111b9",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "wrong-status",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"PASS\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"8c18d508a86264c768eca7011391d36f066847618614bf613bb4a0bacfe991d0\"\n}\n",
+      "exact_sha256": "0b1dd8b65cc795b6193869cadd45ec10d23df6d61e901392b6aa0c03a2c803de",
+      "operation_receipt_sha256": "8c18d508a86264c768eca7011391d36f066847618614bf613bb4a0bacfe991d0",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "privacy-downgrade",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"PUBLIC\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"e5c3ed070d70daa088fb411c16f8e91b5762c49f17375e8924e20b1cd597dc6a\"\n}\n",
+      "exact_sha256": "5fc995aa46a40e03a0a2aa53f2aefbad556c92f4330ed6b7122155d9528e905d",
+      "operation_receipt_sha256": "e5c3ed070d70daa088fb411c16f8e91b5762c49f17375e8924e20b1cd597dc6a",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "reversed-time",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T12:00:00.000001Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-b724d544ad8c4d0467f8f4c8\",\n  \"operation_receipt_sha256\": \"882463e34cb2e478895b9c4138d86edc53aa997908bac1a18db9e8d0ee777fd9\"\n}\n",
+      "exact_sha256": "54df640a90b04b6b01dca62d61fe3c19a4a6699e466059abe867e35b04a9decf",
+      "operation_receipt_sha256": "882463e34cb2e478895b9c4138d86edc53aa997908bac1a18db9e8d0ee777fd9",
+      "operation_id": "consent-access-b724d544ad8c4d0467f8f4c8",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "wrong-operation-identity",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-000000000000000000000000\",\n  \"operation_receipt_sha256\": \"b6df31adf9376ca8266f627c15e555b038a03bc33fdf741e809f972037a39939\"\n}\n",
+      "exact_sha256": "68bfc7bcd82c04592bd2859c900156f3f3f4f591819e258e93f9dcf239e399f3",
+      "operation_receipt_sha256": "b6df31adf9376ca8266f627c15e555b038a03bc33fdf741e809f972037a39939",
+      "operation_id": "consent-access-000000000000000000000000",
+      "expected_error": "HashMismatch"
+    },
+    {
+      "family": "consent",
+      "name": "wrong-identity-valid-outer-hash",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"2026-01-02T11:59:59.1234567Z\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-000000000000000000000000\",\n  \"operation_receipt_sha256\": \"a8e0c66867e681151ce551c5b52608c2ed95d1e0507c2f891732d9b1617f46e3\"\n}\n",
+      "exact_sha256": "cadd0e684edceb9e33298a1cd8486740ae3423035c9c95f9a09bac09830819a9",
+      "operation_receipt_sha256": "a8e0c66867e681151ce551c5b52608c2ed95d1e0507c2f891732d9b1617f46e3",
+      "operation_id": "consent-access-000000000000000000000000",
+      "expected_error": "HashMismatch"
+    },
+    {
+      "family": "consent",
+      "name": "utc-year-spill-0001-01-01T00:00:00+01:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"0001-01-01T00:00:00+01:00\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"0001-01-01T00:00:00+01:00\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-189d82ca74b23edb585194da\",\n  \"operation_receipt_sha256\": \"f5f1f5db9183a5e9b768199f50f619424d7226d85afcfec58f675bb77c2abd6f\"\n}\n",
+      "exact_sha256": "a41f20c1bf7c06ba03baa4a3bea2705a4a09fa34bcb187da70ea6a3f60f4b8a8",
+      "operation_receipt_sha256": "f5f1f5db9183a5e9b768199f50f619424d7226d85afcfec58f675bb77c2abd6f",
+      "operation_id": "consent-access-189d82ca74b23edb585194da",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "consent",
+      "name": "utc-year-spill-9999-12-31T23:59:59-01:00",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"status\": \"AUTHORIZED\",\n  \"authorized\": true,\n  \"decision_code\": \"EXPLICIT_CONSENT_ACTIVE_AT_COMMIT\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"participant_ids\": [\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000002\",\n    \"hw:v2:participant:11111111111111111111111111111111:00000000000000000000000000000003\"\n  ],\n  \"consent_record_sha256\": [\n    \"4444444444444444444444444444444444444444444444444444444444444444\",\n    \"5555555555555555555555555555555555555555555555555555555555555555\"\n  ],\n  \"zone_id\": \"zone:synthetic-room\",\n  \"commit_at_utc\": \"9999-12-31T23:59:59-01:00\",\n  \"participant_aliases\": [\n    \"person-one\",\n    \"person-two\"\n  ],\n  \"planned_at_utc\": \"9999-12-31T23:59:59-01:00\",\n  \"privacy_label\": \"RESTRICTED\",\n  \"operation_id\": \"consent-access-0211a03df8091f17f6cbf82a\",\n  \"operation_receipt_sha256\": \"4b481fb3a08ee20b67e9300b3d1dc3dd50533cbbe0417f8a77976413a22bda8a\"\n}\n",
+      "exact_sha256": "175634e46ecf296dd3042d1d23a1f5d14aa61305856f8f3b52fbdf3767fce38f",
+      "operation_receipt_sha256": "4b481fb3a08ee20b67e9300b3d1dc3dd50533cbbe0417f8a77976413a22bda8a",
+      "operation_id": "consent-access-0211a03df8091f17f6cbf82a",
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "tenant-short",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:ab\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"ec2e011b5ed820cb7f0dffb30eedc51212ca9b96d5a8f994f832b638e5edaa9c\"\n}\n",
+      "exact_sha256": "bd6d7d650f9fd9a3efb593e1dfde8fb9f03fda2fc2426d35b5710427fcdf7c79",
+      "operation_receipt_sha256": "ec2e011b5ed820cb7f0dffb30eedc51212ca9b96d5a8f994f832b638e5edaa9c",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "tenant-long",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"532db0f3435e828414da58ae79f765ea3c0f340ed7da3d032b4f96b746c690ce\"\n}\n",
+      "exact_sha256": "8b5b8ca4f988e66c4b4cae2c45b1d4e1a9fcfd95d378fd276f8c0b49b0ae3a4e",
+      "operation_receipt_sha256": "532db0f3435e828414da58ae79f765ea3c0f340ed7da3d032b4f96b746c690ce",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "tenant-upper",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:ABC\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"cbc461f87a1ee490a6c893a2295b4fee456baf746f7959c05cd9fbf9fb4d69cd\"\n}\n",
+      "exact_sha256": "c5d10731714627cbd069f079b6884a9c26e1c37bbdc808a885df4d488488aefe",
+      "operation_receipt_sha256": "cbc461f87a1ee490a6c893a2295b4fee456baf746f7959c05cd9fbf9fb4d69cd",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "tenant-start",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:-abc\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"1f3e4aa93712455db2ddd42bde1156c5cd74611b7ae49bb71edba6218806aedb\"\n}\n",
+      "exact_sha256": "1337fd5113c1dc093386dbb1955bcd9eea4f7c78e802a4f00080c33ae01aaf84",
+      "operation_receipt_sha256": "1f3e4aa93712455db2ddd42bde1156c5cd74611b7ae49bb71edba6218806aedb",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "site-parent",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:11111111111111111111111111111111:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"1034c1f95fed34928c59d7e578fa72844ec6f4d0c1d4b4b915b2dc1ae9e7d07a\"\n}\n",
+      "exact_sha256": "5a0be6599a85a3eea618a846bc171d97020ad52e4bc79340c7db9e1e61b489f6",
+      "operation_receipt_sha256": "1034c1f95fed34928c59d7e578fa72844ec6f4d0c1d4b4b915b2dc1ae9e7d07a",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "site-zero",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:00000000000000000000000000000000\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"80780fe9a2f41e243289c62b094e4dc42b0699d9caf2ce846a8fa8272ca35118\"\n}\n",
+      "exact_sha256": "4d142a439eeb3e218749b5a5f91b4bf02492b6f81d21d00f9ffd5038d2b7f2b4",
+      "operation_receipt_sha256": "80780fe9a2f41e243289c62b094e4dc42b0699d9caf2ce846a8fa8272ca35118",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "site-kind",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:session:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"8a0d95dbd28e8d2317d621331879fd8e228b59612121b13d67d092fab935c46c\"\n}\n",
+      "exact_sha256": "bb29d8390ab7e7d0c0ec5ddc693c5ab694cc7bdce3e13ceb1d762b92dc91fe81",
+      "operation_receipt_sha256": "8a0d95dbd28e8d2317d621331879fd8e228b59612121b13d67d092fab935c46c",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "site-components",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111:extra\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"1caaf5c6c070e2b278c7fe0d143f3684a2d44ca7034cb25f57072f97ba69587e\"\n}\n",
+      "exact_sha256": "26ea46d4c0853d0fef0c7197cdb7655d80543b5b6ff090fcf3333be680d0551b",
+      "operation_receipt_sha256": "1caaf5c6c070e2b278c7fe0d143f3684a2d44ca7034cb25f57072f97ba69587e",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    },
+    {
+      "family": "export",
+      "name": "invalid-label",
+      "wire": "{\n  \"schema_version\": \"1.0.0\",\n  \"label_sha256\": \"GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG\",\n  \"operation\": \"EXPORT\",\n  \"purpose\": \"RECONSTRUCTION\",\n  \"tenant_id\": \"tenant:synthetic\",\n  \"site_id\": \"hw:v2:site:00000000000000000000000000000000:11111111111111111111111111111111\",\n  \"evaluated_at_utc\": \"2026-01-02T12:00:00Z\",\n  \"authorized\": true,\n  \"decision_code\": \"AUTHORIZED\",\n  \"operation_receipt_sha256\": \"23735fb1597bfc39c4f5ad2064caaf5aae42aa203f3e5218796f825b17dc42fa\"\n}\n",
+      "exact_sha256": "995ad7ea3f6ec40e62cd8470568f6feabf30d4101f117063244e7ca246073e6c",
+      "operation_receipt_sha256": "23735fb1597bfc39c4f5ad2064caaf5aae42aa203f3e5218796f825b17dc42fa",
+      "operation_id": null,
+      "expected_error": "InvalidReceipt"
+    }
+  ]
+}

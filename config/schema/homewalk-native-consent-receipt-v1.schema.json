@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.dev/schemas/homewalk-native-consent-receipt/v1",
+  "title": "Engram receiving profile for native historical evaluate_request EXPORT receipt",
+  "description": "Original native fields without a wrapper. Hash validity is not current consent, complete revocations, source authentication or import permission. Cross-field ordering, scope, counts, microsecond time comparison and both native hashes require the executable consumer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "authorized",
+    "decision_code",
+    "operation",
+    "purpose",
+    "participant_ids",
+    "participant_aliases",
+    "consent_record_sha256",
+    "zone_id",
+    "planned_at_utc",
+    "commit_at_utc",
+    "privacy_label",
+    "operation_id",
+    "operation_receipt_sha256"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "status": { "const": "AUTHORIZED" },
+    "authorized": { "type": "boolean", "const": true },
+    "decision_code": { "const": "EXPLICIT_CONSENT_ACTIVE_AT_COMMIT" },
+    "operation": { "const": "EXPORT" },
+    "purpose": {
+      "enum": [
+        "BENCHMARK",
+        "CAPTURE",
+        "DELETION",
+        "EXPORT",
+        "RECONSTRUCTION",
+        "REVIEW",
+        "SIMULATION",
+        "SUPPORT"
+      ]
+    },
+    "participant_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^hw:v2:participant:(?!00000000000000000000000000000000:)[0-9a-f]{32}:(?!00000000000000000000000000000000$)[0-9a-f]{32}$"
+      }
+    },
+    "participant_aliases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
+      }
+    },
+    "consent_record_sha256": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/sha256" }
+    },
+    "zone_id": { "type": "string", "pattern": "^zone:[a-z][a-z0-9.-]{2,95}$" },
+    "planned_at_utc": { "$ref": "#/$defs/time" },
+    "commit_at_utc": { "$ref": "#/$defs/time" },
+    "privacy_label": { "const": "RESTRICTED" },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^consent-access-[0-9a-f]{24}$"
+    },
+    "operation_receipt_sha256": { "$ref": "#/$defs/sha256" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}
