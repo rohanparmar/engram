@@ -74,7 +74,7 @@ pub fn signed_source(
         seconds: 1_767_225_600,
         nanos: 0,
     });
-    event.recorded_at = event.observed_at.clone();
+    event.recorded_at = event.observed_at;
     let evidence = EvidenceObject {
         evidence_id: uuid(source["evidence_id"].as_str().unwrap())
             .as_bytes()
@@ -89,7 +89,7 @@ pub fn signed_source(
         mime_type: "application/json".into(),
         byte_size: content.len() as u64,
         sha256: Sha256::digest(&content).to_vec(),
-        created_at: event.observed_at.clone(),
+        created_at: event.observed_at,
         privacy_class: event.privacy_class,
         retention_class: event.retention_class,
         ..Default::default()

@@ -14591,3 +14591,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   retains exact RED/GREEN outputs and separates working-tree checks from pending
   fixed full gates. Native verification reaches REVIEW_PENDING, not full import
   or campaign acceptance. Existing template scopes and canonical statuses remain.
+- **E-03 current-consent transaction controls (2026-09-07):** Real SQL callback
+  effects now have a retained guard-removal RED and restored GREEN proving the
+  final current-state check rolls back post-effect scope changes. Actual ordinary
+  import-role direct reads, ticket minting, receiver-role assumption and forged
+  ticket use are denied; exception recovery preserves caller scope. This remains
+  a synthetic local receiver test, not native authority or campaign acceptance.

@@ -298,7 +298,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native.rs",
-      "sha256": "46e29e1fcbaed5cefc1bea5b3fbc0894f6d6edba1c2315831ae77cf1c25333ab"
+      "sha256": "8f4751ea7afb74a6b74514ea5a64c772cff8c663e9848de70a068b12491de4e2"
     },
     {
       "path": "services/hub/src/homewalk/consent.rs",
@@ -342,19 +342,23 @@
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_setup.rs",
-      "sha256": "62d3724719a289c289230014d14355e9129abec2b7bcacb3e9475a53da756095"
+      "sha256": "cd0185b27ecb988689762db46d1e74b42fa9d1cdbb9a855bf186ac39e876cb10"
+    },
+    {
+      "path": "services/hub/tests/homewalk/current_consent_transactions.rs",
+      "sha256": "133b5f67ebfffdcb9eac5582c62e4d815da923691403c8a024808ae0589f3884"
     },
     {
       "path": "services/hub/tests/homewalk/native_import_fixture.rs",
-      "sha256": "b4ac2c88053c53569d118f0b04b9275a85aa9266ebbbd66a3c0b377392da742b"
+      "sha256": "3b5d0093ad825aabb508b9b75a115c1ed3d9b07d20813ef6606b79dfa90a7923"
     },
     {
       "path": "services/hub/tests/homewalk_current_consent.rs",
-      "sha256": "8bac5d5d8983ad78d82f5cb105b1de3ba51363db983437888626dbe88b8e23c1"
+      "sha256": "63b0fd7793db68cc1273a1cf0c07d8a56095d2eaaaabef0e104efb019580d96d"
     },
     {
       "path": "services/hub/tests/homewalk_native_import.rs",
-      "sha256": "1f2b26bdc84a680d02924ccfe1c9e2399e4ab2e5b4c0739f847339c8d07d58fd"
+      "sha256": "062a123e293da67404001749e28666456482286e94e06e5bd088898655759aaf"
     },
     {
       "path": "services/hub/tests/homewalk_native_installation.rs",
@@ -546,7 +550,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "c26291a5cf0784b036f2c49af93b0babd82271ccdfdffead1d1b66536c253ce3"
+      "sha256": "5cb3cf18351683d11bebba19f1df55d304c369b18b7b3691fa6e84f6d6d7d9e0"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
