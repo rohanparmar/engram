@@ -92,7 +92,8 @@ impl NativeImportOwner {
 impl HomewalkAdmissionStore<'_> {
     /// Reconcile the existing exact v2 request and permanent import keys.
     /// Actual byte verification advances only to `REVIEW_PENDING`. Every retry
-    /// rechecks current access and bytes; no receipt is a reusable use permit.
+    /// rechecks current access; nonterminal retries also reopen original bytes.
+    /// Terminal quarantine stays terminal; no receipt is a reusable use permit.
     /// Existing v1/v2 routes and their MCAP-only catalog behavior are unchanged.
     ///
     /// # Errors
@@ -485,6 +486,7 @@ impl NativeImportOwner {
         &mut self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
     ) -> Result<(), Error> {
+        self.check_scope(attempt.context)?;
         let retained = attempt.resolve().await?;
         let binding = self
             .installation
@@ -492,7 +494,19 @@ impl NativeImportOwner {
             .map_err(|_| Error::AccessDenied)?;
         let request = consent_request(attempt.context, &retained, binding.assertion())?;
         self.consent
-            .check_before_io(&request)
+            .check_negative_receipt_in_transaction(attempt.tx, &request)
+            .await
+            .map_err(consent_error)?;
+        // The consent lock belongs to the receipt transaction. Re-resolve after
+        // its wait, then refresh the clock after any further source lookup.
+        let current = attempt.resolve().await?;
+        if current.exact_sources() != retained.exact_sources()
+            || current.request().original_wire() != retained.request().original_wire()
+        {
+            return Err(Error::AccessDenied);
+        }
+        self.consent
+            .check_negative_receipt_in_transaction(attempt.tx, &request)
             .await
             .map_err(consent_error)?;
         binding

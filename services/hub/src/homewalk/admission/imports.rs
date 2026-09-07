@@ -246,7 +246,8 @@ impl HomewalkAdmissionStore<'_> {
                 })
             })
             .transpose()?;
-        if matches!(
+        let mut native_verified = None;
+        let result = if matches!(
             Phase::try_from(next.phase),
             Ok(Phase::Started | Phase::EvidencePending)
         ) || (native.is_some() && next.phase == Phase::ReviewPending as i32)
@@ -263,7 +264,6 @@ impl HomewalkAdmissionStore<'_> {
             next.phase = Phase::EvidencePending as i32;
             next.verified_evidence_ids.clear();
             next.failure = None;
-            let mut native_verified = None;
             if let (Some((_, owner)), Some(attempt)) = (native.as_mut(), attempt.as_ref()) {
                 native_verified = owner.advance_receipt(attempt, &mut next).await?;
             } else if let Some(verifier) = &self.evidence {
@@ -280,7 +280,7 @@ impl HomewalkAdmissionStore<'_> {
                     }
                 }
             }
-            let result = if next == before {
+            if next == before {
                 prior
             } else {
                 next.receipt_revision = next
@@ -288,19 +288,20 @@ impl HomewalkAdmissionStore<'_> {
                     .checked_add(1)
                     .ok_or(Error::Database)?;
                 append_receipt(&tx, &self.context, id, next, &request).await?
-            };
-            if let (Some((_, owner)), Some(attempt), Some(verification)) =
-                (native.as_mut(), attempt.as_ref(), native_verified.as_ref())
-            {
-                owner.recheck(attempt, verification).await?;
             }
-            authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
-            tx.commit().await.map_err(database)?;
-            return Ok(result);
+        } else {
+            prior
+        };
+        if let (Some((_, owner)), Some(attempt)) = (native.as_mut(), attempt.as_ref()) {
+            if let Some(verification) = native_verified.as_ref() {
+                owner.recheck(attempt, verification).await?;
+            } else {
+                owner.recheck_failed_attempt(attempt).await?;
+            }
         }
         authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
         tx.commit().await.map_err(database)?;
-        Ok(prior)
+        Ok(result)
     }
 
     /// Read only a currently authorized retained receipt. Hidden and absent

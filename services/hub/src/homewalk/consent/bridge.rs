@@ -64,6 +64,26 @@ impl CurrentConsentJournal {
         request: &ConsentUseRequest,
         actual_manifest: &NativeSessionManifest,
     ) -> Result<(), Error> {
+        self.check_locked_request(tx, request, Some(actual_manifest))
+            .await
+    }
+
+    /// Serialize a negative receipt with withdrawals. This metadata-only check
+    /// cannot qualify native bytes or authorize successful import effects.
+    pub(crate) async fn check_negative_receipt_in_transaction(
+        &mut self,
+        tx: &Transaction<'_>,
+        request: &ConsentUseRequest,
+    ) -> Result<(), Error> {
+        self.check_locked_request(tx, request, None).await
+    }
+
+    async fn check_locked_request(
+        &mut self,
+        tx: &Transaction<'_>,
+        request: &ConsentUseRequest,
+        actual_manifest: Option<&NativeSessionManifest>,
+    ) -> Result<(), Error> {
         let ticket = self.issue_read_request(tx, request).await?;
         let row = tx
             .query_one(
@@ -92,7 +112,7 @@ impl CurrentConsentJournal {
             &current,
             request,
             now,
-            Some(actual_manifest),
+            actual_manifest,
         )
     }
 

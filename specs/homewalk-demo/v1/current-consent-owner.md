@@ -116,6 +116,13 @@ work, immediately before commit. No transaction-start clock, caller clock, reusa
 permit or prior pre-I/O result can bypass that check. Native grant and retention
 expiry remain exclusive; latest DENIED cannot fall back to an earlier grant.
 
+Negative native import receipts also keep this lock in their receipt transaction
+and recheck after receipt writes; terminal native reconciliation consults current
+consent without reopening or reversing quarantine. Their private metadata-only
+check evaluates the exact enrolled request and current corpus, but cannot qualify
+unverified manifest bytes or authorize successful import effects. The separate
+controller-authorized receipt GET remains read-only and never resumes a use.
+
 Withdrawals atomically append the current head and their native deletion-request
 identities to the append-only outbox. QUEUED is not deletion execution: derived
 memory invalidation, payload erasure, backups, legal holds and downstream receipts

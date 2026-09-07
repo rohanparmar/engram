@@ -9,6 +9,8 @@ use prost::Message;
 
 #[path = "homewalk/native_import_fixture.rs"]
 mod fixture;
+#[path = "homewalk/native_negative_receipts.rs"]
+mod negative_receipts;
 #[path = "homewalk/current_consent_setup.rs"]
 mod setup;
 
@@ -252,7 +254,7 @@ macro_rules! changed_file_cases {
     ($($name:ident: $index:expr),+ $(,)?) => { $(
         #[tokio::test]
         #[ignore = "fresh dedicated PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
-        async fn $name() { quarantines_changed_retained_file($index).await; }
+        async fn $name() { quarantines_changed_retained_file($index, false).await; }
     )+ };
 }
 
@@ -270,7 +272,19 @@ changed_file_cases! {
     native_import_quarantines_changed_original_member: 10,
 }
 
-async fn quarantines_changed_retained_file(index: usize) {
+#[tokio::test]
+#[ignore = "fresh dedicated PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_terminal_retry_requires_current_consent() {
+    Box::pin(quarantines_changed_retained_file(0, true)).await;
+}
+
+#[tokio::test]
+#[ignore = "fresh dedicated PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn native_import_negative_receipt_serializes_with_withdrawal() {
+    Box::pin(negative_receipts::blocks_withdrawal()).await;
+}
+
+async fn quarantines_changed_retained_file(index: usize, withdraw: bool) {
     let all = fixture::fixture();
     let fixture::Prepared {
         mut store,
@@ -345,6 +359,17 @@ async fn quarantines_changed_retained_file(index: usize) {
         quarantined,
         "quarantine is terminal under the existing immutable import contract"
     );
+    if withdraw {
+        Box::pin(negative_receipts::withdraw_then_retry(
+            &all,
+            &mut store,
+            &mut owner,
+            grants[2].secret(),
+            &wire,
+            quarantined,
+        ))
+        .await;
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -14627,3 +14627,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   metadata and explicit test expectations. Final consent race/history tests are
   integrated into the existing 136-case gate. Migration bytes and deployment are
   unchanged; new fixed full gates and the two separate review axes remain pending.
+- **E-03 negative native receipt review correction (2026-09-07):** Independent
+  Spec review identified terminal replay and negative-write consent gaps. Real
+  PostgreSQL REDs reproduce both; the shared transaction-bound current-state
+  reader now serializes negative receipt writes with withdrawal, and terminal
+  native retries check current consent without reversing quarantine. Four narrow
+  regressions and strict test Clippy pass; exact outputs and unchanged metadata
+  GET semantics are retained in the [correction report](task-reports/E-03-native-negative-receipts.md).
+  Final fixed gates and independent review remain required; no status is advanced.

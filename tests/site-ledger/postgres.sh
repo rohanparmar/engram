@@ -35,6 +35,8 @@ test_target_for() {
       |native_import_preflights_declared_member_against_decoded_archive_budget \
       |native_import_preflights_declared_member_against_tree_member_budget \
       |native_import_keeps_historical_capture_but_requires_current_controller \
+      |native_import_terminal_retry_requires_current_consent \
+      |native_import_negative_receipt_serializes_with_withdrawal \
       |native_import_quarantines_changed_archive \
       |native_import_quarantines_changed_session_manifest \
       |native_import_quarantines_changed_package_index \
@@ -339,6 +341,8 @@ default_tests=(
   native_import_preflights_declared_member_against_decoded_archive_budget
   native_import_preflights_declared_member_against_tree_member_budget
   native_import_keeps_historical_capture_but_requires_current_controller
+  native_import_terminal_retry_requires_current_consent
+  native_import_negative_receipt_serializes_with_withdrawal
   native_import_quarantines_changed_archive
   native_import_quarantines_changed_session_manifest
   native_import_quarantines_changed_package_index
