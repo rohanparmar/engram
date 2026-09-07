@@ -4,6 +4,8 @@ use engram_hub::homewalk::consent::{ConsentError, InstalledConsentAuthority};
 mod defaults;
 #[path = "homewalk/current_consent_setup.rs"]
 mod setup;
+#[path = "homewalk/current_consent_transactions.rs"]
+mod transactions;
 
 #[test]
 fn installed_consent_keys_are_explicit_without_enrolling_authority() {
@@ -144,4 +146,10 @@ async fn current_consent_manifest_scope() {
             .await,
         Err(ConsentError::AccessDenied)
     );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_transaction_controls() {
+    transactions::controls().await;
 }

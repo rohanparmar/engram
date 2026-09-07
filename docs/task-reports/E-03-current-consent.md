@@ -140,3 +140,26 @@ Primary native pin remains `fceb11b0879f276d4a7094dfaada74a9c7df1810`;
 protocol obligations. Homewalk must consume the eventual exact reviewed revision
 and synchronously deliver withdrawals before acknowledging them. No actual
 cross-repository implementation or native code execution is claimed here.
+
+## Transaction effects and privilege controls
+
+The dedicated `current_consent_transaction_controls` case uses the real public
+effects-owner wrapper and actual SQL writes in a synthetic local table. Successful
+checks commit one write; callback errors and post-effect scope changes roll back
+their writes. Ordinary `engram_app` cannot read journal tables, mint read tickets
+or assume the receiver role. A forged ticket raises generic permission denied;
+savepoint rollback preserves the original caller role, actor and purpose.
+
+Evidence in `/tmp/engram-current-consent-evidence.4ZckAX`:
+
+- `51-transaction-final-guard-red`: removing only the final post-effect check
+  caused the scope-change case to commit incorrectly, genuine behavioral RED;
+  stream SHA-256 `c879a574c1cb662bf1a81a9b88b801384e85c5745f373402e046dd0c4ff7a5a1`.
+- `52-transaction-controls-green`: restored the exact original bridge bytes,
+  PASS in 6.86 seconds; stream SHA-256
+  `0d6f21fd6be12c81104fe2cecd5665a83e487b9791ee35286289c76a94067162`.
+
+Two unnecessary timestamp clones in the shared test helper are removed, without
+suppression. Valid-ticket replay/scope, lock races, source-copy integrity,
+key-expiry and suspension qualification remain incomplete. Root owns complete
+schemas and the combined fixed full gate; neither is claimed by this increment.
