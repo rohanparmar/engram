@@ -17,6 +17,7 @@ pub mod homewalk_native_consent;
 pub mod homewalk_native_index;
 mod homewalk_native_json;
 pub mod homewalk_native_manifest;
+pub mod homewalk_native_material;
 pub mod homewalk_native_observations;
 pub mod homewalk_native_seal;
 mod homewalk_native_timestamp;
