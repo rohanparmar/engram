@@ -9,6 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "tests/homewalk_demo/generate_native_import.py",
+    "tests/homewalk_demo/test_native_import.py",
+    "specs/homewalk-demo/v1/fixtures/native-import.json",
     "crates/engram-core/src/homewalk_native_material.rs",
     "crates/engram-core/tests/homewalk_native_material.rs",
     "specs/homewalk-demo/v1/native-material.md",
