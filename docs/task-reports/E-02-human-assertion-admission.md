@@ -135,3 +135,29 @@ E-06 / E-07 / E-08 requirements. Current consent at protected use remains with i
 existing owner, not this source-only admission route. Empirical validator/corpus
 qualification, Homewalk/Swift/device execution and real-site/legal acceptance are
 **NOT_RUN**. Canonical task statuses remain unchanged.
+
+## Coordinator integration checkpoint
+
+Author revision `9070f5711946d1c73874d0702c044ace4fdc0b84` is integrated on
+`task/E-02-human-joined`, based on joined prerequisite/documentation `5f53a52`.
+Only the append-only ledger conflicted; both complete entries were retained.
+No production conflict or manual generated-binding edit occurred. The shared
+PG gate adds the ten exact cases above to its previous 162 registrations.
+The canonical consumer manifest is regenerated from the union to 216 files.
+Registration is not execution of the full integrated gate.
+
+The [original author archive](../campaigns/persistent-memory/evidence/human-admission-development.tar.gz)
+is preserved without recompression: 95,982 bytes, 75 members, SHA-256
+`a6a2ba7c3277f2a8002b25148b49178c1d3273acc4cc79b478b4887ec41b0007`.
+It retains all 32 attempts (24 pass, eight setup/behavior/style/docs/manifest
+failures). The author's clean final revision passed all ten new PG cases, eight
+Rust contract tests, strict all-target Clippy, formatting, docs and DCO checks.
+
+Coordinator development receipts in `/tmp/engram-human-joined-evidence.w0csFs`
+record manifest regeneration (01), all 90 managed Homewalk Python tests passing
+with no skips (02, SHA-256
+`4b1aa4439a6f743b959ce274ee3c362b28b7481309c177d5906208c028ee3ef6`)
+and formatting (03). Thus the original author manifest failure is retained and
+resolved by a separate observed integration pass, not rewritten as success.
+Independent review and all final fixed full gates still remain required; the
+earlier 3efe969 gate does not contain this HUMAN admission implementation.

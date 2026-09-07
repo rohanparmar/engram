@@ -14744,3 +14744,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   manifest mismatch. Independent combined review, shared gate registration and
   fixed full gates remain required. No Claim/Belief/qualification, deployment,
   Homewalk acceptance or canonical status change is claimed.
+- **E-02 HUMAN receiver integration (2026-09-08):** Join signed author `9070f57`
+  with the native prerequisites; preserve both ledger additions, register all ten
+  exact new PG cases and regenerate the 216-file consumer union. All 90 managed
+  Python tests and formatting pass in development; the original author manifest
+  failure and all other attempts remain archived. The [report](task-reports/E-02-human-assertion-admission.md)
+  keeps fixed full gates, independent review, startup and qualified downstream
+  effects separate. No canonical task or cross-repository acceptance is advanced.
