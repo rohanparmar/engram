@@ -833,7 +833,7 @@ async fn admit_documents(
     entries
 }
 
-async fn admit_payloads(
+pub async fn admit_payloads(
     all: &Value,
     store: &mut HomewalkAdmissionStore<'_>,
     grants: &[IssuedCapability],

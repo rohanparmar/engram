@@ -14734,3 +14734,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   failures, genuine canonical-lineage RED/GREEN and partial SAME/second-view,
   correction/reversal/Claim boundaries. Shared manifest, independent review and
   clean combined full gates remain required; no task status or acceptance advance.
+- **E-04 native lookalike source cases (2026-09-08):** A separate test-only
+  followup uses two original synthetic native OBJECT anchors with equal appearance,
+  different exact MCAP frame selectors and a genuine new-revision signed consent
+  binding. Real canonical owners keep HUMAN-confirmed new identities distinct and
+  preserve HUMAN abstention, with stable exact retries. The
+  [report](task-reports/E-04-native-lookalikes.md) retains the failing SAME
+  experiment: genuine affected Claims and a valid value endpoint are required;
+  no merge guard, source fixture, policy or acceptance status is weakened.
+  Wider Claim/correction work and reviewed clean combined gates remain separate.

@@ -35,6 +35,9 @@ use uuid::Uuid;
 
 use super::fixture;
 
+#[path = "native_mapping/second_view.rs"]
+mod second_view;
+
 fn id(number: u64) -> Uuid {
     Uuid::parse_str(&format!("01989abc-0000-7000-8000-{number:012x}")).unwrap()
 }
@@ -394,6 +397,8 @@ async fn prepare_configured(
         &all,
         Some(EvidenceReference {
             channel_or_topic: "/camera/front/raw".into(),
+            frame_start: all.get("selected_frame").map(|v| v.as_u64().unwrap()),
+            frame_end: all.get("selected_frame").map(|v| v.as_u64().unwrap() + 1),
             ..Default::default()
         }),
         inputs,
@@ -536,7 +541,7 @@ async fn native_mapping_confirm_new_writes_real_source_bound_identity_effect() {
 async fn assert_canonical_identity(
     request: &HomewalkVerifiedImportRequest,
     receipt: &HomewalkImportReceipt,
-) {
+) -> engram_hub::identity::IdentityCase {
     use engram_core::entity::{ActorId, EntityId, EntityStatus, EntityType, HypothesisId};
     use engram_hub::entities::{EntityRegistry, EntityRegistryContext};
     use engram_hub::identity::{IdentityCaseState, IdentityWorkflow};
@@ -629,6 +634,7 @@ async fn assert_canonical_identity(
             EntityStatus::Unresolved
         }
     );
+    case
 }
 
 async fn reconcile(
