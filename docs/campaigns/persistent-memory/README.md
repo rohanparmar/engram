@@ -86,6 +86,32 @@ qualification gaps, not requests for another schema or repeated approval.
 
 ### Current delivery snapshot — 8 September 2026 local
 
+The current native HTTP/MCAP prerequisite checkpoint is
+`3efe9691bd0848f99db1f8853d0d029eab524277`. Its
+[clean fixed gate](evidence/3efe969.json) passed formatting, lint, the full test
+suite (162 distinct actual PostgreSQL cases), four-language Event conformance,
+256 property histories and all seven explicit persistence tests. Both independent
+Standards/Spec review axes and the root-only readiness followups have zero
+actionable findings. The [delivery report](../../task-reports/E-03-native-gate-3efe969.md)
+retains exact outputs, the earlier failed gate and every skipped check.
+
+The [consumer tuple](HOMEWALK_HANDOFF.json) pins this implementation, descriptor14
+(19 schemas) and 217 exact file identities. Optional native HTTP composition
+now consumes actual original DOCUMENT/MCAP material with current consent and
+final source/catalog checks, but still stops at REVIEW_PENDING. The separate
+HUMAN confidence contract and native AR consistency checks are prerequisites,
+not complete admission/mapping/Claim/projection effects. Binary startup, HUMAN
+assertion admission, actual native mapping and a generic projection downgrade
+guard are separate in-progress work, not covered by these fixed-gate results.
+
+The [current requirement delta](REQUIREMENT_DELTA_3efe969.md) preserves complete
+acceptance boundaries. Original sources/hashes, canonical statuses and accepted
+migrations are unchanged. Participant consent remains distinct from capability
+and physical Authority; no Homewalk/Swift/device/model/cross-repository acceptance
+is inferred.
+
+### Previous native/current-consent checkpoint — 8 September 2026 local
+
 The current native/current-consent checkpoint is
 `d757743a82e74f9d6a29dd0a88a2621a89d933a5`. Its
 [clean fixed gate](evidence/d757743.json) passed formatting, lint, full tests
@@ -96,8 +122,8 @@ regressions; final integration and style followups have zero remaining findings.
 The [delivery report](../../task-reports/E-03-native-gate-d757743.md) preserves
 exact outputs, original failed attempts, skipped checks and review boundaries.
 
-The [consumer tuple](HOMEWALK_HANDOFF.json) pins this exact implementation and
-190 file identities. Descriptor13 and all 18 proto files are unchanged. Actual
+That checkpoint's historical consumer tuple pinned its exact implementation and
+190 file identities. Descriptor13 and all 18 proto files were unchanged. Actual
 native original-byte consistency, installation checks, current source policy,
 separately credentialed participant-consent receiving and transaction-bound
 withdrawal checks are implemented locally. The native Rust import owner reaches
@@ -174,8 +200,8 @@ is retained; current requirement deltas live in the task reports, including
 [E-02](../../task-reports/E-02.md), [E-03](../../task-reports/E-03.md), the
 [historical 094122a delta](REQUIREMENT_DELTA_094122a.md), the historical
 [178ad3e delta](REQUIREMENT_DELTA_178ad3e.md), and the current
-[24-row E-02–E-05 delta](REQUIREMENT_DELTA_d757743.md) and
-[delivery report](../../task-reports/E-03-native-gate-d757743.md).
+[24-row E-02–E-05 delta](REQUIREMENT_DELTA_3efe969.md) and
+[delivery report](../../task-reports/E-03-native-gate-3efe969.md).
 Engram-owned C-02 contracts and C-03 conservative profiles have advanced beyond
 the early slice, but joint compatibility and actual qualification remain open.
 Homewalk/device/model/simulator and cross-repository acceptance are NOT_RUN.

@@ -77,7 +77,11 @@ test-target and genuine readiness-regression failures. Run 09 passes the actual
 PostgreSQL `current_consent_receiver` case through the corrected shared harness
 (one passed, zero ignored, nineteen filtered; this is not the full matrix).
 
-## Pending gates and handoff
+## Historical pending gates and handoff
+
+This section records the original a82b3f6 failure. The subsequent
+[fixed 3efe969 delivery](E-03-native-gate-3efe969.md) passed all four mandatory
+reruns and updates the exact Homewalk lock; the failed evidence below is unchanged.
 
 Independent Standards and Spec reviews of main `4ecbcf0` through fixed `a82b3f6`
 both found zero actionable findings for the bounded prerequisites. The exact

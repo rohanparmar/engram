@@ -14733,3 +14733,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   database harnesses. No production, migration or assertion relaxation is made;
   the [integration report](task-reports/E-03-native-joined.md) requires all four
   clean fixed gates again before delivery.
+- **E-03 native HTTP/MCAP fixed delivery (2026-09-08):** On clean detached
+  `3efe9691bd0848f99db1f8853d0d029eab524277`, formatting, lint, the full test gate
+  (162 distinct actual PostgreSQL cases, four-language Event conformance and
+  256 property histories) and all seven explicit persistence tests PASS.
+  Both independent review axes and readiness followups have zero actionable
+  findings. The [delivery report](task-reports/E-03-native-gate-3efe969.md)
+  retains exact outputs/skips and the original failed a82b3f6 gate. Homewalk's
+  exact tuple pins this implementation, descriptor14 and 217 file hashes;
+  later HUMAN admission/startup/mapping/guard work is not covered. REVIEW_PENDING,
+  original source/hash baselines and canonical statuses are unchanged; no full
+  campaign, Homewalk/Swift/native/device/model or cross-repository acceptance.

@@ -1,0 +1,340 @@
+{
+  "implementation_revision": "3efe9691bd0848f99db1f8853d0d029eab524277",
+  "status": "PASS_FIXED_CHECKS_PARTIAL_CAMPAIGN",
+  "clean_before_and_after_each_executed_command": true,
+  "reviewed_integration_base": "4ecbcf09a7fcc758219ac9ba968ae8186dda0d64",
+  "reviewed_campaign_checkpoint": "5a6ad1c13aa30cc39367006c5d66719e2ffc5211",
+  "archives": [
+    {
+      "archive": "3efe969-fixed-gates.tar.gz",
+      "bytes": 92090,
+      "sha256": "5b58e3856dbd9a901d1762d795128a9ee70c75ba3afa9c676edca5856d36729e"
+    },
+    {
+      "archive": "native-http-development.tar.gz",
+      "bytes": 29321,
+      "sha256": "19bda5ab78132f9490106fdb9d851ad9c3b210a039ee3bbaa07d73bbed626c26"
+    },
+    {
+      "archive": "human-teaching-development.tar.gz",
+      "bytes": 124495,
+      "sha256": "8e0943ff9a73debc864803275bc6273f5e26aee06e043f94467125d470d1b6d6"
+    },
+    {
+      "archive": "native-observed-binding-development.tar.gz",
+      "bytes": 229378,
+      "sha256": "6fda7626402d13cc1d909bff2d25879952ae3adee362ba42cfc8f57e27a2d25c"
+    },
+    {
+      "archive": "native-mcap-development.tar.gz",
+      "bytes": 106791,
+      "sha256": "a2f24c6c4edc4c7df4e4ab0c7f7adf42027bb457c807080a2e42e177da99ea5d"
+    },
+    {
+      "archive": "native-joined-standards-a82b3f6.tar.gz",
+      "bytes": 332365,
+      "sha256": "0e7900de77afe57be29ded1b65cde479c944086994a782276eaf17934a8b0447"
+    },
+    {
+      "archive": "native-joined-spec-a82b3f6.tar.gz",
+      "bytes": 147051,
+      "sha256": "46802c7cde373a0d61fce6129e6780317bdbd133e6b0142dc9d72c8af694ece6"
+    },
+    {
+      "archive": "native-joined-failed-gate-a82b3f6.tar.gz",
+      "bytes": 25737,
+      "sha256": "2a8abc23c1d0f0af5bceb6c7f8884cca683f3c665b4c752a82c49bb5d18748e2"
+    },
+    {
+      "archive": "native-joined-development.tar.gz",
+      "bytes": 23454,
+      "sha256": "11eca816b1e589fed369802ad4d96612a30d502831fe9a7b2e89070ad7eab711"
+    },
+    {
+      "archive": "native-readiness-standards-3efe969.tar.gz",
+      "bytes": 7564,
+      "sha256": "15900f0803e10da1db6a232226c8161b64f4b536673cbb47d59aae7f5b332269"
+    },
+    {
+      "archive": "native-readiness-spec-3efe969.tar.gz",
+      "bytes": 29619,
+      "sha256": "23ed8536d9e1ad3caf6e78f0512390c4baf8930a4fb8d2bf4627b94205fb81af"
+    }
+  ],
+  "historical_evidence": ["d757743.json", "native-development-archives.json"],
+  "checks": [
+    {
+      "kind": "clean_fixed_campaign_gate",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+      "working_directory": "/tmp/engram-3efe-fixed-gates.rWOjVr/checkout",
+      "started_at": "2026-09-07T23:14:16.802095Z",
+      "expected_head": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "head_before": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_before": "",
+      "environment_overrides": {
+        "PATH": "/Users/rohanparmar/Desktop/engram/.venv/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0SDJEgB:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_TARGET_DIR": "/tmp/engram-native-owner.yWs42s/target",
+        "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+        "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+        "DCO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_PROTO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_MIGRATION_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_DATABASE_TEST_IMAGE": null,
+        "ENGRAM_PERSISTENT_DEMO_INTEGRATION": null
+      },
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-09-07T23:14:22.873899Z",
+      "elapsed_seconds": 5.972308000549674,
+      "head_after": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_after": "",
+      "diff_after": "",
+      "log": "02-fmt.log",
+      "bytes": 2068,
+      "sha256": "7d77e70acbad3675ad07b42f43ca46124db0995ed51373d0d8501ab387b69378",
+      "fixed_clean": true,
+      "receipt": "02-fmt.json"
+    },
+    {
+      "kind": "clean_fixed_campaign_gate",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "lint"],
+      "working_directory": "/tmp/engram-3efe-fixed-gates.rWOjVr/checkout",
+      "started_at": "2026-09-07T23:14:41.735286Z",
+      "expected_head": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "head_before": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_before": "",
+      "environment_overrides": {
+        "PATH": "/Users/rohanparmar/Desktop/engram/.venv/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0SDJEgB:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_TARGET_DIR": "/tmp/engram-native-owner.yWs42s/target",
+        "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+        "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+        "DCO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_PROTO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_MIGRATION_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_DATABASE_TEST_IMAGE": null,
+        "ENGRAM_PERSISTENT_DEMO_INTEGRATION": null
+      },
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-09-07T23:17:03.211067Z",
+      "elapsed_seconds": 141.447550999932,
+      "head_after": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_after": "",
+      "diff_after": "",
+      "log": "03-lint.log",
+      "bytes": 26129,
+      "sha256": "efd48e9969f629f1570a24fbc24aba92e952d6404cba33706d0a28f28bf71dbe",
+      "fixed_clean": true,
+      "receipt": "03-lint.json"
+    },
+    {
+      "kind": "clean_fixed_campaign_gate",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "memory-demo-persistence-test"
+      ],
+      "working_directory": "/tmp/engram-3efe-fixed-gates.rWOjVr/checkout",
+      "started_at": "2026-09-07T23:14:42.908438Z",
+      "expected_head": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "head_before": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_before": "",
+      "environment_overrides": {
+        "PATH": "/Users/rohanparmar/Desktop/engram/.venv/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0SDJEgB:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_TARGET_DIR": "/tmp/engram-native-owner.yWs42s/target",
+        "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+        "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+        "DCO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_PROTO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_MIGRATION_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_DATABASE_TEST_IMAGE": null,
+        "ENGRAM_PERSISTENT_DEMO_INTEGRATION": null
+      },
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-09-07T23:16:13.489213Z",
+      "elapsed_seconds": 90.55324399936944,
+      "head_after": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_after": "",
+      "diff_after": "",
+      "log": "04-persistence.log",
+      "bytes": 202,
+      "sha256": "fff99b78c00993ad6bfd020fbbdcea2ce06c0c89dfc8acd2e186028e1c6ef976",
+      "fixed_clean": true,
+      "receipt": "04-persistence.json"
+    },
+    {
+      "kind": "clean_fixed_campaign_gate",
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "test"],
+      "working_directory": "/tmp/engram-3efe-fixed-gates.rWOjVr/checkout",
+      "started_at": "2026-09-07T23:18:03.876503Z",
+      "expected_head": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "head_before": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_before": "",
+      "environment_overrides": {
+        "PATH": "/Users/rohanparmar/Desktop/engram/.venv/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0SDJEgB:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_TARGET_DIR": "/tmp/engram-native-owner.yWs42s/target",
+        "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+        "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+        "DCO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_PROTO_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_MIGRATION_BASE_REF": "aeeb3f4137ace7e8166553e8c185a94cee36d434",
+        "ENGRAM_DATABASE_TEST_IMAGE": null,
+        "ENGRAM_PERSISTENT_DEMO_INTEGRATION": null
+      },
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-09-07T23:56:27.802382Z",
+      "elapsed_seconds": 2303.895456000231,
+      "head_after": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "status_after": "",
+      "diff_after": "",
+      "log": "05-test.log",
+      "bytes": 458295,
+      "sha256": "332b0bb18124ba3c74ff7dd99ccbe04635894eeef073e4c84b751dcb7c8347aa",
+      "fixed_clean": true,
+      "receipt": "05-test.json"
+    }
+  ],
+  "observed_counts": {
+    "full_gate_postgres": 162,
+    "ordinary_cargo_ignored": 164,
+    "ignored_with_positive_same_name_in_dedicated_case": 162,
+    "python_homewalk": 90,
+    "inspector_javascript": 155,
+    "explicit_persistence": 7,
+    "canonical_manifest_hashes": 211,
+    "handoff_file_hashes": 217,
+    "generated_binding_hashes": 154,
+    "conformance_languages": ["Python", "Rust", "TypeScript", "C++"],
+    "property_smoke_histories": 256,
+    "property_arrival_replays": 1024,
+    "property_regression_fixtures": 3
+  },
+  "reviews": [
+    {
+      "axis": "Standards",
+      "from": "4ecbcf09a7fcc758219ac9ba968ae8186dda0d64",
+      "to": "a82b3f6c2a48bddc85d7acdeaeb883d21e464c7b",
+      "archive": "native-joined-standards-a82b3f6.tar.gz",
+      "report_sha256": "4e411f7f084020015cac022e258f527e9a9cb2bca1ab6605a923af4a867e7418",
+      "actionable_findings": 0
+    },
+    {
+      "axis": "Spec",
+      "from": "4ecbcf09a7fcc758219ac9ba968ae8186dda0d64",
+      "to": "a82b3f6c2a48bddc85d7acdeaeb883d21e464c7b",
+      "archive": "native-joined-spec-a82b3f6.tar.gz",
+      "report_sha256": "921b740aac243f80fbe368e5ed5513cd1141fbe824d550d696adb610ef2a851b",
+      "actionable_findings": 0
+    },
+    {
+      "axis": "Standards",
+      "from": "a82b3f6c2a48bddc85d7acdeaeb883d21e464c7b",
+      "to": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "archive": "native-readiness-standards-3efe969.tar.gz",
+      "report_sha256": "3a1aa45e2912a2e89dd27668e4515e2e2d16b5729d55fbe77ed5ac7ea1849b83",
+      "actionable_findings": 0
+    },
+    {
+      "axis": "Spec",
+      "from": "a82b3f6c2a48bddc85d7acdeaeb883d21e464c7b",
+      "to": "3efe9691bd0848f99db1f8853d0d029eab524277",
+      "archive": "native-readiness-spec-3efe969.tar.gz",
+      "report_sha256": "f6491f1d7651ba15c8e925221aa851a7d692aee9612d09d94ea9b4d229c294a2",
+      "actionable_findings": 0
+    }
+  ],
+  "retained_failed_full_gate": {
+    "revision": "a82b3f6c2a48bddc85d7acdeaeb883d21e464c7b",
+    "command": "just test",
+    "exit_code": 2,
+    "log_bytes": 88457,
+    "log_sha256": "96726a36def095b0dd0cf1751016f32e74c3bc79ff524fbf81b887a687fec738",
+    "archive": "native-joined-failed-gate-a82b3f6.tar.gz",
+    "cause": "Shared PostgreSQL readiness accepted the Docker entrypoint temporary Unix-socket server before its shutdown; 3efe969 uses final loopback TCP readiness with independent RED/GREEN regression."
+  },
+  "unexecuted_rust_cases": [
+    {
+      "test": "pinned_original_example_allows_same_byte_input_path_collision",
+      "reason": "explicit read-only pinned source bytes; unlicensed upstream example is never vendored",
+      "line": 5316,
+      "context": "Running tests/homewalk_native_manifest.rs (/tmp/engram-native-owner.yWs42s/target/debug/deps/homewalk_native_manifest-0eaf6163c29d2095)",
+      "same_test_name_pass_observed_in_full_log": false
+    },
+    {
+      "test": "projected_mcap_is_accepted_by_configured_rerun_cli",
+      "reason": "requires ENGRAM_TEST_RERUN_BIN pointing to official Rerun 0.36.0",
+      "line": 6786,
+      "context": "Running tests/projection.rs (/tmp/engram-native-owner.yWs42s/target/debug/deps/projection-52df87dd02be4bf6)",
+      "same_test_name_pass_observed_in_full_log": false
+    }
+  ],
+  "skip_diagnostics": [
+    {
+      "line": 252,
+      "exact_output": "OK (skipped=1)"
+    },
+    {
+      "line": 464,
+      "exact_output": "ℹ skipped 0"
+    },
+    {
+      "line": 517,
+      "exact_output": "✓ Updated 28 platform entries (4 skipped)"
+    },
+    {
+      "line": 771,
+      "exact_output": "NOTICE:  schema \"engram_meta\" already exists, skipping"
+    },
+    {
+      "line": 772,
+      "exact_output": "NOTICE:  relation \"schema_migrations\" already exists, skipping"
+    },
+    {
+      "line": 773,
+      "exact_output": "NOTICE:  schema \"engram_meta\" already exists, skipping"
+    },
+    {
+      "line": 774,
+      "exact_output": "NOTICE:  relation \"schema_migrations\" already exists, skipping"
+    },
+    {
+      "line": 1968,
+      "exact_output": "NOTICE:  schema \"engram_meta\" already exists, skipping"
+    },
+    {
+      "line": 1969,
+      "exact_output": "NOTICE:  relation \"schema_migrations\" already exists, skipping"
+    },
+    {
+      "line": 7224,
+      "exact_output": "ℹ skipped 0"
+    },
+    {
+      "line": 7236,
+      "exact_output": "-- Check for working C compiler: /usr/bin/cc - skipped"
+    },
+    {
+      "line": 7241,
+      "exact_output": "-- Check for working CXX compiler: /usr/bin/c++ - skipped"
+    }
+  ],
+  "skipped_or_unavailable": [
+    "Ordinary persistence run skipped its opt-in integration case; separate explicit persistence command passed all seven tests with no skip.",
+    "Lint AppendEvents OpenAPI command used its bounded fallback because PyYAML was unavailable there; managed full test separately passed runtime OpenAPI conformance.",
+    "Rust documentation tests are not part of the full all-targets gate; author evidence separately records their scope and results, not a fixed-gate doc-test claim.",
+    "Actual Homewalk Swift serializer, native verifier/device/model qualification, simulator and cross-repository acceptance were not run."
+  ],
+  "boundary": "Optional native HTTP/MCAP receiving and pure HUMAN/AR contract prerequisites only. Import stops at REVIEW_PENDING. This revision excludes later HUMAN admission, native startup, actual mapping and generic projection-guard branches. No canonical task status, protocol release or campaign acceptance changes."
+}

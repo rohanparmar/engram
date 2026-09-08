@@ -61,8 +61,12 @@ archives, both independent review axes and the original failed fixed gate.
 The earlier a82b3f6 full gate failed at a test-harness startup race, despite
 passing formatting/lint/persistence; it is not a full-gate pass. The corrective
 TCP-readiness regression has a genuine RED/GREEN and an actual narrow PG pass.
-The separate fixed 3efe969 delivery receipt must identify the required reruns,
-their exact outputs and all skipped checks; no result is inferred here.
+The [fixed 3efe969 delivery receipt](evidence/3efe969.json) now records all four
+requested gates PASS on unchanged clean HEAD: formatting, lint, full tests
+(162 distinct actual PostgreSQL cases) and seven explicit persistence tests.
+Its [delivery report](../../task-reports/E-03-native-gate-3efe969.md) reconciles
+the exact skipped-test inventory. This tests the prerequisites above, not the
+unimplemented or external acceptance requirements.
 
 E-06/E-07 foundations are preserved, not rewritten or accepted through these
 prerequisites. Continue HUMAN admission and staged reviewed import, actual

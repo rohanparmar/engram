@@ -50,6 +50,16 @@ have to occur in order. Original source bytes, baseline hashes and canonical
 task statuses remain unchanged. Homewalk/native/device/model/simulator and
 joint acceptance remain separate from Engram-local fixtures.
 
+## Fixed receiving delivery — 8 September 2026 local
+
+The coordinator's clean fixed `3efe969` gate now passes all four required
+commands, 162 actual PostgreSQL cases and seven explicit persistence tests.
+Both independent review axes and readiness followups have zero actionable
+findings. The [delivery report](../../task-reports/E-03-native-gate-3efe969.md)
+retains failures and skips and pins the exact Homewalk tuple. Separate HUMAN
+admission, actual native startup, mapping and projection-guard lanes continue;
+their later behavior is not tested or accepted by this earlier fixed gate.
+
 ## Continuation lanes — 8 September 2026 local
 
 The four prerequisite lanes are joined on `task/E-03-native-joined` at
