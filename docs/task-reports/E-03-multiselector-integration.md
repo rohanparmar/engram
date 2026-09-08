@@ -112,4 +112,3 @@ Independent checks: four Python vector tests and read-only regeneration PASS; pr
 Exact diff, commands, clean before/after identities, outputs, hashes and NOT_RUN inventory accompany this report in this directory.
 
 Summary: Standards zero new violations or substantiated smells; Spec zero bounded blockers. Full integrated gates and the remaining campaign acceptance requirements are still open.
-
