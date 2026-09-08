@@ -1,4 +1,4 @@
-//! Signed mapping-effect Events and immutable 0033 indexes, never Claims.
+//! Signed mapping effects and 0033 indexes, composing optional canonical Claims.
 
 mod human_existing;
 

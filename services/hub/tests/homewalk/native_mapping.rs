@@ -125,7 +125,7 @@ fn inputs(all: &Value) -> (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<
 struct Policy {
     base: fixture::DocumentPolicy,
     context: EvidenceAccessContext,
-    parent: EvidenceId,
+    parents: Vec<EvidenceId>,
     control: Arc<Control>,
 }
 
@@ -133,6 +133,8 @@ struct Control {
     ancillary_checks: AtomicUsize,
     deny_after: AtomicUsize,
     denied: AtomicBool,
+    extra_mapping_checks: AtomicUsize,
+    deny_extra_mapping: AtomicBool,
 }
 impl Default for Control {
     fn default() -> Self {
@@ -140,6 +142,8 @@ impl Default for Control {
             ancillary_checks: AtomicUsize::new(0),
             deny_after: AtomicUsize::new(usize::MAX),
             denied: AtomicBool::new(false),
+            extra_mapping_checks: AtomicUsize::new(0),
+            deny_extra_mapping: AtomicBool::new(false),
         }
     }
 }
@@ -150,10 +154,21 @@ impl EvidenceAccessPolicy for Policy {
         operation: EvidenceOperation,
         evidence: EvidenceId,
     ) -> bool {
+        if self.parents.get(1) == Some(&evidence)
+            && self.control.ancillary_checks.load(Ordering::SeqCst) >= 2
+            && operation == EvidenceOperation::OpenEventReference
+        {
+            self.control
+                .extra_mapping_checks
+                .fetch_add(1, Ordering::SeqCst);
+            if self.control.deny_extra_mapping.load(Ordering::SeqCst) {
+                return false;
+            }
+        }
         self.base
             .authorize_catalog_lookup(context, operation, evidence)
             || (operation == EvidenceOperation::Index
-                && evidence == self.parent
+                && self.parents.contains(&evidence)
                 && self.base.authorize_catalog_lookup(
                     context,
                     EvidenceOperation::OpenEventReference,
@@ -190,7 +205,7 @@ impl EvidenceAccessPolicy for Policy {
         self.base
             .authorize_source(context, operation, evidence, locator)
             || (operation == EvidenceOperation::Index
-                && evidence == self.parent
+                && self.parents.contains(&evidence)
                 && self.base.authorize_source(
                     context,
                     EvidenceOperation::OpenEventReference,
@@ -445,29 +460,30 @@ async fn prepare_configured(
         &directory,
     )
     .await;
-    let mut manifest: Value = serde_json::from_slice(&document_manifest).unwrap();
-    manifest["entries"]
-        .as_array_mut()
+    let (manifest, evidence_context) = mapping_manifest(&document_manifest);
+    let evidence = request
+        .import_request
+        .as_ref()
         .unwrap()
-        .push(json!({"evidence_id":id(0x90),"relative_path":"ancillary-ar.json"}));
-    let evidence_context = EvidenceAccessContext::new(
-        *fixture::id(&manifest["tenant_id"]).as_bytes(),
-        *fixture::id(&manifest["site_id"]).as_bytes(),
-        *fixture::id(&manifest["actor_id"]).as_bytes(),
-        "fixture",
-    )
-    .unwrap();
-    let parent = &request.import_request.as_ref().unwrap().source_evidence[0];
-    let evidence = EvidenceId::new(Uuid::from_slice(&parent.event_id).unwrap().into_bytes());
+        .source_evidence
+        .iter()
+        .map(|source| EvidenceId::new(Uuid::from_slice(&source.event_id).unwrap().into_bytes()))
+        .collect::<Vec<_>>();
     let control = Arc::new(Control::default());
     let policy = Policy {
         base: document_policy,
         context: evidence_context.clone(),
-        parent: evidence,
+        parents: evidence.clone(),
         control: control.clone(),
     };
-    let catalog =
-        indexed_catalog(&all, &directory, evidence_context, policy.clone(), evidence).await;
+    let catalog = indexed_catalog(
+        &all,
+        &directory,
+        evidence_context,
+        policy.clone(),
+        &evidence,
+    )
+    .await;
     store = store.with_mcap_catalog(catalog).unwrap();
     store
         .resolve_reviews(
@@ -477,26 +493,7 @@ async fn prepare_configured(
         )
         .await
         .unwrap();
-    let bridge = fixture::id(&all["source_actors"]["bridge"]);
-    let mapping = NativeIdentityMappingOwner::from_trusted_local(
-        &fixture::context(&all),
-        bridge,
-        fixture::key(bridge),
-        validity,
-        model_context,
-        receiving,
-    )
-    .unwrap();
-    let mapping = if all.get("proposal_profile_utf8").is_some()
-        && all
-            .get("disable_proposed_claim_owner")
-            .and_then(Value::as_bool)
-            != Some(true)
-    {
-        mapping.with_proposed_claims(proposed_claims::receiving_claim_policy(&all))
-    } else {
-        mapping
-    };
+    let mapping = mapping_owner(&all, validity, model_context, receiving);
     let owner = NativeImportOwner::from_local_sources(
         &fixture::context(&all),
         &serde_json::to_vec(&manifest).unwrap(),
@@ -518,6 +515,31 @@ async fn prepare_configured(
     }
 }
 
+fn mapping_owner(
+    all: &Value,
+    validity: KeyValidity,
+    model_context: LocalModelBindingContext,
+    receiving: NativeMappingPolicy,
+) -> NativeIdentityMappingOwner {
+    let bridge = fixture::id(&all["source_actors"]["bridge"]);
+    let mapping = NativeIdentityMappingOwner::from_trusted_local(
+        &fixture::context(all),
+        bridge,
+        fixture::key(bridge),
+        validity,
+        model_context,
+        receiving,
+    )
+    .unwrap();
+    if all.get("proposal_profile_utf8").is_some()
+        && all.get("disable_proposed_claim_owner") != Some(&Value::Bool(true))
+    {
+        mapping.with_proposed_claims(proposed_claims::receiving_claim_policy(all))
+    } else {
+        mapping
+    }
+}
+
 fn receiving_policy() -> NativeMappingPolicy {
     NativeMappingPolicy::new(
         vec![NativePrivacyPair::new("RESTRICTED", PrivacyClass::SensitivePersonal).unwrap()],
@@ -533,6 +555,22 @@ fn receiving_policy() -> NativeMappingPolicy {
         .unwrap(),
     )
     .unwrap()
+}
+
+fn mapping_manifest(raw: &[u8]) -> (Value, EvidenceAccessContext) {
+    let mut manifest: Value = serde_json::from_slice(raw).unwrap();
+    manifest["entries"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"evidence_id":id(0x90),"relative_path":"ancillary-ar.json"}));
+    let context = EvidenceAccessContext::new(
+        *fixture::id(&manifest["tenant_id"]).as_bytes(),
+        *fixture::id(&manifest["site_id"]).as_bytes(),
+        *fixture::id(&manifest["actor_id"]).as_bytes(),
+        "fixture",
+    )
+    .unwrap();
+    (manifest, context)
 }
 
 fn mapping_limits(all: &Value) -> engram_core::homewalk_native_material::NativeMaterialLimits {
@@ -678,25 +716,26 @@ async fn assert_canonical_identity(
 }
 
 fn assert_identity_state(case: &engram_hub::identity::IdentityCase, resolution: i32) {
+    use engram_core::proto::HomewalkReviewDecision;
     use engram_hub::identity::IdentityCaseState;
-    match resolution {
-        1 => assert!(matches!(
+    match HomewalkReviewDecision::try_from(resolution).unwrap() {
+        HomewalkReviewDecision::ConfirmNew => assert!(matches!(
             case.state(),
             IdentityCaseState::ConfirmedNew { .. }
         )),
-        2 => assert!(matches!(
+        HomewalkReviewDecision::ConfirmSame => assert!(matches!(
             case.state(),
             IdentityCaseState::Merged {
                 reversed_by: None,
                 ..
             }
         )),
-        3 => assert!(matches!(case.state(), IdentityCaseState::Open)),
-        4 => assert!(matches!(
+        HomewalkReviewDecision::Reject => assert!(matches!(case.state(), IdentityCaseState::Open)),
+        HomewalkReviewDecision::Unresolved => assert!(matches!(
             case.state(),
             IdentityCaseState::RemainUnresolved { .. }
         )),
-        _ => panic!("unsupported assertion decision"),
+        HomewalkReviewDecision::Unspecified => panic!("unsupported assertion decision"),
     }
 }
 
@@ -873,7 +912,7 @@ async fn indexed_catalog(
     directory: &fixture::Directory,
     evidence_context: EvidenceAccessContext,
     policy: Policy,
-    evidence: EvidenceId,
+    evidence: &[EvidenceId],
 ) -> Arc<SiteMcapCatalog<LocalMcapSource, Policy>> {
     let source = LocalMcapSource::new(
         "native-import-fixture",
@@ -906,18 +945,24 @@ async fn indexed_catalog(
         )
         .unwrap(),
     );
-    catalog
-        .index_mcap(&IndexMcap {
-            evidence_id: evidence,
-            locator: StableLocator::Local(
-                LocalLocator::new("native-import-fixture", "document-10.bin").unwrap(),
-            ),
-            expected_content: Some(ContentSha256::from_bytes(
-                Sha256::digest(fixture::bytes(&all["selected_member_base64"])).into(),
-            )),
-            privacy: engram_evidence::PrivacyClass::SensitivePersonal,
-        })
-        .await
-        .unwrap();
+    for (index, evidence) in evidence.iter().enumerate() {
+        catalog
+            .index_mcap(&IndexMcap {
+                evidence_id: *evidence,
+                locator: StableLocator::Local(
+                    LocalLocator::new(
+                        "native-import-fixture",
+                        &format!("document-{}.bin", index + 10),
+                    )
+                    .unwrap(),
+                ),
+                expected_content: Some(ContentSha256::from_bytes(
+                    Sha256::digest(fixture::bytes(&all["selected_member_base64"])).into(),
+                )),
+                privacy: engram_evidence::PrivacyClass::SensitivePersonal,
+            })
+            .await
+            .unwrap();
+    }
     catalog
 }

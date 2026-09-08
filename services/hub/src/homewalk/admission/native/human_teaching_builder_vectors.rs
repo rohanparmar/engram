@@ -2,8 +2,9 @@
 
 use super::*;
 use engram_core::proto::{
-    EventEnvelope, HomewalkCandidateReference, HomewalkHumanTeachingAssertion,
-    HomewalkPredicateTeaching, HomewalkSourceSelection, TimeInterval,
+    EventEnvelope, HomewalkCandidateAssessment, HomewalkCandidateReference,
+    HomewalkHumanTeachingAssertion, HomewalkObservedIdentityDeclaration, HomewalkPredicateTeaching,
+    HomewalkReviewReceipt, HomewalkSourceSelection, TimeInterval,
 };
 use prost::Message;
 
@@ -83,11 +84,11 @@ fn actual_human_append_builder_matches_independent_signed_zero_vectors() {
     .unwrap();
     let input = ReviewedNativeIdentity {
         declaration_id: id(11),
-        declaration: Default::default(),
+        declaration: HomewalkObservedIdentityDeclaration::default(),
         assessment_id: id(12),
-        assessment: Default::default(),
+        assessment: HomewalkCandidateAssessment::default(),
         review_id: id(13),
-        review: Default::default(),
+        review: HomewalkReviewReceipt::default(),
     };
     let mapping = HomewalkEntityMapping {
         observed_entity_id: id(2).as_bytes().to_vec(),

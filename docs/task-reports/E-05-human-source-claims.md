@@ -185,3 +185,40 @@ extra-index/association denial, rerun the complete focused matrix and old-owner
 regressions, final fmt/lint/test, archive verification and independent review.
 Canonical migration/schema/proto/status/registry preservation is mandatory.
 This checkpoint does not claim those remaining gates or campaign acceptance.
+
+## Frozen two-selector fixture integration
+
+After DCO commit `d2c37f824f67cd47b2664a5bd20a46d9a9de4a5a`, merge exact
+`faf0cc98751fa099d4064ded17723987a2339a3c` preserving shared ancestry. `48` records
+the sole conflict: both lanes append separate engineering-ledger entries. The
+merge-conflict skill requires retaining both original contributions. The source
+policy allowlist, explicitly enumerated native members, canonical PLACE fixture
+and opt-in suppression branches merge without semantic conflict. The test-only
+suppression guard uses direct Boolean value comparison with identical behavior.
+Incoming production change is only the mapping-effects heading; existing MODEL
+logic remains unchanged. Combined narrow/full checks follow before merge commit.
+
+`49` formatting passes. `50` full lint leaves only the combined test helper at
+102 lines; the trusted test-owner construction/opt-in is extracted without logic
+changes. `51` full tests fail earlier in a version-contract fixture because the
+crates.io index cannot resolve; all later stages are NOT_RUN. The host wall clock
+jumps roughly ten hours during these attempts, so their elapsed wall times are
+not runtime-performance measurements. `52` executes no test: the default Docker
+tag transiently cannot be inspected. Neither lane changed that tag. The same
+existing image ID later resolves, and `53` adds only task-owned alias
+`engram-db:e05-human-source-qxyaoy` to
+`sha256:1edc2bb3ceac7b2d240fff2151a83ce51fa365c8c83897f274a794982283123f`.
+
+`54` formatting passes. `55` requested a network retry but the runner's newly
+global task-image override trips six security fixture setup assertions; later
+stages are NOT_RUN. The runner now supplies that variable only to actual PG
+harnesses/matrices, never unrelated full gates. This is not a security-policy
+change. `56` strict Clippy finds three explicit-default style issues in the new
+pure vector test; `59` passes after correcting them, log SHA-256
+`246283042955dd3f5651ec2727905348e3c6b9d01d7e50f227a4313bf5a8d19c`.
+`57` actual two-selector MODEL and `58` actual later-MODEL-opt-in HUMAN regressions
+each execute one PostgreSQL test and pass on the task image. The parent requests
+no further repeated intermediate full gates: the clean combined formatting,
+lint, full-test and persistence certificate is root-owned after fixed review.
+Author priority remains all focused HUMAN/source/second-selector tests, exact
+sealed provenance and DCO push, without reclassifying failed or unrun gates.

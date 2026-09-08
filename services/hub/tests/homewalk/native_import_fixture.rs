@@ -777,12 +777,14 @@ async fn admit_documents(
             )
         })
         .collect();
-    documents.push((
-        assertion.members[0].source.as_ref().unwrap().clone(),
-        bytes(&all["selected_member_base64"]),
-    ));
+    documents.extend(assertion.members.iter().map(|member| {
+        (
+            member.source.as_ref().unwrap().clone(),
+            bytes(&all["selected_member_base64"]),
+        )
+    }));
     for (index, (selection, content)) in documents.iter().enumerate() {
-        let mcap = index == assertion.documents.len() && member_reference.is_some();
+        let mcap = index >= assertion.documents.len() && member_reference.is_some();
         let evidence_id = Uuid::from_slice(&selection.event_id).unwrap();
         let path = format!("document-{index}.bin");
         std::fs::write(directory.0.join(&path), content).unwrap();
@@ -822,7 +824,7 @@ async fn admit_documents(
             vec![EvidenceReference {
                 evidence_id: evidence_id.as_bytes().to_vec(),
                 ..if mcap {
-                    member_reference.clone().unwrap()
+                    selected_member_reference(all, evidence_id, member_reference.clone().unwrap())
                 } else {
                     EvidenceReference::default()
                 }
@@ -842,6 +844,22 @@ async fn admit_documents(
         );
     }
     entries
+}
+
+fn selected_member_reference(
+    all: &Value,
+    event: Uuid,
+    mut reference: EvidenceReference,
+) -> EvidenceReference {
+    if let Some(frame) = all
+        .get("selected_frames")
+        .and_then(|v| v.get(event.to_string()))
+    {
+        let frame = frame.as_u64().unwrap();
+        reference.frame_start = Some(frame);
+        reference.frame_end = Some(frame + 1);
+    }
+    reference
 }
 
 pub async fn admit_payloads(
