@@ -15,6 +15,8 @@ mod native_http;
 mod native_mapping;
 #[path = "homewalk/native_mcap_members.rs"]
 mod native_mcap_members;
+#[path = "homewalk/native_startup.rs"]
+mod native_startup;
 #[path = "homewalk/native_negative_receipts.rs"]
 mod negative_receipts;
 #[path = "homewalk/current_consent_setup.rs"]

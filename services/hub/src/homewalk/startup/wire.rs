@@ -1,0 +1,149 @@
+//! Closed startup-only configuration, not a producer or qualification schema.
+
+use std::path::PathBuf;
+
+use engram_core::homewalk_native_archive::NativeArchiveLimits;
+use engram_core::homewalk_native_material::NativeMaterialLimits;
+use engram_core::homewalk_native_tree::NativeTreeLimits;
+use engram_core::proto::ArtifactVersion;
+use serde::Deserialize;
+
+use super::{
+    access::Entry,
+    pins::{digest, Pin},
+    Error,
+};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Receiving {
+    pub contract_version: String,
+    pub human_teaching_assertions: bool,
+    pub native_import: Option<Native>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Native {
+    pub document_manifest: Pin,
+    pub document_root: PathBuf,
+    pub evidence_access: Vec<Entry>,
+    pub world_profile: Pin,
+    pub installation: Installation,
+    pub consent_authority: Pin,
+    pub receiver_connection: Pin,
+    pub limits: Limits,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Installation {
+    pub descriptor: Artifact,
+    pub verifier: Artifact,
+    pub export_policy: Artifact,
+    pub hmac_secret: Option<Pin>,
+    pub maximum_artifact_bytes: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Artifact {
+    pub path: PathBuf,
+    pub sha256: String,
+    pub name: String,
+    pub version: String,
+}
+
+impl Artifact {
+    pub async fn read(&self, maximum: usize) -> Result<(ArtifactVersion, Vec<u8>), Error> {
+        let reference = ArtifactVersion {
+            name: self.name.clone(),
+            version: self.version.clone(),
+            content_hash: digest(&self.sha256)?.to_vec(),
+        };
+        let bytes = Pin {
+            path: self.path.clone(),
+            sha256: self.sha256.clone(),
+        }
+        .read(maximum, false)
+        .await?;
+        Ok((reference, bytes))
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Limits {
+    max_input_bytes: u64,
+    max_document_bytes: u64,
+    max_corpus_bytes: u64,
+    archive: Archive,
+    tree: Tree,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Archive {
+    #[serde(rename = "max_archive_bytes")]
+    bytes: u64,
+    #[serde(rename = "max_decoded_bytes")]
+    decoded_bytes: u64,
+    #[serde(rename = "max_members")]
+    members: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Tree {
+    #[serde(rename = "max_document_bytes")]
+    document_bytes: u64,
+    #[serde(rename = "max_json_nodes")]
+    json_nodes: u64,
+    #[serde(rename = "max_json_depth")]
+    json_depth: u64,
+    #[serde(rename = "max_leaves")]
+    leaves: u64,
+    #[serde(rename = "max_tree_nodes")]
+    nodes: u64,
+    #[serde(rename = "max_parent_digests")]
+    parent_digests: u64,
+    #[serde(rename = "max_member_bytes")]
+    member_bytes: u64,
+    #[serde(rename = "max_selected_bytes")]
+    selected_bytes: u64,
+    #[serde(rename = "max_leaf_bytes")]
+    leaf_bytes: u64,
+}
+
+pub(super) fn bounded(value: u64, maximum: u64) -> Result<usize, Error> {
+    if value == 0 || value > maximum {
+        return Err(Error);
+    }
+    usize::try_from(value).map_err(|_| Error)
+}
+
+impl Limits {
+    pub fn checked(&self) -> Result<NativeMaterialLimits, Error> {
+        Ok(NativeMaterialLimits {
+            max_input_bytes: bounded(self.max_input_bytes, 1_073_741_824)?,
+            max_document_bytes: bounded(self.max_document_bytes, 268_435_456)?,
+            max_corpus_bytes: bounded(self.max_corpus_bytes, 67_108_864)?,
+            archive: NativeArchiveLimits {
+                max_archive_bytes: bounded(self.archive.bytes, 67_108_864)?,
+                max_decoded_bytes: bounded(self.archive.decoded_bytes, 67_108_864)?,
+                max_members: bounded(self.archive.members, 65_536)?,
+            },
+            tree: NativeTreeLimits {
+                max_document_bytes: bounded(self.tree.document_bytes, 268_435_456)?,
+                max_json_nodes: bounded(self.tree.json_nodes, 4_000_000)?,
+                max_json_depth: bounded(self.tree.json_depth, 64)?,
+                max_leaves: bounded(self.tree.leaves, 1_000_000)?,
+                max_tree_nodes: bounded(self.tree.nodes, 2_000_001)?,
+                max_parent_digests: bounded(self.tree.parent_digests, 1024)?,
+                max_member_bytes: bounded(self.tree.member_bytes, 1_073_741_824)? as u64,
+                max_selected_bytes: bounded(self.tree.selected_bytes, 1_073_741_824)? as u64,
+                max_leaf_bytes: bounded(self.tree.leaf_bytes, 1_073_741_824)? as u64,
+            },
+        })
+    }
+}

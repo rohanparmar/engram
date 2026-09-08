@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json",
+  "title": "Explicit local Homewalk receiving startup v1",
+  "$comment": "Startup configuration only, not source admission, participant consent, qualification or physical Authority. Runtime rejects duplicate keys; enforces exact UTF-8 byte limits, bounded regular-file reads, exact hashes, private Unix permissions, exact installed policy, actual login flags/membership, separate logins on one literal loopback TCP socket and observed database identity, and canonical nested profiles. No provisioning or native execution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "human_teaching_assertions"],
+  "properties": {
+    "contract_version": {
+      "const": "engram.local-homewalk-receiving/v1"
+    },
+    "human_teaching_assertions": {
+      "type": "boolean"
+    },
+    "native_import": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/native"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "human_teaching_assertions": {
+          "const": true
+        }
+      }
+    },
+    {
+      "required": ["native_import"],
+      "properties": {
+        "native_import": {
+          "$ref": "#/$defs/native"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^/[^\\u0000\\r\\n]*$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "name", "version"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence_id", "root_id", "relative_path", "privacy_class"],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "root_id": {
+          "type": "string"
+        },
+        "relative_path": {
+          "type": "string"
+        },
+        "privacy_class": {
+          "enum": [
+            "PUBLIC",
+            "SITE_INTERNAL",
+            "PERSONAL",
+            "SENSITIVE_PERSONAL",
+            "RESTRICTED_OPERATIONAL",
+            "SAFETY_CRITICAL"
+          ]
+        }
+      }
+    },
+    "installation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "descriptor",
+        "verifier",
+        "export_policy",
+        "maximum_artifact_bytes"
+      ],
+      "properties": {
+        "descriptor": {
+          "$ref": "#/$defs/artifact"
+        },
+        "verifier": {
+          "$ref": "#/$defs/artifact"
+        },
+        "export_policy": {
+          "$ref": "#/$defs/artifact"
+        },
+        "hmac_secret": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/pin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maximum_artifact_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        }
+      }
+    },
+    "native": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_manifest",
+        "document_root",
+        "evidence_access",
+        "world_profile",
+        "installation",
+        "consent_authority",
+        "receiver_connection",
+        "limits"
+      ],
+      "properties": {
+        "document_manifest": {
+          "$ref": "#/$defs/pin"
+        },
+        "document_root": {
+          "$ref": "#/$defs/path"
+        },
+        "evidence_access": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/access"
+          }
+        },
+        "world_profile": {
+          "$ref": "#/$defs/pin"
+        },
+        "installation": {
+          "$ref": "#/$defs/installation"
+        },
+        "consent_authority": {
+          "$ref": "#/$defs/pin"
+        },
+        "receiver_connection": {
+          "$ref": "#/$defs/pin"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_input_bytes",
+        "max_document_bytes",
+        "max_corpus_bytes",
+        "archive",
+        "tree"
+      ],
+      "properties": {
+        "max_input_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824
+        },
+        "max_document_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 268435456
+        },
+        "max_corpus_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "archive": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_archive_bytes", "max_decoded_bytes", "max_members"],
+          "properties": {
+            "max_archive_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 67108864
+            },
+            "max_decoded_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 67108864
+            },
+            "max_members": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536
+            }
+          }
+        },
+        "tree": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_document_bytes",
+            "max_json_nodes",
+            "max_json_depth",
+            "max_leaves",
+            "max_tree_nodes",
+            "max_parent_digests",
+            "max_member_bytes",
+            "max_selected_bytes",
+            "max_leaf_bytes"
+          ],
+          "properties": {
+            "max_document_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 268435456
+            },
+            "max_json_nodes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4000000
+            },
+            "max_json_depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "max_leaves": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "max_tree_nodes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000001
+            },
+            "max_parent_digests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1024
+            },
+            "max_member_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1073741824
+            },
+            "max_selected_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1073741824
+            },
+            "max_leaf_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1073741824
+            }
+          }
+        }
+      }
+    }
+  }
+}

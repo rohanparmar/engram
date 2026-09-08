@@ -1,0 +1,128 @@
+# Explicit local receiving startup v1
+
+Status: proposed, local-only, not released. This is Engram-owned trusted startup
+configuration, not a producer payload, source policy, participant consent,
+qualification result or physical Authority. Original C-02/E-02/E-03 requirements
+and the existing v2 import and separate HUMAN admission contracts remain binding.
+
+## Opt-in and compatibility
+
+The real `engram-hub-local` binary accepts the all-or-none pair
+`ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_FILE` and
+`ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_SHA256`. The former is an absolute UTF-8
+path, the latter exactly 64 lowercase hexadecimal characters. Both the existing
+Homewalk source-profile pair and the explicit source-policy pair remain required.
+The profile must match the Hub tenant, site, principal and purpose. Omitting the
+new pair preserves the old launch, original eight routes and native-uninstalled
+behavior. An empty, partial, non-UTF-8 or invalid pair never falls back.
+
+The exact pinned JSON conforms to
+`config/schema/homewalk-local-receiving-v1.schema.json`. Every object is closed;
+duplicate keys fail even though JSON Schema alone cannot express that check.
+`contract_version` is `engram.local-homewalk-receiving/v1`.
+`human_teaching_assertions` is an explicitly required Boolean, never defaulted.
+Optional `native_import` may be absent/null. At least one receiver must be chosen.
+
+- Native mode mounts the existing owner on the original
+  `POST /v2/homewalk/imports` and original protobuf/version headers. It still
+  stops at REVIEW_PENDING; no Claim, mapping, projection or COMPLETE is added.
+- HUMAN mode separately mounts `POST /v1/homewalk/human-teaching-assertions`,
+  using `engram.homewalk-human-teaching-admission/v1`. Existing HUMAN signature,
+  REVIEW capability, source-policy and exact Event checks are unchanged. The
+  five/nine-entry registries remain unchanged. Mounting does not make an old
+  installed policy accept the new Event type; no policy is upgraded or reset.
+- Both may be selected. HUMAN-only startup needs no native artifacts or receiver
+  database credential. No issuance, rotation or consent administration route is
+  exposed by this configuration.
+
+## Native installation fields
+
+`native_import` requires `document_manifest`, `document_root`, `evidence_access`,
+`world_profile`, `installation`, `consent_authority`, `receiver_connection` and
+`limits`. A pin has exactly `path` and `sha256`. Artifact pins additionally have
+`name` and `version`; all three artifact identity values must match the retained
+installation descriptor. `installation` requires descriptor, verifier and
+export-policy artifacts plus an explicit `maximum_artifact_bytes`; the optional
+HMAC secret is a private pinned file, required/forbidden according to the existing
+canonical descriptor. Verifier bytes are retained, never executed.
+
+Existing canonical readers validate the document manifest, WorldMemoryProfile,
+installation and consent authority. The installation's Engram tenant/site/purpose,
+producer namespace and **canonical** source-profile fingerprint bind to the
+trusted context. Native opaque tenant/site IDs keep their own source syntax;
+they are not converted to Engram UUIDs. The consent authority's independent
+`source_purpose` is not the import-use purpose. Its Engram tenant/site must match.
+
+`evidence_access` contains 1–4096 unique canonical UUIDv7 evidence IDs with exact
+root ID, relative locator and privacy class. Existing locator validation rejects
+traversal. Lookup/source/privacy checks allow only OpenEventReference for the
+trusted context and exact entry; no wildcard or index privilege is granted.
+This is an explicit storage allowlist, not current source or participant consent.
+The native owner still re-resolves current source, capability and consent before
+reads and under its existing final transaction checks. Configured limits do not
+reset aggregate budgets. The schema specifies all fifteen positive material
+ceilings and the artifact cap; depth 64 and parent count 1024 preserve existing
+parser clamps. JSON nodes 4,000,000 and tree nodes 2,000,001 are conservative
+local receiving ceilings, not measured resource or native qualification evidence.
+
+## Credential and file boundary
+
+Native mode requires distinct app-only and receiver-only PostgreSQL logins on
+the **same explicit literal loopback IP and port**. DNS names, multi-host
+failover, Unix sockets, zero ports and differing `hostaddr` overrides are denied
+for this new native mode. The observed database name, server address and port
+must also match. Merely matching Docker-internal server values is insufficient.
+HUMAN-only app connections retain the existing local-host validation.
+
+The app login must be a member of `engram_app` and not the receiver role; the
+receiver must be a member of `engram_consent_receiver` and not the app role.
+Actual session/current user must agree. Direct or inherited SUPERUSER, CREATEDB,
+CREATEROLE, REPLICATION, BYPASSRLS, `engram_owner` and predefined `pg_` privileged
+roles are rejected. The receiver credential is passed only to the existing
+CurrentConsentJournal, never to app SQL or an engine callback. Runtime owner
+authorization remains mandatory; a startup check is not a reusable permit.
+
+The app preflight is read-only and requires the **already installed exact source
+policy bytes** before either append-once store constructor can run. Missing or
+different policy is an error. Startup creates no role, actor, source key, grant,
+policy, participant enrollment or consent history. Authorized provisioning must
+precede launch through the existing owners; this contract does not authorize it.
+
+New pinned files are bounded, nonempty regular files; final-component symlinks
+and FIFOs are refused. Paths are at most 4096 UTF-8 bytes, without NUL/CR/LF.
+Configuration, receiver DSN and HMAC files require Unix permissions with no group
+or other bits (for example 0600); unsupported platforms fail closed for private
+files. This checks permissions, not the operating-system UID. Config is at most
+1 MiB; document manifest 1 MiB; world/authority 64 KiB each; descriptor 16 KiB;
+receiver DSN 8 KiB; HMAC secret 32–128 bytes per its canonical owner; each retained
+artifact at most the configured 1–64 MiB cap. Reads have a two-second deadline
+and a three-job bound, with permits retained until blocking I/O actually ends.
+Overall receiver construction has a fifteen-second deadline. Values, credentials
+and paths never enter new startup errors; all setup finishes before listeners.
+
+Pins are read once and retained immutably until restart. Replacing a setup file
+does not silently rotate an active owner; restart with changed bytes under an
+old hash fails. Actual evidence files and current consent remain live checks.
+Do not put DSNs or capability tokens in URLs, logs, this document or manifests.
+
+## MCAP, restart and acceptance limits
+
+Native DOCUMENT input uses the new pinned document manifest/root and allowlist.
+MCAP additionally uses the existing explicitly configured local evidence catalog
+(`ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST`, `ENGRAM_HUB_LOCAL_EVIDENCE_ROOT`,
+`ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY`). That separate legacy catalog remains its
+original contract, not a newly SHA-pinned startup file. Exact original MCAP hash,
+signed selector and current catalog checks remain the existing owner's boundary.
+No automatic catalog, source or native mapping installation is inferred.
+
+The author tests actual local processes and disposable PostgreSQL with synthetic
+signed sources: DOCUMENT retry/restart, actual MCAP selector, unchanged default,
+explicit HUMAN route selection, current withdrawal after load/restart, missing
+policy, hostile files/configuration and privileged/shared credentials. HUMAN
+startup tests demonstrate route composition and unchanged authorization errors;
+new signed HUMAN Event admission is covered by its separate admission suite, not
+claimed as a new process-level positive here. Completed-response restart is not
+the full import interruption/crash matrix. See the task report for exact outputs,
+fixed revision and skipped gates. Homewalk must consume the integrated revision
+and pinned existing protobuf/HTTP contracts; this local test is not Swift,
+native executable, device, empirical qualification or cross-repo acceptance.

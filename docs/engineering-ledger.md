@@ -14781,3 +14781,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   development evidence from pending startup/guard integration, independent
   review, clean fixed gates and source-bound Claim/qualified projection work.
   Canonical statuses and cross-repository acceptance remain unchanged.
+- **E-03 explicit native receiving startup (2026-09-08):** On assigned
+  `task/E-03-native-startup`, compose existing native and optional HUMAN owners
+  into the real local Hub through one closed immutable pinned configuration.
+  Read-only policy preflight, separate least-privilege exact-loopback logins and
+  bounded private files precede listeners; no role/source/policy/grant/consent is
+  provisioned. Actual process DOCUMENT/restart and MCAP selector pass, with
+  default/HUMAN routing, live withdrawal and hostile setup/credential coverage.
+  The [report](task-reports/E-03-native-startup.md) retains genuine RED/GREEN,
+  corrected test-oracle/style failures, the expected assigned-branch ancestor
+  guard failure and pending shared manifest reconciliation. Existing owners,
+  protocols, original bytes and canonical statuses are unchanged. REVIEW_PENDING
+  is partial; independent review and integrated clean full gates remain required.
