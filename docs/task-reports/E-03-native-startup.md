@@ -10,7 +10,7 @@ Original C-02/E-02/E-03 in the recovered `DEMO_TASKS.jsonl` require additive
 contracts, exact scoped signed-source admission and real durable staged import.
 The coordinator assigned startup explicitly while complete task dependencies
 and acceptance remain open. The [proposed RFC](../rfcs/proposed-local-homewalk-receiving.md)
-and [consumer contract](../../specs/homewalk-demo/v1/local-receiving.md) record
+and consumer contract `specs/homewalk-demo/v1/local-receiving.md` record
 the closed configuration, source precedence and exact operational boundaries.
 The ponytail/deep-module approach reuses existing native/current-consent/HUMAN
 owners and routers, not another admission or effects transaction implementation.

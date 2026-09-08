@@ -270,11 +270,11 @@
     },
     {
       "path": "db/migrations/0037_homewalk_projection_source_guard.sql",
-      "sha256": "fe4b1b12b82289bd7899a477a59da00c37a7c1479e5d0912c1021ffc253eafb0"
+      "sha256": "b6889500d12956a85554a046b819d343bd701cfead82885cb067c65e3d2cc878"
     },
     {
       "path": "db/migrations/manifest.sha256",
-      "sha256": "3ec325e268a754d6f573047f50371ac77e51abfe54795a84ea34cb818f9d8a67"
+      "sha256": "2cb8d6bdc2ed3eba701d17b1b8df2777ce81d1b4ecf7200be1b84501b418db25"
     },
     {
       "path": "db/schema.sql",
@@ -286,7 +286,7 @@
     },
     {
       "path": "docs/rfcs/proposed-homewalk-generic-projection-refusal.md",
-      "sha256": "2003698ae948b0d4efdc57839320d0b525346ba86b2c8f8faa40274fc860397e"
+      "sha256": "64f23101cbdb664b785f171dbf0934c64fcb352884f88cc5dd1f94879125eeee"
     },
     {
       "path": "docs/rfcs/proposed-human-assertion-admission.md",
@@ -614,11 +614,15 @@
     },
     {
       "path": "services/projection-engine/tests/homewalk_guard.rs",
-      "sha256": "5b3b4eee5f6de9afec65d25bd7bfa9554c13f6ed85421bc03093726470a38792"
+      "sha256": "c5722c0ec1211c997dace5bcb8a49d38861d542cb42bbb1011c56191547bab8a"
     },
     {
       "path": "services/projection-engine/tests/homewalk_guard/correction.rs",
       "sha256": "2cdda47248ec0c09ac72ef0d42e16b4a54cef584e72c2c9f0c15932039ca88db"
+    },
+    {
+      "path": "services/projection-engine/tests/world_postgres.rs",
+      "sha256": "6b4839b5ac14da95f041b3641ede59c0d80bef8afe5b0b96806f498bc46862c3"
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
@@ -858,7 +862,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "16eed4b753666198c6446c9bcf42a56383a3ef90eeb84c50cf9db2c10b8a5ba8"
+      "sha256": "c22cec08dd9d7917452960fed625b79cf43bb373c68c05fb430322d60eda98cf"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",

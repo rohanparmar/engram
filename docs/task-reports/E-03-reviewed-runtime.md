@@ -77,12 +77,19 @@ Root integration checks retain these additional results:
   actual shared-harness cases PASS. Production startup guards are unchanged.
 - `15` was NOT_RUN because it was chained after failed `14`; `17` is its actual
   later execution, not a relabeled skipped result.
+- `23`: strict documentation build FAILED on a task-report link outside the
+  documentation tree. The canonical consumer path is now recorded as a literal;
+  no schema or source contract is changed by this link correction.
 
 The existing seven-profile world regression exposed additional source-guard
 integration work in the author lane. Its unscoped privileged corruption audit
 needs explicit scope before deferred validation; its historical read must remain
 independent of mutable current-Belief visibility. The author is correcting those
 dependencies without relaxing the source/lineage guard or the existing history
-assertions. This work must be integrated and tested before freezing the gate.
+assertions. Signed followup `4f7b8a4` is now integrated: only the unnecessary
+mutable-current catalog dependency was removed, and the original history
+assertions remain unchanged. A hidden legacy current parent still explicitly
+denies new history. Author world and hidden-parent cases pass; the combined
+fixed gate still must verify this integration.
 All failures remain retained; no reviewed runtime promotion or full gate is
 claimed by this development checkpoint.

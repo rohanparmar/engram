@@ -32,6 +32,7 @@ ADDITIONS = (
     "services/projection-engine/src/rebuild_postgres/world_read.rs",
     "services/projection-engine/tests/homewalk_guard.rs",
     "services/projection-engine/tests/homewalk_guard/correction.rs",
+    "services/projection-engine/tests/world_postgres.rs",
     "tests/homewalk_demo/projection_guard_inspector.py",
     "tests/homewalk_demo/projection_guard_postgres.sh",
     "tests/homewalk_demo/projection_guard_suite.sh",
