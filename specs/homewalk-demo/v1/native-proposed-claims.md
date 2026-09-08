@@ -114,3 +114,28 @@ terminal quarantine. Extra-source policy denial and post-effect denial roll back
 canonical Claims, Edges, mapping/identity effects and newly normalized segments.
 This vector is a local receiver compatibility requirement, not a new protocol
 version or evidence that Homewalk has consumed the contract.
+
+## Cold-owner reconstruction evidence
+
+The additive `cold_owner` tests discard every admission, native import, identity
+mapping, current-consent and catalog owner and their database connections after
+a real two-selector MODEL Claim import. Fresh public constructors consume the
+retained exact command, trusted local configuration, private IMPORT credential,
+original native files and existing database records. The cold path neither
+re-enrolls consent, registers MODEL bindings, admits original sources nor indexes
+MCAP again. Unchanged retries return byte-identical receipts and preserve the
+actual Claim, two DERIVED_FROM Edges, identity and normalized Segment inventory.
+
+Missing extra originals append EVIDENCE_PENDING and recovery revisions without
+rewriting earlier effects; tampered bytes remain terminal quarantine. Missing
+ancillary AR bytes, a current withdrawal, participant-controller signing-key
+expiry and independently issued IMPORT-capability expiry deny new effects.
+The expiry cases use actual database time and original public enrollment/grant
+issuance, not accepted-row edits or a caller-supplied clock.
+
+This is **cold-owner reconstruction, not operating-system process restart**.
+The existing local binary does not install mapping/Claim receiving configuration;
+no such product/startup contract is added here. Complete E-03 restart/interruption
+acceptance, correction/reversal and positive qualification remain separate.
+Profile, descriptor, native roles, original fixture hashes and task statuses do
+not change. See `docs/task-reports/E-03-native-cold-owner.md` for exact evidence.

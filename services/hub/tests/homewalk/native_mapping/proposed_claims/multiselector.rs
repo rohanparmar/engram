@@ -7,6 +7,9 @@ use std::sync::atomic::Ordering;
 
 use super::{assert_claim, create_place, effect_counts, prepare_with, proposal_fixture, reconcile};
 
+#[path = "multiselector/cold_owner.rs"]
+mod cold_owner;
+
 fn fixture() -> Value {
     let mut all = proposal_fixture();
     let overlay: Value = serde_json::from_str(include_str!(

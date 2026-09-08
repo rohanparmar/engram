@@ -232,14 +232,9 @@ async fn model_binding(
     request: &HomewalkVerifiedImportRequest,
     payloads: &BTreeMap<Vec<u8>, Vec<u8>>,
 ) -> LocalModelBindingContext {
-    let p: Value = serde_json::from_str(all["source_profile_utf8"].as_str().unwrap()).unwrap();
     let model = fixture::id(&all["source_actors"]["model"]);
     let bridge = fixture::id(&all["source_actors"]["bridge"]);
-    let context = LocalModelBindingContext::decode_profile(&serde_json::to_vec(&json!({
-        "contract_version":"engram.local-model-registrar/v1", "admission_scope":"local-development-only",
-        "tenant_id":p["tenant_id"], "site_id":p["site_id"], "registrar_actor_id":bridge,
-        "registrar_actor_type":"SERVICE", "purpose":"fixture", "privacy_class":"PRIVACY_CLASS_SENSITIVE_PERSONAL"
-    })).unwrap()).unwrap();
+    let context = model_context(all);
     let assessment = HomewalkCandidateAssessment::decode(
         payloads[&request.candidate_assessment_event_ids[0]].as_slice(),
     )
@@ -306,6 +301,16 @@ async fn model_binding(
         .await
         .unwrap();
     context
+}
+
+fn model_context(all: &Value) -> LocalModelBindingContext {
+    let p: Value = serde_json::from_str(all["source_profile_utf8"].as_str().unwrap()).unwrap();
+    let bridge = fixture::id(&all["source_actors"]["bridge"]);
+    LocalModelBindingContext::decode_profile(&serde_json::to_vec(&json!({
+        "contract_version":"engram.local-model-registrar/v1", "admission_scope":"local-development-only",
+        "tenant_id":p["tenant_id"], "site_id":p["site_id"], "registrar_actor_id":bridge,
+        "registrar_actor_type":"SERVICE", "purpose":"fixture", "privacy_class":"PRIVACY_CLASS_SENSITIVE_PERSONAL"
+    })).unwrap()).unwrap()
 }
 
 async fn ancillary(
@@ -903,22 +908,7 @@ async fn indexed_catalog(
     let source = LocalMcapSource::new(
         "native-import-fixture",
         directory.0.clone(),
-        IndexLimits {
-            max_file_bytes: 65_536,
-            max_record_bytes: 65_536,
-            max_chunks: 16,
-            max_decoded_chunk_bytes: 65_536,
-            max_total_decoded_chunk_bytes: 65_536,
-            max_schema_records: 16,
-            max_schema_bytes: 65_536,
-            max_channel_records: 16,
-            max_message_records: 256,
-            max_message_bytes: 65_536,
-            max_metadata_records: 16,
-            max_metadata_bytes: 65_536,
-            max_string_bytes: 4096,
-            max_attachment_records: 16,
-        },
+        mcap_index_limits(),
     )
     .unwrap();
     let catalog = Arc::new(
@@ -951,4 +941,23 @@ async fn indexed_catalog(
             .unwrap();
     }
     catalog
+}
+
+fn mcap_index_limits() -> IndexLimits {
+    IndexLimits {
+        max_file_bytes: 65_536,
+        max_record_bytes: 65_536,
+        max_chunks: 16,
+        max_decoded_chunk_bytes: 65_536,
+        max_total_decoded_chunk_bytes: 65_536,
+        max_schema_records: 16,
+        max_schema_bytes: 65_536,
+        max_channel_records: 16,
+        max_message_records: 256,
+        max_message_bytes: 65_536,
+        max_metadata_records: 16,
+        max_metadata_bytes: 65_536,
+        max_string_bytes: 4096,
+        max_attachment_records: 16,
+    }
 }
