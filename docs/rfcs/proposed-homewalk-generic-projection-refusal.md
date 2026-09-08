@@ -50,6 +50,11 @@ is unknown too; unknown/changed visibility means uniform source-unavailable,
 not proof that a hidden source is Homewalk. Deparsed catalog expressions use a
 fixed search path; the runtime matrix includes fresh apply and dump/restore.
 
+Mutable `beliefs_current` is not an immutable-source completeness dependency.
+Historical world reads remain independent of its visibility; current reads
+still require the exact visible current pointer. The legacy-history guard
+requires its one actual visible parent explicitly and refuses a hidden parent.
+
 Generic projection checks before returning Unchanged. Read-only rebuild and
 world reads check visibility before enumerating heads and source ancestry before
 replaying stored input. They retain their established scoped `engram_app` role,

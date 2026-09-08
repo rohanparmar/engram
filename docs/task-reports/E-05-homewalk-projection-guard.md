@@ -34,6 +34,16 @@ compile attempts are retained separately and are not runtime REDs. Attempt 07
 passed an overly broad error assertion and masked a SQL error; it is explicitly
 not accepted as origin-check GREEN. Later tests assert exact error classes.
 
+The existing seven-profile PostgreSQL regression additionally exposed an
+unscoped administrative trigger probe (68), corrected by applying the existing
+application scope before deferred evaluation, without relaxing its three exact
+corruption assertions. Attempt 69 records the accepted ACL denying an app-role
+administrative no-op UPDATE; scheduling remains privileged. Attempt 70 then
+exposed an unnecessary mutable-current visibility dependency in historical
+reads. Removing only `beliefs_current` from source completeness preserves the
+existing historical read and current-pointer assertions; an explicitly hidden
+legacy current parent still refuses new history.
+
 Observed targeted positives include ordinary projection and exact hash/retry,
 readonly rebuild/world read, genuine pre-0011 source-bound Claim compatibility,
 actual Inspector PROJECTED/normalized-history/UNCHANGED, actual generic

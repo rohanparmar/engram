@@ -35,7 +35,7 @@ BEGIN
     END IF;
     FOREACH table_name IN ARRAY ARRAY['claims','claim_edges','events','event_admission_records',
         'event_projection_outbox','site_event_local_policy','homewalk_source_admissions',
-        'homewalk_capability_grants','beliefs_current','belief_history','belief_history_claims',
+        'homewalk_capability_grants','belief_history','belief_history_claims',
         'belief_history_replay_claims','belief_history_replay_claim_edges','belief_history_replay_validators']
     LOOP
         relation_id := to_regclass(format('engram.%I',table_name));

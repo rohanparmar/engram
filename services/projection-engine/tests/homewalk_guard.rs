@@ -537,6 +537,23 @@ async fn legacy_history_rejects_missing_parent_and_malformed_known_lineage() {
             "generic projection source unavailable"
         );
     }
+    fixture.admin.batch_execute("CREATE POLICY test_hide_legacy_parent ON engram.beliefs_current AS RESTRICTIVE FOR SELECT TO engram_app USING (false)").await.unwrap();
+    let tx = client.transaction().await.unwrap();
+    scope_claim_transaction(&tx, &context()).await.unwrap();
+    let snapshot = serde_json::json!({"subject_entity_id":id(15),"supporting_claim_ids":[],"contradicting_claim_ids":[]});
+    tx.execute("INSERT INTO engram.belief_history (belief_history_id,belief_id,tenant_id,site_id,snapshot,projection_version,purpose_scope)
+        VALUES ($1,$2,$3,$4,$5,'legacy',ARRAY['fixture'])", &[&id(70),&id(60),&id(2),&id(3),&snapshot]).await.unwrap();
+    let error = tx.commit().await.unwrap_err();
+    assert_eq!(error.code().unwrap().code(), "P7503");
+    assert_eq!(
+        error.as_db_error().unwrap().message(),
+        "generic projection source unavailable"
+    );
+    fixture
+        .admin
+        .batch_execute("DROP POLICY test_hide_legacy_parent ON engram.beliefs_current")
+        .await
+        .unwrap();
     assert_eq!(projection_counts(&fixture.admin).await, [1, 0, 0]);
 }
 
