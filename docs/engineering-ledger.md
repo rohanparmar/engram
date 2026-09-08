@@ -14881,3 +14881,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   stay unchanged; two selectors are one root, not independent qualification.
   Whole-owner/process restart, correction/reversal, qualification and integrated
   full gates remain separate. No task status or cross-repository acceptance moves.
+
+- **E-03 reviewed multi-selector integration (2026-09-08):** Merge exact
+  reviewed faf onto8ae; preserve both ledger histories, register seven new PG
+  cases (215 total) and regenerate286 consumer identities. All109 Python tests,
+  all seven actual new PG cases, formatting, lint and docs pass. The
+  [integration report](task-reports/E-03-multiselector-integration.md) retains
+  both independent reviews verbatim, all original source/mutation evidence,
+  source-identified receipts and the corrected archive-verifier failure.
+  This closes the review's extra-selector read/budget/rollback gap, not cold
+  restart, reversal, qualification, complete import or E-08 acceptance. The
+  separate fixed2fe full gate failed two process-runtime cancellation waits;
+  newer clean combined full/persistence gates remain required. No canonical
+  task status, Homewalk consumer lock or main promotion advances.
