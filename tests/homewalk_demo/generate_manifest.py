@@ -9,6 +9,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "db/migrations/0038_claim_edge_insertion_scope_latch.sql",
+    "docs/rfcs/proposed-claim-edge-insertion-latch.md",
+    "services/projection-engine/Cargo.toml",
+    "services/projection-engine/tests/homewalk_guard/correction/scope_latch.rs",
+    "services/projection-engine/tests/homewalk_guard/rc_edge_exclusion.rs",
+    "services/projection-engine/tests/homewalk_guard/rc_edge_exclusion/evidence.rs",
+    "services/projection-engine/tests/homewalk_guard/rc_edge_exclusion/scope_latch.rs",
+    "services/projection-engine/tests/homewalk_guard/rc_edge_exclusion/scope_latch/sql.rs",
+    "services/projection-engine/tests/homewalk_guard/rc_edge_exclusion/scope_latch/sql/compatibility.rs",
     "Cargo.lock",
     "services/hub/Cargo.toml",
     "docs/rfcs/proposed-native-unqualified-claims.md",

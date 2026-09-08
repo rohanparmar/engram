@@ -14858,3 +14858,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   review/runtime evidence and root-owned fixed full-test/persistence obligations.
   No accepted migration, qualification, positive RC projector or task status is
   changed; current-use projection remains a separately reviewed design.
+- **E-05 reviewed latch integration (2026-09-08):** Merge signed7ff onto the
+  reviewed MODEL Claim integration, preserving both ledger entries. Register34
+  total guard scenarios and regenerate282 consumer identities; all105 Python
+  tests and13 actual new PostgreSQL scenarios pass, including restored ACLs.
+  Formatting and lint pass after the retained stale-manifest full-gate failure.
+  The [integration report](task-reports/E-05-claim-latch-integration.md) preserves
+  both independent reviews verbatim, exact original and integration archives,
+  protected source hashes and a separately measured fixed-build identity probe.
+  Clean combined full tests/persistence and qualified RC/HUMAN projection remain
+  open. No canonical task status or Homewalk consumer acceptance advances.

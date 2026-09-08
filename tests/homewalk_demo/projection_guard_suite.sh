@@ -23,6 +23,19 @@ cases=(
   correction::real_correction_owner_retains_homewalk_origin_and_pending_state
   correction::real_correction_owner_preserves_generic_legacy_projection
   restored_unknown_permissive_policy_denies_replay_without_changing_legacy_hashes
+  rc_edge_exclusion::existing_reader_locks_do_not_exclude_canonical_contradiction
+  rc_edge_exclusion::existing_family_latch_excludes_canonical_support_until_reader_releases
+  rc_edge_exclusion::existing_reader_locks_do_not_exclude_exact_event_derivation
+  rc_edge_exclusion::scope_latch::scope_latch_excludes_public_canonical_contradiction
+  rc_edge_exclusion::scope_latch::scope_latch_excludes_all_canonical_claim_and_evidence_kinds
+  rc_edge_exclusion::scope_latch::sql::scope_latch_direct_sql_savepoint_and_session_unlock_cannot_bypass
+  rc_edge_exclusion::scope_latch::sql::scope_latch_preserves_noncycle_isolation_and_exact_retry
+  rc_edge_exclusion::scope_latch::sql::scope_latch_privilege_and_catalog_boundaries
+  rc_edge_exclusion::scope_latch::sql::compatibility::scope_latch_rejects_wrong_scope_before_wait
+  rc_edge_exclusion::scope_latch::sql::compatibility::scope_latch_keeps_cycle_isolation_and_hidden_parent_denial
+  rc_edge_exclusion::scope_latch::sql::compatibility::scope_latch_preserves_evidence_snapshot_isolation_and_readonly_denial
+  correction::scope_latch::scope_latch_real_correction_requires_reader_entity_nowait_restart
+  restored_rc_edge_exclusion::scope_latch::sql::scope_latch_privilege_and_catalog_boundaries
 )
 for acceptance_test in "${cases[@]}"; do
   printf 'Running projection-guard acceptance case: %s\n' "$acceptance_test"
