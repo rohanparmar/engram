@@ -38,6 +38,9 @@ use super::fixture;
 #[path = "native_mapping/second_view.rs"]
 mod second_view;
 
+#[path = "native_mapping/human_teaching_claims.rs"]
+mod human_teaching_claims;
+
 fn id(number: u64) -> Uuid {
     Uuid::parse_str(&format!("01989abc-0000-7000-8000-{number:012x}")).unwrap()
 }
@@ -53,6 +56,17 @@ fn inputs(all: &Value) -> (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<
         HomewalkCandidateBatch::decode(payloads[&request.candidate_batch_event_id].as_slice())
             .unwrap();
     batch.candidates[0].subject_external_id = all["native_anchor_id"].as_str().unwrap().into();
+    if let Some(place) = all.get("canonical_place_id") {
+        batch.candidates[0].proposed_value = Some(
+            engram_core::proto::homewalk_world_candidate::ProposedValue::CanonicalValue(
+                engram_core::proto::ScalarValue {
+                    value: Some(engram_core::proto::scalar_value::Value::EntityId(
+                        fixture::id(place).as_bytes().to_vec(),
+                    )),
+                },
+            ),
+        );
+    }
     let batch_hash = Sha256::digest(batch.encode_to_vec()).to_vec();
     let candidate_hash = Sha256::digest(batch.candidates[0].encode_to_vec()).to_vec();
     let inner = request.import_request.as_mut().unwrap();

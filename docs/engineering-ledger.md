@@ -14827,3 +14827,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   security fixture fails under the new source guard; its integration remains
   open without weakened assertions. The [report](task-reports/E-03-reviewed-runtime.md)
   records the failure and all unrun later gates. No promotion or acceptance.
+- **E-05 HUMAN source Claim RED checkpoint (2026-09-08):** A separately admitted
+  HUMAN assertion and actual canonical PLACE reach the new public native owner
+  through real PostgreSQL, then fail at the deliberately refusing operation.
+  Independent exact transformation/StructuredValue/Claim vectors pass for both
+  signed zeros. Private source and existing-mapping consumers are not yet wired;
+  no positive Claim, qualification or Belief effect is claimed. The
+  [report](task-reports/E-05-human-source-claims.md) records exact failures,
+  provenance, current-use composition and all unrun delivery gates.

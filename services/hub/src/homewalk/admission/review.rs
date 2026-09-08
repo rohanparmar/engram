@@ -304,7 +304,7 @@ async fn checked_payloads(
     Ok(CheckedPayloads { payloads, events })
 }
 
-fn check_stored_receipts(
+pub(super) fn check_stored_receipts(
     row: &Row,
     context: &LocalHomewalkContext,
     policy: &SourceAdmissionPolicySnapshot,

@@ -404,6 +404,24 @@ fn controller(role: SourceRole) -> Result<(), Error> {
     }
 }
 
+/// Read the immutable v2 command and exact retained receipt inside the consuming
+/// owner's already-authorized transaction. Neither is a current-use permit.
+pub(super) async fn retained_native_import(
+    tx: &Transaction<'_>, context: &LocalHomewalkContext, id: Uuid,
+) -> Result<(Vec<u8>, HomewalkImportReceipt), Error> {
+    let row = tx.query_opt("SELECT request_wire,request_sha256 FROM engram.homewalk_imports
+        WHERE import_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND contract_version=$5",
+        &[&id, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str(), &VERIFIED_IMPORT_VERSION])
+        .await.map_err(database)?.ok_or(Error::AccessDenied)?;
+    let wire: Vec<u8> = row.get(0);
+    let request = ImportCommand::decode(&wire, true).map_err(|_| Error::Database)?;
+    if row.get::<_, Vec<u8>>(1) != request.request_sha256() { return Err(Error::Database); }
+    let receipt_wire = current(tx, context, id, &request).await?.ok_or(Error::AccessDenied)?;
+    let receipt = request.decode_receipt(&receipt_wire, &receipt_scope(context)).map_err(|_| Error::Database)?;
+    if receipt.phase != Phase::ReviewPending as i32 { return Err(Error::AccessDenied); }
+    Ok((wire, receipt))
+}
+
 fn validate_key(key: &str) -> Result<(), Error> {
     if key.is_empty()
         || key.len() > 128

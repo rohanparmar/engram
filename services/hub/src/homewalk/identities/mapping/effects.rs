@@ -1,5 +1,7 @@
 //! Signed mapping-effect Events and immutable 0033 indexes, never Claims.
 
+mod human_existing;
+
 use super::canonical::{new_id, CanonicalIds};
 use super::{Error, NativeIdentityMappingOwner, ReviewedNativeIdentity};
 use crate::events::{

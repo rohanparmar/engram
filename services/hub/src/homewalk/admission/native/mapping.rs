@@ -17,9 +17,9 @@ use engram_core::proto::{
 use sha2::{Digest, Sha256};
 
 pub(super) struct AncillarySource {
-    source: HomewalkSourceSelection,
-    hash: Vec<u8>,
-    bytes: u64,
+    pub(super) source: HomewalkSourceSelection,
+    pub(super) hash: Vec<u8>,
+    pub(super) bytes: u64,
 }
 
 impl NativeImportOwner {
@@ -167,7 +167,7 @@ impl NativeImportOwner {
     }
 }
 
-fn source_object(
+pub(super) fn source_object(
     retained: &RetainedReviews,
     selection: &HomewalkSourceSelection,
 ) -> Result<EvidenceObject, Error> {
@@ -189,7 +189,7 @@ fn source_object(
     .map_err(|_| Error::InvalidEnvelope)
 }
 
-fn selected_sources<'a>(
+pub(super) fn selected_sources<'a>(
     verified: &'a NativeImportVerification,
     input: &'a ReviewedNativeIdentity,
 ) -> Result<(&'a HomewalkSourceSelection, &'a HomewalkSourceSelection), Error> {
@@ -218,7 +218,7 @@ fn selected_sources<'a>(
     Ok((parent, ancillary))
 }
 
-fn mapping_inputs(retained: &RetainedReviews) -> Result<Vec<ReviewedNativeIdentity>, Error> {
+pub(super) fn mapping_inputs(retained: &RetainedReviews) -> Result<Vec<ReviewedNativeIdentity>, Error> {
     let request = retained.request().request();
     let inner = request
         .import_request
@@ -296,7 +296,7 @@ fn mapping_inputs(retained: &RetainedReviews) -> Result<Vec<ReviewedNativeIdenti
     Ok(result)
 }
 
-fn charge_mapping_reads(
+pub(super) fn charge_mapping_reads(
     verified: &NativeImportVerification,
     inputs: &[ReviewedNativeIdentity],
     max_input_bytes: usize,
