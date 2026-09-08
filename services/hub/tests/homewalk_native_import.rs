@@ -7,6 +7,8 @@ use engram_hub::homewalk::admission::{HomewalkAdmissionError, NativeImportOwner}
 use engram_hub::homewalk::consent::InstalledConsentAuthority;
 use prost::Message;
 
+#[path = "homewalk/controller_revocation.rs"]
+mod controller_revocation;
 #[path = "homewalk/native_import_fixture.rs"]
 mod fixture;
 #[path = "homewalk/native_http.rs"]

@@ -14836,3 +14836,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   review/runtime evidence and root-owned fixed full-test/persistence obligations.
   No accepted migration, qualification, positive RC projector or task status is
   changed; current-use projection remains a separately reviewed design.
+- **E-05 controller-revocation proof (2026-09-08):** On
+  `task/E-05-controller-revocation-proof` from signed `7ffcf760`, real public
+  native import holds its controller fingerprint lock while ordinary scoped
+  app SQL can commit revocation. Native final authorization correctly denies
+  and rolls back; no unsafe effect commit was observed. Public revoke instead
+  waits on the exact lock, then denies later access. Hidden-purpose/exact retry
+  and unchanged historical-CAPTURE controls pass, as do formatting and lint.
+  The [test-only report](task-reports/E-05-controller-revocation-proof.md)
+  retains the genuine exclusion RED, setup failures, exact logs and the minimal
+  proposed invoker INSERT-trigger owner for separate approval. No production,
+  migration0039, role, qualification, protocol or task-status changes. Full
+  combined gate/persistence and independent review remain root-owned.
