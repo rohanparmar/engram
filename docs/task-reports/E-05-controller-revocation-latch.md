@@ -89,3 +89,21 @@ review, the clean combined `just test` and explicit persistence gate; these are
 or real deployment acceptance. The future qualified RC owner still needs the
 separately reviewed whole-key/NOWAIT closure and app-unforgeable current-use
 qualification design;0039 does not provide a reusable permit.
+
+## Fixed checkpoint and sealed archive
+
+Implementation `403be64c50a982be83777bfdad987abe34c2850b` is DCO-signed and
+pushed. Clean fixed formatting24 and actual native direct-wait25 both PASS with
+unchanged HEAD and empty before/after status. This does not relabel the earlier
+development lint/matrix or replace root's clean combined gate.
+
+[Exact evidence archive](../campaigns/persistent-memory/evidence/controller-revocation-latch-403be64.tar.gz):
+2,411,231 bytes, SHA-256
+`712ce7f7aa9a5082ebbeb6d3a907282ef7bda491196b7c725c279410899fe244`.
+All285 files,24 command receipts, original failures,12 fixed Git source files
+and12 distinct actually passing PostgreSQL cases were verified. The pre-command
+runner failure05 is retained separately, giving25 numbered attempts. Exact
+fixed diff SHA-256:
+`5e86a5c6c28d47206e30215745fa6e274db42ef7284a593da9eea1fadd2c4862`.
+The archive and prior proof archive remain immutable; this evidence-link update
+changes no implementation.
