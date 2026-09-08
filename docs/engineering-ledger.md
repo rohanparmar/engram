@@ -14835,3 +14835,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   no positive Claim, qualification or Belief effect is claimed. The
   [report](task-reports/E-05-human-source-claims.md) records exact failures,
   provenance, current-use composition and all unrun delivery gates.
+- **E-03 native MODEL proposed-Claim composition (2026-09-08):** Add an explicit
+  unqualified receiver opt-in that appends genuine canonical normal_location
+  Claims for an independently created same-scope PLACE, exact MODEL provenance,
+  explicit prior and DERIVED_FROM original selectors inside native import's
+  current-consent transaction. Actual HUMAN SAME now operates on real affected
+  Claims without rewriting their original subjects. Public PostgreSQL tests
+  exercise real generic projection refusal, stable retries, source withdrawal,
+  rollback and denied endpoints/profiles; independent Python vectors pin IDs
+  and the one-parent read budget. The [report](task-reports/E-03-native-proposed-claims.md)
+  preserves genuine RED/GREEN and every original failed attempt, plus pending
+  multi-selector/restart/reversal/qualification and clean integrated full gates.
+  No canonical task status, protocol release or cross-repository acceptance moves.

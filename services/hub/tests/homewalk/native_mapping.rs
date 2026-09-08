@@ -35,6 +35,8 @@ use uuid::Uuid;
 
 use super::fixture;
 
+#[path = "native_mapping/proposed_claims.rs"]
+mod proposed_claims;
 #[path = "native_mapping/second_view.rs"]
 mod second_view;
 
@@ -66,6 +68,17 @@ fn inputs(all: &Value) -> (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<
                 },
             ),
         );
+    }
+    if let Some(raw) = all.get("proposal_profile_utf8") {
+        batch.candidates[0]
+            .quality_profile
+            .as_mut()
+            .unwrap()
+            .artifact = Some(engram_core::proto::ArtifactVersion {
+            name: "engram.native-proposed-normal-location".into(),
+            version: "1".into(),
+            content_hash: Sha256::digest(raw.as_str().unwrap().as_bytes()).to_vec(),
+        });
     }
     let batch_hash = Sha256::digest(batch.encode_to_vec()).to_vec();
     let candidate_hash = Sha256::digest(batch.candidates[0].encode_to_vec()).to_vec();
@@ -100,6 +113,10 @@ fn inputs(all: &Value) -> (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<
         probability_ppm: Some(1_000_000),
     }];
     assessment.probability_tolerance_ppm = Some(0);
+    if let Some(confidence) = all.get("proposed_confidence_ppm") {
+        assessment.initial_confidence_ppm =
+            Some(u32::try_from(confidence.as_u64().unwrap()).unwrap());
+    }
     payloads.insert(event.clone(), assessment.encode_to_vec());
     (request, payloads)
 }
@@ -470,6 +487,11 @@ async fn prepare_configured(
         receiving,
     )
     .unwrap();
+    let mapping = if all.get("proposal_profile_utf8").is_some() {
+        mapping.with_proposed_claims(proposed_claims::receiving_claim_policy(&all))
+    } else {
+        mapping
+    };
     let owner = NativeImportOwner::from_local_sources(
         &fixture::context(&all),
         &serde_json::to_vec(&manifest).unwrap(),
@@ -477,7 +499,7 @@ async fn prepare_configured(
         policy,
         fixture::installation(&all),
         journal,
-        fixture::limits(),
+        mapping_limits(&all),
     )
     .unwrap()
     .with_reviewed_mappings(mapping);
@@ -506,6 +528,14 @@ fn receiving_policy() -> NativeMappingPolicy {
         .unwrap(),
     )
     .unwrap()
+}
+
+fn mapping_limits(all: &Value) -> engram_core::homewalk_native_material::NativeMaterialLimits {
+    let mut limits = fixture::limits();
+    if let Some(maximum) = all.get("mapping_max_input_bytes") {
+        limits.max_input_bytes = usize::try_from(maximum.as_u64().unwrap()).unwrap();
+    }
+    limits
 }
 
 #[tokio::test]
@@ -558,7 +588,7 @@ async fn assert_canonical_identity(
 ) -> engram_hub::identity::IdentityCase {
     use engram_core::entity::{ActorId, EntityId, EntityStatus, EntityType, HypothesisId};
     use engram_hub::entities::{EntityRegistry, EntityRegistryContext};
-    use engram_hub::identity::{IdentityCaseState, IdentityWorkflow};
+    use engram_hub::identity::IdentityWorkflow;
     let all = fixture_data();
     let profile: Value =
         serde_json::from_str(all["source_profile_utf8"].as_str().unwrap()).unwrap();
@@ -587,18 +617,7 @@ async fn assert_canonical_identity(
         )
         .await
         .unwrap();
-    match mapping.resolution {
-        1 => assert!(matches!(
-            case.state(),
-            IdentityCaseState::ConfirmedNew { .. }
-        )),
-        3 => assert!(matches!(case.state(), IdentityCaseState::Open)),
-        4 => assert!(matches!(
-            case.state(),
-            IdentityCaseState::RemainUnresolved { .. }
-        )),
-        _ => panic!("unsupported assertion decision"),
-    }
+    assert_identity_state(&case, mapping.resolution);
     assert_eq!(
         case.hypothesis().proposed_by_actor_id(),
         ActorId::from_bytes(*fixture::id(&all["source_actors"]["model"]).as_bytes()).unwrap()
@@ -644,11 +663,36 @@ async fn assert_canonical_identity(
         entity.status(),
         if mapping.resolution == 1 {
             EntityStatus::Active
+        } else if mapping.resolution == 2 {
+            EntityStatus::Merged
         } else {
             EntityStatus::Unresolved
         }
     );
     case
+}
+
+fn assert_identity_state(case: &engram_hub::identity::IdentityCase, resolution: i32) {
+    use engram_hub::identity::IdentityCaseState;
+    match resolution {
+        1 => assert!(matches!(
+            case.state(),
+            IdentityCaseState::ConfirmedNew { .. }
+        )),
+        2 => assert!(matches!(
+            case.state(),
+            IdentityCaseState::Merged {
+                reversed_by: None,
+                ..
+            }
+        )),
+        3 => assert!(matches!(case.state(), IdentityCaseState::Open)),
+        4 => assert!(matches!(
+            case.state(),
+            IdentityCaseState::RemainUnresolved { .. }
+        )),
+        _ => panic!("unsupported assertion decision"),
+    }
 }
 
 async fn reconcile(

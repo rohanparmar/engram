@@ -83,3 +83,32 @@ and Spec reviews and clean combined gates have not run for this checkpoint.
 Accepted migrations including 0037, generated schema/proto, old registries,
 canonical statuses and recovered source material remain unchanged. Root owns
 shared consumer manifest, acceptance matrix and gate registration reconciliation.
+
+## Frozen MODEL ancestry integration
+
+Merge exact `0226f9a4855c2b7b06267640556fc46969845dc8` after the signed HUMAN RED
+checkpoint `4cf7db28f0ab28dd651a4afbcd44fae685db3e4f`. The merge-conflict skill
+required explicit source/intent checks: retain both ledger contributions, the
+MODEL native-observation extraction plus HUMAN source-object visibility, and
+both optional fixture branches. No conflicting policy semantics were changed.
+
+- `08`: merge pauses on those three conflicts; all original output is retained.
+- `09`: union integration test target compiles, with the six known unwired RED
+  warnings. Formatting overlapped this development compile, so it is not a
+  source-frozen gate; both dirty source snapshots are retained.
+- `10`: `just fmt` fails because this isolated runner omitted `.venv/bin` from
+  PATH. `13` passes with the task-owned virtual environment on PATH; artifact
+  and vector JSON bytes remain unchanged.
+- `11`: `just lint` fails on six unused not-yet-consumed items, one oversized
+  HUMAN existing-mapping function and the deliberately refusing async stub.
+  These are incomplete implementation/style findings, not waived checks.
+- `12`: `just test` fails in four CI fixture setup calls because those tests use
+  the checkout-local tool-cache path. `14` reruns with that path linked only to
+  this task's own cloned cache; CI fixtures then pass. The full run stops at the
+  expected shared consumer-manifest drift (104/105 Homewalk Python tests pass).
+  Later full-test stages are NOT_RUN. Shared manifest reconciliation remains
+  root-owned, not silently edited here. Log SHA-256:
+  `a0764d25a50f656ac6b1766094ead4bbaace549717f8e90f74ccabc82809d61e`.
+
+The merge is an explicit incomplete RED/source union, not a full-gate GREEN.
+Positive HUMAN owner wiring, tests and review still follow this checkpoint.
