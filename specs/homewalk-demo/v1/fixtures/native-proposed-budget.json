@@ -1,0 +1,14 @@
+{
+  "provenance": "INDEPENDENT_SYNTHETIC_ORIGINAL_BYTE_LENGTHS_NOT_RESOURCE_BENCHMARK",
+  "source_fixture_sha256": "dcc58ac2519ed18e2fc89122c9848c39668647fdc19f9390fb4ff2d4358270e8",
+  "terms": {
+    "assertion": 1396,
+    "consent_corpus": 2782,
+    "native_documents": 33552,
+    "native_selected_member": 857,
+    "native_selected_mcap_catalog_read": 857,
+    "mapping_ancillary_document": 2595,
+    "claim_and_identity_mcap_read": 857
+  },
+  "exact_max_input_bytes": 42896
+}

@@ -13,7 +13,10 @@ use crate::homewalk::admission::{HomewalkAdmissionError as Error, LocalHomewalkC
 use crate::homewalk::model_bindings::LocalModelBindingContext;
 
 mod canonical;
+mod claim_policy;
+mod claims;
 mod effects;
+pub use claim_policy::NativeProposedClaimPolicy;
 
 pub(crate) struct ReviewedNativeIdentity {
     pub(crate) declaration_id: Uuid,
@@ -89,6 +92,7 @@ pub struct NativeIdentityMappingOwner {
     validity: KeyValidity,
     model: LocalModelBindingContext,
     receiving: NativeMappingPolicy,
+    claims: Option<NativeProposedClaimPolicy>,
 }
 impl std::fmt::Debug for NativeIdentityMappingOwner {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -117,6 +121,7 @@ impl NativeIdentityMappingOwner {
             validity,
             model,
             receiving,
+            claims: None,
         })
     }
 

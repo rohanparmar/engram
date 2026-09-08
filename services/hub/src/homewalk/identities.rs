@@ -6,7 +6,9 @@ pub(crate) use evidence::{
     normalize_identity_evidence_in_transaction, NormalizedEvidenceSelection,
     NormalizedIdentityEvidence,
 };
-pub use mapping::{NativeIdentityMappingOwner, NativeMappingPolicy, NativePrivacyPair};
+pub use mapping::{
+    NativeIdentityMappingOwner, NativeMappingPolicy, NativePrivacyPair, NativeProposedClaimPolicy,
+};
 
 #[cfg(test)]
 #[path = "identities/evidence_tests.rs"]

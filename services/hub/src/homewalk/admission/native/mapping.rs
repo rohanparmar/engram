@@ -11,8 +11,8 @@ use engram_core::homewalk_review_inputs::{
     decode_observed_identity_declaration, review_input_schema_registrations,
 };
 use engram_core::proto::{
-    HomewalkCandidateReference, HomewalkEntityMapping, HomewalkObservedIdentityDeclaration,
-    HomewalkObservedIdentityKind,
+    HomewalkCandidateReference, HomewalkEntityMapping, HomewalkIdentitySlot,
+    HomewalkObservedIdentityDeclaration, HomewalkObservedIdentityKind,
 };
 use sha2::{Digest, Sha256};
 
@@ -33,11 +33,14 @@ impl NativeImportOwner {
             return Ok(());
         };
         owner.check_scope(attempt.context)?;
+        owner.check_claim_profile(attempt.profile)?;
         let inputs = mapping_inputs(&verified.retained)?;
-        charge_mapping_reads(verified, &inputs, self.limits.max_input_bytes)?;
+        charge_mapping_reads(verified, &inputs, self.limits.max_input_bytes, owner)?;
         let mut mappings = Vec::with_capacity(inputs.len());
+        let mut claims = Vec::with_capacity(inputs.len());
         for input in &inputs {
             let (parent, ancillary) = selected_sources(verified, input)?;
+            check_claim_sources(verified, input, owner)?;
             let object = source_object(&verified.retained, ancillary)?;
             if object.byte_size > self.limits.max_document_bytes.min(1_048_576) as u64 {
                 return Err(Error::InvalidEnvelope);
@@ -75,56 +78,54 @@ impl NativeImportOwner {
                 )
                 .await
                 .map_err(consent_error)?;
-            let binding = verified
-                .material
-                .bind_ar_anchor_consistency(
-                    raw.bytes(),
-                    parent,
-                    &input.declaration.external_identity_id,
-                    HomewalkObservedIdentityKind::Object,
-                    self.limits.max_document_bytes.min(1_048_576),
-                )
-                .map_err(|_| Error::AccessDenied)?;
-            let native_parent = verified
-                .material
-                .manifest()
-                .artifacts()
-                .iter()
-                .find(|a| a.artifact_id() == binding.selected_parent().manifest_artifact_id)
-                .ok_or(Error::AccessDenied)?;
-            owner.check_privacy(binding.artifact().privacy_label(), object.privacy_class)?;
-            owner.check_privacy(
-                native_parent.privacy_label(),
-                source_object(&verified.retained, parent)?.privacy_class,
+            check_native_observation(
+                verified,
+                input,
+                parent,
+                &object,
+                raw.bytes(),
+                self.limits.max_document_bytes.min(1_048_576),
+                owner,
             )?;
+            let selections = if owner.creates_claims() {
+                input.review.source_evidence.as_slice()
+            } else {
+                std::slice::from_ref(parent)
+            };
             let evidence = normalize_identity_evidence_in_transaction(
                 attempt.tx,
                 &self.context,
                 verified.retained.exact_sources(),
                 attempt.evidence.ok_or(Error::AccessDenied)?,
-                std::slice::from_ref(parent),
+                selections,
             )
             .await
             .map_err(|_| Error::AccessDenied)?;
             let observation = evidence.get(parent).ok_or(Error::AccessDenied)?;
-            mappings.push(
-                owner
-                    .apply(
-                        attempt.tx,
-                        attempt.policy,
-                        input,
-                        observation,
-                        &verified.retained,
-                    )
-                    .await?,
-            );
+            let (mapping, claim) = owner
+                .apply(
+                    attempt.tx,
+                    attempt.policy,
+                    input,
+                    observation,
+                    &verified.retained,
+                    owner.creates_claims().then_some(&evidence),
+                )
+                .await?;
+            mappings.push(mapping);
+            claims.extend(claim.map(|id| id.into_bytes().to_vec()));
             verified.ancillary.push(AncillarySource {
                 source: ancillary.clone(),
                 hash: object.sha256,
                 bytes: object.byte_size,
             });
         }
-        record_mapping_receipt(verified, receipt, mappings)?;
+        record_mapping_receipt(
+            verified,
+            receipt,
+            mappings,
+            owner.creates_claims().then_some(claims),
+        )?;
         self.recheck(attempt, verified).await
     }
 
@@ -165,6 +166,39 @@ impl NativeImportOwner {
         }
         Ok(())
     }
+}
+
+fn check_native_observation(
+    verified: &NativeImportVerification,
+    input: &ReviewedNativeIdentity,
+    parent: &HomewalkSourceSelection,
+    object: &EvidenceObject,
+    raw: &[u8],
+    limit: usize,
+    owner: &crate::homewalk::identities::NativeIdentityMappingOwner,
+) -> Result<(), Error> {
+    let binding = verified
+        .material
+        .bind_ar_anchor_consistency(
+            raw,
+            parent,
+            &input.declaration.external_identity_id,
+            HomewalkObservedIdentityKind::Object,
+            limit,
+        )
+        .map_err(|_| Error::AccessDenied)?;
+    let native_parent = verified
+        .material
+        .manifest()
+        .artifacts()
+        .iter()
+        .find(|a| a.artifact_id() == binding.selected_parent().manifest_artifact_id)
+        .ok_or(Error::AccessDenied)?;
+    owner.check_privacy(binding.artifact().privacy_label(), object.privacy_class)?;
+    owner.check_privacy(
+        native_parent.privacy_label(),
+        source_object(&verified.retained, parent)?.privacy_class,
+    )
 }
 
 fn source_object(
@@ -260,7 +294,10 @@ fn mapping_inputs(retained: &RetainedReviews) -> Result<Vec<ReviewedNativeIdenti
             .collect::<Result<Vec<_>, Error>>()?;
         let matches = declarations
             .into_iter()
-            .filter(|(_, d)| d.candidate.as_ref() == Some(&reference) && d.slot == 1)
+            .filter(|(_, d)| {
+                d.candidate.as_ref() == Some(&reference)
+                    && d.slot == HomewalkIdentitySlot::Subject as i32
+            })
             .collect::<Vec<_>>();
         if matches.len() != 1 {
             return Err(Error::AccessDenied);
@@ -300,12 +337,16 @@ fn charge_mapping_reads(
     verified: &NativeImportVerification,
     inputs: &[ReviewedNativeIdentity],
     max_input_bytes: usize,
+    owner: &crate::homewalk::identities::NativeIdentityMappingOwner,
 ) -> Result<(), Error> {
     // Fail closed before any extra source I/O. Repeated original/MCAP reads
     // count against the same aggregate import budget, not a new allowance.
     let mut total = verified.input_bytes;
     for input in inputs {
-        for source in &input.declaration.observed_sources {
+        let extra = input.review.source_evidence.iter().filter(|source| {
+            owner.creates_claims() && !input.declaration.observed_sources.contains(source)
+        });
+        for source in input.declaration.observed_sources.iter().chain(extra) {
             let object = source_object(&verified.retained, source)?;
             total = total
                 .checked_add(usize::try_from(object.byte_size).map_err(|_| Error::InvalidEnvelope)?)
@@ -318,11 +359,52 @@ fn charge_mapping_reads(
     Ok(())
 }
 
+fn check_claim_sources(
+    verified: &NativeImportVerification,
+    input: &ReviewedNativeIdentity,
+    owner: &crate::homewalk::identities::NativeIdentityMappingOwner,
+) -> Result<(), Error> {
+    if !owner.creates_claims() {
+        return Ok(());
+    }
+    for source in &input.review.source_evidence {
+        let member = verified
+            .material
+            .assertion()
+            .members
+            .iter()
+            .find(|member| member.source.as_ref() == Some(source))
+            .ok_or(Error::AccessDenied)?;
+        let artifact = verified
+            .material
+            .manifest()
+            .artifacts()
+            .iter()
+            .find(|artifact| artifact.artifact_id() == member.manifest_artifact_id)
+            .ok_or(Error::AccessDenied)?;
+        let object = source_object(&verified.retained, source)?;
+        if object.kind != EvidenceKind::Mcap as i32 {
+            return Err(Error::AccessDenied);
+        }
+        owner.check_privacy(artifact.privacy_label(), object.privacy_class)?;
+    }
+    Ok(())
+}
+
 fn record_mapping_receipt(
     verified: &mut NativeImportVerification,
     receipt: &mut HomewalkImportReceipt,
     mut mappings: Vec<HomewalkEntityMapping>,
+    claims: Option<Vec<Vec<u8>>>,
 ) -> Result<(), Error> {
+    if let Some(mut claims) = claims {
+        claims.sort();
+        claims.dedup();
+        if !receipt.claim_ids.is_empty() && receipt.claim_ids != claims {
+            return Err(Error::Conflict);
+        }
+        receipt.claim_ids = claims;
+    }
     mappings.sort_by(|a, b| {
         (&a.producer_namespace, &a.external_candidate_id)
             .cmp(&(&b.producer_namespace, &b.external_candidate_id))

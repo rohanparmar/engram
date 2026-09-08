@@ -22,7 +22,7 @@ use super::{
     prepare_with, reconcile, Run,
 };
 
-fn two_anchor_fixture() -> Value {
+pub(super) fn two_anchor_fixture() -> Value {
     serde_json::from_str(include_str!(
         "../../../../../specs/homewalk-demo/v1/fixtures/native-mapping-second-view.json"
     ))
@@ -133,6 +133,9 @@ fn second_inputs(
     review.reviewed_candidate_batch_sha256 = batch_hash;
     review.source_evidence = vec![parent.clone()];
     review.decision = decision;
+    if decision == engram_core::proto::HomewalkReviewDecision::ConfirmSame as i32 {
+        review.target_entity_id = target.as_bytes().to_vec();
+    }
     verification.imported_revision = 2;
     verification.members[0].source = Some(parent);
     inner.source_event_ids = verification
@@ -206,7 +209,7 @@ async fn admit_second_declaration(
     ));
 }
 
-async fn second_view(
+pub(super) async fn second_view(
     run: &mut Run,
     all: &Value,
     target: Uuid,
@@ -301,13 +304,13 @@ async fn bind_second_revision(all: &Value, request: &HomewalkVerifiedImportReque
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_mapping_lookalike_second_anchor_remains_distinct_when_human_confirms_new() {
-    lookalike(1).await;
+    Box::pin(lookalike(1)).await;
 }
 
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_mapping_lookalike_second_anchor_remains_unresolved_when_human_abstains() {
-    lookalike(4).await;
+    Box::pin(lookalike(4)).await;
 }
 
 async fn lookalike(decision: i32) {
