@@ -112,7 +112,11 @@ There is no production deployment in this assignment.
 ## Unresolved questions
 
 All-kind adversarial latch acceptance is not yet established at the
-counterexample checkpoint. A safe positive RC reader still requires the full
+counterexample checkpoint. The subsequent
+[latch development report](../task-reports/E-05-claim-edge-scope-latch.md)
+records actual all-kind, privilege, isolation, restore and correction-lock
+checks; independent review and fixed integrated gates remain required.
+A safe positive RC reader still requires the full
 NOWAIT closure protocol and app-unforgeable HUMAN qualification/current-use
 database enforcement. No boolean qualification permit or source filtering may
 replace those owners. E-05/E-06 and cross-repository acceptance remain open.

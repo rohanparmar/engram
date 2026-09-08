@@ -13,6 +13,9 @@ const WRITER_NAME: &str = "engram-rc-edge-exclusion-writer";
 #[path = "rc_edge_exclusion/evidence.rs"]
 mod evidence;
 
+#[path = "rc_edge_exclusion/scope_latch.rs"]
+mod scope_latch;
+
 #[tokio::test]
 #[ignore = "fresh PostgreSQL: tests/homewalk_demo/projection_guard_postgres.sh"]
 async fn existing_reader_locks_do_not_exclude_canonical_contradiction() {
