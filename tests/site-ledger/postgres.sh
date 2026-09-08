@@ -101,7 +101,9 @@ test_target_for() {
       |native_startup::native_startup_rejects_broad_or_shared_database_credentials \
       |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
       |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
-      |native_startup::native_startup_never_installs_missing_source_policy)
+      |native_startup::native_startup_never_installs_missing_source_policy \
+      |native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_distinct_when_human_confirms_new \
+      |native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_unresolved_when_human_abstains)
       printf 'homewalk_native_import\n'
       ;;
     identity_evidence_normalization_is_exact_atomic_and_current \
@@ -462,6 +464,8 @@ default_tests=(
   native_startup::native_startup_human_route_requires_separate_explicit_opt_in
   native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
   native_startup::native_startup_never_installs_missing_source_policy
+  native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_distinct_when_human_confirms_new
+  native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_unresolved_when_human_abstains
   native_document_reads_exact_signed_whole_objects_without_effects
   native_document_rejects_changed_sources_scope_and_revoked_policy
   native_document_rechecks_relational_visibility_after_read

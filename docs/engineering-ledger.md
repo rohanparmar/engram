@@ -14810,3 +14810,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   experiment: genuine affected Claims and a valid value endpoint are required;
   no merge guard, source fixture, policy or acceptance status is weakened.
   Wider Claim/correction work and reviewed clean combined gates remain separate.
+- **E-03 reviewed runtime source freeze (2026-09-08):** Join final guard and
+  lookalike checkpoints; register 192 shared PG cases plus 21 separate guard
+  scenarios and regenerate 260 consumer identities. All 100 Homewalk Python
+  tests and both actual shared lookalike cases pass in development. Preserve
+  three exact archives, original failures and two unattempted labels in the
+  [integration report](task-reports/E-03-reviewed-runtime.md). Recovered sources,
+  accepted migrations and canonical statuses remain unchanged. Independent
+  review and a clean fixed full gate precede promotion; source-qualified Claims,
+  projection, compilation and cross-repository acceptance remain separate work.

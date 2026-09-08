@@ -93,3 +93,41 @@ denies new history. Author world and hidden-parent cases pass; the combined
 fixed gate still must verify this integration.
 All failures remain retained; no reviewed runtime promotion or full gate is
 claimed by this development checkpoint.
+
+## Joined source freeze
+
+The union now includes lookalike checkpoint `9dca23b` and final source-guard
+checkpoint `4f7b8a4`: 260 consumer file identities, 192 distinct shared PostgreSQL
+cases and the separate 21-scenario projection-guard suite. These are scheduled
+counts, not a claim that the combined gate has passed. `28` actually passes all
+100 Homewalk Python tests; `30` actually passes both new shared-harness lookalike
+cases. `27` formatting, `29` schedule audit, `33` preservation and `34` strict
+documentation checks pass. Preservation covers all ten recovered sources and
+their baseline manifest, 228 prior proto/generated/migration files, canonical
+graph/requirements/spec/reconciliation and actual current-main ancestry.
+
+The temporary preservation runner failed in `31` because Node's default output
+buffer was smaller than one original generated C++ file. Increasing only that
+runner's buffer gives `33` PASS; no generated or source file was changed. `32`
+was NOT_RUN because it was chained after `31`. An initial packaging invocation
+also stopped before creating an archive because its receipt-count assertion
+incorrectly included an unattempted check. The corrected seal verifies all 32
+actual receipts and explicitly retains both skipped labels (`15`, `32`).
+
+Immutable development archives under
+`docs/campaigns/persistent-memory/evidence/`:
+
+| Archive | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `native-lookalikes-9dca23b-development.tar.gz` | 81372 | `0a2a8fbabb3700eda4da58a4066ebffd8926e7551287d41df856f56fb5f62a75` |
+| `projection-guard-4f7b8a4-development.tar.gz` | 332166 | `9cb62e50f7e7ca483dff62fdf9c816da9e3aab9d93b9c0130244994a04dcb463` |
+| `reviewed-runtime-development.tar.gz` | 69521 | `82d06aaf63ca6e1e61394007d65063e6714c9d8c0c0194e70ea82cdab259856d` |
+
+The root archive has 101 extraction-verified files, including exact logs,
+receipts, dirty diffs, input identities and runners. The guard archive retains
+146 author attempts; its final clean focused run passes 21 fresh-database
+scenarios and the existing seven-profile world regression with unchanged
+historical-read assertions. This remains refusal-only protection, not qualified
+projection. Independent Standards/Spec review and all clean fixed combined gates
+are pending at this source freeze. Main's previous Homewalk consumer revision
+remains `3efe969`; the new union is not a published consumer contract yet.

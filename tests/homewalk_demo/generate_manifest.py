@@ -9,6 +9,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "services/hub/tests/homewalk/native_mapping/second_view.rs",
+    "specs/homewalk-demo/v1/fixtures/native-mapping-second-view.json",
+    "tests/homewalk_demo/generate_native_mapping_second_view.py",
+    "tests/homewalk_demo/test_native_mapping_second_view.py",
     "config/schema/homewalk-local-receiving-v1.schema.json",
     "services/hub/src/bin/engram-hub-local.rs",
     "services/hub/src/homewalk/mod.rs",
