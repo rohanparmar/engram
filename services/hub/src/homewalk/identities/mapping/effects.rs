@@ -30,7 +30,8 @@ impl NativeIdentityMappingOwner {
         input: &ReviewedNativeIdentity,
         observation: &crate::homewalk::identities::NormalizedEvidenceSelection,
         retained: &RetainedReviews,
-    ) -> Result<HomewalkEntityMapping, Error> {
+        evidence: Option<&crate::homewalk::identities::NormalizedIdentityEvidence>,
+    ) -> Result<(HomewalkEntityMapping, Option<Uuid>), Error> {
         self.recheck(tx, policy, input.assessment_id).await?;
         if !input.review.supersedes_review_event_id.is_empty() {
             return Err(Error::AccessDenied);
@@ -58,6 +59,9 @@ impl NativeIdentityMappingOwner {
                 },
             )
         };
+        let claim = self
+            .append_proposed_claim(tx, input, observed, retained, evidence, policy)
+            .await?;
         self.canonical_effects(tx, input, observation, retained, &mut ids)
             .await?;
         if is_new {
@@ -67,26 +71,29 @@ impl NativeIdentityMappingOwner {
             self.index_effect(tx, input, mapping_id, &ids).await?;
         }
         self.recheck(tx, policy, input.assessment_id).await?;
-        Ok(HomewalkEntityMapping {
-            mapping_version: engram_core::homewalk_demo::IDENTITY_VERSION.into(),
-            producer_namespace: self.context.producer_namespace().into(),
-            external_candidate_id: input.review.external_candidate_id.clone(),
-            observed_entity_id: observed.as_bytes().to_vec(),
-            identity_hypothesis_id: ids.hypothesis.as_bytes().to_vec(),
-            resolution: input.review.decision,
-            alternative_entity_ids: input.review.alternative_entity_ids.clone(),
-            source_event_ids: retained
-                .request()
-                .request()
-                .import_request
-                .as_ref()
-                .ok_or(Error::InvalidEnvelope)?
-                .source_event_ids
-                .clone(),
-            review_event_ids: vec![input.review_id.as_bytes().to_vec()],
-            mapping_receipt_event_id: mapping_id.as_bytes().to_vec(),
-            supersedes_mapping_receipt_event_id: Vec::new(),
-        })
+        Ok((
+            HomewalkEntityMapping {
+                mapping_version: engram_core::homewalk_demo::IDENTITY_VERSION.into(),
+                producer_namespace: self.context.producer_namespace().into(),
+                external_candidate_id: input.review.external_candidate_id.clone(),
+                observed_entity_id: observed.as_bytes().to_vec(),
+                identity_hypothesis_id: ids.hypothesis.as_bytes().to_vec(),
+                resolution: input.review.decision,
+                alternative_entity_ids: input.review.alternative_entity_ids.clone(),
+                source_event_ids: retained
+                    .request()
+                    .request()
+                    .import_request
+                    .as_ref()
+                    .ok_or(Error::InvalidEnvelope)?
+                    .source_event_ids
+                    .clone(),
+                review_event_ids: vec![input.review_id.as_bytes().to_vec()],
+                mapping_receipt_event_id: mapping_id.as_bytes().to_vec(),
+                supersedes_mapping_receipt_event_id: Vec::new(),
+            },
+            claim,
+        ))
     }
 
     async fn append_effect(

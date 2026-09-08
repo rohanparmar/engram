@@ -42,6 +42,8 @@ uuid = { version = "=1.24.0", features = ["v7"] }
 
 [dev-dependencies]
 engram-edge = { path = "../../crates/engram-edge", version = "=0.1.0-dev.0" }
+engram-projection-engine = { path = "../projection-engine", version = "=0.1.0-dev.0" }
+engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
 http-body = "=1.1.0"
 opentelemetry_sdk = { version = "=0.32.1", default-features = false, features = ["testing", "trace"] }
 rusqlite = { version = "=0.40.2", features = ["bundled", "fallible_uint"] }
