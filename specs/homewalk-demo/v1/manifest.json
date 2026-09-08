@@ -278,7 +278,7 @@
     },
     {
       "path": "db/schema.sql",
-      "sha256": "4e92312f3207640b65937a7a8402b639b35712c3dff5f972ef60b77b4a3a90d5"
+      "sha256": "9746b0854dc16f247aa584ba65d576dfb0bb946fb01a7975fb5199d097b7675c"
     },
     {
       "path": "docs/rfcs/proposed-current-consent-receiver.md",

@@ -14819,3 +14819,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   accepted migrations and canonical statuses remain unchanged. Independent
   review and a clean fixed full gate precede promotion; source-qualified Claims,
   projection, compilation and cross-repository acceptance remain separate work.
+- **E-03 runtime full-gate integration failure (2026-09-08):** Clean `8fa633a`
+  passes formatting, lint and seven persistence tests; full tests fail on the
+  unregenerated 0037 reference snapshot. Preserve the exact failed-gate archive
+  and regenerate `db/schema.sql` through the existing migration owner (584
+  additive lines). Snapshot restore/catalog equality then passes but the old
+  security fixture fails under the new source guard; its integration remains
+  open without weakened assertions. The [report](task-reports/E-03-reviewed-runtime.md)
+  records the failure and all unrun later gates. No promotion or acceptance.
