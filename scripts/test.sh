@@ -52,6 +52,7 @@ python3 tests/postgres_readiness_contract.py
 ./tests/migration_safety_selftest.sh
 ./tests/database_migrations.sh
 ./tests/site-ledger/postgres.sh
+bash tests/homewalk_demo/projection_guard_suite.sh
 python3 tests/mcap_fixture_contracts.py
 python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh

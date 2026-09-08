@@ -91,7 +91,17 @@ test_target_for() {
       |native_mapping::native_mapping_retry_denies_current_native_withdrawal \
       |native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect \
       |native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs \
-      |native_mapping::native_mapping_denies_unconfigured_native_privacy_pair)
+      |native_mapping::native_mapping_denies_unconfigured_native_privacy_pair \
+      |native_startup::native_startup_process_preserves_review_pending_across_restart \
+      |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
+      |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
+      |native_startup::native_startup_rejects_ambiguous_receiver_endpoint \
+      |native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration \
+      |native_startup::native_startup_rejects_nonregular_or_readable_private_files \
+      |native_startup::native_startup_rejects_broad_or_shared_database_credentials \
+      |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
+      |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
+      |native_startup::native_startup_never_installs_missing_source_policy)
       printf 'homewalk_native_import\n'
       ;;
     identity_evidence_normalization_is_exact_atomic_and_current \
@@ -442,6 +452,16 @@ default_tests=(
   native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect
   native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs
   native_mapping::native_mapping_denies_unconfigured_native_privacy_pair
+  native_startup::native_startup_process_preserves_review_pending_across_restart
+  native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
+  native_startup::native_startup_default_process_keeps_native_owner_uninstalled
+  native_startup::native_startup_rejects_ambiguous_receiver_endpoint
+  native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration
+  native_startup::native_startup_rejects_nonregular_or_readable_private_files
+  native_startup::native_startup_rejects_broad_or_shared_database_credentials
+  native_startup::native_startup_human_route_requires_separate_explicit_opt_in
+  native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
+  native_startup::native_startup_never_installs_missing_source_policy
   native_document_reads_exact_signed_whole_objects_without_effects
   native_document_rejects_changed_sources_scope_and_revoked_policy
   native_document_rechecks_relational_visibility_after_read

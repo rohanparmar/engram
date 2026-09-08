@@ -12,6 +12,7 @@ HARNESSES = (
     "tests/site-ledger/postgres.sh",
     "tests/homewalk_demo/current_consent_postgres.sh",
     "tests/homewalk_demo/native_import_postgres.sh",
+    "tests/homewalk_demo/projection_guard_postgres.sh",
 )
 
 

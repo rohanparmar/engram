@@ -369,6 +369,12 @@ async fn native_startup_keeps_current_consent_live_after_configuration_is_loaded
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_startup_never_installs_missing_source_policy() {
     let all = fixture::fixture();
+    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let inventory = "SELECT (SELECT count(*) FROM engram.site_event_local_policy), (SELECT count(*) FROM engram.actors), (SELECT count(*) FROM engram.homewalk_consent_enrollments), (SELECT count(*) FROM engram.homewalk_capability_grants)";
+    let before = admin.query_one(inventory, &[]).await.unwrap();
+    for index in [0, 2, 3] {
+        assert_eq!(before.get::<_, i64>(index), 0);
+    }
     let path =
         std::env::temp_dir().join(format!("engram-startup-unprovisioned-{}", Uuid::now_v7()));
     std::fs::create_dir(&path).unwrap();
@@ -393,10 +399,9 @@ async fn native_startup_never_installs_missing_source_policy() {
     )
     .await;
     assert!(result.is_err());
-    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
-    let row = admin.query_one("SELECT (SELECT count(*) FROM engram.site_event_local_policy), (SELECT count(*) FROM engram.actors), (SELECT count(*) FROM engram.homewalk_consent_enrollments), (SELECT count(*) FROM engram.homewalk_capability_grants)", &[]).await.unwrap();
+    let row = admin.query_one(inventory, &[]).await.unwrap();
     for index in 0..4 {
-        assert_eq!(row.get::<_, i64>(index), 0);
+        assert_eq!(row.get::<_, i64>(index), before.get::<_, i64>(index));
     }
 }
 
@@ -654,8 +659,9 @@ async fn receiver_only_login(admin: &tokio_postgres::Client) -> String {
         .parse()
         .unwrap();
     format!(
-        "postgresql://{name}:{password}@127.0.0.1:{}/engram",
-        source.get_ports()[0]
+        "postgresql://{name}:{password}@127.0.0.1:{}/{}",
+        source.get_ports()[0],
+        source.get_dbname().unwrap()
     )
 }
 

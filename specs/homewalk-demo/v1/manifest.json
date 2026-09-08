@@ -69,6 +69,10 @@
       "sha256": "ee6bc6468f72f9a43b039967a243a01e12a570d9497940b3cb80b54124f188fa"
     },
     {
+      "path": "config/schema/homewalk-local-receiving-v1.schema.json",
+      "sha256": "b844993b921a867b318ee3da1a238f91f17f8b289cda8082702085f573544323"
+    },
+    {
       "path": "config/schema/homewalk-native-consent-receipt-v1.schema.json",
       "sha256": "292281712273462052f9983b3e90d6647a133adde652e9bf5c7be60e313ac096"
     },
@@ -87,6 +91,10 @@
     {
       "path": "config/schema/homewalk-tree-verification-document-v1.schema.json",
       "sha256": "4713b9cc20945eca8af7ad5b14b31aba890fc0e5207b0708f2e67bf25343d63d"
+    },
+    {
+      "path": "config/version-metadata.toml",
+      "sha256": "d20b16429bb75ef286e93a22b2f32a88e319fde0d25c5f70199a82afb0e643fb"
     },
     {
       "path": "crates/engram-core/Cargo.toml",
@@ -253,12 +261,20 @@
       "sha256": "8bbaf8c4714f0c1d32ccd9f62fb0e9c41ecb7308e162f30763d84bb0d20bc278"
     },
     {
+      "path": "crates/engram-version/src/lib.rs",
+      "sha256": "cee4385cc30f7bf8b0ca9cb85b8c4d4d00fd29cdc8d2a018ead46f50a0a03462"
+    },
+    {
       "path": "db/migrations/0036_homewalk_current_consent.sql",
       "sha256": "3bf427ad135382bd92c2b37f6042efbcf76390728c71b08307164136d4828cd0"
     },
     {
+      "path": "db/migrations/0037_homewalk_projection_source_guard.sql",
+      "sha256": "fe4b1b12b82289bd7899a477a59da00c37a7c1479e5d0912c1021ffc253eafb0"
+    },
+    {
       "path": "db/migrations/manifest.sha256",
-      "sha256": "1187721bbfdfcaa8de6e77b4d5d2eedfb2322f417ee08966e49b9a332cd34967"
+      "sha256": "3ec325e268a754d6f573047f50371ac77e51abfe54795a84ea34cb818f9d8a67"
     },
     {
       "path": "db/schema.sql",
@@ -269,12 +285,20 @@
       "sha256": "bb787330a2b5891b2213f8299604ae2d309556cb360ac2cc0cee1332ea2060e4"
     },
     {
+      "path": "docs/rfcs/proposed-homewalk-generic-projection-refusal.md",
+      "sha256": "2003698ae948b0d4efdc57839320d0b525346ba86b2c8f8faa40274fc860397e"
+    },
+    {
       "path": "docs/rfcs/proposed-human-assertion-admission.md",
       "sha256": "977b33962924eb959508728428cf181e1b0926745e33dced4936210e4b98b034"
     },
     {
       "path": "docs/rfcs/proposed-human-teaching-assertion.md",
       "sha256": "07b98a76e8f44227ca75391df4a89e9e44dc62d21de7bc0b64ef9ef58910b975"
+    },
+    {
+      "path": "docs/rfcs/proposed-local-homewalk-receiving.md",
+      "sha256": "9d04eb3c209c057a84afcb263622cd5d0225180e19136a5874d60b2bf5b5aaed"
     },
     {
       "path": "gen/manifest.sha256",
@@ -362,7 +386,11 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "d5b7894ba6b9a54c1eb76f9c139d813d0619e56d2aa68095534039be085188da"
+      "sha256": "73e164a5f77d7c66ef4d416851cc150876d4ea133bdfadf22f9f4e874197ea7f"
+    },
+    {
+      "path": "services/hub/src/bin/engram-hub-local.rs",
+      "sha256": "a2196d2faaee553fe117f7fd1b51d8e089120ab852fb30716b89ad2a40e6cf00"
     },
     {
       "path": "services/hub/src/evidence/native_documents.rs",
@@ -449,8 +477,32 @@
       "sha256": "f2f2d1d64a2ba7e34b5c7fe113c9698caaf3c5cc923677ba4746fe67eb1747e5"
     },
     {
+      "path": "services/hub/src/homewalk/mod.rs",
+      "sha256": "dfa4bcbb6457777f0d2d0803ead11240c0e6bd9dbcfabff0cdfd23f351c33bd1"
+    },
+    {
       "path": "services/hub/src/homewalk/native_installation.rs",
       "sha256": "ac37388418c36ac364f062b9a24f7f70c336bfb5369136cacb11a6f076a39ea5"
+    },
+    {
+      "path": "services/hub/src/homewalk/startup.rs",
+      "sha256": "551f68604ea8fef56eec7cf4e659b2e33a6191d6c9a4c46b8539cfed652520ab"
+    },
+    {
+      "path": "services/hub/src/homewalk/startup/access.rs",
+      "sha256": "b1e92eeaedccef84568902178e3bc7e3ebb973aced0082167e91e411c1c01553"
+    },
+    {
+      "path": "services/hub/src/homewalk/startup/database.rs",
+      "sha256": "45bcf6cac974727a2557c184042eba6af01c298f6b444f40083d10c5fdb97cf3"
+    },
+    {
+      "path": "services/hub/src/homewalk/startup/pins.rs",
+      "sha256": "3ad5f53efaabdfd9fe2f368e5270a5ca9590c1ca61752d8a419ecd6cbdb6caf3"
+    },
+    {
+      "path": "services/hub/src/homewalk/startup/wire.rs",
+      "sha256": "afa4f76afafc1b7aa417b1f8e3d54c9489dc62d08f4ee00dc372036821514ccf"
     },
     {
       "path": "services/hub/src/http/homewalk.rs",
@@ -525,16 +577,48 @@
       "sha256": "b1cd1487d53932b2c1636d79056155f542fb8f6a27189ccf8e05239f65f0cb3b"
     },
     {
+      "path": "services/hub/tests/homewalk/native_startup.rs",
+      "sha256": "cbffff0cad3fa96c1dae697eadcca82c989b39dcecfac40a88c6a6c3e9d8397e"
+    },
+    {
       "path": "services/hub/tests/homewalk_current_consent.rs",
       "sha256": "dca62baaf0d3afe3a5c5d2796d049cf0380508754f160b1d6fcb9925678c8af8"
     },
     {
       "path": "services/hub/tests/homewalk_native_import.rs",
-      "sha256": "7e3b935cb79d84802773bb0cecd17077307465f9a35bfa174a29e35ae5428d86"
+      "sha256": "7f10c489105ddddfcb91f7cec4208d94fb80ad2b3163e8fa5d70f9d1a91dacbf"
     },
     {
       "path": "services/hub/tests/homewalk_native_installation.rs",
       "sha256": "f067ab61e511f01ede92dad55dd798b3957cacb878b967c4908303a36b7f2c9c"
+    },
+    {
+      "path": "services/projection-engine/src/correction.rs",
+      "sha256": "4149a79f78f84eb6db9f1418843114053b050ff1801a3338399a7eb4cbea6369"
+    },
+    {
+      "path": "services/projection-engine/src/lib.rs",
+      "sha256": "c3d84d190e05d893a2f70ceb588de304ee09819e595201f0f459b72c002287d0"
+    },
+    {
+      "path": "services/projection-engine/src/postgres.rs",
+      "sha256": "98821dd5c3f79b93c4d9a8316f97e5cbd2580302975da4097b15b718e46e70ce"
+    },
+    {
+      "path": "services/projection-engine/src/rebuild_postgres.rs",
+      "sha256": "c5dd92d0bcda161274e46341ac16c4335291db95b575abba698ba1f9ff2d0dfa"
+    },
+    {
+      "path": "services/projection-engine/src/rebuild_postgres/world_read.rs",
+      "sha256": "01baa7bbfdc5b3bc913768ef2661306814258a3e96488307fdbe341068e164e2"
+    },
+    {
+      "path": "services/projection-engine/tests/homewalk_guard.rs",
+      "sha256": "5b3b4eee5f6de9afec65d25bd7bfa9554c13f6ed85421bc03093726470a38792"
+    },
+    {
+      "path": "services/projection-engine/tests/homewalk_guard/correction.rs",
+      "sha256": "2cdda47248ec0c09ac72ef0d42e16b4a54cef584e72c2c9f0c15932039ca88db"
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
@@ -673,6 +757,10 @@
       "sha256": "69f4dfd719502bcbcec907d57bb47a8ef8e822092ee3b72a87f13555d5258b96"
     },
     {
+      "path": "specs/homewalk-demo/v1/local-receiving.md",
+      "sha256": "22e09c9742ac3f1ee86820d5a634fd60469eca1a2dee8eae23e625037ed879e5"
+    },
+    {
       "path": "specs/homewalk-demo/v1/manifest-validation-receipt-v1.schema.json",
       "sha256": "a4a93e62c83148526b591f3acc52d247d07a0bd5b0b32e22976a1021093d4386"
     },
@@ -770,7 +858,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "cd90d1aaf9c0dda6ffcee7a7ccb8db263f5164c505969be4728af10515543520"
+      "sha256": "16eed4b753666198c6446c9bcf42a56383a3ef90eeb84c50cf9db2c10b8a5ba8"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -849,6 +937,18 @@
       "sha256": "8a92c299eafd7dc0a7320bec0cb2e242eaa86a58762e391aa32bf2b2650e4bb3"
     },
     {
+      "path": "tests/homewalk_demo/projection_guard_inspector.py",
+      "sha256": "86e1a5ac04029b74a153ed517eee6c4652dfb5d91bb5462ce736cdaac364ebfb"
+    },
+    {
+      "path": "tests/homewalk_demo/projection_guard_postgres.sh",
+      "sha256": "45c123b6339f2f95503e7ae5389206687fe1b5f94856bcf8468839e3dfb9258b"
+    },
+    {
+      "path": "tests/homewalk_demo/projection_guard_suite.sh",
+      "sha256": "8bdead78feb86b391488c0634e66c91e783f14b97a7eebe85b44f486571f069e"
+    },
+    {
       "path": "tests/homewalk_demo/test_current_consent_authority.py",
       "sha256": "f1f96a141811141b0072389218e7377692dd8aef60954a57912f387be35cd8e4"
     },
@@ -859,6 +959,10 @@
     {
       "path": "tests/homewalk_demo/test_human_teaching.py",
       "sha256": "f929a14e1cc727b6b189301870d04afe1120eb94fdfcd68e98a5b058732e3477"
+    },
+    {
+      "path": "tests/homewalk_demo/test_local_receiving.py",
+      "sha256": "0cab3133afd41d9588d2f1749d630f0bbc630085d07e736f6b8086002e018f57"
     },
     {
       "path": "tests/homewalk_demo/test_native_access_receipts.py",
@@ -914,11 +1018,15 @@
     },
     {
       "path": "tests/postgres_readiness_contract.py",
-      "sha256": "7fcbe5610b4abe2bbe11ef892198d03490daed027a397c8da0b2ecbe6f68ff9b"
+      "sha256": "739d193445b95482e4bd6e5d64b24d44f05dd272588d7ac5c89f6c0984dfec13"
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "56537b3163ddc941d8390fd8ab17632937f397f73ac4b1857a79cfa9849d97bf"
+      "sha256": "a390425eb93cf7fb3b7ddaa927e2c7554bba7379612f2c22227420a042dd8ab4"
+    },
+    {
+      "path": "tests/version_contracts.py",
+      "sha256": "94912db176baec806b634377ede54b43fcdf2d1e62e8f46cd62aab07426c316d"
     },
     {
       "path": "uv.lock",

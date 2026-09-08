@@ -43,3 +43,46 @@ ancestry must be merged before that gate; cherry-picked documentation with
 equivalent bytes does not satisfy the immutable migration-history guard.
 Original source files, reviewed baseline hashes and canonical task statuses
 remain unchanged.
+
+## Startup and source-guard development integration
+
+Join signed startup `4dd166b` and projection guard `db31b9d`/`d9ca6ef`, then merge
+actual `main` ancestry at `8488338`. The shared database schedule has 190 distinct
+cases; the separate 21-scenario projection suite preserves its genuine pre-0011
+seed and dump/restore setup. Five PostgreSQL harnesses pass TCP-readiness checks.
+The mechanically generated union currently contains 255 file identities.
+
+Startup's immutable author archive is retained at
+`docs/campaigns/persistent-memory/evidence/native-startup-4dd166b-development.tar.gz`:
+79288 bytes, SHA-256
+`968d0d7d8dc2135dfc5ba814b4df9422b71dfe0c90e4f1e7ddfd65ca2eec2806`.
+Its 17 clean focused checks do not replace the combined gate. The guard's own
+21-case development matrix and signed checkpoint likewise are not acceptance.
+
+Root integration checks retain these additional results:
+
+- `08`: the new guard harness returned exit 0 with zero tests for an unknown
+  exact name. `09` now denies that input with exit 1; the harness requires the
+  requested test name and exactly one pass/zero ignored. `17` confirms the real
+  Inspector subprocess positive still passes, including its interleaved output.
+- `12`/`19`: schedule audits compare real test names with registered cases.
+  The refined `19` also asserts all ten startup tests, including flavored Tokio
+  attributes; the first audit did not parse those attributes. No test execution
+  is inferred from a schedule audit.
+- `13`: 97 managed Homewalk Python tests PASS at the then-current union.
+- `14`: shared startup process FAILED because its test receiver DSN hardcoded
+  the separate harness database. `18`: absent-policy assertion FAILED because
+  the shared template legitimately pre-seeds Actors. The test now uses the
+  assigned database and proves before/after inventory is unchanged. `20`: both
+  actual shared-harness cases PASS. Production startup guards are unchanged.
+- `15` was NOT_RUN because it was chained after failed `14`; `17` is its actual
+  later execution, not a relabeled skipped result.
+
+The existing seven-profile world regression exposed additional source-guard
+integration work in the author lane. Its unscoped privileged corruption audit
+needs explicit scope before deferred validation; its historical read must remain
+independent of mutable current-Belief visibility. The author is correcting those
+dependencies without relaxing the source/lineage guard or the existing history
+assertions. This work must be integrated and tested before freezing the gate.
+All failures remain retained; no reviewed runtime promotion or full gate is
+claimed by this development checkpoint.

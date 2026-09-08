@@ -38,10 +38,20 @@ port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "5432/tc
 database=engram
 cd "$repo_root"
 run_case() {
-  ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:$port/$database" \
+  local output
+  if ! output="$(ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:$port/$database" \
   ENGRAM_SITE_LEDGER_TEST_URL="postgresql://engram_projection_test:synthetic-projection-only@127.0.0.1:$port/$database" \
     ./scripts/mise.sh exec -- cargo test --locked -p engram-projection-engine --test homewalk_guard \
-      "$1" -- --ignored --exact --nocapture --test-threads=1
+      "$1" -- --ignored --exact --nocapture --test-threads=1 2>&1)"; then
+    printf '%s\n' "$output" >&2
+    return 1
+  fi
+  printf '%s\n' "$output"
+  # The Inspector subprocess may print between the test name and its verdict.
+  [[ "$output" == *"test $1 ..."* && "$output" == *"test result: ok. 1 passed; 0 failed; 0 ignored;"* ]] || {
+    printf 'Projection guard did not execute exactly one passing case: %s\n' "$1" >&2
+    return 1
+  }
 }
 for migration in "$repo_root"/db/migrations/*.sql; do
   printf 'Applying %s\n' "${migration##*/}"

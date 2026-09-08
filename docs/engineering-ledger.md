@@ -14793,3 +14793,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   guard failure and pending shared manifest reconciliation. Existing owners,
   protocols, original bytes and canonical statuses are unchanged. REVIEW_PENDING
   is partial; independent review and integrated clean full gates remain required.
+- **E-03 reviewed runtime startup/guard integration (2026-09-08):** Join the
+  signed startup and refusal-guard checkpoints with actual current-main ancestry.
+  Register 190 shared PG cases and the separate 21-scenario guard suite; preserve
+  startup's exact author archive. Retain zero-test harness and shared-fixture
+  failures before narrow GREENs, including real Inspector and process restart.
+  The [integration report](task-reports/E-03-reviewed-runtime.md) records pending
+  guard/world compatibility correction, independent review and fixed full gates.
+  Source-qualified projection and campaign acceptance remain incomplete.
