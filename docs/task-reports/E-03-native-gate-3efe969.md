@@ -113,3 +113,15 @@ remain unchanged. The older oversized consent archive remains byte-exact as
 three ordered parts, with its original aggregate hash and Git blob preserved;
 the secret scanner is unchanged. Delivery documentation commits after this
 fixed revision are not a new full-test implementation revision.
+
+## Publication verification
+
+The documentation-only commit `4745d664c01362f98a273d1381fe0000d5e050b8`
+passed clean post-commit documentation checks and a source/archive audit:
+217 handoff hashes, 211 canonical entries, 154 generated identities, ten original
+sources, 36 accepted migrations, 18 old proto files and 23 retained archives.
+The two independent publication reviewers found zero actionable findings on
+`5f53a52...4745d66`; neither repeated or claimed the implementation gate.
+Their exact reports, diff and checks are retained in the
+[publication evidence index](../campaigns/persistent-memory/evidence/3efe969-delivery.json).
+Subsequent evidence-only archival does not change the tested implementation.

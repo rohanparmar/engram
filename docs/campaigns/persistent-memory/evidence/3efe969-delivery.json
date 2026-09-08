@@ -1,0 +1,35 @@
+{
+  "status": "PASS_DOCUMENTATION_PUBLICATION_ONLY",
+  "fixed_implementation_revision": "3efe9691bd0848f99db1f8853d0d029eab524277",
+  "reviewed_documentation_base": "5f53a52ba61764217210246f99505ec8a6201f2b",
+  "reviewed_documentation_revision": "4745d664c01362f98a273d1381fe0000d5e050b8",
+  "reviewed_diff_sha256": "75b26594f137113bfb9bde83692c7e9f7205aa3689a38413fb0d4380762372fe",
+  "archives": [
+    {
+      "archive": "3efe969-delivery-checks.tar.gz",
+      "bytes": 55692,
+      "sha256": "1ff3e8574a00051532cee0d41850f4b42b66075275bf5e74adea54f3edd385cd",
+      "verified_files": 24,
+      "scope": "Six passing documentation and source/archive audit commands, including clean post-commit docs and source audit at 4745d66; no repeated full implementation gate."
+    },
+    {
+      "archive": "3efe969-delivery-standards.tar.gz",
+      "bytes": 20321,
+      "sha256": "a59313fbdf9294b8a7026f67f81d96f32862d7a3c5d8e70d3426bfee17297daa",
+      "axis": "Standards",
+      "report": "./findings.md",
+      "report_sha256": "4f20be5dc429a45980da7e5124e8e4b045e2b5df1a425d1adb21f0dfa7d9e0c4",
+      "actionable_findings": 0
+    },
+    {
+      "archive": "3efe969-delivery-spec.tar.gz",
+      "bytes": 20267,
+      "sha256": "feb58794094fec8bd74c1689536b06f95871311b17f3d1614c6d568ddbed9b80",
+      "axis": "Spec",
+      "report": "./findings.md",
+      "report_sha256": "ab70faab71b4870761a50429d6fdad77d6811370565fdff449790668b3657a26",
+      "actionable_findings": 0
+    }
+  ],
+  "boundary": "Read-only fixed publication review and documentation checks. Production is unchanged from the separately full-gated 3efe969. No new production review, Homewalk/Swift/device/model test, protocol release or campaign acceptance is claimed."
+}
