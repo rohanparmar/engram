@@ -131,3 +131,14 @@ to `engram_core::homewalk_native_material::observed_binding` and
 `engram_hub::http::homewalk::router_with_native_import`. The actual public module
 declarations and function are present at the pinned 3efe969 implementation.
 No code, wire contract, file hash, prior review report or test result was changed.
+
+A subsequent exact-version audit found and corrected the handoff's HUMAN payload
+version to `engram.homewalk-human-teaching-assertion/v1`, matching the pinned Rust
+and Python constants. This is distinct from the later admission-route contract.
+The unchanged audit first failed on that one advertised version, then passed all
+19 canonical version literals and the public module paths. Exact commands,
+failure, pass and source diffs are retained in
+[the semantic audit archive](../campaigns/persistent-memory/evidence/3efe969-handoff-semantics.tar.gz).
+No implementation bytes, 217 file identities, original reviews or full-gate
+results were changed; the publication reviews did not detect these metadata
+errors. This correction does not claim another implementation gate.
