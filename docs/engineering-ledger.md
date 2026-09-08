@@ -14827,3 +14827,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   security fixture fails under the new source guard; its integration remains
   open without weakened assertions. The [report](task-reports/E-03-reviewed-runtime.md)
   records the failure and all unrun later gates. No promotion or acceptance.
+- **E-03 corrected runtime review checkpoint (2026-09-08):** Preserve the
+  failed `8fa633a` gate, regenerate only its missing 0037 snapshot and scope two
+  original positive security fixtures without changing their values or any
+  negative assertion. Independent correction Standards and Spec reviews find
+  no issues, including exact deferred execution-context verification. Preserve
+  both six-attempt development archives and all three correction review reports.
+  Clean fixed `2fe7840` formatting, lint and seven explicit persistence tests
+  pass; its full gate is still running. The [report](task-reports/E-03-runtime-gate-2fe7840.md)
+  records exact partial receipts. No main/consumer promotion or acceptance change.
