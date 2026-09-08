@@ -17,6 +17,9 @@ use uuid::Uuid;
 
 use super::{fixture, setup};
 
+#[path = "controller_revocation/latch.rs"]
+mod latch;
+
 const WAIT: Duration = Duration::from_secs(5);
 const IMPORT_KEY: &str = "controller-revocation-proof";
 const GRANT_LOCKS: &str = "SELECT l.pid FROM pg_catalog.pg_locks l
@@ -162,25 +165,56 @@ async fn direct_revoke(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
-async fn direct_app_revocation_can_commit_while_native_controller_is_authorized() {
+async fn direct_app_revocation_waits_for_native_controller_transaction() {
     let all = fixture::fixture();
     let prepared = fixture::prepare(&all).await;
+    assert_direct_wait(all, prepared).await;
+}
+
+async fn assert_direct_wait(all: Value, prepared: fixture::Prepared) {
     let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let mut writer = setup::connect("ENGRAM_CURRENT_CONSENT_IMPORT_URL").await;
     let paused = start(&all, prepared).await;
-    let holder = grant_lock_holder(&admin, paused.grant).await;
-    let inserted = tokio::time::timeout(
-        WAIT,
-        direct_revoke(&mut writer, &all, paused.grant, "fixture"),
-    )
-    .await
-    .expect("characterize direct app revocation while actual authorization is held")
-    .unwrap();
-    assert_eq!(inserted, 1);
-    assert_eq!(grant_lock_holder(&admin, paused.grant).await, holder);
-    let committed_while_authorized = !paused.importing.is_finished();
+    let grant = paused.grant;
+    let holder = grant_lock_holder(&admin, grant).await;
+    let mut writing =
+        tokio::spawn(async move { direct_revoke(&mut writer, &all, grant, "fixture").await });
+    tokio::select! {
+        () = observe_revocation_wait(&admin, grant, holder) => {},
+        result = &mut writing => {
+            let finished = release(paused).await;
+            assert_eq!(finished.result, Err(HomewalkAdmissionError::AccessDenied));
+            panic!("direct revocation committed before actual controller released: {result:?}");
+        },
+    }
+    let released_at: chrono::DateTime<chrono::Utc> = admin
+        .query_one("SELECT clock_timestamp()", &[])
+        .await
+        .unwrap()
+        .get(0);
     let mut finished = release(paused).await;
-    assert_eq!(finished.result, Err(HomewalkAdmissionError::AccessDenied));
+    let receipt = HomewalkImportReceipt::decode(finished.result.unwrap().as_slice()).unwrap();
+    assert_eq!(receipt.phase, HomewalkImportPhase::ReviewPending as i32);
+    assert_eq!(
+        tokio::time::timeout(WAIT, writing)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap(),
+        1
+    );
+    let recorded_at: chrono::DateTime<chrono::Utc> = admin
+        .query_one(
+            "SELECT recorded_at FROM engram.homewalk_capability_revocations WHERE grant_id=$1",
+            &[&grant],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert!(
+        recorded_at >= released_at,
+        "new record time must be sampled after lock wait"
+    );
     assert_eq!(
         finished
             .store
@@ -189,28 +223,10 @@ async fn direct_app_revocation_can_commit_while_native_controller_is_authorized(
             .unwrap_err(),
         HomewalkAdmissionError::AccessDenied
     );
-    let counts = admin
-        .query_one(
-            "SELECT
-        (SELECT count(*) FROM engram.homewalk_import_receipts),
-        (SELECT count(*) FROM engram.claims),
-        (SELECT count(*) FROM engram.beliefs_current),
-        (SELECT count(*) FROM engram.belief_history)",
-            &[],
-        )
-        .await
-        .unwrap();
-    for index in 0..4 {
-        assert_eq!(counts.get::<_, i64>(index), 0);
-    }
-    eprintln!("OBSERVED direct app revocation committed while actual controller fingerprint lock remained held; native final authorization denied and rolled back all import/Claim/Belief effects");
-    assert!(
-        committed_while_authorized,
-        "this characterizes the missing direct-writer exclusion, not a safe effect commit"
-    );
+    eprintln!("OBSERVED direct app revocation waited for actual controller commit; new DB record time follows lock release and later current authorization denies");
 }
 
-async fn observe_public_revoke_wait(admin: &Client, grant: Uuid, holder: i32) {
+async fn observe_revocation_wait(admin: &Client, grant: Uuid, holder: i32) {
     tokio::time::timeout(WAIT, async {
         loop {
             let rows = admin.query(GRANT_LOCKS, &[&grant, &false]).await.unwrap();
@@ -232,7 +248,7 @@ async fn observe_public_revoke_wait(admin: &Client, grant: Uuid, holder: i32) {
         }
     })
     .await
-    .expect("public revoke must actually wait on the same controller fingerprint lock");
+    .expect("revocation must actually wait on the same controller fingerprint lock");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -250,7 +266,7 @@ async fn public_revoke_waits_for_native_controller_transaction_then_denies_retry
         revoker
     });
     tokio::select! {
-        () = observe_public_revoke_wait(&admin, grant, holder) => {},
+        () = observe_revocation_wait(&admin, grant, holder) => {},
         result = &mut writer => panic!("public revoke finished before releasing actual import: {}", result.is_ok()),
     }
     assert!(!writer.is_finished());
