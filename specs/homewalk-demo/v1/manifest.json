@@ -846,7 +846,7 @@
     },
     {
       "path": "tests/database_security.sql",
-      "sha256": "e681a766aee8a6a767ca0bb5c666c5e7f47837e64d8b8434aa8433f817f1acd1"
+      "sha256": "e10f091a89d241474a96fd2e184fcb2c1145a091c6d01203f5eead1c11b6cde0"
     },
     {
       "path": "tests/homewalk_demo/current_consent_postgres.sh",

@@ -159,3 +159,14 @@ separate old security-fixture scope/guard compatibility failure. That is not
 yet a successful migration gate. Both original outputs remain retained under
 `/tmp/engram-runtime-snapshot-fix.DMBvB0`; fixture integration is being diagnosed
 without changing the new production guard or existing required assertions.
+
+The test-only followup `95cf190` (integrated as `9c1639b`) adds 17 setup/comment
+lines around the two original positive current/history inserts. They now execute
+as scoped `engram_app` transactions; every original assertion and value remains.
+The author's complete migration/security harness passes, including all original
+negative probes and snapshot/catalog equality. Root separately verifies the exact
+generated snapshot SHA-256
+`9746b0854dc16f247aa584ba65d576dfb0bb946fb01a7975fb5199d097b7675c`,
+unchanged 0037/runtime/protocol bytes, and the absence of removed assertion lines.
+The union remains 260 entries. This narrow fix does not retroactively turn the
+failed 8fa633a gate green; all required gates rerun on a new clean fixed revision.
