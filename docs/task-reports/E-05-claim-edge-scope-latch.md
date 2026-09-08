@@ -76,3 +76,28 @@ This report does not claim cross-repository acceptance, protocol release,
 policy activation, empirical qualification, hardware execution or deployment.
 Root owns shared campaign manifest, gate registration and engineering-ledger
 integration.
+
+## Independent review followup
+
+Reviewed fixed `1bc211661e17ca2dee0b40bc75c4c30d4fd64e3a` against assigned
+`2fe78406c4919ffa3315a21c9d011e1db3604010`: Standards found zero documented
+breaches and one nonblocking possible naming smell; Spec found zero bounded
+blockers. Their exact reports are retained with this followup's evidence.
+Rename only `observe_family_wait` to `observe_advisory_wait`: its unchanged SQL
+observes any real reader-held advisory blocker, including the new scope latch.
+
+On clean reviewed1bc, the original three old-four-family-lock characterizations
+all PASS after0038 (receipts01–03). After the rename, all12 Edge kinds and the
+real correction NOWAIT/restart case PASS05–06. `just fmt`04 and `just lint`07
+PASS; lint retains the reported PyYAML-unavailable bounded fallback. No migration,
+snapshot, contract, source-policy or acceptance status changes. Full fixed test
+and explicit persistence remain root's combined-gate obligations, not skipped
+tests counted as passing here. The next qualification/current-use owner remains
+read-only design pending separate approval.
+
+[Exact review followup evidence](../campaigns/persistent-memory/evidence/claim-edge-latch-review-followup-1bc2116.tar.gz):
+23,269 bytes, SHA-256
+`0b9dbf0e09cff2f952b5c62458cff6e608b82dd1f31bc0d1fa522aaeb76b5a3b`;
+nine command receipts and23 extracted files verified, including both independent
+review reports. Receipt08 documentation links and09 unchanged machine/source
+contract diff PASS. Both earlier sealed archives are preserved byte-for-byte.

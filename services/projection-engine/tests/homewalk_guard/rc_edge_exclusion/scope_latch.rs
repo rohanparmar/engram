@@ -103,7 +103,7 @@ async fn check_scope_candidate(fixture: &mut Fixture, candidate: Candidate, exis
             assert_eq!(status.unwrap(), LineageAppendStatus::Accepted);
             false
         }
-        () = observe_family_wait(&fixture.admin, reader_pid) => true,
+        () = observe_advisory_wait(&fixture.admin, reader_pid) => true,
     };
     assert!(
         blocked,

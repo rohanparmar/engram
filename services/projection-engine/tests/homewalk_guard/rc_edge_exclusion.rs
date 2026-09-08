@@ -128,7 +128,7 @@ async fn check_candidate(
             assert_eq!(status.unwrap(), LineageAppendStatus::Accepted);
             false
         }
-        () = observe_family_wait(&fixture.admin, reader_pid) => true,
+        () = observe_advisory_wait(&fixture.admin, reader_pid) => true,
     };
     println!("canonical Edge: writer_blocked={blocked}, reader_still_holds_four_family_locks=true");
     assert_eq!(
@@ -176,7 +176,7 @@ async fn edge_count(tx: &Transaction<'_>) -> i64 {
         .get(0)
 }
 
-async fn observe_family_wait(admin: &Client, reader_pid: i32) {
+async fn observe_advisory_wait(admin: &Client, reader_pid: i32) {
     tokio::time::timeout(Duration::from_secs(10), async {
         loop {
             let blocked: bool = admin.query_one("SELECT EXISTS (SELECT 1 FROM pg_stat_activity a JOIN pg_locks waiting ON waiting.pid=a.pid AND waiting.locktype='advisory' AND NOT waiting.granted JOIN pg_locks held ON held.pid=$1 AND held.locktype='advisory' AND held.granted AND held.classid=waiting.classid AND held.objid=waiting.objid AND held.objsubid=waiting.objsubid WHERE a.application_name=$2 AND $1=ANY(pg_blocking_pids(a.pid)))", &[&reader_pid, &WRITER_NAME]).await.unwrap().get(0);

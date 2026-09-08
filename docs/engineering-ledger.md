@@ -14827,3 +14827,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   security fixture fails under the new source guard; its integration remains
   open without weakened assertions. The [report](task-reports/E-03-reviewed-runtime.md)
   records the failure and all unrun later gates. No promotion or acceptance.
+- **E-05 scope-latch review followup (2026-09-08):** Independent Standards and
+  Spec reviews of signed `1bc2116` identify no bounded blocker. Rename the private
+  test observer to `observe_advisory_wait` for its actual scope. The original
+  three lock counterexamples retain their expected behavior after0038; all12
+  Edge kinds, actual correction NOWAIT/restart, formatting and lint pass. The
+  [latch report](task-reports/E-05-claim-edge-scope-latch.md) retains exact
+  review/runtime evidence and root-owned fixed full-test/persistence obligations.
+  No accepted migration, qualification, positive RC projector or task status is
+  changed; current-use projection remains a separately reviewed design.

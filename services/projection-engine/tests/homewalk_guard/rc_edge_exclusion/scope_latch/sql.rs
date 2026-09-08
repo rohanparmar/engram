@@ -80,7 +80,7 @@ async fn scope_latch_direct_sql_savepoint_and_session_unlock_cannot_bypass() {
         assert_eq!(tx.execute(INSERT, &[&value]).await.unwrap(), 1);
         tx.commit().await.unwrap();
     });
-    observe_family_wait(&fixture.admin, pid).await;
+    observe_advisory_wait(&fixture.admin, pid).await;
     assert_eq!(edge_count(&tx).await, 1);
     // Only rollback of the owning subtransaction releases this xact lock.
     tx.batch_execute("ROLLBACK TO SAVEPOINT protected")
