@@ -14836,3 +14836,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Clean fixed `2fe7840` formatting, lint and seven explicit persistence tests
   pass; its full gate is still running. The [report](task-reports/E-03-runtime-gate-2fe7840.md)
   records exact partial receipts. No main/consumer promotion or acceptance change.
+
+- **E-03 corrected fixed-gate failure retained (2026-09-08):** Clean2fe passes
+  formatting, lint, all seven explicit persistence tests,192 actual PostgreSQL
+  cases and21 projection-guard scenarios. The full gate then fails two existing
+  process-runtime cancellation waits. The [fixed-gate report](task-reports/E-03-runtime-gate-2fe7840.md)
+  retains every output, the observed clock gap and subsequent narrow reruns,
+  including25 warm binary runs with700 passing tests. Those reruns do not replace
+  full-gate acceptance or establish a cold-launch cause. Remaining conformance
+  and property stages are NOT_RUN; no consumer handoff, main promotion or
+  canonical task status advances.
