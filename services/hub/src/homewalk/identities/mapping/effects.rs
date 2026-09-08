@@ -1,4 +1,4 @@
-//! Signed mapping-effect Events and immutable 0033 indexes, never Claims.
+//! Signed mapping effects and 0033 indexes, composing optional canonical Claims.
 
 use super::canonical::{new_id, CanonicalIds};
 use super::{Error, NativeIdentityMappingOwner, ReviewedNativeIdentity};
