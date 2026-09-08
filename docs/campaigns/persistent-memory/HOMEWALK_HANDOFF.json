@@ -923,7 +923,7 @@
     "engram.homewalk_review_inputs",
     "engram_core::homewalk_human_teaching",
     "engram.homewalk_human_teaching",
-    "engram_core::homewalk_native_observed_binding"
+    "engram_core::homewalk_native_material::observed_binding"
   ],
   "local_rust_owners_without_http_routes": [
     "engram_hub::homewalk::model_bindings::LocalModelBindingStore::{open_local_candidate,register_exact,resolve}",
@@ -932,7 +932,7 @@
     "engram_hub::homewalk::consent::CurrentConsentJournal"
   ],
   "optional_native_http_composition": {
-    "constructor": "engram_hub::homewalk::http::router_with_native_import",
+    "constructor": "engram_hub::http::homewalk::router_with_native_import",
     "owner": "engram_hub::homewalk::admission::NativeImportOwner::from_local_sources",
     "route": "POST /v2/homewalk/imports",
     "stage_ceiling": "REVIEW_PENDING",

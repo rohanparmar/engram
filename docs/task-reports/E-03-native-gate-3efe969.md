@@ -125,3 +125,9 @@ The two independent publication reviewers found zero actionable findings on
 Their exact reports, diff and checks are retained in the
 [publication evidence index](../campaigns/persistent-memory/evidence/3efe969-delivery.json).
 Subsequent evidence-only archival does not change the tested implementation.
+
+Publication follow-up: source inspection corrected two handoff-only Rust paths
+to `engram_core::homewalk_native_material::observed_binding` and
+`engram_hub::http::homewalk::router_with_native_import`. The actual public module
+declarations and function are present at the pinned 3efe969 implementation.
+No code, wire contract, file hash, prior review report or test result was changed.
