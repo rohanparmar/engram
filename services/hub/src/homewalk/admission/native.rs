@@ -1,5 +1,7 @@
 //! Actual native-source owner; current checks are never detachable permits.
 
+mod mapping;
+
 use std::fmt;
 use std::path::Path;
 use std::sync::Arc;
@@ -40,6 +42,7 @@ pub struct NativeImportOwner {
     installation: Arc<NativeVerifierInstallation>,
     consent: CurrentConsentJournal,
     limits: NativeMaterialLimits,
+    mappings: Option<crate::homewalk::identities::NativeIdentityMappingOwner>,
 }
 
 impl fmt::Debug for NativeImportOwner {
@@ -49,6 +52,16 @@ impl fmt::Debug for NativeImportOwner {
 }
 
 impl NativeImportOwner {
+    /// Explicit immutable startup opt-in; does not activate policy or create keys.
+    #[must_use]
+    pub fn with_reviewed_mappings(
+        mut self,
+        owner: crate::homewalk::identities::NativeIdentityMappingOwner,
+    ) -> Self {
+        self.mappings = Some(owner);
+        self
+    }
+
     /// Install the existing whole-DOCUMENT reader for one exact operator scope.
     /// Quiesce the owner before replacement; construction grants no source use.
     ///
@@ -87,6 +100,7 @@ impl NativeImportOwner {
             installation: Arc::new(installation),
             consent,
             limits,
+            mappings: None,
         })
     }
 }
@@ -199,6 +213,8 @@ pub(super) struct NativeImportVerification {
     request: ConsentUseRequest,
     installation: ArtifactVersion,
     evidence_ids: Vec<Vec<u8>>,
+    input_bytes: usize,
+    ancillary: Vec<mapping::AncillarySource>,
 }
 impl NativeImportOwner {
     pub(super) async fn advance_receipt(
@@ -207,7 +223,8 @@ impl NativeImportOwner {
         receipt: &mut HomewalkImportReceipt,
     ) -> Result<Option<NativeImportVerification>, Error> {
         match tokio::time::timeout(Duration::from_secs(20), self.verify_sources(attempt)).await {
-            Ok(Ok(result)) => {
+            Ok(Ok(mut result)) => {
+                Box::pin(self.apply_reviewed_mappings(attempt, &mut result, receipt)).await?;
                 receipt
                     .verified_evidence_ids
                     .clone_from(&result.evidence_ids);
@@ -259,7 +276,7 @@ impl NativeImportOwner {
             .retained_before_io(&request)
             .await
             .map_err(consent_error)?;
-        preflight(
+        let input_bytes = preflight(
             assertion,
             assertion_bytes.len(),
             corpus.exact_bytes().len(),
@@ -323,6 +340,8 @@ impl NativeImportOwner {
                 request,
                 installation,
                 evidence_ids,
+                input_bytes,
+                ancillary: Vec::new(),
             })
         })
         .await
@@ -360,6 +379,7 @@ impl NativeImportOwner {
         }
         self.recheck_evidence(attempt, &current, verified.material.assertion())
             .await?;
+        Box::pin(self.recheck_mapping_sources(attempt, verified)).await?;
         let binding = self
             .installation
             .bind(attempt.context, &current, database_time(attempt.tx).await?)
@@ -656,7 +676,7 @@ fn preflight(
     corpus_bytes: usize,
     catalog_bytes: usize,
     limits: NativeMaterialLimits,
-) -> Result<(), NativeMaterialError> {
+) -> Result<usize, NativeMaterialError> {
     let mut total = assertion_bytes
         .checked_add(corpus_bytes)
         .and_then(|bytes| bytes.checked_add(catalog_bytes))
@@ -701,7 +721,7 @@ fn preflight(
     if total > limits.max_input_bytes {
         return Err(NativeMaterialError::ResourceLimit);
     }
-    Ok(())
+    Ok(total)
 }
 
 fn catalog_read_bytes(

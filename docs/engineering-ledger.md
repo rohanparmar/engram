@@ -14762,3 +14762,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   failure and all other attempts remain archived. The [report](task-reports/E-02-human-assertion-admission.md)
   keeps fixed full gates, independent review, startup and qualified downstream
   effects separate. No canonical task or cross-repository acceptance is advanced.
+- **E-04 native reviewed mapping first effects checkpoint (2026-09-08):** Add an
+  explicit effects-disabled-by-default owner composing original native AR and
+  selected MCAP bytes, current consent/model/source/privacy checks, canonical
+  Entity/hypothesis/HUMAN resolution and actually signed mapping Event/0033
+  indexes. Eight new actual PG cases and two original default regressions pass;
+  independent Python vectors and public current-time boundaries pass. The
+  [report](task-reports/E-04-native-reviewed-mapping.md) preserves original
+  failures, genuine canonical-lineage RED/GREEN and partial SAME/second-view,
+  correction/reversal/Claim boundaries. Shared manifest, independent review and
+  clean combined full gates remain required; no task status or acceptance advance.

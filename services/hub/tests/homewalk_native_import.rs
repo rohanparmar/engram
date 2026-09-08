@@ -11,6 +11,8 @@ use prost::Message;
 mod fixture;
 #[path = "homewalk/native_http.rs"]
 mod native_http;
+#[path = "homewalk/native_mapping.rs"]
+mod native_mapping;
 #[path = "homewalk/native_mcap_members.rs"]
 mod native_mcap_members;
 #[path = "homewalk/native_negative_receipts.rs"]

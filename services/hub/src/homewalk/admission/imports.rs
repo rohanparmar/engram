@@ -284,7 +284,7 @@ impl HomewalkAdmissionStore<'_> {
             next.verified_evidence_ids.clear();
             next.failure = None;
             if let (Some((_, owner)), Some(attempt)) = (native.as_mut(), attempt.as_ref()) {
-                native_verified = owner.advance_receipt(attempt, &mut next).await?;
+                native_verified = Box::pin(owner.advance_receipt(attempt, &mut next)).await?;
             } else if let Some(verifier) = &self.evidence {
                 match tokio::time::timeout(
                     Duration::from_secs(10),
@@ -313,7 +313,7 @@ impl HomewalkAdmissionStore<'_> {
         };
         if let (Some((_, owner)), Some(attempt)) = (native.as_mut(), attempt.as_ref()) {
             if let Some(verification) = native_verified.as_ref() {
-                owner.recheck(attempt, verification).await?;
+                Box::pin(owner.recheck(attempt, verification)).await?;
             } else {
                 owner.recheck_failed_attempt(attempt).await?;
             }

@@ -122,11 +122,11 @@ pub fn profile() -> WorldMemoryProfile {
     .unwrap()
 }
 
-fn id(value: &Value) -> Uuid {
+pub fn id(value: &Value) -> Uuid {
     Uuid::parse_str(value.as_str().unwrap()).unwrap()
 }
 
-fn key(actor: Uuid) -> SigningKey {
+pub fn key(actor: Uuid) -> SigningKey {
     // Public deterministic test seed, never participant credentials or provisioning.
     let mut digest = Sha256::new();
     digest.update(b"ENGRAM SYNTHETIC ADMISSION TEST KEY ONLY");
@@ -134,7 +134,7 @@ fn key(actor: Uuid) -> SigningKey {
     SigningKey::from_bytes(&digest.finalize().into())
 }
 
-fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
+pub fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
     let mut policy = setup::source_policy(
         all["authority_profile_utf8"].as_str().unwrap().as_bytes(),
         &all["consent"],
@@ -155,6 +155,17 @@ fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
     ] {
         let actor = id(&all["source_actors"][role]);
         let mut event_types: Vec<_> = registrations.iter().map(|r| r.event_type).collect();
+        if role == "bridge" {
+            if let Some(extra) = all.get("extra_bridge_event_types") {
+                event_types.extend(
+                    extra
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap()),
+                );
+            }
+        }
         event_types.sort_unstable();
         let mut public_key = String::new();
         for byte in key(actor).verifying_key().as_bytes() {
@@ -288,7 +299,9 @@ pub fn request_and_payloads(
         candidate_sha256: candidate_hash,
         reviewed_candidate_batch_sha256: batch_hash,
         source_evidence: candidate.source_evidence.clone(),
-        decision: 4,
+        decision: all
+            .get("review_decision")
+            .map_or(4, |v| i32::try_from(v.as_i64().unwrap()).unwrap()),
         ..Default::default()
     };
     let review_event_id = inner.review_receipt_event_ids[0].clone();
@@ -312,7 +325,7 @@ pub fn request_and_payloads(
     )
 }
 
-fn signed(
+pub fn signed(
     all: &Value,
     actor: Uuid,
     event_id: &[u8],
@@ -640,6 +653,15 @@ pub async fn prepare_with_member_reference(
     all: &Value,
     member_reference: Option<EvidenceReference>,
 ) -> Prepared {
+    prepare_explicit_inputs(all, member_reference, request_and_payloads(all)).await
+}
+
+/// Explicit additive fixture inputs; the original prepare defaults are unchanged.
+pub async fn prepare_explicit_inputs(
+    all: &Value,
+    member_reference: Option<EvidenceReference>,
+    (request, payloads): (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<u8>>),
+) -> Prepared {
     let mut journal = setup::receiver_with_policy(
         all["authority_profile_utf8"].as_str().unwrap().as_bytes(),
         &all["consent"],
@@ -685,7 +707,6 @@ pub async fn prepare_with_member_reference(
                 .unwrap(),
         );
     }
-    let (request, payloads) = request_and_payloads(all);
     let assertion = HomewalkSourceVerification::decode(
         payloads[&request.source_verification_event_id].as_slice(),
     )
