@@ -71,6 +71,11 @@ pub(super) async fn resolve(
     let assertion =
         decode_human_teaching_assertion(&event.payload.as_ref().ok_or(Error::Database)?.value)
             .map_err(|_| Error::InvalidEnvelope)?;
+    if assertion.teaching.as_ref().and_then(|t| t.scope.as_ref())
+        != Some(&super::imports::receipt_scope(context))
+    {
+        return Err(Error::AccessDenied);
+    }
     correlate(&assertion, retained)?;
     require_unique(tx, context, id, &assertion).await?;
     Ok(HumanTeachingSource {

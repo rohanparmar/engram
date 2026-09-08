@@ -487,7 +487,12 @@ async fn prepare_configured(
         receiving,
     )
     .unwrap();
-    let mapping = if all.get("proposal_profile_utf8").is_some() {
+    let mapping = if all.get("proposal_profile_utf8").is_some()
+        && all
+            .get("disable_proposed_claim_owner")
+            .and_then(Value::as_bool)
+            != Some(true)
+    {
         mapping.with_proposed_claims(proposed_claims::receiving_claim_policy(&all))
     } else {
         mapping

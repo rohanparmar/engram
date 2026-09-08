@@ -1,7 +1,8 @@
 # E-05: exact HUMAN source-to-PROPOSED Claim owner
 
-Status: explicit RED/source checkpoint, not implementation completion, runtime
-GREEN, qualification or campaign acceptance. Bounded parent-approved work starts
+Status: incremental development-positive implementation, not source-fixed full
+GREEN, independent review, qualification or campaign acceptance. The original
+RED/source checkpoint and all failed attempts remain below. Bounded work starts
 at `2fe78406c4919ffa3315a21c9d011e1db3604010` on
 `task/E-05-human-source-claims`; canonical E-05 dependencies remain unchanged.
 
@@ -23,8 +24,8 @@ Claim, identity effect, Belief, Support, qualification or policy is rewritten.
 The existing mapping writer cannot be used as a read-only recheck: its MODEL
 opt-in may append a first MODEL Claim when replaying an older mapping.
 
-New private source and existing-mapping consumers are present but are not yet
-wired into the refusing operation at this checkpoint. The existing-mapping child
+At the original RED checkpoint, private source and existing-mapping consumers
+were present but not wired into the refusing operation. The existing-mapping child
 reuses canonical identity case loading, exact source-hypothesis construction and
 mapping-effect validation; the approved visibility-only changes preserve existing
 function logic. Native ancillary selectors and charging remain existing owners.
@@ -72,7 +73,7 @@ Canonical Probability preserves both source bit patterns. Metadata uses decimal
 integer strings, lowercase hexadecimal bytes and explicit IEEE prior-bit strings,
 not JSON numbers that lose signed zero or large integer precision.
 
-## Remaining work and acceptance boundaries
+## Remaining work at the original RED checkpoint
 
 Merge exact signed MODEL checkpoint before implementing and testing the HUMAN
 consumer with MODEL opt-in installed. Positive writes, hostile current scope/
@@ -112,3 +113,75 @@ both optional fixture branches. No conflicting policy semantics were changed.
 
 The merge is an explicit incomplete RED/source union, not a full-gate GREEN.
 Positive HUMAN owner wiring, tests and review still follow this checkpoint.
+
+## Incremental positive owner and test evidence
+
+The separate public operation now consumes exact original source and retained
+HUMAN assertion through one current-consent-serialized READ COMMITTED transaction.
+The receiving contract at `specs/homewalk-demo/v1/native-human-source-claims.md`
+and [draft RFC](../rfcs/proposed-native-human-source-claims.md) record the actual
+authority, state, compatibility and immutable encoding boundaries. In particular,
+the private `identities/evidence/existing.rs` reader performs no normalization
+writes or UUID allocation; the old writer shares only pure metadata construction.
+`identities/mapping/effects/human_existing.rs` never calls mapping application.
+
+All following results are development source snapshots at merge HEAD `5aa7f8f`,
+not a clean committed full gate. Every runner receipt retains before/after source.
+
+- `15` compilation fails on explicit native-error conversion and the original
+  session's string type; `16` compiles after correction. `17` actual first HUMAN
+  `+0` positive passes. `18` compiles expanded tests. `19`, `20`, `21` each execute
+  and pass MODEL-opt-in independence/retry, `-0`, and real ordinal hostility.
+- `22` read-only evidence compile fails on a missing trait import; `23` passes
+  the real positive through the corrected read-only owner. `24` compiles, `25`
+  discovers 30 tests, `26` formatting passes.
+- `27` matrix executes all 30: 26 pass, four fail. Two immutable-table DELETEs
+  fail in corrupt-state setup before consumption; invalid prior fails in the
+  fixture signer before a public call; withdrawal denial succeeds but its count
+  baseline omits the receiver's actual authority Event. No failure is called a
+  consumer pass. Matrix log SHA-256:
+  `3bf972cda1b01dfb221b506eb699d7c1d41bca8cad64fcc47ec1c10a2ad2c9ae`.
+- `28` strict Clippy fails on three oversized private functions and a large
+  future. `29` independent Node vectors pass. `30` uses a wrong exact filter and
+  executes zero tests: NOT_RUN, not vector evidence. `31` executes the exact
+  canonical vector test successfully; log SHA-256
+  `3263db7cb9fed32f0481970931ef24ec9a292a8b4144e46bf8b75b3612ccb8a0`.
+- `32` formatting passes after private extractions; `33` Clippy leaves one
+  private function over its limit. `34` executes all four corrected fixtures and
+  passes. Disposable admin corruption restores USER triggers before consumption;
+  invalid priors now reach the actual receiver and assert InvalidEnvelope, not
+  valid-signature or native-consumer success; withdrawal's one real setup Event
+  is independently counted before the denied operation. Log SHA-256
+  `2b485e641faf91d29d7b531f9a4b536aecf7fee54c861527bd7e30463927d3cf`.
+- `35` extraction compile fails on immutable consent borrowing; corrected private
+  mutable borrowing preserves the checks. `36` formatting passes. `37` discovers
+  36 HUMAN cases. `38` executes six new cases and passes: hidden current policy,
+  actual REJECT/UNRESOLVED mapping, no first MODEL Claim when MODEL opt-in is
+  installed after the old mapping, actual held-consent Claim write, and Import
+  expiry during a real blocked Claim/edge write with complete rollback. Log
+  SHA-256 `35ccc78b4181dd31db9f4c37b646940e0a3c92079c849c5c7fffe0c4a2f29b4e`.
+- `39` strict Clippy reaches test-only large futures, assertion style and the
+  combined fixture helper length. Production checks pass; these remaining
+  findings are not waived. The frozen incoming two-selector fixture already
+  extracts that helper. `40` actual-builder vector compile fails on a guessed
+  proto type name; `41` executes and passes the actual pure append builder
+  against both independent metadata bytes and append fingerprints. Log SHA-256
+  `e5af822861e177f26584369fcc44e310198e9833b5e067e3f0c28d4020e26f11`.
+- `42` formatting passes. `43` full lint fails on two strict documentation links
+  outside the docs tree; corrected to exact repository paths. `44` full tests
+  again stop at root-owned consumer manifest drift (104/105 Homewalk Python
+  cases pass); later full stages are NOT_RUN. Log SHA-256
+  `4ec643796a100d9b9b7a615032d2a230ba26c2646140223ca0cb256372f55db4`.
+  `45` full lint then reaches only the shared fixture's 104-line helper. That
+  known remaining style failure awaits the frozen incoming fixture extraction;
+  it is not waived or reported as a full lint pass.
+- `46` requesting additional GPG signing fails because no secret key is installed;
+  no commit object is written. The checkpoint uses the repository-required DCO
+  `git commit -s`, consistent with the preceding task history, and does not claim
+  a cryptographic commit signature.
+
+Next: merge exact signed two-selector fixture followup `faf0cc9`, prove genuine
+extra-index/association denial, rerun the complete focused matrix and old-owner
+regressions, final fmt/lint/test, archive verification and independent review.
+Canonical migration/schema/proto/status/registry preservation is mandatory.
+This checkpoint does not claim those remaining gates or campaign acceptance.

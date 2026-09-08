@@ -638,7 +638,7 @@ async fn reserve(
     Ok(id)
 }
 
-fn receipt_scope(context: &LocalHomewalkContext) -> Scope {
+pub(super) fn receipt_scope(context: &LocalHomewalkContext) -> Scope {
     Scope {
         tenant_id: context.tenant.as_bytes().to_vec(),
         site_id: context.site.as_bytes().to_vec(),

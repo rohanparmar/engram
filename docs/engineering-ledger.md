@@ -14847,3 +14847,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   preserves genuine RED/GREEN and every original failed attempt, plus pending
   multi-selector/restart/reversal/qualification and clean integrated full gates.
   No canonical task status, protocol release or cross-repository acceptance moves.
+- **E-05 independent HUMAN source Claim development (2026-09-08):** Wire the
+  separate exact assertion consumer through current Import authorization,
+  one-entry HUMAN/Review attribution, original native/MCAP reopening, existing
+  canonical mapping and read-only evidence owners, then canonical HUMAN PROPOSED
+  Claim/DERIVED_FROM append with full retry comparison. Both signed zeros and
+  independent builder vectors pass. Real tests preserve old mapping/MODEL/Event
+  inventories, including MODEL opt-in installed after mapping; actual blocked
+  Claim writes serialize consent and roll back on final Import expiry. The
+  [report](task-reports/E-05-human-source-claims.md) retains the initial 26/30
+  matrix, four corrected setup/baseline cases and six later currentness passes,
+  compiler/lint failures and remaining genuine multi-selector/full-gate/review
+  obligations. No qualification, Belief, migration or acceptance change.

@@ -168,7 +168,7 @@ impl NativeImportOwner {
     }
 }
 
-fn check_native_observation(
+pub(super) fn check_native_observation(
     verified: &NativeImportVerification,
     input: &ReviewedNativeIdentity,
     parent: &HomewalkSourceSelection,
