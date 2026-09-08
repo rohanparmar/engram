@@ -14724,3 +14724,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   separates development checks from pending independent/fixed full gates and
   mapping/qualified Claim/projection/startup acceptance. No canonical task status
   or original source/baseline is changed.
+- **E-04 native reviewed mapping first effects checkpoint (2026-09-08):** Add an
+  explicit effects-disabled-by-default owner composing original native AR and
+  selected MCAP bytes, current consent/model/source/privacy checks, canonical
+  Entity/hypothesis/HUMAN resolution and actually signed mapping Event/0033
+  indexes. Eight new actual PG cases and two original default regressions pass;
+  independent Python vectors and public current-time boundaries pass. The
+  [report](task-reports/E-04-native-reviewed-mapping.md) preserves original
+  failures, genuine canonical-lineage RED/GREEN and partial SAME/second-view,
+  correction/reversal/Claim boundaries. Shared manifest, independent review and
+  clean combined full gates remain required; no task status or acceptance advance.

@@ -138,6 +138,14 @@ struct VerifiedObjectBytes {
     mcap: bool,
 }
 
+/// Reopened ancillary DOCUMENT original, never a selected manifest role.
+pub(crate) struct VerifiedNativeAncillaryBytes(VerifiedObjectBytes);
+impl VerifiedNativeAncillaryBytes {
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.0.bytes
+    }
+}
+
 impl fmt::Debug for VerifiedNativeDocumentBytes {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter.write_str("VerifiedNativeDocumentBytes([REDACTED])")
@@ -196,6 +204,24 @@ impl VerifiedNativeMemberBytes {
 }
 
 impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
+    /// Reopen an independently admitted whole DOCUMENT using the same current
+    /// source/policy checks, without inventing a native document/member role.
+    pub(crate) async fn read_ancillary_in_transaction(
+        &self,
+        transaction: &Transaction<'_>,
+        context: &EvidenceAccessContext,
+        source: &HomewalkSourceSelection,
+        digest: &[u8],
+        size: u64,
+        exact_source_event_wire: &[u8],
+    ) -> Result<VerifiedNativeAncillaryBytes, Error> {
+        let selected =
+            WholeObject::decode(Some(source), digest, size, exact_source_event_wire, false)?;
+        self.read_object(transaction, context, selected, exact_source_event_wire)
+            .await
+            .map(VerifiedNativeAncillaryBytes)
+    }
+
     /// Recheck the exact original source, canonical object and current local
     /// policy without reopening media. The effects owner calls this after any
     /// intervening work and again after writes, inside the same transaction.
