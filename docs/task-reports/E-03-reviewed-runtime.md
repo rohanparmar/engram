@@ -131,3 +131,42 @@ historical-read assertions. This remains refusal-only protection, not qualified
 projection. Independent Standards/Spec review and all clean fixed combined gates
 are pending at this source freeze. Main's previous Homewalk consumer revision
 remains `3efe969`; the new union is not a published consumer contract yet.
+
+## Failed fixed gate at 8fa633a
+
+The clean fixed `8fa633aafe253aa673f9728973b8536e9346b8a6` attempt passes formatting
+(5.118 s), lint (167.731 s) and all seven explicit persistence tests (92.005 s).
+The full test gate fails after 211.780 s with `live schema differs from
+db/schema.sql`: the additive 0037 migration was not reflected in the generated
+reference snapshot. The migration itself and accepted 0001–0036 are unchanged.
+The full gate had passed all 100 Homewalk Python tests and 260 manifest entries;
+the subsequent 192-case shared PG suite, 21-case guard suite, final language
+runtime conformance and property suite were NOT_RUN in that failed attempt.
+
+Exact failed-gate archive:
+`docs/campaigns/persistent-memory/evidence/8fa633a-failed-fixed-gates.tar.gz`,
+35210 bytes, SHA-256
+`a5de0737eab953b80425bc8847ef76d2fecc00909ee6b694316da8d49bd37250`;
+20 extraction-verified files retain all seven attempts, including the initial
+optional setup command that incorrectly assumed `mise` was on PATH (exit 127).
+The correct pinned wrapper subsequently confirms no untrusted configuration.
+That operator setup failure does not substitute for any required gate.
+
+The narrower existing database-migration test reproduces the snapshot failure.
+Its `--update-snapshot` path mechanically generates 584 additive snapshot lines,
+then proceeds past exact snapshot restore/catalog comparison and exposes a
+separate old security-fixture scope/guard compatibility failure. That is not
+yet a successful migration gate. Both original outputs remain retained under
+`/tmp/engram-runtime-snapshot-fix.DMBvB0`; fixture integration is being diagnosed
+without changing the new production guard or existing required assertions.
+
+The test-only followup `95cf190` (integrated as `9c1639b`) adds 17 setup/comment
+lines around the two original positive current/history inserts. They now execute
+as scoped `engram_app` transactions; every original assertion and value remains.
+The author's complete migration/security harness passes, including all original
+negative probes and snapshot/catalog equality. Root separately verifies the exact
+generated snapshot SHA-256
+`9746b0854dc16f247aa584ba65d576dfb0bb946fb01a7975fb5199d097b7675c`,
+unchanged 0037/runtime/protocol bytes, and the absence of removed assertion lines.
+The union remains 260 entries. This narrow fix does not retroactively turn the
+failed 8fa633a gate green; all required gates rerun on a new clean fixed revision.

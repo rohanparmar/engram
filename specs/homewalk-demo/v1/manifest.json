@@ -278,7 +278,7 @@
     },
     {
       "path": "db/schema.sql",
-      "sha256": "4e92312f3207640b65937a7a8402b639b35712c3dff5f972ef60b77b4a3a90d5"
+      "sha256": "9746b0854dc16f247aa584ba65d576dfb0bb946fb01a7975fb5199d097b7675c"
     },
     {
       "path": "docs/rfcs/proposed-current-consent-receiver.md",
@@ -846,7 +846,7 @@
     },
     {
       "path": "tests/database_security.sql",
-      "sha256": "e681a766aee8a6a767ca0bb5c666c5e7f47837e64d8b8434aa8433f817f1acd1"
+      "sha256": "e10f091a89d241474a96fd2e184fcb2c1145a091c6d01203f5eead1c11b6cde0"
     },
     {
       "path": "tests/homewalk_demo/current_consent_postgres.sh",

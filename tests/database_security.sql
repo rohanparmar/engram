@@ -2966,6 +2966,14 @@ SELECT pg_temp.expect_error(
     $statement$
 );
 
+-- Exercise the existing positive fixture through an explicitly scoped writer;
+-- deferred source guards do not inherit an earlier transaction's context.
+BEGIN;
+SET LOCAL ROLE engram_app;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
+SET LOCAL engram.purpose = 'maintenance';
 INSERT INTO engram.beliefs_current (
     belief_id, tenant_id, site_id, subject_entity_id, predicate,
     probability, status, valid_time, computed_at, projection_version,
@@ -2978,6 +2986,7 @@ INSERT INTO engram.beliefs_current (
     'PROVISIONAL', tstzrange('2026-08-04 UTC', NULL, '[)'), now(),
     'projection-v1', 'adjudicator-v1', ARRAY['maintenance'], 'SITE_INTERNAL'
 );
+COMMIT;
 
 SELECT pg_temp.expect_error(
     '23514',
@@ -3016,6 +3025,13 @@ INSERT INTO engram.action_proposals (
         '01900000-0000-7000-8000-000000000201',
         'place', '{}'::jsonb, '[]'::jsonb, 'planner-v1', ARRAY['maintenance']
     );
+-- Legacy history must use the visible current parent under the app role.
+BEGIN;
+SET LOCAL ROLE engram_app;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
+SET LOCAL engram.purpose = 'maintenance';
 INSERT INTO engram.belief_history (
     belief_history_id, belief_id, tenant_id, site_id, snapshot,
     projection_version, purpose_scope
@@ -3026,6 +3042,7 @@ INSERT INTO engram.belief_history (
     '01900000-0000-7000-8000-000000000101',
     '{"probability": 0.7}'::jsonb, 'projection-v1', ARRAY['maintenance']
 );
+COMMIT;
 INSERT INTO engram.action_proposal_beliefs (
     tenant_id, site_id, action_proposal_id, belief_id, belief_history_id,
     purpose_scope
