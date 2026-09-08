@@ -90,3 +90,27 @@ accepted migration, old fixture or default nine-profile meaning changes.
 The real generic projection owner refuses these Homewalk-derived Claims with
 `SourceQualificationRequired`; a HUMAN teaching/qualification owner remains
 separate. This local fixture does not establish cross-repository acceptance.
+
+## Disjoint-selector compatibility vector
+
+[`native-proposed-multiselector.json`](fixtures/native-proposed-multiselector.json)
+is an additive synthetic overlay on the unchanged native mapping and proposed
+Claim fixtures. Its SHA-256 is
+`f538b2666baa8a5e3d4a544ec512b7c1129475dda80f1b49926ca9b59dad17aa`.
+Two separately signed CAPTURE Events select disjoint frames `[0,1)` and `[1,2)`
+from the same genuine selected manifest MCAP. Both exact selectors are included
+in the signed source assertion, candidate, MODEL assessment and HUMAN review;
+only the first is the BRIDGE identity observation. The second therefore requires
+its own Claim-source opening and aggregate charge. Native original bytes, roles,
+consent, receiving profile and MODEL prior do not change. These selectors remain
+**one evidence root**, never independent corroboration or qualification.
+
+Independent Python vectors pin both DERIVED_FROM Edge IDs and the 45,612-byte
+aggregate: assertion 1541, consent corpus 2782, native documents 33552, selected
+members 1714, selected MCAP catalog reads 1714, ancillary AR 2595, identity parent
+MCAP read 857 and extra Claim MCAP read 857. At 45,611 the public owner refuses
+before mapping I/O. Missing originals remain evidence-pending; hash mismatch is
+terminal quarantine. Extra-source policy denial and post-effect denial roll back
+canonical Claims, Edges, mapping/identity effects and newly normalized segments.
+This vector is a local receiver compatibility requirement, not a new protocol
+version or evidence that Homewalk has consumed the contract.

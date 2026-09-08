@@ -108,6 +108,13 @@ test_target_for() {
       |native_mapping::proposed_claims::negative::native_proposed_claim_unresolved_identity_retains_mapping_without_claim \
       |native_mapping::proposed_claims::negative::native_proposed_claim_exact_aggregate_read_budget_succeeds \
       |native_mapping::proposed_claims::negative::native_proposed_claim_one_byte_below_aggregate_read_budget_denies_before_mapping_io \
+      |native_mapping::proposed_claims::multiselector::native_proposed_claim_retains_two_disjoint_exact_selector_edges \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_exact_extra_read_budget_succeeds \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_one_byte_below_extra_read_budget_denies_before_mapping_io \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_denied_extra_mapping_source_rolls_back_parent_segment \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_missing_extra_original_has_no_canonical_effects \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_tampered_extra_original_has_no_canonical_effects \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_post_effect_denial_rolls_back_claim_identity_and_segments \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
       |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
@@ -486,6 +493,13 @@ default_tests=(
   native_mapping::proposed_claims::negative::native_proposed_claim_unresolved_identity_retains_mapping_without_claim
   native_mapping::proposed_claims::negative::native_proposed_claim_exact_aggregate_read_budget_succeeds
   native_mapping::proposed_claims::negative::native_proposed_claim_one_byte_below_aggregate_read_budget_denies_before_mapping_io
+  native_mapping::proposed_claims::multiselector::native_proposed_claim_retains_two_disjoint_exact_selector_edges
+  native_mapping::proposed_claims::multiselector::native_multiselector_exact_extra_read_budget_succeeds
+  native_mapping::proposed_claims::multiselector::native_multiselector_one_byte_below_extra_read_budget_denies_before_mapping_io
+  native_mapping::proposed_claims::multiselector::native_multiselector_denied_extra_mapping_source_rolls_back_parent_segment
+  native_mapping::proposed_claims::multiselector::native_multiselector_missing_extra_original_has_no_canonical_effects
+  native_mapping::proposed_claims::multiselector::native_multiselector_tampered_extra_original_has_no_canonical_effects
+  native_mapping::proposed_claims::multiselector::native_multiselector_post_effect_denial_rolls_back_claim_identity_and_segments
   native_startup::native_startup_process_preserves_review_pending_across_restart
   native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
   native_startup::native_startup_default_process_keeps_native_owner_uninstalled

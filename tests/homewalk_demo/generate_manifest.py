@@ -9,6 +9,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector.rs",
+    "specs/homewalk-demo/v1/fixtures/native-proposed-multiselector.json",
+    "tests/homewalk_demo/generate_native_proposed_multiselector.py",
+    "tests/homewalk_demo/test_native_proposed_multiselector.py",
     "db/migrations/0038_claim_edge_insertion_scope_latch.sql",
     "docs/rfcs/proposed-claim-edge-insertion-latch.md",
     "services/projection-engine/Cargo.toml",

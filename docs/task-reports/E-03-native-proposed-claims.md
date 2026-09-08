@@ -99,3 +99,8 @@ test` and explicit persistence are NOT_RUN by this branch author and remain
 required at integration. Claim-enabled native-owner/process restart, disjoint
 extra-selector budget and all-predicate/geometry/quality acceptance are NOT_RUN here.
 Original canonical campaign task statuses remain unchanged.
+
+The bounded [disjoint-selector evidence followup](E-03-native-proposed-multiselector.md)
+records subsequent two-selector source-opening, exact budget and rollback proof.
+This original checkpoint's receipts and limitations remain historical evidence;
+the followup does not advance canonical campaign acceptance.

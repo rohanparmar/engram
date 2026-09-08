@@ -11,6 +11,8 @@ use serde_json::Value;
 
 use super::{fixture, fixture_data, prepare_with, reconcile};
 
+#[path = "proposed_claims/multiselector.rs"]
+mod multiselector;
 #[path = "proposed_claims/negative.rs"]
 mod negative;
 
@@ -233,7 +235,7 @@ async fn assert_claim(
         );
         assert_eq!(
             edge.edge_id().as_bytes(),
-            fixture::id(&expected["edge_id"]).as_bytes(),
+            expected_edge_id(expected, edge.evidence_reference()).as_bytes(),
             "independent Python framed Edge ID"
         );
         let reference = edge.evidence_reference();
@@ -243,6 +245,26 @@ async fn assert_claim(
                 && source.evidence_ref_ordinal == Some(reference.reference_ordinal())));
     }
     claim
+}
+
+fn expected_edge_id(
+    expected: &Value,
+    source: engram_core::claim_edge::EventEvidenceReferenceKey,
+) -> uuid::Uuid {
+    if let Some(edges) = expected.get("edges") {
+        let matching = edges
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|edge| {
+                fixture::id(&edge["event_id"]).as_bytes() == source.event_id().as_bytes()
+                    && edge["ordinal"].as_u64().unwrap() == u64::from(source.reference_ordinal())
+            })
+            .unwrap();
+        fixture::id(&matching["edge_id"])
+    } else {
+        fixture::id(&expected["edge_id"])
+    }
 }
 
 #[tokio::test]

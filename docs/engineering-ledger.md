@@ -14868,3 +14868,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   protected source hashes and a separately measured fixed-build identity probe.
   Clean combined full tests/persistence and qualified RC/HUMAN projection remain
   open. No canonical task status or Homewalk consumer acceptance advances.
+
+- 2026-09-08 — **E-03 native MODEL multi-selector evidence followup**
+  (`task/E-03-native-proposed-claims`, base `0226f9a`): added independently
+  generated disjoint `[0,1)`/`[1,2)` signed selections of one unchanged native MCAP,
+  actual two-Edge canonical readback/retry, exact 45,612-byte/one-byte-below budgets,
+  missing/tampered extra originals and denied-extra/post-effect atomic rollback
+  without identity/Segment orphans. Controlled skipped-charge/normalization
+  regressions fail the public tests and are restored, not delivered. The
+  [followup report](task-reports/E-03-native-proposed-multiselector.md) retains every
+  original attempt and acceptance boundary. Runtime behavior and original fixtures
+  stay unchanged; two selectors are one root, not independent qualification.
+  Whole-owner/process restart, correction/reversal, qualification and integrated
+  full gates remain separate. No task status or cross-repository acceptance moves.

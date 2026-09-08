@@ -502,7 +502,7 @@
     },
     {
       "path": "services/hub/src/homewalk/identities/mapping/effects.rs",
-      "sha256": "54186b2d42859e3ad8662ea6e23da2cddd3451cff0b459ada2f3ecc8fc5c237c"
+      "sha256": "47aa39cd853359268ab964a25a81d03a18acd6abb9d948b956f57b2be8d76280"
     },
     {
       "path": "services/hub/src/homewalk/mod.rs",
@@ -590,15 +590,19 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_import_fixture.rs",
-      "sha256": "a3a8697d86f63b770bf35e4a06fa0ecf56034e79aa77dba154d565e9cd258483"
+      "sha256": "88d79f7deb67b8e5eb1961991c4178ac8216a4462ba6f163c36c2ceedd02fe3d"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping.rs",
-      "sha256": "d226b8566092ba49f8486212a17d2e8a4faa7f368b6ebb2ed69a53ea70b90ec6"
+      "sha256": "8d30f13f7fc0815be90d373b7d55241d7fcc601debffb0ab65f965336d8890d2"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/proposed_claims.rs",
-      "sha256": "729321d1ad9fed0bb65488fc062e830460d1f9712a6fc053be289a1e6bbcfada"
+      "sha256": "04becf06432bb2e845a8bdec1f0c6fac599ab05f5bab596f595968e02df2f8dc"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector.rs",
+      "sha256": "c7dd4a3e21551698c59c2c7c97f2d75136ce9c06790b542e404eb2749e7e388a"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/proposed_claims/negative.rs",
@@ -805,6 +809,10 @@
       "sha256": "30817c96a35ebefcbba82b478426955d760d4292c55d0d7f797757b5bf6fed4d"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/native-proposed-multiselector.json",
+      "sha256": "f538b2666baa8a5e3d4a544ec512b7c1129475dda80f1b49926ca9b59dad17aa"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/native-seal.json",
       "sha256": "842cb1b6f471a2343e7ef0301ae6f24fa8ab974eb28d4e71a2d5f4f89457a6a3"
     },
@@ -906,7 +914,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-proposed-claims.md",
-      "sha256": "d451152e19e4a0a5a401cebb291a77c53059426601421f449ebef5e52381ea7a"
+      "sha256": "b5d5031c7b7c0ca5c7b2fbaee089ab29c4ab9fbf84a5cd2b7ad996f1e7c746aa"
     },
     {
       "path": "specs/homewalk-demo/v1/native-reviewed-mapping.md",
@@ -946,7 +954,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "80dde1a79904a9ca7307b962e360894426367e8030bbf8a664a9f097a0d2d04c"
+      "sha256": "a9ac405000aa8e859277012dcf023dabd9f377f0156e4935b64840ae0114cabf"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1011,6 +1019,10 @@
     {
       "path": "tests/homewalk_demo/generate_native_proposed_claims.py",
       "sha256": "ca5ebc2577fc017dab14a092dc6c9dd82a51743425c349863caec0608043f134"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_proposed_multiselector.py",
+      "sha256": "8bbf9eed8c2d81fc0db9ce42ce488ecc31ce1230c7bad9e332c839a50a00a28d"
     },
     {
       "path": "tests/homewalk_demo/generate_native_seal.py",
@@ -1117,6 +1129,10 @@
       "sha256": "f96045de811dae348e37a2bb842491530590315d4f8777a77d9a2a138477fcae"
     },
     {
+      "path": "tests/homewalk_demo/test_native_proposed_multiselector.py",
+      "sha256": "fd8718d8f9628bf9de2d60d83c58a23dd0665356048541f5e1b25578241f216f"
+    },
+    {
       "path": "tests/homewalk_demo/test_native_seal.py",
       "sha256": "eb8eacd19a0809269e8d274c4b06f96384029668b3770ab8a522e7f0a5595d37"
     },
@@ -1130,7 +1146,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "c6a34ffe517803e00fab3d58c0d013a3aaf4bc4a3ff1424d05919ae036293644"
+      "sha256": "077cde831ad9d8ba64a8cb6ba6d18cd9618a8190f5b3829c0196d89ee46d7662"
     },
     {
       "path": "tests/version_contracts.py",
