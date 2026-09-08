@@ -47,6 +47,9 @@ const GOLDEN: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
 #[path = "homewalk_guard/correction.rs"]
 mod correction;
 
+#[path = "homewalk_guard/rc_edge_exclusion.rs"]
+mod rc_edge_exclusion;
+
 #[tokio::test]
 #[ignore = "fresh PostgreSQL and real Inspector binary: projection_guard_postgres.sh"]
 async fn inspector_legacy_history_writer_and_exact_retry_remain_valid() {

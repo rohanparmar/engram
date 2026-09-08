@@ -792,7 +792,9 @@ version = "0.1.0-dev.0"
 dependencies = [
  "ed25519-dalek",
  "engram-core",
+ "engram-evidence",
  "engram-hub",
+ "engram-mcap-adapter",
  "engram-state",
  "engram-validators",
  "prost",
