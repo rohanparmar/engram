@@ -514,24 +514,31 @@ async fn wait_for_lifecycle_cursor(
     idempotency_key: &str,
     expected_cursor: i64,
 ) {
-    for _ in 0..400 {
-        let cursor =
-            Connection::open_with_flags(journal.path(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-                .and_then(|connection| {
-                    connection.query_row(
-                        "SELECT COALESCE(max(sequence), 0)
+    // The raced adapters allow ten seconds including child startup. A shorter
+    // iteration budget fails before a valid delayed Start can publish its event.
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let cursor = Connection::open_with_flags(
+                journal.path(),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .and_then(|connection| {
+                connection.query_row(
+                    "SELECT COALESCE(max(sequence), 0)
                      FROM process_run_lifecycle_events WHERE idempotency_key = ?1",
-                        [idempotency_key],
-                        |row| row.get::<_, i64>(0),
-                    )
-                })
-                .unwrap_or(0);
-        if cursor == expected_cursor {
-            return;
+                    [idempotency_key],
+                    |row| row.get::<_, i64>(0),
+                )
+            })
+            .unwrap_or(0);
+            if cursor == expected_cursor {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
         }
-        tokio::time::sleep(Duration::from_millis(5)).await;
-    }
-    panic!("journal did not reach lifecycle cursor {expected_cursor}");
+    })
+    .await
+    .unwrap_or_else(|_| panic!("journal did not reach lifecycle cursor {expected_cursor}"));
 }
 
 fn assert_cancelled_snapshot(
@@ -1328,6 +1335,61 @@ async fn invalid_active_progress_count_or_raw_prefix_fails_closed() {
             .expect_err("invalid untrusted active progress must fail closed");
         assert_eq!(error, ExecutionError::InvalidAdapterTrace);
     }
+}
+
+#[tokio::test]
+async fn cancellation_waits_for_delayed_start_within_the_adapter_deadline() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000646",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-delayed-start-cancellation-race",
+        execution: &execution,
+        procedure: &bound,
+    };
+    let mut starting_adapter = durable_adapter(Duration::from_secs(10), &journal);
+    let mut cancelling_adapter = durable_adapter(Duration::from_secs(10), &journal);
+    let start = starting_adapter.apply_authorized(ProcessRunCommand::Start {
+        request,
+        after_sequence: 0,
+    });
+    let cancel = async {
+        wait_for_lifecycle_cursor(&journal, request.idempotency_key, 1).await;
+        cancelling_adapter
+            .apply_authorized(ProcessRunCommand::RequestCancel {
+                request,
+                cancellation_id: "01989abc-0000-7000-8000-000000000647",
+                reason: "operator_requested",
+                after_sequence: 1,
+            })
+            .await
+    };
+    let (completed, stop_requested) = tokio::join!(start, cancel);
+    let stop_requested = stop_requested.expect("cancellation follows the delayed start");
+    assert_eq!(stop_requested.phase(), ProcessRunPhase::StopRequested);
+    assert_eq!(stop_requested.cursor(), 2);
+    assert_cancelled_snapshot(&completed.expect("safe stop completes"), 3, false);
+    let replay = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: 2,
+        })
+        .await
+        .expect("delayed start retains exact terminal history");
+    assert_cancelled_snapshot(&replay, 3, true);
+    assert_eq!(
+        lifecycle_counts(&journal, request.idempotency_key),
+        (3, 1, 1)
+    );
+    assert_eq!(
+        lifecycle_kinds(&journal, request.idempotency_key),
+        ["STARTED", "STOP_REQUESTED", "SAFE_STOPPED"]
+    );
 }
 
 #[tokio::test]

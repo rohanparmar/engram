@@ -14846,3 +14846,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   full-gate acceptance or establish a cold-launch cause. Remaining conformance
   and property stages are NOT_RUN; no consumer handoff, main promotion or
   canonical task status advances.
+
+- **E-06 gate prerequisite: process cancellation synchronization (2026-09-08):**
+  Deterministically reproduce the existing cursor1 timeout with a five-second
+  synthetic Start delay, below the unchanged ten-second adapter deadline. Align
+  only the test's polling timeout with that existing deadline; retain every
+  lifecycle/replay assertion and executable/identity guard. The [report](task-reports/E-06-process-cancellation-wait.md)
+  records exact RED/GREEN, all42 passing execution tests, formatting and lint.
+  The actual historical cold-start cause is not inferred from this fixture.
+  Fixed integrated full/persistence gates, independent review and campaign
+  acceptance remain separate; no canonical task status advances.

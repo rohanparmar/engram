@@ -600,6 +600,7 @@ fn waits_for_cancellation(idempotency_key: &str) -> bool {
     matches!(
         idempotency_key,
         "process-delayed-completion-race"
+            | "process-delayed-start-cancellation-race"
             | "process-delayed-nonempty-completion-race"
             | "process-delayed-mixed-prefix-cancellation"
     )
@@ -1069,7 +1070,12 @@ fn report_after_start(
     cancellation_detected: bool,
     persist: impl FnMut(&RobotRunEvent),
 ) -> ProcessRunReport {
-    if cancellation_detected && request.idempotency_key == "process-delayed-completion-race" {
+    if cancellation_detected
+        && matches!(
+            request.idempotency_key.as_str(),
+            "process-delayed-completion-race" | "process-delayed-start-cancellation-race"
+        )
+    {
         completed_report(request, Vec::new())
     } else if cancellation_detected
         && request.idempotency_key == "process-delayed-mixed-prefix-cancellation"
@@ -1112,6 +1118,13 @@ fn main() {
     assert!(request.request_digest_is_valid(), "request digest is exact");
 
     let reconcile_only = std::env::var_os(RECONCILE_ONLY_ENV).is_some();
+    // Synthetic launch latency remains below the test's real adapter deadline.
+    // Only Start is delayed; cancellation and replay retain their normal path.
+    if request.idempotency_key == "process-delayed-start-cancellation-race"
+        && matches!(&request.command, ProcessRuntimeCommand::Start)
+    {
+        thread::sleep(Duration::from_secs(5));
+    }
     let Some(journal_path) = std::env::var_os(JOURNAL_PATH_ENV) else {
         assert!(
             reconcile_only || !matches!(&request.command, ProcessRuntimeCommand::Start),
