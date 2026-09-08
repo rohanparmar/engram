@@ -3283,6 +3283,47 @@ $$;
 ALTER FUNCTION engram.guard_sync_control_request_audit() OWNER TO engram_owner;
 
 --
+-- Name: lock_claim_edge_insertion_scope(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.lock_claim_edge_insertion_scope() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    -- Check only the existing scalar receiving scope before any wait. The
+    -- unchanged parent guard still proves real parent visibility afterwards.
+    IF NEW.claim_edge_contract_version IS DISTINCT FROM 1
+        OR engram.current_tenant_id() IS NULL
+        OR engram.current_site_id() IS NULL
+        OR engram.current_actor_id() IS NULL
+        OR engram.current_purpose() IS NULL
+        OR NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR NEW.proposed_by_actor_id IS DISTINCT FROM engram.current_actor_id()
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]::text[]
+    THEN
+        RAISE EXCEPTION 'claim edge parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+
+    -- ponytail: serialize all Edge insertions in one exact scope. Refine only
+    -- after measured contention and a separately proved complete-graph protocol.
+    -- No graph read occurs here: old non-cycle isolation compatibility remains.
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+        'engram.claim-edge-insertion-scope/v1' || chr(31)
+            || NEW.tenant_id::text || chr(31)
+            || NEW.site_id::text || chr(31) || NEW.purpose_scope[1],
+        0
+    ));
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.lock_claim_edge_insertion_scope() OWNER TO engram_owner;
+
+--
 -- Name: lock_current_consent(uuid, uuid, text, uuid); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -11023,6 +11064,13 @@ CREATE TRIGGER enqueue_event_projection_outbox AFTER INSERT ON engram.event_admi
 
 
 --
+-- Name: claim_edges guard_claim_edge_00_scope_latch; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_claim_edge_00_scope_latch BEFORE INSERT ON engram.claim_edges FOR EACH ROW EXECUTE FUNCTION engram.lock_claim_edge_insertion_scope();
+
+
+--
 -- Name: claim_edges guard_claim_edge_v1_parents; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -17024,6 +17072,13 @@ REVOKE ALL ON FUNCTION engram.guard_sync_control_outcome_transition() FROM PUBLI
 --
 
 REVOKE ALL ON FUNCTION engram.guard_sync_control_request_audit() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION lock_claim_edge_insertion_scope(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.lock_claim_edge_insertion_scope() FROM PUBLIC;
 
 
 --

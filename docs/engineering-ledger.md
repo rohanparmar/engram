@@ -14849,3 +14849,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   requires disjoint-selector source/budget/rollback evidence; restart, reversal,
   positive qualification and clean combined full gates remain open. No source
   status, consumer handoff, release or campaign acceptance advances.
+- **E-05 scope-latch review followup (2026-09-08):** Independent Standards and
+  Spec reviews of signed `1bc2116` identify no bounded blocker. Rename the private
+  test observer to `observe_advisory_wait` for its actual scope. The original
+  three lock counterexamples retain their expected behavior after0038; all12
+  Edge kinds, actual correction NOWAIT/restart, formatting and lint pass. The
+  [latch report](task-reports/E-05-claim-edge-scope-latch.md) retains exact
+  review/runtime evidence and root-owned fixed full-test/persistence obligations.
+  No accepted migration, qualification, positive RC projector or task status is
+  changed; current-use projection remains a separately reviewed design.

@@ -11,6 +11,9 @@ use engram_hub::corrections::{
 };
 use engram_projection_engine::PostgresCorrectionProjector;
 
+#[path = "correction/scope_latch.rs"]
+mod scope_latch;
+
 #[tokio::test]
 #[ignore = "fresh PostgreSQL: tests/homewalk_demo/projection_guard_postgres.sh"]
 async fn real_correction_owner_retains_homewalk_origin_and_pending_state() {
