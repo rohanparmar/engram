@@ -3346,6 +3346,59 @@ $$;
 ALTER FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid) OWNER TO engram_owner;
 
 --
+-- Name: lock_homewalk_capability_revocation(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.lock_homewalk_capability_revocation() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    token_digest bytea;
+    check_round integer;
+BEGIN
+    -- Repeat the same current scope and visible immutable grant checks after
+    -- the wait. No caller-provided digest or new advisory-lock domain is used.
+    FOR check_round IN 1..2 LOOP
+        IF engram.context_matches(NEW.tenant_id, NEW.site_id, NEW.purpose_scope)
+                IS NOT TRUE
+            OR NEW.purpose IS DISTINCT FROM engram.current_purpose()
+            OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]::text[]
+            OR NEW.revoked_by_actor_id IS DISTINCT FROM engram.current_actor_id()
+        THEN
+            RAISE EXCEPTION 'Homewalk capability revocation unavailable'
+                USING ERRCODE = '42501';
+        END IF;
+
+        SELECT g.token_sha256 INTO token_digest
+        FROM engram.homewalk_capability_grants AS g
+        WHERE g.grant_id = NEW.grant_id
+            AND g.tenant_id = NEW.tenant_id AND g.site_id = NEW.site_id
+            AND g.purpose = NEW.purpose
+            AND g.issuer_actor_id = NEW.revoked_by_actor_id;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Homewalk capability revocation unavailable'
+                USING ERRCODE = '42501';
+        END IF;
+
+        IF check_round = 1 THEN
+            -- Same signed big-endian first eight SHA-256 bytes as the existing
+            -- canonical authorize/revoke owner; do not hash this value again.
+            PERFORM pg_catalog.pg_advisory_xact_lock(
+                ('x' || pg_catalog.substr(pg_catalog.encode(token_digest, 'hex'), 1, 16))
+                    ::bit(64)::bigint
+            );
+        END IF;
+    END LOOP;
+    NEW.recorded_at := pg_catalog.clock_timestamp();
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.lock_homewalk_capability_revocation() OWNER TO engram_owner;
+
+--
 -- Name: prepare_claim_edge_record_time(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -11295,6 +11348,13 @@ CREATE CONSTRAINT TRIGGER guard_generic_projection_sources AFTER INSERT OR DELET
 
 
 --
+-- Name: homewalk_capability_revocations guard_homewalk_capability_revocation_00_latch; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_homewalk_capability_revocation_00_latch BEFORE INSERT ON engram.homewalk_capability_revocations FOR EACH ROW EXECUTE FUNCTION engram.lock_homewalk_capability_revocation();
+
+
+--
 -- Name: hub_sync_heads guard_hub_sync_head; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -17087,6 +17147,13 @@ REVOKE ALL ON FUNCTION engram.lock_claim_edge_insertion_scope() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native_session text, enrollment uuid) TO engram_consent_receiver;
+
+
+--
+-- Name: FUNCTION lock_homewalk_capability_revocation(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.lock_homewalk_capability_revocation() FROM PUBLIC;
 
 
 --

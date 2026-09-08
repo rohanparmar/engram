@@ -14907,3 +14907,27 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   campaign acceptance; production, protocol, original fixtures and statuses stay
   unchanged. Final clean combined gates and independent reviews remain assigned
   to the coordinator.
+- **E-05 controller-revocation proof (2026-09-08):** On
+  `task/E-05-controller-revocation-proof` from signed `7ffcf760`, real public
+  native import holds its controller fingerprint lock while ordinary scoped
+  app SQL can commit revocation. Native final authorization correctly denies
+  and rolls back; no unsafe effect commit was observed. Public revoke instead
+  waits on the exact lock, then denies later access. Hidden-purpose/exact retry
+  and unchanged historical-CAPTURE controls pass, as do formatting and lint.
+  The [test-only report](task-reports/E-05-controller-revocation-proof.md)
+  retains the genuine exclusion RED, setup failures, exact logs and the minimal
+  proposed invoker INSERT-trigger owner for separate approval. No production,
+  migration0039, role, qualification, protocol or task-status changes. Full
+  combined gate/persistence and independent review remain root-owned.
+- **E-05 capability-revocation latch (2026-09-08):** From fixed `16a26fc`,
+  coordinator-approved additive0039 makes ordinary app INSERT participate in
+  the actual controller fingerprint transaction lock. Exact receiving scope,
+  original issuer, value-free42501 denial and DB-owned post-wait timestamps are
+  enforced without changing accepted0001–0038, public grants, policies or Hub
+  runtime authorization. Genuine exclusion RED becomes GREEN; public revoke,
+  historical CAPTURE, high-bit keys, savepoint/unlock/privilege negatives,
+  migration/snapshot restore, formatting and lint pass. The
+  [implementation report](task-reports/E-05-controller-revocation-latch.md)
+  retains exact outputs and approved direct-writer compatibility tightenings.
+  Qualification/positive projection, task acceptance and final clean integrated
+  test/persistence/review remain separate; no deployment or release activation.

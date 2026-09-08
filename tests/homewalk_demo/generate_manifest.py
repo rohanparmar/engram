@@ -9,6 +9,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector/cold_owner.rs",
+    "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector/cold_owner/denials.rs",
+    "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector/cold_owner/expiry.rs",
+    "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector/cold_owner/reconstruct.rs",
+    "tests/homewalk_demo/test_native_cold_owner_contract.py",
+    "db/migrations/0039_homewalk_capability_revocation_latch.sql",
+    "docs/rfcs/proposed-homewalk-capability-revocation-latch.md",
+    "services/hub/tests/homewalk/controller_revocation.rs",
+    "services/hub/tests/homewalk/controller_revocation/latch.rs",
+    "services/hub/tests/homewalk/controller_revocation/latch/keys.rs",
+    "services/hub/tests/homewalk/controller_revocation/latch/privileges.rs",
     "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector.rs",
     "specs/homewalk-demo/v1/fixtures/native-proposed-multiselector.json",
     "tests/homewalk_demo/generate_native_proposed_multiselector.py",

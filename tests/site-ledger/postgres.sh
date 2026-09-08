@@ -115,6 +115,24 @@ test_target_for() {
       |native_mapping::proposed_claims::multiselector::native_multiselector_missing_extra_original_has_no_canonical_effects \
       |native_mapping::proposed_claims::multiselector::native_multiselector_tampered_extra_original_has_no_canonical_effects \
       |native_mapping::proposed_claims::multiselector::native_multiselector_post_effect_denial_rolls_back_claim_identity_and_segments \
+      |native_mapping::proposed_claims::multiselector::cold_owner::native_claim_cold_owners_recover_exact_receipt_and_two_derivations \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_extra_original_preserves_history_and_recovers \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_tampered_extra_original_quarantines_without_mutating_history \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_ancillary_document_denies_without_new_effects \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_current_withdrawal_denies_without_rewriting_history \
+      |native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_participant_controller_key_denies_retry \
+      |native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_import_capability_denies_retry \
+      |controller_revocation::direct_app_revocation_rejects_hidden_purpose_and_retains_exact_retry \
+      |controller_revocation::direct_app_revocation_waits_for_native_controller_transaction \
+      |controller_revocation::latch::keys::revocation_latch_preserves_expired_grant_revocation \
+      |controller_revocation::latch::keys::revocation_latch_signed_big_endian_sql_vectors \
+      |controller_revocation::latch::keys::revocation_latch_uses_real_high_bit_controller_fingerprint \
+      |controller_revocation::latch::privileges::revocation_latch_keeps_existing_isolation_retry_and_db_record_time \
+      |controller_revocation::latch::privileges::revocation_latch_keeps_invoker_privileges_and_copy_denial \
+      |controller_revocation::latch::privileges::revocation_latch_savepoint_rollback_releases_but_session_unlock_cannot \
+      |controller_revocation::latch::revocation_latch_denies_hidden_grant_and_absent_context \
+      |controller_revocation::latch::revocation_latch_denies_wrong_and_null_scope_before_wait \
+      |controller_revocation::public_revoke_waits_for_native_controller_transaction_then_denies_retry \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
       |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
@@ -500,6 +518,24 @@ default_tests=(
   native_mapping::proposed_claims::multiselector::native_multiselector_missing_extra_original_has_no_canonical_effects
   native_mapping::proposed_claims::multiselector::native_multiselector_tampered_extra_original_has_no_canonical_effects
   native_mapping::proposed_claims::multiselector::native_multiselector_post_effect_denial_rolls_back_claim_identity_and_segments
+  native_mapping::proposed_claims::multiselector::cold_owner::native_claim_cold_owners_recover_exact_receipt_and_two_derivations
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_extra_original_preserves_history_and_recovers
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_tampered_extra_original_quarantines_without_mutating_history
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_ancillary_document_denies_without_new_effects
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_current_withdrawal_denies_without_rewriting_history
+  native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_participant_controller_key_denies_retry
+  native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_import_capability_denies_retry
+  controller_revocation::direct_app_revocation_rejects_hidden_purpose_and_retains_exact_retry
+  controller_revocation::direct_app_revocation_waits_for_native_controller_transaction
+  controller_revocation::latch::keys::revocation_latch_preserves_expired_grant_revocation
+  controller_revocation::latch::keys::revocation_latch_signed_big_endian_sql_vectors
+  controller_revocation::latch::keys::revocation_latch_uses_real_high_bit_controller_fingerprint
+  controller_revocation::latch::privileges::revocation_latch_keeps_existing_isolation_retry_and_db_record_time
+  controller_revocation::latch::privileges::revocation_latch_keeps_invoker_privileges_and_copy_denial
+  controller_revocation::latch::privileges::revocation_latch_savepoint_rollback_releases_but_session_unlock_cannot
+  controller_revocation::latch::revocation_latch_denies_hidden_grant_and_absent_context
+  controller_revocation::latch::revocation_latch_denies_wrong_and_null_scope_before_wait
+  controller_revocation::public_revoke_waits_for_native_controller_transaction_then_denies_retry
   native_startup::native_startup_process_preserves_review_pending_across_restart
   native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
   native_startup::native_startup_default_process_keeps_native_owner_uninstalled
