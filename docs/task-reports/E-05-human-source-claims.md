@@ -1,7 +1,8 @@
 # E-05: exact HUMAN source-to-PROPOSED Claim owner
 
-Status: incremental development-positive implementation, not source-fixed full
-GREEN, independent review, qualification or campaign acceptance. The original
+Status: source-fixed focused author validation passes all 45 actual PostgreSQL
+cases; independent review and the clean combined full gates remain parent-owned.
+This is not full GREEN, qualification or campaign acceptance. The original
 RED/source checkpoint and all failed attempts remain below. Bounded work starts
 at `2fe78406c4919ffa3315a21c9d011e1db3604010` on
 `task/E-05-human-source-claims`; canonical E-05 dependencies remain unchanged.
@@ -239,7 +240,7 @@ DERIVED_FROM edges; old MODEL, mapping, Event, normalization and Belief rows sta
 byte-equal, including exact retry.
 
 `67` starts no compiler because direct `cargo` is not on the runner PATH
-(`spawn cargo ENOENT`): NOT_RUN. `68` uses the repository's pinned launcher and
+(`spawnSync cargo ENOENT`): NOT_RUN. `68` uses the repository's pinned launcher and
 strict all-target Hub Clippy passes, log SHA-256
 `34fd75fbbf89e4baceee57556de4ef786c16abeb6a785ab0ed4845647cadf3ba`.
 `69` deliberately changes only the charging loop to skip the second selector.
@@ -254,3 +255,51 @@ The complete 45-case source-fixed matrix, final narrow regressions/vectors,
 archive sealing and independent reviews remain pending at this test checkpoint.
 No full-gate, qualification, cold-owner restart or integrated certificate is
 claimed. Production is identical to `07e2952`; only tests and evidence docs change.
+
+## Complete source-fixed focused author validation
+
+`71` creates DCO test checkpoint `6f801441908263b0568d649a39bee5e2f9062690`.
+`72` runs every one of the 45 discovered HUMAN cases with a separate disposable
+PostgreSQL 18.4 harness: 45 pass, zero failures, exactly one executed and zero
+ignored per invocation. Each receipt's before/after HEAD is exactly `6f80144`,
+with empty status and diff throughout. Matrix log SHA-256:
+`10c0b3b33d47fc5be2829fc8c8debc1bb3d2ed88834699e4eb2ea708637cafa8`.
+The exact test-name/result list is `human-fixed-matrix.json`, SHA-256
+`45cb6c6b5b71e30e074655e61c9f9b543171d805fea5a7b6cea6331430e7efe6`.
+This includes the independently signed prior, genuine source/scope/value/ordinal
+refusals, both signed zeros, actual current source/Import authority, held-consent
+and post-write expiry races, rollback/retry, MODEL-opt-in independence, real
+second-selector budgets/indexes/associations, and complete canonical retry state.
+The invalid-prior case is explicitly a public one-entry receiver refusal of
+damaged source envelopes, not a valid-signature native-consumer assertion.
+
+On the same clean source, `73` independent Node vectors and `74` canonical Rust
+vectors pass; `75` executes the actual HUMAN append builder against both golden
+signed-zero metadata bytes/fingerprints and passes. `76` strict all-target Hub
+Clippy passes, log SHA-256
+`fbf87f7c9acec7011ca031d1717cd62540be9cac4e57f54b826fbd2e2993b2e6`.
+`77`, `78`, `79` each execute and pass an old public-owner PostgreSQL regression:
+original CONFIRM_NEW mapping, final original-native-file rereading, and original
+two-selector MODEL derivation/retry. `80` strict documentation and broken-link
+refusal checks pass. `81` pushes the exact clean DCO test checkpoint.
+
+Read-only comparisons preserve every accepted migration including 0037, schema,
+proto/generated bindings, API/config/old registries, canonical core source types,
+task/spec/acceptance status and original fixture bytes against `2fe7840`. Frozen
+MODEL Claim/policy and two-selector fixture/generator bytes match `faf0cc9`.
+The final evidence-only descendant changes this report and the append-only ledger;
+production remains byte-identical to `07e2952` and tests to `6f80144`.
+
+The task-owned sealer records complete Git source and file hashes, exact source
+patches/ancestry/DCO history, all original runner receipts/logs, the pinned Docker
+image identity and the 45-case list. It verifies every log hash and every source
+file after fresh archive extraction; the external handoff supplies its final
+archive identity without a self-referential repository checksum.
+
+No intermediate full gate is reclassified: manifest/DNS/setup/lint failures and
+all later unrun stages remain above. Root owns independent Standards/Spec review,
+consumer manifest/gate registration and final clean combined formatting, lint,
+full-test and persistence evidence. No main promotion, cold-owner restart,
+qualification, Belief projection, policy/consent upgrade, empirical prior,
+hardware or campaign acceptance is claimed. This bounded opt-in operation is
+source-to-PROPOSED only, with the original REVIEW_PENDING receipt unchanged.

@@ -14884,3 +14884,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   every prior failure and NOT_RUN boundary. Complete source-fixed focused matrix,
   sealing and independent reviews follow; root owns final integrated full gates.
   No migration, qualification, Belief, source policy or acceptance status changes.
+
+- **E-05 source-fixed focused author validation (2026-09-08):** At clean DCO
+  checkpoint `6f801441908263b0568d649a39bee5e2f9062690`, all 45 actual HUMAN
+  PostgreSQL cases pass without source changes, plus three old public-owner
+  regressions, independent/canonical/actual-builder signed-zero vectors, strict
+  Hub Clippy and documentation checks. Exact matrix log SHA-256:
+  `10c0b3b33d47fc5be2829fc8c8debc1bb3d2ed88834699e4eb2ea708637cafa8`.
+  The [report](task-reports/E-05-human-source-claims.md) retains every earlier
+  failure/NOT_RUN and separates source-fixed author evidence from root-owned
+  independent reviews and the final combined full certificate. Full source/log
+  archive sealing verifies extracted bytes; final handoff records the digest.
+  Production stays identical to `07e2952`; no qualification, Belief, migration,
+  original receipt, policy, consent or acceptance status changes.
