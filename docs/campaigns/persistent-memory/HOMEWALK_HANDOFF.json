@@ -24,7 +24,7 @@
     "observation_measurement": "engram.homewalk-observation-measurement/v1",
     "current_consent_receiver": "engram.current-consent-owner/v1",
     "native_installation": "engram.homewalk-native-installation/v1",
-    "human_teaching_assertion": "engram.homewalk-human-teaching/v1"
+    "human_teaching_assertion": "engram.homewalk-human-teaching-assertion/v1"
   },
   "files": [
     {
