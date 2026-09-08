@@ -399,6 +399,33 @@ pub struct DocumentPolicy {
     context: EvidenceAccessContext,
     entries: BTreeMap<[u8; 16], String>,
 }
+impl DocumentPolicy {
+    /// Reconstruct the same explicit test policy from retained trusted configuration.
+    /// This does not admit sources, create a catalog or authorize other members.
+    pub fn from_retained_manifest(raw: &[u8]) -> Self {
+        let manifest: Value = serde_json::from_slice(raw).unwrap();
+        Self {
+            context: EvidenceAccessContext::new(
+                *id(&manifest["tenant_id"]).as_bytes(),
+                *id(&manifest["site_id"]).as_bytes(),
+                *id(&manifest["actor_id"]).as_bytes(),
+                manifest["purpose"].as_str().unwrap(),
+            )
+            .unwrap(),
+            entries: manifest["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|entry| {
+                    (
+                        *id(&entry["evidence_id"]).as_bytes(),
+                        entry["relative_path"].as_str().unwrap().into(),
+                    )
+                })
+                .collect(),
+        }
+    }
+}
 impl EvidenceAccessPolicy for DocumentPolicy {
     fn authorize_catalog_lookup(
         &self,

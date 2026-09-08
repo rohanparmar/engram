@@ -14894,3 +14894,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   separate fixed2fe full gate failed two process-runtime cancellation waits;
   newer clean combined full/persistence gates remain required. No canonical
   task status, Homewalk consumer lock or main promotion advances.
+- 2026-09-08 — E-03 test-only cold-owner reconstruction from fixed `faf0cc9`:
+  discard all receiving/native/mapping/catalog/consent owners and connections,
+  then rebuild fresh public owners over retained originals and persisted state
+  without enrollment, MODEL registration, source admission or MCAP indexing.
+  Exact unchanged retry preserves the genuine MODEL Claim, two DERIVED_FROM
+  Edges and canonical identity/Segment inventory. Missing/tampered originals,
+  current withdrawal, controller-key expiry and separate IMPORT-grant expiry
+  preserve accepted history while denying new effects. The
+  [cold-owner report](task-reports/E-03-native-cold-owner.md) retains original
+  RED/GREEN attempts and explicit skips. This is not OS-process restart or
+  campaign acceptance; production, protocol, original fixtures and statuses stay
+  unchanged. Final clean combined gates and independent reviews remain assigned
+  to the coordinator.
