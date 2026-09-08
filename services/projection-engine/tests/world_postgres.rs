@@ -23,7 +23,7 @@ use engram_core::{
     source_admission::SourceAdmissionPolicySnapshot,
 };
 use engram_hub::{
-    claims::{ClaimStore, ClaimStoreContext},
+    claims::{scope_claim_transaction, ClaimStore, ClaimStoreContext},
     entities::{EntityRegistry, EntityRegistryContext},
     events::{SiteEventContext, SiteEventLedger},
 };
@@ -687,6 +687,9 @@ async fn check_deferred_world_integrity(admin: &mut Client) {
         tx.batch_execute("UPDATE engram.belief_current_claims SET claim_id = claim_id")
             .await
             .unwrap();
+        // The administrative no-op UPDATE is not granted to the app. Run the
+        // scheduled deferred guards with the real application role and scope.
+        scope_claim_transaction(&tx, &context()).await.unwrap();
         let validation = tx.batch_execute("SET CONSTRAINTS ALL IMMEDIATE").await;
         if corruption.is_some() {
             let error = validation.unwrap_err();
