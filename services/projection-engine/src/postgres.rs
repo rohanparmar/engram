@@ -623,6 +623,7 @@ async fn load_claims(
     predicate: &str,
     scope: &ClaimScope,
 ) -> ProjectionAttemptResult<Vec<Claim>> {
+    require_generic_projection_visibility(transaction).await?;
     let dimensions = scope.dimensions();
     let organization_id = dimensions.organization_id().map(scope_uuid);
     let household_id = dimensions.household_id().map(scope_uuid);
@@ -681,11 +682,48 @@ async fn load_claims(
         })
         .collect::<Result<Vec<_>, _>>()?;
     require_complete_parent_visibility(parent_visibility)?;
+    if let Some(row) = rows.first() {
+        require_generic_projection_sources(transaction, row.get("claim_id")).await?;
+    }
     Ok(rows
         .iter()
         .map(canonical_claim_from_row)
         .collect::<Result<Vec<_>, _>>()
         .map_err(map_claim_store_error)?)
+}
+
+pub(crate) async fn require_generic_projection_sources(
+    transaction: &Transaction<'_>,
+    claim_id: Uuid,
+) -> Result<(), ProjectionError> {
+    transaction
+        .execute(
+            "SELECT engram.require_generic_projection_sources($1)",
+            &[&claim_id],
+        )
+        .await
+        .map(|_| ())
+        .map_err(|error| source_origin_error(&error))
+}
+
+pub(crate) async fn require_generic_projection_visibility(
+    transaction: &Transaction<'_>,
+) -> Result<(), ProjectionError> {
+    transaction
+        .execute("SELECT engram.require_generic_projection_visibility()", &[])
+        .await
+        .map(|_| ())
+        .map_err(|error| source_origin_error(&error))
+}
+
+fn source_origin_error(error: &tokio_postgres::Error) -> ProjectionError {
+    match error.code().map(tokio_postgres::error::SqlState::code) {
+        Some("P7501") => ProjectionError::SourceQualificationRequired,
+        Some("P7502") => ProjectionError::AmbiguousHomewalkSource,
+        Some("P7503") => ProjectionError::NotFound,
+        Some("P7504") => ProjectionError::InputLimitExceeded,
+        _ => ProjectionError::Database,
+    }
 }
 
 async fn load_lineage(
@@ -778,6 +816,9 @@ async fn persist_projection(
     projection: &StarterProjection,
 ) -> ProjectionAttemptResult<ProjectKeyOutcome> {
     preflight_persistence_representation(projection)?;
+    if let Some(claim) = request.claims().first() {
+        require_generic_projection_sources(transaction, claim_uuid(claim.claim_id())).await?;
+    }
     let target = projection.target();
     let key_bytes = target.canonical_key_bytes();
     let key_sha256 = target.key_hash().into_bytes().to_vec();
