@@ -83,7 +83,15 @@ test_target_for() {
       |native_mcap_members::native_mcap_member_rechecks_source_visibility_after_selector_io \
       |native_mcap_members::native_mcap_member_observes_signed_withdrawal_during_selector_io \
       |native_mcap_members::native_mcap_member_charges_extra_catalog_read_before_protected_io \
-      |native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending)
+      |native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending \
+      |native_mapping::native_mapping_confirm_new_writes_real_source_bound_identity_effect \
+      |native_mapping::native_mapping_reject_retains_open_hypothesis_without_resolution \
+      |native_mapping::native_mapping_unresolved_records_only_canonical_unresolved_review \
+      |native_mapping::native_mapping_retry_reopens_ancillary_original \
+      |native_mapping::native_mapping_retry_denies_current_native_withdrawal \
+      |native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect \
+      |native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs \
+      |native_mapping::native_mapping_denies_unconfigured_native_privacy_pair)
       printf 'homewalk_native_import\n'
       ;;
     identity_evidence_normalization_is_exact_atomic_and_current \
@@ -426,6 +434,14 @@ default_tests=(
   native_mcap_members::native_mcap_member_rechecks_source_visibility_after_selector_io
   native_mcap_members::native_mcap_member_charges_extra_catalog_read_before_protected_io
   native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending
+  native_mapping::native_mapping_confirm_new_writes_real_source_bound_identity_effect
+  native_mapping::native_mapping_reject_retains_open_hypothesis_without_resolution
+  native_mapping::native_mapping_unresolved_records_only_canonical_unresolved_review
+  native_mapping::native_mapping_retry_reopens_ancillary_original
+  native_mapping::native_mapping_retry_denies_current_native_withdrawal
+  native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect
+  native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs
+  native_mapping::native_mapping_denies_unconfigured_native_privacy_pair
   native_document_reads_exact_signed_whole_objects_without_effects
   native_document_rejects_changed_sources_scope_and_revoked_policy
   native_document_rechecks_relational_visibility_after_read

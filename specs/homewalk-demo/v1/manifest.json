@@ -201,6 +201,10 @@
       "sha256": "38dd359030264e066bcc371e4f28279d82956641409ac9d9cd7749f519bf64e4"
     },
     {
+      "path": "crates/engram-core/src/signature.rs",
+      "sha256": "ec2f0b9639771a379b8aa0766960b7aaa3f8d1db6ebfbb54be5e7de500aeae32"
+    },
+    {
       "path": "crates/engram-core/tests/homewalk_human_teaching_contract.rs",
       "sha256": "b90944127efb24038f355969e7c00b5b9ecb151d6719fca305690b4af0698da2"
     },
@@ -243,6 +247,10 @@
     {
       "path": "crates/engram-core/tests/homewalk_native_tree.rs",
       "sha256": "5837300bf1a2c97bd523c6cef93020636ae985c27994b63e8146e2a748c2db98"
+    },
+    {
+      "path": "crates/engram-core/tests/key_validity_current_time.rs",
+      "sha256": "8bbaf8c4714f0c1d32ccd9f62fb0e9c41ecb7308e162f30763d84bb0d20bc278"
     },
     {
       "path": "db/migrations/0036_homewalk_current_consent.sql",
@@ -358,7 +366,7 @@
     },
     {
       "path": "services/hub/src/evidence/native_documents.rs",
-      "sha256": "ca4bdea15640b736e9fa622c6664a3274cca3ddf9e019ee6e74e867be8ab2c9e"
+      "sha256": "572572e3386992364038cedf7eb73ea6de09c6128fa77688ab789a304d7cbbd4"
     },
     {
       "path": "services/hub/src/evidence/postgres.rs",
@@ -378,11 +386,15 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/imports.rs",
-      "sha256": "0b5e37e0a63d076b0e82036a62e41daa3ac40390c0c49ff1ef5d8a529f0f25f7"
+      "sha256": "bd78077851ab0ca6b5389255231670f5fc991c178c893a62c3edba3750fc22c5"
     },
     {
       "path": "services/hub/src/homewalk/admission/native.rs",
-      "sha256": "12ae8f35865266676d54bc136d5ce62d5765ef99af3771765d4fb08a01e1d286"
+      "sha256": "e1aaffffcee864fe27ea0fec640e1adb61eb3b6af76d76674df30ecfb585036c"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/native/mapping.rs",
+      "sha256": "8150e1c5f11b01f7d39193f4db64962e82ddd015bb3f82399cc8ae04408628e8"
     },
     {
       "path": "services/hub/src/homewalk/consent.rs",
@@ -417,8 +429,24 @@
       "sha256": "a3fc3bcce3e0c51350e1d28066e4368c652ec16ac8831a60813f8dfdacca4d29"
     },
     {
+      "path": "services/hub/src/homewalk/identities.rs",
+      "sha256": "775251b21ab14b2a5a8a4e100aa99f63bd1c1197c0daae120aeab510ac429cba"
+    },
+    {
       "path": "services/hub/src/homewalk/identities/evidence_tests.rs",
       "sha256": "3457a8fe700aa3f6bd5738dd850696a41252c5a213698bd97638833765c500d1"
+    },
+    {
+      "path": "services/hub/src/homewalk/identities/mapping.rs",
+      "sha256": "453fecdcba17d213bd43aaa3fe9772c6cb621af86daee609c46eae12ae91b379"
+    },
+    {
+      "path": "services/hub/src/homewalk/identities/mapping/canonical.rs",
+      "sha256": "c8a36569f199578b7cfa67fda2aa638d0d5b3e37de251be0971bb1b476eb0785"
+    },
+    {
+      "path": "services/hub/src/homewalk/identities/mapping/effects.rs",
+      "sha256": "f2f2d1d64a2ba7e34b5c7fe113c9698caaf3c5cc923677ba4746fe67eb1747e5"
     },
     {
       "path": "services/hub/src/homewalk/native_installation.rs",
@@ -482,7 +510,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_import_fixture.rs",
-      "sha256": "c44a3aa6e670d47c0c896f861d5e7f96a363c174e6bcc3973aaebe33338da1fb"
+      "sha256": "7b4cac67b069decdc0d64f91af3a35191eb23b0e643224f738b5cd8faef2882b"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping.rs",
+      "sha256": "ca95b849dc4c779a59c02ff8af1ec90136f1b2ede3577d7c1679e5ce13acb27d"
     },
     {
       "path": "services/hub/tests/homewalk/native_mcap_members.rs",
@@ -498,7 +530,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_native_import.rs",
-      "sha256": "bd828add06050b69d098d7dfc33718543e2c1db61b35f99d8f6b64259091fc34"
+      "sha256": "7e3b935cb79d84802773bb0cecd17077307465f9a35bfa174a29e35ae5428d86"
     },
     {
       "path": "services/hub/tests/homewalk_native_installation.rs",
@@ -583,6 +615,10 @@
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-manifest.json",
       "sha256": "8fad56f1768d2704e07d4c83501352354202689d04d6bbbed067b7febbdc98f8"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/native-mapping.json",
+      "sha256": "dcc58ac2519ed18e2fc89122c9848c39668647fdc19f9390fb4ff2d4358270e8"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-material.json",
@@ -697,6 +733,10 @@
       "sha256": "9e51e33a7231a8bc77e8560218efc4aa9432445e96b4b9ddfa9d1883904fc510"
     },
     {
+      "path": "specs/homewalk-demo/v1/native-reviewed-mapping.md",
+      "sha256": "fcdfb229f75feb0f8672a8812df111436196f4e7ee613b93f39228f80ce1ace0"
+    },
+    {
       "path": "specs/homewalk-demo/v1/native-tree-verification.md",
       "sha256": "2175e8eab0eee0e03b6e4f5745b2b84e033e72100527be050516a3698739963f"
     },
@@ -730,7 +770,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "3633b100c8bb1dd1f27a859d21935e3f5bc7a0f0654c1f532fe0f079cb41b428"
+      "sha256": "cd90d1aaf9c0dda6ffcee7a7ccb8db263f5164c505969be4728af10515543520"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -767,6 +807,10 @@
     {
       "path": "tests/homewalk_demo/generate_native_manifest.py",
       "sha256": "4b44196efaa5175b539538c8b93c53412969617b8e94d90fc369c10f20c12b6e"
+    },
+    {
+      "path": "tests/homewalk_demo/generate_native_mapping.py",
+      "sha256": "740aafee43846fb89fe1c6c2081482fdea199ffb797a559c1775472c7efafcf6"
     },
     {
       "path": "tests/homewalk_demo/generate_native_material.py",
@@ -845,6 +889,10 @@
       "sha256": "9ea47fd52c125a769adc470c7e3b8a06389d1a27c3adb0ab062adb370fcc86f4"
     },
     {
+      "path": "tests/homewalk_demo/test_native_mapping.py",
+      "sha256": "e3dafab9137f5ada60cd4b179ec72c8fd343278542d6bafd5daa2d1ad1c50bb9"
+    },
+    {
       "path": "tests/homewalk_demo/test_native_material.py",
       "sha256": "fccac8b455089054c81bfcf9a0dd091cc4ce10c48b33273f8d2514ea9f5be755"
     },
@@ -870,7 +918,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "021c5d8392f99221bd51c18344ba43fa2e931cf0934eeac91b32367192a0b289"
+      "sha256": "56537b3163ddc941d8390fd8ab17632937f397f73ac4b1857a79cfa9849d97bf"
     },
     {
       "path": "uv.lock",

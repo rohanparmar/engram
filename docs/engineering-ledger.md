@@ -14772,3 +14772,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   failures, genuine canonical-lineage RED/GREEN and partial SAME/second-view,
   correction/reversal/Claim boundaries. Shared manifest, independent review and
   clean combined full gates remain required; no task status or acceptance advance.
+- **E-03 reviewed runtime integration (2026-09-08):** Join the HUMAN admission
+  and first native mapping checkpoints, retain author archives, register eight
+  new mapping PG cases and regenerate 228 consumer identities. A genuine
+  combined-manifest failure is retained before 93 Python tests and a real
+  canonical mapping-effect PG case pass. Formatting passes. The
+  [integration report](task-reports/E-03-reviewed-runtime.md) separates this
+  development evidence from pending startup/guard integration, independent
+  review, clean fixed gates and source-bound Claim/qualified projection work.
+  Canonical statuses and cross-repository acceptance remain unchanged.
