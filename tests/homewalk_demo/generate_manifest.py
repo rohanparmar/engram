@@ -9,6 +9,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "Cargo.lock",
+    "services/hub/Cargo.toml",
+    "docs/rfcs/proposed-native-unqualified-claims.md",
+    "services/hub/src/homewalk/identities/mapping/claim_policy.rs",
+    "services/hub/src/homewalk/identities/mapping/claims.rs",
+    "services/hub/tests/homewalk/native_mapping/proposed_claims.rs",
+    "services/hub/tests/homewalk/native_mapping/proposed_claims/negative.rs",
+    "specs/homewalk-demo/v1/fixtures/native-proposed-budget.json",
+    "specs/homewalk-demo/v1/fixtures/native-proposed-claims.json",
+    "specs/homewalk-demo/v1/native-proposed-claims.md",
+    "tests/homewalk_demo/generate_native_proposed_budget.py",
+    "tests/homewalk_demo/generate_native_proposed_claims.py",
+    "tests/homewalk_demo/test_native_proposed_claims.py",
     "services/hub/tests/homewalk/native_mapping/second_view.rs",
     "specs/homewalk-demo/v1/fixtures/native-mapping-second-view.json",
     "tests/homewalk_demo/generate_native_mapping_second_view.py",

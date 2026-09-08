@@ -14839,3 +14839,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   preserves genuine RED/GREEN and every original failed attempt, plus pending
   multi-selector/restart/reversal/qualification and clean integrated full gates.
   No canonical task status, protocol release or cross-repository acceptance moves.
+- **E-03 native Claim integration and independent review (2026-09-08):** Merge
+  exact signed `0226f9a` onto corrected `2fe7840`, preserving both ledger entries.
+  Register 16 additional PostgreSQL cases and regenerate 273 consumer identities.
+  Root observes all 105 Python and all 16 actual new database cases passing after
+  retaining the stale-manifest full-gate failure. Both source-review reports and
+  original development archives are independently byte-verified in the
+  [integration report](task-reports/E-03-native-claim-integration.md). Standards
+  requires disjoint-selector source/budget/rollback evidence; restart, reversal,
+  positive qualification and clean combined full gates remain open. No source
+  status, consumer handoff, release or campaign acceptance advances.

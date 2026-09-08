@@ -92,6 +92,22 @@ test_target_for() {
       |native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect \
       |native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs \
       |native_mapping::native_mapping_denies_unconfigured_native_privacy_pair \
+      |native_mapping::proposed_claims::native_import_creates_real_proposed_claim_for_explicit_canonical_place \
+      |native_mapping::proposed_claims::native_proposed_claim_is_refused_by_actual_generic_projection_owner \
+      |native_mapping::proposed_claims::native_proposed_claim_allows_actual_human_same_with_immutable_original_subject \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_missing_canonical_place \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_type \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_privacy_scope \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_original_unmapped_external_shelf \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_post_effect_denial_rolls_back_claim_edges_and_mapping \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_retry_reopens_original_and_denies_withdrawal \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_current_world_profile_pin \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_model_binding_pin \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_current_expired_effect_signer \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_rejected_identity_retains_mapping_without_claim \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_unresolved_identity_retains_mapping_without_claim \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_exact_aggregate_read_budget_succeeds \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_one_byte_below_aggregate_read_budget_denies_before_mapping_io \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
       |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
@@ -454,6 +470,22 @@ default_tests=(
   native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect
   native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs
   native_mapping::native_mapping_denies_unconfigured_native_privacy_pair
+  native_mapping::proposed_claims::native_import_creates_real_proposed_claim_for_explicit_canonical_place
+  native_mapping::proposed_claims::native_proposed_claim_is_refused_by_actual_generic_projection_owner
+  native_mapping::proposed_claims::native_proposed_claim_allows_actual_human_same_with_immutable_original_subject
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_missing_canonical_place
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_type
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_privacy_scope
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_original_unmapped_external_shelf
+  native_mapping::proposed_claims::negative::native_proposed_claim_post_effect_denial_rolls_back_claim_edges_and_mapping
+  native_mapping::proposed_claims::negative::native_proposed_claim_retry_reopens_original_and_denies_withdrawal
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_current_world_profile_pin
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_model_binding_pin
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_current_expired_effect_signer
+  native_mapping::proposed_claims::negative::native_proposed_claim_rejected_identity_retains_mapping_without_claim
+  native_mapping::proposed_claims::negative::native_proposed_claim_unresolved_identity_retains_mapping_without_claim
+  native_mapping::proposed_claims::negative::native_proposed_claim_exact_aggregate_read_budget_succeeds
+  native_mapping::proposed_claims::negative::native_proposed_claim_one_byte_below_aggregate_read_budget_denies_before_mapping_io
   native_startup::native_startup_process_preserves_review_pending_across_restart
   native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
   native_startup::native_startup_default_process_keeps_native_owner_uninstalled
