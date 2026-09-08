@@ -1,5 +1,8 @@
 //! Actual native-source owner; current checks are never detachable permits.
 
+mod human_teaching;
+mod human_teaching_claim;
+mod human_teaching_sources;
 mod mapping;
 
 use std::fmt;

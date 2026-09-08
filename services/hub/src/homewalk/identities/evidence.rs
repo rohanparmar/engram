@@ -1,5 +1,8 @@
 //! Normalize only catalog-opened exact selectors, retaining nanosecond lineage.
 
+mod existing;
+pub(crate) use existing::reopen_identity_evidence_in_transaction;
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::time::Duration;
@@ -198,10 +201,7 @@ async fn retain_segment(
     if visible.get::<_, Vec<u8>>(0) != wire {
         return Err(Error::Corrupt);
     }
-    let metadata = serde_json::json!({"profile":"engram.homewalk-identity-selector/v1", "selector_profile":MCAP_SELECTOR_PROFILE,
-        "source_event_id":event.to_string(), "reference_ordinal":ordinal,
-        "event_wire_sha256":hex(&Sha256::digest(wire)), "reference_projection_hex":hex(&selector.encode_to_vec()),
-        "evidence_content_sha256":hex(resolved.content().as_bytes())});
+    let metadata = segment_metadata(event, ordinal, wire, selector, resolved);
     let existing = tx.query_opt("SELECT evidence_segment_id FROM engram.homewalk_identity_evidence WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND source_event_id=$4 AND reference_ordinal=$5",
         &[&tenant,&site,&context.purpose(),&event,&ordinal]).await.map_err(database)?;
     let segment = if let Some(row) = existing {
@@ -225,6 +225,19 @@ async fn retain_segment(
     if tx.query_opt("SELECT 1 FROM engram.event_evidence_segments WHERE tenant_id=$1 AND site_id=$2 AND event_id=$3 AND evidence_segment_id=$4 AND purpose_scope=ARRAY[$5::text]",
         &[&tenant,&site,&event,&segment,&context.purpose()]).await.map_err(database)?.is_none() { return Err(Error::NotFound); }
     Ok(segment)
+}
+
+fn segment_metadata(
+    event: Uuid,
+    ordinal: i32,
+    wire: &[u8],
+    selector: &EvidenceReference,
+    resolved: &ResolvedEvidence,
+) -> serde_json::Value {
+    serde_json::json!({"profile":"engram.homewalk-identity-selector/v1", "selector_profile":MCAP_SELECTOR_PROFILE,
+        "source_event_id":event.to_string(), "reference_ordinal":ordinal,
+        "event_wire_sha256":hex(&Sha256::digest(wire)), "reference_projection_hex":hex(&selector.encode_to_vec()),
+        "evidence_content_sha256":hex(resolved.content().as_bytes())})
 }
 
 async fn require_context(

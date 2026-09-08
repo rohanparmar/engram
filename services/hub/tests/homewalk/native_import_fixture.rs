@@ -166,6 +166,17 @@ pub fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
                 );
             }
         }
+        if role == "human" {
+            if let Some(extra) = all.get("extra_human_event_types") {
+                event_types.extend(
+                    extra
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap()),
+                );
+            }
+        }
         event_types.sort_unstable();
         let mut public_key = String::new();
         for byte in key(actor).verifying_key().as_bytes() {

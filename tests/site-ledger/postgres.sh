@@ -133,6 +133,51 @@ test_target_for() {
       |controller_revocation::latch::revocation_latch_denies_hidden_grant_and_absent_context \
       |controller_revocation::latch::revocation_latch_denies_wrong_and_null_scope_before_wait \
       |controller_revocation::public_revoke_waits_for_native_controller_transaction_then_denies_retry \
+      |native_mapping::human_teaching_claims::currentness::human_denies_hidden_current_source_policy_before_native_lookup \
+      |native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping \
+      |native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping \
+      |native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim \
+      |native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_hash \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_id \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_event_selection \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_ordinal \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_package \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_predicate \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_revision \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_session \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_valid_time \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_value \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_rewritten_subject \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source \
+      |native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry \
+      |native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry \
+      |native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired \
+      |native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_denied_extra_source_has_no_side_effects \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_exact_budget_appends_two_edges_without_other_effects \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_one_byte_below_budget_denies_before_ancillary_io \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_retry_reopens_exact_extra_original \
+      |native_mapping::human_teaching_claims::races::human_claim_write_holds_current_consent_until_commit \
+      |native_mapping::human_teaching_claims::races::human_import_expiry_during_real_claim_write_rolls_back_every_effect \
+      |native_mapping::human_teaching_claims::retry_state::human_retry_refuses_changed_canonical_append_content \
+      |native_mapping::human_teaching_claims::retry_state::human_retry_refuses_missing_derived_from_without_repair \
+      |native_mapping::human_teaching_claims::retry_state::human_retry_refuses_multiple_canonical_claims_for_one_assertion \
+      |native_mapping::human_teaching_claims::transactions::human_denies_ambiguous_separate_assertion_without_rewriting_prior_claim \
+      |native_mapping::human_teaching_claims::transactions::human_edge_failure_rolls_back_real_claim_without_orphan_id \
+      |native_mapping::human_teaching_claims::transactions::human_missing_event_segment_association_is_not_repaired \
+      |native_mapping::human_teaching_claims::transactions::human_missing_evidence_index_is_not_repaired \
+      |native_mapping::human_teaching_claims::transactions::human_post_claim_policy_denial_rolls_back_and_allows_clean_retry \
+      |native_mapping::human_teaching_claims::transactions::human_rejects_object_in_place_slot \
+      |native_mapping::human_teaching_claims::transactions::human_rejects_other_place_privacy_scope \
+      |native_mapping::human_teaching_claims::transactions::human_requires_actual_place \
+      |native_mapping::human_teaching_claims::transactions::human_requires_current_import_grant_after_source_admission \
+      |native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent \
+      |native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller \
+      |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
       |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
@@ -536,6 +581,51 @@ default_tests=(
   controller_revocation::latch::revocation_latch_denies_hidden_grant_and_absent_context
   controller_revocation::latch::revocation_latch_denies_wrong_and_null_scope_before_wait
   controller_revocation::public_revoke_waits_for_native_controller_transaction_then_denies_retry
+  native_mapping::human_teaching_claims::currentness::human_denies_hidden_current_source_policy_before_native_lookup
+  native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping
+  native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping
+  native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim
+  native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_hash
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_id
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_event_selection
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_ordinal
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_package
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_predicate
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_revision
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_session
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_valid_time
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_value
+  native_mapping::human_teaching_claims::hostile::human_rejects_rewritten_subject
+  native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension
+  native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source
+  native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry
+  native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry
+  native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired
+  native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_denied_extra_source_has_no_side_effects
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_exact_budget_appends_two_edges_without_other_effects
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_one_byte_below_budget_denies_before_ancillary_io
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_retry_reopens_exact_extra_original
+  native_mapping::human_teaching_claims::races::human_claim_write_holds_current_consent_until_commit
+  native_mapping::human_teaching_claims::races::human_import_expiry_during_real_claim_write_rolls_back_every_effect
+  native_mapping::human_teaching_claims::retry_state::human_retry_refuses_changed_canonical_append_content
+  native_mapping::human_teaching_claims::retry_state::human_retry_refuses_missing_derived_from_without_repair
+  native_mapping::human_teaching_claims::retry_state::human_retry_refuses_multiple_canonical_claims_for_one_assertion
+  native_mapping::human_teaching_claims::transactions::human_denies_ambiguous_separate_assertion_without_rewriting_prior_claim
+  native_mapping::human_teaching_claims::transactions::human_edge_failure_rolls_back_real_claim_without_orphan_id
+  native_mapping::human_teaching_claims::transactions::human_missing_event_segment_association_is_not_repaired
+  native_mapping::human_teaching_claims::transactions::human_missing_evidence_index_is_not_repaired
+  native_mapping::human_teaching_claims::transactions::human_post_claim_policy_denial_rolls_back_and_allows_clean_retry
+  native_mapping::human_teaching_claims::transactions::human_rejects_object_in_place_slot
+  native_mapping::human_teaching_claims::transactions::human_rejects_other_place_privacy_scope
+  native_mapping::human_teaching_claims::transactions::human_requires_actual_place
+  native_mapping::human_teaching_claims::transactions::human_requires_current_import_grant_after_source_admission
+  native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent
+  native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller
+  native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range
   native_startup::native_startup_process_preserves_review_pending_across_restart
   native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
   native_startup::native_startup_default_process_keeps_native_owner_uninstalled

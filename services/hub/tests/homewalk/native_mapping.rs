@@ -40,6 +40,9 @@ mod proposed_claims;
 #[path = "native_mapping/second_view.rs"]
 mod second_view;
 
+#[path = "native_mapping/human_teaching_claims.rs"]
+mod human_teaching_claims;
+
 fn id(number: u64) -> Uuid {
     Uuid::parse_str(&format!("01989abc-0000-7000-8000-{number:012x}")).unwrap()
 }
@@ -495,21 +498,7 @@ async fn prepare_configured(
         )
         .await
         .unwrap();
-    let bridge = fixture::id(&all["source_actors"]["bridge"]);
-    let mapping = NativeIdentityMappingOwner::from_trusted_local(
-        &fixture::context(&all),
-        bridge,
-        fixture::key(bridge),
-        validity,
-        model_context,
-        receiving,
-    )
-    .unwrap();
-    let mapping = if all.get("proposal_profile_utf8").is_some() {
-        mapping.with_proposed_claims(proposed_claims::receiving_claim_policy(&all))
-    } else {
-        mapping
-    };
+    let mapping = mapping_owner(&all, validity, model_context, receiving);
     let owner = NativeImportOwner::from_local_sources(
         &fixture::context(&all),
         &serde_json::to_vec(&manifest).unwrap(),
@@ -528,6 +517,31 @@ async fn prepare_configured(
         request,
         control,
         directory,
+    }
+}
+
+fn mapping_owner(
+    all: &Value,
+    validity: KeyValidity,
+    model_context: LocalModelBindingContext,
+    receiving: NativeMappingPolicy,
+) -> NativeIdentityMappingOwner {
+    let bridge = fixture::id(&all["source_actors"]["bridge"]);
+    let mapping = NativeIdentityMappingOwner::from_trusted_local(
+        &fixture::context(all),
+        bridge,
+        fixture::key(bridge),
+        validity,
+        model_context,
+        receiving,
+    )
+    .unwrap();
+    if all.get("proposal_profile_utf8").is_some()
+        && all.get("disable_proposed_claim_owner") != Some(&Value::Bool(true))
+    {
+        mapping.with_proposed_claims(proposed_claims::receiving_claim_policy(all))
+    } else {
+        mapping
     }
 }
 

@@ -1,5 +1,7 @@
 //! Signed mapping effects and 0033 indexes, composing optional canonical Claims.
 
+mod human_existing;
+
 use super::canonical::{new_id, CanonicalIds};
 use super::{Error, NativeIdentityMappingOwner, ReviewedNativeIdentity};
 use crate::events::{

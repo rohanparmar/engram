@@ -14827,6 +14827,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   security fixture fails under the new source guard; its integration remains
   open without weakened assertions. The [report](task-reports/E-03-reviewed-runtime.md)
   records the failure and all unrun later gates. No promotion or acceptance.
+- **E-05 HUMAN source Claim RED checkpoint (2026-09-08):** A separately admitted
+  HUMAN assertion and actual canonical PLACE reach the new public native owner
+  through real PostgreSQL, then fail at the deliberately refusing operation.
+  Independent exact transformation/StructuredValue/Claim vectors pass for both
+  signed zeros. Private source and existing-mapping consumers are not yet wired;
+  no positive Claim, qualification or Belief effect is claimed. The
+  [report](task-reports/E-05-human-source-claims.md) records exact failures,
+  provenance, current-use composition and all unrun delivery gates.
 - **E-03 native MODEL proposed-Claim composition (2026-09-08):** Add an explicit
   unqualified receiver opt-in that appends genuine canonical normal_location
   Claims for an independently created same-scope PLACE, exact MODEL provenance,
@@ -14868,6 +14876,18 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   protected source hashes and a separately measured fixed-build identity probe.
   Clean combined full tests/persistence and qualified RC/HUMAN projection remain
   open. No canonical task status or Homewalk consumer acceptance advances.
+- **E-05 independent HUMAN source Claim development (2026-09-08):** Wire the
+  separate exact assertion consumer through current Import authorization,
+  one-entry HUMAN/Review attribution, original native/MCAP reopening, existing
+  canonical mapping and read-only evidence owners, then canonical HUMAN PROPOSED
+  Claim/DERIVED_FROM append with full retry comparison. Both signed zeros and
+  independent builder vectors pass. Real tests preserve old mapping/MODEL/Event
+  inventories, including MODEL opt-in installed after mapping; actual blocked
+  Claim writes serialize consent and roll back on final Import expiry. The
+  [report](task-reports/E-05-human-source-claims.md) retains the initial 26/30
+  matrix, four corrected setup/baseline cases and six later currentness passes,
+  compiler/lint failures and remaining genuine multi-selector/full-gate/review
+  obligations. No qualification, Belief, migration or acceptance change.
 
 - 2026-09-08 — **E-03 native MODEL multi-selector evidence followup**
   (`task/E-03-native-proposed-claims`, base `0226f9a`): added independently
@@ -14931,3 +14951,27 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   retains exact outputs and approved direct-writer compatibility tightenings.
   Qualification/positive projection, task acceptance and final clean integrated
   test/persistence/review remain separate; no deployment or release activation.
+- **E-05 genuine second-selector and canonical retry evidence (2026-09-08):**
+  After DCO merge `07e2952`, nine actual PostgreSQL cases pass: exact two-source
+  HUMAN derivation with unchanged MODEL/mapping/Event/normalization inventories,
+  missing extra index/association refusal without repair, tight aggregate budget,
+  extra-source denial/reopening and full canonical Claim/lineage/uniqueness retry
+  refusal. A controlled skipped-second-charge probe fails on real added I/O and
+  restored production passes; the probe is not delivered. Strict Clippy passes.
+  The [report](task-reports/E-05-human-source-claims.md) retains exact receipts,
+  every prior failure and NOT_RUN boundary. Complete source-fixed focused matrix,
+  sealing and independent reviews follow; root owns final integrated full gates.
+  No migration, qualification, Belief, source policy or acceptance status changes.
+
+- **E-05 source-fixed focused author validation (2026-09-08):** At clean DCO
+  checkpoint `6f801441908263b0568d649a39bee5e2f9062690`, all 45 actual HUMAN
+  PostgreSQL cases pass without source changes, plus three old public-owner
+  regressions, independent/canonical/actual-builder signed-zero vectors, strict
+  Hub Clippy and documentation checks. Exact matrix log SHA-256:
+  `10c0b3b33d47fc5be2829fc8c8debc1bb3d2ed88834699e4eb2ea708637cafa8`.
+  The [report](task-reports/E-05-human-source-claims.md) retains every earlier
+  failure/NOT_RUN and separates source-fixed author evidence from root-owned
+  independent reviews and the final combined full certificate. Full source/log
+  archive sealing verifies extracted bytes; final handoff records the digest.
+  Production stays identical to `07e2952`; no qualification, Belief, migration,
+  original receipt, policy, consent or acceptance status changes.

@@ -187,7 +187,7 @@ impl NativeIdentityMappingOwner {
     }
 }
 
-fn source_hypothesis(
+pub(super) fn source_hypothesis(
     input: &ReviewedNativeIdentity,
     observation: &crate::homewalk::identities::NormalizedEvidenceSelection,
     model_actor: Uuid,

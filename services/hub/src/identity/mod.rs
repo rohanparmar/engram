@@ -704,7 +704,7 @@ pub(crate) async fn reverse_merge_in_transaction(
     })
 }
 
-async fn load_case(
+pub(crate) async fn load_case(
     transaction: &Transaction<'_>,
     hypothesis_id: HypothesisId,
 ) -> Result<IdentityCase, IdentityWorkflowError> {
