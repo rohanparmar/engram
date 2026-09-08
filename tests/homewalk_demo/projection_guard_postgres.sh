@@ -3,6 +3,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
 container="engram-homewalk-projection-$PPID-$$"
+test_name="${1:-homewalk_generic_supports_cannot_project_without_source_qualification}"
 cleanup() {
   status=$?
   trap - EXIT
@@ -32,20 +33,41 @@ docker exec "$container" psql --no-psqlrc -U postgres -d engram --set ON_ERROR_S
     server_version integer NOT NULL DEFAULT current_setting('server_version_num')::integer
   );
 "
+port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}' "$container")"
+[[ "$port" =~ ^[0-9]+$ ]]
+database=engram
+cd "$repo_root"
+run_case() {
+  ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:$port/$database" \
+  ENGRAM_SITE_LEDGER_TEST_URL="postgresql://engram_projection_test:synthetic-projection-only@127.0.0.1:$port/$database" \
+    ./scripts/mise.sh exec -- cargo test --locked -p engram-projection-engine --test homewalk_guard \
+      "$1" -- --ignored --exact --nocapture --test-threads=1
+}
 for migration in "$repo_root"/db/migrations/*.sql; do
   printf 'Applying %s\n' "${migration##*/}"
   docker exec --interactive "$container" psql --no-psqlrc -U postgres -d engram \
     --set ON_ERROR_STOP=1 --single-transaction --file - < "$migration"
-done
-docker exec "$container" psql --no-psqlrc -U postgres -d engram --set ON_ERROR_STOP=1 -c "
-  CREATE ROLE engram_projection_test LOGIN PASSWORD 'synthetic-projection-only'
+  if [[ "${migration##*/}" == 0001_database_foundation.sql ]]; then
+    docker exec "$container" psql --no-psqlrc -U postgres -d engram --set ON_ERROR_STOP=1 -c "
+    CREATE ROLE engram_projection_test LOGIN PASSWORD 'synthetic-projection-only'
     NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-  GRANT engram_app TO engram_projection_test;
-"
-port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}' "$container")"
-[[ "$port" =~ ^[0-9]+$ ]]
-cd "$repo_root"
-ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:$port/engram" \
-ENGRAM_SITE_LEDGER_TEST_URL="postgresql://engram_projection_test:synthetic-projection-only@127.0.0.1:$port/engram" \
-  ./scripts/mise.sh exec -- cargo test --locked -p engram-projection-engine --test homewalk_guard \
-    "${1:-homewalk_generic_supports_cannot_project_without_source_qualification}" -- --ignored --exact --nocapture --test-threads=1
+    GRANT engram_app TO engram_projection_test;"
+  fi
+  if [[ "${migration##*/}" == 0010_entity_registry.sql && "$test_name" == historical_* ]]; then
+    run_case seed_genuine_pre_0011_claim
+  fi
+done
+if [[ "$test_name" == restored_* ]]; then
+  docker exec "$container" pg_dump --username postgres --dbname engram \
+    --format custom --file /tmp/projection-guard.dump
+  docker exec "$container" createdb --username postgres engram_restored
+  docker exec "$container" pg_restore --username postgres --dbname engram_restored \
+    --exit-on-error --single-transaction /tmp/projection-guard.dump
+  database=engram_restored
+  test_name="${test_name#restored_}"
+fi
+if [[ "$test_name" == inspector_* ]]; then
+  ./scripts/mise.sh exec -- cargo build --locked -p engram-inspector-api --bin engram-http
+  export ENGRAM_HTTP_BIN="${CARGO_TARGET_DIR:-$repo_root/target}/debug/engram-http"
+fi
+run_case "$test_name"

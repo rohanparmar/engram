@@ -238,6 +238,8 @@ const fn map_projection_error(error: ProjectionError) -> CorrectionError {
         ProjectionError::Conflict => CorrectionError::Conflict,
         ProjectionError::Database => CorrectionError::Database,
         ProjectionError::IneligibleValidatorInput
+        | ProjectionError::SourceQualificationRequired
+        | ProjectionError::AmbiguousHomewalkSource
         | ProjectionError::Adjudication
         | ProjectionError::InvalidStoredState => CorrectionError::InvalidStoredState,
     }
