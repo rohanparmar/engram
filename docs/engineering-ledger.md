@@ -14801,3 +14801,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   The [integration report](task-reports/E-03-reviewed-runtime.md) records pending
   guard/world compatibility correction, independent review and fixed full gates.
   Source-qualified projection and campaign acceptance remain incomplete.
+- **E-04 native lookalike source cases (2026-09-08):** A separate test-only
+  followup uses two original synthetic native OBJECT anchors with equal appearance,
+  different exact MCAP frame selectors and a genuine new-revision signed consent
+  binding. Real canonical owners keep HUMAN-confirmed new identities distinct and
+  preserve HUMAN abstention, with stable exact retries. The
+  [report](task-reports/E-04-native-lookalikes.md) retains the failing SAME
+  experiment: genuine affected Claims and a valid value endpoint are required;
+  no merge guard, source fixture, policy or acceptance status is weakened.
+  Wider Claim/correction work and reviewed clean combined gates remain separate.
