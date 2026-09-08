@@ -23,8 +23,12 @@ use super::{fixture, fixture_data, inputs, prepare_with, reconcile, Run};
 mod currentness;
 #[path = "human_teaching_claims/hostile.rs"]
 mod hostile;
+#[path = "human_teaching_claims/multiselector.rs"]
+mod multiselector;
 #[path = "human_teaching_claims/races.rs"]
 mod races;
+#[path = "human_teaching_claims/retry_state.rs"]
+mod retry_state;
 #[path = "human_teaching_claims/transactions.rs"]
 mod transactions;
 

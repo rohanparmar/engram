@@ -222,3 +222,35 @@ no further repeated intermediate full gates: the clean combined formatting,
 lint, full-test and persistence certificate is root-owned after fixed review.
 Author priority remains all focused HUMAN/source/second-selector tests, exact
 sealed provenance and DCO push, without reclassifying failed or unrun gates.
+
+## Genuine second-selector and canonical retry checkpoint
+
+`61` full formatting passes. `62` creates DCO merge
+`07e29523de89a72efa4bd8f76c3b689aaa6a229f`; `63` pushes it. `64` compiles and
+discovers 45 HUMAN tests; `65` formats the nine added test-only cases. `66`
+executes all nine against fresh PostgreSQL 18.4 and passes, log SHA-256
+`6033556a1c1f0f037f1dadccf679ff7973adef7774e05de10cd4458552367f73`.
+These cover genuine missing extra-selector index/association without repair,
+exact/tight two-selector budget, denied/tampered extra originals, altered
+canonical append content, missing DERIVED_FROM, and two independently appended
+canonical Claims from one assertion. Sixteen complete canonical table inventories
+are compared, not only counts. The positive adds exactly one HUMAN Claim and two
+DERIVED_FROM edges; old MODEL, mapping, Event, normalization and Belief rows stay
+byte-equal, including exact retry.
+
+`67` starts no compiler because direct `cargo` is not on the runner PATH
+(`spawn cargo ENOENT`): NOT_RUN. `68` uses the repository's pinned launcher and
+strict all-target Hub Clippy passes, log SHA-256
+`34fd75fbbf89e4baceee57556de4ef786c16abeb6a785ab0ed4845647cadf3ba`.
+`69` deliberately changes only the charging loop to skip the second selector.
+The actual budget test fails because ancillary checks increase from six to eight,
+even though later missing-normalization refusal still occurs. This demonstrates
+the pre-I/O assertion detects the skipped charge; the faulty loop is not delivered.
+Log SHA-256 `6608d6afabbf935d3a0504489db1c38bc9aef2e5289cf358e1d6eaed02c9dd94`.
+`70` restores identical production bytes and the actual test passes, log SHA-256
+`927679c183c44937f6f52f4c34faed851f300b1fa89dba3695c1b3758000717c`.
+
+The complete 45-case source-fixed matrix, final narrow regressions/vectors,
+archive sealing and independent reviews remain pending at this test checkpoint.
+No full-gate, qualification, cold-owner restart or integrated certificate is
+claimed. Production is identical to `07e2952`; only tests and evidence docs change.

@@ -14872,3 +14872,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   stay unchanged; two selectors are one root, not independent qualification.
   Whole-owner/process restart, correction/reversal, qualification and integrated
   full gates remain separate. No task status or cross-repository acceptance moves.
+
+- **E-05 genuine second-selector and canonical retry evidence (2026-09-08):**
+  After DCO merge `07e2952`, nine actual PostgreSQL cases pass: exact two-source
+  HUMAN derivation with unchanged MODEL/mapping/Event/normalization inventories,
+  missing extra index/association refusal without repair, tight aggregate budget,
+  extra-source denial/reopening and full canonical Claim/lineage/uniqueness retry
+  refusal. A controlled skipped-second-charge probe fails on real added I/O and
+  restored production passes; the probe is not delivered. Strict Clippy passes.
+  The [report](task-reports/E-05-human-source-claims.md) retains exact receipts,
+  every prior failure and NOT_RUN boundary. Complete source-fixed focused matrix,
+  sealing and independent reviews follow; root owns final integrated full gates.
+  No migration, qualification, Belief, source policy or acceptance status changes.
