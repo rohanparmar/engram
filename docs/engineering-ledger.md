@@ -15185,3 +15185,16 @@ reference closure, remaining acceptance plans and lifecycle/control findings.
 Only documentation/evidence changes. Native runtime activation, policy/model
 promotion, hardware execution, full implementation gates and task completion
 remain outside this delivery.
+
+
+## 2026-09-10 — Reviewed local slices integrated for combined verification
+
+After PR183 merged at b26c0c1, compose reviewed OTel provenance, Hyper1.11.1,
+current native identity reporting, scoped Draft RFC and139-file source-review
+receipts. All five ledger conflicts preserve exact append-only suffixes;43 changed
+runtime paths match their reviewed input tips. Canonical C-02 regeneration verifies
+331 members. The [integration report](task-reports/NP-INTEGRATE-01-reviewed-local-slices.md)
+retains conflict/equivalence evidence and explicit pending combined gates.
+No canonical task completion, native architecture acceptance or physical/model/
+Homewalk qualification is implied. Independent integration review and exact
+full-gate receipts remain prerequisites to main promotion.
