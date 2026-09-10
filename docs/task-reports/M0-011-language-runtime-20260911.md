@@ -157,3 +157,84 @@ Ledger: append-only checkpoint matches the report and does not promote M0-011 or
 
 Pending full lint/test, four-language/security/delivery evidence, final source integration, durable packaging and maintainer DCO remain explicit. Historical opening NOT_RUN statements are expressly superseded only for listed observed checks. No source edits, build, DB or runtime execution during this review.
 ```
+
+
+## Final integrated language-runtime validation — 11 September 2026
+
+This additive checkpoint supersedes historical pending statements only for the observed checks below. Exact clean tested source is `28ef5adbe3f887b59a7699c872e9b8a5f9d44a77`, integrating delivered main `f871d33827dff86a35e2f89f3e17581c1a9dc5d4`. The seven language dependency/manifest files retain their reviewed candidate identities; later integration changed documentation only. Source snapshots remained unchanged throughout the final gates.
+
+| Gate | Observed result | Runner seconds | Log SHA256 |
+| --- | --- | ---: | --- |
+| fmt | PASS | 3.170 | `d957a9f21398a5c841286657b6fe547795a4aa7ff16c02a5eb03ad4295fcfff3` |
+| C-02 manifest verification | PASS, 342 members | 0.126 | `21e176526ab7cbc5a66846055b02cb448b2e56f7e82aac4216d89e4cb547bab6` |
+| lint | PASS | 49.102 | `208849f7e5a0d701645875daeced04a8ce188aca1e44d1db282dcea3d9e19ca4` |
+| Complete just test | PASS | 1985.843 | `93ae1c6194dd33d4d039ea3b2a66d75797e1b9545d93156ce362d2f362b0e4ee` |
+| Explicit persistence | PASS, 7 tests | 87.157 | `d0da803b77c3d1f0e977a1176775443c86d623f14d4de9debd692a1a7e4657e8` |
+
+The complete full-test log reaches four-language golden conformance, property-report PASS verification and the final foundation gate completion. Retained Python/Rust/TypeScript/C++ output bodies were independently compared: all seven canonical outputs agree; each runtime also matches four unchanged committed fixture outputs at `28ef`. All retain immutable-original-byte forwarding; Rust's `typed_reencode_preserved=false` remains explicit, not hidden by forwarding success. This proves the exercised canonical fixtures, not arbitrary-message completeness, multi-terabyte BLAKE3 behavior or cryptographic certification. The earlier 23% Python conformance coverage report remains its accurately limited measurement, not whole-product coverage.
+
+Original failures remain preserved: initial full attempt at `8f6a` failed four disposable CI-branch fixture setups because the worktree-local pinned mise bootstrap cache was absent. Copying the exact existing verified mise 2026.8.1 binary into ignored local cache restored those four fixtures; no test/source/policy change was made. The next full attempt stopped at DCO because newly delivered origin/main `f871` was not an ancestor of `8f6a`. Exact-main integration produced `28ef`; actual-base DCO passed before final full gates. Neither failed attempt is relabeled a successful test command. Original isolated-mise advisory launch failure and successful pinned OSV retry remain distinct.
+
+The [250-member evidence archive](../campaigns/persistent-memory/evidence/language-runtime-validation-20260911.tar.gz) and [member manifest](../campaigns/persistent-memory/evidence/language-runtime-validation-20260911.manifest.json) preserve source, provenance, original failures, final receipts and output bodies. Archive SHA256: `eac56160e2e39cc73d08d23921784d31b715ba4c474cbd5ddf8d3de0b0da5ae1`. Every archived member was verified against its retained source bytes.
+
+These are local macOS ARM results using fixtures and disposable local persistence. No new hosted/x86, hardware, real captured-input acceptance, native architecture approval, public observation/uncertainty RFC acceptance or broader M0-011 completion is claimed. The separately delivered MinIO diagnostic remains a failed security gate; dependency/advisory/runtime passes do not waive remediation or policy/license decisions. Final documentation review and signed delivery remain separate from observed runtime success. No further code change or gate execution was performed to prepare this append.
+
+
+## Final delivery reviews
+
+Strict documentation links, self-tests and MkDocs passed in 2.595 seconds with the four-file freeze unchanged. Both final review axes reported zero findings. Their scope and terminal-evidence review follow verbatim.
+
+SHA256: `726e1bfdad2d4e2d7825434044c2642a7f1459db263c0daf268699eaaff8fffe`.
+
+```text
+# Terminal language evidence review
+
+Final full test and persistence receipts/log hashes independently match: exit 0 at clean source `28ef5adbe3f887b59a7699c872e9b8a5f9d44a77`, 1985.843 and 87.157 runner seconds. The full log reaches successful four-language conformance, property verification/require-pass and final foundation completion. Persistence records seven passing tests.
+
+Compared all seven retained canonical outputs across Python, Rust, TypeScript and C++; all agree. Independently compared each runtime against all four corresponding committed fixture bodies at 28ef. Immutable-original forwarding is explicit in all four; Rust’s typed-reencode loss remains explicit. This proves the exercised fixtures, not arbitrary messages or cryptographic certification.
+
+Property report and manifest hashes/lengths match: smoke profile, 256 generated histories, 1,024 arrival replays, 256 checks for each of four listed invariants, three regression fixtures and PASS. This is bounded seeded property evidence, not exhaustive verification.
+
+Both original failed full-command receipts and log hashes are retained: missing local mise bootstrap fixture setup, then DCO ancestry failure. Cache/bootstrap correction and exact-main integration do not retrospectively make those attempts pass. The final full command is independently successful; no aggregate-only substitution is needed.
+
+Provenance precision: final runner snapshots contain the exact HEAD and empty dirty-file hash maps. `source_unchanged` is not comprehensive per-file hashing. Clean-start guards, including persistence’s guard after full tests, support clean committed-source attribution; a separate nine-body integration freeze supplies explicit identities. Reports should say clean commit/status provenance rather than imply complete before/after file-hash coverage. No new runtime or tests were executed by this review.
+
+```
+
+SHA256: `d01440bc23bc0950b92a729b6948e655f7645ffe38cbc8c55a673389a317e6b3`.
+
+```text
+# Final language delivery Standards review
+
+**0 actionable findings.** Independent read-only review of the four documentation/evidence paths frozen in `final-docs-freeze.json`, against tested `28ef5adbe3f887b59a7699c872e9b8a5f9d44a77`.
+
+All four current bodies match their frozen hashes. Task report and ledger retain their exact tested-head prefixes; additions do not replace historical preparation or failure accounts. No implementation, dependency, fixture, policy or generated-source change is included.
+
+Independently verified archive SHA256 `eac56160e2e39cc73d08d23921784d31b715ba4c474cbd5ddf8d3de0b0da5ae1`, length 2,367,412 bytes, and all 250 unique regular members against exact manifest hashes/lengths. Member paths are relative and contain no traversal. Final full-test and persistence log identities match observed successful terminal receipts. Four-runtime canonical/fixture comparisons and bounded property results were independently checked in TERMINAL_EVIDENCE_REVIEW.md.
+
+The applied statement that source snapshots remained unchanged is accurate at its documented scope: exact HEAD with empty dirty-hash maps and clean-start guards, supported separately by the integration source freeze. It does not assert nine explicit per-file hashes inside each runtime receipt. This limitation should remain visible in the external terminal review; no rerun is warranted by the wording.
+
+Reports accurately retain both failed full attempts, cache/bootstrap correction, DCO integration and the successful complete later command. Local ARM fixture evidence is not promoted to hosted/x86, device, arbitrary-message, cryptographic, native architecture or whole-M0-011 acceptance. The failed MinIO security gate remains explicitly open.
+
+Applied AGENTS.md/CONTRIBUTING.md evidence, provenance, compatibility, append-only and generated-code obligations. No actionable full-baseline code smell arises in this additive documentary delta; tooling-enforced issues are excluded. Final documentation checks and DCO commit remain delivery steps, not inferred from this review. No source edits, builds, tests, DB operations or runtime reruns were performed.
+
+```
+
+SHA256: `fccbf31164c1a6c08a7f29979dbddf8e45d4c82620a1bfa21a1ef0ab272a8179`.
+
+```text
+# Final language dependency report — Spec review
+
+**Zero actionable report/spec-fidelity findings.** Reviewed the root-applied report/ledger append against clean tested `28ef5adbe3f887b59a7699c872e9b8a5f9d44a77` and exact four-path final freeze. All hashes match; Markdown preserves its complete tested-source prefixes. No code, dependency or generated-contract changes appear in this documentation successor.
+
+Scope disclosure: I packaged the archive and helped prepare earlier candidate work. This review is confined to the new report/ledger’s fidelity to requirements and observed records; root/independent Standards review owns archive integrity and the earlier independent source reviews remain authoritative for implementation.
+
+M0-011’s supply-chain requirements and Product Spec’s “tested dependency PRs” obligation are advanced without claiming the wider task DONE. Reported formatting, manifest, lint, complete test and explicit persistence results agree with exact terminal receipt/log hashes. The report correctly attributes these to 28ef, not the later documentation tree. Its final full-command PASS is an observed run, not a reconstructed aggregate of earlier failed commands.
+
+Golden claims are appropriately bounded: independently checked all four saved runtimes against the four committed fixtures at 28ef and confirmed Rust’s explicit typed-reencode limitation. Earlier seven-output equality and complete full-test conformance/property logs support the stated exercised-fixture result, not arbitrary-message or large-stream proof. Historical Python 23% coverage remains limited to its measured surface; it is not inflated into complete product coverage.
+
+Both full-test failures remain failures: missing ignored local mise bootstrap cache, then outdated ancestry for the DCO gate. The documented cache correction and exact-main integration match retained evidence, with no suppressed tests, weakened policy or regenerated goldens. Advisory launch failure and OSV retry remain separately disclosed.
+
+The ledger faithfully summarizes the report. Local fixtures/persistence do not become real captured-input, hardware, hosted/x86 or native qualification. MinIO’s distinct failed security gate and required remediation/approval remain explicit; dependency success does not waive them. Final documentation validation and signed delivery are still separate pending obligations. No runtime or repository edit performed during this review.
+
+```
