@@ -13376,3 +13376,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   blockers after cleanup correction. Documentation now scopes shared limits to
   Go/generated replay. DCO delivery preserves full-replay and integration gates
   as pending; no source, runtime or campaign qualification is asserted.
+
+- **M0-011 authoritative generated replay observed (2026-09-10):** One exact
+  replay at clean signed `8fbea00ed13970eae315c532b7616918f9589503` passed for
+  400 modules and linux/amd64 plus linux/arm64 in 852.105870709 seconds, exit 0.
+  Source hashes and clean HEAD/status remained unchanged; stderr was empty.
+  The [bounded task report](task-reports/M0-011-provenance-use-bounds.md) appends
+  exact receipt location, stdout hash and transient-artifact limitations without
+  rewriting earlier pending checkpoints. This documentation successor does not
+  repeat replay or imply deployable-image, integration, legal/security or full
+  M0-011 acceptance.

@@ -137,3 +137,48 @@ wording correction. This signed bounded delivery closes authoring/review, not
 full M0-011 acceptance. Authoritative generated replay, actual Docker cleanup,
 source-image rebuild, combined current-main gates, hosted exact-head evidence,
 final source archive, merge and push remain pending with the coordinator.
+
+## Observed authoritative generated replay — 2026-09-10
+
+The earlier pending statements above describe their actual checkpoints. One
+subsequent authoritative generated replay **passed** on the signed, clean tested
+source `8fbea00ed13970eae315c532b7616918f9589503`, with no source changes during
+execution. Exact command, run in this task worktree:
+
+```sh
+python3 scripts/verify_go_module_provenance.py --manifest config/go-module-provenance/otel-minimal.json --replay-generated
+```
+
+Exit status was **0** after **852.105870709 seconds**, from
+2026-09-10T10:46:57.160940+00:00 to 2026-09-10T11:01:09.273359+00:00.
+There was one attempt; no observational restart or replay retry. The verifier
+reported: “Go module provenance manifest passed for 400 modules with
+authoritative generated source/build replay.” Both configured targets,
+**linux/amd64 and linux/arm64**, completed; final success includes the verifier's
+binary and post-build source checks. This did not rebuild the deployable image.
+
+The external receipt, exact stdout/stderr and authenticated input copies are
+retained under
+`/Users/rohanparmar/Desktop/engram-integrated-evidence/2026-09-10-a7d5353/otel-authoritative-8fbea00/run-20260910T104657Z/`.
+`receipt.json` records command, interpreter, source hashes, PID, timing and clean
+before/after HEAD/status. All recorded input hashes remained unchanged.
+Stdout SHA-256:
+`05ddfb108752484206d6bfb645f89826ffa057e54793bfeb6af92d1a629b9a83`.
+Stderr was empty (SHA-256
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`).
+The verifier source SHA-256 remained
+`4f7af20c53d6ee18195098ccc9b0c70684f0f79284f21e537a3a90fd277e4e18`.
+
+The replay acquired the two exact pinned images, fetched the pinned upstream
+assets and used a new private module cache. Its normal temporary-directory
+cleanup removed generated intermediates, cache and binaries; those internals
+were not independently archived. This limitation was recorded before execution.
+Final read-only inspection found no remaining owned replay containers. No global
+daemon mutation, unrelated service stop or shared Rust target was used.
+
+This documentation successor records the tested source above; it does not claim
+a second replay on changed prose. The authoritative generated replay is now
+observed PASS. Source-image rebuild, combined current-main gates, hosted exact-head
+evidence, aggregate security/legal clearance, and full M0-011 acceptance remain
+separate obligations. Actual cleanup-on-failure qualification is not inferred
+from this successful run. No Homewalk consumer/device acceptance is claimed.
