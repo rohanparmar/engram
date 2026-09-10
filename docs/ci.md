@@ -114,25 +114,68 @@ expressions are parsed with a strict full-string grammar; missing, malformed,
 custom, unknown, or denied licenses fail closed. Checksum-pinned cargo-deny
 independently enforces Cargo license, source-registry, Git-source, duplicate,
 and wildcard rules. This is an executable intake policy, not legal advice.
-The same fast gate validates the committed
-`config/go-module-provenance/nats.json` contract: its closed schema, canonical
-repository inputs, well-formed Go and SHA-256 assertions, source repositories,
-declared license-file sets, and SPDX decisions. It does not independently
-recompute module archives or graph identity. The authoritative source replay
-checks the exact 12-module closure fetched by the NATS Dockerfile (root plus 11
-downloads), every declared checksum and discovered license file, and the
+The same fast gate validates the committed NATS and OTel Go-provenance
+contracts: their closed schemas, canonical repository inputs, well-formed Go
+and SHA-256 assertions, declared legal-file sets, and SPDX decisions. It does
+not independently recompute module archives or graph identity. The
+authoritative NATS source replay checks the exact 12-module closure fetched by
+the NATS Dockerfile (root plus 11 downloads), every declared checksum and
+discovered license file, and the
 24-module/49-edge resolved graph. That networked replay also checks the exact upstream
 archive, extracts only bounded regular members beneath its revision root, and
 checks immutable `go.mod`/`go.sum` through the pinned Go 1.26.7 builder. It
 replays the Dockerfile's exact CGO-disabled build and verifies both the NATS
-version output and embedded Go toolchain. The `policy` job requires that
-authoritative Docker replay when Actions are enabled; its hidden local runner
-exists only for hostile fixtures and labels its result non-authoritative.
-Module repository URLs are deterministically derived from module paths, while
-SPDX classifications remain hash-bound review assertions rather than automated
-legal conclusions. This does not claim legal approval, publication clearance,
-or coverage of the remaining OTel, Temporal, Grafana Go, or Grafana Yarn
-graphs.
+version output and embedded Go toolchain.
+
+The authoritative OTel replay regenerates the minimal collector from the
+digest-pinned OCB builder, applies the reviewed `x/mod` security floor, and
+authenticates a 485-module/5,067-edge graph. For 399 source modules it binds the
+checksum-database `Sum`/`GoModSum`, raw `.mod`/`.zip` receipts, complete
+canonical-semantic `.info` revision identity, and discovered legal files. The
+85 graph-only nodes are explicitly downloaded through the pinned Go tool,
+module proxy, and checksum database so their returned `Sum` and `GoModSum`
+are authenticated; the graph contract retains their `GoModSum`, raw `.mod`
+receipt, and the same complete semantic `.info` identity. Their uncompiled
+source and legal files remain outside the runtime source/legal closure. JSON object member
+order is deliberately excluded from the `.info` identity because the official
+proxy and Go's module cache can serialize the same revision object in different
+orders; changed, duplicate, missing, or unsupported semantic members still fail
+closed. Graph resolution and explicit graph-only authentication remain
+checksum-database enabled, and the verifier recomputes Go's exact single-file
+`dirhash.Hash1` over every graph-only `.mod`; this covers modules whose
+authenticated sums may not remain in the tidied generated root `go.sum`. Any
+retained `go.sum` entry must match that recomputed value. The replay also binds Linux `grpcnotrace` production closures of 1,256
+packages from 240 dependency modules on amd64 and 1,252 packages from 239
+dependency modules on arm64. With networking removed and the source and module
+cache mounted read-only, it cross-builds and inspects both architecture
+closures, verifies the generated files, graph, 483-file runtime legal bundle,
+compiled closures, binary metadata, and Go toolchain, and executes `--version`
+only for the native builder architecture. Five exact
+documentation, testdata, or non-Linux legal files are hash-bound as excluded
+non-runtime evidence, and 25 legal-name source collisions are separately
+hash-bound as excluded source evidence. The Dockerfile independently requires
+the same source, package, compiled-module, and collision-set hashes before
+building its native target.
+
+The verifier authenticates repository input bytes before decoding them and
+copies the builder configuration and executable license collector into private
+replay files, checking their pinned hashes again at use. Source archives are
+hashed into a private snapshot and extracted from those same bytes; compressed
+snapshots and extracted regular content each have a 512 MiB ceiling. Go and
+generated-replay tool execution has a 30-minute deadline and a combined 256 MiB
+stdout/stderr ceiling; binary version probes use 60 seconds and 4 MiB. Existing
+acquisition and metadata commands retain their separate deadlines. Failure of
+a bounded execution terminates the local
+process group and, for Docker runs, attempts removal of only the uniquely named
+owned container within ten seconds. Cleanup failure is an error, not a success
+receipt. These bounds are operational ceilings, not performance qualification.
+
+The `policy` job requires both authoritative Docker replays when Actions are
+enabled; NATS's hidden local runner exists only for hostile fixtures and labels
+its result non-authoritative. SPDX classifications remain hash-bound review
+assertions rather than automated legal conclusions. Neither replay claims
+human legal approval or publication clearance, and Temporal, Grafana Go, and
+Grafana Yarn transitive graphs remain outside this completed OTel boundary.
 
 The dependency job downloads the OSV-Scanner asset named in `versions.lock`,
 verifies its exact byte size and SHA-256 on every invocation, and recursively
@@ -178,9 +221,9 @@ build attestations. The scratch final stage cannot inherit the publisher's
 collector binary; that image supplies only the reviewed CA bundle. Runtime
 proof verifies the three direct attribution assets, exact config and version,
 config acceptance, command, and fixed non-root identity. M0 does not authorize
-publication, and the collector cannot be published until its transitive module
-sources, licenses, notices, and redistribution terms are bound to a durable
-receipt.
+publication: the transitive runtime source/legal contract is now executable,
+but its automated classifications explicitly do not supply human legal or
+publication clearance.
 
 Temporal admin-tools and server are repository builds, not fresh-pulled external
 images. Their Dockerfiles fetch the official Temporal v1.31.2 and CLI v1.7.3
@@ -334,10 +377,11 @@ package without a PURL only as a UUID component inside its represented binary
 target. A non-Node package graph without a representable target is rejected.
 
 This proves consistency among the locked scanner's final-image JSON,
-CycloneDX, and immutable image receipts. It does not authenticate a forged
-report, reconstruct build-only dependencies, or establish source, checksum,
-license-file, notice, or redistribution provenance for Go or Grafana's Yarn
-graph. Those remain separate publication gates.
+CycloneDX, and immutable image receipts. The separate NATS and OTel replays add
+their declared source/checksum/legal boundaries, but the container receipt
+alone does not authenticate a forged report, reconstruct every build-only
+dependency, or establish provenance for Temporal, Grafana Go, or Grafana's
+Yarn graph. Those remain separate publication gates.
 
 M0-011 still does not claim signed provenance, transitive C++/Go/Node/Yarn
 vulnerability or license mapping, malware analysis, reproducible release

@@ -259,6 +259,12 @@ NATS_SOURCE_REPLAY_CONTRACT = (
     '--source-archive "$nats_source_dir/nats-server.tar.gz"',
 )
 
+OTEL_GENERATED_REPLAY_CONTRACT = (
+    "- name: Replay authenticated OTel generated source and build provenance",
+    "run: python3 scripts/verify_go_module_provenance.py "
+    "--manifest config/go-module-provenance/otel-minimal.json --replay-generated",
+)
+
 GRAFANA_SOURCE_REPLAY_CONTRACT = (
     "- name: Replay authenticated Grafana source and provenance",
     "run: |",
@@ -750,6 +756,20 @@ def validate_workflow(path: Path, root: Path, action_locks: dict[str, dict]) -> 
             if replay_lines != NATS_SOURCE_REPLAY_CONTRACT:
                 errors.append(
                     f"{relative}: job 'policy' lost required authenticated NATS source/build replay"
+                )
+            otel_replay_steps = [
+                step
+                for step in policy_steps
+                if has_contract_line(step, OTEL_GENERATED_REPLAY_CONTRACT[0])
+            ]
+            otel_replay_lines = (
+                tuple(line.strip() for line in otel_replay_steps[0].splitlines() if line.strip())
+                if len(otel_replay_steps) == 1
+                else ()
+            )
+            if otel_replay_lines != OTEL_GENERATED_REPLAY_CONTRACT:
+                errors.append(
+                    f"{relative}: job 'policy' lost required authenticated OTel generated replay"
                 )
             grafana_replay_steps = [
                 step
