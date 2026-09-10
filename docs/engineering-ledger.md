@@ -15483,6 +15483,50 @@ preparation/failure/review evidence and six-path freeze are preserved externally
 CRC candidate02e98453 passed corrected lint, full just test (1930.697s), and explicit persistence7tests; clean source unchanged. Added111-member archive with original failures/source/review/provenance and verified member manifest; full details and limits in M0-011-crc32fast-pinned-validation-20260910 report. No M0-011 completion, hosted/hardware/platform or policy approval inferred. Final delivery review/merge pending.
 
 
+### 2026-09-11 — M0-011 BLAKE31.8.7 resolver checkpoint (not delivered)
+
+Prepared seven exact pins on unmerged CRC base02e98453, adapting Dependabot PR166 head2f4b90f with original attribution. Root-authorized metadata-only root/fuzz resolution passed; parsed closure confirmed only BLAKE3 and unused arrayref removal, retaining CRC1.5.1 and all unrelated package records. Canonical C02 generation/check passed342 members. No candidate tests, full gates, security clearance, commit/push, M0-011 completion or platform qualification claimed. See [task report](task-reports/M0-011-blake3-1-8-7-20260910.md) for primary checksum/VCS evidence and pending acceptance.
+
+
+### 2026-09-11 — BLAKE3 narrow validation (candidate only)
+
+Exact07 source passed9 core integrity and1 telemetry keyed identity tests, zero failures/ignored. Python/Rust golden runtimes matched all7 outputs and committed fixtures plus immutable forwarding; this proves only the two exercised runtimes. Own offline frozen CI/Python and pnpm --ignore-scripts setup passed; just fmt passed with frozen source unchanged. Full lint/test/security and four-runtime gates remain pending; source remains stacked on unmerged CRC. [Report](task-reports/M0-011-blake3-1-8-7-20260910.md) retains exact provenance, runtime receipts and limitations.
+
+### 2026-09-11 — BLAKE3 candidate checkpoint review
+
+Independent Standards and Spec checkpoint17 reviews found zero actionable findings; complete reviews are retained in the candidate task report. Root strict documentation build/link/self-tests and whitespace checks passed. Narrow runtime evidence remains9 core integrity,1 keyed telemetry and Python/Rust comparison only. Full lint/test/security and merge acceptance remain pending; no task status or approval changed.
+
+
+## 2026-09-11 — rcgen 0.14.10 prepared dependency candidate
+
+Two dev pins and canonical root rcgen/pem resolution prepared on unmerged
+BLAKE/CRC base26e6e65, adapting Dependabot PR177 with exact attribution.
+Unrelated packages and fuzz lock preserved; canonical C02 generation/check PASS.
+No test/build/runtime or full gates run; fixture certificate behavior requires
+actual identity/mTLS/HTTPS tests before delivery. [Task report](task-reports/M0-011-rcgen-0-14-10-20260911.md)
+retains source/license provenance, setup failures and exact metadata receipts.
+M0-011 remains TODO; independent review, signed delivery and acceptance pending.
+
+
+### 2026-09-11 — rcgen narrow validation checkpoint
+
+Frozen05 passed 7 certificate-adapter, 3 actual localhost mTLS and 8 HTTPS tests,
+zero failures/ignored; exact source remained unchanged with pinned toolchain,
+base26e6e65/dirty1 and authorized warmed BLAKE target/jobs1. Own offline frozen
+Python/pnpm setup and just fmt PASS with no frozen-file changes. Both independent
+05 reviews found zero actionable findings; full review bodies/hashes are retained
+in the [report](task-reports/M0-011-rcgen-0-14-10-20260911.md). Four non-document
+paths remain tested05 bytes. Combined full gates/security and signed delivery
+pending; no M0-011, hosted or production-identity acceptance inferred.
+
+## 2026-09-11 — Combined BLAKE3/rcgen final runtime evidence
+
+Root observed clean combined `896b2fc32ce776a132e5ed0ed0dc616db3334493` pass lint (101.701 seconds), the complete test command (1967.615 seconds), and explicit persistence (89.182 seconds), with unchanged source. Added the verified 193-member combined evidence archive and separate 36-member current MinIO diagnostic archive; original failures and historical checkpoints remain retained. Both dependency task reports now carry exact results, provenance and limits. The separate MinIO adjudication failed with 69 actionable occurrences / 59 IDs; passing dependency tests do not complete M0-011 or authorize remediation/policy changes. This successor is documentation/evidence only, with no changed pins, locks or implementation. See the [BLAKE3 report](task-reports/M0-011-blake3-1-8-7-20260910.md) and [rcgen report](task-reports/M0-011-rcgen-0-14-10-20260911.md).
+
+
+Final combined dependency delivery review: both independent axes reported zero findings. The initial Spec review capacity failure was resolved by a completed retry; the review texts and hashes are retained in both task reports. Runtime source remains unchanged from tested 896b2fc. MinIO security acceptance remains failed and unresolved.
+
+
 ## Integrated planning status update — 11 September 2026
 
 Added a new [dated status supplement](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-11.md) and [task report](task-reports/PLAN-integrated-status-20260911.md) at delivered main `618e7c4`. Original planning bytes remain intact. Delivered behavior, draft PR206/207, pending independent review, failed MinIO gate, device/decision gates and unsized forecast remain distinct. No implementation or acceptance change.
