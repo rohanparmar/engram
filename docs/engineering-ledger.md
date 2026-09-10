@@ -15525,3 +15525,13 @@ Root observed clean combined `896b2fc32ce776a132e5ed0ed0dc616db3334493` pass lin
 
 
 Final combined dependency delivery review: both independent axes reported zero findings. The initial Spec review capacity failure was resolved by a completed retry; the review texts and hashes are retained in both task reports. Runtime source remains unchanged from tested 896b2fc. MinIO security acceptance remains failed and unresolved.
+
+
+## Integrated planning status update — 11 September 2026
+
+Added a new [dated status supplement](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-11.md) and [task report](task-reports/PLAN-integrated-status-20260911.md) at delivered main `618e7c4`. Original planning bytes remain intact. Delivered behavior, draft PR206/207, pending independent review, failed MinIO gate, device/decision gates and unsized forecast remain distinct. No implementation or acceptance change.
+
+
+Correction after PR206 delivery: main f176c1b148e3781b61eaef2533ebf9f26031ffe5 now includes the validated combined dependency branch and both completed independent reviews. The preceding status entry remains its historical checkpoint. PR207 remains a candidate; MinIO, device and decision gates remain open.
+
+Final planning review: both completed review texts/hashes and narrow documentation receipts are retained in the task report; original ledger finding and verified append-only correction remain visible. No product, security-policy or acceptance change.
