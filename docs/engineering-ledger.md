@@ -15522,3 +15522,6 @@ pending; no M0-011, hosted or production-identity acceptance inferred.
 ## 2026-09-11 — Combined BLAKE3/rcgen final runtime evidence
 
 Root observed clean combined `896b2fc32ce776a132e5ed0ed0dc616db3334493` pass lint (101.701 seconds), the complete test command (1967.615 seconds), and explicit persistence (89.182 seconds), with unchanged source. Added the verified 193-member combined evidence archive and separate 36-member current MinIO diagnostic archive; original failures and historical checkpoints remain retained. Both dependency task reports now carry exact results, provenance and limits. The separate MinIO adjudication failed with 69 actionable occurrences / 59 IDs; passing dependency tests do not complete M0-011 or authorize remediation/policy changes. This successor is documentation/evidence only, with no changed pins, locks or implementation. See the [BLAKE3 report](task-reports/M0-011-blake3-1-8-7-20260910.md) and [rcgen report](task-reports/M0-011-rcgen-0-14-10-20260911.md).
+
+
+Final combined dependency delivery review: both independent axes reported zero findings. The initial Spec review capacity failure was resolved by a completed retry; the review texts and hashes are retained in both task reports. Runtime source remains unchanged from tested 896b2fc. MinIO security acceptance remains failed and unresolved.
