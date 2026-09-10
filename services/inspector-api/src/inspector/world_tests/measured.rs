@@ -219,49 +219,49 @@ fn local_source(directory: &fixture::Directory) -> LocalMcapSource {
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_explanation_uses_retained_source_and_current_consent() {
-    measured_case(Case::Valid).await;
+    Box::pin(measured_case(Case::Valid)).await;
 }
 
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_coordinates_preserve_absent_uncertainty() {
-    measured_case(Case::AbsentUncertainty).await;
+    Box::pin(measured_case(Case::AbsentUncertainty)).await;
 }
 
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_wrong_service_stays_unknown() {
-    measured_case(Case::WrongService).await;
+    Box::pin(measured_case(Case::WrongService)).await;
 }
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_wrong_profile_stays_unknown() {
-    measured_case(Case::WrongProfile).await;
+    Box::pin(measured_case(Case::WrongProfile)).await;
 }
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_unselected_time_stays_unknown() {
-    measured_case(Case::WrongMessageTime).await;
+    Box::pin(measured_case(Case::WrongMessageTime)).await;
 }
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_candidate_hash_substitution_denies_read() {
-    measured_case(Case::CandidateHashMismatch).await;
+    Box::pin(measured_case(Case::CandidateHashMismatch)).await;
 }
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_source_selector_substitution_denies_read() {
-    measured_case(Case::SourceSelectorMismatch).await;
+    Box::pin(measured_case(Case::SourceSelectorMismatch)).await;
 }
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measurement_missing_normalization_stays_missing() {
-    measured_case(Case::MissingNormalization).await;
+    Box::pin(measured_case(Case::MissingNormalization)).await;
 }
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
 async fn inspector_world_native_measured_read_serializes_concurrent_withdrawal() {
-    measured_case(Case::ConcurrentWithdrawal).await;
+    Box::pin(measured_case(Case::ConcurrentWithdrawal)).await;
 }
 #[derive(Clone, Copy)]
 enum Case {
