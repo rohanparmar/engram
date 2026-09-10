@@ -15481,3 +15481,8 @@ preparation/failure/review evidence and six-path freeze are preserved externally
 ### 2026-09-11 — CRC32fast final local validation
 
 CRC candidate02e98453 passed corrected lint, full just test (1930.697s), and explicit persistence7tests; clean source unchanged. Added111-member archive with original failures/source/review/provenance and verified member manifest; full details and limits in M0-011-crc32fast-pinned-validation-20260910 report. No M0-011 completion, hosted/hardware/platform or policy approval inferred. Final delivery review/merge pending.
+
+
+## Integrated planning status update — 11 September 2026
+
+Added a new [dated status supplement](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-11.md) and [task report](task-reports/PLAN-integrated-status-20260911.md) at delivered main `618e7c4`. Original planning bytes remain intact. Delivered behavior, draft PR206/207, pending independent review, failed MinIO gate, device/decision gates and unsized forecast remain distinct. No implementation or acceptance change.
