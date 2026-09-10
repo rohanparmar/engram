@@ -258,7 +258,7 @@ impl HomewalkAdmissionStore<'_> {
                         .local_candidate
                         .as_ref()
                         .ok_or(Error::InvalidConfiguration)?,
-                    secret,
+                    access: crate::homewalk::admission::review::ReviewAccess::Import(secret),
                     wire,
                     profile,
                     evidence: self.evidence.as_deref(),

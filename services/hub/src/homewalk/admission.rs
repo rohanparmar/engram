@@ -3,6 +3,8 @@
 use std::fmt::{self, Debug, Display, Formatter, Write as _};
 use std::io::Read as _;
 
+mod current_read;
+pub use current_read::{NativeReadCandidates, NativeReadConsumption};
 mod human_teaching;
 mod human_teaching_resolution;
 pub(crate) mod imports;

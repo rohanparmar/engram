@@ -76,6 +76,66 @@ impl WorldReadRequest {
     }
 }
 
+/// Two strictly ordered exact record cuts over the same bounded complete keys.
+/// The caller must authorize every target scope before requesting either cut.
+pub struct WorldDiffRequest {
+    before: WorldReadRequest,
+    after: WorldReadRequest,
+}
+
+impl WorldDiffRequest {
+    /// Applies the existing key limits and rejects equal or reversed cuts.
+    ///
+    /// # Errors
+    /// Returns the same key-validation errors as `WorldReadRequest`, or
+    /// `InvalidRequest` when the exact record cuts are not strictly ordered.
+    pub fn new(
+        context: ClaimStoreContext,
+        targets: Vec<StarterProjectionTarget>,
+        before_recorded_as_of: ExactTimestamp,
+        recorded_as_of: ExactTimestamp,
+    ) -> Result<Self, RebuildError> {
+        if before_recorded_as_of >= recorded_as_of {
+            return Err(RebuildError::InvalidRequest);
+        }
+        let before = WorldReadRequest::new(
+            context.clone(),
+            targets,
+            RebuildPoint::RecordedThrough(before_recorded_as_of),
+        )?;
+        let after = WorldReadRequest::new(
+            context,
+            before.targets.clone(),
+            RebuildPoint::RecordedThrough(recorded_as_of),
+        )?;
+        Ok(Self { before, after })
+    }
+}
+
+/// Both verified record cuts from one read-only database snapshot.
+/// Neither side is returned if either side fails canonical verification.
+pub struct WorldDiffResult {
+    before: WorldReadResult,
+    after: WorldReadResult,
+}
+
+impl WorldDiffResult {
+    #[must_use]
+    pub const fn read_at(&self) -> ExactTimestamp {
+        self.before.read_at()
+    }
+
+    #[must_use]
+    pub const fn before(&self) -> &WorldReadResult {
+        &self.before
+    }
+
+    #[must_use]
+    pub const fn after(&self) -> &WorldReadResult {
+        &self.after
+    }
+}
+
 /// One read-only database snapshot, never a durable knowledge watermark.
 pub struct WorldReadResult {
     read_at: ExactTimestamp,
@@ -185,6 +245,8 @@ macro_rules! redacted_debug {
 redacted_debug!(
     WorldReadRequest,
     WorldReadResult,
+    WorldDiffRequest,
+    WorldDiffResult,
     WorldReadEntry,
     VerifiedWorldRevision
 );
@@ -212,18 +274,59 @@ pub async fn read_world_memory(
         .map_err(|_| RebuildError::Database)?;
     super::require_legacy_visibility(&transaction).await?;
     let read_at = snapshot_clock(&transaction).await?;
+    let result = read_in_transaction(&transaction, request, read_at).await?;
+    transaction
+        .commit()
+        .await
+        .map_err(|_| RebuildError::Database)?;
+    Ok(result)
+}
+
+/// Reads both exact record cuts atomically, using one scope, snapshot and
+/// read timestamp. Each cut retains its immutable replay inputs and world-time
+/// segments. This is an internal reader, not a current-consent decision.
+///
+/// # Errors
+/// Fails the entire diff if either cut has corrupt or unavailable lineage,
+/// exceeds canonical replay limits, or encounters a database failure.
+pub async fn read_world_memory_diff(
+    client: &mut Client,
+    request: &WorldDiffRequest,
+) -> Result<WorldDiffResult, RebuildError> {
+    let transaction = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::RepeatableRead)
+        .read_only(true)
+        .start()
+        .await
+        .map_err(|_| RebuildError::Database)?;
+    scope_claim_transaction(&transaction, request.before.rebuild.context())
+        .await
+        .map_err(|_| RebuildError::Database)?;
+    super::require_legacy_visibility(&transaction).await?;
+    let read_at = snapshot_clock(&transaction).await?;
+    let before = read_in_transaction(&transaction, &request.before, read_at).await?;
+    let after = read_in_transaction(&transaction, &request.after, read_at).await?;
+    transaction
+        .commit()
+        .await
+        .map_err(|_| RebuildError::Database)?;
+    Ok(WorldDiffResult { before, after })
+}
+
+async fn read_in_transaction(
+    transaction: &Transaction<'_>,
+    request: &WorldReadRequest,
+    read_at: ExactTimestamp,
+) -> Result<WorldReadResult, RebuildError> {
     let mut entries = Vec::with_capacity(request.targets.len());
     for target in &request.targets {
-        let revision = read_revision(&transaction, &request.rebuild, target).await?;
+        let revision = read_revision(transaction, &request.rebuild, target).await?;
         entries.push(WorldReadEntry {
             target: target.clone(),
             revision,
         });
     }
-    transaction
-        .commit()
-        .await
-        .map_err(|_| RebuildError::Database)?;
     Ok(WorldReadResult {
         read_at,
         point: request.point(),

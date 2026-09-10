@@ -265,7 +265,10 @@ test_target_for() {
     identity_hypothesis_exact_retry_survives_reconnect_and_projection_change)
       printf 'identity_retry_postgres\n'
       ;;
-    world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions)
+    world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions \
+      |atomic_diff::world_memory_diff_preserves_exact_cuts_and_readonly_state \
+      |atomic_diff::world_memory_diff_keeps_one_snapshot_across_concurrent_projection \
+      |atomic_diff::world_memory_diff_fails_wholly_and_preserves_historical_pointer_independence)
       printf 'world_postgres\n'
       ;;
     local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate \
@@ -314,6 +317,18 @@ test_target_for() {
       |running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes \
       |running_local_hub_opens_presigned_evidence_without_disclosing_bearer)
       printf 'evidence_catalog_postgres\n'
+      ;;
+    inspector::world_tests::inspector_world_missing_projection_still_requires_current_memory_owner \
+      |inspector::world_tests::populated::inspector_world_populated_legacy_projection_allows_current_model_subject \
+      |inspector::world_tests::populated::inspector_world_populated_modes_preserve_exact_history_and_halfopen_time \
+      |inspector::world_tests::populated::inspector_world_populated_read_rejects_subject_operator_scope_and_registry_substitution \
+      |inspector::world_tests::populated::inspector_world_reopens_exact_source_integrity_before_releasing_populated_read \
+      |inspector::world_tests::populated::inspector_world_grant_expiry_during_canonical_read_discards_buffered_projection)
+      printf 'inspector_world\n'
+      ;;
+    inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection \
+      |inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks)
+      printf 'inspector_native_world\n'
       ;;
     postgres_registered_robot_is_visible_through_route \
       |postgres_sync_index_preserves_exact_head_and_unknowns)
@@ -469,6 +484,14 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  inspector::world_tests::inspector_world_missing_projection_still_requires_current_memory_owner
+  inspector::world_tests::populated::inspector_world_populated_legacy_projection_allows_current_model_subject
+  inspector::world_tests::populated::inspector_world_populated_modes_preserve_exact_history_and_halfopen_time
+  inspector::world_tests::populated::inspector_world_populated_read_rejects_subject_operator_scope_and_registry_substitution
+  inspector::world_tests::populated::inspector_world_reopens_exact_source_integrity_before_releasing_populated_read
+  inspector::world_tests::populated::inspector_world_grant_expiry_during_canonical_read_discards_buffered_projection
+  inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection
+  inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
   human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
   human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes
@@ -695,6 +718,9 @@ default_tests=(
   homewalk_capture_and_human_review_have_distinct_signed_admission
   homewalk_ingest_assertions_require_exact_bridge_or_model_source
   world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions
+  atomic_diff::world_memory_diff_preserves_exact_cuts_and_readonly_state
+  atomic_diff::world_memory_diff_keeps_one_snapshot_across_concurrent_projection
+  atomic_diff::world_memory_diff_fails_wholly_and_preserves_historical_pointer_independence
   identity_hypothesis_exact_retry_survives_reconnect_and_projection_change
   local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate
   replay_fixed_set_collapses_missing_parents_and_hidden_sidecars
@@ -762,7 +788,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   database_name="engram_m1_004_${test_index}"
   docker exec "$container" createdb \
     --username postgres --owner postgres --template engram "$database_name"
-  if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" ]]; then
+  if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" || "$test_target" == "inspector_native_world" ]]; then
     # Extend only this fresh test database's synthetic site, never the shared
     # template or the scope of any existing acceptance case.
     docker exec "$container" psql \
@@ -782,6 +808,11 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     expected_test_name="inspector::tests::$acceptance_test"
     test_command=(
       ./scripts/mise.sh exec -- cargo test -p engram-inspector-api
+      "$expected_test_name" -- --exact --ignored --test-threads=1
+    )
+  elif [[ "$test_target" == "inspector_world" || "$test_target" == "inspector_native_world" ]]; then
+    test_command=(
+      ./scripts/mise.sh exec -- cargo test --locked -p engram-inspector-api --bin engram-http
       "$expected_test_name" -- --exact --ignored --test-threads=1
     )
   elif [[ "$test_target" == "identity_evidence_lib" ]]; then
