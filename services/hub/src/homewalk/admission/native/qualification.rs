@@ -81,7 +81,7 @@ impl HomewalkAdmissionStore<'_> {
             context: &self.context,
             admission: &self.ledger.schema_admission,
             policy,
-            secret,
+            access: crate::homewalk::admission::review::ReviewAccess::Import(secret),
             wire: &wire,
             profile,
             evidence: self.evidence.as_deref(),

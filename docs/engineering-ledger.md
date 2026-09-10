@@ -15258,3 +15258,22 @@ The [integration report](task-reports/NP-INTEGRATE-02-memory-and-dependencies.md
 retains source/composition receipts and explicit pending combined gates.
 No E-07 completion, native architecture acceptance or field/model qualification
 is implied; earlier specifications and runtime evidence remain intact.
+
+
+## 2026-09-10 — Inspector current world-read source checkpoint
+
+Compose the existing canonical current/history/atomic-diff reader with an
+installed MemoryRead owner, exact retained source authentication and native
+batch preparation/current consent rechecks. Eight distinct focused Inspector
+cases and the existing Import retry regression passed across recorded source
+snapshots, including real grant expiry, receipt corruption, no-canonical-write
+inventories and two imports sharing one consent session. Final formatting,
+340-member canonical manifest and affected all-targets Clippy passed.
+The [new task report](task-reports/E-07-inspector-current-world-read-20260910.md)
+records original failures and a retracted origin-race assumption: Duplicate
+admission preserves absent attribution, so its speculative test/fixture were
+removed without changing production. Prior specifications/evidence are intact.
+Full fixed-source lint/test/persistence gates and final evidence delivery remain
+pending. This internal seam is not public transport, qualified native memory,
+full E-07 acceptance or native architecture approval. No device/capture proof
+is inferred from these local fixtures.

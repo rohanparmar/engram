@@ -24,6 +24,7 @@ engram-evidence = { path = "../../crates/engram-evidence", version = "=0.1.0-dev
 engram-hub = { path = "../hub", version = "=0.1.0-dev.0" }
 engram-ledger = { path = "../../crates/engram-ledger", version = "=0.1.0-dev.0" }
 engram-mcap-adapter = { path = "../../adapters/mcap", version = "=0.1.0-dev.0" }
+engram-projection-engine = { path = "../projection-engine", version = "=0.1.0-dev.0" }
 engram-query = { path = "../../crates/engram-query", version = "=0.1.0-dev.0" }
 engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" }
 engram-rerun-adapter = { path = "../../adapters/rerun", version = "=0.1.0-dev.0" }
@@ -43,6 +44,7 @@ tokio-postgres = { version = "=0.7.18", features = ["with-chrono-0_4", "with-ser
 uuid = { version = "=1.26.0", features = ["serde"] }
 
 [dev-dependencies]
+engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 tower = { version = "=0.5.3", features = ["util"] }
 
 [lints]
