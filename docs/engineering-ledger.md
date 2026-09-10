@@ -15477,3 +15477,17 @@ See [task report](task-reports/M0-011-crc32fast-pinned-validation-20260910.md).
 Full gates, independent final review and DCO delivery remain pending; no merge,
 M0-011 completion, runtime-wide or device qualification claimed. Historical
 preparation/failure/review evidence and six-path freeze are preserved externally.
+
+
+### 2026-09-11 — M0-011 BLAKE31.8.7 resolver checkpoint (not delivered)
+
+Prepared seven exact pins on unmerged CRC base02e98453, adapting Dependabot PR166 head2f4b90f with original attribution. Root-authorized metadata-only root/fuzz resolution passed; parsed closure confirmed only BLAKE3 and unused arrayref removal, retaining CRC1.5.1 and all unrelated package records. Canonical C02 generation/check passed342 members. No candidate tests, full gates, security clearance, commit/push, M0-011 completion or platform qualification claimed. See [task report](task-reports/M0-011-blake3-1-8-7-20260910.md) for primary checksum/VCS evidence and pending acceptance.
+
+
+### 2026-09-11 — BLAKE3 narrow validation (candidate only)
+
+Exact07 source passed9 core integrity and1 telemetry keyed identity tests, zero failures/ignored. Python/Rust golden runtimes matched all7 outputs and committed fixtures plus immutable forwarding; this proves only the two exercised runtimes. Own offline frozen CI/Python and pnpm --ignore-scripts setup passed; just fmt passed with frozen source unchanged. Full lint/test/security and four-runtime gates remain pending; source remains stacked on unmerged CRC. [Report](task-reports/M0-011-blake3-1-8-7-20260910.md) retains exact provenance, runtime receipts and limitations.
+
+### 2026-09-11 — BLAKE3 candidate checkpoint review
+
+Independent Standards and Spec checkpoint17 reviews found zero actionable findings; complete reviews are retained in the candidate task report. Root strict documentation build/link/self-tests and whitespace checks passed. Narrow runtime evidence remains9 core integrity,1 keyed telemetry and Python/Rust comparison only. Full lint/test/security and merge acceptance remain pending; no task status or approval changed.
