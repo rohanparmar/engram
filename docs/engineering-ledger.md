@@ -15239,3 +15239,11 @@ All new ignored cases are registered in their default suites; canonical C-02
 generation verifies333members. This is not E-07 completion, current consent,
 a public route, optional-native approval or field/model/Homewalk qualification.
 Root-owned combined gates remain pending; prior reports and planning are intact.
+
+## 2026-09-10 — UUID1.26.0 curated lock preparation
+
+Applied PR171 with maintainer cherry-pick sign-off, preserving original bot attribution. Pinned Cargo in a private Cargo home resolves both root and fuzz graphs to UUID1.26.0 with no unrelated package changes, repairing the raw bot's stale fuzz lock. Canonical331-member manifest regenerated. [Bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) preserves authenticated source/license evidence, resolver receipts and root-owned runtime plan. No compilation/tests/full gates or main merge claimed; independent review and release/security acceptance remain pending.
+
+## 2026-09-10 — UUID affected runtime evidence
+
+Clean dab9068 passed50 Rust tests, four actual CLI UUID refusals and separate locked fuzz compilation. Initial PostgreSQL attempt15 failed before test startup due to an unavailable old image; owned image provenance and successful pinned retry18 remain separately archived. Independent source Spec/Standards reviews are clear. The [bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) retains exact tested source, failures and pending combined gates/security/release scope. Documentation delivery preserves runtime bytes and original preparation evidence; no M0-011 completion or main merge claim.

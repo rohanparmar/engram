@@ -1,0 +1,18 @@
+{
+  "source_commit": "38591a6c2377e1adccfce5c1e728df1237812a07",
+  "archive": "source-preparation.tar.gz",
+  "archive_sha256": "d1b00f04e8bde5707f73a689d6084725287f5db2a6b7a7f066161bcbd11729de",
+  "members": {
+    "01-fuzz-resolve.log": "e7a34e6d297e1df6133cecdcc008ed00934768cec794af866d4e78956833ba74",
+    "02-root-resolve.log": "e1b4ac1cf60620ab1b7f646d9cc1b647edc920b5dcb2e22f35b37c0da46c34db",
+    "02-root-resolve.json": "5cf3db346cab84bbedc07e63578b08bb58ffdee3b73f1d3d5d8a466271cc8982",
+    "03-source-freeze.json": "68b1ceabdd5823ed97389eae438940a8542c6a5d09a150e07cab09e1ed0beb18",
+    "01-fuzz-resolve.json": "eca8b555b940df184457a7c5eef526a7483c1707e9bfd7917bb29a2cf0d4e2e3",
+    "source-review/REVIEW.md": "37917133deae6867de6cb0076c7762896249881aeb36d88783bdb1e30d90b76f",
+    "source-review/SOURCE_RECEIPT.json": "b5d7b499821eab815c32e8e28748a0575b1388d6fa832eab8b096c387c18c35f",
+    "source-review/source.diff": "56200a5305ae74e68a697d4a37d5352e998db597d2495f023a6162663e943b75",
+    "source-review/bot.patch": "5fcaf0eb3bec4d650ca25c7b2abb2049783da592e5285d7e333e5ec80ddef1b1",
+    "source-review/1.24.0-metadata.json": "5a06da398cd1ba950e422a54ef5c65073e025ab7a3f06a6a40c3962a9f76bc47",
+    "source-review/1.26.0-metadata.json": "284df1a5dad2166cf5ffc9d82b453f0f73decd55b2ebabeda14b5a632d170d4b"
+  }
+}
