@@ -7,7 +7,7 @@
 - **Supersedes:** None
 - **Superseded by:** None
 
-This additive proposal follows the [RFC process](../../GOVERNANCE.md#rfc-process).
+This additive proposal follows the [RFC process](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/GOVERNANCE.md#rfc-process).
 It does not amend existing RFCs, glossary definitions, machine contracts,
 independence counts, task statuses or approvals. Named logical records and the
 proposed v2 wire representation below are recommendations, not accepted EMP
@@ -22,8 +22,8 @@ Do not reinterpret the current C02 `independent_root_sha256` field silently. Int
 
 ## Motivation
 
-[FR-VAL-002](../../Engram_Requirements_v1.0.yaml) requires derivation dependencies
-and same-frame correlation. [M5-009](../../Engram_Agent_Task_Graph_v1.0.yaml)
+[FR-VAL-002](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/Engram_Requirements_v1.0.yaml) requires derivation dependencies
+and same-frame correlation. [M5-009](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/Engram_Agent_Task_Graph_v1.0.yaml)
 assigns derivation edges, correlated groups, cycles and independent-root counts;
 it remains TODO, dependent on M4-007 and M5-002. M5-010 owns subsequent calibrated
 adjudication. This assigned documentation prerequisite does not mark dependencies
@@ -37,16 +37,16 @@ The following source conflicts/gaps motivate an explicit versioned design:
 
 | Existing contract | Consequence for this proposal |
 |---|---|
-| [Database projection contract](../database.md) and [0015 migration](../../db/migrations/0015_belief_projection.sql) | Starter independent count remains zero; normalized versioned roots and graph semantics are deferred to M5-009. |
-| [Public Homewalk observations](../../proto/engram/v1/homewalk_operations.proto), `HomewalkObservationView` | `independent_root_sha256` requires a digest, but does not define a canonical original-statement recipe. No silent reinterpretation is permitted. |
-| [Signed observation measurement](../../proto/engram/v1/homewalk_review_inputs.proto), `HomewalkObservationMeasurement` | Optional `clock_uncertainty_ns` preserves absence and forbids caller root IDs/qualification flags. |
-| [Rust](../../crates/engram-core/src/homewalk_operations.rs) and [Python](../../python/engram/homewalk_operations.py) observation validators | Current populated public observations require uncertainty even for UNKNOWN freshness. Missing uncertainty cannot truthfully become a zero Duration. |
-| [Existing dependency coordinates](../../services/hub/src/homewalk/admission/qualification/evidence.rs) | Retained content/channel/order/log-time coordinates are explicitly not an independent-root count. Container identity is not original-observation identity. |
+| [Database projection contract](../database.md) and [0015 migration](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/db/migrations/0015_belief_projection.sql) | Starter independent count remains zero; normalized versioned roots and graph semantics are deferred to M5-009. |
+| [Public Homewalk observations](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/proto/engram/v1/homewalk_operations.proto), `HomewalkObservationView` | `independent_root_sha256` requires a digest, but does not define a canonical original-statement recipe. No silent reinterpretation is permitted. |
+| [Signed observation measurement](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/proto/engram/v1/homewalk_review_inputs.proto), `HomewalkObservationMeasurement` | Optional `clock_uncertainty_ns` preserves absence and forbids caller root IDs/qualification flags. |
+| [Rust](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/crates/engram-core/src/homewalk_operations.rs) and [Python](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/python/engram/homewalk_operations.py) observation validators | Current populated public observations require uncertainty even for UNKNOWN freshness. Missing uncertainty cannot truthfully become a zero Duration. |
+| [Existing dependency coordinates](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/services/hub/src/homewalk/admission/qualification/evidence.rs) | Retained content/channel/order/log-time coordinates are explicitly not an independent-root count. Container identity is not original-observation identity. |
 | [Campaign interfaces](../campaigns/persistent-memory/sources/INTERFACES.md) and [implementation requirements](../campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md) | C02/C03 and E05/E07 need honest observation age, source/projection versions and alternatives; an absent Belief cannot be populated with candidate measurements. |
 
 The [claim lineage proposal](proposed-claim-lineage-contract.md) also defers the
 broader graph; it is Draft, not approval for a digest recipe. The structural
-[operations fixture generator](../../tests/homewalk_demo/generate_operations.py)
+[operations fixture generator](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/tests/homewalk_demo/generate_operations.py)
 uses repeated `0x33` root bytes, which are not a derivation fixture. This proposal
 adds a decision artifact alongside the [persistent-world proposal](proposed-persistent-world-memory.md)
 and does not replace either. The [campaign approval](../campaigns/persistent-memory/APPROVALS.md)
