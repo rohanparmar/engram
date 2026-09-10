@@ -1,0 +1,227 @@
+//! Explicit immutable local receiving composition. Construction grants no use.
+
+mod access;
+mod database;
+mod pins;
+mod wire;
+
+use std::fmt;
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
+
+use engram_core::homewalk_profiles::WorldMemoryProfile;
+use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use tokio::sync::Mutex;
+
+use super::admission::{
+    HomewalkAdmissionStore, HumanTeachingAdmissionStore, LocalHomewalkContext, NativeImportOwner,
+};
+use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
+use super::native_installation::{
+    NativeHmacSecret, NativeVerifierInstallation, RetainedNativeArtifact,
+};
+
+/// Value-free startup failure; source paths, credentials and values are private.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct LocalReceivingStartupError;
+use self::LocalReceivingStartupError as Error;
+
+impl fmt::Display for LocalReceivingStartupError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("local Homewalk receiving configuration is unavailable or invalid")
+    }
+}
+impl std::error::Error for LocalReceivingStartupError {}
+
+/// Optional owners loaded once before listeners, never a current-use permit.
+pub struct LocalReceivingStartup {
+    native: Option<(WorldMemoryProfile, NativeImportOwner)>,
+    human: Option<HumanTeachingAdmissionStore>,
+}
+
+impl LocalReceivingStartup {
+    /// Load an explicit exact local installation without provisioning authority.
+    ///
+    /// `context` must already match the running Hub's trusted scope. Native mode
+    /// requires separate least-privilege app/receiver logins to one loopback TCP
+    /// database. Existing source policy must already exist and match exactly.
+    ///
+    /// # Errors
+    /// Denies malformed/changed files, unbounded setup and missing or broad roles.
+    pub async fn from_pinned_file(
+        path: &Path,
+        sha256: [u8; 32],
+        context: &LocalHomewalkContext,
+        policy: &SourceAdmissionPolicySnapshot,
+        app_database: &str,
+    ) -> Result<Self, LocalReceivingStartupError> {
+        tokio::time::timeout(
+            Duration::from_secs(15),
+            Self::load(path, sha256, context, policy, app_database),
+        )
+        .await
+        .map_err(|_| Error)?
+    }
+
+    async fn load(
+        path: &Path,
+        sha256: [u8; 32],
+        context: &LocalHomewalkContext,
+        policy: &SourceAdmissionPolicySnapshot,
+        app_database: &str,
+    ) -> Result<Self, Error> {
+        use std::fmt::Write as _;
+        let digest = sha256
+            .iter()
+            .fold(String::with_capacity(64), |mut text, byte| {
+                let _ = write!(text, "{byte:02x}");
+                text
+            });
+        let exact = pins::Pin {
+            path: path.into(),
+            sha256: digest,
+        }
+        .read(1_048_576, true)
+        .await?;
+        let config: wire::Receiving = serde_json::from_slice(&exact).map_err(|_| Error)?;
+        if config.contract_version != "engram.local-homewalk-receiving/v1"
+            || (!config.human_teaching_assertions && config.native_import.is_none())
+        {
+            return Err(Error);
+        }
+        // This read-only check precedes every append-once store constructor.
+        let identity = database::app(
+            app_database,
+            context,
+            policy,
+            config.native_import.is_some(),
+        )
+        .await?;
+        let native = if let Some(native) = config.native_import {
+            Some(native_owner(native, context, &identity).await?)
+        } else {
+            None
+        };
+        let human = if config.human_teaching_assertions {
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                policy.exact_bytes().to_vec().into_boxed_slice(),
+            )
+            .map_err(|_| Error)?;
+            Some(
+                HumanTeachingAdmissionStore::open_local_candidate(
+                    app_database,
+                    context.clone(),
+                    policy,
+                )
+                .await
+                .map_err(|_| Error)?,
+            )
+        } else {
+            None
+        };
+        Ok(Self { native, human })
+    }
+
+    /// Mount already-constructed owners without changing the original routes.
+    pub fn into_router(self, store: Arc<Mutex<HomewalkAdmissionStore<'static>>>) -> axum::Router {
+        let mut router = match self.native {
+            Some((profile, owner)) => {
+                crate::http::homewalk::router_with_native_import(store, profile, owner)
+            }
+            None => crate::http::homewalk::router(store),
+        };
+        if let Some(human) = self.human {
+            router = router.merge(crate::http::homewalk::human_teaching_router(Arc::new(
+                Mutex::new(human),
+            )));
+        }
+        router
+    }
+}
+
+async fn native_owner(
+    config: wire::Native,
+    context: &LocalHomewalkContext,
+    app: &database::Identity,
+) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
+    let limits = config.limits.checked()?;
+    pins::path(&config.document_root)?;
+    let document_manifest = config.document_manifest.read(1_048_576, false).await?;
+    let policy = access::Policy::new(context, config.evidence_access)?;
+    let profile = WorldMemoryProfile::decode_exact(config.world_profile.read(65_536, false).await?)
+        .map_err(|_| Error)?;
+    let installation = installation(config.installation, context).await?;
+    let authority_wire = config.consent_authority.read(65_536, false).await?;
+    let authority = InstalledConsentAuthority::decode(&authority_wire).map_err(|_| Error)?;
+    // Only project an already canonically checked profile. The independent
+    // source_purpose is not the Hub's import-use purpose or a native scope ID.
+    let scope: serde_json::Value = serde_json::from_slice(&authority_wire).map_err(|_| Error)?;
+    if scope["tenant_id"].as_str() != Some(context.tenant_id().to_string().as_str())
+        || scope["site_id"].as_str() != Some(context.site_id().to_string().as_str())
+    {
+        return Err(Error);
+    }
+    let receiver_database =
+        String::from_utf8(config.receiver_connection.read(8192, true).await?).map_err(|_| Error)?;
+    database::receiver(&receiver_database, app).await?;
+    let consent = CurrentConsentJournal::open_receiver(&receiver_database, authority)
+        .await
+        .map_err(|_| Error)?;
+    let owner = NativeImportOwner::from_local_sources(
+        context,
+        &document_manifest,
+        &config.document_root,
+        policy,
+        installation,
+        consent,
+        limits,
+    )
+    .map_err(|_| Error)?;
+    Ok((profile, owner))
+}
+
+async fn installation(
+    config: wire::Installation,
+    context: &LocalHomewalkContext,
+) -> Result<NativeVerifierInstallation, Error> {
+    let maximum = wire::bounded(config.maximum_artifact_bytes, 67_108_864)?;
+    let (descriptor_ref, descriptor) = config.descriptor.read(16_384).await?;
+    let (verifier_ref, verifier) = config.verifier.read(maximum).await?;
+    let (export_ref, export) = config.export_policy.read(maximum).await?;
+    let secret = if let Some(pin) = config.hmac_secret {
+        Some(NativeHmacSecret::from_bytes(pin.read(128, true).await?).map_err(|_| Error)?)
+    } else {
+        None
+    };
+    let installation = NativeVerifierInstallation::from_retained(
+        RetainedNativeArtifact {
+            reference: &descriptor_ref,
+            bytes: &descriptor,
+        },
+        RetainedNativeArtifact {
+            reference: &verifier_ref,
+            bytes: &verifier,
+        },
+        RetainedNativeArtifact {
+            reference: &export_ref,
+            bytes: &export,
+        },
+        secret,
+        maximum,
+    )
+    .map_err(|_| Error)?;
+    // Canonical descriptor already rejects unknown/duplicate fields and validates
+    // native scope strings. Never convert those native strings into Engram UUIDs.
+    let scope: serde_json::Value = serde_json::from_slice(&descriptor).map_err(|_| Error)?;
+    if scope["engram_tenant_id"].as_str() != Some(context.tenant_id().to_string().as_str())
+        || scope["engram_site_id"].as_str() != Some(context.site_id().to_string().as_str())
+        || scope["engram_purpose"].as_str() != Some(context.purpose())
+        || scope["producer_namespace"].as_str() != Some(context.producer_namespace())
+        || pins::digest(scope["source_profile_sha256"].as_str().ok_or(Error)?)?
+            != *context.profile_sha256()
+    {
+        return Err(Error);
+    }
+    Ok(installation)
+}

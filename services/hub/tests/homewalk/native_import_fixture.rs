@@ -122,11 +122,11 @@ pub fn profile() -> WorldMemoryProfile {
     .unwrap()
 }
 
-fn id(value: &Value) -> Uuid {
+pub fn id(value: &Value) -> Uuid {
     Uuid::parse_str(value.as_str().unwrap()).unwrap()
 }
 
-fn key(actor: Uuid) -> SigningKey {
+pub fn key(actor: Uuid) -> SigningKey {
     // Public deterministic test seed, never participant credentials or provisioning.
     let mut digest = Sha256::new();
     digest.update(b"ENGRAM SYNTHETIC ADMISSION TEST KEY ONLY");
@@ -134,7 +134,7 @@ fn key(actor: Uuid) -> SigningKey {
     SigningKey::from_bytes(&digest.finalize().into())
 }
 
-fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
+pub fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
     let mut policy = setup::source_policy(
         all["authority_profile_utf8"].as_str().unwrap().as_bytes(),
         &all["consent"],
@@ -155,6 +155,28 @@ fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
     ] {
         let actor = id(&all["source_actors"][role]);
         let mut event_types: Vec<_> = registrations.iter().map(|r| r.event_type).collect();
+        if role == "bridge" {
+            if let Some(extra) = all.get("extra_bridge_event_types") {
+                event_types.extend(
+                    extra
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap()),
+                );
+            }
+        }
+        if role == "human" {
+            if let Some(extra) = all.get("extra_human_event_types") {
+                event_types.extend(
+                    extra
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap()),
+                );
+            }
+        }
         event_types.sort_unstable();
         let mut public_key = String::new();
         for byte in key(actor).verifying_key().as_bytes() {
@@ -288,7 +310,9 @@ pub fn request_and_payloads(
         candidate_sha256: candidate_hash,
         reviewed_candidate_batch_sha256: batch_hash,
         source_evidence: candidate.source_evidence.clone(),
-        decision: 4,
+        decision: all
+            .get("review_decision")
+            .map_or(4, |v| i32::try_from(v.as_i64().unwrap()).unwrap()),
         ..Default::default()
     };
     let review_event_id = inner.review_receipt_event_ids[0].clone();
@@ -312,7 +336,7 @@ pub fn request_and_payloads(
     )
 }
 
-fn signed(
+pub fn signed(
     all: &Value,
     actor: Uuid,
     event_id: &[u8],
@@ -385,6 +409,33 @@ impl Drop for Directory {
 pub struct DocumentPolicy {
     context: EvidenceAccessContext,
     entries: BTreeMap<[u8; 16], String>,
+}
+impl DocumentPolicy {
+    /// Reconstruct the same explicit test policy from retained trusted configuration.
+    /// This does not admit sources, create a catalog or authorize other members.
+    pub fn from_retained_manifest(raw: &[u8]) -> Self {
+        let manifest: Value = serde_json::from_slice(raw).unwrap();
+        Self {
+            context: EvidenceAccessContext::new(
+                *id(&manifest["tenant_id"]).as_bytes(),
+                *id(&manifest["site_id"]).as_bytes(),
+                *id(&manifest["actor_id"]).as_bytes(),
+                manifest["purpose"].as_str().unwrap(),
+            )
+            .unwrap(),
+            entries: manifest["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|entry| {
+                    (
+                        *id(&entry["evidence_id"]).as_bytes(),
+                        entry["relative_path"].as_str().unwrap().into(),
+                    )
+                })
+                .collect(),
+        }
+    }
 }
 impl EvidenceAccessPolicy for DocumentPolicy {
     fn authorize_catalog_lookup(
@@ -640,6 +691,15 @@ pub async fn prepare_with_member_reference(
     all: &Value,
     member_reference: Option<EvidenceReference>,
 ) -> Prepared {
+    prepare_explicit_inputs(all, member_reference, request_and_payloads(all)).await
+}
+
+/// Explicit additive fixture inputs; the original prepare defaults are unchanged.
+pub async fn prepare_explicit_inputs(
+    all: &Value,
+    member_reference: Option<EvidenceReference>,
+    (request, payloads): (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<u8>>),
+) -> Prepared {
     let mut journal = setup::receiver_with_policy(
         all["authority_profile_utf8"].as_str().unwrap().as_bytes(),
         &all["consent"],
@@ -685,7 +745,6 @@ pub async fn prepare_with_member_reference(
                 .unwrap(),
         );
     }
-    let (request, payloads) = request_and_payloads(all);
     let assertion = HomewalkSourceVerification::decode(
         payloads[&request.source_verification_event_id].as_slice(),
     )
@@ -745,12 +804,14 @@ async fn admit_documents(
             )
         })
         .collect();
-    documents.push((
-        assertion.members[0].source.as_ref().unwrap().clone(),
-        bytes(&all["selected_member_base64"]),
-    ));
+    documents.extend(assertion.members.iter().map(|member| {
+        (
+            member.source.as_ref().unwrap().clone(),
+            bytes(&all["selected_member_base64"]),
+        )
+    }));
     for (index, (selection, content)) in documents.iter().enumerate() {
-        let mcap = index == assertion.documents.len() && member_reference.is_some();
+        let mcap = index >= assertion.documents.len() && member_reference.is_some();
         let evidence_id = Uuid::from_slice(&selection.event_id).unwrap();
         let path = format!("document-{index}.bin");
         std::fs::write(directory.0.join(&path), content).unwrap();
@@ -790,7 +851,7 @@ async fn admit_documents(
             vec![EvidenceReference {
                 evidence_id: evidence_id.as_bytes().to_vec(),
                 ..if mcap {
-                    member_reference.clone().unwrap()
+                    selected_member_reference(all, evidence_id, member_reference.clone().unwrap())
                 } else {
                     EvidenceReference::default()
                 }
@@ -812,7 +873,23 @@ async fn admit_documents(
     entries
 }
 
-async fn admit_payloads(
+fn selected_member_reference(
+    all: &Value,
+    event: Uuid,
+    mut reference: EvidenceReference,
+) -> EvidenceReference {
+    if let Some(frame) = all
+        .get("selected_frames")
+        .and_then(|v| v.get(event.to_string()))
+    {
+        let frame = frame.as_u64().unwrap();
+        reference.frame_start = Some(frame);
+        reference.frame_end = Some(frame + 1);
+    }
+    reference
+}
+
+pub async fn admit_payloads(
     all: &Value,
     store: &mut HomewalkAdmissionStore<'_>,
     grants: &[IssuedCapability],

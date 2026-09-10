@@ -12,6 +12,18 @@ fail() {
 
 test_target_for() {
   case "$1" in
+    human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
+      |human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context \
+      |human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes \
+      |human_teaching_cases::human_teaching_changed_event_identity_is_a_conflict \
+      |human_teaching_cases::human_teaching_http_authorizes_before_body_and_rechecks_after_body \
+      |human_teaching_cases::human_teaching_rejects_roles_keys_source_spoofing_and_revoked_retry \
+      |human_teaching_cases::human_teaching_signed_malformed_payloads_do_not_append \
+      |human_teaching_cases::human_teaching_does_not_upgrade_installed_policy_or_old_teaching \
+      |human_teaching_cases::human_teaching_expiry_at_final_write_rolls_back_every_effect \
+      |human_teaching_cases::human_teaching_http_bounds_body_deadline_and_conflicts)
+      printf 'homewalk_admission_postgres\n'
+      ;;
     current_consent_receiver \
       |current_consent_manifest_scope \
       |current_consent_transaction_controls \
@@ -71,7 +83,113 @@ test_target_for() {
       |native_mcap_members::native_mcap_member_rechecks_source_visibility_after_selector_io \
       |native_mcap_members::native_mcap_member_observes_signed_withdrawal_during_selector_io \
       |native_mcap_members::native_mcap_member_charges_extra_catalog_read_before_protected_io \
-      |native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending)
+      |native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending \
+      |native_mapping::native_mapping_confirm_new_writes_real_source_bound_identity_effect \
+      |native_mapping::native_mapping_reject_retains_open_hypothesis_without_resolution \
+      |native_mapping::native_mapping_unresolved_records_only_canonical_unresolved_review \
+      |native_mapping::native_mapping_retry_reopens_ancillary_original \
+      |native_mapping::native_mapping_retry_denies_current_native_withdrawal \
+      |native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect \
+      |native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs \
+      |native_mapping::native_mapping_denies_unconfigured_native_privacy_pair \
+      |native_mapping::proposed_claims::native_import_creates_real_proposed_claim_for_explicit_canonical_place \
+      |native_mapping::proposed_claims::native_proposed_claim_is_refused_by_actual_generic_projection_owner \
+      |native_mapping::proposed_claims::native_proposed_claim_allows_actual_human_same_with_immutable_original_subject \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_missing_canonical_place \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_type \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_privacy_scope \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_original_unmapped_external_shelf \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_post_effect_denial_rolls_back_claim_edges_and_mapping \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_retry_reopens_original_and_denies_withdrawal \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_current_world_profile_pin \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_model_binding_pin \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_denies_current_expired_effect_signer \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_rejected_identity_retains_mapping_without_claim \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_unresolved_identity_retains_mapping_without_claim \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_exact_aggregate_read_budget_succeeds \
+      |native_mapping::proposed_claims::negative::native_proposed_claim_one_byte_below_aggregate_read_budget_denies_before_mapping_io \
+      |native_mapping::proposed_claims::multiselector::native_proposed_claim_retains_two_disjoint_exact_selector_edges \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_exact_extra_read_budget_succeeds \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_one_byte_below_extra_read_budget_denies_before_mapping_io \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_denied_extra_mapping_source_rolls_back_parent_segment \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_missing_extra_original_has_no_canonical_effects \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_tampered_extra_original_has_no_canonical_effects \
+      |native_mapping::proposed_claims::multiselector::native_multiselector_post_effect_denial_rolls_back_claim_identity_and_segments \
+      |native_mapping::proposed_claims::multiselector::cold_owner::native_claim_cold_owners_recover_exact_receipt_and_two_derivations \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_extra_original_preserves_history_and_recovers \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_tampered_extra_original_quarantines_without_mutating_history \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_ancillary_document_denies_without_new_effects \
+      |native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_current_withdrawal_denies_without_rewriting_history \
+      |native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_participant_controller_key_denies_retry \
+      |native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_import_capability_denies_retry \
+      |controller_revocation::direct_app_revocation_rejects_hidden_purpose_and_retains_exact_retry \
+      |controller_revocation::direct_app_revocation_waits_for_native_controller_transaction \
+      |controller_revocation::latch::keys::revocation_latch_preserves_expired_grant_revocation \
+      |controller_revocation::latch::keys::revocation_latch_signed_big_endian_sql_vectors \
+      |controller_revocation::latch::keys::revocation_latch_uses_real_high_bit_controller_fingerprint \
+      |controller_revocation::latch::privileges::revocation_latch_keeps_existing_isolation_retry_and_db_record_time \
+      |controller_revocation::latch::privileges::revocation_latch_keeps_invoker_privileges_and_copy_denial \
+      |controller_revocation::latch::privileges::revocation_latch_savepoint_rollback_releases_but_session_unlock_cannot \
+      |controller_revocation::latch::revocation_latch_denies_hidden_grant_and_absent_context \
+      |controller_revocation::latch::revocation_latch_denies_wrong_and_null_scope_before_wait \
+      |controller_revocation::public_revoke_waits_for_native_controller_transaction_then_denies_retry \
+      |native_mapping::human_teaching_claims::currentness::human_denies_hidden_current_source_policy_before_native_lookup \
+      |native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping \
+      |native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping \
+      |native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim \
+      |native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_hash \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_id \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_event_selection \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_ordinal \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_package \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_predicate \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_revision \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_session \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_valid_time \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_other_value \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_rewritten_subject \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension \
+      |native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source \
+      |native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry \
+      |native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry \
+      |native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired \
+      |native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_denied_extra_source_has_no_side_effects \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_exact_budget_appends_two_edges_without_other_effects \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_one_byte_below_budget_denies_before_ancillary_io \
+      |native_mapping::human_teaching_claims::multiselector::human_multiselector_retry_reopens_exact_extra_original \
+      |native_mapping::human_teaching_claims::races::human_claim_write_holds_current_consent_until_commit \
+      |native_mapping::human_teaching_claims::races::human_import_expiry_during_real_claim_write_rolls_back_every_effect \
+      |native_mapping::human_teaching_claims::retry_state::human_retry_refuses_changed_canonical_append_content \
+      |native_mapping::human_teaching_claims::retry_state::human_retry_refuses_missing_derived_from_without_repair \
+      |native_mapping::human_teaching_claims::retry_state::human_retry_refuses_multiple_canonical_claims_for_one_assertion \
+      |native_mapping::human_teaching_claims::transactions::human_denies_ambiguous_separate_assertion_without_rewriting_prior_claim \
+      |native_mapping::human_teaching_claims::transactions::human_edge_failure_rolls_back_real_claim_without_orphan_id \
+      |native_mapping::human_teaching_claims::transactions::human_missing_event_segment_association_is_not_repaired \
+      |native_mapping::human_teaching_claims::transactions::human_missing_evidence_index_is_not_repaired \
+      |native_mapping::human_teaching_claims::transactions::human_post_claim_policy_denial_rolls_back_and_allows_clean_retry \
+      |native_mapping::human_teaching_claims::transactions::human_rejects_object_in_place_slot \
+      |native_mapping::human_teaching_claims::transactions::human_rejects_other_place_privacy_scope \
+      |native_mapping::human_teaching_claims::transactions::human_requires_actual_place \
+      |native_mapping::human_teaching_claims::transactions::human_requires_current_import_grant_after_source_admission \
+      |native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent \
+      |native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller \
+      |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
+      |native_startup::native_startup_process_preserves_review_pending_across_restart \
+      |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
+      |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
+      |native_startup::native_startup_rejects_ambiguous_receiver_endpoint \
+      |native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration \
+      |native_startup::native_startup_rejects_nonregular_or_readable_private_files \
+      |native_startup::native_startup_rejects_broad_or_shared_database_credentials \
+      |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
+      |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
+      |native_startup::native_startup_never_installs_missing_source_policy \
+      |native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_distinct_when_human_confirms_new \
+      |native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_unresolved_when_human_abstains)
       printf 'homewalk_native_import\n'
       ;;
     identity_evidence_normalization_is_exact_atomic_and_current \
@@ -346,6 +464,16 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
+  human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
+  human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes
+  human_teaching_cases::human_teaching_changed_event_identity_is_a_conflict
+  human_teaching_cases::human_teaching_http_authorizes_before_body_and_rechecks_after_body
+  human_teaching_cases::human_teaching_rejects_roles_keys_source_spoofing_and_revoked_retry
+  human_teaching_cases::human_teaching_signed_malformed_payloads_do_not_append
+  human_teaching_cases::human_teaching_does_not_upgrade_installed_policy_or_old_teaching
+  human_teaching_cases::human_teaching_expiry_at_final_write_rolls_back_every_effect
+  human_teaching_cases::human_teaching_http_bounds_body_deadline_and_conflicts
   current_consent_receiver
   current_consent_manifest_scope
   current_consent_transaction_controls
@@ -404,6 +532,112 @@ default_tests=(
   native_mcap_members::native_mcap_member_rechecks_source_visibility_after_selector_io
   native_mcap_members::native_mcap_member_charges_extra_catalog_read_before_protected_io
   native_mcap_members::native_mcap_member_without_catalog_stores_retryable_pending
+  native_mapping::native_mapping_confirm_new_writes_real_source_bound_identity_effect
+  native_mapping::native_mapping_reject_retains_open_hypothesis_without_resolution
+  native_mapping::native_mapping_unresolved_records_only_canonical_unresolved_review
+  native_mapping::native_mapping_retry_reopens_ancillary_original
+  native_mapping::native_mapping_retry_denies_current_native_withdrawal
+  native_mapping::native_mapping_post_effect_policy_denial_rolls_back_every_canonical_effect
+  native_mapping::native_mapping_denies_current_expired_signer_despite_historical_inputs
+  native_mapping::native_mapping_denies_unconfigured_native_privacy_pair
+  native_mapping::proposed_claims::native_import_creates_real_proposed_claim_for_explicit_canonical_place
+  native_mapping::proposed_claims::native_proposed_claim_is_refused_by_actual_generic_projection_owner
+  native_mapping::proposed_claims::native_proposed_claim_allows_actual_human_same_with_immutable_original_subject
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_missing_canonical_place
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_type
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_canonical_endpoint_privacy_scope
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_original_unmapped_external_shelf
+  native_mapping::proposed_claims::negative::native_proposed_claim_post_effect_denial_rolls_back_claim_edges_and_mapping
+  native_mapping::proposed_claims::negative::native_proposed_claim_retry_reopens_original_and_denies_withdrawal
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_current_world_profile_pin
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_wrong_model_binding_pin
+  native_mapping::proposed_claims::negative::native_proposed_claim_denies_current_expired_effect_signer
+  native_mapping::proposed_claims::negative::native_proposed_claim_rejected_identity_retains_mapping_without_claim
+  native_mapping::proposed_claims::negative::native_proposed_claim_unresolved_identity_retains_mapping_without_claim
+  native_mapping::proposed_claims::negative::native_proposed_claim_exact_aggregate_read_budget_succeeds
+  native_mapping::proposed_claims::negative::native_proposed_claim_one_byte_below_aggregate_read_budget_denies_before_mapping_io
+  native_mapping::proposed_claims::multiselector::native_proposed_claim_retains_two_disjoint_exact_selector_edges
+  native_mapping::proposed_claims::multiselector::native_multiselector_exact_extra_read_budget_succeeds
+  native_mapping::proposed_claims::multiselector::native_multiselector_one_byte_below_extra_read_budget_denies_before_mapping_io
+  native_mapping::proposed_claims::multiselector::native_multiselector_denied_extra_mapping_source_rolls_back_parent_segment
+  native_mapping::proposed_claims::multiselector::native_multiselector_missing_extra_original_has_no_canonical_effects
+  native_mapping::proposed_claims::multiselector::native_multiselector_tampered_extra_original_has_no_canonical_effects
+  native_mapping::proposed_claims::multiselector::native_multiselector_post_effect_denial_rolls_back_claim_identity_and_segments
+  native_mapping::proposed_claims::multiselector::cold_owner::native_claim_cold_owners_recover_exact_receipt_and_two_derivations
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_extra_original_preserves_history_and_recovers
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_tampered_extra_original_quarantines_without_mutating_history
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_missing_ancillary_document_denies_without_new_effects
+  native_mapping::proposed_claims::multiselector::cold_owner::denials::native_claim_cold_current_withdrawal_denies_without_rewriting_history
+  native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_participant_controller_key_denies_retry
+  native_mapping::proposed_claims::multiselector::cold_owner::expiry::native_claim_cold_expired_import_capability_denies_retry
+  controller_revocation::direct_app_revocation_rejects_hidden_purpose_and_retains_exact_retry
+  controller_revocation::direct_app_revocation_waits_for_native_controller_transaction
+  controller_revocation::latch::keys::revocation_latch_preserves_expired_grant_revocation
+  controller_revocation::latch::keys::revocation_latch_signed_big_endian_sql_vectors
+  controller_revocation::latch::keys::revocation_latch_uses_real_high_bit_controller_fingerprint
+  controller_revocation::latch::privileges::revocation_latch_keeps_existing_isolation_retry_and_db_record_time
+  controller_revocation::latch::privileges::revocation_latch_keeps_invoker_privileges_and_copy_denial
+  controller_revocation::latch::privileges::revocation_latch_savepoint_rollback_releases_but_session_unlock_cannot
+  controller_revocation::latch::revocation_latch_denies_hidden_grant_and_absent_context
+  controller_revocation::latch::revocation_latch_denies_wrong_and_null_scope_before_wait
+  controller_revocation::public_revoke_waits_for_native_controller_transaction_then_denies_retry
+  native_mapping::human_teaching_claims::currentness::human_denies_hidden_current_source_policy_before_native_lookup
+  native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping
+  native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping
+  native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim
+  native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_hash
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_candidate_id
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_event_selection
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_ordinal
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_package
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_predicate
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_revision
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_session
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_valid_time
+  native_mapping::human_teaching_claims::hostile::human_rejects_other_value
+  native_mapping::human_teaching_claims::hostile::human_rejects_rewritten_subject
+  native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension
+  native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source
+  native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry
+  native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry
+  native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired
+  native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_denied_extra_source_has_no_side_effects
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_exact_budget_appends_two_edges_without_other_effects
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_one_byte_below_budget_denies_before_ancillary_io
+  native_mapping::human_teaching_claims::multiselector::human_multiselector_retry_reopens_exact_extra_original
+  native_mapping::human_teaching_claims::races::human_claim_write_holds_current_consent_until_commit
+  native_mapping::human_teaching_claims::races::human_import_expiry_during_real_claim_write_rolls_back_every_effect
+  native_mapping::human_teaching_claims::retry_state::human_retry_refuses_changed_canonical_append_content
+  native_mapping::human_teaching_claims::retry_state::human_retry_refuses_missing_derived_from_without_repair
+  native_mapping::human_teaching_claims::retry_state::human_retry_refuses_multiple_canonical_claims_for_one_assertion
+  native_mapping::human_teaching_claims::transactions::human_denies_ambiguous_separate_assertion_without_rewriting_prior_claim
+  native_mapping::human_teaching_claims::transactions::human_edge_failure_rolls_back_real_claim_without_orphan_id
+  native_mapping::human_teaching_claims::transactions::human_missing_event_segment_association_is_not_repaired
+  native_mapping::human_teaching_claims::transactions::human_missing_evidence_index_is_not_repaired
+  native_mapping::human_teaching_claims::transactions::human_post_claim_policy_denial_rolls_back_and_allows_clean_retry
+  native_mapping::human_teaching_claims::transactions::human_rejects_object_in_place_slot
+  native_mapping::human_teaching_claims::transactions::human_rejects_other_place_privacy_scope
+  native_mapping::human_teaching_claims::transactions::human_requires_actual_place
+  native_mapping::human_teaching_claims::transactions::human_requires_current_import_grant_after_source_admission
+  native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent
+  native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller
+  native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range
+  native_startup::native_startup_process_preserves_review_pending_across_restart
+  native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
+  native_startup::native_startup_default_process_keeps_native_owner_uninstalled
+  native_startup::native_startup_rejects_ambiguous_receiver_endpoint
+  native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration
+  native_startup::native_startup_rejects_nonregular_or_readable_private_files
+  native_startup::native_startup_rejects_broad_or_shared_database_credentials
+  native_startup::native_startup_human_route_requires_separate_explicit_opt_in
+  native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
+  native_startup::native_startup_never_installs_missing_source_policy
+  native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_distinct_when_human_confirms_new
+  native_mapping::second_view::native_mapping_lookalike_second_anchor_remains_unresolved_when_human_abstains
   native_document_reads_exact_signed_whole_objects_without_effects
   native_document_rejects_changed_sources_scope_and_revoked_policy
   native_document_rechecks_relational_visibility_after_read

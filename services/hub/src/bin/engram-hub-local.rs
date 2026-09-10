@@ -29,6 +29,7 @@ use engram_hub::evidence::{
 use engram_hub::grpc::events::GrpcAppendEvents;
 use engram_hub::grpc::sync::CompositeEngramMemoryService;
 use engram_hub::homewalk::admission::{HomewalkAdmissionStore, LocalHomewalkContext};
+use engram_hub::homewalk::startup::LocalReceivingStartup;
 use engram_hub::http::events::router as http_router;
 use engram_hub::http::evidence::router as evidence_http_router;
 use engram_hub::http::evidence_upload::router as evidence_upload_http_router;
@@ -60,6 +61,8 @@ const SOURCE_POLICY_FILE: &str = "ENGRAM_HUB_LOCAL_SOURCE_POLICY_FILE";
 const SOURCE_POLICY_SHA256: &str = "ENGRAM_HUB_LOCAL_SOURCE_POLICY_SHA256";
 const HOMEWALK_PROFILE_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_FILE";
 const HOMEWALK_PROFILE_SHA256: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_SHA256";
+const HOMEWALK_RECEIVING_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_FILE";
+const HOMEWALK_RECEIVING_SHA256: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_SHA256";
 const MAX_SOURCE_POLICY_BYTES: u64 = 1_048_576;
 const GRPC_BIND: &str = "ENGRAM_HUB_LOCAL_GRPC_BIND";
 const HTTP_BIND: &str = "ENGRAM_HUB_LOCAL_HTTP_BIND";
@@ -106,6 +109,7 @@ struct Config {
     database_url: String,
     source_policy_file: Option<SourcePolicyFile>,
     homewalk_profile: Option<SourcePolicyFile>,
+    homewalk_receiving: Option<SourcePolicyFile>,
     grpc_bind: SocketAddr,
     http_bind: SocketAddr,
     scope: TrustedEventScope,
@@ -163,6 +167,8 @@ impl Config {
             SOURCE_POLICY_SHA256,
             HOMEWALK_PROFILE_FILE,
             HOMEWALK_PROFILE_SHA256,
+            HOMEWALK_RECEIVING_FILE,
+            HOMEWALK_RECEIVING_SHA256,
         ] {
             let value = std::env::var_os(name)
                 .map(std::ffi::OsString::into_string)
@@ -181,6 +187,12 @@ impl Config {
         validate_local_database_url(&database_url)?;
         let source_policy_file = source_policy_file(&mut read)?;
         let homewalk_profile = homewalk_profile_file(&mut read)?;
+        let homewalk_receiving = receiving_profile_file(&mut read)?;
+        if homewalk_receiving.is_some() && homewalk_profile.is_none() {
+            return Err(
+                "Homewalk receiving requires an explicit pinned Homewalk profile".to_owned(),
+            );
+        }
         if homewalk_profile.is_some() && source_policy_file.is_none() {
             return Err("Homewalk ingress requires an explicit pinned source policy".to_owned());
         }
@@ -212,6 +224,7 @@ impl Config {
             database_url,
             source_policy_file,
             homewalk_profile,
+            homewalk_receiving,
             grpc_bind,
             http_bind,
             scope,
@@ -431,7 +444,25 @@ async fn run() -> Result<(), String> {
     let config = Config::from_environment()?;
     let policy = local_source_admission_policy(config.source_policy_file.as_ref())?;
     let policy_bytes = policy.exact_bytes().to_vec();
-    let mut homewalk_store = build_homewalk_store(&config, &policy_bytes).await?;
+    let context = load_homewalk_context(&config)?;
+    let receiving = if let Some(pin) = &config.homewalk_receiving {
+        Some(
+            LocalReceivingStartup::from_pinned_file(
+                &pin.path,
+                pin.sha256,
+                context
+                    .as_ref()
+                    .ok_or_else(|| "Homewalk receiving requires a source profile".to_owned())?,
+                &policy,
+                &config.database_url,
+            )
+            .await
+            .map_err(|error| error.to_string())?,
+        )
+    } else {
+        None
+    };
+    let mut homewalk_store = build_homewalk_store(&config, &policy_bytes, context).await?;
     let registrations = adapter_schema_registrations();
     let sink = SiteEventBatchSink::open_local_candidate(
         &config.database_url,
@@ -449,9 +480,11 @@ async fn run() -> Result<(), String> {
     let append = Arc::new(AppendEvents::new(sink));
     let mut http = http_router(Arc::clone(&append), config.scope.clone());
     if let Some(homewalk) = homewalk_store {
-        http = http.merge(engram_hub::http::homewalk::router(Arc::new(
-            tokio::sync::Mutex::new(homewalk),
-        )));
+        let store = Arc::new(tokio::sync::Mutex::new(homewalk));
+        http = http.merge(match receiving {
+            Some(receiving) => receiving.into_router(store),
+            None => engram_hub::http::homewalk::router(store),
+        });
     }
     if let Some(evidence) = local_evidence_http {
         http = http.merge(evidence);
@@ -594,10 +627,22 @@ fn homewalk_profile_file(
     })
 }
 
-async fn build_homewalk_store(
-    config: &Config,
-    policy: &[u8],
-) -> Result<Option<HomewalkAdmissionStore<'static>>, String> {
+fn receiving_profile_file(
+    read: &mut impl FnMut(&str) -> Option<String>,
+) -> Result<Option<SourcePolicyFile>, String> {
+    source_policy_file(&mut |name| {
+        read(if name == SOURCE_POLICY_FILE {
+            HOMEWALK_RECEIVING_FILE
+        } else {
+            HOMEWALK_RECEIVING_SHA256
+        })
+    })
+    .map_err(|_| {
+        "Homewalk receiving requires a bounded absolute path and exact SHA-256 together".to_owned()
+    })
+}
+
+fn load_homewalk_context(config: &Config) -> Result<Option<LocalHomewalkContext>, String> {
     let Some(pin) = &config.homewalk_profile else {
         return Ok(None);
     };
@@ -628,6 +673,18 @@ async fn build_homewalk_store(
     if !context.matches_hub_scope(&config.scope) {
         return Err(invalid());
     }
+    Ok(Some(context))
+}
+
+async fn build_homewalk_store(
+    config: &Config,
+    policy: &[u8],
+    context: Option<LocalHomewalkContext>,
+) -> Result<Option<HomewalkAdmissionStore<'static>>, String> {
+    let Some(context) = context else {
+        return Ok(None);
+    };
+    let invalid = || "Homewalk source profile is unavailable, invalid or mismatched".to_owned();
     let policy = SourceAdmissionPolicySnapshot::compile(policy.to_vec().into_boxed_slice())
         .map_err(|_| invalid())?;
     let store = HomewalkAdmissionStore::open_local_candidate(
