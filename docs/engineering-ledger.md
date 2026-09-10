@@ -15356,6 +15356,43 @@ remain pending. This is not full E05/E07 acceptance, public transport/DTO,
 qualified native Claim/Belief, architecture approval or empirical field proof.
 
 
+## 2026-09-10 — E-07 measured Inspector read validation delivery
+
+Signed executable source `cf01b9755bfec1d67e4def7482a2935a79e02b38` passed lint, nine registered measured PostgreSQL cases within the full test prefix, recovered property validation, and seven persistent-demo tests. The full `just test` command remains FAIL after a shared-cache property executable wrote reports under its prior build worktree. Rebuilding only that package and rerunning the exact final property step passed on unchanged clean source. Independent Standards/Spec recovery reviews support aggregate coverage without repeating the successful prefix; no single full-command PASS is claimed.
+
+The append-only evidence preserves original failures, source snapshots, reviews, recovery provenance and 215 verified members; archive SHA256 `cdf1ba06750f698e5512ca40d633b6501c0751f1a73f0acd689e9899c896e8ed`. See [task report](task-reports/E-07-native-measured-read-20260910.md). This delivery adds documentation/evidence only after tested source; no additional full suite run for that documentation delta. Public DTO, canonical native Belief/Claim, Homewalk/device and native architecture approval remain pending.
+
+
+## 2026-09-10 - NP-GOV-01 adapter source review increment
+
+Additive source-only review of 13 pinned hardware adapter/registry/transport files,
+1,533 lines: 196 of 2,513 reviewed plans, 2,317 remaining. Prior183 evidence
+and rows preserved; no implementation or qualification credit.
+See [task report](task-reports/NP-GOV-01-adapter-review-20260910.md).
+Focused static schema/archive/union/link/whitespace receipts retained externally;
+full gates and all runtime/hardware checks NOT_RUN. Independent review and
+delivery remain pending. No architecture or policy approval inferred.
+
+### NP-GOV-01 adapter census independent review receipt
+
+Both frozen-candidate review axes completed with zero outstanding findings. Standards independently checked 14 archive members, unchanged prior183 rows, exact196 union and append-only ledger; Spec checked mappings and source-only acceptance boundaries. Coordinator corroborated two full pinned transport bodies,353 lines, without runtime. New source-review count is196/2513,2317 still missing; no implementation, architecture or device qualification inferred. Full review texts retained in NP-GOV-01-adapter-review-20260910.md.
+
+
+## 2026-09-10 - NP-GOV-01 vendor lifecycle source review increment
+
+Additive source-only review of 15 pinned vendor lifecycle/topology/manifest files,
+1,981 lines: 211 of 2,513 reviewed plans, 2,302 remaining. Prior196 evidence
+and rows preserved; no implementation or qualification credit.
+See [task report](task-reports/NP-GOV-01-vendor-review-20260910.md).
+Focused static schema/archive/union/link/whitespace receipts retained externally;
+full gates and all runtime/hardware checks NOT_RUN. Independent review and
+delivery remain pending. No architecture or policy approval inferred.
+
+### NP-GOV-01 vendor census independent review receipt
+
+Frozen211candidate passed both documentation review axes with zero outstanding findings. Standards verified archive/union/history; Spec verified mappings and source-only qualification limits. Coordinator independently read611lines across completeA750 and specifiedPiper sections, with pinned source identity checks. Full review texts retained in NP-GOV-01-vendor-review-20260910.md.211/2513sourceplans reviewed,2302missing; no product runtime, physical authority, native architecture approval or SDK qualification inferred.
+
+
 ## 2026-09-10 — Native current identity read pending delivery
 
 The internal Inspector MemoryRead consumer now reuses the existing native

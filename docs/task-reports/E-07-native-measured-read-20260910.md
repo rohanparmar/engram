@@ -1,5 +1,22 @@
 # Inspector native measurement explanations
 
+Status: bounded implementation and local aggregate validation complete; delivery under review. Full E-07 and device acceptance remain pending.
+
+[Verified 215-member evidence archive](../campaigns/persistent-memory/evidence/e07-native-measured-read-20260910/FINAL-measured-read-evidence-v2.tar.gz) and [member manifest](../campaigns/persistent-memory/evidence/e07-native-measured-read-20260910/FINAL-measured-read-evidence-v2.manifest.json).
+
+## Final source validation and remaining acceptance
+
+The final executable source is signed commit `cf01b9755bfec1d67e4def7482a2935a79e02b38`. Formatting and the 341-entry generated manifest were verified before that freeze. `just lint` passed in 55.65 seconds. The full `just test` command ran for 2059.82 seconds and **failed** at its final property-report validation. All preceding top-level checks completed successfully under the existing fail-fast script, including the nine registered native measurement cases and cross-language golden-event conformance.
+
+The isolated reproduction established that the shared-cache property executable embedded the previous worktree's `CARGO_MANIFEST_DIR`, writing reports there while validation correctly expected the current worktree. Only the property package's build cache was cleared. A mistyped recipe invocation failed before running tests and is preserved separately. The actual `just property-test` rebuilt the package and passed; a second narrow run recorded complete before/after source identity, environment, script hashes, and recovered report hashes on the same clean commit. Both independent recovery reviews support combining the successful full-run prefix with this corrected final step. This is **recovered aggregate test coverage**, not a passing single `just test` invocation. No product source was changed to obtain recovery, and no report was copied into place to bypass validation.
+
+`just memory-demo-persistence-test` separately passed all seven tests in 92.106 seconds (92.33 seconds runner), on unchanged clean source. The runtime evidence remains synthetic/local. Full E-07, public observation DTO/lineage semantics, canonical native Claim/Belief qualification, Homewalk device acceptance and native architecture approval remain pending. The missing other laptop does not waive those gates.
+
+The historical sections below describe their original checkpoints; subsequent completion of local delivery checks does not retroactively change their recorded failures or acceptance limits.
+
+## Historical implementation checkpoints
+
+
 Status: real consuming explanation/coordinate tracers GREEN; bounded slice incomplete. Base f27579d1d3f0ac7b22aa161f4fbe00f8f95e27a6. No commit/merge/full E05/E07 or public/native qualification acceptance.
 
 The trusted Inspector owner optionally installs the existing MeasurementProfile. Its MemoryRead transaction composes retained native import IDs with existing ReviewQualification results after reopening previously normalized evidence. Numeric evaluation uses the database clock; candidate world/record selectors cannot supply evaluated_at or configuration. All output stays buffered until final source/controller/consent checks succeed. Existing Import/Review roles, generic native qualification refusal and preparation-before-consent-lock ordering remain unchanged. No read path normalizes or writes canonical truth.
