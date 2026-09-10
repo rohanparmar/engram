@@ -14,7 +14,7 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "08c2e8a6bc9f21c84259f4190596cb49ddd23a96403100d656481d22400da5d6"
+      "sha256": "39beec9faad7d072aa52e5a9681ec3f0686ea7f70e314413a008866a6fb8dbf2"
     },
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
