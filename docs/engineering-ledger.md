@@ -15391,3 +15391,28 @@ delivery remain pending. No architecture or policy approval inferred.
 ### NP-GOV-01 vendor census independent review receipt
 
 Frozen211candidate passed both documentation review axes with zero outstanding findings. Standards verified archive/union/history; Spec verified mappings and source-only qualification limits. Coordinator independently read611lines across completeA750 and specifiedPiper sections, with pinned source identity checks. Full review texts retained in NP-GOV-01-vendor-review-20260910.md.211/2513sourceplans reviewed,2302missing; no product runtime, physical authority, native architecture approval or SDK qualification inferred.
+
+
+## 2026-09-10 — Observation lineage and uncertainty RFC draft
+
+Add a new [Draft/Pending RFC](rfcs/proposed-observation-lineage-and-uncertainty.md)
+for the M5-009/C02 decision gap, preserving every prior RFC and glossary meaning.
+The [report](task-reports/M5-009-observation-lineage-rfc-20260910.md) records
+external proposal revision01 provenance and its original review limits. Proposed
+receiver-owned acquisition lineage, derived graph and correlation assessment
+remain distinct; unknown uncertainty requires a versioned public representation.
+Schema/encoding and bounded concurrent graph rules must be reviewed before any
+canonical write. No code, protocol, approval or task status changes; independent
+count remains zero. Proposed tests and full runtime gates are NOT RUN for this
+assigned documentation-only prerequisite. Maintainer review/decision and DCO
+delivery remain pending; no native architecture or qualification is accepted.
+
+
+### Observation lineage RFC Draft review
+
+Independent Standards and coordinator Spec reviews of the original three-path
+52cd5e4-based Draft found zero demonstrated defects. Exact review texts and
+hashes are appended to the task report; prior ledger/report history and the RFC
+proposal are preserved. Review covers a Draft discussion artifact only, not
+acceptance, schema/encoding decisions, implementation, runtime or native/policy
+approval. DCO and draft PR delivery remain pending.
