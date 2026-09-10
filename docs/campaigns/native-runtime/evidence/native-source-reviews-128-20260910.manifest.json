@@ -76,14 +76,7 @@
     }
   },
   "byte_verified_members": 17,
-  "disjoint_batch_counts": [
-    31,
-    35,
-    25,
-    7,
-    8,
-    22
-  ],
+  "disjoint_batch_counts": [31, 35, 25, 7, 8, 22],
   "combined_exact_union": true,
   "tracked_files": 2513,
   "reviewed_files": 128,

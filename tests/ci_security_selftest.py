@@ -335,27 +335,44 @@ class CiSecuritySelfTest(unittest.TestCase):
         # Exercise the replay boundary after that validation, without acquiring images.
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            paths = ["deploy/compose/otel/builder-config.yaml",
-                     "deploy/compose/otel/collect-module-licenses.sh"]
+            paths = [
+                "deploy/compose/otel/builder-config.yaml",
+                "deploy/compose/otel/collect-module-licenses.sh",
+            ]
             expected = b"original authenticated bytes\n"
             for relative in paths:
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(expected)
-            manifest = {"source": {"ocb_image": "fixture", "go_builder_image": "fixture",
-                                   "upstream_assets": [], "proxy": "fixture", "sumdb": "fixture"},
-                        "build": {}, "generated": {}, "graph": {},
-                        "repository_inputs": {relative: hashlib.sha256(expected).hexdigest()
-                                              for relative in paths}}
+            manifest = {
+                "source": {
+                    "ocb_image": "fixture",
+                    "go_builder_image": "fixture",
+                    "upstream_assets": [],
+                    "proxy": "fixture",
+                    "sumdb": "fixture",
+                },
+                "build": {},
+                "generated": {},
+                "graph": {},
+                "repository_inputs": {
+                    relative: hashlib.sha256(expected).hexdigest() for relative in paths
+                },
+            }
             for relative in paths:
                 with self.subTest(relative=relative):
                     (root / relative).write_bytes(b"substituted after validation")
-                    with mock.patch.object(GO_PROVENANCE, "ROOT", root), \
-                         mock.patch.object(GO_PROVENANCE, "validate_local_docker"), \
-                         mock.patch.object(GO_PROVENANCE, "ensure_docker_image"), \
-                         mock.patch.object(GO_PROVENANCE, "copy_regular_file_from_image"), \
-                         mock.patch.object(GO_PROVENANCE, "run_docker_tool",
-                                           side_effect=AssertionError("changed input reached execution")):
+                    with (
+                        mock.patch.object(GO_PROVENANCE, "ROOT", root),
+                        mock.patch.object(GO_PROVENANCE, "validate_local_docker"),
+                        mock.patch.object(GO_PROVENANCE, "ensure_docker_image"),
+                        mock.patch.object(GO_PROVENANCE, "copy_regular_file_from_image"),
+                        mock.patch.object(
+                            GO_PROVENANCE,
+                            "run_docker_tool",
+                            side_effect=AssertionError("changed input reached execution"),
+                        ),
+                    ):
                         with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "hash differs"):
                             GO_PROVENANCE.verify_generated_otel(manifest)
                     (root / relative).write_bytes(expected)
@@ -384,11 +401,16 @@ class CiSecuritySelfTest(unittest.TestCase):
                 max_output_bytes=1024,
             )
 
-        with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "combined fixture output exceeds"):
+        with self.assertRaisesRegex(
+            GO_PROVENANCE.ProvenanceError, "combined fixture output exceeds"
+        ):
             GO_PROVENANCE.run_bounded_process(
                 [sys.executable, "-c", "import os; os.write(1,b'x'*400); os.write(2,b'x'*400)"],
-                cwd=ROOT, environment=os.environ.copy(), label="combined fixture",
-                timeout_seconds=5, max_output_bytes=512,
+                cwd=ROOT,
+                environment=os.environ.copy(),
+                label="combined fixture",
+                timeout_seconds=5,
+                max_output_bytes=512,
             )
 
         with self.assertRaisesRegex(
@@ -409,8 +431,8 @@ class CiSecuritySelfTest(unittest.TestCase):
             root = Path(temporary)
             docker = root / "docker"
             state = root / "daemon-container.json"
-            docker.write_text("#!" + sys.executable + "\n" +
-                "import sys, os, json, pathlib, time\n"
+            docker.write_text(
+                "#!" + sys.executable + "\n" + "import sys, os, json, pathlib, time\n"
                 "state=pathlib.Path(os.environ['FIXTURE_DOCKER_STATE'])\n"
                 "if sys.argv[1]=='run':\n"
                 " state.write_text(json.dumps(sys.argv))\n"
@@ -422,18 +444,35 @@ class CiSecuritySelfTest(unittest.TestCase):
                 " args=json.loads(state.read_text()); name=args[args.index('--name')+1]\n"
                 " assert sys.argv[3]==name and name.startswith('engram-provenance-')\n"
                 " state.unlink()\n"
-                "else: sys.exit(2)\n")
+                "else: sys.exit(2)\n"
+            )
             docker.chmod(0o755)
-            for mode, error in [("timeout", "timed out"), ("output", "output exceeds"),
-                                ("exit", "failed"), ("encoding", "non-UTF-8")]:
-                with self.subTest(mode=mode), mock.patch.dict(os.environ, {
-                    "PATH": str(root) + os.pathsep + os.environ.get("PATH", ""),
-                    "FIXTURE_DOCKER_STATE": str(state), "FIXTURE_DOCKER_MODE": mode,
-                }):
+            for mode, error in [
+                ("timeout", "timed out"),
+                ("output", "output exceeds"),
+                ("exit", "failed"),
+                ("encoding", "non-UTF-8"),
+            ]:
+                with (
+                    self.subTest(mode=mode),
+                    mock.patch.dict(
+                        os.environ,
+                        {
+                            "PATH": str(root) + os.pathsep + os.environ.get("PATH", ""),
+                            "FIXTURE_DOCKER_STATE": str(state),
+                            "FIXTURE_DOCKER_MODE": mode,
+                        },
+                    ),
+                ):
                     with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, error):
                         GO_PROVENANCE.run_docker_tool(
-                            "fixture", "/fixture", [], mounts=[], workdir="/tmp",
-                            timeout_seconds=1, max_output_bytes=1024,
+                            "fixture",
+                            "/fixture",
+                            [],
+                            mounts=[],
+                            workdir="/tmp",
+                            timeout_seconds=1,
+                            max_output_bytes=1024,
                         )
                     self.assertFalse(state.exists(), "daemon container survives client termination")
 
@@ -444,22 +483,37 @@ class CiSecuritySelfTest(unittest.TestCase):
             replacement = root / "replacement.tar.gz"
             destination = root / "out"
             destination.mkdir()
-            expected_hash = self.write_hostile_go_provenance_archive(original, [
-                ("source-root", None, tarfile.DIRTYPE),
-                ("source-root/original", b"original", tarfile.REGTYPE),
-            ])
-            self.write_hostile_go_provenance_archive(replacement, [
-                ("source-root", None, tarfile.DIRTYPE),
-                ("source-root/substituted", b"substituted", tarfile.REGTYPE),
-            ])
+            expected_hash = self.write_hostile_go_provenance_archive(
+                original,
+                [
+                    ("source-root", None, tarfile.DIRTYPE),
+                    ("source-root/original", b"original", tarfile.REGTYPE),
+                ],
+            )
+            self.write_hostile_go_provenance_archive(
+                replacement,
+                [
+                    ("source-root", None, tarfile.DIRTYPE),
+                    ("source-root/substituted", b"substituted", tarfile.REGTYPE),
+                ],
+            )
             open_archive = tarfile.open
+
             def replace_at_extraction(*args, **kwargs):
                 original.write_bytes(replacement.read_bytes())
                 return open_archive(*args, **kwargs)
-            with mock.patch.object(GO_PROVENANCE.tarfile, "open", side_effect=replace_at_extraction):
-                extracted = GO_PROVENANCE.extract_authenticated_source(original, destination, {
-                    "archive_root": "source-root", "archive_sha256": expected_hash,
-                })
+
+            with mock.patch.object(
+                GO_PROVENANCE.tarfile, "open", side_effect=replace_at_extraction
+            ):
+                extracted = GO_PROVENANCE.extract_authenticated_source(
+                    original,
+                    destination,
+                    {
+                        "archive_root": "source-root",
+                        "archive_sha256": expected_hash,
+                    },
+                )
             self.assertEqual((extracted / "original").read_bytes(), b"original")
             self.assertFalse((extracted / "substituted").exists())
 
@@ -469,16 +523,24 @@ class CiSecuritySelfTest(unittest.TestCase):
             source = root / "source.tar.gz"
             destination = root / "out"
             destination.mkdir()
-            digest = self.write_hostile_go_provenance_archive(source, [
-                ("source-root", None, tarfile.DIRTYPE),
-                ("source-root/tiny", b"tiny", tarfile.REGTYPE),
-            ])
+            digest = self.write_hostile_go_provenance_archive(
+                source,
+                [
+                    ("source-root", None, tarfile.DIRTYPE),
+                    ("source-root/tiny", b"tiny", tarfile.REGTYPE),
+                ],
+            )
             self.assertGreater(source.stat().st_size, 64)
             with mock.patch.object(GO_PROVENANCE, "MAX_ARCHIVE_REGULAR_BYTES", 64):
                 with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "snapshot exceeds"):
-                    GO_PROVENANCE.extract_authenticated_source(source, destination, {
-                        "archive_root": "source-root", "archive_sha256": digest,
-                    })
+                    GO_PROVENANCE.extract_authenticated_source(
+                        source,
+                        destination,
+                        {
+                            "archive_root": "source-root",
+                            "archive_sha256": digest,
+                        },
+                    )
             self.assertEqual(list(destination.iterdir()), [])
 
     def make_go_provenance_fixture(

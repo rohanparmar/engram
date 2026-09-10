@@ -20,7 +20,6 @@ ADDITIONS = (
     "services/hub/tests/homewalk/native_mapping/current_identity/adversarial.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/retained.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/hostile.rs",
-
     "docs/rfcs/proposed-native-human-source-claims.md",
     "services/hub/src/homewalk/admission/human_teaching_resolution.rs",
     "services/hub/src/homewalk/admission/native/human_teaching.rs",

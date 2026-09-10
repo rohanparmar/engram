@@ -1126,7 +1126,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "1ae233a180559b599507f2b95113be42d2eedd827b575fd319e910dc1413b607"
+      "sha256": "b88cf43ca87dadd70744c1a71fd6c4e8b7fd4c3b986dc5f137b92cf9531dccd7"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",

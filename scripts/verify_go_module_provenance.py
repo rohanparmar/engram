@@ -316,11 +316,16 @@ def run_bounded_process(
             # Docker owns the worker separately from its CLI process group.
             cleanup = run_bounded_process(
                 ["docker", "rm", "--force", container_name],
-                cwd=cwd, environment=environment, label="owned provenance container cleanup",
-                timeout_seconds=10, max_output_bytes=4096,
+                cwd=cwd,
+                environment=environment,
+                label="owned provenance container cleanup",
+                timeout_seconds=10,
+                max_output_bytes=4096,
             )
             if cleanup.returncode != 0:
-                raise ProvenanceError(f"{label}: {error}; owned container cleanup failed") from error
+                raise ProvenanceError(
+                    f"{label}: {error}; owned container cleanup failed"
+                ) from error
         raise
     finally:
         selector.close()
@@ -2286,7 +2291,10 @@ def run_go(
         cwd = ROOT
     try:
         completed = run_bounded_process(
-            command, cwd=cwd, environment=environment, label="Go provenance tool",
+            command,
+            cwd=cwd,
+            environment=environment,
+            label="Go provenance tool",
         )
     except (OSError, subprocess.SubprocessError) as error:
         raise ProvenanceError(f"cannot execute Go {' '.join(arguments)}") from error

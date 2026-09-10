@@ -27,11 +27,20 @@ from its common ancestor. No entries were discarded or rewritten. The
 and [manifest](../campaigns/native-runtime/evidence/reviewed-slices-integration-20260910.manifest.json)
 retain six byte-verified receipts, including composed-source equivalence.
 
-All13 OTel,3 Hyper and27 E05 changed non-documentation paths match their reviewed
+At the merge checkpoint, all13 OTel,3 Hyper and27 E05 changed non-documentation paths matched their reviewed
 input versions exactly. The RFC/census inputs change documentation only. The
 C-02 manifest was regenerated from the combined canonical sources and verified
 at331 members, preserving both the Hyper Cargo.lock hash and E05 coverage.
 All integration merge commits carry DCO sign-off.
+
+The first combined formatter exited0 but changed three Python files and the
+128-review JSON manifest, so the runner stopped before lint/test rather than
+certifying a changing tree. The three Python ASTs and manifest JSON values are
+identical before/after; the original128 manifest bytes remain in the139 archive.
+C-02 was regenerated to bind the formatted generator bytes. This formatting-only
+successor is frozen separately for the complete gates. Original formatter output,
+patch and structural-equivalence receipt remain in the external integration
+receipts; no successful test or replay is relabeled as a new execution.
 
 ## Required combined verification
 
