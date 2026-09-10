@@ -9,8 +9,8 @@ use engram_core::entity::EntityId;
 use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_hub::claims::ClaimStoreContext;
 use engram_hub::homewalk::admission::{
-    CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore, NativeImportOwner,
-    NativeReadCandidates, NativeReadConsumption,
+    CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore, MeasurementProfile,
+    NativeImportOwner, NativeReadCandidates, NativeReadConsumption, ReviewQualification,
 };
 use engram_projection_engine::{
     read_world_memory, read_world_memory_diff, RebuildError, RebuildPoint, WorldDiffRequest,
@@ -112,6 +112,7 @@ pub(crate) struct InstalledWorldReadOwner {
     subject: Uuid,
     profile: WorldMemoryProfile,
     native: Option<NativeImportOwner>,
+    measurements: Option<MeasurementProfile>,
 }
 impl InstalledWorldReadOwner {
     pub(crate) const fn new(
@@ -127,7 +128,13 @@ impl InstalledWorldReadOwner {
             subject,
             profile,
             native,
+            measurements: None,
         }
+    }
+    // Trusted installation only; request bodies cannot supply measurement configuration.
+    pub(crate) fn with_measurements(mut self, measurements: MeasurementProfile) -> Self {
+        self.measurements = Some(measurements);
+        self
     }
 }
 #[derive(Clone)]
@@ -141,8 +148,14 @@ enum CanonicalRead {
 }
 pub(crate) struct InspectorWorldView {
     canonical: CanonicalRead,
+    native_qualifications: Vec<(Uuid, ReviewQualification)>,
 }
 impl InspectorWorldView {
+    // Separate source explanations; no populated canonical Belief or observation DTO.
+    pub(crate) fn native_qualifications(&self) -> &[(Uuid, ReviewQualification)] {
+        &self.native_qualifications
+    }
+
     pub(crate) fn entries(&self) -> &[WorldReadEntry] {
         match &self.canonical {
             CanonicalRead::Single(r) => r.entries(),
@@ -316,35 +329,49 @@ impl PostgresInspectorData {
             secret,
             profile,
             native,
+            measurements,
             ..
         } = &mut *owner;
         // This concrete callback performs only the subordinate canonical read and
         // bounded in-memory assembly; it never streams or returns a use witness.
-        let result = store
-            .consume_current_native_read(secret, &candidates, profile, native.as_mut(), || async {
-                let mut client = self
-                    .ownership
-                    .connect()
-                    .await
-                    .map_err(|_| HomewalkAdmissionError::Database)?;
-                let read = canonical_read(&mut client, context, targets, request.mode).await;
-                let (value, dependencies, claims) = match read {
-                    Ok(canonical) => {
-                        let view = InspectorWorldView { canonical };
-                        match view.dependencies(request.max_items, request.max_bytes) {
-                            Ok((dependencies, claims)) => (Ok(view), dependencies, claims),
-                            Err(error) => (Err(error), vec![], vec![]),
+        let (result, native_qualifications) = store
+            .consume_current_native_read(
+                secret,
+                &candidates,
+                profile,
+                measurements.as_ref(),
+                native.as_mut(),
+                || async {
+                    let mut client = self
+                        .ownership
+                        .connect()
+                        .await
+                        .map_err(|_| HomewalkAdmissionError::Database)?;
+                    let read = canonical_read(&mut client, context, targets, request.mode).await;
+                    let (value, dependencies, claims) = match read {
+                        Ok(canonical) => {
+                            let view = InspectorWorldView {
+                                canonical,
+                                native_qualifications: Vec::new(),
+                            };
+                            match view.dependencies(request.max_items, request.max_bytes) {
+                                Ok((dependencies, claims)) => (Ok(view), dependencies, claims),
+                                Err(error) => (Err(error), vec![], vec![]),
+                            }
                         }
-                    }
-                    Err(error) => (Err(map_rebuild(error)), vec![], vec![]),
-                };
-                // Even buffered errors pass the final current-access check;
-                // revoked callers never receive stale results or diagnostics.
-                Ok(NativeReadConsumption::new(value, dependencies, claims))
-            })
+                        Err(error) => (Err(map_rebuild(error)), vec![], vec![]),
+                    };
+                    // Even buffered errors pass the final current-access check;
+                    // revoked callers never receive stale results or diagnostics.
+                    Ok(NativeReadConsumption::new(value, dependencies, claims))
+                },
+            )
             .await
             .map_err(map_admission)?;
-        result
+        result.map(|mut view| {
+            view.native_qualifications = native_qualifications;
+            view
+        })
     }
 }
 fn map_admission(error: HomewalkAdmissionError) -> InspectorWorldError {

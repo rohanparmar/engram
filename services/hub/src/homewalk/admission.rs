@@ -23,7 +23,7 @@ pub use qualification::identity::{
 };
 pub use qualification::{
     CandidateQualification, EvidenceDependencyRoot, MeasurementProfile,
-    RetainedMeasurementArtifact, ReviewQualification,
+    RetainedMeasurementArtifact, RetainedMeasurementSource, ReviewQualification,
 };
 pub use review::ResolvedReviews;
 pub(crate) use schemas::decode_retained_source;

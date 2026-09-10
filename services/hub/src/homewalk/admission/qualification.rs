@@ -26,6 +26,28 @@ use super::{
 use crate::events::scope_transaction;
 use crate::homewalk::identities::NormalizedIdentityEvidence;
 
+/// Exact owner-admitted measurement source. Numeric checks remain separate reasons;
+/// these coordinates are not observation qualification or a reusable permission.
+pub struct RetainedMeasurementSource {
+    event_id: uuid::Uuid,
+    actor_id: uuid::Uuid,
+    measurement: engram_core::proto::HomewalkObservationMeasurement,
+}
+impl RetainedMeasurementSource {
+    #[must_use]
+    pub const fn event_id(&self) -> uuid::Uuid {
+        self.event_id
+    }
+    #[must_use]
+    pub const fn actor_id(&self) -> uuid::Uuid {
+        self.actor_id
+    }
+    #[must_use]
+    pub const fn measurement(&self) -> &engram_core::proto::HomewalkObservationMeasurement {
+        &self.measurement
+    }
+}
+
 /// Per-candidate check results. Unknown reasons are first-class retained facts.
 pub struct CandidateQualification {
     candidate_id: String,
@@ -80,9 +102,16 @@ pub struct ReviewQualification {
     producer_namespace: String,
     source_profile_sha256: [u8; 32],
     normalized_evidence: Option<NormalizedIdentityEvidence>,
+    measurement_sources: Vec<RetainedMeasurementSource>,
 }
 
 impl ReviewQualification {
+    /// Exact correlated inputs; absent uncertainty must remain absent.
+    #[must_use]
+    pub fn measurement_sources(&self) -> &[RetainedMeasurementSource] {
+        &self.measurement_sources
+    }
+
     #[must_use]
     pub fn candidates(&self) -> &[CandidateQualification] {
         &self.candidates
@@ -306,6 +335,7 @@ pub(crate) fn assemble_qualification(
         producer_namespace: context.producer_namespace().into(),
         source_profile_sha256: *context.profile_sha256(),
         normalized_evidence: source_checks.normalized,
+        measurement_sources: bound.measurements.into_values().flatten().collect(),
     })
 }
 

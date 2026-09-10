@@ -327,7 +327,16 @@ test_target_for() {
       printf 'inspector_world\n'
       ;;
     inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection \
-      |inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks)
+      |inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_explanation_uses_retained_source_and_current_consent \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_profile_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_unselected_time_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_candidate_hash_substitution_denies_read \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_source_selector_substitution_denies_read \
+      |inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing \
+      |inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal)
       printf 'inspector_native_world\n'
       ;;
     postgres_registered_robot_is_visible_through_route \
@@ -492,6 +501,15 @@ default_tests=(
   inspector::world_tests::populated::inspector_world_grant_expiry_during_canonical_read_discards_buffered_projection
   inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection
   inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks
+  inspector::world_tests::native::measured::inspector_world_native_measurement_explanation_uses_retained_source_and_current_consent
+  inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty
+  inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown
+  inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_profile_stays_unknown
+  inspector::world_tests::native::measured::inspector_world_native_measurement_unselected_time_stays_unknown
+  inspector::world_tests::native::measured::inspector_world_native_measurement_candidate_hash_substitution_denies_read
+  inspector::world_tests::native::measured::inspector_world_native_measurement_source_selector_substitution_denies_read
+  inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing
+  inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
   human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
   human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes
