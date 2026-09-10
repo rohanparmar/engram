@@ -15147,3 +15147,10 @@ At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge,
   documentation/archive changes leave all non-documentation bytes identical to
   the independently reviewed and runtime-tested final22 source map. Integrated
   gates and broader campaign qualification remain separate.
+
+- **NP-GOV-02 scoped native architecture decision preparation (2026-09-10):**
+  Clarify D-01/D-03 direction, D-02 nonpublic evaluation, separately gated public
+  contracts/effect leases and later empirical qualification. Preserve Homewalk
+  ownership and require named arbitration before shared operation. The [report](task-reports/NP-GOV-02-native-architecture-decision.md)
+  keeps RFC Draft/Pending and original specifications/plans intact; no locked
+  decision, task completion, profile activation or qualification is accepted.

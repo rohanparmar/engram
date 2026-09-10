@@ -54,7 +54,7 @@ an ordinary implementation ADR cannot settle it.
 | Scope | Proposed decision | Approval boundary |
 |---|---|---|
 | D-01: optional native product profile | Extend decision 3 to permit an optional Engram-owned application platform; the default core remains a memory, validation, compilation and authorization substrate independently consumable by other runtimes. | Explicit human approval of this bounded locked-decision extension and recorded RFC acceptance. |
-| D-02: live-stream plane | Qualify Zenoh and shared memory for optional high-rate local observations/setpoints, with explicit peer configuration and bounded QoS. EMP Protobuf/gRPC remains public protocol; NATS remains default internal site event transport. | Public architecture and canonical wire/SDK review before profile contract promotion. Replacement of locked decisions 20 or 28 is outside this proposal. |
+| D-02: live-stream evaluation only | Evaluate Zenoh and shared memory within nonpublic, optional test profiles for high-rate observations, explicit peers and bounded QoS. EMP Protobuf/gRPC remains the public protocol; NATS remains the default site event transport. | No public stream wire, SDK, effect lease or setpoint permission is approved here. Any public carrier/protocol extension requires a separate explicit review against locked decisions 20, 21 and 28 before promotion. |
 | D-03: native physics profile | Qualify MuJoCo as the first native physics track while preserving Homewalk's LiDAR-first/LingBot/OpenUSD/Habitat reference and its acceptance obligations. | Explicit acceptance of the additional native engine/profile scope; separate review is required to replace a Homewalk reference or assert cross-engine equivalence. |
 
 Proposed wording for the decision-3 extension, for a maintainer to accept or
@@ -63,6 +63,15 @@ compilation and authorization substrate. An optional, explicitly enabled
 Engram-owned robot application platform may compose that core without weakening
 its trust boundaries or imposing its runtime dependencies on core consumers.”
 This text does not edit or supersede the canonical locked decision while Draft.
+
+The requested human decisions are **D-01 architectural direction** (the bounded
+decision-3 extension) and **D-03 architectural direction** (an additional native
+physics track). D-02 requests evaluation scope only, not a new public protocol.
+A maintainer may accept, reject or defer each scope separately. Any eventual
+record must identify this exact RFC revision, the approved and deferred scopes,
+required reviewers, explicit human approval, date, rationale and follow-up tasks.
+Neither an architecture decision nor a successful evaluation marks a capability
+DONE or supplies implementation, deployment or empirical qualification evidence.
 
 ### Ownership and installation
 
@@ -83,6 +92,14 @@ One deployed session has one explicit owner for each robot resource, task and
 operator connection. Existing Homewalk planner/simulator/cockpit ownership stays
 in place until a named compatibility-preserving handoff is reviewed. This RFC
 sets a boundary; it does not silently transfer cross-repository responsibilities.
+
+No existing Homewalk ownership transfers under the requested decision. Initial
+native evaluation uses separately named sessions and resources. Before shared
+runtime contract promotion or any shared operation, the receiving profile must
+name the authoritative session/resource allocator, task arbitrator, operator
+connection owner and authorized release/takeover actor, including generation and
+failure behavior. A compatibility-preserving handoff requires its own reviewed
+agreement and consumer evidence; installing a supervisor cannot claim ownership.
 
 Core startup and ordinary package listing must remain usable without Zenoh,
 robot SDKs, CUDA, Blender, MuJoCo or a browser build toolchain. Runtime activation
@@ -112,6 +129,15 @@ inputs; they must be reconciled into accepted canonical contracts and generated
 bindings. They cannot introduce second authoritative Event, Claim, Decision,
 Execution or Outcome models. Existing [HTTP projections](https://github.com/rohanparmar/engram/blob/9e93795/api/README.md)
 retain their declared scope and authentication limitations.
+
+The D-02 evaluation is nonpublic. Describing Zenoh as a separate plane does not
+exempt an externally consumed stream payload, carrier or API from canonical
+protocol review. Public stream messages, discovery and SDK interfaces require
+an explicit accepted contract and compatibility decision, including any necessary
+extension of locked decision 20; ROS remains an adapter under decision 21.
+No JSON draft becomes normative through this RFC. Any evaluation involving
+setpoints is confined to non-actuating test inputs; publishing protected effects
+or issuing leases remains blocked by the separate D-05/D-06 gates below.
 
 The effect plane must preserve current policy/Authority before MemTrust,
 commit-time reauthorization and durable Execution identity. A future bounded
@@ -208,34 +234,46 @@ license approval or redistribution decision is made by this Draft.
 
 ## Validation and observability
 
-Acceptance requires independently retained evidence for each boundary:
+### Architecture decision prerequisites
 
-1. Record the non-conflicted maintainer decision and explicit human approval
-   scope for the locked architecture change. Preserve original decisions and
-   link any accepted successor text rather than silently replacing history.
-2. Complete NP-GOV-01's pinned per-file source/disposition and registry graph
+Before recording a scoped architecture decision, identify the required domain,
+security, safety, privacy and compatibility reviewers under GOVERNANCE; retain
+the public discussion/PR and their disposition. A non-conflicted maintainer must
+record each accepted, rejected or deferred D scope with rationale and explicit
+human approval for the locked-decision extension. Preserve original decisions
+and link accepted successor text. These governance steps are pending. They do
+not depend on claiming that the proposed runtime has already been implemented.
+
+### Later implementation and profile qualification gates
+
+The following require independently retained implementation evidence. They remain
+mandatory after architectural direction is decided; none is satisfied or waived
+by that decision. Dependent implementation must respect task prerequisites or an
+explicit reviewed bounded assignment.
+
+1. Complete NP-GOV-01's pinned per-file source/disposition and registry graph
    mapping, including non-Python/CLI/asset surfaces; reconcile NP-GOV-02 existing
    contracts and missing qualification. A partial census is not full parity.
-3. Prove a clean memory-only install/startup with native packages absent and
+2. Prove a clean memory-only install/startup with native packages absent and
    runtime disabled. Prove native ownership with DimOS imports blocked and
    Dimensional service access denied, while declared optional libraries remain
    separately identified.
-4. Qualify native canonical contracts across four languages, old fixture bytes,
+3. Qualify native canonical contracts across four languages, old fixture bytes,
    unsupported versions, malformed input and generated bindings. Check scope,
    unauthorized RPC/teleop, restart, cancellation, stale source and revocation.
-5. Exercise explicit local/remote peer configuration, discovery containment,
+4. Exercise explicit local/remote peer configuration, discovery containment,
    producer loss, queue overflow, stale frames, decoder failure and slow readers.
    A stalled preview must not starve a qualified effect/watchdog path. Retain
    actual latency/resource limits only after measurement, not guessed values.
-6. Run actual MuJoCo state evolution and sensor/control fixtures on declared
+5. Run actual MuJoCo state evolution and sensor/control fixtures on declared
    engine/robot/scene versions; retain separate Homewalk Habitat and captured
    geometry acceptance. Qualify frame transforms, ground-truth isolation,
    scene-cache invalidation and explicit approximation/fallback reporting.
-7. Before any protected native effect, close D-05/D-06 with authority, execution
+6. Before any protected native effect, close D-05/D-06 with authority, execution
    reservation, lease expiry, boot/generation, uncertain dispatch and stop/hold
    evidence for the exact device/profile. No physical success follows from a
    contract/mock/replay/physics result.
-8. Complete artifact/source/SBOM/notice/security review, narrow checks and required
+7. Complete artifact/source/SBOM/notice/security review, narrow checks and required
    `just fmt`, `just lint`, `just test` at one immutable implementation revision.
    Preserve every skipped or unavailable integration and release check.
 
