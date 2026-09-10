@@ -57,6 +57,13 @@ success does not qualify deployable images, aggregate security/legal scans or
 full M0-011 completion. Any new implementation failure requires a real fix and
 appropriate new evidence; observation timeouts do not justify restarting a live run.
 
+The formatted candidate passed the unchanged-source formatter gate, then lint
+correctly rejected its missing shared-shell input (SC1091/SC2154). The existing
+lint array now explicitly includes the shared identity-case list and its E05
+caller. The exact expanded ShellCheck surface passed in1.908s without suppressing
+warnings. The original failure and focused correction are retained externally;
+full lint/test/persistence remain pending at the corrected source revision.
+
 ## Compatibility, safety and remaining acceptance
 
 No new protocol, migration, generated binding, policy or model promotion is
