@@ -15518,3 +15518,15 @@ Python/pnpm setup and just fmt PASS with no frozen-file changes. Both independen
 in the [report](task-reports/M0-011-rcgen-0-14-10-20260911.md). Four non-document
 paths remain tested05 bytes. Combined full gates/security and signed delivery
 pending; no M0-011, hosted or production-identity acceptance inferred.
+
+## 2026-09-11 — M0-011 language runtime dependency preparation
+
+Prepared PR 182 JavaScript protobuf/noble-hashes/tsx, PR 179 Python protobuf, and PR 180 coverage updates on unmerged combined candidate `896b2fc32ce776a132e5ed0ed0dc616db3334493`. Canonical metadata resolution and C-02 regeneration succeeded; parsed uv closure preserves unrelated dependencies, and JavaScript manifests/lock exactly match the reviewed PR 182 head. Ruff, clang-format, generators, protocol and golden fixtures remain unchanged. Runtime compatibility, actual coverage report production, fmt/lint/full tests and security acceptance are NOT_RUN for this candidate; no completion or merge claim. See [task report](task-reports/M0-011-language-runtime-20260911.md).
+
+### M0-011 language runtime narrow validation checkpoint
+
+On unchanged preparation source, Python and TypeScript language gates passed 2 tests each with actual coverage reports and verified report manifests; Python measured total coverage was 23%. Their golden runtimes independently matched committed fixtures and all seven outputs agreed. SDK crypto passed 18 tests, generic-gRPC passed 5, and LeRobot passed 6 using local fixtures. Pinned formatting passed without source changes. The canonical OSV dependency scan retry passed; the original pre-scan mise trust failure remains retained. Full preparation Spec/Standards review bodies and exact receipt hashes are appended to the [task report](task-reports/M0-011-language-runtime-20260911.md). Full lint/test, four-language and clean delivery acceptance remain pending; no live hardware or broader M0-011 completion claim.
+
+## 2026-09-11 — M0-011 language runtime checkpoint review
+
+Both independent frozen17 reviews report zero actionable findings; exact texts and hashes are appended to the [task report](task-reports/M0-011-language-runtime-20260911.md). Receipt18 documentation links, selftests and strict MkDocs PASS in3.572 seconds with source unchanged. Seven non-document candidate files retain reviewed06/17 identities. Full lint/test, four-language/security and signed delivery remain pending; no merge or M0-011 completion claim.
