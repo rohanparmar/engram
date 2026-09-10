@@ -15458,6 +15458,13 @@ recovery limits. Independent review and delivery pending.
 Independent Standards and Spec reviews of the integrated status addendum reported zero actionable findings. Full review text is retained in the task report; the reviewed addendum remains unchanged. DCO source checkpoint and remote delivery follow separately.
 
 
+## Lineage RFC strict documentation link correction
+
+CRC integration lint caught ten valid repository paths that fall outside MkDocs documentation files. An isolated strict build reproduced the ten warnings; changing only the ten URL destinations to the RFC original source revision made it pass. The [task report](task-reports/DOCS-lineage-source-links-20260910.md) retains original RFC bytes, red/green logs and exact target hashes. No warning suppression, proposed semantics or approval change. Review/delivery pending; CRC final gates still pending.
+
+Both independent review axes found zero actionable findings. Final documentation checks passed; full reviews are retained in the correction report. The CRC lint failure remains preserved and its runtime gates remain pending.
+
+
 ## 2026-09-10 - CRC1.5.1 focused consumer validation
 
 Exact direct pins and root/fuzz resolver closure move crc32fast to1.5.1 with
