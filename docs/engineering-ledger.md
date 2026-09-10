@@ -15010,3 +15010,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   still expects38. Correct that explicit test pin only. The [report](task-reports/E-05-integrated-schema-version-20260910.md)
   retains the actual full-gate RED and all11 version-contract GREEN results.
   Combined gates, review and campaign acceptance remain separate.
+
+- **NP-GOV-01 source-review prerequisite (2026-09-10):** Preserve the new
+  integrated plan and all55 native input files. Retain pinned2,513-path census
+  and31 actual file reviews. Add public CLI verification of exact review-plan
+  links and negative fixtures, registered in root tests. The [report](task-reports/NP-GOV-01-source-review-prerequisite.md)
+  distinguishes passing ten-test tooling checks from2,482 unreviewed paths and
+  pending combined gates; no task or qualification status is advanced.

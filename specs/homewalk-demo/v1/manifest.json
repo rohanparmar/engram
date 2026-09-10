@@ -414,7 +414,7 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "73e164a5f77d7c66ef4d416851cc150876d4ea133bdfadf22f9f4e874197ea7f"
+      "sha256": "647d1457b4ed79c084543c8ddc7d4d99a2840f6c8c13c214304781456cbf8bf0"
     },
     {
       "path": "services/hub/Cargo.toml",

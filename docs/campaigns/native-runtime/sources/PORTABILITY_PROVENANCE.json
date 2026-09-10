@@ -1,0 +1,29 @@
+{
+  "date": "2026-09-10",
+  "purpose": "Portable planning references with originals retained byte-for-byte",
+  "archives": [
+    {
+      "file": "planning-original-20260910.tar.gz",
+      "sha256": "0ad13b6263a57f2a092b8de4d552721686d09e8dfd2553e350b9aadcf195e444",
+      "file_count": 8
+    },
+    {
+      "file": "native-dimos-spec-20260907.tar.gz",
+      "sha256": "4ad98252f72d799daeca945a60b482c93fdb00d79dc112ee3d390b119b364a66",
+      "file_count": 55
+    }
+  ],
+  "link_replacements": {
+    "SOURCE_INVENTORY.md": 79
+  },
+  "product_spec_and_delivery_plan_byte_unchanged": true,
+  "bounds": "These are user-supplied planning/specification sources only, not the DimOS Git checkout, LFS payloads or vendor runtime. Archive preservation is not license approval, contract promotion or implementation evidence.",
+  "verification_commands": [
+    {
+      "command": "python3 scripts/check_docs_links.py docs/planning/2026-09-10-integrated-product",
+      "exit_code": 0,
+      "stdout": "Repository-aware documentation link check passed.",
+      "scope": "planning directory only"
+    }
+  ]
+}
