@@ -15017,3 +15017,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   links and negative fixtures, registered in root tests. The [report](task-reports/NP-GOV-01-source-review-prerequisite.md)
   distinguishes passing ten-test tooling checks from2,482 unreviewed paths and
   pending combined gates; no task or qualification status is advanced.
+
+- **NP-GOV-02 scoped native architecture decision preparation (2026-09-10):**
+  Clarify D-01/D-03 direction, D-02 nonpublic evaluation, separately gated public
+  contracts/effect leases and later empirical qualification. Preserve Homewalk
+  ownership and require named arbitration before shared operation. The [report](task-reports/NP-GOV-02-native-architecture-decision.md)
+  keeps RFC Draft/Pending and original specifications/plans intact; no locked
+  decision, task completion, profile activation or qualification is accepted.
