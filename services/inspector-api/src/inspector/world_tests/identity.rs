@@ -1,4 +1,4 @@
-//! Current canonical identity through the actual consuming MemoryRead owner.
+//! Current canonical identity through the actual consuming `MemoryRead` owner.
 use super::*;
 use engram_hub::homewalk::admission::IdentityCheckState;
 use engram_validators::homewalk_demo::{Reason, Verdict};
@@ -15,6 +15,10 @@ async fn inspector_world_native_identity_hidden_declaration_cannot_bypass_retain
     Box::pin(current_mapping_case(true)).await;
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "preserve ordered native setup, exact current mapping, visibility denial and no-write checks"
+)]
 async fn current_mapping_case(hide_declaration: bool) {
     let all = native_mapping::fixture_data();
     let mut run = native_mapping::prepare_with(all.clone()).await;
@@ -226,6 +230,10 @@ async fn current_mapping_case(hide_declaration: bool) {
 
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual reviewed native mapping owners"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "preserve the actual canonical reversal and before-after current identity read oracle"
+)]
 async fn inspector_world_native_identity_reversal_is_current_at_historical_cut() {
     use native_mapping::current_identity::{adversarial, ready_same};
     let (all, mut run, receipt) = ready_same().await;
