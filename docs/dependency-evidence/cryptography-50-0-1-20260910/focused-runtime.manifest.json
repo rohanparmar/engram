@@ -1,0 +1,29 @@
+{
+  "tested_commit": "cdeb6a5c6b5b1d06792c5be81bd1722c291195f4",
+  "archive": "focused-runtime.tar.gz",
+  "archive_sha256": "8773f7964c17004d949ca3ce0b187a5471213e0c69b2203ed0cf109261167f48",
+  "members": {
+    "07-golden-runtime.log": "6fd70b96f62b35d173e5b391df25316506b2c888d72512276bca6ea884f9e1f1",
+    "03-golden.log": "06147d001ab2e20a37d0d5b0071448f6bf403d79e428654b42b81cb08b727f27",
+    "06-golden-generate.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "01-loaded-backend.json": "b048be359a9f5f7789f8692a1e1fc5e56608ddec933683947d3166c8434689ec",
+    "05-homewalk.json": "319c3a51831c62e4b2655a25726674addac7e94781daeaaac743efe6009c441a",
+    "08-artifact-identity.json": "9407bd79c55d54762a59a3a13475706acbe567c29334b4c1fc78d5fb457595dc",
+    "04-adapter.json": "b23314f7295d6b70fdb476b2adee2e52e3a0ad67cd00a7da82f11fc825f8cdad",
+    "05-homewalk.log": "c0cb541a53643611e7885d9625734b7da28efa3d0948e70877ea4358b1c3f349",
+    "03-golden.json": "cba413a3bb7d75ecb95fd385147391b9150a1d4a43600b5ebc69eb8dee81cbf7",
+    "01-loaded-backend.log": "f7aca00c92cf1a4795bb7abe15646cebed0c9b13fffd39d2e956982c3a11ef7c",
+    "06-golden-generate.json": "3055a273017e37e8fee8b32b54bac467bb2de494948fbe0302073e29dbfe0e1a",
+    "04-adapter.log": "cd4082c0a06ce8dd85741c7d933592267ec8da95a36ad313fce58be9d052cbb0",
+    "02-crypto.json": "18b167a6c96265e538d60c046652a260f0c9f54629d93bf1200c42035548a632",
+    "run-narrow.py": "145f44e6f4a5dc4d5533331e095691ad7da8856974458b896b98819e22739987",
+    "02-crypto.log": "58963c0ee4c1aab490093a31fd1f7991b3cd30785cbbf58eac065ba8b01aa24c",
+    "07-golden-runtime.json": "54465a19d91ca46ef86f0a8db71d66e564f92eb9983f19ec43492f86ad59aa95",
+    "source-audit/REVIEW.md": "4b279381c663ec2e92f5b17a94bfd747fcc47fa56c6d36217e0fd786733b27aa",
+    "source-audit/sdist.diff": "7fededf7ed1cd98594afffb1a54f7953b0dbb36fde4ce3e2c8a702363937087d",
+    "source-audit/changed-paths.json": "8ef4fd97c8c81c3bd0e235c38ad64f8f70b7955f5d3e0e4f39f655d8cb5e34c6",
+    "source-audit/wheel-inspection.json": "d40d5214af48939cec6682d306d1c17a084f981e9066ac22ba8f3946d3b67692",
+    "source-audit/openssl-20260825-advisory.txt": "eb8914d564766f1cbf1e5a77a4262bc07729c2d3dcb22d272041d6db61e5bd4e",
+    "source-audit/bot.patch": "1f456959ba85793bbea4018a91958cacd2f6a8a45880ef29258c7836b6e09d1e"
+  }
+}

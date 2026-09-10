@@ -15198,3 +15198,7 @@ retains conflict/equivalence evidence and explicit pending combined gates.
 No canonical task completion, native architecture acceptance or physical/model/
 Homewalk qualification is implied. Independent integration review and exact
 full-gate receipts remain prerequisites to main promotion.
+
+## 2026-09-10 — Cryptography50.0.1 focused dependency integration
+
+Maintainer-signed cherry-pick of PR173 preserves original bot history and advances only exact cryptography pins/lock artifacts plus canonical331-member consumer hashes. Isolated Python3.12.13 loaded cryptography50.0.1/OpenSSL4.0.2;136 focused Python tests, exact20-member golden regeneration and Python golden runtime passed. The [bounded report](task-reports/M0-011-cryptography-50-0-1-20260910.md) binds archive receipts to clean testedcdeb6a5 and retains source/license/qualification limits. Independent review, combined full gates and security/release acceptance remain pending.
