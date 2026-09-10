@@ -15004,3 +15004,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   The actual historical cold-start cause is not inferred from this fixture.
   Fixed integrated full/persistence gates, independent review and campaign
   acceptance remain separate; no canonical task status advances.
+
+- **E-05 integrated schema-version assertion (2026-09-10):** Recovered candidate
+  metadata/migration39 correctly reaches the CLI while its Python assertion
+  still expects38. Correct that explicit test pin only. The [report](task-reports/E-05-integrated-schema-version-20260910.md)
+  retains the actual full-gate RED and all11 version-contract GREEN results.
+  Combined gates, review and campaign acceptance remain separate.
