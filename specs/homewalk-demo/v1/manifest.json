@@ -814,7 +814,7 @@
     },
     {
       "path": "services/projection-engine/src/rebuild_postgres/world_read.rs",
-      "sha256": "66253a53b85279a191ed53585ddc02ef587a6c4f573c131834b25ad5bea7839f"
+      "sha256": "d38bc34682864104363542ad5e6635aede1b54d68e689cd1fedd6ab5a8779e9c"
     },
     {
       "path": "services/projection-engine/tests/homewalk_guard.rs",

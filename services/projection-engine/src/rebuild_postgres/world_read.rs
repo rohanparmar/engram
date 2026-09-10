@@ -100,12 +100,12 @@ impl WorldDiffRequest {
         }
         let before = WorldReadRequest::new(
             context.clone(),
-            targets.clone(),
+            targets,
             RebuildPoint::RecordedThrough(before_recorded_as_of),
         )?;
         let after = WorldReadRequest::new(
             context,
-            targets,
+            before.targets.clone(),
             RebuildPoint::RecordedThrough(recorded_as_of),
         )?;
         Ok(Self { before, after })
