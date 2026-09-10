@@ -15354,3 +15354,17 @@ receipt hashes preserve its limits. Canonical generator registration is added;
 regeneration, formatting, lint/full tests/persistence and durable signed delivery
 remain pending. This is not full E05/E07 acceptance, public transport/DTO,
 qualified native Claim/Belief, architecture approval or empirical field proof.
+
+
+## 2026-09-10 - CRC1.5.1 focused consumer validation
+
+Exact direct pins and root/fuzz resolver closure move crc32fast to1.5.1 with
+verified published package checksum; canonical C02 manifest regenerated.
+Dedicated macOS ARM target/jobs1 consumer tests passed17 MCAP indexer and7
+native archive cases, no failures or ignored tests, at unchanged six-path cf01
+candidate. The pinned Rust1.97.1 source correction removes the earlier blanket
+hold; toolchain portability and absent x86 execution remain explicit.
+See [task report](task-reports/M0-011-crc32fast-pinned-validation-20260910.md).
+Full gates, independent final review and DCO delivery remain pending; no merge,
+M0-011 completion, runtime-wide or device qualification claimed. Historical
+preparation/failure/review evidence and six-path freeze are preserved externally.
