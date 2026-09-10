@@ -1,7 +1,8 @@
 # Inspector current world-memory consumption
 
-Status: reviewed internal source checkpoint; full fixed-source gates and delivery pending. No merge or full E-07 acceptance claimed.
+Status: verified internal implementation checkpoint; full fixed-source gates passed. Full E-07 product acceptance remains incomplete; no main merge is claimed by this report.
 Fixed base: `08c35b0b7715258440326d4ef991d5b11ed24ac1`.
+Tested source: `f27579d1d3f0ac7b22aa161f4fbe00f8f95e27a6` (clean before/after both final runtime gates).
 
 ## Behavior implemented so far
 
@@ -27,7 +28,8 @@ consent-access auditing remains distinct from canonical writes.
 
 ## Observed focused evidence
 
-Receipts currently live in `/tmp/engram-e07-inspector-current-read-20260910/`.
+Receipts are retained in the durable archive below; original working receipts
+remain in `/tmp/engram-e07-inspector-current-read-20260910/`.
 These are local disposable PostgreSQL fixtures, not captured Homewalk, model,
 physics or device qualification. Tests ran with the pinned database image
 `sha256:7b03c974aff38e7dfbdb4544b0f07e584d97b26c862fa8eb8285f75154853998`.
@@ -84,10 +86,11 @@ origin/Entity locks or duplicate graph traversal have been added.
 Final formatting (`just fmt`), canonical manifest generation/verification of
 340 files, and focused Hub/Inspector all-targets Clippy passed in receipts
 50–53. Both source review axes found no remaining material source defect after
-recording the origin-test correction. Repository-wide `just lint`, `just test`,
-required persistence checks and durable final evidence delivery remain pending. The earlier integration's
-unreproduced Pause Protocol failure remains separately recorded and unresolved;
-its diagnostic successes are not a replacement full-gate pass.
+recording the origin-test correction. Repository-wide `just lint`, `just test` and required persistence checks passed
+on frozen source `f27579d`; exact results follow. The earlier integration's
+unreproduced Pause Protocol failure remains separately recorded and unresolved.
+The same case passed in final suite67 (one test,0.92s); this is a new observed
+result, not a claimed root cause or fix.
 
 This internal view is not the populated HomewalkWorldRead DTO or a public HTTP
 route. Observation ownership, exact public wire budgets, qualified native
@@ -95,3 +98,45 @@ Claim/Belief effects, public explanation/evidence-open integration and remaining
 E-07 product acceptance are still required. Native architecture approval remains
 pending. Homewalk is on another laptop; the user authorized local work to
 continue, with actual capture/device and cross-repository acceptance deferred.
+
+## Final fixed-source gates and durable delivery
+
+| Receipt | Exact command | Outcome | Runner seconds | Log SHA256 |
+|---|---|---|---:|---|
+| 60-full-lint | `./scripts/mise.sh exec -- just lint` | PASS | 84.676 | `6c545239509db57bc7df201b17e26f3a3a4ea2a0b4ddc90cd4bd1638cc96edeb` |
+| 61-full-test | `./scripts/mise.sh exec -- just test` | FAIL: ambient database image override rejected by security baseline | 20.740 | `d272a2297fe84d1d285f5c59ecf7c615527dede74a76a61a6c225c56c66f18df` |
+| 63-full-test-clean-environment | `./scripts/mise.sh exec -- just test` | FAIL: isolated CI fixture lacked local pinned mise cache | 26.719 | `3603cfbc2a14f86769f5485ec3a95f1e99cf4495d267147858b51654a3be8a31` |
+| 66-ci-fixture-local-cache | `./scripts/mise.sh exec -- python3 tests/ci_fixture_branch_selftest.py` | PASS:4 fixture tests after exact cache seed | 14.236 | `1a54dc0f50221f160829334c6caff6cafc1cfad80a4e26e6f64584af91bc0f44` |
+| 67-full-test-local-cache | `./scripts/mise.sh exec -- just test` | PASS: full foundation gate, including all8 Inspector cases, projection guards, cross-language conformance and property smoke | 1803.289 | `6fb2b61f9075b28a78d4d235b61893e87f61c1f3b671a66d8cc4e63ea9152cab` |
+| 68-persistence-local-cache | `./scripts/mise.sh exec -- just memory-demo-persistence-test` | PASS:7 tests,117.372s test duration | 117.584 | `d818e8efe7d6f264bca3e9249fd3867a529d5a558d60722b190e39583b7fed21` |
+
+Exact cache seed65 retains pinned mise SHA256
+`d49a88ec8a5eec6f9b5ad2f46bd450a381cb05105eee6f78d7a8ca86116af98d`.
+No dependency pin, security assertion or product behavior was weakened to fix
+those test-environment failures. Both final runtime receipts prove unchanged
+clean source at `f27579d`. Upstream protobuf deprecation warnings during the C++
+build did not fail conformance; they remain in the full log.
+
+The [185-member evidence archive](../campaigns/persistent-memory/evidence/e07-inspector-current-world-read-20260910.tar.gz)
+and [member manifest](../campaigns/persistent-memory/evidence/e07-inspector-current-world-read-20260910.manifest.json)
+retain exact logs, snapshots, independent reviews, original failures, source
+corrections and merge-path audits. Archive SHA256:
+`d714c08fef0e1dd763a49910408905ddc0b15c927cb3d96574e2dbaf7d03d6af`.
+All original156 planned members remain byte-identical. The completed archive
+contains safe regular files, every extracted member byte/hash verified. Read
+`ORIGIN_RETRACTION.md` before the preserved historical invalid origin-race claims.
+Local workspace paths and public synthetic material remain disclosed; the bounded
+credential scan is not credential certification.
+
+Acceptance disposition: the reviewed internal cumulative source is eligible for
+integration on the independently observed final-source full gates. Preserve the
+original0d88 Pause Protocol failure as unresolved reliability evidence. Do not
+call it repaired or extend these fixture results to public/native/device acceptance.
+Source in subsequent delivery commits is unchanged except documentation/evidence;
+actual merge commits and tree identity are verified separately at delivery.
+
+No remaining required local gate for this internal slice is skipped. Full E-07
+observation/public DTO/evidence-open/qualified-memory acceptance, native architecture
+approval and real Homewalk/device/cross-repository qualification remain incomplete.
+The separate native-measurement consuming tracer is successor work and is not part
+of the tested `f27579d` source or this checkpoint's completion claims.
