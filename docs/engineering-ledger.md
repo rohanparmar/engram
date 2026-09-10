@@ -15247,3 +15247,14 @@ Applied PR171 with maintainer cherry-pick sign-off, preserving original bot attr
 ## 2026-09-10 — UUID affected runtime evidence
 
 Clean dab9068 passed50 Rust tests, four actual CLI UUID refusals and separate locked fuzz compilation. Initial PostgreSQL attempt15 failed before test startup due to an unavailable old image; owned image provenance and successful pinned retry18 remain separately archived. Independent source Spec/Standards reviews are clear. The [bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) retains exact tested source, failures and pending combined gates/security/release scope. Documentation delivery preserves runtime bytes and original preparation evidence; no M0-011 completion or main merge claim.
+
+
+## 2026-09-10 — World-memory and dependency slices composed
+
+Compose reviewed PR190/191/192 above the frozen first integration. Three ledger
+conflicts preserve every exact append-only suffix; all24 changed runtime paths
+match their reviewed inputs and canonical C-02 regeneration verifies333members.
+The [integration report](task-reports/NP-INTEGRATE-02-memory-and-dependencies.md)
+retains source/composition receipts and explicit pending combined gates.
+No E-07 completion, native architecture acceptance or field/model qualification
+is implied; earlier specifications and runtime evidence remain intact.
