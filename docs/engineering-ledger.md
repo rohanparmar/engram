@@ -15526,6 +15526,16 @@ Root observed clean combined `896b2fc32ce776a132e5ed0ed0dc616db3334493` pass lin
 
 Final combined dependency delivery review: both independent axes reported zero findings. The initial Spec review capacity failure was resolved by a completed retry; the review texts and hashes are retained in both task reports. Runtime source remains unchanged from tested 896b2fc. MinIO security acceptance remains failed and unresolved.
 
+
+## Integrated planning status update — 11 September 2026
+
+Added a new [dated status supplement](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-11.md) and [task report](task-reports/PLAN-integrated-status-20260911.md) at delivered main `618e7c4`. Original planning bytes remain intact. Delivered behavior, draft PR206/207, pending independent review, failed MinIO gate, device/decision gates and unsized forecast remain distinct. No implementation or acceptance change.
+
+
+Correction after PR206 delivery: main f176c1b148e3781b61eaef2533ebf9f26031ffe5 now includes the validated combined dependency branch and both completed independent reviews. The preceding status entry remains its historical checkpoint. PR207 remains a candidate; MinIO, device and decision gates remain open.
+
+Final planning review: both completed review texts/hashes and narrow documentation receipts are retained in the task report; original ledger finding and verified append-only correction remain visible. No product, security-policy or acceptance change.
+
 ## 2026-09-11 — M0-011 language runtime dependency preparation
 
 Prepared PR 182 JavaScript protobuf/noble-hashes/tsx, PR 179 Python protobuf, and PR 180 coverage updates on unmerged combined candidate `896b2fc32ce776a132e5ed0ed0dc616db3334493`. Canonical metadata resolution and C-02 regeneration succeeded; parsed uv closure preserves unrelated dependencies, and JavaScript manifests/lock exactly match the reviewed PR 182 head. Ruff, clang-format, generators, protocol and golden fixtures remain unchanged. Runtime compatibility, actual coverage report production, fmt/lint/full tests and security acceptance are NOT_RUN for this candidate; no completion or merge claim. See [task report](task-reports/M0-011-language-runtime-20260911.md).
