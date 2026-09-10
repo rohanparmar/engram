@@ -15017,3 +15017,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   links and negative fixtures, registered in root tests. The [report](task-reports/NP-GOV-01-source-review-prerequisite.md)
   distinguishes passing ten-test tooling checks from2,482 unreviewed paths and
   pending combined gates; no task or qualification status is advanced.
+
+## 2026-09-10 — Recovered baseline integrated gates complete
+
+Exact clean `6c407c70be1c3549083e841e559d5c75e5ab3ced` passed `just fmt`,
+`just lint`, `just test` (5,212.488 seconds) and
+`just memory-demo-persistence-test` (seven cases; 134.226-second command).
+All four before/after identities and log hashes match. The
+[final delivery report](task-reports/recovered-baseline-6c407c7-delivery-20260910.md)
+links the 72-member verified evidence archive, original failure/interruption
+history and both independent review axes through the final integration delta.
+
+This successor changes documentation/evidence only and preserves all tested
+non-documentation bytes. It closes bounded integrated-gate delivery evidence,
+not Homewalk/product/native-census completion or architecture approval. Native
+runtime activation, device/model/physics qualification and full campaign
+acceptance remain open; PR promotion and merge remain coordinator-owned.
