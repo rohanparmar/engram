@@ -15209,3 +15209,20 @@ complete atomic transaction audits, following existing canonical-owner practice.
 No source check, SQL, lock or await ordering changes. Regenerate C-02 source hashes.
 The integration report preserves the actual failed revision and pending successor
 gates; no qualification or task acceptance is advanced by this cleanup.
+
+
+## 2026-09-10 — Atomic exact world-record diff prerequisite
+
+Add one internal two-cut diff over the existing verified canonical world reader,
+sharing one read-only repeatable-read transaction and timestamp. Preserve exact
+record/world-time semantics, complete-key scope, current-pointer independence
+and whole-request refusal. Five focused new tests include actual concurrent
+canonical projection, corruption/hidden parents, no-write hashes and genuine
+Homewalk-origin qualification refusal. Retain the initial missing-interface RED,
+rejected claims-policy scheduling fixture, corrected Entity gate, test-length
+Clippy failure and bounded-copy resource correction with exact receipts in the
+[new task report](task-reports/E-07-atomic-world-diff-20260910.md).
+All new ignored cases are registered in their default suites; canonical C-02
+generation verifies333members. This is not E-07 completion, current consent,
+a public route, optional-native approval or field/model/Homewalk qualification.
+Root-owned combined gates remain pending; prior reports and planning are intact.
