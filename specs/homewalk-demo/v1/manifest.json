@@ -14,7 +14,7 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "e102e3bd7599b3118be16246cd16fdaa1fc07f0422b247ac33e4962d52b105e1"
+      "sha256": "5d261dcda906d826f19d910fa311e9763b6bd069e44e7d0cbf601c102f5e912a"
     },
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
@@ -438,7 +438,11 @@
     },
     {
       "path": "services/hub/src/homewalk/admission.rs",
-      "sha256": "41a7eda29ec5026d06a8d7eb52a79cb4e69bd5c91bbd60f1b5a785786c684313"
+      "sha256": "0fa705f0574c9ac9c3c8782347873f75d75e122ec0d81f3fb7883e60e41170f3"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/current_read.rs",
+      "sha256": "e7daf523e4f03eb28d0fd94cacbfb7ffdb892c9b6b4d7ed6bbe7413cdc3be626"
     },
     {
       "path": "services/hub/src/homewalk/admission/human_teaching.rs",
@@ -450,15 +454,15 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/imports.rs",
-      "sha256": "aee1b60c0d289971b9242e15215ebe01b68248fa461d236e2fb8f13fb053daec"
+      "sha256": "c04b43fc94279d488cd261ffadfac38484c0ba773cfa199459a3aeaa89f48a47"
     },
     {
       "path": "services/hub/src/homewalk/admission/native.rs",
-      "sha256": "c31f6d9035817cb4b7d93b6c90bda5ce6c19eeb5069e069c59557850a4e76ef4"
+      "sha256": "bc686cb48eb7141d6732c5b943a5fb3df62394646b84a894e9b444b160dfa36f"
     },
     {
       "path": "services/hub/src/homewalk/admission/native/human_teaching.rs",
-      "sha256": "0b4108c8dcbc60380b4c9cfdd6ca6ec82f76ecbf9da51106a6d391faffa90a2d"
+      "sha256": "6a59d00459c3fd91b132135d038321f8d166800f88a11f432d75694f538a9dc7"
     },
     {
       "path": "services/hub/src/homewalk/admission/native/human_teaching_builder_vectors.rs",
@@ -482,7 +486,11 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native/qualification.rs",
-      "sha256": "bf28f6ba0531660959d5f836db8a119666d791324fbcaa48b9760d7502caa2d4"
+      "sha256": "65c9200d4b8a22c2e07f152cd3a4df08d1c173b47abc5a87ac644cc8bbe8d741"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/native/read.rs",
+      "sha256": "64e5a41912269673e5c0fa0a2f48005c7be1022e76c51c9cfd1e48e539ad7761"
     },
     {
       "path": "services/hub/src/homewalk/admission/qualification/identity.rs",
@@ -490,7 +498,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/review.rs",
-      "sha256": "e41dec279dc2ad217b4796757f111d3e5d7da98898f6c933d3740b71258b0dca"
+      "sha256": "4b0faf13ad03c6ee8327e350acacb92a84217363f8547fbca609f96de6222555"
     },
     {
       "path": "services/hub/src/homewalk/consent.rs",
@@ -791,6 +799,26 @@
     {
       "path": "services/hub/tests/homewalk_native_installation.rs",
       "sha256": "f067ab61e511f01ede92dad55dd798b3957cacb878b967c4908303a36b7f2c9c"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world.rs",
+      "sha256": "c7375884c3954f53bbcac71bd7741c5e9c001eed75b4f4c2ff65e1307fda2978"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests.rs",
+      "sha256": "fc2b34fe7e6de47fefd8383434f0cc87d6fa154af95d8aeebec1710e844a14d7"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests/native.rs",
+      "sha256": "532138be5af8a5ecb3935bd62a1f8a1fa17607610f5d7cd08a04b1415d9a156a"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests/populated.rs",
+      "sha256": "36f4e357db2610b423dbb7f1f436f9a48f07b2c7ac3d7716233634ca954b2ec9"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests/shared_session.rs",
+      "sha256": "5561bfd0606b36e14c5aa09c823f19dae8b1d663e27a147e78ac6e5424defaf2"
     },
     {
       "path": "services/projection-engine/Cargo.toml",
@@ -1134,7 +1162,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "740663513b94271d20bba9df5e3a7470db09a32f3252066790f8af1bccc3b5f6"
+      "sha256": "1131ecfaf96f9c242443b8314518bd252e7dc6680cfb359c06e2e1558cccc193"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1334,7 +1362,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "7f15190dad54c82472e72dd180074bd165ce7de3d9687ce5946cdb3d3feb296a"
+      "sha256": "99cd0e7aee914b49ea3787fa1ca56a95234b1db0424edbcdceaa4333eca5fb58"
     },
     {
       "path": "tests/version_contracts.py",

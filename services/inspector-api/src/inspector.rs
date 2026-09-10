@@ -1,3 +1,13 @@
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "Internal world-read owner is verified before public transport installation"
+    )
+)]
+mod world;
+use world::{InspectorWorldRequest, WorldReadFuture};
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::Pin;
@@ -154,6 +164,14 @@ pub(crate) enum RerunOpenError {
 }
 
 pub(crate) trait InspectorData: Send + Sync {
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "Public world-read transport installation remains a separate acceptance step"
+        )
+    )]
+    fn read_world(&self, request: InspectorWorldRequest) -> WorldReadFuture<'_>;
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_>;
     fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_>;
     fn list_entities(&self) -> EntityListFuture<'_>;
@@ -170,12 +188,23 @@ pub(crate) trait InspectorData: Send + Sync {
 #[derive(Clone)]
 pub(crate) struct PostgresInspectorData {
     ownership: Arc<OwnershipStore>,
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "World-read installation remains explicit until public transport is connected"
+        )
+    )]
+    world: Option<world::WorldReadInstallation>,
 }
 
 impl PostgresInspectorData {
     #[must_use]
     pub(crate) const fn new(ownership: Arc<OwnershipStore>) -> Self {
-        Self { ownership }
+        Self {
+            ownership,
+            world: None,
+        }
     }
 
     async fn read_inner(
@@ -392,6 +421,9 @@ impl PostgresInspectorData {
 }
 
 impl InspectorData for PostgresInspectorData {
+    fn read_world(&self, request: InspectorWorldRequest) -> WorldReadFuture<'_> {
+        Box::pin(self.read_world_inner(request))
+    }
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_> {
         Box::pin(async move { self.read_inner(request).await })
     }
@@ -5347,6 +5379,9 @@ struct FixtureInspectorData {
 
 #[cfg(test)]
 impl InspectorData for FixtureInspectorData {
+    fn read_world(&self, _request: InspectorWorldRequest) -> WorldReadFuture<'_> {
+        Box::pin(async { Err(world::InspectorWorldError::OwnerUnavailable) })
+    }
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_> {
         let envelope = self.envelope.clone().for_request(request);
         Box::pin(async move { Ok(Some(envelope)) })
@@ -9341,3 +9376,7 @@ mod tests {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "inspector/world_tests.rs"]
+mod world_tests;

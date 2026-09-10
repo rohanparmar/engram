@@ -15258,3 +15258,80 @@ The [integration report](task-reports/NP-INTEGRATE-02-memory-and-dependencies.md
 retains source/composition receipts and explicit pending combined gates.
 No E-07 completion, native architecture acceptance or field/model qualification
 is implied; earlier specifications and runtime evidence remain intact.
+
+
+## 2026-09-10 — Inspector current world-read source checkpoint
+
+Compose the existing canonical current/history/atomic-diff reader with an
+installed MemoryRead owner, exact retained source authentication and native
+batch preparation/current consent rechecks. Eight distinct focused Inspector
+cases and the existing Import retry regression passed across recorded source
+snapshots, including real grant expiry, receipt corruption, no-canonical-write
+inventories and two imports sharing one consent session. Final formatting,
+340-member canonical manifest and affected all-targets Clippy passed.
+The [new task report](task-reports/E-07-inspector-current-world-read-20260910.md)
+records original failures and a retracted origin-race assumption: Duplicate
+admission preserves absent attribution, so its speculative test/fixture were
+removed without changing production. Prior specifications/evidence are intact.
+Full fixed-source lint/test/persistence gates and final evidence delivery remain
+pending. This internal seam is not public transport, qualified native memory,
+full E-07 acceptance or native architecture approval. No device/capture proof
+is inferred from these local fixtures.
+
+## 2026-09-10 — Inspector current-world-read fixed-source delivery
+
+Frozen sourcef27579d passed full lint60 (84.676s), full test67 (1803.289s), and
+persistence68 (7 tests,117.584s runner), with unchanged clean before/after source.
+Final formatting/focused Clippy/manifest340 checks remain recorded in receipts50–53.
+Original61 ambient-image security failure and63 local pinned-cache failure are
+preserved; exact seed65 and4-case CI fixture pass66 precede final67 success.
+The earlier0d88 Pause Protocol failure remains unresolved; its final67 case passes
+without a claimed cause/fix. The [task report](task-reports/E-07-inspector-current-world-read-20260910.md)
+links the verified185-member archive, SHA256d714c08fef0e1dd763a49910408905ddc0b15c927cb3d96574e2dbaf7d03d6af,
+with prominent origin-test retraction, exact failed sources and both review axes.
+This completes the reviewed internal checkpoint's local gates, not full E-07,
+native architecture, qualified memory, Homewalk/device or physical acceptance.
+
+## 2026-09-10 — Recording and lifecycle source-review increment
+
+Retain 14 individually read pinned DimOS files (2,470 lines), adding recording,
+replay, CLI lifecycle and experimental native-recorder wrapper dispositions.
+The exact union is 153/2513 source plans, with 2360 unreviewed; focused source-plan
+validation accepts every supplied row but remains BLOCKED for the incomplete
+census. [Task report](task-reports/NP-GOV-01-recording-review-20260910.md) links
+safe byte-verified additive archive and per-file proposed acceptance plans.
+Previous 139 evidence is unchanged. No implementation/parity/qualification,
+native-profile approval or device acceptance is advanced. Full gates are
+explicitly deferred for this assigned documentation/evidence-only delivery.
+
+### Recording census independent review
+
+Independent Standards and Spec reviews of fixed `f27579d...790a940` found zero
+material findings. Their complete results are retained in the recording task
+report. Reviewed source and evidence archive bytes remain unchanged; only this
+review documentation is added. Full-source census and runtime/product acceptance
+remain incomplete, and full gates remain explicitly unrun for this docs-only
+increment.
+
+## 2026-09-10 — Storage and native recorder source-review increment
+
+Retain the background 30-file source review (4,106 lines) of pinned storage,
+codecs, Rust recorder sources and build metadata. Exact disjoint union reaches
+183/2513 source plans, with 2330 still unreviewed. The focused checker accepts
+all supplied rows while correctly remaining BLOCKED for incomplete census.
+[Task report](task-reports/NP-GOV-01-storage-review-20260910.md) links additive
+archive, exact prior153 closure and per-file proposed acceptance plans. Prior
+153/139 artifacts are preserved; no implementation, parity, runtime, license
+clearance or qualification is inferred. Full gates are deferred by the bounded
+documentation/evidence assignment.
+
+### Storage census review and evidence closure
+
+Standards review found no content defect and one missing link/whitespace receipt;
+root exact5780494 narrow checks passed and the original finding plus resolution
+are retained. Spec packaging review found no actionable finding and discloses
+source authorship. Coordinator independently corroborated consequential codec,
+registry, queue-clock and cross-store claims at exact pinned bodies/ranges.
+DCO merge244ff5c preserves recording ledger prefix plus the unchanged storage
+increment. Full gates remain explicitly unrun for this docs-only composition;
+no implementation/parity/device acceptance is advanced.
