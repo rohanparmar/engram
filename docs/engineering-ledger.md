@@ -15277,3 +15277,22 @@ Full fixed-source lint/test/persistence gates and final evidence delivery remain
 pending. This internal seam is not public transport, qualified native memory,
 full E-07 acceptance or native architecture approval. No device/capture proof
 is inferred from these local fixtures.
+
+
+## 2026-09-10 — Native measurement explanations pending delivery
+
+Extend the internal Inspector MemoryRead owner with optionally installed retained
+measurement configuration and existing qualification reports. Actual signed
+Event/actor/candidate/source coordinates and absent uncertainty survive the
+consuming read; numerical evaluation uses trusted database time and reopens
+existing normalization without repair. Native/model UNKNOWN, missing canonical
+Belief and final source/consent/MemoryRead checks remain intact.
+The [bounded report](task-reports/E-07-native-measured-read-20260910.md) retains
+semantic REDs, incorrect test-domain and compile/setup failures, focused real
+PostgreSQL outcomes, both original review axes and the subsequent consent
+serialization evidence. The isolated actual-owner interleaving resolves the
+Spec coverage finding without a production lock change; source bodies and exact
+receipt hashes preserve its limits. Canonical generator registration is added;
+regeneration, formatting, lint/full tests/persistence and durable signed delivery
+remain pending. This is not full E05/E07 acceptance, public transport/DTO,
+qualified native Claim/Belief, architecture approval or empirical field proof.

@@ -25,14 +25,18 @@ pub(super) fn evaluate(
     let Some(profile) = profile else {
         return Ok(vec![Reason::MeasurementProfileMismatch]);
     };
-    let (actor, measurement) = values.first().ok_or(Error::InvalidEnvelope)?;
-    if values.iter().any(|(_, other)| other != measurement) {
+    let first = values.first().ok_or(Error::InvalidEnvelope)?;
+    let (actor, measurement) = (first.actor_id(), first.measurement());
+    if values
+        .iter()
+        .any(|other| other.measurement() != measurement)
+    {
         return Ok(vec![Reason::MeasurementAmbiguous]);
     }
-    if !profile.matches(*actor, measurement)
+    if !profile.matches(actor, measurement)
         || values
             .iter()
-            .any(|(actor, value)| !profile.matches(*actor, value))
+            .any(|value| !profile.matches(value.actor_id(), value.measurement()))
         || measurement.clock_qualification != candidate.clock_qualification
         || measurement.frame_qualification != candidate.frame_qualification
         || measurement.quality_profile != candidate.quality_profile

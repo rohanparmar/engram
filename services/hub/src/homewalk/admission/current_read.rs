@@ -11,7 +11,7 @@ use uuid::Uuid;
 use super::postgres::authorize_in_transaction;
 use super::{
     CapabilityKind, CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore,
-    NativeImportOwner,
+    MeasurementProfile, NativeImportOwner, ReviewQualification,
 };
 use crate::claims::ClaimStoreContext;
 use crate::events::{require_current_local_candidate, scope_transaction};
@@ -91,9 +91,10 @@ impl HomewalkAdmissionStore<'_> {
         secret: &CapabilitySecret,
         candidates: &NativeReadCandidates,
         profile: &WorldMemoryProfile,
+        measurements: Option<&MeasurementProfile>,
         mut native: Option<&mut NativeImportOwner>,
         consume: F,
-    ) -> Result<T, Error>
+    ) -> Result<(T, Vec<(Uuid, ReviewQualification)>), Error>
     where
         T: Send + 'static,
         F: FnOnce() -> Fut + Send,
@@ -180,6 +181,16 @@ impl HomewalkAdmissionStore<'_> {
                 &result.dependencies,
             )
             .await?;
+            let explanations = if let (Some(batch), Some(measurements)) = (&prepared, measurements)
+            {
+                native
+                    .as_deref()
+                    .ok_or(Error::AccessDenied)?
+                    .explain_read_candidates(&tx, &sources, batch, measurements)
+                    .await?
+            } else {
+                Vec::new()
+            };
             if let Some(batch) = &prepared {
                 native
                     .as_deref_mut()
@@ -200,7 +211,7 @@ impl HomewalkAdmissionStore<'_> {
                 return Err(Error::AccessDenied);
             }
             tx.commit().await.map_err(|_| Error::Database)?;
-            Ok(result.value)
+            Ok((result.value, explanations))
         })
         .await
         .map_err(|_| Error::Database)?

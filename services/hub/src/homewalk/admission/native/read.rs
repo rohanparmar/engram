@@ -4,7 +4,8 @@ use super::{
     NativeImportOwner, NativeImportVerification, ReviewAccess, Uuid, WorldMemoryProfile,
 };
 use crate::homewalk::admission::imports::{retained_native_import, ImportEvidenceVerifier};
-use crate::homewalk::admission::CapabilitySecret;
+use crate::homewalk::admission::qualification::assemble_qualification;
+use crate::homewalk::admission::{CapabilitySecret, MeasurementProfile, ReviewQualification};
 use engram_core::event::SchemaAdmission;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio_postgres::Transaction;
@@ -75,6 +76,38 @@ impl NativeImportOwner {
             });
         }
         Ok(NativeReadBatch(prepared))
+    }
+
+    // Buffered current-read explanation, never a source/Claim/projection permit.
+    // Only reopen existing canonical normalization; reads must not create Segments.
+    pub(in crate::homewalk::admission) async fn explain_read_candidates(
+        &self,
+        tx: &Transaction<'_>,
+        context: &ReadSourceContext<'_, '_>,
+        batch: &NativeReadBatch,
+        measurements: &MeasurementProfile,
+    ) -> Result<Vec<(Uuid, ReviewQualification)>, Error> {
+        let mut explanations = Vec::with_capacity(batch.0.len());
+        for prepared in &batch.0 {
+            let evidence = self
+                .reopen_qualification_evidence(
+                    &context.attempt(tx, &prepared.wire),
+                    &prepared.verified,
+                )
+                .await?;
+            let evaluated_at = super::database_time(tx).await?;
+            let report = assemble_qualification(
+                context.context,
+                context.policy,
+                &prepared.verified.retained,
+                evidence,
+                context.profile,
+                evaluated_at,
+                Some(measurements),
+            )?;
+            explanations.push((prepared.id, report));
+        }
+        Ok(explanations)
     }
 
     pub(in crate::homewalk::admission) async fn recheck_read_candidates(

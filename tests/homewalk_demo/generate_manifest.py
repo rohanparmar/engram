@@ -15,6 +15,7 @@ ADDITIONS = (
     "services/inspector-api/src/inspector/world_tests.rs",
     "services/inspector-api/src/inspector/world_tests/populated.rs",
     "services/inspector-api/src/inspector/world_tests/native.rs",
+    "services/inspector-api/src/inspector/world_tests/measured.rs",
     "services/inspector-api/src/inspector/world_tests/shared_session.rs",
     "services/projection-engine/tests/world_postgres/atomic_diff.rs",
     "services/projection-engine/tests/homewalk_guard/world_diff.rs",

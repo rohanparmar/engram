@@ -7,8 +7,8 @@ use engram_core::homewalk_review_inputs::{
 };
 use engram_core::proto::{
     homewalk_predicate_teaching::TaughtValue, homewalk_world_candidate::ProposedValue,
-    scalar_value::Value, EventEnvelope, HomewalkCandidateReference, HomewalkObservationMeasurement,
-    HomewalkPredicateTeaching, HomewalkWorldCandidate, Scope,
+    scalar_value::Value, EventEnvelope, HomewalkCandidateReference, HomewalkPredicateTeaching,
+    HomewalkWorldCandidate, Scope,
 };
 use prost::Message;
 use sha2::{Digest, Sha256};
@@ -16,10 +16,11 @@ use uuid::Uuid;
 
 use super::super::review::RetainedReviews;
 use super::super::HomewalkAdmissionError as Error;
+use super::RetainedMeasurementSource;
 
 pub(super) struct BoundInputs {
     pub(super) teachings: BTreeMap<String, Vec<HomewalkPredicateTeaching>>,
-    pub(super) measurements: BTreeMap<String, Vec<(Uuid, HomewalkObservationMeasurement)>>,
+    pub(super) measurements: BTreeMap<String, Vec<RetainedMeasurementSource>>,
 }
 
 impl BoundInputs {
@@ -68,7 +69,12 @@ impl BoundInputs {
                         .measurements
                         .entry(candidate.external_candidate_id.clone())
                         .or_default()
-                        .push((actor, measurement));
+                        .push(RetainedMeasurementSource {
+                            event_id: Uuid::from_slice(&event.event_id)
+                                .map_err(|_| Error::InvalidEnvelope)?,
+                            actor_id: actor,
+                            measurement,
+                        });
                 }
                 _ => {}
             }

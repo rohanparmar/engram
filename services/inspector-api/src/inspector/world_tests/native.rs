@@ -5,6 +5,8 @@ use engram_core::proto::{HomewalkImportPhase, HomewalkImportReceipt};
 use engram_hub::homewalk::admission::NativeImportOwner;
 use prost::Message;
 
+#[path = "measured.rs"]
+mod measured;
 #[path = "shared_session.rs"]
 mod shared_session;
 

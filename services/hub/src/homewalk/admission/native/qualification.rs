@@ -224,7 +224,7 @@ impl NativeImportOwner {
         Ok(())
     }
 
-    async fn reopen_qualification_evidence(
+    pub(super) async fn reopen_qualification_evidence(
         &self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
         verified: &NativeImportVerification,
