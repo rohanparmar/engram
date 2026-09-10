@@ -336,7 +336,10 @@ test_target_for() {
       |inspector::world_tests::native::measured::inspector_world_native_measurement_candidate_hash_substitution_denies_read \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_source_selector_substitution_denies_read \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing \
-      |inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal)
+      |inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal \
+      |inspector::world_tests::native::identity::inspector_world_native_identity_consumes_current_mapping_without_measurement_config \
+      |inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut \
+      |inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping)
       printf 'inspector_native_world\n'
       ;;
     postgres_registered_robot_is_visible_through_route \
@@ -510,6 +513,9 @@ default_tests=(
   inspector::world_tests::native::measured::inspector_world_native_measurement_source_selector_substitution_denies_read
   inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing
   inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal
+  inspector::world_tests::native::identity::inspector_world_native_identity_consumes_current_mapping_without_measurement_config
+  inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut
+  inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
   human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
   human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes

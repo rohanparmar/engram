@@ -15391,3 +15391,29 @@ delivery remain pending. No architecture or policy approval inferred.
 ### NP-GOV-01 vendor census independent review receipt
 
 Frozen211candidate passed both documentation review axes with zero outstanding findings. Standards verified archive/union/history; Spec verified mappings and source-only qualification limits. Coordinator independently read611lines across completeA750 and specifiedPiper sections, with pinned source identity checks. Full review texts retained in NP-GOV-01-vendor-review-20260910.md.211/2513sourceplans reviewed,2302missing; no product runtime, physical authority, native architecture approval or SDK qualification inferred.
+
+
+## 2026-09-10 — Native current identity read pending delivery
+
+The internal Inspector MemoryRead consumer now reuses the existing native
+qualification/current-identity owner without requiring numerical configuration.
+Trusted current database time remains separate from historical world selectors;
+actual signed canonical reversal yields NoLongerCurrent/UNKNOWN without read
+writes. The [bounded report](task-reports/E-07-native-identity-read-20260910.md)
+retains the first semantic RED, measurement-only compatibility RED and corrected
+11-case focused PASS. A further actual consuming visibility-fault regression
+passes denial, restoration and no-write checks with the signed declaration and
+canonical mapping receipt retained; generic source resolution may reject before
+identity dispatch, so it is not direct proof of the receipt-presence branch.
+Both independent source06 reviews found zero demonstrated defects. Canonical
+generator registration is additive; regeneration, formatting, lint, full tests,
+persistence, final review additions and durable DCO delivery remain pending.
+No full identity alternatives, public DTO/transport, positive native Belief,
+root independence, model/policy or native architecture approval is inferred.
+
+
+## E-07 Inspector native identity — final local gates and evidence
+
+Clean source `9015b7863a69647e6265bc51e3538109b4f9c29a` passed final lint (58.242s), full test (1946.812s) and explicit persistence (7 cases,87.812s test/88.047s runner), unchanged before/after. The actual Inspector consumes current mapping without a MeasurementProfile and refuses reversed/unavailable lineage; no positive native qualification or read repair. The [task report](task-reports/E-07-native-identity-read-20260910.md) retains the verified246-member archive (SHA256 `05a9f310e6be0860ddcfd02e9179332a63c78a0209f89c9c5a7464fba9d16fa4`), original failures/reviews, exact source/environment and honest skipped/acceptance boundaries. Delivery review and merge remain separate; no full E07, Homewalk/device/native architecture acceptance. Documentation-only publication does not rerun runtime gates.
+
+Final independent Standards and Spec delivery reviews found zero actionable findings; their complete text and hashes are retained in the task report. Both verify the bounded claim and final local evidence; no broader task or native acceptance is inferred.

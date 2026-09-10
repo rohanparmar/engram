@@ -46,7 +46,7 @@ mod human_teaching_claims;
 fn id(number: u64) -> Uuid {
     Uuid::parse_str(&format!("01989abc-0000-7000-8000-{number:012x}")).unwrap()
 }
-fn fixture_data() -> Value {
+pub(super) fn fixture_data() -> Value {
     serde_json::from_str(include_str!(
         "../../../../specs/homewalk-demo/v1/fixtures/native-mapping.json"
     ))
@@ -236,13 +236,13 @@ impl EvidenceAccessPolicy for Policy {
     }
 }
 
-struct Run {
-    store: HomewalkAdmissionStore<'static>,
-    owner: NativeImportOwner,
-    grants: Vec<IssuedCapability>,
-    request: HomewalkVerifiedImportRequest,
+pub(super) struct Run {
+    pub(super) store: HomewalkAdmissionStore<'static>,
+    pub(super) owner: NativeImportOwner,
+    pub(super) grants: Vec<IssuedCapability>,
+    pub(super) request: HomewalkVerifiedImportRequest,
     control: Arc<Control>,
-    directory: fixture::Directory,
+    pub(super) directory: fixture::Directory,
 }
 
 async fn model_binding(
@@ -435,7 +435,7 @@ async fn prepare() -> Run {
     prepare_with(fixture_data()).await
 }
 
-async fn prepare_with(all: Value) -> Run {
+pub(super) async fn prepare_with(all: Value) -> Run {
     prepare_configured(
         all,
         KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0).unwrap(),
@@ -645,7 +645,7 @@ async fn native_mapping_confirm_new_writes_real_source_bound_identity_effect() {
     assert_eq!(canonical_counts().await, before_retry);
 }
 
-async fn assert_canonical_identity(
+pub(super) async fn assert_canonical_identity(
     request: &HomewalkVerifiedImportRequest,
     receipt: &HomewalkImportReceipt,
 ) -> engram_hub::identity::IdentityCase {
@@ -759,7 +759,7 @@ fn assert_identity_state(case: &engram_hub::identity::IdentityCase, resolution: 
     }
 }
 
-async fn reconcile(
+pub(super) async fn reconcile(
     run: &mut Run,
 ) -> Result<Vec<u8>, engram_hub::homewalk::admission::HomewalkAdmissionError> {
     run.store
@@ -992,4 +992,4 @@ fn mcap_index_limits() -> IndexLimits {
 }
 
 #[path = "native_mapping/current_identity.rs"]
-mod current_identity;
+pub(super) mod current_identity;

@@ -169,3 +169,12 @@ async fn inspector_world_native_candidate_requires_current_consent_for_missing_p
     assert_eq!(canonical_and_import_rows(&admin).await, before_denied);
     drop(directory);
 }
+
+#[path = "identity.rs"]
+mod identity;
+#[allow(
+    dead_code,
+    reason = "reuse actual native mapping setup without copying unrelated acceptance helpers"
+)]
+#[path = "../../../../hub/tests/homewalk/native_mapping.rs"]
+mod native_mapping;

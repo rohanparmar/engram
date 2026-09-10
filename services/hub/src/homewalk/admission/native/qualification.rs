@@ -165,7 +165,7 @@ impl HomewalkAdmissionStore<'_> {
 }
 
 impl NativeImportOwner {
-    async fn read_identity_originals(
+    pub(super) async fn read_identity_originals(
         &mut self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
         verified: &mut NativeImportVerification,
@@ -259,7 +259,7 @@ impl NativeImportOwner {
         }
     }
 
-    async fn current_identities(
+    pub(super) async fn current_identities(
         &self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
         verified: &NativeImportVerification,
