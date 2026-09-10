@@ -4,6 +4,9 @@ mod human_teaching;
 mod human_teaching_claim;
 mod human_teaching_sources;
 mod mapping;
+mod qualification;
+mod read;
+pub(super) use read::ReadSourceContext;
 
 use std::fmt;
 use std::path::Path;
@@ -27,7 +30,7 @@ use prost::Message;
 use tokio_postgres::Transaction;
 use uuid::Uuid;
 
-use super::review::{resolve_reviews_in_transaction, RetainedReviews};
+use super::review::{resolve_reviews_for_access, RetainedReviews, ReviewAccess};
 use super::{
     CapabilitySecret, HomewalkAdmissionError as Error, HomewalkAdmissionStore, LocalHomewalkContext,
 };
@@ -143,7 +146,7 @@ pub(super) struct NativeImportAttempt<'a, 'tx, 'registry> {
     pub context: &'a LocalHomewalkContext,
     pub admission: &'a SchemaAdmission<'registry>,
     pub policy: &'a SourceAdmissionPolicySnapshot,
-    pub secret: &'a CapabilitySecret,
+    pub access: ReviewAccess<'a>,
     pub wire: &'a [u8],
     pub profile: &'a WorldMemoryProfile,
     pub evidence: Option<&'a dyn super::imports::ImportEvidenceVerifier>,
@@ -151,12 +154,12 @@ pub(super) struct NativeImportAttempt<'a, 'tx, 'registry> {
 
 impl NativeImportAttempt<'_, '_, '_> {
     async fn resolve(&self) -> Result<RetainedReviews, Error> {
-        resolve_reviews_in_transaction(
+        resolve_reviews_for_access(
             self.tx,
             self.context,
             self.admission,
             self.policy,
-            self.secret,
+            self.access,
             self.wire,
             self.profile,
         )
@@ -255,6 +258,17 @@ impl NativeImportOwner {
         &mut self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
     ) -> Result<NativeImportVerification, NativeImportFailure> {
+        let verified = self.prepare_sources(attempt).await?;
+        self.recheck(attempt, &verified).await?;
+        Ok(verified)
+    }
+
+    // Receiver transactions must finish for every import before any outer
+    // consent lock is acquired. Existing Import callers retain verify+recheck.
+    async fn prepare_sources(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+    ) -> Result<NativeImportVerification, NativeImportFailure> {
         self.check_scope(attempt.context)?;
         let retained = attempt.resolve().await?;
         let at = database_time(attempt.tx).await?;
@@ -349,7 +363,6 @@ impl NativeImportOwner {
         })
         .await
         .map_err(|_| NativeImportFailure::Evidence(EvidenceCatalogError::StorageUnavailable))??;
-        self.recheck(attempt, &verified).await?;
         Ok(verified)
     }
 

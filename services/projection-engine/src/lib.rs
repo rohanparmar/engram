@@ -24,8 +24,8 @@ pub use rebuild::{
     VerifiedSignedRebuildReceipt,
 };
 pub use rebuild_postgres::{
-    read_world_memory, rebuild_beliefs, VerifiedWorldRevision, WorldReadEntry, WorldReadRequest,
-    WorldReadResult,
+    read_world_memory, read_world_memory_diff, rebuild_beliefs, VerifiedWorldRevision,
+    WorldDiffRequest, WorldDiffResult, WorldReadEntry, WorldReadRequest, WorldReadResult,
 };
 
 /// Maximum trusted validator results accepted by one explicit projection.

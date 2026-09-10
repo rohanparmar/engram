@@ -44,13 +44,13 @@ impl EvidenceDependencyRoot {
     }
 }
 
-pub(super) struct QualifiedEvidence {
-    pub(super) normalized: Option<NormalizedIdentityEvidence>,
-    pub(super) reason: Reason,
+pub(crate) struct QualifiedEvidence {
+    pub(crate) normalized: Option<NormalizedIdentityEvidence>,
+    pub(crate) reason: Reason,
 }
 
 impl QualifiedEvidence {
-    pub(super) fn roots(
+    pub(crate) fn roots(
         &self,
         selections: &[HomewalkSourceSelection],
     ) -> Vec<EvidenceDependencyRoot> {
@@ -73,7 +73,7 @@ impl QualifiedEvidence {
     }
 }
 
-pub(super) async fn normalize(
+pub(crate) async fn normalize(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     retained: &RetainedReviews,
@@ -150,7 +150,7 @@ pub(super) async fn normalize(
     output
 }
 
-fn native_member_bytes_match(
+pub(crate) fn native_member_bytes_match(
     retained: &RetainedReviews,
     normalized: &NormalizedIdentityEvidence,
 ) -> Result<bool, EvidenceCatalogError> {

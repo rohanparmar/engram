@@ -14,7 +14,7 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "08c2e8a6bc9f21c84259f4190596cb49ddd23a96403100d656481d22400da5d6"
+      "sha256": "5d261dcda906d826f19d910fa311e9763b6bd069e44e7d0cbf601c102f5e912a"
     },
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
@@ -386,7 +386,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "dcdb1091e085f12f0779e37024f0b464678016e3423a95dd2926d39540dd2669"
+      "sha256": "5970300e273ee5f1fa15794228eb86665d5eae1eb9237472f00248ae0415af1a"
     },
     {
       "path": "python/engram/homewalk_demo.py",
@@ -418,7 +418,7 @@
     },
     {
       "path": "services/hub/Cargo.toml",
-      "sha256": "7bf7f8fb03f5e145b6e15e5b37cfd2633941e3aca2ec858ad05a10d9c1cc06c2"
+      "sha256": "3d8cc79e2859a7cd76f6ec4e281ed1e19bfefebb63c935b58fe19179f251692f"
     },
     {
       "path": "services/hub/src/bin/engram-hub-local.rs",
@@ -438,7 +438,11 @@
     },
     {
       "path": "services/hub/src/homewalk/admission.rs",
-      "sha256": "fefba967b971e86f2f0f83ef5d1961baf1b5fc2eaf20e864ff7860b1545587ee"
+      "sha256": "0fa705f0574c9ac9c3c8782347873f75d75e122ec0d81f3fb7883e60e41170f3"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/current_read.rs",
+      "sha256": "e7daf523e4f03eb28d0fd94cacbfb7ffdb892c9b6b4d7ed6bbe7413cdc3be626"
     },
     {
       "path": "services/hub/src/homewalk/admission/human_teaching.rs",
@@ -450,15 +454,15 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/imports.rs",
-      "sha256": "aee1b60c0d289971b9242e15215ebe01b68248fa461d236e2fb8f13fb053daec"
+      "sha256": "c04b43fc94279d488cd261ffadfac38484c0ba773cfa199459a3aeaa89f48a47"
     },
     {
       "path": "services/hub/src/homewalk/admission/native.rs",
-      "sha256": "02ebcc1463f1ef627e62fe5aa7556aca07a2fa351a91968dffa8248a67e94c25"
+      "sha256": "bc686cb48eb7141d6732c5b943a5fb3df62394646b84a894e9b444b160dfa36f"
     },
     {
       "path": "services/hub/src/homewalk/admission/native/human_teaching.rs",
-      "sha256": "0b4108c8dcbc60380b4c9cfdd6ca6ec82f76ecbf9da51106a6d391faffa90a2d"
+      "sha256": "6a59d00459c3fd91b132135d038321f8d166800f88a11f432d75694f538a9dc7"
     },
     {
       "path": "services/hub/src/homewalk/admission/native/human_teaching_builder_vectors.rs",
@@ -470,7 +474,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native/human_teaching_sources.rs",
-      "sha256": "1dcbe03f422982ac319c7041c0f29c780e1b8d9b59c86c04e04f157a49b01320"
+      "sha256": "2c5b07a9f1c834d47eb167dcf346b018163e348daf18a038e37ea40802a9d8d5"
     },
     {
       "path": "services/hub/src/homewalk/admission/native/human_teaching_vectors.rs",
@@ -481,8 +485,20 @@
       "sha256": "c136c3dfbfe9223c3dcf2c8b8682974049b47575a0cfa84a8319577cb990b23a"
     },
     {
+      "path": "services/hub/src/homewalk/admission/native/qualification.rs",
+      "sha256": "65c9200d4b8a22c2e07f152cd3a4df08d1c173b47abc5a87ac644cc8bbe8d741"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/native/read.rs",
+      "sha256": "64e5a41912269673e5c0fa0a2f48005c7be1022e76c51c9cfd1e48e539ad7761"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/qualification/identity.rs",
+      "sha256": "faef897021ad64a8eb2bb79de8c2021b178296051d9878436342b09b2323178a"
+    },
+    {
       "path": "services/hub/src/homewalk/admission/review.rs",
-      "sha256": "e41dec279dc2ad217b4796757f111d3e5d7da98898f6c933d3740b71258b0dca"
+      "sha256": "4b0faf13ad03c6ee8327e350acacb92a84217363f8547fbca609f96de6222555"
     },
     {
       "path": "services/hub/src/homewalk/consent.rs",
@@ -526,7 +542,7 @@
     },
     {
       "path": "services/hub/src/homewalk/identities/evidence/existing.rs",
-      "sha256": "21a830d10001be7c44914cf3d73ef20aeebc343de478db9ef0841745f8a48ae3"
+      "sha256": "d803a0602bfca9875fc75ac27a5332a3edb0420d510f8a99cf7d5bbfde8b8f11"
     },
     {
       "path": "services/hub/src/homewalk/identities/evidence_tests.rs",
@@ -538,7 +554,7 @@
     },
     {
       "path": "services/hub/src/homewalk/identities/mapping/canonical.rs",
-      "sha256": "ac84a7ceb8e7501fd1f4bbcab877d21ed66406b79a5ab0b502326c713b87b530"
+      "sha256": "8aa90b990bbcb8401df3a53097801d5b70a127cfb6ec58889b8878457aded6e8"
     },
     {
       "path": "services/hub/src/homewalk/identities/mapping/claim_policy.rs",
@@ -550,11 +566,15 @@
     },
     {
       "path": "services/hub/src/homewalk/identities/mapping/effects.rs",
-      "sha256": "9f4882b407635413f4d9a7397a315c7d1681944c8acd323cd524c01184eb8004"
+      "sha256": "e9dd26e2637fc13d997130476a81c38c5ac1ecf4600a222ff3844bd584014b5f"
+    },
+    {
+      "path": "services/hub/src/homewalk/identities/mapping/effects/current.rs",
+      "sha256": "9ff75b90c6afadee517f37625ea203b4ad8598c5a09544d087c4cdbfd7624de1"
     },
     {
       "path": "services/hub/src/homewalk/identities/mapping/effects/human_existing.rs",
-      "sha256": "c558eec0f83f9967957d7f4632f47c0599aa37514e21589fa93866fcf3946819"
+      "sha256": "ae8332791f6cf20781399747061c1db0bbd0bb9cf46e484abe2ac9be0dbd515b"
     },
     {
       "path": "services/hub/src/homewalk/mod.rs",
@@ -666,11 +686,39 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping.rs",
-      "sha256": "ff3c385278b368d72bf207389c0c8957e69c9873f6472bf8cb73918703a898de"
+      "sha256": "314b626f94f185cf05c92c7bdceb42eb8a4ff1f465131ab1b37f61e0d6fdb4b3"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/current_identity.rs",
+      "sha256": "9ca790819865b7111c6f06740eb98bafbcc9e413d99ed0d8cd1e6b4f2e4c485e"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/current_identity/adversarial.rs",
+      "sha256": "b9c9cf5d715c284ea3a6dc15f7c03d89a66fc715153fc1db07a21f911ea0491a"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/current_identity/corruption.rs",
+      "sha256": "82f0c9374f9487cfa310c2caecad789ae248d4810bb6941b2490595326f558c6"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/current_identity/crossed.rs",
+      "sha256": "764e63726f99432c0cfb7c8459b9ce32b13e4557d5cccbdb5060b4db01b8ed97"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/current_identity/hostile.rs",
+      "sha256": "273ac08be9bb3fe5387779859a7b60915f623ca15d5d8efd915add5c93777ffc"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/current_identity/rechecks.rs",
+      "sha256": "5afeff4064c63a38c7f08b0166fb5cc71cfb12b01b73dfc08f62b49c5a597575"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_mapping/current_identity/retained.rs",
+      "sha256": "a73558237a64866a2997082f17ac53d7ccba1712e36975145be521bb0c8f729c"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/human_teaching_claims.rs",
-      "sha256": "6cd837f4d4295300554d13a39bd17d90f45b05f7f77b8be013eb86e6f29a3f01"
+      "sha256": "0bdf48412a0d7ed68e58c95e543f570513f82bb42f74c515626197ddf0badbc4"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/human_teaching_claims/currentness.rs",
@@ -698,7 +746,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/proposed_claims.rs",
-      "sha256": "04becf06432bb2e845a8bdec1f0c6fac599ab05f5bab596f595968e02df2f8dc"
+      "sha256": "dbabd84676267ddb997a36d12564f6c04f9c36761fe85163fa01ae062a5516ff"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/proposed_claims/multiselector.rs",
@@ -753,8 +801,28 @@
       "sha256": "f067ab61e511f01ede92dad55dd798b3957cacb878b967c4908303a36b7f2c9c"
     },
     {
+      "path": "services/inspector-api/src/inspector/world.rs",
+      "sha256": "c7375884c3954f53bbcac71bd7741c5e9c001eed75b4f4c2ff65e1307fda2978"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests.rs",
+      "sha256": "fc2b34fe7e6de47fefd8383434f0cc87d6fa154af95d8aeebec1710e844a14d7"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests/native.rs",
+      "sha256": "532138be5af8a5ecb3935bd62a1f8a1fa17607610f5d7cd08a04b1415d9a156a"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests/populated.rs",
+      "sha256": "36f4e357db2610b423dbb7f1f436f9a48f07b2c7ac3d7716233634ca954b2ec9"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests/shared_session.rs",
+      "sha256": "5561bfd0606b36e14c5aa09c823f19dae8b1d663e27a147e78ac6e5424defaf2"
+    },
+    {
       "path": "services/projection-engine/Cargo.toml",
-      "sha256": "5c268de7b791b900d18ef893848e1bf782c6c9fa6678cf443600a51758bb23b5"
+      "sha256": "928b2dee6a8548e2accd44ac0b4aa314ac67ff68b383836d1d7fbea34e7f56cc"
     },
     {
       "path": "services/projection-engine/src/correction.rs",
@@ -762,7 +830,7 @@
     },
     {
       "path": "services/projection-engine/src/lib.rs",
-      "sha256": "c3d84d190e05d893a2f70ceb588de304ee09819e595201f0f459b72c002287d0"
+      "sha256": "ec817c833ae3c961e62ba97d0e02d868228793c4ea3bc1d6e27d7435f2be5f36"
     },
     {
       "path": "services/projection-engine/src/postgres.rs",
@@ -770,15 +838,15 @@
     },
     {
       "path": "services/projection-engine/src/rebuild_postgres.rs",
-      "sha256": "c5dd92d0bcda161274e46341ac16c4335291db95b575abba698ba1f9ff2d0dfa"
+      "sha256": "ef17d3f155e8db44a8e534af9f046a97dd22984e2206e9981c5c08b7fca78427"
     },
     {
       "path": "services/projection-engine/src/rebuild_postgres/world_read.rs",
-      "sha256": "01baa7bbfdc5b3bc913768ef2661306814258a3e96488307fdbe341068e164e2"
+      "sha256": "d38bc34682864104363542ad5e6635aede1b54d68e689cd1fedd6ab5a8779e9c"
     },
     {
       "path": "services/projection-engine/tests/homewalk_guard.rs",
-      "sha256": "8e94e8d5cf1a66ffd0c3869d0b4d0acd8d1435ee1ee273dcf7768e97d9817d0a"
+      "sha256": "b31feac175fc55fc32924804ed359715bd31cc3fe3ab9c230224185183b30db9"
     },
     {
       "path": "services/projection-engine/tests/homewalk_guard/correction.rs",
@@ -809,8 +877,16 @@
       "sha256": "81b9bae9dca84814e1df78d2bddc642cc5f800bce41188ed054960d044ffd006"
     },
     {
+      "path": "services/projection-engine/tests/homewalk_guard/world_diff.rs",
+      "sha256": "6d8677c58a03b024518bdf44f365f91d9a82b170644df6cc038442bd56d2a4f3"
+    },
+    {
       "path": "services/projection-engine/tests/world_postgres.rs",
-      "sha256": "6b4839b5ac14da95f041b3641ede59c0d80bef8afe5b0b96806f498bc46862c3"
+      "sha256": "dbd3f89b1e02e1bfb5695cbd34ba06253fa47dfb7d2e13ef2dd32076632a15c2"
+    },
+    {
+      "path": "services/projection-engine/tests/world_postgres/atomic_diff.rs",
+      "sha256": "0bd136d51cd67a7418fdb1dd8ef22d127bc6ecb1ccc8dabb398a2a9bfd189b65"
     },
     {
       "path": "specs/homewalk-demo/v1/README.md",
@@ -1065,6 +1141,10 @@
       "sha256": "20caa5ea85c4a9341a6dc90c15ea07077cbc49224b34a1e50bb7afcb6dbca7a7"
     },
     {
+      "path": "tests/homewalk_demo/current_identity_cases.sh",
+      "sha256": "b2c3a641a34a56a91a67e63de5d0e81d15e185c45f5b74ed04204aa12bed0b7f"
+    },
+    {
       "path": "tests/homewalk_demo/generate_current_consent.py",
       "sha256": "a8c6d833550d4e3caf754866450c559b3613a9938f2349421bda5355d3c16f45"
     },
@@ -1082,7 +1162,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "096513635fbd76300a14785356c970d9a9c2e189d5b098d32ecf74bf00e5759f"
+      "sha256": "1131ecfaf96f9c242443b8314518bd252e7dc6680cfb359c06e2e1558cccc193"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1190,7 +1270,7 @@
     },
     {
       "path": "tests/homewalk_demo/projection_guard_suite.sh",
-      "sha256": "04d25b4cb42fb32db36a801c3263d69b246e8d3f50ecb7ea4a805aa689d342dd"
+      "sha256": "98d0eeace79ae3fa2ebd7a91a5e7cb4d4a3ef3e59f739efc2f76aa7d7223155c"
     },
     {
       "path": "tests/homewalk_demo/test_current_consent_authority.py",
@@ -1282,7 +1362,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "79af546624f345d51d92707be0efc3fa199d98c4feb6fe72f2b31d1f1a6d3412"
+      "sha256": "99cd0e7aee914b49ea3787fa1ca56a95234b1db0424edbcdceaa4333eca5fb58"
     },
     {
       "path": "tests/version_contracts.py",
@@ -1290,7 +1370,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "89107d33880aba934e01208ad0d592b736698cb39e12ce1a6dc9824474910e5a"
+      "sha256": "6d6375d96e491f58967807565f109a16b65f731232b596e0e28f99a2e19dc020"
     }
   ],
   "operation_contract_version": "engram.homewalk-operations/v2",

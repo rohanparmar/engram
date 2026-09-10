@@ -1026,7 +1026,7 @@ pub async fn list_entities_in_scoped_transaction(
     rows.iter().map(entity_from_row).collect()
 }
 
-fn same_hypothesis(left: &IdentityHypothesis, right: &IdentityHypothesis) -> bool {
+pub(crate) fn same_hypothesis(left: &IdentityHypothesis, right: &IdentityHypothesis) -> bool {
     let ordered_candidates = |hypothesis: &IdentityHypothesis| {
         let mut candidates = hypothesis.candidates().copied().collect::<Vec<_>>();
         candidates.sort_by_key(IdentityCandidateProbability::candidate);

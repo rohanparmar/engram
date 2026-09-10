@@ -119,6 +119,32 @@ impl HomewalkAdmissionStore<'_> {
     }
 }
 
+/// Current caller operation, distinct from historical source grant provenance.
+#[derive(Clone, Copy)]
+pub(super) enum ReviewAccess<'a> {
+    Import(&'a CapabilitySecret),
+    MemoryRead(&'a CapabilitySecret),
+}
+impl ReviewAccess<'_> {
+    async fn authorize(
+        self,
+        tx: &Transaction<'_>,
+        context: &LocalHomewalkContext,
+    ) -> Result<(), Error> {
+        let (secret, kind) = match self {
+            Self::Import(secret) => (secret, CapabilityKind::Import),
+            Self::MemoryRead(secret) => (secret, CapabilityKind::MemoryRead),
+        };
+        let caller = authorize_in_transaction(tx, context, secret, kind).await?;
+        if matches!(self, Self::Import(_))
+            && !matches!(caller.role(), SourceRole::Bridge | SourceRole::Human)
+        {
+            return Err(Error::AccessDenied);
+        }
+        Ok(())
+    }
+}
+
 /// Caller owns READ COMMITTED scoping and commit/rollback, and must recheck
 /// current authorization after any subsequent I/O/effects before committing.
 pub(crate) async fn resolve_reviews_in_transaction(
@@ -130,10 +156,28 @@ pub(crate) async fn resolve_reviews_in_transaction(
     wire: &[u8],
     profile: &WorldMemoryProfile,
 ) -> Result<RetainedReviews, Error> {
-    let caller = authorize_in_transaction(tx, context, secret, CapabilityKind::Import).await?;
-    if !matches!(caller.role(), SourceRole::Bridge | SourceRole::Human) {
-        return Err(Error::AccessDenied);
-    }
+    resolve_reviews_for_access(
+        tx,
+        context,
+        admission,
+        policy,
+        ReviewAccess::Import(secret),
+        wire,
+        profile,
+    )
+    .await
+}
+
+pub(super) async fn resolve_reviews_for_access(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    admission: &SchemaAdmission<'_>,
+    policy: &SourceAdmissionPolicySnapshot,
+    access: ReviewAccess<'_>,
+    wire: &[u8],
+    profile: &WorldMemoryProfile,
+) -> Result<RetainedReviews, Error> {
+    access.authorize(tx, context).await?;
     // Authentication precedes the closed command decoder.
     let request = decode_verified_import_request(wire).map_err(|_| Error::InvalidEnvelope)?;
     let inner = request
@@ -206,7 +250,7 @@ pub(crate) async fn resolve_reviews_in_transaction(
             return Err(Error::InvalidEnvelope);
         }
     }
-    recheck_review_controller(tx, context, policy, secret).await?;
+    recheck_review_access(tx, context, policy, access).await?;
     Ok(retained)
 }
 
@@ -216,14 +260,19 @@ pub(crate) async fn recheck_review_controller(
     policy: &SourceAdmissionPolicySnapshot,
     secret: &CapabilitySecret,
 ) -> Result<(), Error> {
+    recheck_review_access(tx, context, policy, ReviewAccess::Import(secret)).await
+}
+
+async fn recheck_review_access(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    policy: &SourceAdmissionPolicySnapshot,
+    access: ReviewAccess<'_>,
+) -> Result<(), Error> {
     require_current_local_candidate(tx, &context.event_context(context.operator)?, policy)
         .await
         .map_err(|_| Error::AccessDenied)?;
-    let caller = authorize_in_transaction(tx, context, secret, CapabilityKind::Import).await?;
-    if !matches!(caller.role(), SourceRole::Bridge | SourceRole::Human) {
-        return Err(Error::AccessDenied);
-    }
-    Ok(())
+    access.authorize(tx, context).await
 }
 
 struct CheckedPayloads {

@@ -1,0 +1,17 @@
+{
+  "archive": "memory-dependencies-integration-20260910.tar.gz",
+  "sha256": "73e7aae5851fe6d4d174a748cc5efa71869d298a5c5cceeadb1d92d7d9cb12c2",
+  "members": {
+    "01-cryptography-ledger.json": "a00d906aad3ad9104fff8800bc5d921135f50a9d6f2642393f6faec4ced8176c",
+    "02-world-diff-ledger.json": "c5721f50b54074ac1bb4d1e7b4bef7c586a9959a99cf0bdf505618d4072430d4",
+    "03-uuid-ledger.json": "fcce090c5236dce9543906a729909f8dc791547aff72921e77c4afa8f88af407",
+    "04-source-equivalence.json": "8dee3f70c3aaf0432835907754f289764a4b1ae729962f0fdd17abe9b90269a7",
+    "cryptography-review/spec/SPEC_REVIEW.md": "161aefde9b69d3b2cdf47eb04798e02872b15e589ed12b36d710e4955a7c9f79",
+    "cryptography-review/spec/SOURCE_AND_RECEIPTS.json": "57f7873b52dc31c685f5c0cf6c6e0ed34c87d70232279d357964eac32abbba4a",
+    "cryptography-review/standards/STANDARDS_REVIEW.md": "023b5ee2e5bd739a88bc6f7891af241a1982ab6c02969e16ca78f150d367269b",
+    "cryptography-review/standards/SOURCE_AND_EVIDENCE_CHECK.json": "c86ad880ac5c24bb45ff6df980878a973a860a157b85e2970601ee81bf0fec1d",
+    "world-diff-root-delivery.json": "9de8f70347aa58d85e7efb97c5593d23b5f89c587557ffc8db2ab2782fffafd2",
+    "uuid-root-delivery.json": "03bcdcc5fe559f670df9dc7846e5382ba4654c1d5950ba4795746a6816370cca"
+  },
+  "scope": "Integration/source review receipts; no new full-gate execution or qualification"
+}

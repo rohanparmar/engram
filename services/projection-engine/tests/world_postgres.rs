@@ -880,3 +880,6 @@ fn scope() -> ClaimScope {
     )
     .unwrap()
 }
+
+#[path = "world_postgres/atomic_diff.rs"]
+mod atomic_diff;

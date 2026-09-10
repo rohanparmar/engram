@@ -46,6 +46,7 @@ OTEL_CONTEXT_ALLOWLIST = [
     "!Dockerfile",
     "!builder-config.yaml",
     "!collector.yaml",
+    "!collect-module-licenses.sh",
 ]
 GRAFANA_CONTEXT_ALLOWLIST = [
     "**",
@@ -144,8 +145,35 @@ OTEL_REVIEWED_LOCK = {
     "builder_manifest_sha256": "bb69be7dec2eadf31244368ce6e260588f7f67ceacf227100fd40665af7cd493",
     "go_version": "1.26.7",
     "x_mod_version": "0.40.0",
+    "build_max_procs": 1,
+    "target_os": "linux",
+    "target_arches": ["amd64", "arm64"],
+    "module_download_mode": "noarg-plus-grpcnotrace-closure",
+    "offline_module_proxy": "file:///go/pkg/mod/cache/download",
+    "resolved_module_count": 485,
+    "downloaded_dependency_count": 399,
+    "resolved_only_dependency_count": 85,
+    "source_module_list_sha256": "1d66cc758aa65b64fc533d039d41720dfe178005f9bcfdf5a9c0387b2c7ecc7e",
+    "amd64_compiled_package_count": 1256,
+    "amd64_compiled_package_list_sha256": "cf315aa604c159a1714af04a036a9e7c61846e971669034e16eb2e4ceda89b24",
+    "amd64_compiled_dependency_count": 240,
+    "amd64_compiled_module_list_sha256": "5ac146f44e13775da263ffddff63cd2ca97c41de2f00559947b1662506bf53de",
+    "arm64_compiled_package_count": 1252,
+    "arm64_compiled_package_list_sha256": "ac1f864cf4619daa52622dc7eabfbe09ac40b6b118b111be0be9010ecb59ed88",
+    "arm64_compiled_dependency_count": 239,
+    "arm64_compiled_module_list_sha256": "637f1f34470c4c28f0a408e248f024110f0250c02fc41cb9380792522011bba7",
+    "module_list_sha256": "24a068571094139a140308dc8e212963b4f6826b48e540c713998c32a8f3c649",
+    "module_graph_edge_count": 5067,
+    "module_graph_sha256": "311e578b7de7530e8c6477b2bf412e326c804c44081ef612ae1f0460eb7772f5",
+    "generated_components_go_sha256": "b40cd0711447a68e7dce6c187dc921030d10d56cd473dd334646a6de4ad6d55f",
+    "generated_main_go_sha256": "dcfbef3ceb01337b591c2eb5e557487f835fea78eb60db0f2b618a768e56aace",
+    "generated_main_others_go_sha256": "0cd81e903710b93f8d16d205678aaeed914f334aaf63a2fda77eae845c7e5bd7",
+    "generated_main_windows_go_sha256": "1e941b0fb681f58969660b0fc85d905f3c15a735e1212a25c76c336b604ade2c",
     "generated_go_mod_sha256": "2d0c87f62bf33853db61ecbb83b0665d6e4c00458d21bf73fb809b46682d279f",
-    "generated_go_sum_sha256": "ffaa0d225bc3f7651b6cc0d964406965fa18a6a525f07fd67f2072e8880a7bd7",
+    "generated_go_sum_sha256": "30c8da80c3723ced928d5085ece8e28ea110d83cb199767f9427852456698f2b",
+    "module_license_collector_sha256": "77ddfc97b303ef6479b6f8cd00e5d09d7986a9916c1819fa0d0b5667aa897298",
+    "non_legal_name_collision_count": 25,
+    "non_legal_name_collision_sha256": "caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13",
     "engram_config_sha256": "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88",
 }
 TEMPORAL_REVIEWED_CONTAINERS = {
@@ -1244,32 +1272,34 @@ def expected_otel_build_run(otel: dict[str, object]) -> str:
     contrib_revision = str(otel["contrib_source_revision"])
     contrib_license_sha = str(otel["contrib_source_license_sha256"])
     contrib_notice_sha = str(otel["contrib_source_notice_sha256"])
-    config_sha = str(otel["engram_config_sha256"])
+    module_license_collector_sha = str(otel["module_license_collector_sha256"])
     x_mod_version = str(otel["x_mod_version"])
-    go_mod_sha = str(otel["generated_go_mod_sha256"])
-    go_sum_sha = str(otel["generated_go_sum_sha256"])
     return (
         f"set -eux; echo '{builder_manifest_sha}  /src/builder-config.yaml' | sha256sum -c -; "
+        f"echo '{module_license_collector_sha}  /src/collect-module-licenses.sh' | sha256sum -c -; "
         "mkdir -p /out/licenses; "
-        "wget -O /out/licenses/collector-LICENSE "
-        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/{collector_revision}/LICENSE'; "
+        'collector_headers="$(wget --max-redirect=0 -S -O /out/licenses/collector-LICENSE '
+        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/{collector_revision}/LICENSE' 2>&1)\"; "
+        "test \"$(printf '%s\\n' \"$collector_headers\" | grep -c '^  HTTP/')\" -eq 1; "
+        "printf '%s\\n' \"$collector_headers\" | grep -Eq '^  HTTP/1\\.[01] 200 '; "
         f"echo '{collector_license_sha}  /out/licenses/collector-LICENSE' | sha256sum -c -; "
-        "wget -O /out/licenses/contrib-LICENSE "
-        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector-contrib/{contrib_revision}/LICENSE'; "
+        'contrib_license_headers="$(wget --max-redirect=0 -S -O /out/licenses/contrib-LICENSE '
+        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector-contrib/{contrib_revision}/LICENSE' 2>&1)\"; "
+        "test \"$(printf '%s\\n' \"$contrib_license_headers\" | grep -c '^  HTTP/')\" -eq 1; "
+        "printf '%s\\n' \"$contrib_license_headers\" | grep -Eq '^  HTTP/1\\.[01] 200 '; "
         f"echo '{contrib_license_sha}  /out/licenses/contrib-LICENSE' | sha256sum -c -; "
-        "wget -O /out/licenses/contrib-NOTICE "
-        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector-contrib/{contrib_revision}/NOTICE'; "
+        'contrib_notice_headers="$(wget --max-redirect=0 -S -O /out/licenses/contrib-NOTICE '
+        f"'https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector-contrib/{contrib_revision}/NOTICE' 2>&1)\"; "
+        "test \"$(printf '%s\\n' \"$contrib_notice_headers\" | grep -c '^  HTTP/')\" -eq 1; "
+        "printf '%s\\n' \"$contrib_notice_headers\" | grep -Eq '^  HTTP/1\\.[01] 200 '; "
         f"echo '{contrib_notice_sha}  /out/licenses/contrib-NOTICE' | sha256sum -c -; "
         "/usr/local/bin/ocb --skip-compilation --config /src/builder-config.yaml; "
         "cd /src/_build; "
         f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/mod@v{x_mod_version}; "
-        "GOTOOLCHAIN=local go mod tidy; GOTOOLCHAIN=local go mod download all; "
-        "GOTOOLCHAIN=local go mod verify; "
-        f"echo '{go_mod_sha}  go.mod' | sha256sum -c -; "
-        f"echo '{go_sum_sha}  go.sum' | sha256sum -c -; "
-        f"echo '{config_sha}  /src/collector.yaml' | sha256sum -c -; "
-        "install -D -m 0444 /src/collector.yaml "
-        "/out/etc/otelcol-contrib/engram-local.yaml"
+        "GOTOOLCHAIN=local go mod tidy; GOTOOLCHAIN=local go mod download; "
+        "GOTOOLCHAIN=local go list -deps -tags grpcnotrace . >/dev/null; "
+        "GOTOOLCHAIN=local go list -m all >/dev/null; "
+        "GOTOOLCHAIN=local go mod graph >/dev/null"
     )
 
 
@@ -1277,15 +1307,93 @@ def expected_otel_compile_run(otel: dict[str, object]) -> str:
     version = str(otel["version"])
     go_version = str(otel["go_version"])
     x_mod_version = str(otel["x_mod_version"])
+    go_mod_sha = str(otel["generated_go_mod_sha256"])
+    go_sum_sha = str(otel["generated_go_sum_sha256"])
+    config_sha = str(otel["engram_config_sha256"])
+    source_module_sha = str(otel["source_module_list_sha256"])
+    module_list_sha = str(otel["module_list_sha256"])
+    module_graph_sha = str(otel["module_graph_sha256"])
+    collision_count = str(otel["non_legal_name_collision_count"])
+    collision_sha = str(otel["non_legal_name_collision_sha256"])
+    amd64_package_count = str(otel["amd64_compiled_package_count"])
+    amd64_package_sha = str(otel["amd64_compiled_package_list_sha256"])
+    amd64_module_count = str(otel["amd64_compiled_dependency_count"])
+    amd64_module_sha = str(otel["amd64_compiled_module_list_sha256"])
+    arm64_package_count = str(otel["arm64_compiled_package_count"])
+    arm64_package_sha = str(otel["arm64_compiled_package_list_sha256"])
+    arm64_module_count = str(otel["arm64_compiled_dependency_count"])
+    arm64_module_sha = str(otel["arm64_compiled_module_list_sha256"])
     return (
-        "set -eux; "
+        "--network=none set -eux; "
         "cd /src/_build; "
-        "CGO_ENABLED=0 GOMAXPROCS=1 GOTOOLCHAIN=local go build -p=1 "
+        "export CGO_ENABLED=0; "
+        f"test \"$(GOTOOLCHAIN=local go env GOOS)\" = '{otel['target_os']}'; "
+        'target_arch="$(GOTOOLCHAIN=local go env GOARCH)"; '
+        'case "$target_arch" in '
+        f"amd64) expected_package_count={amd64_package_count}; "
+        f"expected_package_sha256={amd64_package_sha}; "
+        f"expected_compiled_module_count={amd64_module_count}; "
+        f"expected_compiled_module_sha256={amd64_module_sha} ;; "
+        f"arm64) expected_package_count={arm64_package_count}; "
+        f"expected_package_sha256={arm64_package_sha}; "
+        f"expected_compiled_module_count={arm64_module_count}; "
+        f"expected_compiled_module_sha256={arm64_module_sha} ;; "
+        '*) echo "unsupported OTel target architecture: $target_arch" >&2; exit 1 ;; '
+        "esac; "
+        "GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off GOFLAGS=-mod=readonly "
+        "GOTOOLCHAIN=local go list -m -f "
+        "'{{if and (not .Main) .Dir}}{{.Path}}@{{.Version}}{{end}}' all | "
+        "sed '/^$/d' | LC_ALL=C sort > /tmp/otel-source-modules; "
+        f'test "$(wc -l < /tmp/otel-source-modules)" -eq {otel["downloaded_dependency_count"]}; '
+        f"echo '{source_module_sha}  /tmp/otel-source-modules' | sha256sum -c -; "
+        "GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off GOFLAGS=-mod=readonly "
+        "GOTOOLCHAIN=local go list -deps -tags grpcnotrace . | "
+        "LC_ALL=C sort > /tmp/otel-compiled-packages; "
+        'test "$(wc -l < /tmp/otel-compiled-packages)" -eq "$expected_package_count"; '
+        'echo "$expected_package_sha256  /tmp/otel-compiled-packages" | sha256sum -c -; '
+        "GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off GOFLAGS=-mod=readonly "
+        "GOTOOLCHAIN=local go list -deps -tags grpcnotrace -f "
+        "'{{with .Module}}{{if not .Main}}{{.Path}}@{{.Version}}{{end}}{{end}}' . | "
+        "sed '/^$/d' | LC_ALL=C sort -u > /tmp/otel-compiled-modules; "
+        'test "$(wc -l < /tmp/otel-compiled-modules)" -eq "$expected_compiled_module_count"; '
+        'echo "$expected_compiled_module_sha256  /tmp/otel-compiled-modules" | sha256sum -c -; '
+        "GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off GOFLAGS=-mod=readonly "
+        "GOTOOLCHAIN=local go list -m all > /tmp/otel-resolved-modules; "
+        f'test "$(wc -l < /tmp/otel-resolved-modules)" -eq {otel["resolved_module_count"]}; '
+        f"echo '{module_list_sha}  /tmp/otel-resolved-modules' | sha256sum -c -; "
+        "GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off GOFLAGS=-mod=readonly "
+        "GOTOOLCHAIN=local go mod graph | LC_ALL=C sort > /tmp/otel-module-graph; "
+        f'test "$(wc -l < /tmp/otel-module-graph)" -eq {otel["module_graph_edge_count"]}; '
+        f"echo '{module_graph_sha}  /tmp/otel-module-graph' | sha256sum -c -; "
+        "GOTOOLCHAIN=local go mod verify; "
+        "GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off "
+        "GOFLAGS=-mod=readonly GOTOOLCHAIN=local "
+        f"/src/collect-module-licenses.sh /out/licenses/go-modules {otel['downloaded_dependency_count']} "
+        f"{source_module_sha} 483 35e30f23781cfd34c2ab985323dc8f3432dc84dd02fd8c30b200d308176f5198 "
+        f"{collision_count} {collision_sha}; "
+        f"echo '{go_mod_sha}  go.mod' | sha256sum -c -; "
+        f"echo '{go_sum_sha}  go.sum' | sha256sum -c -; "
+        f"echo '{otel['generated_components_go_sha256']}  components.go' | sha256sum -c -; "
+        f"echo '{otel['generated_main_go_sha256']}  main.go' | sha256sum -c -; "
+        f"echo '{otel['generated_main_others_go_sha256']}  main_others.go' | sha256sum -c -; "
+        f"echo '{otel['generated_main_windows_go_sha256']}  main_windows.go' | sha256sum -c -; "
+        f"echo '{config_sha}  /src/collector.yaml' | sha256sum -c -; "
+        "install -D -m 0444 /src/collector.yaml "
+        "/out/etc/otelcol-contrib/engram-local.yaml; "
+        "CGO_ENABLED=0 GOMAXPROCS=1 "
+        "GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off "
+        "GOFLAGS=-mod=readonly GOTOOLCHAIN=local go build -p=1 "
         "-buildvcs=false -trimpath "
         "-tags grpcnotrace -ldflags '-s -w' -o /out/otelcol-contrib .; "
-        "test \"$(GOTOOLCHAIN=local go list -m -f '{{.Version}}' golang.org/x/mod)\" "
+        'test "$(GOPROXY=file:///go/pkg/mod/cache/download GOSUMDB=off '
+        "GOFLAGS=-mod=readonly GOTOOLCHAIN=local go list -m -f "
+        "'{{.Version}}' golang.org/x/mod)\" "
         f"= 'v{x_mod_version}'; "
         f"go version -m /out/otelcol-contrib | grep -F 'go{go_version}'; "
+        'go version -m /out/otelcol-contrib | awk \'$1 == "build" && $2 == "GOOS=linux" '
+        "{ found = 1 } END { exit !found }'; "
+        'go version -m /out/otelcol-contrib | awk -v target_arch="$target_arch" '
+        '\'$1 == "build" && $2 == "GOARCH=" target_arch { found = 1 } END { exit !found }\'; '
         "if go version -m /out/otelcol-contrib | grep -F 'golang.org/x/mod'; "
         "then exit 1; fi; "
         f"test \"$(/out/otelcol-contrib --version)\" = 'otelcol-contrib version {version}'"
@@ -1308,11 +1416,14 @@ def expected_otel_instructions(versions: dict[str, object]) -> list[tuple[str, s
         ("WORKDIR", "/src"),
         (
             "ENV",
-            "GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GOTOOLCHAIN=local",
+            "GOAUTH=off GOENV=off GOINSECURE=none GONOPROXY=none GONOSUMDB=none "
+            "GOPRIVATE=none GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org "
+            "GOMAXPROCS=1 GOTOOLCHAIN=local GOWORK=off HOME=/tmp",
         ),
         ("COPY", "--from=ocb /usr/local/bin/ocb /usr/local/bin/ocb"),
         ("COPY", "--chmod=0444 builder-config.yaml /src/builder-config.yaml"),
         ("COPY", "--chmod=0444 collector.yaml /src/collector.yaml"),
+        ("COPY", "--chmod=0555 collect-module-licenses.sh /src/collect-module-licenses.sh"),
         ("RUN", expected_otel_build_run(otel)),
         ("RUN", expected_otel_compile_run(otel)),
         (
@@ -1391,6 +1502,11 @@ def verify_otel_dockerfile(versions: dict[str, object], root: Path = ROOT) -> li
         "contrib_source_notice_sha256",
         "generated_go_mod_sha256",
         "generated_go_sum_sha256",
+        "generated_components_go_sha256",
+        "generated_main_go_sha256",
+        "generated_main_others_go_sha256",
+        "generated_main_windows_go_sha256",
+        "module_license_collector_sha256",
         "engram_config_sha256",
     ):
         if re.fullmatch(r"[0-9a-f]{64}", str(otel.get(label))) is None:

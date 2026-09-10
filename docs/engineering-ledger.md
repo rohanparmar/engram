@@ -15033,3 +15033,305 @@ non-documentation bytes. It closes bounded integrated-gate delivery evidence,
 not Homewalk/product/native-census completion or architecture approval. Native
 runtime activation, device/model/physics qualification and full campaign
 acceptance remain open; PR promotion and merge remain coordinator-owned.
+
+### 2026-08-22 — M0-011 OpenTelemetry generated-closure provenance
+
+- **Decision:** Preserve the repository-owned minimal OCB component graph and
+  authenticate its actual generated closure. Separate 399 source/build modules
+  from 85 graph-only identities; explicitly download the latter through the
+  pinned Go toolchain, proxy, and checksum database for exact `Sum`/`GoModSum`,
+  `go.mod`, and semantic `.info` evidence without treating their uncompiled
+  source or legal files as runtime content.
+- **Red sequence:** Ordinary `go mod tidy`, no-argument download, module list,
+  source download, graph, and offline replay did not materialize
+  `cel.dev/expr@v0.25.2.mod`, even though the identity remained in the graph.
+  Earlier runs also exposed a missing Envoy `GoModSum`, order-dependent Azure
+  `.info` hashing, and a non-Go-compatible `go.mod` h1 calculation. One OCB run
+  was killed by environmental resource pressure. None of these red attempts is
+  counted as successful evidence.
+- **Implementation and edge cases:** Require exact identity/no replacement,
+  returned h1 sums, recomputed GoModSum, retained `go.sum` agreement, raw
+  `go.mod`, and canonical semantic `.info` for every graph-only module. Read
+  cache evidence through one `O_NOFOLLOW`/`O_NONBLOCK` regular-file descriptor;
+  hostile tests bind unlink-after-open behavior and reject symlinks, FIFOs, and
+  non-regular streaming hashes without blocking.
+- **Exact closure:** Source `399 /
+  1d66cc758aa65b64fc533d039d41720dfe178005f9bcfdf5a9c0387b2c7ecc7e`;
+  graph-only `85`; resolved `485 /
+  24a068571094139a140308dc8e212963b4f6826b48e540c713998c32a8f3c649`;
+  graph `5,067 /
+  311e578b7de7530e8c6477b2bf412e326c804c44081ef612ae1f0460eb7772f5`;
+  amd64 `1,256 packages / 240 modules`; arm64 `1,252 packages / 239
+  modules`; runtime legal files `483 /
+  35e30f23781cfd34c2ab985323dc8f3432dc84dd02fd8c30b200d308176f5198`;
+  legal-name collisions `25 /
+  caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13`.
+- **Observed validation:** Authoritative generated replay regenerated OCB,
+  authenticated 399 source and 85 graph-only identities, checked both compiled
+  architectures and legal evidence, cross-built, and passed for 400 modules.
+  Static/focused checks, 37 security tests, 42 workflow tests, container and 45
+  telemetry checks, shell syntax, formatting, lint, docs, security policy,
+  diff hygiene, and full root tests passed; the root gate ended with
+  `Foundation test gate completed.` A first missing-pnpm lint attempt and a
+  correctly rejected external Corepack shim are retained as environment
+  observations; pinned pnpm 11.20.0 under the Engram mise boundary produced
+  the final green result.
+- **Completion and future guidance:** This closes the OTel generated-closure
+  sub-gate only. M0-011 remains `TODO`; preserve the 399/85 classification and
+  fail-closed sum/cache semantics. Grafana/Tempo and MinIO human decisions,
+  remaining vendor remediation, the final ten-image aggregate scan and notice
+  receipt, fixed-head merges, and hosted exact-head evidence after the
+  2026-08-31 Actions pause remain release-red.
+
+- **M0-011 provenance input-use/process bounds (2026-09-10):** Follow up the
+  unmerged cf7d34e generated-closure candidate with authenticated replay-owned
+  configuration/executable snapshots, a private authenticated archive snapshot,
+  and bounded subprocess/owned-container failure cleanup. Preserve the original
+  dirty followup and distinguish the preexisting archive race. The [task report](task-reports/M0-011-provenance-use-bounds.md)
+  records actual RED/GREEN controls,43-case security suite after the independent
+  Spec cleanup finding was corrected,400-module static validation, and unrun
+  real replay/integrated gates.
+  No M0-011, license, runtime or campaign acceptance is asserted.
+
+  Independent final Spec and Standards reviews found no remaining bounded
+  blockers after cleanup correction. Documentation now scopes shared limits to
+  Go/generated replay. DCO delivery preserves full-replay and integration gates
+  as pending; no source, runtime or campaign qualification is asserted.
+
+- **M0-011 authoritative generated replay observed (2026-09-10):** One exact
+  replay at clean signed `8fbea00ed13970eae315c532b7616918f9589503` passed for
+  400 modules and linux/amd64 plus linux/arm64 in 852.105870709 seconds, exit 0.
+  Source hashes and clean HEAD/status remained unchanged; stderr was empty.
+  The [bounded task report](task-reports/M0-011-provenance-use-bounds.md) appends
+  exact receipt location, stdout hash and transient-artifact limitations without
+  rewriting earlier pending checkpoints. This documentation successor does not
+  repeat replay or imply deployable-image, integration, legal/security or full
+  M0-011 acceptance.
+
+## 2026-09-10 — bounded Hyper PR178 integration preparation
+
+Applied reviewed Dependabot Hyper 1.11.1 update using maintainer `git cherry-pick -s -x` from 6c407c7, satisfying CONTRIBUTING.md’s explicit bot-update rule. Earlier merge-only candidate 40664f4 is preserved but superseded for delivery. Exact Edge/Inspector pins, sole root lock package delta and canonical C02 Cargo.lock hash update retain all 320 manifest members. All non-documentation source bytes match prior candidate; its nine passing C02 tests are reused as narrow evidence, with the original system-Protobuf mismatch retained in the report. Runtime, security and full gates remain pending; no main merge or canonical task completion claimed. See [bounded report](task-reports/M0-011-hyper-1-11-1-20260910.md).
+
+## 2026-09-10 — Hyper affected runtime evidence
+
+At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge, 7 Inspector, 4 Hub gRPC, 3 mTLS and 1 actual disposable-PostgreSQL sync test (24 total). Exact source/environment/log receipts and runner are preserved in the [bounded report](task-reports/M0-011-hyper-1-11-1-20260910.md) and linked checksummed archive. This documentation successor preserves tested non-documentation bytes. Full integration gates, lock/security scans and release acceptance remain pending; draftPR187 and original bot/DCO history remain intact.
+
+- **E-05 current native identity report (2026-09-10, in review preparation):**
+  Add a local public report that reopens an existing REVIEW_PENDING native import
+  and reads current SUBJECT/OBJECT identity through the canonical NEW/SAME owners.
+  Preserve original observations, exact signed lineage, deterministic projection
+  locks and all current source/consent/model/controller checks. No canonical
+  application records are written; existing transaction-bound consent read tickets
+  remain mandatory. The [report](task-reports/E-05-current-native-identity-report.md)
+  records actual RED/GREEN, compensation fixture correction, frozen sixteen-case
+  development batch and remaining full narrow/review gates. Native/model/value
+  endpoint qualification, Belief permission, Homewalk capture evidence and broader
+  task/campaign acceptance remain open; no canonical task status advances.
+
+
+- **E-05 current identity local completion evidence (2026-09-10):** The frozen
+  current-identity report passed all37 new exact PostgreSQL selectors and the
+  existing native CONFIRM_NEW baseline (38 total,181.7897s). Independent final
+  Spec and Standards reviews have zero remaining implementation findings. A
+  delivery audit corrected the earlier description of the38th case; the separate
+  HUMAN NEW Claim compatibility check is retained explicitly in the
+  [task report](task-reports/E-05-current-native-identity-report.md). Original RED,
+  fixture failure, interrupted-run and corrected receipt-checker evidence remain
+  preserved. No integrated, native/model, Homewalk or campaign acceptance advances.
+
+
+- **E-05 corrected compatibility receipt (2026-09-10):** Root run24 passed the
+  fully qualified existing HUMAN NEW Claim positive (3.81s), completing39 distinct
+  local checks across runs22/24:37new plus native NEW mapping and HUMAN NEW Claim
+  baselines. The preceding short-selector harness rejection is preserved. Delivery
+  documentation/archive changes leave all non-documentation bytes identical to
+  the independently reviewed and runtime-tested final22 source map. Integrated
+  gates and broader campaign qualification remain separate.
+
+- **NP-GOV-02 scoped native architecture decision preparation (2026-09-10):**
+  Clarify D-01/D-03 direction, D-02 nonpublic evaluation, separately gated public
+  contracts/effect leases and later empirical qualification. Preserve Homewalk
+  ownership and require named arbitration before shared operation. The [report](task-reports/NP-GOV-02-native-architecture-decision.md)
+  keeps RFC Draft/Pending and original specifications/plans intact; no locked
+  decision, task completion, profile activation or qualification is accepted.
+
+
+## 2026-09-10 — NP-GOV-01 source-review evidence expansion
+
+Retained six disjoint pinned source-review batches (31 + 35 + 25 + 7 + 8 + 22)
+covering 128 of 2,513 tracked upstream files. The combined checker reports 2,385
+missing dispositions and zero invalid supplied plans, expected exit 1. This is
+source-review coverage, not implementation or qualification progress by count.
+
+The new archive preserves 17 byte-verified members and the exact combined union;
+its checksum, per-file evidence and remaining boundaries are in
+[the delivery report](task-reports/NP-GOV-01-review-expansion-20260910.md).
+Previous plans, source archives and receipts remain unchanged. No upstream code
+execution, native profile activation, locked-decision approval, legal clearance,
+model promotion or physical acceptance is claimed. Only documentation and
+retained review evidence change; the root implementation gates remain separate.
+
+## 2026-09-10 — NP-GOV-01 Unitree/G1 source-review increment
+
+Retained 11 additional fully read pinned runtime files (2,455 lines), disjoint
+from the preserved 128-file archive. Combined source-plan coverage is 139 of
+2,513 files, with 2,374 missing and zero invalid supplied plans after correcting
+an unsupported metadata field. Both original checker rejection and corrected
+receipt remain archived; neither is implementation or qualification evidence.
+
+The [increment report](task-reports/NP-GOV-01-robot-runtime-review-20260910.md)
+links the 18-member byte-verified archive and SHA-256 manifest, exact prior-plan
+reference closure, remaining acceptance plans and lifecycle/control findings.
+Only documentation/evidence changes. Native runtime activation, policy/model
+promotion, hardware execution, full implementation gates and task completion
+remain outside this delivery.
+
+
+## 2026-09-10 — Reviewed local slices integrated for combined verification
+
+After PR183 merged at b26c0c1, compose reviewed OTel provenance, Hyper1.11.1,
+current native identity reporting, scoped Draft RFC and139-file source-review
+receipts. All five ledger conflicts preserve exact append-only suffixes;43 changed
+runtime paths match their reviewed input tips. Canonical C-02 regeneration verifies
+331 members. The [integration report](task-reports/NP-INTEGRATE-01-reviewed-local-slices.md)
+retains conflict/equivalence evidence and explicit pending combined gates.
+No canonical task completion, native architecture acceptance or physical/model/
+Homewalk qualification is implied. Independent integration review and exact
+full-gate receipts remain prerequisites to main promotion.
+
+
+## 2026-09-10 — Combined identity Clippy integration correction
+
+The combined gate passed formatting and shell/source checks, then Clippy reported
+seven production diagnostics. Correct explicit imports, naming, redundant borrows
+and the enum match; retain narrowly reasoned line-count allowances for the two
+complete atomic transaction audits, following existing canonical-owner practice.
+No source check, SQL, lock or await ordering changes. Regenerate C-02 source hashes.
+The integration report preserves the actual failed revision and pending successor
+gates; no qualification or task acceptance is advanced by this cleanup.
+
+
+## 2026-09-10 — Identity test Clippy correction
+
+The focused successor cleared production diagnostics and exposed 15 test-only
+lint diagnostics. Box ten large awaited futures, rename two locals and document
+three ordered fixture-builder line-count allowances. Preserve every assertion,
+SQL statement and concurrency schedule; format and regenerate C-02 hashes.
+The integration report retains the failed checkpoint and pending complete gates.
+
+## 2026-09-10 — Cryptography50.0.1 focused dependency integration
+
+Maintainer-signed cherry-pick of PR173 preserves original bot history and advances only exact cryptography pins/lock artifacts plus canonical331-member consumer hashes. Isolated Python3.12.13 loaded cryptography50.0.1/OpenSSL4.0.2;136 focused Python tests, exact20-member golden regeneration and Python golden runtime passed. The [bounded report](task-reports/M0-011-cryptography-50-0-1-20260910.md) binds archive receipts to clean testedcdeb6a5 and retains source/license/qualification limits. Independent review, combined full gates and security/release acceptance remain pending.
+
+
+## 2026-09-10 — Atomic exact world-record diff prerequisite
+
+Add one internal two-cut diff over the existing verified canonical world reader,
+sharing one read-only repeatable-read transaction and timestamp. Preserve exact
+record/world-time semantics, complete-key scope, current-pointer independence
+and whole-request refusal. Five focused new tests include actual concurrent
+canonical projection, corruption/hidden parents, no-write hashes and genuine
+Homewalk-origin qualification refusal. Retain the initial missing-interface RED,
+rejected claims-policy scheduling fixture, corrected Entity gate, test-length
+Clippy failure and bounded-copy resource correction with exact receipts in the
+[new task report](task-reports/E-07-atomic-world-diff-20260910.md).
+All new ignored cases are registered in their default suites; canonical C-02
+generation verifies333members. This is not E-07 completion, current consent,
+a public route, optional-native approval or field/model/Homewalk qualification.
+Root-owned combined gates remain pending; prior reports and planning are intact.
+
+## 2026-09-10 — UUID1.26.0 curated lock preparation
+
+Applied PR171 with maintainer cherry-pick sign-off, preserving original bot attribution. Pinned Cargo in a private Cargo home resolves both root and fuzz graphs to UUID1.26.0 with no unrelated package changes, repairing the raw bot's stale fuzz lock. Canonical331-member manifest regenerated. [Bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) preserves authenticated source/license evidence, resolver receipts and root-owned runtime plan. No compilation/tests/full gates or main merge claimed; independent review and release/security acceptance remain pending.
+
+## 2026-09-10 — UUID affected runtime evidence
+
+Clean dab9068 passed50 Rust tests, four actual CLI UUID refusals and separate locked fuzz compilation. Initial PostgreSQL attempt15 failed before test startup due to an unavailable old image; owned image provenance and successful pinned retry18 remain separately archived. Independent source Spec/Standards reviews are clear. The [bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) retains exact tested source, failures and pending combined gates/security/release scope. Documentation delivery preserves runtime bytes and original preparation evidence; no M0-011 completion or main merge claim.
+
+
+## 2026-09-10 — World-memory and dependency slices composed
+
+Compose reviewed PR190/191/192 above the frozen first integration. Three ledger
+conflicts preserve every exact append-only suffix; all24 changed runtime paths
+match their reviewed inputs and canonical C-02 regeneration verifies333members.
+The [integration report](task-reports/NP-INTEGRATE-02-memory-and-dependencies.md)
+retains source/composition receipts and explicit pending combined gates.
+No E-07 completion, native architecture acceptance or field/model qualification
+is implied; earlier specifications and runtime evidence remain intact.
+
+
+## 2026-09-10 — Inspector current world-read source checkpoint
+
+Compose the existing canonical current/history/atomic-diff reader with an
+installed MemoryRead owner, exact retained source authentication and native
+batch preparation/current consent rechecks. Eight distinct focused Inspector
+cases and the existing Import retry regression passed across recorded source
+snapshots, including real grant expiry, receipt corruption, no-canonical-write
+inventories and two imports sharing one consent session. Final formatting,
+340-member canonical manifest and affected all-targets Clippy passed.
+The [new task report](task-reports/E-07-inspector-current-world-read-20260910.md)
+records original failures and a retracted origin-race assumption: Duplicate
+admission preserves absent attribution, so its speculative test/fixture were
+removed without changing production. Prior specifications/evidence are intact.
+Full fixed-source lint/test/persistence gates and final evidence delivery remain
+pending. This internal seam is not public transport, qualified native memory,
+full E-07 acceptance or native architecture approval. No device/capture proof
+is inferred from these local fixtures.
+
+## 2026-09-10 — Inspector current-world-read fixed-source delivery
+
+Frozen sourcef27579d passed full lint60 (84.676s), full test67 (1803.289s), and
+persistence68 (7 tests,117.584s runner), with unchanged clean before/after source.
+Final formatting/focused Clippy/manifest340 checks remain recorded in receipts50–53.
+Original61 ambient-image security failure and63 local pinned-cache failure are
+preserved; exact seed65 and4-case CI fixture pass66 precede final67 success.
+The earlier0d88 Pause Protocol failure remains unresolved; its final67 case passes
+without a claimed cause/fix. The [task report](task-reports/E-07-inspector-current-world-read-20260910.md)
+links the verified185-member archive, SHA256d714c08fef0e1dd763a49910408905ddc0b15c927cb3d96574e2dbaf7d03d6af,
+with prominent origin-test retraction, exact failed sources and both review axes.
+This completes the reviewed internal checkpoint's local gates, not full E-07,
+native architecture, qualified memory, Homewalk/device or physical acceptance.
+
+## 2026-09-10 — Recording and lifecycle source-review increment
+
+Retain 14 individually read pinned DimOS files (2,470 lines), adding recording,
+replay, CLI lifecycle and experimental native-recorder wrapper dispositions.
+The exact union is 153/2513 source plans, with 2360 unreviewed; focused source-plan
+validation accepts every supplied row but remains BLOCKED for the incomplete
+census. [Task report](task-reports/NP-GOV-01-recording-review-20260910.md) links
+safe byte-verified additive archive and per-file proposed acceptance plans.
+Previous 139 evidence is unchanged. No implementation/parity/qualification,
+native-profile approval or device acceptance is advanced. Full gates are
+explicitly deferred for this assigned documentation/evidence-only delivery.
+
+### Recording census independent review
+
+Independent Standards and Spec reviews of fixed `f27579d...790a940` found zero
+material findings. Their complete results are retained in the recording task
+report. Reviewed source and evidence archive bytes remain unchanged; only this
+review documentation is added. Full-source census and runtime/product acceptance
+remain incomplete, and full gates remain explicitly unrun for this docs-only
+increment.
+
+## 2026-09-10 — Storage and native recorder source-review increment
+
+Retain the background 30-file source review (4,106 lines) of pinned storage,
+codecs, Rust recorder sources and build metadata. Exact disjoint union reaches
+183/2513 source plans, with 2330 still unreviewed. The focused checker accepts
+all supplied rows while correctly remaining BLOCKED for incomplete census.
+[Task report](task-reports/NP-GOV-01-storage-review-20260910.md) links additive
+archive, exact prior153 closure and per-file proposed acceptance plans. Prior
+153/139 artifacts are preserved; no implementation, parity, runtime, license
+clearance or qualification is inferred. Full gates are deferred by the bounded
+documentation/evidence assignment.
+
+### Storage census review and evidence closure
+
+Standards review found no content defect and one missing link/whitespace receipt;
+root exact5780494 narrow checks passed and the original finding plus resolution
+are retained. Spec packaging review found no actionable finding and discloses
+source authorship. Coordinator independently corroborated consequential codec,
+registry, queue-clock and cross-store claims at exact pinned bodies/ranges.
+DCO merge244ff5c preserves recording ledger prefix plus the unchanged storage
+increment. Full gates remain explicitly unrun for this docs-only composition;
+no implementation/parity/device acceptance is advanced.

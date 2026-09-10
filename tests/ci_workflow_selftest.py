@@ -243,6 +243,31 @@ class WorkflowContractSelfTest(unittest.TestCase):
                 path.write_text(mutated, encoding="utf-8")
                 self.assert_rejected(root, "job 'policy' lost required")
 
+    def test_otel_generated_replay_cannot_be_removed_or_downgraded(self) -> None:
+        cases = (
+            (
+                "      - name: Replay authenticated OTel generated source and build provenance\n"
+                "        run: python3 scripts/verify_go_module_provenance.py "
+                "--manifest config/go-module-provenance/otel-minimal.json "
+                "--replay-generated\n",
+                "",
+            ),
+            ("--replay-generated", ""),
+            (
+                "--manifest config/go-module-provenance/otel-minimal.json",
+                "--manifest config/go-module-provenance/nats.json",
+            ),
+        )
+        for required, hostile in cases:
+            with self.subTest(hostile=hostile):
+                root = self.fixture()
+                path = root / ".github/workflows/security.yml"
+                original = path.read_text(encoding="utf-8")
+                mutated = original.replace(required, hostile, 1)
+                self.assertNotEqual(mutated, original)
+                path.write_text(mutated, encoding="utf-8")
+                self.assert_rejected(root, "job 'policy' lost required")
+
     def test_container_security_sentinel_dependency_cannot_be_removed(self) -> None:
         root = self.fixture()
         path = root / ".github/workflows/security.yml"

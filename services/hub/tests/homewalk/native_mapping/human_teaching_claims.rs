@@ -77,7 +77,7 @@ async fn create_endpoint(all: &Value, kind: EntityType, privacy: &str) {
     registry.create_entity(&entity).await.unwrap();
 }
 
-async fn admit_assertion(all: &Value, run: &Run) -> Uuid {
+pub(super) async fn admit_assertion(all: &Value, run: &Run) -> Uuid {
     admit_changed_assertion(all, run, |_| {}).await
 }
 
@@ -95,10 +95,20 @@ async fn try_admit_changed_assertion(
     change: fn(&mut HomewalkHumanTeachingAssertion),
 ) -> Result<Uuid, engram_hub::homewalk::admission::HomewalkAdmissionError> {
     let p: Value = serde_json::from_str(all["source_profile_utf8"].as_str().unwrap()).unwrap();
-    let (_, payloads) = inputs(all);
-    let batch =
-        HomewalkCandidateBatch::decode(payloads[&run.request.candidate_batch_event_id].as_slice())
-            .unwrap();
+    // Reopen the actual admitted batch so the same fixture also supports later
+    // genuinely signed import revisions without fabricating first-view payloads.
+    let reader = super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let batch_id = Uuid::from_slice(&run.request.candidate_batch_event_id).unwrap();
+    let raw: Vec<u8> = reader
+        .query_one(
+            "SELECT protobuf FROM engram.event_admission_records WHERE event_id=$1",
+            &[&batch_id],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    let envelope = engram_core::proto::EventEnvelope::decode(raw.as_slice()).unwrap();
+    let batch = HomewalkCandidateBatch::decode(envelope.payload.unwrap().value.as_slice()).unwrap();
     let candidate = &batch.candidates[0];
     let inner = run.request.import_request.as_ref().unwrap();
     let mut assertion = HomewalkHumanTeachingAssertion {
@@ -159,7 +169,7 @@ async fn try_admit_changed_assertion(
     Ok(id)
 }
 
-async fn consume(
+pub(super) async fn consume(
     run: &mut Run,
     import: &HomewalkImportReceipt,
     assertion: Uuid,

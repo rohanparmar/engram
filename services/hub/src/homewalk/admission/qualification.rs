@@ -1,6 +1,7 @@
 //! Current-scope deterministic checks, not source/Claim/action permissions.
 
-mod evidence;
+pub(crate) mod evidence;
+pub(crate) mod identity;
 mod inputs;
 mod measurement;
 mod profiles;
@@ -234,6 +235,29 @@ pub(crate) async fn qualify_reviews_in_transaction(
     let retained =
         resolve_reviews_in_transaction(tx, context, admission, policy, secret, wire, profile)
             .await?;
+    let source_checks = evidence::normalize(tx, context, &retained, evidence).await?;
+    let result = assemble_qualification(
+        context,
+        policy,
+        &retained,
+        source_checks,
+        profile,
+        at,
+        measurements,
+    )?;
+    recheck_review_controller(tx, context, policy, secret).await?;
+    Ok((retained, result))
+}
+
+pub(crate) fn assemble_qualification(
+    context: &LocalHomewalkContext,
+    policy: &SourceAdmissionPolicySnapshot,
+    retained: &RetainedReviews,
+    source_checks: evidence::QualifiedEvidence,
+    profile: &WorldMemoryProfile,
+    at: ExactTimestamp,
+    measurements: Option<&MeasurementProfile>,
+) -> Result<ReviewQualification, Error> {
     let scope = Scope {
         tenant_id: context.tenant_id().as_bytes().to_vec(),
         site_id: context.site_id().as_bytes().to_vec(),
@@ -241,15 +265,14 @@ pub(crate) async fn qualify_reviews_in_transaction(
         privacy_class: context.privacy_class() as i32,
         ..Default::default()
     };
-    let bound = inputs::BoundInputs::from_sources(&retained, retained.events(), &scope)?;
-    let source_checks = evidence::normalize(tx, context, &retained, evidence).await?;
+    let bound = inputs::BoundInputs::from_sources(retained, retained.events(), &scope)?;
     let candidates = retained
         .correlation()
         .batch()
         .candidates
         .iter()
         .map(|candidate| {
-            let mut result = evaluate_candidate(candidate, &retained, &source_checks, at, profile);
+            let mut result = evaluate_candidate(candidate, retained, &source_checks, at, profile);
             if let Ok(result) = &mut result {
                 if matches!(candidate.predicate.as_str(), "owned_by" | "normal_location") {
                     result
@@ -268,7 +291,7 @@ pub(crate) async fn qualify_reviews_in_transaction(
             result
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let result = ReviewQualification {
+    Ok(ReviewQualification {
         candidates,
         request_sha256: *retained.request().request_sha256(),
         profile_sha256: *profile.sha256(),
@@ -283,9 +306,7 @@ pub(crate) async fn qualify_reviews_in_transaction(
         producer_namespace: context.producer_namespace().into(),
         source_profile_sha256: *context.profile_sha256(),
         normalized_evidence: source_checks.normalized,
-    };
-    recheck_review_controller(tx, context, policy, secret).await?;
-    Ok((retained, result))
+    })
 }
 
 fn evaluate_candidate(
