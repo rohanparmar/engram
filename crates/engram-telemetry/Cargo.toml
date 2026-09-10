@@ -8,7 +8,7 @@ publish = false
 description = "Tenant-safe OpenTelemetry conventions and propagation for Engram"
 
 [dependencies]
-blake3 = "=1.8.6"
+blake3 = "=1.8.7"
 opentelemetry = { version = "=0.32.0", default-features = false, features = ["logs", "metrics", "trace"] }
 opentelemetry_sdk = { version = "=0.32.1", default-features = false, features = ["metrics", "trace"] }
 serde_json = "=1.0.151"

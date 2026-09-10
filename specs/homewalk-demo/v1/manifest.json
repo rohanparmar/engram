@@ -14,7 +14,7 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "4c608ac49c58c29d1f07cb23d2879ed0c6df54a69e040005ed4cc762b23c6add"
+      "sha256": "a6fa8530565ffb0c6d6bd9921d254b0878cc3af8491ada7275a2e9c56f53afa5"
     },
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
@@ -102,7 +102,7 @@
     },
     {
       "path": "crates/engram-core/Cargo.toml",
-      "sha256": "28cb79fbd1813aa126486f9f26b5240a0c0e692d716b6a644af1c0886321520d"
+      "sha256": "bae89defb151f02aac5a7663e4fea655b5489088b511b0f8fed6c33394e99b74"
     },
     {
       "path": "crates/engram-core/src/homewalk_admission.rs",
@@ -418,7 +418,7 @@
     },
     {
       "path": "services/hub/Cargo.toml",
-      "sha256": "3d8cc79e2859a7cd76f6ec4e281ed1e19bfefebb63c935b58fe19179f251692f"
+      "sha256": "2720aa6a3f24ba89ff2c81196e93511058f0ca18bcf7c7de0554bed088650070"
     },
     {
       "path": "services/hub/src/bin/engram-hub-local.rs",
