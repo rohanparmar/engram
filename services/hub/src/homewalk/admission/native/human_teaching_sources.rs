@@ -77,7 +77,11 @@ impl NativeImportOwner {
             &teaching.source_evidence,
         )
         .await
-        .map_err(|_| Error::AccessDenied)?;
+        .map_err(|_| Error::AccessDenied)?
+        .ok_or(Error::AccessDenied)?;
+        owner
+            .lock_identity_inputs(attempt.tx, std::slice::from_ref(&input))
+            .await?;
         let observed =
             Uuid::from_slice(&mapping.observed_entity_id).map_err(|_| Error::Database)?;
         owner
@@ -107,7 +111,7 @@ impl NativeImportOwner {
         })
     }
 
-    async fn read_human_ancillary(
+    pub(super) async fn read_human_ancillary(
         &mut self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
         verified: &NativeImportVerification,

@@ -8,13 +8,15 @@ use super::{
 };
 use prost::Message as _;
 
+/// `None` means an exact scoped normalization index is absent. Catalog/read
+/// errors and inconsistent existing normalization remain errors, never absence.
 pub(crate) async fn reopen_identity_evidence_in_transaction(
     tx: &Transaction<'_>,
     context: &EvidenceAccessContext,
     sources: &BTreeMap<Vec<u8>, Vec<u8>>,
     verifier: &dyn ImportEvidenceVerifier,
     selections: &[HomewalkSourceSelection],
-) -> Result<NormalizedIdentityEvidence, Error> {
+) -> Result<Option<NormalizedIdentityEvidence>, Error> {
     if verifier.access_context() != context {
         return Err(Error::ScopeMismatch);
     }
@@ -48,9 +50,10 @@ async fn reopen_all(
     sources: &BTreeMap<Vec<u8>, Vec<u8>>,
     verifier: &dyn ImportEvidenceVerifier,
     ordered: BTreeMap<(Uuid, u32), &HomewalkSourceSelection>,
-) -> Result<NormalizedIdentityEvidence, Error> {
+) -> Result<Option<NormalizedIdentityEvidence>, Error> {
     let mut result = BTreeMap::new();
     let mut messages = 0_usize;
+    let mut missing_normalization = false;
     for ((event_id, ordinal), source) in ordered {
         let wire = sources.get(&source.event_id).ok_or(Error::NotFound)?;
         if wire.len() > 1_048_576 {
@@ -87,17 +90,23 @@ async fn reopen_all(
                 wire,
             )
             .await?;
-        result.insert(
-            (event_id, ordinal),
-            NormalizedEvidenceSelection {
-                segment_id,
-                source: source.clone(),
-                selector,
-                resolved,
-            },
-        );
+        if let Some(segment_id) = segment_id {
+            result.insert(
+                (event_id, ordinal),
+                NormalizedEvidenceSelection {
+                    segment_id,
+                    source: source.clone(),
+                    selector,
+                    resolved,
+                },
+            );
+        } else {
+            // Do not let absence hide later corruption or skip source rechecks.
+            // Never return the partial prefix as normalized evidence.
+            missing_normalization = true;
+        }
     }
-    Ok(NormalizedIdentityEvidence { selections: result })
+    Ok((!missing_normalization).then_some(NormalizedIdentityEvidence { selections: result }))
 }
 
 async fn existing_segment(
@@ -107,7 +116,7 @@ async fn existing_segment(
     wire: &[u8],
     selector: &EvidenceReference,
     resolved: &ResolvedEvidence,
-) -> Result<Uuid, Error> {
+) -> Result<Option<Uuid>, Error> {
     let tenant = Uuid::from_bytes(*context.tenant_id());
     let site = Uuid::from_bytes(*context.site_id());
     let event = Uuid::from_slice(&source.event_id).map_err(|_| Error::InvalidReference)?;
@@ -115,6 +124,21 @@ async fn existing_segment(
         .map_err(|_| Error::InvalidReference)?;
     let evidence = Uuid::from_bytes(*resolved.evidence_id().as_bytes());
     let metadata = segment_metadata(event, ordinal, wire, selector, resolved);
+    // Genuine absence is epistemic: the read owner must not create an index.
+    // Once this exact scoped normalization exists, missing/changed relational
+    // parents or selector metadata are inconsistency, not absent evidence.
+    let exists = tx
+        .query_opt(
+            "SELECT evidence_segment_id FROM engram.homewalk_identity_evidence
+        WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3
+          AND source_event_id=$4 AND reference_ordinal=$5",
+            &[&tenant, &site, &context.purpose(), &event, &ordinal],
+        )
+        .await
+        .map_err(database)?;
+    if exists.is_none() {
+        return Ok(None);
+    }
     // Recheck all relational parents after potentially blocked protected I/O.
     let row = tx.query_opt("SELECT a.protobuf,h.evidence_segment_id
         FROM engram.homewalk_identity_evidence h
@@ -136,9 +160,9 @@ async fn existing_segment(
           AND s.region_2d IS NULL AND s.region_3d IS NULL AND s.coordinate_frame IS NULL AND s.transcript_span IS NULL",
         &[&tenant, &site, &context.purpose(), &event, &ordinal, &evidence,
             &&resolved.content().as_bytes()[..], &resolved.topic(), &metadata])
-        .await.map_err(database)?.ok_or(Error::NotFound)?;
+        .await.map_err(database)?.ok_or(Error::Corrupt)?;
     if row.get::<_, Vec<u8>>(0) != wire {
         return Err(Error::Corrupt);
     }
-    Ok(row.get(1))
+    Ok(Some(row.get(1)))
 }

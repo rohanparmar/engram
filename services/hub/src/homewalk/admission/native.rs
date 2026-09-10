@@ -4,6 +4,7 @@ mod human_teaching;
 mod human_teaching_claim;
 mod human_teaching_sources;
 mod mapping;
+mod qualification;
 
 use std::fmt;
 use std::path::Path;

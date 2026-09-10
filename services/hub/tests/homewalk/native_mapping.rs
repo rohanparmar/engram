@@ -58,6 +58,21 @@ fn inputs(all: &Value) -> (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<
         HomewalkCandidateBatch::decode(payloads[&request.candidate_batch_event_id].as_slice())
             .unwrap();
     batch.candidates[0].subject_external_id = all["native_anchor_id"].as_str().unwrap().into();
+    if all.get("subject_only_traversable").and_then(Value::as_bool) == Some(true) {
+        batch.candidates[0].predicate = "traversable".into();
+        batch.candidates[0].source_frame = "synthetic-unqualified-frame".into();
+        let validity = batch.candidates[0].world_valid_time.as_mut().unwrap();
+        let mut end = validity.start.unwrap();
+        end.seconds += 1;
+        validity.end = Some(end);
+        batch.candidates[0].proposed_value = Some(
+            engram_core::proto::homewalk_world_candidate::ProposedValue::CanonicalValue(
+                engram_core::proto::ScalarValue {
+                    value: Some(engram_core::proto::scalar_value::Value::BooleanValue(true)),
+                },
+            ),
+        );
+    }
     if let Some(place) = all.get("canonical_place_id") {
         batch.candidates[0].proposed_value = Some(
             engram_core::proto::homewalk_world_candidate::ProposedValue::CanonicalValue(
@@ -975,3 +990,6 @@ fn mcap_index_limits() -> IndexLimits {
         max_attachment_records: 16,
     }
 }
+
+#[path = "native_mapping/current_identity.rs"]
+mod current_identity;

@@ -1,5 +1,6 @@
 //! Signed mapping effects and 0033 indexes, composing optional canonical Claims.
 
+mod current;
 mod human_existing;
 
 use super::canonical::{new_id, CanonicalIds};
@@ -21,6 +22,7 @@ use engram_core::proto::{
 use engram_core::signature::{sign, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use prost::Message;
+use sha2::Digest as _;
 use tokio_postgres::Transaction;
 use uuid::Uuid;
 
@@ -223,7 +225,7 @@ impl NativeIdentityMappingOwner {
             FROM engram.homewalk_identity_reviews WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND review_event_id=$4",
             &[&self.context.tenant_id(),&self.context.site_id(),&self.context.purpose(),&input.review_id]).await.map_err(|_| Error::Database)? else { return Ok(None); };
         let id: Uuid = row.get(0);
-        let event = self.read_effect(tx, policy, id).await?;
+        let (event, _) = self.read_effect(tx, policy, id).await?;
         let actual =
             decode_identity_mapping_effect(&event.payload.as_ref().ok_or(Error::Database)?.value)
                 .map_err(|_| Error::Database)?;
@@ -262,7 +264,7 @@ impl NativeIdentityMappingOwner {
         tx: &Transaction<'_>,
         policy: &SourceAdmissionPolicySnapshot,
         id: Uuid,
-    ) -> Result<EventEnvelope, Error> {
+    ) -> Result<(EventEnvelope, [u8; 32]), Error> {
         let row = tx.query_opt("SELECT a.protobuf,a.schema_receipt,a.integrity_receipt,a.source_policy_receipt,a.policy_snapshot_sha256,a.policy_epoch::text,
             a.payload_type_url,a.admission_scope,e.event_type,e.schema_version,e.payload,e.source_actor_id,e.content_hash,e.privacy_class::text,e.purpose_scope,a.purpose_scope,
             a.integrity_profile,a.source_policy_profile
@@ -311,7 +313,7 @@ impl NativeIdentityMappingOwner {
         {
             return Err(Error::AccessDenied);
         }
-        Ok(event.clone())
+        Ok((event.clone(), sha2::Sha256::digest(&wire).into()))
     }
 }
 

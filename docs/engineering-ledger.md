@@ -15017,3 +15017,35 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   links and negative fixtures, registered in root tests. The [report](task-reports/NP-GOV-01-source-review-prerequisite.md)
   distinguishes passing ten-test tooling checks from2,482 unreviewed paths and
   pending combined gates; no task or qualification status is advanced.
+
+- **E-05 current native identity report (2026-09-10, in review preparation):**
+  Add a local public report that reopens an existing REVIEW_PENDING native import
+  and reads current SUBJECT/OBJECT identity through the canonical NEW/SAME owners.
+  Preserve original observations, exact signed lineage, deterministic projection
+  locks and all current source/consent/model/controller checks. No canonical
+  application records are written; existing transaction-bound consent read tickets
+  remain mandatory. The [report](task-reports/E-05-current-native-identity-report.md)
+  records actual RED/GREEN, compensation fixture correction, frozen sixteen-case
+  development batch and remaining full narrow/review gates. Native/model/value
+  endpoint qualification, Belief permission, Homewalk capture evidence and broader
+  task/campaign acceptance remain open; no canonical task status advances.
+
+
+- **E-05 current identity local completion evidence (2026-09-10):** The frozen
+  current-identity report passed all37 new exact PostgreSQL selectors and the
+  existing native CONFIRM_NEW baseline (38 total,181.7897s). Independent final
+  Spec and Standards reviews have zero remaining implementation findings. A
+  delivery audit corrected the earlier description of the38th case; the separate
+  HUMAN NEW Claim compatibility check is retained explicitly in the
+  [task report](task-reports/E-05-current-native-identity-report.md). Original RED,
+  fixture failure, interrupted-run and corrected receipt-checker evidence remain
+  preserved. No integrated, native/model, Homewalk or campaign acceptance advances.
+
+
+- **E-05 corrected compatibility receipt (2026-09-10):** Root run24 passed the
+  fully qualified existing HUMAN NEW Claim positive (3.81s), completing39 distinct
+  local checks across runs22/24:37new plus native NEW mapping and HUMAN NEW Claim
+  baselines. The preceding short-selector harness rejection is preserved. Delivery
+  documentation/archive changes leave all non-documentation bytes identical to
+  the independently reviewed and runtime-tested final22 source map. Integrated
+  gates and broader campaign qualification remain separate.
