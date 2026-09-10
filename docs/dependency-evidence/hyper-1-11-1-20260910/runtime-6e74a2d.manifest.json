@@ -1,0 +1,17 @@
+{
+  "tested_commit": "6e74a2db0a9aa1d8db127b1675bec881a21759b9",
+  "archive": "runtime-6e74a2d.tar.gz",
+  "archive_sha256": "6bb0ed806303f2aa6444d9d36a49591de8da90eccc914c2ba546acc41abae03b",
+  "members": {
+    "01-edge.json": "e19f702083e62b050392628597a974880423942e64bf87c9d307cf9e13619c9a",
+    "01-edge.log": "36d063cfaf483e813f68b79ad464dfd29a697f7549ff1418306c0a6e81bec343",
+    "02-inspector.json": "4f980959e8f460c9fca2509cc0f625c3e006b1d3fdf9febfd64679cb96769df0",
+    "02-inspector.log": "5c0a689d7e9783645baddd9a2936de555b358695509b0b30cfc6dfab141ee6c4",
+    "03-hub-transport.json": "686cf1b3a35be6ad0ca15e7f767d77cd605b78020cc01849f55dea23bddbc104",
+    "03-hub-transport.log": "d2aedf37d9e4b6a10776cf1a412f16451a77dd98f0350809ec27362d9e8b8f11",
+    "04-hub-postgres.json": "148598c4ccc8a2150661efc90d65637393d96a2ada72b89ce84721981dda176d",
+    "04-hub-postgres.log": "7eb5d863f7d874ab7fb1a2d78c4cdb894083e425071974ab5b7d688f6d28cb10",
+    "run-narrow.py": "a620503bbd70ee311af5706175071735bb5838eb662eec58acd7f792b254ce84"
+  },
+  "scope": "24 affected runtime tests; not full gates, security scan, or release acceptance"
+}
