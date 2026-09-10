@@ -482,11 +482,60 @@ def validate_versions() -> list[str]:
         ),
         "go_version": "1.26.7",
         "x_mod_version": "0.40.0",
+        "build_max_procs": 1,
+        "target_os": "linux",
+        "target_arches": ["amd64", "arm64"],
+        "module_download_mode": "noarg-plus-grpcnotrace-closure",
+        "offline_module_proxy": "file:///go/pkg/mod/cache/download",
+        "resolved_module_count": 485,
+        "downloaded_dependency_count": 399,
+        "resolved_only_dependency_count": 85,
+        "source_module_list_sha256": (
+            "1d66cc758aa65b64fc533d039d41720dfe178005f9bcfdf5a9c0387b2c7ecc7e"
+        ),
+        "amd64_compiled_package_count": 1256,
+        "amd64_compiled_package_list_sha256": (
+            "cf315aa604c159a1714af04a036a9e7c61846e971669034e16eb2e4ceda89b24"
+        ),
+        "amd64_compiled_dependency_count": 240,
+        "amd64_compiled_module_list_sha256": (
+            "5ac146f44e13775da263ffddff63cd2ca97c41de2f00559947b1662506bf53de"
+        ),
+        "arm64_compiled_package_count": 1252,
+        "arm64_compiled_package_list_sha256": (
+            "ac1f864cf4619daa52622dc7eabfbe09ac40b6b118b111be0be9010ecb59ed88"
+        ),
+        "arm64_compiled_dependency_count": 239,
+        "arm64_compiled_module_list_sha256": (
+            "637f1f34470c4c28f0a408e248f024110f0250c02fc41cb9380792522011bba7"
+        ),
+        "module_list_sha256": ("24a068571094139a140308dc8e212963b4f6826b48e540c713998c32a8f3c649"),
+        "module_graph_edge_count": 5067,
+        "module_graph_sha256": ("311e578b7de7530e8c6477b2bf412e326c804c44081ef612ae1f0460eb7772f5"),
+        "generated_components_go_sha256": (
+            "b40cd0711447a68e7dce6c187dc921030d10d56cd473dd334646a6de4ad6d55f"
+        ),
+        "generated_main_go_sha256": (
+            "dcfbef3ceb01337b591c2eb5e557487f835fea78eb60db0f2b618a768e56aace"
+        ),
+        "generated_main_others_go_sha256": (
+            "0cd81e903710b93f8d16d205678aaeed914f334aaf63a2fda77eae845c7e5bd7"
+        ),
+        "generated_main_windows_go_sha256": (
+            "1e941b0fb681f58969660b0fc85d905f3c15a735e1212a25c76c336b604ade2c"
+        ),
         "generated_go_mod_sha256": (
             "2d0c87f62bf33853db61ecbb83b0665d6e4c00458d21bf73fb809b46682d279f"
         ),
         "generated_go_sum_sha256": (
-            "ffaa0d225bc3f7651b6cc0d964406965fa18a6a525f07fd67f2072e8880a7bd7"
+            "30c8da80c3723ced928d5085ece8e28ea110d83cb199767f9427852456698f2b"
+        ),
+        "module_license_collector_sha256": (
+            "77ddfc97b303ef6479b6f8cd00e5d09d7986a9916c1819fa0d0b5667aa897298"
+        ),
+        "non_legal_name_collision_count": 25,
+        "non_legal_name_collision_sha256": (
+            "caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13"
         ),
         "engram_config_sha256": (
             "1619f66a683091b94846ad904b5ce88fcff81dfc0f9b16133456446d5ea0cd88"

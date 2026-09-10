@@ -29,9 +29,233 @@ assert LICENSE_SPEC is not None and LICENSE_SPEC.loader is not None
 LICENSE_CHECKER = importlib.util.module_from_spec(LICENSE_SPEC)
 sys.modules[LICENSE_SPEC.name] = LICENSE_CHECKER
 LICENSE_SPEC.loader.exec_module(LICENSE_CHECKER)
+sys.modules["check_dependency_licenses"] = LICENSE_CHECKER
+GO_PROVENANCE_SPEC = importlib.util.spec_from_file_location(
+    "verify_go_module_provenance", ROOT / "scripts/verify_go_module_provenance.py"
+)
+assert GO_PROVENANCE_SPEC is not None and GO_PROVENANCE_SPEC.loader is not None
+GO_PROVENANCE = importlib.util.module_from_spec(GO_PROVENANCE_SPEC)
+sys.modules[GO_PROVENANCE_SPEC.name] = GO_PROVENANCE
+GO_PROVENANCE_SPEC.loader.exec_module(GO_PROVENANCE)
 
 
 class CiSecuritySelfTest(unittest.TestCase):
+    def test_regular_file_bytes_are_bound_to_one_open_descriptor(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture_root = Path(temporary)
+            evidence = fixture_root / "evidence.mod"
+            payload = b"module example.com/test\n"
+            evidence.write_bytes(payload)
+            original_fstat = os.fstat
+
+            def unlink_after_open(file_descriptor: int) -> os.stat_result:
+                result = original_fstat(file_descriptor)
+                evidence.unlink(missing_ok=True)
+                return result
+
+            with mock.patch.object(
+                GO_PROVENANCE.os,
+                "fstat",
+                side_effect=unlink_after_open,
+            ):
+                self.assertEqual(
+                    GO_PROVENANCE.read_regular_file_bytes(evidence, "fixture evidence"),
+                    payload,
+                )
+
+            target = fixture_root / "target.mod"
+            target.write_bytes(payload)
+            symlink = fixture_root / "symlink.mod"
+            symlink.symlink_to(target)
+            with self.assertRaisesRegex(
+                GO_PROVENANCE.ProvenanceError,
+                "cannot open or read fixture symlink|regular non-symlink",
+            ):
+                GO_PROVENANCE.read_regular_file_bytes(symlink, "fixture symlink")
+
+    def test_streaming_hash_rejects_non_regular_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture_root = Path(temporary)
+            target = fixture_root / "target.bin"
+            target.write_bytes(b"authenticated evidence")
+            symlink = fixture_root / "symlink.bin"
+            symlink.symlink_to(target)
+
+            with self.assertRaisesRegex(
+                GO_PROVENANCE.ProvenanceError,
+                "cannot open or read|regular non-symlink",
+            ):
+                GO_PROVENANCE.sha256_file(symlink)
+
+            fifo = fixture_root / "evidence.fifo"
+            os.mkfifo(fifo)
+            with self.assertRaisesRegex(
+                GO_PROVENANCE.ProvenanceError,
+                "regular non-symlink",
+            ):
+                GO_PROVENANCE.sha256_file(fifo)
+
+    def test_go_mod_h1_matches_the_go_dirhash_vector(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            go_mod = Path(temporary) / "go.mod"
+            go_mod.write_text("module example.com/test\n", encoding="utf-8")
+
+            self.assertEqual(
+                GO_PROVENANCE.go_mod_h1(go_mod, "fixture go.mod"),
+                "h1:wXRv3Y8I2PGT2YqRFSH5srwSaagf+eO+s6vxz2rlWmE=",
+            )
+
+    def test_resolved_only_go_mod_sum_handles_pruned_go_sum_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            go_mod = Path(temporary) / "go.mod"
+            go_mod.write_text("module example.com/test\n", encoding="utf-8")
+            expected = "h1:wXRv3Y8I2PGT2YqRFSH5srwSaagf+eO+s6vxz2rlWmE="
+
+            self.assertEqual(
+                GO_PROVENANCE.resolved_only_go_mod_sum(go_mod, "resolved-only fixture", None),
+                expected,
+            )
+            with self.assertRaisesRegex(
+                GO_PROVENANCE.ProvenanceError,
+                "generated go.sum evidence differs",
+            ):
+                GO_PROVENANCE.resolved_only_go_mod_sum(
+                    go_mod,
+                    "resolved-only fixture",
+                    "h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                )
+
+    def test_resolved_only_modules_are_explicitly_sumdb_authenticated(self) -> None:
+        identity = ("cel.dev/expr", "v0.25.2")
+        record = {
+            "Path": identity[0],
+            "Version": identity[1],
+            "Info": "/gomodcache/cache/download/cel.dev/expr/@v/v0.25.2.info",
+            "GoMod": "/gomodcache/cache/download/cel.dev/expr/@v/v0.25.2.mod",
+            "Zip": "/gomodcache/cache/download/cel.dev/expr/@v/v0.25.2.zip",
+            "Dir": "/gomodcache/cel.dev/expr@v0.25.2",
+            "Sum": "h1:K6j46C81hXtZQfuX60cVWQFBJahKSE2gfRbNuvr5bFs=",
+            "GoModSum": "h1:hrXvqGP6G6gyx8UAHSHJ5RGk//1Oj5nXQ2NI02Nrsg4=",
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with mock.patch.object(
+                GO_PROVENANCE,
+                "run_otel_go",
+                return_value=json.dumps(record),
+            ) as runner:
+                observed = GO_PROVENANCE.authenticate_resolved_only_modules(
+                    {identity},
+                    source={"sumdb": "sum.golang.org"},
+                    generated_root=root / "source",
+                    module_cache=root / "cache",
+                )
+
+            self.assertEqual(observed, {identity: record})
+            runner.assert_called_once_with(
+                ["mod", "download", "-json", "cel.dev/expr@v0.25.2"],
+                source={"sumdb": "sum.golang.org"},
+                generated_root=root / "source",
+                module_cache=root / "cache",
+                network=True,
+            )
+
+            with mock.patch.object(
+                GO_PROVENANCE,
+                "run_otel_go",
+                return_value=json.dumps({**record, "Path": "example.com/substitution"}),
+            ):
+                with self.assertRaisesRegex(
+                    GO_PROVENANCE.ProvenanceError,
+                    "identities differ",
+                ):
+                    GO_PROVENANCE.authenticate_resolved_only_modules(
+                        {identity},
+                        source={"sumdb": "sum.golang.org"},
+                        generated_root=root / "source",
+                        module_cache=root / "cache",
+                    )
+
+    def test_go_info_semantic_hash_ignores_json_member_order_only(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture_root = Path(temporary)
+            proxy_info = fixture_root / "proxy.info"
+            cached_info = fixture_root / "cached.info"
+            proxy_info.write_text(
+                '{"Version":"v5.7.0","Time":"2024-04-22T03:36:18Z",'
+                '"Origin":{"VCS":"git","URL":"https://github.com/Azure/azure-sdk-for-go",'
+                '"Subdir":"sdk/resourcemanager/compute/armcompute",'
+                '"Ref":"refs/tags/sdk/resourcemanager/compute/armcompute/v5.7.0",'
+                '"Hash":"2c1269d7314ed50498b6d3faac3de18b40a5a07d"}}',
+                encoding="utf-8",
+            )
+            cached_info.write_text(
+                '{"Version":"v5.7.0","Time":"2024-04-22T03:36:18Z",'
+                '"Origin":{"VCS":"git","URL":"https://github.com/Azure/azure-sdk-for-go",'
+                '"Subdir":"sdk/resourcemanager/compute/armcompute",'
+                '"Hash":"2c1269d7314ed50498b6d3faac3de18b40a5a07d",'
+                '"Ref":"refs/tags/sdk/resourcemanager/compute/armcompute/v5.7.0"}}',
+                encoding="utf-8",
+            )
+
+            expected_hash = "eafb39bc33568c5183880cb258916408e6d4869938e59114a8c8f37c8fe282f7"
+            self.assertEqual(
+                GO_PROVENANCE.go_info_semantic_sha256(proxy_info, "proxy info", "v5.7.0"),
+                expected_hash,
+            )
+            self.assertEqual(
+                GO_PROVENANCE.go_info_semantic_sha256(cached_info, "cached info", "v5.7.0"),
+                expected_hash,
+            )
+            with self.assertRaisesRegex(
+                GO_PROVENANCE.ProvenanceError, "Version differs from the module identity"
+            ):
+                GO_PROVENANCE.go_info_semantic_sha256(cached_info, "cached info", "v5.8.0")
+
+            changed_info = fixture_root / "changed.info"
+            changed_info.write_text(
+                cached_info.read_text(encoding="utf-8").replace(
+                    "2c1269d7314ed50498b6d3faac3de18b40a5a07d",
+                    "0c1269d7314ed50498b6d3faac3de18b40a5a07d",
+                ),
+                encoding="utf-8",
+            )
+            self.assertNotEqual(
+                GO_PROVENANCE.go_info_semantic_sha256(changed_info, "changed info", "v5.7.0"),
+                expected_hash,
+            )
+
+            duplicate_info = fixture_root / "duplicate.info"
+            duplicate_info.write_text(
+                '{"Version":"v5.7.0","Version":"v5.8.0","Time":"2024-04-22T03:36:18Z"}',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(
+                GO_PROVENANCE.ProvenanceError, "duplicate JSON member 'Version'"
+            ):
+                GO_PROVENANCE.go_info_semantic_sha256(duplicate_info, "duplicate info", "v5.7.0")
+
+            unknown_info = fixture_root / "unknown.info"
+            unknown_info.write_text(
+                '{"Version":"v5.7.0","Time":"2024-04-22T03:36:18Z","Unbound":"value"}',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(
+                GO_PROVENANCE.ProvenanceError,
+                "must contain Version and Time with optional Origin only",
+            ):
+                GO_PROVENANCE.go_info_semantic_sha256(unknown_info, "unknown info", "v5.7.0")
+
+            no_origin_info = fixture_root / "no-origin.info"
+            no_origin_info.write_text(
+                '{"Version":"v1.0.0","Time":"2024-01-02T03:04:05Z"}',
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                GO_PROVENANCE.go_info_semantic_sha256(no_origin_info, "no-origin info", "v1.0.0"),
+                "62b95fecb12e21455da2104589ffd472fc8acce4928dab21f1744abdc07f5842",
+            )
+
     @staticmethod
     def write_go_provenance_archive(
         source_root: Path, source_archive: Path, archive_root: str
@@ -55,6 +279,207 @@ class CiSecuritySelfTest(unittest.TestCase):
                     member.size = len(payload)
                     archive.addfile(member, io.BytesIO(payload))
         return hashlib.sha256(source_archive.read_bytes()).hexdigest()
+
+    def test_authenticated_source_extracts_from_the_hashed_descriptor(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture_root = Path(temporary)
+            source_archive = fixture_root / "source.tar.gz"
+            replacement_archive = fixture_root / "replacement.tar.gz"
+            destination = fixture_root / "extracted"
+            destination.mkdir()
+            original_hash = self.write_hostile_go_provenance_archive(
+                source_archive,
+                [
+                    ("source-root", None, tarfile.DIRTYPE),
+                    ("source-root/original.txt", b"original\n", tarfile.REGTYPE),
+                ],
+            )
+            self.write_hostile_go_provenance_archive(
+                replacement_archive,
+                [
+                    ("source-root", None, tarfile.DIRTYPE),
+                    ("source-root/substituted.txt", b"substituted\n", tarfile.REGTYPE),
+                ],
+            )
+            original_fstat = os.fstat
+            swapped = False
+
+            def replace_archive_after_open(file_descriptor: int) -> os.stat_result:
+                nonlocal swapped
+                result = original_fstat(file_descriptor)
+                if not swapped:
+                    swapped = True
+                    source_archive.unlink()
+                    replacement_archive.replace(source_archive)
+                return result
+
+            with mock.patch.object(
+                GO_PROVENANCE.os,
+                "fstat",
+                side_effect=replace_archive_after_open,
+            ):
+                source_root = GO_PROVENANCE.extract_authenticated_source(
+                    source_archive,
+                    destination,
+                    {
+                        "archive_root": "source-root",
+                        "archive_sha256": original_hash,
+                    },
+                )
+
+            self.assertEqual((source_root / "original.txt").read_bytes(), b"original\n")
+            self.assertFalse((source_root / "substituted.txt").exists())
+
+    def test_generated_replay_refuses_changed_inputs_before_tool_execution(self) -> None:
+        # Static manifest validation is separately covered with the real400-module lock.
+        # Exercise the replay boundary after that validation, without acquiring images.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            paths = ["deploy/compose/otel/builder-config.yaml",
+                     "deploy/compose/otel/collect-module-licenses.sh"]
+            expected = b"original authenticated bytes\n"
+            for relative in paths:
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(expected)
+            manifest = {"source": {"ocb_image": "fixture", "go_builder_image": "fixture",
+                                   "upstream_assets": [], "proxy": "fixture", "sumdb": "fixture"},
+                        "build": {}, "generated": {}, "graph": {},
+                        "repository_inputs": {relative: hashlib.sha256(expected).hexdigest()
+                                              for relative in paths}}
+            for relative in paths:
+                with self.subTest(relative=relative):
+                    (root / relative).write_bytes(b"substituted after validation")
+                    with mock.patch.object(GO_PROVENANCE, "ROOT", root), \
+                         mock.patch.object(GO_PROVENANCE, "validate_local_docker"), \
+                         mock.patch.object(GO_PROVENANCE, "ensure_docker_image"), \
+                         mock.patch.object(GO_PROVENANCE, "copy_regular_file_from_image"), \
+                         mock.patch.object(GO_PROVENANCE, "run_docker_tool",
+                                           side_effect=AssertionError("changed input reached execution")):
+                        with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "hash differs"):
+                            GO_PROVENANCE.verify_generated_otel(manifest)
+                    (root / relative).write_bytes(expected)
+
+    def test_process_deadline_and_combined_output_are_bounded(self) -> None:
+        completed = GO_PROVENANCE.run_bounded_process(
+            [sys.executable, "-c", "print('bounded')"],
+            cwd=ROOT,
+            environment=os.environ.copy(),
+            label="bounded fixture",
+            timeout_seconds=5,
+            max_output_bytes=1024,
+        )
+        self.assertEqual(completed.stdout.strip(), "bounded")
+
+        with self.assertRaisesRegex(
+            GO_PROVENANCE.ProvenanceError,
+            "verbose fixture output exceeds",
+        ):
+            GO_PROVENANCE.run_bounded_process(
+                [sys.executable, "-c", "print('x' * 2048)"],
+                cwd=ROOT,
+                environment=os.environ.copy(),
+                label="verbose fixture",
+                timeout_seconds=5,
+                max_output_bytes=1024,
+            )
+
+        with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "combined fixture output exceeds"):
+            GO_PROVENANCE.run_bounded_process(
+                [sys.executable, "-c", "import os; os.write(1,b'x'*400); os.write(2,b'x'*400)"],
+                cwd=ROOT, environment=os.environ.copy(), label="combined fixture",
+                timeout_seconds=5, max_output_bytes=512,
+            )
+
+        with self.assertRaisesRegex(
+            GO_PROVENANCE.ProvenanceError,
+            "stalled fixture timed out",
+        ):
+            GO_PROVENANCE.run_bounded_process(
+                [sys.executable, "-c", "import time; time.sleep(1)"],
+                cwd=ROOT,
+                environment=os.environ.copy(),
+                label="stalled fixture",
+                timeout_seconds=0.01,
+                max_output_bytes=1024,
+            )
+
+    def test_docker_limit_failure_removes_only_its_owned_container(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            docker = root / "docker"
+            state = root / "daemon-container.json"
+            docker.write_text("#!" + sys.executable + "\n" +
+                "import sys, os, json, pathlib, time\n"
+                "state=pathlib.Path(os.environ['FIXTURE_DOCKER_STATE'])\n"
+                "if sys.argv[1]=='run':\n"
+                " state.write_text(json.dumps(sys.argv))\n"
+                " if os.environ['FIXTURE_DOCKER_MODE']=='output': print('x'*4096, flush=True)\n"
+                " if os.environ['FIXTURE_DOCKER_MODE']=='exit': sys.exit(7)\n"
+                " if os.environ['FIXTURE_DOCKER_MODE']=='encoding': os.write(1, b'\\xff'); sys.exit(0)\n"
+                " time.sleep(20)\n"
+                "elif sys.argv[1:3]==['rm','--force']:\n"
+                " args=json.loads(state.read_text()); name=args[args.index('--name')+1]\n"
+                " assert sys.argv[3]==name and name.startswith('engram-provenance-')\n"
+                " state.unlink()\n"
+                "else: sys.exit(2)\n")
+            docker.chmod(0o755)
+            for mode, error in [("timeout", "timed out"), ("output", "output exceeds"),
+                                ("exit", "failed"), ("encoding", "non-UTF-8")]:
+                with self.subTest(mode=mode), mock.patch.dict(os.environ, {
+                    "PATH": str(root) + os.pathsep + os.environ.get("PATH", ""),
+                    "FIXTURE_DOCKER_STATE": str(state), "FIXTURE_DOCKER_MODE": mode,
+                }):
+                    with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, error):
+                        GO_PROVENANCE.run_docker_tool(
+                            "fixture", "/fixture", [], mounts=[], workdir="/tmp",
+                            timeout_seconds=1, max_output_bytes=1024,
+                        )
+                    self.assertFalse(state.exists(), "daemon container survives client termination")
+
+    def test_archive_snapshot_survives_in_place_change_after_authentication(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original = root / "source.tar.gz"
+            replacement = root / "replacement.tar.gz"
+            destination = root / "out"
+            destination.mkdir()
+            expected_hash = self.write_hostile_go_provenance_archive(original, [
+                ("source-root", None, tarfile.DIRTYPE),
+                ("source-root/original", b"original", tarfile.REGTYPE),
+            ])
+            self.write_hostile_go_provenance_archive(replacement, [
+                ("source-root", None, tarfile.DIRTYPE),
+                ("source-root/substituted", b"substituted", tarfile.REGTYPE),
+            ])
+            open_archive = tarfile.open
+            def replace_at_extraction(*args, **kwargs):
+                original.write_bytes(replacement.read_bytes())
+                return open_archive(*args, **kwargs)
+            with mock.patch.object(GO_PROVENANCE.tarfile, "open", side_effect=replace_at_extraction):
+                extracted = GO_PROVENANCE.extract_authenticated_source(original, destination, {
+                    "archive_root": "source-root", "archive_sha256": expected_hash,
+                })
+            self.assertEqual((extracted / "original").read_bytes(), b"original")
+            self.assertFalse((extracted / "substituted").exists())
+
+    def test_archive_snapshot_refuses_compressed_input_above_bound(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.tar.gz"
+            destination = root / "out"
+            destination.mkdir()
+            digest = self.write_hostile_go_provenance_archive(source, [
+                ("source-root", None, tarfile.DIRTYPE),
+                ("source-root/tiny", b"tiny", tarfile.REGTYPE),
+            ])
+            self.assertGreater(source.stat().st_size, 64)
+            with mock.patch.object(GO_PROVENANCE, "MAX_ARCHIVE_REGULAR_BYTES", 64):
+                with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "snapshot exceeds"):
+                    GO_PROVENANCE.extract_authenticated_source(source, destination, {
+                        "archive_root": "source-root", "archive_sha256": digest,
+                    })
+            self.assertEqual(list(destination.iterdir()), [])
 
     def make_go_provenance_fixture(
         self,
@@ -480,6 +905,415 @@ else:
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("Go module provenance manifest passed", completed.stdout)
+
+    def test_committed_otel_go_provenance_manifest_is_valid(self) -> None:
+        manifest = json.loads(
+            (ROOT / "config/go-module-provenance/otel-minimal.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(len(manifest["modules"]), 399)
+        self.assertEqual(len(manifest["resolved_only_modules"]), 85)
+        self.assertEqual(len(manifest["non_legal_name_collisions"]), 25)
+        self.assertEqual(manifest["compiled"]["linux/amd64"]["package_count"], 1256)
+        self.assertEqual(manifest["compiled"]["linux/arm64"]["package_count"], 1252)
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts/verify_go_module_provenance.py"),
+                "--manifest",
+                "config/go-module-provenance/otel-minimal.json",
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("Go module provenance manifest passed for 400 modules", completed.stdout)
+
+    def test_otel_go_provenance_static_contract_fails_closed(self) -> None:
+        committed = json.loads(
+            (ROOT / "config/go-module-provenance/otel-minimal.json").read_text(encoding="utf-8")
+        )
+        hostile_cases: list[tuple[str, dict[str, object], str]] = []
+
+        boolean_schema = copy.deepcopy(committed)
+        boolean_schema["schema_version"] = True
+        hostile_cases.append(("boolean schema", boolean_schema, "must equal integer 4"))
+
+        drifted_input = copy.deepcopy(committed)
+        drifted_input["repository_inputs"]["deploy/compose/otel/Dockerfile"] = "0" * 64
+        hostile_cases.append(("repository input", drifted_input, "repository input hash differs"))
+
+        drifted_asset = copy.deepcopy(committed)
+        drifted_asset["source"]["upstream_assets"][0]["sha256"] = "0" * 64
+        hostile_cases.append(
+            ("upstream asset hash", drifted_asset, "differs from reviewed upstream authority")
+        )
+
+        repointed_identity = copy.deepcopy(committed)
+        repointed_identity["source"]["upstream_assets"][0]["revision"] = "0" * 40
+        repointed_identity["source"]["upstream_assets"][0]["url"] = (
+            "https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/"
+            + "0" * 40
+            + "/LICENSE"
+        )
+        hostile_cases.append(
+            (
+                "upstream asset identity",
+                repointed_identity,
+                "differs from reviewed upstream authority",
+            )
+        )
+
+        repointed_asset = copy.deepcopy(committed)
+        repointed_asset["source"]["upstream_assets"][0]["url"] = (
+            "https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/"
+            + "0" * 40
+            + "/LICENSE"
+        )
+        hostile_cases.append(
+            ("upstream asset URL", repointed_asset, "must bind repository, revision, and path")
+        )
+
+        notice_license_claim = copy.deepcopy(committed)
+        notice_license_claim["source"]["upstream_assets"][2]["spdx_expression"] = "Apache-2.0"
+        hostile_cases.append(
+            (
+                "notice license claim",
+                notice_license_claim,
+                "must be null for notice evidence",
+            )
+        )
+
+        denied_license = copy.deepcopy(committed)
+        denied_license["modules"][0]["declared_license_expression"] = "GPL-3.0-only"
+        hostile_cases.append(
+            ("denied module license", denied_license, "license policy rejected source evidence")
+        )
+
+        drifted_target = copy.deepcopy(committed)
+        drifted_target["build"]["target_os"] = "freebsd"
+        hostile_cases.append(("drifted build target", drifted_target, "must equal linux"))
+
+        boolean_compiled_count = copy.deepcopy(committed)
+        boolean_compiled_count["compiled"]["linux/amd64"]["package_count"] = True
+        hostile_cases.append(
+            (
+                "boolean compiled count",
+                boolean_compiled_count,
+                "compiled['linux/amd64'].package_count must be a positive integer",
+            )
+        )
+
+        drifted_compiled_hash = copy.deepcopy(committed)
+        drifted_compiled_hash["compiled"]["linux/amd64"]["package_list_sha256"] = "0" * 64
+        hostile_cases.append(
+            (
+                "drifted compiled closure",
+                drifted_compiled_hash,
+                "versions.lock[otel].amd64_compiled_package_list_sha256 differs",
+            )
+        )
+
+        drifted_collision = copy.deepcopy(committed)
+        drifted_collision["non_legal_name_collisions"][0]["sha256"] = "0" * 64
+        hostile_cases.append(
+            (
+                "drifted legal-name collision",
+                drifted_collision,
+                "legal-name collision closure differs from the manifest",
+            )
+        )
+
+        overlapping_metadata = copy.deepcopy(committed)
+        first_source_module = committed["modules"][0]
+        overlapping_metadata["resolved_only_modules"].append(
+            {
+                "go_mod_sha256": first_source_module["go_mod_sha256"],
+                "go_mod_sum": first_source_module["go_mod_sum"],
+                "info_semantic_sha256": first_source_module["info_semantic_sha256"],
+                "path": first_source_module["path"],
+                "version": first_source_module["version"],
+            }
+        )
+        overlapping_metadata["resolved_only_modules"].sort(
+            key=lambda module: (module["path"], module["version"])
+        )
+        hostile_cases.append(
+            (
+                "source metadata overlap",
+                overlapping_metadata,
+                "source and resolved-only module identities must be disjoint",
+            )
+        )
+
+        drifted_exclusion = copy.deepcopy(committed)
+        drifted_exclusion["non_runtime_legal_evidence"][0]["sha256"] = "0" * 64
+        hostile_cases.append(
+            (
+                "drifted non-runtime evidence",
+                drifted_exclusion,
+                "differs from the reviewed documentation exclusion",
+            )
+        )
+
+        attribution_license_claim = copy.deepcopy(committed)
+        attribution_file = next(
+            legal_file
+            for module in attribution_license_claim["modules"]
+            for legal_file in module["legal_files"]
+            if legal_file["kind"] != "license"
+        )
+        attribution_file["spdx_expression"] = "Apache-2.0"
+        hostile_cases.append(
+            (
+                "attribution license claim",
+                attribution_license_claim,
+                "must be null for attribution evidence",
+            )
+        )
+
+        extra_generated_file = copy.deepcopy(committed)
+        extra_generated_file["generated"]["files"]["secondary.go"] = "0" * 64
+        hostile_cases.append(
+            ("secondary generated source", extra_generated_file, "complete OCB output")
+        )
+
+        for label, hostile_manifest, diagnostic in hostile_cases:
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as temporary:
+                manifest_path = Path(temporary) / "otel.json"
+                manifest_path.write_text(json.dumps(hostile_manifest), encoding="utf-8")
+                completed = subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "scripts/verify_go_module_provenance.py"),
+                        "--manifest",
+                        str(manifest_path),
+                    ],
+                    cwd=ROOT,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(completed.returncode, 0)
+                self.assertIn(diagnostic, completed.stderr)
+
+    def test_otel_profile_rejects_inapplicable_replay_modes(self) -> None:
+        cases = (
+            (["--source-archive", "unused.tar.gz"], "rejects source archives"),
+            (["--test-local-runner"], "has no test-only local mode"),
+        )
+        for arguments, diagnostic in cases:
+            with self.subTest(arguments=arguments):
+                completed = subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "scripts/verify_go_module_provenance.py"),
+                        "--manifest",
+                        "config/go-module-provenance/otel-minimal.json",
+                        *arguments,
+                    ],
+                    cwd=ROOT,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(completed.returncode, 0)
+                self.assertIn(diagnostic, completed.stderr)
+
+    def test_otel_module_license_collector_preserves_only_legal_assets(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture_root = Path(temporary)
+            module_cache = fixture_root / "module-cache"
+            alpha = module_cache / "example.com/alpha@v1.0.0"
+            beta = module_cache / "example.com/beta@v2.0.0"
+            digest = module_cache / "github.com/opencontainers/go-digest@v1.0.0"
+            (alpha / "nested").mkdir(parents=True)
+            beta.mkdir(parents=True)
+            digest.mkdir(parents=True)
+            (alpha / "LICENSE").write_text("alpha license\n", encoding="utf-8")
+            (alpha / "NOTICE.txt").write_text("alpha notice\n", encoding="utf-8")
+            (alpha / "nested/LICENSE.third-party").write_text("nested license\n", encoding="utf-8")
+            (beta / "COPYRIGHT").write_text("beta copyright\n", encoding="utf-8")
+            (beta / "PATENTS").write_text("beta patent grant\n", encoding="utf-8")
+            (beta / "license.go").write_text("package beta\n", encoding="utf-8")
+            (beta / "notice.json").write_text("{}\n", encoding="utf-8")
+            (digest / "LICENSE").write_text("digest code license\n", encoding="utf-8")
+            (digest / "LICENSE.docs").write_text("documentation-only terms\n", encoding="utf-8")
+
+            fake_bin = fixture_root / "bin"
+            fake_bin.mkdir()
+            fake_go = fake_bin / "go"
+            fake_go.write_text(
+                "#!/bin/sh\n"
+                "set -eu\n"
+                'if [ "$1" = env ] && [ "$2" = GOMODCACHE ]; then\n'
+                "  printf '%s\\n' \"$TEST_MODULE_CACHE\"\n"
+                'elif [ "$1" = list ]; then\n'
+                "  printf 'example.com/alpha|v1.0.0|%s/example.com/alpha@v1.0.0\\n' \"$TEST_MODULE_CACHE\"\n"
+                "  printf 'example.com/beta|v2.0.0|%s/example.com/beta@v2.0.0\\n' \"$TEST_MODULE_CACHE\"\n"
+                "  printf 'github.com/opencontainers/go-digest|v1.0.0|%s/github.com/opencontainers/go-digest@v1.0.0\\n' \"$TEST_MODULE_CACHE\"\n"
+                "else\n"
+                "  exit 64\n"
+                "fi\n",
+                encoding="utf-8",
+            )
+            fake_go.chmod(0o755)
+            destination = fixture_root / "licenses"
+            environment = os.environ.copy()
+            environment["PATH"] = f"{fake_bin}{os.pathsep}{environment.get('PATH', '')}"
+            environment["TEST_MODULE_CACHE"] = str(module_cache)
+            module_identities = [
+                "example.com/alpha@v1.0.0",
+                "example.com/beta@v2.0.0",
+                "github.com/opencontainers/go-digest@v1.0.0",
+            ]
+            expected_module_sha256 = hashlib.sha256(
+                ("\n".join(sorted(module_identities)) + "\n").encode("utf-8")
+            ).hexdigest()
+            expected_files = {
+                "example.com/alpha@v1.0.0/LICENSE": alpha / "LICENSE",
+                "example.com/alpha@v1.0.0/NOTICE.txt": alpha / "NOTICE.txt",
+                "example.com/alpha@v1.0.0/nested/LICENSE.third-party": (
+                    alpha / "nested/LICENSE.third-party"
+                ),
+                "example.com/beta@v2.0.0/COPYRIGHT": beta / "COPYRIGHT",
+                "example.com/beta@v2.0.0/PATENTS": beta / "PATENTS",
+                "github.com/opencontainers/go-digest@v1.0.0/LICENSE": digest / "LICENSE",
+            }
+            expected_bundle_lines = sorted(
+                f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}"
+                for relative, path in expected_files.items()
+            )
+            expected_bundle_sha256 = hashlib.sha256(
+                ("\n".join(expected_bundle_lines) + "\n").encode("utf-8")
+            ).hexdigest()
+            expected_collision_files = {
+                "example.com/beta@v2.0.0/license.go": beta / "license.go",
+                "example.com/beta@v2.0.0/notice.json": beta / "notice.json",
+            }
+            expected_collision_lines = sorted(
+                f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}"
+                for relative, path in expected_collision_files.items()
+            )
+            expected_collision_sha256 = hashlib.sha256(
+                ("\n".join(expected_collision_lines) + "\n").encode("utf-8")
+            ).hexdigest()
+            collector_arguments = [
+                "sh",
+                str(ROOT / "deploy/compose/otel/collect-module-licenses.sh"),
+                str(destination),
+                str(len(module_identities)),
+                expected_module_sha256,
+                str(len(expected_files)),
+                expected_bundle_sha256,
+                str(len(expected_collision_files)),
+                expected_collision_sha256,
+            ]
+
+            completed = subprocess.run(
+                collector_arguments,
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+
+            unexpected_collision = alpha / "LICENSE.html"
+            unexpected_collision.write_text("unexpected source collision\n", encoding="utf-8")
+            unbound_destination = fixture_root / "licenses-unbound"
+            unbound_arguments = [
+                *collector_arguments[:2],
+                str(unbound_destination),
+                *collector_arguments[3:],
+            ]
+            unbound = subprocess.run(
+                unbound_arguments,
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertNotEqual(unbound.returncode, 0)
+            self.assertIn("collision count differs", unbound.stderr)
+
+            bound_collision_files = {
+                **expected_collision_files,
+                "example.com/alpha@v1.0.0/LICENSE.html": unexpected_collision,
+            }
+            bound_collision_lines = sorted(
+                f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}"
+                for relative, path in bound_collision_files.items()
+            )
+            bound_collision_sha256 = hashlib.sha256(
+                ("\n".join(bound_collision_lines) + "\n").encode("utf-8")
+            ).hexdigest()
+            bound_destination = fixture_root / "licenses-bound"
+            bound = subprocess.run(
+                [
+                    *collector_arguments[:2],
+                    str(bound_destination),
+                    *collector_arguments[3:-2],
+                    str(len(bound_collision_files)),
+                    bound_collision_sha256,
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(bound.returncode, 0, bound.stderr)
+
+            malformed = subprocess.run(
+                collector_arguments[:-1],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(malformed.returncode, 64)
+            self.assertIn("usage:", malformed.stderr)
+
+            malformed_hash = subprocess.run(
+                [*collector_arguments[:-1], "not-a-sha256"],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(malformed_hash.returncode, 64)
+            self.assertIn("hashes are malformed", malformed_hash.stderr)
+
+            observed = sorted(
+                path.relative_to(bound_destination).as_posix()
+                for path in bound_destination.rglob("*")
+            )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            observed,
+            [
+                "example.com",
+                "example.com/alpha@v1.0.0",
+                "example.com/alpha@v1.0.0/LICENSE",
+                "example.com/alpha@v1.0.0/NOTICE.txt",
+                "example.com/alpha@v1.0.0/nested",
+                "example.com/alpha@v1.0.0/nested/LICENSE.third-party",
+                "example.com/beta@v2.0.0",
+                "example.com/beta@v2.0.0/COPYRIGHT",
+                "example.com/beta@v2.0.0/PATENTS",
+                "github.com",
+                "github.com/opencontainers",
+                "github.com/opencontainers/go-digest@v1.0.0",
+                "github.com/opencontainers/go-digest@v1.0.0/LICENSE",
+            ],
+        )
 
     def test_go_provenance_rejects_boolean_license_policy_schema(self) -> None:
         committed = json.loads(

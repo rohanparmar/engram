@@ -2,3 +2,4 @@
 !Dockerfile
 !builder-config.yaml
 !collector.yaml
+!collect-module-licenses.sh
