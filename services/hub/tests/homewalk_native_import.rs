@@ -7,12 +7,18 @@ use engram_hub::homewalk::admission::{HomewalkAdmissionError, NativeImportOwner}
 use engram_hub::homewalk::consent::InstalledConsentAuthority;
 use prost::Message;
 
+#[path = "homewalk/controller_revocation.rs"]
+mod controller_revocation;
 #[path = "homewalk/native_import_fixture.rs"]
 mod fixture;
 #[path = "homewalk/native_http.rs"]
 mod native_http;
+#[path = "homewalk/native_mapping.rs"]
+mod native_mapping;
 #[path = "homewalk/native_mcap_members.rs"]
 mod native_mcap_members;
+#[path = "homewalk/native_startup.rs"]
+mod native_startup;
 #[path = "homewalk/native_negative_receipts.rs"]
 mod negative_receipts;
 #[path = "homewalk/current_consent_setup.rs"]

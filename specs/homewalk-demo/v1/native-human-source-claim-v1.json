@@ -1,0 +1,28 @@
+{
+  "name": "engram.native-human-normal-location-claim",
+  "version": "1",
+  "proposer_version": "engram.native-human-normal-location-claim/v1",
+  "source": "engram.homewalk-human-teaching-assertion/v1",
+  "source_admission": "original-one-entry-registry-and-current-exact-source-policy",
+  "caller_authority": "existing-current-import-controller",
+  "predicate": "normal_location",
+  "subject": "existing-current-confirm-new-object",
+  "value": "existing-same-scope-active-canonical-place",
+  "binding": "unchanged-original-signed-candidate-and-exact-event-ordinal-selections",
+  "prior": "explicit-signed-human-prior-through-canonical-probability",
+  "status": "PROPOSED",
+  "lineage": "canonical-DERIVED_FROM-exact-source-evidence",
+  "metadata": "canonical-protobuf-Struct; decimal-string-integers; lowercase-hex-bytes; ieee754-prior-bits",
+  "current_use": "one-read-committed-owner-transaction-with-final-native-mapping-policy-and-consent-checks",
+  "effects": "human-claim-and-derived-from-only",
+  "not_established": [
+    "qualification",
+    "belief",
+    "support",
+    "model-prior-or-model-claim-change",
+    "new-identity-review-or-mapping",
+    "policy-or-consent-upgrade",
+    "observation-or-geometry-truth",
+    "action-authority"
+  ]
+}

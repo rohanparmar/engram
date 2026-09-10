@@ -59,6 +59,14 @@ impl KeyValidity {
     fn contains(self, seconds: i64, nanos: u32) -> bool {
         self.not_before <= (seconds, nanos) && (seconds, nanos) < self.not_after
     }
+
+    /// Temporal consistency only, not key lifecycle, trust or action Authority.
+    /// Owners must supply their trusted current clock, including after waits;
+    /// a historical Event timestamp is not a current-use check.
+    #[must_use]
+    pub fn valid_at(self, seconds: i64, nanos: u32) -> bool {
+        crate::claim::ExactTimestamp::new(seconds, nanos).is_ok() && self.contains(seconds, nanos)
+    }
 }
 
 /// A workload/device signing key paired with its bounded validity interval.

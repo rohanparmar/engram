@@ -210,6 +210,7 @@ pub async fn read_world_memory(
     scope_claim_transaction(&transaction, request.rebuild.context())
         .await
         .map_err(|_| RebuildError::Database)?;
+    super::require_legacy_visibility(&transaction).await?;
     let read_at = snapshot_clock(&transaction).await?;
     let mut entries = Vec::with_capacity(request.targets.len());
     for target in &request.targets {

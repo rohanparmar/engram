@@ -12,6 +12,7 @@ cd "$repo_root"
 python3 tests/toolchain_conformance.py --installed
 python3 tests/toolchain_conformance_selftest.py
 python3 tests/version_contracts.py
+python3 tests/native_source_review_test.py
 python3 tests/sync_protocol_contracts.py
 PYTHONDONTWRITEBYTECODE=1 uv run --frozen --group conformance --group docs \
   python -m unittest discover -s tests/homewalk_demo -v
@@ -52,6 +53,7 @@ python3 tests/postgres_readiness_contract.py
 ./tests/migration_safety_selftest.sh
 ./tests/database_migrations.sh
 ./tests/site-ledger/postgres.sh
+bash tests/homewalk_demo/projection_guard_suite.sh
 python3 tests/mcap_fixture_contracts.py
 python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh

@@ -14744,3 +14744,292 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   later HUMAN admission/startup/mapping/guard work is not covered. REVIEW_PENDING,
   original source/hash baselines and canonical statuses are unchanged; no full
   campaign, Homewalk/Swift/native/device/model or cross-repository acceptance.
+- **E-02 separate HUMAN assertion receiving prerequisite (2026-09-08):** Add an
+  explicit one-entry receiver and opt-in exact HTTP route, reusing the existing
+  transaction-local append owner with final current REVIEW authorization. Retain
+  actual HUMAN signed-zero bytes and duplicate receipts; reject scope/role/key,
+  malformed source, changed identity and expired/revoked use. Original five/nine
+  registries, routes, source-policy bytes and all descriptors remain unchanged.
+  The [report](task-reports/E-02-human-assertion-admission.md) retains genuine
+  RED/GREEN, setup/style/docs failures, narrow PG evidence and the expected shared
+  manifest mismatch. Independent combined review, shared gate registration and
+  fixed full gates remain required. No Claim/Belief/qualification, deployment,
+  Homewalk acceptance or canonical status change is claimed.
+- **E-02 HUMAN receiver integration (2026-09-08):** Join signed author `9070f57`
+  with the native prerequisites; preserve both ledger additions, register all ten
+  exact new PG cases and regenerate the 216-file consumer union. All 90 managed
+  Python tests and formatting pass in development; the original author manifest
+  failure and all other attempts remain archived. The [report](task-reports/E-02-human-assertion-admission.md)
+  keeps fixed full gates, independent review, startup and qualified downstream
+  effects separate. No canonical task or cross-repository acceptance is advanced.
+- **E-04 native reviewed mapping first effects checkpoint (2026-09-08):** Add an
+  explicit effects-disabled-by-default owner composing original native AR and
+  selected MCAP bytes, current consent/model/source/privacy checks, canonical
+  Entity/hypothesis/HUMAN resolution and actually signed mapping Event/0033
+  indexes. Eight new actual PG cases and two original default regressions pass;
+  independent Python vectors and public current-time boundaries pass. The
+  [report](task-reports/E-04-native-reviewed-mapping.md) preserves original
+  failures, genuine canonical-lineage RED/GREEN and partial SAME/second-view,
+  correction/reversal/Claim boundaries. Shared manifest, independent review and
+  clean combined full gates remain required; no task status or acceptance advance.
+- **E-03 reviewed runtime integration (2026-09-08):** Join the HUMAN admission
+  and first native mapping checkpoints, retain author archives, register eight
+  new mapping PG cases and regenerate 228 consumer identities. A genuine
+  combined-manifest failure is retained before 93 Python tests and a real
+  canonical mapping-effect PG case pass. Formatting passes. The
+  [integration report](task-reports/E-03-reviewed-runtime.md) separates this
+  development evidence from pending startup/guard integration, independent
+  review, clean fixed gates and source-bound Claim/qualified projection work.
+  Canonical statuses and cross-repository acceptance remain unchanged.
+- **E-03 explicit native receiving startup (2026-09-08):** On assigned
+  `task/E-03-native-startup`, compose existing native and optional HUMAN owners
+  into the real local Hub through one closed immutable pinned configuration.
+  Read-only policy preflight, separate least-privilege exact-loopback logins and
+  bounded private files precede listeners; no role/source/policy/grant/consent is
+  provisioned. Actual process DOCUMENT/restart and MCAP selector pass, with
+  default/HUMAN routing, live withdrawal and hostile setup/credential coverage.
+  The [report](task-reports/E-03-native-startup.md) retains genuine RED/GREEN,
+  corrected test-oracle/style failures, the expected assigned-branch ancestor
+  guard failure and pending shared manifest reconciliation. Existing owners,
+  protocols, original bytes and canonical statuses are unchanged. REVIEW_PENDING
+  is partial; independent review and integrated clean full gates remain required.
+- **E-03 reviewed runtime startup/guard integration (2026-09-08):** Join the
+  signed startup and refusal-guard checkpoints with actual current-main ancestry.
+  Register 190 shared PG cases and the separate 21-scenario guard suite; preserve
+  startup's exact author archive. Retain zero-test harness and shared-fixture
+  failures before narrow GREENs, including real Inspector and process restart.
+  The [integration report](task-reports/E-03-reviewed-runtime.md) records pending
+  guard/world compatibility correction, independent review and fixed full gates.
+  Source-qualified projection and campaign acceptance remain incomplete.
+- **E-04 native lookalike source cases (2026-09-08):** A separate test-only
+  followup uses two original synthetic native OBJECT anchors with equal appearance,
+  different exact MCAP frame selectors and a genuine new-revision signed consent
+  binding. Real canonical owners keep HUMAN-confirmed new identities distinct and
+  preserve HUMAN abstention, with stable exact retries. The
+  [report](task-reports/E-04-native-lookalikes.md) retains the failing SAME
+  experiment: genuine affected Claims and a valid value endpoint are required;
+  no merge guard, source fixture, policy or acceptance status is weakened.
+  Wider Claim/correction work and reviewed clean combined gates remain separate.
+- **E-03 reviewed runtime source freeze (2026-09-08):** Join final guard and
+  lookalike checkpoints; register 192 shared PG cases plus 21 separate guard
+  scenarios and regenerate 260 consumer identities. All 100 Homewalk Python
+  tests and both actual shared lookalike cases pass in development. Preserve
+  three exact archives, original failures and two unattempted labels in the
+  [integration report](task-reports/E-03-reviewed-runtime.md). Recovered sources,
+  accepted migrations and canonical statuses remain unchanged. Independent
+  review and a clean fixed full gate precede promotion; source-qualified Claims,
+  projection, compilation and cross-repository acceptance remain separate work.
+- **E-03 runtime full-gate integration failure (2026-09-08):** Clean `8fa633a`
+  passes formatting, lint and seven persistence tests; full tests fail on the
+  unregenerated 0037 reference snapshot. Preserve the exact failed-gate archive
+  and regenerate `db/schema.sql` through the existing migration owner (584
+  additive lines). Snapshot restore/catalog equality then passes but the old
+  security fixture fails under the new source guard; its integration remains
+  open without weakened assertions. The [report](task-reports/E-03-reviewed-runtime.md)
+  records the failure and all unrun later gates. No promotion or acceptance.
+- **E-05 HUMAN source Claim RED checkpoint (2026-09-08):** A separately admitted
+  HUMAN assertion and actual canonical PLACE reach the new public native owner
+  through real PostgreSQL, then fail at the deliberately refusing operation.
+  Independent exact transformation/StructuredValue/Claim vectors pass for both
+  signed zeros. Private source and existing-mapping consumers are not yet wired;
+  no positive Claim, qualification or Belief effect is claimed. The
+  [report](task-reports/E-05-human-source-claims.md) records exact failures,
+  provenance, current-use composition and all unrun delivery gates.
+- **E-03 native MODEL proposed-Claim composition (2026-09-08):** Add an explicit
+  unqualified receiver opt-in that appends genuine canonical normal_location
+  Claims for an independently created same-scope PLACE, exact MODEL provenance,
+  explicit prior and DERIVED_FROM original selectors inside native import's
+  current-consent transaction. Actual HUMAN SAME now operates on real affected
+  Claims without rewriting their original subjects. Public PostgreSQL tests
+  exercise real generic projection refusal, stable retries, source withdrawal,
+  rollback and denied endpoints/profiles; independent Python vectors pin IDs
+  and the one-parent read budget. The [report](task-reports/E-03-native-proposed-claims.md)
+  preserves genuine RED/GREEN and every original failed attempt, plus pending
+  multi-selector/restart/reversal/qualification and clean integrated full gates.
+  No canonical task status, protocol release or cross-repository acceptance moves.
+- **E-03 native Claim integration and independent review (2026-09-08):** Merge
+  exact signed `0226f9a` onto corrected `2fe7840`, preserving both ledger entries.
+  Register 16 additional PostgreSQL cases and regenerate 273 consumer identities.
+  Root observes all 105 Python and all 16 actual new database cases passing after
+  retaining the stale-manifest full-gate failure. Both source-review reports and
+  original development archives are independently byte-verified in the
+  [integration report](task-reports/E-03-native-claim-integration.md). Standards
+  requires disjoint-selector source/budget/rollback evidence; restart, reversal,
+  positive qualification and clean combined full gates remain open. No source
+  status, consumer handoff, release or campaign acceptance advances.
+- **E-05 scope-latch review followup (2026-09-08):** Independent Standards and
+  Spec reviews of signed `1bc2116` identify no bounded blocker. Rename the private
+  test observer to `observe_advisory_wait` for its actual scope. The original
+  three lock counterexamples retain their expected behavior after0038; all12
+  Edge kinds, actual correction NOWAIT/restart, formatting and lint pass. The
+  [latch report](task-reports/E-05-claim-edge-scope-latch.md) retains exact
+  review/runtime evidence and root-owned fixed full-test/persistence obligations.
+  No accepted migration, qualification, positive RC projector or task status is
+  changed; current-use projection remains a separately reviewed design.
+- **E-05 reviewed latch integration (2026-09-08):** Merge signed7ff onto the
+  reviewed MODEL Claim integration, preserving both ledger entries. Register34
+  total guard scenarios and regenerate282 consumer identities; all105 Python
+  tests and13 actual new PostgreSQL scenarios pass, including restored ACLs.
+  Formatting and lint pass after the retained stale-manifest full-gate failure.
+  The [integration report](task-reports/E-05-claim-latch-integration.md) preserves
+  both independent reviews verbatim, exact original and integration archives,
+  protected source hashes and a separately measured fixed-build identity probe.
+  Clean combined full tests/persistence and qualified RC/HUMAN projection remain
+  open. No canonical task status or Homewalk consumer acceptance advances.
+- **E-05 independent HUMAN source Claim development (2026-09-08):** Wire the
+  separate exact assertion consumer through current Import authorization,
+  one-entry HUMAN/Review attribution, original native/MCAP reopening, existing
+  canonical mapping and read-only evidence owners, then canonical HUMAN PROPOSED
+  Claim/DERIVED_FROM append with full retry comparison. Both signed zeros and
+  independent builder vectors pass. Real tests preserve old mapping/MODEL/Event
+  inventories, including MODEL opt-in installed after mapping; actual blocked
+  Claim writes serialize consent and roll back on final Import expiry. The
+  [report](task-reports/E-05-human-source-claims.md) retains the initial 26/30
+  matrix, four corrected setup/baseline cases and six later currentness passes,
+  compiler/lint failures and remaining genuine multi-selector/full-gate/review
+  obligations. No qualification, Belief, migration or acceptance change.
+
+- 2026-09-08 — **E-03 native MODEL multi-selector evidence followup**
+  (`task/E-03-native-proposed-claims`, base `0226f9a`): added independently
+  generated disjoint `[0,1)`/`[1,2)` signed selections of one unchanged native MCAP,
+  actual two-Edge canonical readback/retry, exact 45,612-byte/one-byte-below budgets,
+  missing/tampered extra originals and denied-extra/post-effect atomic rollback
+  without identity/Segment orphans. Controlled skipped-charge/normalization
+  regressions fail the public tests and are restored, not delivered. The
+  [followup report](task-reports/E-03-native-proposed-multiselector.md) retains every
+  original attempt and acceptance boundary. Runtime behavior and original fixtures
+  stay unchanged; two selectors are one root, not independent qualification.
+  Whole-owner/process restart, correction/reversal, qualification and integrated
+  full gates remain separate. No task status or cross-repository acceptance moves.
+
+- **E-03 reviewed multi-selector integration (2026-09-08):** Merge exact
+  reviewed faf onto8ae; preserve both ledger histories, register seven new PG
+  cases (215 total) and regenerate286 consumer identities. All109 Python tests,
+  all seven actual new PG cases, formatting, lint and docs pass. The
+  [integration report](task-reports/E-03-multiselector-integration.md) retains
+  both independent reviews verbatim, all original source/mutation evidence,
+  source-identified receipts and the corrected archive-verifier failure.
+  This closes the review's extra-selector read/budget/rollback gap, not cold
+  restart, reversal, qualification, complete import or E-08 acceptance. The
+  separate fixed2fe full gate failed two process-runtime cancellation waits;
+  newer clean combined full/persistence gates remain required. No canonical
+  task status, Homewalk consumer lock or main promotion advances.
+- 2026-09-08 — E-03 test-only cold-owner reconstruction from fixed `faf0cc9`:
+  discard all receiving/native/mapping/catalog/consent owners and connections,
+  then rebuild fresh public owners over retained originals and persisted state
+  without enrollment, MODEL registration, source admission or MCAP indexing.
+  Exact unchanged retry preserves the genuine MODEL Claim, two DERIVED_FROM
+  Edges and canonical identity/Segment inventory. Missing/tampered originals,
+  current withdrawal, controller-key expiry and separate IMPORT-grant expiry
+  preserve accepted history while denying new effects. The
+  [cold-owner report](task-reports/E-03-native-cold-owner.md) retains original
+  RED/GREEN attempts and explicit skips. This is not OS-process restart or
+  campaign acceptance; production, protocol, original fixtures and statuses stay
+  unchanged. Final clean combined gates and independent reviews remain assigned
+  to the coordinator.
+- **E-05 controller-revocation proof (2026-09-08):** On
+  `task/E-05-controller-revocation-proof` from signed `7ffcf760`, real public
+  native import holds its controller fingerprint lock while ordinary scoped
+  app SQL can commit revocation. Native final authorization correctly denies
+  and rolls back; no unsafe effect commit was observed. Public revoke instead
+  waits on the exact lock, then denies later access. Hidden-purpose/exact retry
+  and unchanged historical-CAPTURE controls pass, as do formatting and lint.
+  The [test-only report](task-reports/E-05-controller-revocation-proof.md)
+  retains the genuine exclusion RED, setup failures, exact logs and the minimal
+  proposed invoker INSERT-trigger owner for separate approval. No production,
+  migration0039, role, qualification, protocol or task-status changes. Full
+  combined gate/persistence and independent review remain root-owned.
+- **E-05 capability-revocation latch (2026-09-08):** From fixed `16a26fc`,
+  coordinator-approved additive0039 makes ordinary app INSERT participate in
+  the actual controller fingerprint transaction lock. Exact receiving scope,
+  original issuer, value-free42501 denial and DB-owned post-wait timestamps are
+  enforced without changing accepted0001–0038, public grants, policies or Hub
+  runtime authorization. Genuine exclusion RED becomes GREEN; public revoke,
+  historical CAPTURE, high-bit keys, savepoint/unlock/privilege negatives,
+  migration/snapshot restore, formatting and lint pass. The
+  [implementation report](task-reports/E-05-controller-revocation-latch.md)
+  retains exact outputs and approved direct-writer compatibility tightenings.
+  Qualification/positive projection, task acceptance and final clean integrated
+  test/persistence/review remain separate; no deployment or release activation.
+- **E-05 genuine second-selector and canonical retry evidence (2026-09-08):**
+  After DCO merge `07e2952`, nine actual PostgreSQL cases pass: exact two-source
+  HUMAN derivation with unchanged MODEL/mapping/Event/normalization inventories,
+  missing extra index/association refusal without repair, tight aggregate budget,
+  extra-source denial/reopening and full canonical Claim/lineage/uniqueness retry
+  refusal. A controlled skipped-second-charge probe fails on real added I/O and
+  restored production passes; the probe is not delivered. Strict Clippy passes.
+  The [report](task-reports/E-05-human-source-claims.md) retains exact receipts,
+  every prior failure and NOT_RUN boundary. Complete source-fixed focused matrix,
+  sealing and independent reviews follow; root owns final integrated full gates.
+  No migration, qualification, Belief, source policy or acceptance status changes.
+
+- **E-05 source-fixed focused author validation (2026-09-08):** At clean DCO
+  checkpoint `6f801441908263b0568d649a39bee5e2f9062690`, all 45 actual HUMAN
+  PostgreSQL cases pass without source changes, plus three old public-owner
+  regressions, independent/canonical/actual-builder signed-zero vectors, strict
+  Hub Clippy and documentation checks. Exact matrix log SHA-256:
+  `10c0b3b33d47fc5be2829fc8c8debc1bb3d2ed88834699e4eb2ea708637cafa8`.
+  The [report](task-reports/E-05-human-source-claims.md) retains every earlier
+  failure/NOT_RUN and separates source-fixed author evidence from root-owned
+  independent reviews and the final combined full certificate. Full source/log
+  archive sealing verifies extracted bytes; final handoff records the digest.
+  Production stays identical to `07e2952`; no qualification, Belief, migration,
+  original receipt, policy, consent or acceptance status changes.
+- **E-03 corrected runtime review checkpoint (2026-09-08):** Preserve the
+  failed `8fa633a` gate, regenerate only its missing 0037 snapshot and scope two
+  original positive security fixtures without changing their values or any
+  negative assertion. Independent correction Standards and Spec reviews find
+  no issues, including exact deferred execution-context verification. Preserve
+  both six-attempt development archives and all three correction review reports.
+  Clean fixed `2fe7840` formatting, lint and seven explicit persistence tests
+  pass; its full gate is still running. The [report](task-reports/E-03-runtime-gate-2fe7840.md)
+  records exact partial receipts. No main/consumer promotion or acceptance change.
+
+- **E-03 corrected fixed-gate failure retained (2026-09-08):** Clean2fe passes
+  formatting, lint, all seven explicit persistence tests,192 actual PostgreSQL
+  cases and21 projection-guard scenarios. The full gate then fails two existing
+  process-runtime cancellation waits. The [fixed-gate report](task-reports/E-03-runtime-gate-2fe7840.md)
+  retains every output, the observed clock gap and subsequent narrow reruns,
+  including25 warm binary runs with700 passing tests. Those reruns do not replace
+  full-gate acceptance or establish a cold-launch cause. Remaining conformance
+  and property stages are NOT_RUN; no consumer handoff, main promotion or
+  canonical task status advances.
+
+- **E-06 gate prerequisite: process cancellation synchronization (2026-09-08):**
+  Deterministically reproduce the existing cursor1 timeout with a five-second
+  synthetic Start delay, below the unchanged ten-second adapter deadline. Align
+  only the test's polling timeout with that existing deadline; retain every
+  lifecycle/replay assertion and executable/identity guard. The [report](task-reports/E-06-process-cancellation-wait.md)
+  records exact RED/GREEN, all42 passing execution tests, formatting and lint.
+  The actual historical cold-start cause is not inferred from this fixture.
+  Fixed integrated full/persistence gates, independent review and campaign
+  acceptance remain separate; no canonical task status advances.
+
+- **E-05 integrated schema-version assertion (2026-09-10):** Recovered candidate
+  metadata/migration39 correctly reaches the CLI while its Python assertion
+  still expects38. Correct that explicit test pin only. The [report](task-reports/E-05-integrated-schema-version-20260910.md)
+  retains the actual full-gate RED and all11 version-contract GREEN results.
+  Combined gates, review and campaign acceptance remain separate.
+
+- **NP-GOV-01 source-review prerequisite (2026-09-10):** Preserve the new
+  integrated plan and all55 native input files. Retain pinned2,513-path census
+  and31 actual file reviews. Add public CLI verification of exact review-plan
+  links and negative fixtures, registered in root tests. The [report](task-reports/NP-GOV-01-source-review-prerequisite.md)
+  distinguishes passing ten-test tooling checks from2,482 unreviewed paths and
+  pending combined gates; no task or qualification status is advanced.
+
+## 2026-09-10 — Recovered baseline integrated gates complete
+
+Exact clean `6c407c70be1c3549083e841e559d5c75e5ab3ced` passed `just fmt`,
+`just lint`, `just test` (5,212.488 seconds) and
+`just memory-demo-persistence-test` (seven cases; 134.226-second command).
+All four before/after identities and log hashes match. The
+[final delivery report](task-reports/recovered-baseline-6c407c7-delivery-20260910.md)
+links the 72-member verified evidence archive, original failure/interruption
+history and both independent review axes through the final integration delta.
+
+This successor changes documentation/evidence only and preserves all tested
+non-documentation bytes. It closes bounded integrated-gate delivery evidence,
+not Homewalk/product/native-census completion or architecture approval. Native
+runtime activation, device/model/physics qualification and full campaign
+acceptance remain open; PR promotion and merge remain coordinator-owned.

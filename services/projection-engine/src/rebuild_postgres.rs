@@ -146,6 +146,7 @@ pub async fn rebuild_beliefs(
     scope_claim_transaction(&transaction, request.context())
         .await
         .map_err(|_| RebuildError::Database)?;
+    require_legacy_visibility(&transaction).await?;
 
     let signed_at = snapshot_clock(&transaction).await?;
     let heads = load_revision_heads(&transaction, request).await?;
@@ -281,6 +282,14 @@ async fn load_revision_input(
         request,
     )
     .await?;
+    if let Some(claim) = claims.first() {
+        crate::postgres::require_generic_projection_sources(
+            transaction,
+            Uuid::from_bytes(claim.claim_id().into_bytes()),
+        )
+        .await
+        .map_err(map_source_origin_error)?;
+    }
     let (relations, evidence) = load_replay_edges(
         transaction,
         head.history_id,
@@ -305,6 +314,20 @@ const fn is_reportable_stored_failure(error: RebuildError) -> bool {
         error,
         RebuildError::InvalidStoredState | RebuildError::Projection
     )
+}
+
+async fn require_legacy_visibility(transaction: &Transaction<'_>) -> Result<(), RebuildError> {
+    crate::postgres::require_generic_projection_visibility(transaction)
+        .await
+        .map_err(map_source_origin_error)
+}
+
+const fn map_source_origin_error(error: crate::ProjectionError) -> RebuildError {
+    match error {
+        crate::ProjectionError::InputLimitExceeded => RebuildError::InputLimitExceeded,
+        crate::ProjectionError::Database => RebuildError::Database,
+        _ => RebuildError::ImmutableInputUnavailable,
+    }
 }
 
 async fn load_current_projections(

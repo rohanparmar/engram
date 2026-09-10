@@ -284,7 +284,7 @@ impl HomewalkAdmissionStore<'_> {
             next.verified_evidence_ids.clear();
             next.failure = None;
             if let (Some((_, owner)), Some(attempt)) = (native.as_mut(), attempt.as_ref()) {
-                native_verified = owner.advance_receipt(attempt, &mut next).await?;
+                native_verified = Box::pin(owner.advance_receipt(attempt, &mut next)).await?;
             } else if let Some(verifier) = &self.evidence {
                 match tokio::time::timeout(
                     Duration::from_secs(10),
@@ -313,7 +313,7 @@ impl HomewalkAdmissionStore<'_> {
         };
         if let (Some((_, owner)), Some(attempt)) = (native.as_mut(), attempt.as_ref()) {
             if let Some(verification) = native_verified.as_ref() {
-                owner.recheck(attempt, verification).await?;
+                Box::pin(owner.recheck(attempt, verification)).await?;
             } else {
                 owner.recheck_failed_attempt(attempt).await?;
             }
@@ -402,6 +402,34 @@ fn controller(role: SourceRole) -> Result<(), Error> {
     } else {
         Err(Error::AccessDenied)
     }
+}
+
+/// Read the immutable v2 command and exact retained receipt inside the consuming
+/// owner's already-authorized transaction. Neither is a current-use permit.
+pub(super) async fn retained_native_import(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    id: Uuid,
+) -> Result<(Vec<u8>, HomewalkImportReceipt), Error> {
+    let row = tx.query_opt("SELECT request_wire,request_sha256 FROM engram.homewalk_imports
+        WHERE import_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND contract_version=$5",
+        &[&id, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str(), &VERIFIED_IMPORT_VERSION])
+        .await.map_err(database)?.ok_or(Error::AccessDenied)?;
+    let wire: Vec<u8> = row.get(0);
+    let request = ImportCommand::decode(&wire, true).map_err(|_| Error::Database)?;
+    if row.get::<_, Vec<u8>>(1) != request.request_sha256() {
+        return Err(Error::Database);
+    }
+    let receipt_wire = current(tx, context, id, &request)
+        .await?
+        .ok_or(Error::AccessDenied)?;
+    let receipt = request
+        .decode_receipt(&receipt_wire, &receipt_scope(context))
+        .map_err(|_| Error::Database)?;
+    if receipt.phase != Phase::ReviewPending as i32 {
+        return Err(Error::AccessDenied);
+    }
+    Ok((wire, receipt))
 }
 
 fn validate_key(key: &str) -> Result<(), Error> {
@@ -610,7 +638,7 @@ async fn reserve(
     Ok(id)
 }
 
-fn receipt_scope(context: &LocalHomewalkContext) -> Scope {
+pub(super) fn receipt_scope(context: &LocalHomewalkContext) -> Scope {
     Scope {
         tenant_id: context.tenant.as_bytes().to_vec(),
         site_id: context.site.as_bytes().to_vec(),
