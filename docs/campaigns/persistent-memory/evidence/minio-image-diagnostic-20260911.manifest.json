@@ -1,0 +1,151 @@
+{
+  "archive": "minio-image-diagnostic-20260911.tar.gz",
+  "bytes": 187297,
+  "sha256": "fd262b86595973113bd4b6f79ee8dd19699ee8cc9ef5e8efc77314e8f9166333",
+  "members": {
+    "original/pre-review-sha256.json": {
+      "bytes": 94,
+      "sha256": "ebfb1829e4f835d5955802d52d54343a1ac91a2a405febcbd2d8c47cbfe4f73e"
+    },
+    "original/preparation.json": {
+      "bytes": 352,
+      "sha256": "f534e524604c1cbee90d61ebe4810ff367fa03a44b8009d00b797592ec3c2a2a"
+    },
+    "original/run.py": {
+      "bytes": 4936,
+      "sha256": "5c5e2d974eaa113dba7493516261dbc0e866b2934538faf6a80c5c6291816e1e"
+    },
+    "original/post-review-freeze.json": {
+      "bytes": 398,
+      "sha256": "68cb8942b6520684636fc5f885f093219b2618ac63f3545bb3a47e4d0ca88725"
+    },
+    "original/lease-authorization.json": {
+      "bytes": 258,
+      "sha256": "80327f85df6fa3e3f7f4567c8feb6c25fcb4ee5a0c6aac654d7c171c21dde8b4"
+    },
+    "original/run.pre-review.py": {
+      "bytes": 4425,
+      "sha256": "1dec92a2a4150bfd804bf9822bc98b30a42b7ec731881d232fe29b9e7352a28c"
+    },
+    "original/inputs.json": {
+      "bytes": 1220,
+      "sha256": "f5682ec111df82ad1ebdc4d03c90141eb01cab6d7bde061977ace6750b8a6a42"
+    },
+    "original/PLAN.md": {
+      "bytes": 3519,
+      "sha256": "4543d41ca1e66ffa6b7c0a76554397bc1fcdc507f51922cb0c3367add3771a2b"
+    },
+    "original/REVIEW.md": {
+      "bytes": 2538,
+      "sha256": "b1cc3c058c10ff054223fbd859d08a52702c3d2036b256d211deecfad23468dd"
+    },
+    "original/run/invoke.sh": {
+      "bytes": 1387,
+      "sha256": "6e11e5f7b9be0d137f6553aa7ee4932ae3f9e8c2ddb00db0f91963e4b4413210"
+    },
+    "original/run/command.log": {
+      "bytes": 269,
+      "sha256": "894fb2106a84fbe45b467db38964ff5a59ed0afdb9447bdb8c2a23cc61269d5f"
+    },
+    "original/run/minio-image-inspect.json": {
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "original/run/started.json": {
+      "bytes": 2890,
+      "sha256": "dfd88f4d6e73c94bb4fd6e51bd23bd0461432f68ed1e077f180ac967421114f2"
+    },
+    "original/run/canonical-functions.sh": {
+      "bytes": 19318,
+      "sha256": "73fc40bf70e1c39279382d0a8511bfe3efb3a19e11953711620fb49033bede41"
+    },
+    "original/run/scanner-version.txt": {
+      "bytes": 165,
+      "sha256": "5ee25441316407e8d29ec02dc1af45a47435362ed5c86dbca430b2003be3a21a"
+    },
+    "original/run/receipt.json": {
+      "bytes": 4554,
+      "sha256": "e0d6d2bc6cc2904d5ccc08a31a404091d69da9ffc5a3efc82730de73ffab85ab"
+    },
+    "after-pull/pull.log": {
+      "bytes": 943,
+      "sha256": "1615e93cfdfec240823b67ca8865cf2d01c7b62e234e474be65736f7dc2c7b2f"
+    },
+    "after-pull/pull.py": {
+      "bytes": 2659,
+      "sha256": "d3e3fd0f3ffdb96907bf9f95ddda0d84ba485b207daefc551edff0fe5f3864c2"
+    },
+    "after-pull/RESULT.md": {
+      "bytes": 2395,
+      "sha256": "b61ec36d5ebd68a24f6fa43e4f6770c2558a9fe28e9627f59f7b13faa7f2aff5"
+    },
+    "after-pull/pulled-inspect.json": {
+      "bytes": 620,
+      "sha256": "1bf188f0f6762a0f2b1a84e227a465f44e53dadff36d4040afda9774ecece8a6"
+    },
+    "after-pull/pull.sh": {
+      "bytes": 338,
+      "sha256": "3539714846ef10f073dab7a2ec037893b676e35e1a68eb4ff564e909da39d249"
+    },
+    "after-pull/pull-receipt.json": {
+      "bytes": 1803,
+      "sha256": "9114555175bf35062c7a445f1275a6356d2a87c32f716232149de0050963a2c8"
+    },
+    "after-pull/actionable-component-map.json": {
+      "bytes": 16622,
+      "sha256": "6a60bdae67070b9d105fc55ac4015d134a3b32a725f1ac4a8de0d10dd1d3c59f"
+    },
+    "after-pull/run/image-id.txt": {
+      "bytes": 72,
+      "sha256": "7599eef0e96743caa9368326eff20a4e2b75a4c4b2ca096530b21b51f5421d1f"
+    },
+    "after-pull/run/minio-vulnerability-inventory.json": {
+      "bytes": 665824,
+      "sha256": "eb2281cc05a26ffc4dd291c556c9c7bdbe06a412effecf5bda972ccf06d2d5f2"
+    },
+    "after-pull/run/command.log": {
+      "bytes": 8203,
+      "sha256": "c17cbe1d3ee687df50cca57b23e0222a1c9a14111ce9255cae7062cc8669c751"
+    },
+    "after-pull/run/started.json": {
+      "bytes": 2923,
+      "sha256": "a2056dad8b9a1bd1ba32916396f8570d1ad23926c447194b174002ce632410b4"
+    },
+    "after-pull/run/minio-actionable-vulnerabilities.json": {
+      "bytes": 644066,
+      "sha256": "91e6e23d30e5965e9a7f147af3473f624c380a36f1e54f24a188e47de529a14b"
+    },
+    "after-pull/run/minio-image.cdx.json": {
+      "bytes": 272267,
+      "sha256": "ec4b8d5a5bee439adc8fd8a4f34be42de439ac55aa5a0cfaa3243144ecb7999d"
+    },
+    "after-pull/run/minio-secret-findings.json": {
+      "bytes": 191595,
+      "sha256": "2e3c361440d1d0f526a3aca139bff7c79f0631d39c5c5195f4d2031b935209bc"
+    },
+    "after-pull/run/receipt.json": {
+      "bytes": 5403,
+      "sha256": "98cc236a8e648739ba45034c98dbe1033fbf3dc8be9fab7c22125bc438704357"
+    },
+    "after-pull/run/trivy-cache/db/metadata.json": {
+      "bytes": 150,
+      "sha256": "e4db9e916e64f27fdb68a18bf68e9697e6b3952d180515082d2486550041d1aa"
+    },
+    "evidence-map.json": {
+      "bytes": 12879,
+      "sha256": "647bac84b89d4559b4f4b08260626e7912deb132e8d26e19e392c7c6b0c6a055"
+    },
+    "README.md": {
+      "bytes": 1655,
+      "sha256": "e334a49a5850c0884faae7e30fe68a6432498275e91527211903e5e2329835d5"
+    },
+    "root-review.json": {
+      "bytes": 266,
+      "sha256": "145848e4fd6c4dff3fd82a1696db7de1725c82ca999548dd3e5767989c0017af"
+    },
+    "root-approval.json": {
+      "bytes": 263,
+      "sha256": "51be9be4820fec736e047402e1ccb2fe9520bb1812a4b15545a06473b01315b5"
+    }
+  }
+}

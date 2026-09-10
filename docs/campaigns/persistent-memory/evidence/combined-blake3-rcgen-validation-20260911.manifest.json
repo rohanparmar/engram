@@ -1,0 +1,781 @@
+{
+  "archive": "combined-blake3-rcgen-validation-20260911.tar.gz",
+  "bytes": 2564308,
+  "sha256": "c2005f4bc27ebd3dd6deeebe2f0b77bdcda2e81d404233452a5741a6c8906f91",
+  "members": {
+    "blake/01-prepared-freeze.json": {
+      "bytes": 1539,
+      "sha256": "fd28b01916054ccec040db8dd5c77044442638087199716bbeb26bdcc486d557"
+    },
+    "blake/01-source/crates/engram-core/Cargo.toml": {
+      "bytes": 633,
+      "sha256": "bae89defb151f02aac5a7663e4fea655b5489088b511b0f8fed6c33394e99b74"
+    },
+    "blake/01-source/crates/engram-decision/Cargo.toml": {
+      "bytes": 294,
+      "sha256": "af1bf60d8a049f16d040e24d91e22fef8f8db2a20abb35894978474493300a86"
+    },
+    "blake/01-source/crates/engram-execution/Cargo.toml": {
+      "bytes": 608,
+      "sha256": "a17a7d6e6771367c054fca5220e743d7917db9f40e8b3ae7ce301249931f90dc"
+    },
+    "blake/01-source/crates/engram-skill/Cargo.toml": {
+      "bytes": 291,
+      "sha256": "df28678d890189fe791575b7430d8fcd1893338336da972bf987afd852eda347"
+    },
+    "blake/01-source/crates/engram-telemetry/Cargo.toml": {
+      "bytes": 664,
+      "sha256": "df14a3420c5659da31b814c1c0ec4099d8d5982afdd556baa1ec63181955cea0"
+    },
+    "blake/01-source/docs/task-reports/M0-011-blake3-1-8-7-20260910.md": {
+      "bytes": 3922,
+      "sha256": "b6bd7d8823b550c9c9a6ba5b85c2e4b9370dbb0e1c9b086cb97e766821aef0ff"
+    },
+    "blake/01-source/services/inspector-api/Cargo.toml": {
+      "bytes": 2362,
+      "sha256": "c441b7156f994bc0ce672291ead9cba716053502928fb80189cc53a593fa571a"
+    },
+    "blake/01-source/tests/conformance/rust/Cargo.toml": {
+      "bytes": 288,
+      "sha256": "aea3686878f3b70ca67447e0248d00456225c77b264aadfee2095a86de6f5dbf"
+    },
+    "blake/02-resolver-env.json": {
+      "bytes": 320,
+      "sha256": "4da2e28202c12175d6af95bb0583b70814950c3bbfa1b477fadedb937472de63"
+    },
+    "blake/02-root-update.json": {
+      "bytes": 296,
+      "sha256": "2b382599787e30fc001fd356fbea5a5da691ced04ed5df01088ab9c1514bbf25"
+    },
+    "blake/02-root-update.log": {
+      "bytes": 165,
+      "sha256": "bf5e81fd0c793253a91edb5fc83432afd6a06c2b3839df38ca3bff7c16e1c768"
+    },
+    "blake/03-fuzz-update.json": {
+      "bytes": 358,
+      "sha256": "9a8b84eb75a01ac8221155c7b7a279d5585fa31152833cc140e904c1e79bfb1e"
+    },
+    "blake/03-fuzz-update.log": {
+      "bytes": 165,
+      "sha256": "bf5e81fd0c793253a91edb5fc83432afd6a06c2b3839df38ca3bff7c16e1c768"
+    },
+    "blake/04-lock-closure.json": {
+      "bytes": 317,
+      "sha256": "565f3822a5097b29b70d7f813a99284e7fd5c1915990030fc87b11aac509cbcc"
+    },
+    "blake/05-manifest-write.json": {
+      "bytes": 359,
+      "sha256": "aedec1c4e084291c3fae4f613c945a668bc99d0101bafa0acae61ab76062a41f"
+    },
+    "blake/05-manifest-write.log": {
+      "bytes": 43,
+      "sha256": "21e176526ab7cbc5a66846055b02cb448b2e56f7e82aac4216d89e4cb547bab6"
+    },
+    "blake/06-manifest-check.json": {
+      "bytes": 344,
+      "sha256": "fda1ef353ff093b40ad07c84717bcbd74b279b77d630bda94f21cdff750c42c2"
+    },
+    "blake/06-manifest-check.log": {
+      "bytes": 43,
+      "sha256": "21e176526ab7cbc5a66846055b02cb448b2e56f7e82aac4216d89e4cb547bab6"
+    },
+    "blake/07-resolved-freeze.json": {
+      "bytes": 2213,
+      "sha256": "3882970ba46c8f53b1bc76f505366639550f8de766dbaa3ef7b1528bcb6f0331"
+    },
+    "blake/07-source/Cargo.lock": {
+      "bytes": 69093,
+      "sha256": "752adc4a1afe271e9294c9419a034cbefa885135ae2c79c7e828d2f5d5e36b5f"
+    },
+    "blake/07-source/crates/engram-core/Cargo.toml": {
+      "bytes": 633,
+      "sha256": "bae89defb151f02aac5a7663e4fea655b5489088b511b0f8fed6c33394e99b74"
+    },
+    "blake/07-source/crates/engram-decision/Cargo.toml": {
+      "bytes": 294,
+      "sha256": "af1bf60d8a049f16d040e24d91e22fef8f8db2a20abb35894978474493300a86"
+    },
+    "blake/07-source/crates/engram-execution/Cargo.toml": {
+      "bytes": 608,
+      "sha256": "a17a7d6e6771367c054fca5220e743d7917db9f40e8b3ae7ce301249931f90dc"
+    },
+    "blake/07-source/crates/engram-skill/Cargo.toml": {
+      "bytes": 291,
+      "sha256": "df28678d890189fe791575b7430d8fcd1893338336da972bf987afd852eda347"
+    },
+    "blake/07-source/crates/engram-telemetry/Cargo.toml": {
+      "bytes": 664,
+      "sha256": "df14a3420c5659da31b814c1c0ec4099d8d5982afdd556baa1ec63181955cea0"
+    },
+    "blake/07-source/docs/engineering-ledger.md": {
+      "bytes": 1072670,
+      "sha256": "b26145793ff2add1bce3fecaedc13bfd512cf4dc4ae3126dc060c3fc786345af"
+    },
+    "blake/07-source/docs/task-reports/M0-011-blake3-1-8-7-20260910.md": {
+      "bytes": 5342,
+      "sha256": "079858b7902e6d24b10dfb15d78cec707f6ba6058d2df550afe745dd9a52abe3"
+    },
+    "blake/07-source/services/hub/fuzz/Cargo.lock": {
+      "bytes": 65612,
+      "sha256": "2908bea76506b192b875b6b3c5a0ed08f5b11b5529cbbf81f5d8587533316e78"
+    },
+    "blake/07-source/services/inspector-api/Cargo.toml": {
+      "bytes": 2362,
+      "sha256": "c441b7156f994bc0ce672291ead9cba716053502928fb80189cc53a593fa571a"
+    },
+    "blake/07-source/specs/homewalk-demo/v1/manifest.json": {
+      "bytes": 58460,
+      "sha256": "5d7d7ce447576047e56e6fc0d423dfd4bda44737e6e1cf18e05ecbb1f9a3c217"
+    },
+    "blake/07-source/tests/conformance/rust/Cargo.toml": {
+      "bytes": 288,
+      "sha256": "aea3686878f3b70ca67447e0248d00456225c77b264aadfee2095a86de6f5dbf"
+    },
+    "blake/08-core-integrity.json": {
+      "bytes": 3549,
+      "sha256": "550ca4db86930c34afb7bf178ab36ed846fd3bc4ceed5204ae48559b5a34c282"
+    },
+    "blake/08-core-integrity.log": {
+      "bytes": 4353,
+      "sha256": "a085a1faaa9c09f31028fbc18c2a6fef8e363d0448ccfafa8bc63065e2e2ff1f"
+    },
+    "blake/09-telemetry-keyed.json": {
+      "bytes": 3577,
+      "sha256": "87cbe88fa07c1d3d65a361ae1adf97d93e73508b7d00f962187765b9ece92a80"
+    },
+    "blake/09-telemetry-keyed.log": {
+      "bytes": 1150,
+      "sha256": "c6a8006904f5469808f4d11c7632899d52aeefc804292f8227f82d8b90c7b4c0"
+    },
+    "blake/10-python-offline-env.json": {
+      "bytes": 3562,
+      "sha256": "cbeeadc3b3b711a170bf4a61c82cd0a441e829b7ed54d2db93420077c4fb6269"
+    },
+    "blake/10-python-offline-env.log": {
+      "bytes": 923,
+      "sha256": "48bc77716ac220e8314445194cd9c5aa911848649b8b96d857f20e8043ec7f74"
+    },
+    "blake/11-python-golden.json": {
+      "bytes": 3796,
+      "sha256": "6fbcf036d02067391c1edf18b703fa19d3294816dc7af2846c1a34892aec399f"
+    },
+    "blake/11-python-golden.log": {
+      "bytes": 12,
+      "sha256": "6fd70b96f62b35d173e5b391df25316506b2c888d72512276bca6ea884f9e1f1"
+    },
+    "blake/12-rust-golden.json": {
+      "bytes": 3737,
+      "sha256": "56d0cf8184e45e49b6094b9af48eb00e6ef2cced249985dcc03740261b2ede3e"
+    },
+    "blake/12-rust-golden.log": {
+      "bytes": 10,
+      "sha256": "ecb9187322a7b56ffcdd98b4be17b038705cefd0682e134fa72998d8e85badbd"
+    },
+    "blake/13-two-runtime-comparison.json": {
+      "bytes": 6794,
+      "sha256": "9bca34f289e26bee279e2e4715652d4295f131b8af554082dd2798275d9df5bd"
+    },
+    "blake/14-ci-offline-env.json": {
+      "bytes": 1016,
+      "sha256": "85f5a7749c0e302f33064821b193bc676d0d0e821315ee096722519e285f8fa5"
+    },
+    "blake/14-ci-offline-env.log": {
+      "bytes": 748,
+      "sha256": "3e27688cafd3433f72e3125e8b9448349248a955afe8ab6769c88e54669c07dc"
+    },
+    "blake/15-pnpm-offline.json": {
+      "bytes": 1030,
+      "sha256": "8edcfd35a781e40ee25efef07f3d740840374fcc042313920f391c51e8ef7208"
+    },
+    "blake/15-pnpm-offline.log": {
+      "bytes": 607,
+      "sha256": "62bef117a61d80741375f66033a2107547423e54f03ceb2b642e63fc7b31e604"
+    },
+    "blake/16-format.json": {
+      "bytes": 959,
+      "sha256": "9a1ac661bb2907ff9dcb0d27810733bc3341004bf5d1d4069f1df598a8e04a8c"
+    },
+    "blake/16-format.log": {
+      "bytes": 1021,
+      "sha256": "a2ceefb7ac7ece0e6f0f7ad9ecbdf0b60fbe6e835d7faa706079d06c7f2e6648"
+    },
+    "blake/17-checkpoint-freeze.json": {
+      "bytes": 2206,
+      "sha256": "3b2fefa71c2ba28cb9dd8a7d4404c7522314ad0ddd67a1102fa5b1074e37835f"
+    },
+    "blake/17-source/Cargo.lock": {
+      "bytes": 69093,
+      "sha256": "752adc4a1afe271e9294c9419a034cbefa885135ae2c79c7e828d2f5d5e36b5f"
+    },
+    "blake/17-source/crates/engram-core/Cargo.toml": {
+      "bytes": 633,
+      "sha256": "bae89defb151f02aac5a7663e4fea655b5489088b511b0f8fed6c33394e99b74"
+    },
+    "blake/17-source/crates/engram-decision/Cargo.toml": {
+      "bytes": 294,
+      "sha256": "af1bf60d8a049f16d040e24d91e22fef8f8db2a20abb35894978474493300a86"
+    },
+    "blake/17-source/crates/engram-execution/Cargo.toml": {
+      "bytes": 608,
+      "sha256": "a17a7d6e6771367c054fca5220e743d7917db9f40e8b3ae7ce301249931f90dc"
+    },
+    "blake/17-source/crates/engram-skill/Cargo.toml": {
+      "bytes": 291,
+      "sha256": "df28678d890189fe791575b7430d8fcd1893338336da972bf987afd852eda347"
+    },
+    "blake/17-source/crates/engram-telemetry/Cargo.toml": {
+      "bytes": 664,
+      "sha256": "df14a3420c5659da31b814c1c0ec4099d8d5982afdd556baa1ec63181955cea0"
+    },
+    "blake/17-source/docs/engineering-ledger.md": {
+      "bytes": 1073309,
+      "sha256": "d9da901c586ba5738c54fb4e8adcd59d78d44f453ff8811915afdf2e713b0784"
+    },
+    "blake/17-source/docs/task-reports/M0-011-blake3-1-8-7-20260910.md": {
+      "bytes": 7121,
+      "sha256": "53ba0866e4d3775f421accb56c1f0e001ef1946f7c76b8abb1bb662abe030503"
+    },
+    "blake/17-source/services/hub/fuzz/Cargo.lock": {
+      "bytes": 65612,
+      "sha256": "2908bea76506b192b875b6b3c5a0ed08f5b11b5529cbbf81f5d8587533316e78"
+    },
+    "blake/17-source/services/inspector-api/Cargo.toml": {
+      "bytes": 2362,
+      "sha256": "c441b7156f994bc0ce672291ead9cba716053502928fb80189cc53a593fa571a"
+    },
+    "blake/17-source/specs/homewalk-demo/v1/manifest.json": {
+      "bytes": 58460,
+      "sha256": "5d7d7ce447576047e56e6fc0d423dfd4bda44737e6e1cf18e05ecbb1f9a3c217"
+    },
+    "blake/17-source/tests/conformance/rust/Cargo.toml": {
+      "bytes": 288,
+      "sha256": "aea3686878f3b70ca67447e0248d00456225c77b264aadfee2095a86de6f5dbf"
+    },
+    "blake/18-checkpoint-docs.json": {
+      "bytes": 286,
+      "sha256": "3e78d2c9314d9c5db08c2e56f0789d7123e662de16bf9bcc485e94d065ea4f48"
+    },
+    "blake/18-checkpoint-docs.log": {
+      "bytes": 9656,
+      "sha256": "6eaf90b94fdc5d028743d4f8d63f4517d35d6d93a70a5542f2b1464b100fdda8"
+    },
+    "blake/19-reviewed-docs.json": {
+      "bytes": 260,
+      "sha256": "d813ca6234583a628ef7275c00f37b73115720f6632fd24411f1828470c28583"
+    },
+    "blake/19-reviewed-docs.log": {
+      "bytes": 9626,
+      "sha256": "fe8b47f70a9cace4a830e5a2ef11ecf769dd21f1ec3e16f52b1347edf6f5b4bd"
+    },
+    "blake/20-clean-lint-start.json": {
+      "bytes": 2123,
+      "sha256": "78841ef290994dde992239dac4c18659c3e6849ce60980f007db6540fa3eae85"
+    },
+    "blake/20-clean-lint.json": {
+      "bytes": 3569,
+      "sha256": "290950335f80fca19dfc0c4d60e148cf92a0077da21eb6501f3b8c8b1834f005"
+    },
+    "blake/20-clean-lint.log": {
+      "bytes": 37970,
+      "sha256": "cf6b5827f083c3a2c08879daf42e57e27ec7fd23f9cd3e13d8ced9953d86f2ca"
+    },
+    "blake/21-remote-checkpoint.json": {
+      "bytes": 499,
+      "sha256": "702309dfd6cd2b1f7bf87141147834c5c0d1fdf0020945d54cb1bdf1ee790fe2"
+    },
+    "blake/22-root-lint-verification.json": {
+      "bytes": 379,
+      "sha256": "90970a5eca6fb3c4510497646679c0c6ced198a59213986500312c161a75f51b"
+    },
+    "blake/RESOLVER_PLAN.md": {
+      "bytes": 937,
+      "sha256": "5f6b07c23a8da5f6610175d4adc580a3a0b7677ba1b2f2eb86373b39638ffdc8"
+    },
+    "blake/SPEC_REVIEW_07.md": {
+      "bytes": 2303,
+      "sha256": "8569d4ff83805b5691fd7c96d1065c866a8fa05df1cf94a843019da83edfffc7"
+    },
+    "blake/SPEC_REVIEW_17.md": {
+      "bytes": 2162,
+      "sha256": "c7140a65cc69b82b44bb39a650d3e56392b07ac3c327317c8bff5aafea9b04fe"
+    },
+    "blake/STANDARDS_REVIEW_07.md": {
+      "bytes": 2732,
+      "sha256": "ec0657c507ff15a2b71433054bff3fd53959b879eada91b1f2682a6f70b3f6fe"
+    },
+    "blake/STANDARDS_REVIEW_17.md": {
+      "bytes": 2302,
+      "sha256": "af5fa71d3414b4c02101608890fe7ebbe512d36ae251194ded4f61efd9377bf7"
+    },
+    "blake/draft-pr-body.md": {
+      "bytes": 942,
+      "sha256": "4cf6141dace924dfa35a1e4b811fafbf8fc562a76deda787d8f4a6e766597247"
+    },
+    "blake/run-checkpoint-setup.py": {
+      "bytes": 1172,
+      "sha256": "5975b94ba9ada980fcb3003e120d199afac3f152b3e6e5e68e538b045bc9a704"
+    },
+    "blake/run-clean-lint.py": {
+      "bytes": 1969,
+      "sha256": "270cc53581e3d0a55753df5fee09a4bf36e9df7818f7bee257bb8782f1fd8146"
+    },
+    "blake/run-focused.py": {
+      "bytes": 1909,
+      "sha256": "f64bca11bceb5fbc8d501824cc2f22219b8aae85e84ebda46757b0a5b7831b8d"
+    },
+    "blake/run-two-runtime.py": {
+      "bytes": 3068,
+      "sha256": "b8803ca4150eab5e376b7a93ca467a06925bb0e19ff656f37d980618fcc9e95f"
+    },
+    "rcgen/00-preparation.json": {
+      "bytes": 200,
+      "sha256": "9859541d3c6b9121e9402b5a1bfa3ae1a71ac5819de4696d1466f2d088dc5c03"
+    },
+    "rcgen/00-setup-failure.txt": {
+      "bytes": 170,
+      "sha256": "28c6ad24b7eb5847d110d6f0d09b2a4ee1c10cfd09356b8a6d24fd83c8bffe95"
+    },
+    "rcgen/01-root-update.json": {
+      "bytes": 962,
+      "sha256": "15bd4ee58889363d921a9a0dd08d5a0e17f8ae101703b3dac2feaf6321972f15"
+    },
+    "rcgen/01-root-update.log": {
+      "bytes": 172,
+      "sha256": "5f24819506d72272695d50bfde66423a573ffb7ea447a33beecbe806565d79fb"
+    },
+    "rcgen/02-lock-delta.json": {
+      "bytes": 327,
+      "sha256": "6bb76b919322938ebe984242a8e679dd115e40eed52967c1c5300eb7139332ed"
+    },
+    "rcgen/03-manifest-write.json": {
+      "bytes": 421,
+      "sha256": "6602a902e52aece9dc6b232665ce13738cc3e87bdb26a1ae0269822b4c7d394b"
+    },
+    "rcgen/03-manifest-write.log": {
+      "bytes": 43,
+      "sha256": "21e176526ab7cbc5a66846055b02cb448b2e56f7e82aac4216d89e4cb547bab6"
+    },
+    "rcgen/04-manifest-check.json": {
+      "bytes": 407,
+      "sha256": "59421c2ba77a5cb817fb8685bb0187375eed91aeaf925ba82ed6a42d4bb2bc04"
+    },
+    "rcgen/04-manifest-check.log": {
+      "bytes": 43,
+      "sha256": "21e176526ab7cbc5a66846055b02cb448b2e56f7e82aac4216d89e4cb547bab6"
+    },
+    "rcgen/05-prepared-freeze.json": {
+      "bytes": 884,
+      "sha256": "28fab03dcb1e7657f310cdb66c598aadae1f55df205db3c23b82c6fd99dd4cce"
+    },
+    "rcgen/05-source/Cargo.lock": {
+      "bytes": 69094,
+      "sha256": "a6fa8530565ffb0c6d6bd9921d254b0878cc3af8491ada7275a2e9c56f53afa5"
+    },
+    "rcgen/05-source/crates/engram-identity/Cargo.toml": {
+      "bytes": 476,
+      "sha256": "1a1439f379dc838c273516f017eed513555e37b3f0a1d6589f578e56e6ed71f6"
+    },
+    "rcgen/05-source/docs/engineering-ledger.md": {
+      "bytes": 1074426,
+      "sha256": "52047b7278c20bb29647731a6229e43cf03a3e57af408c4036aa7581024d97d7"
+    },
+    "rcgen/05-source/docs/task-reports/M0-011-rcgen-0-14-10-20260911.md": {
+      "bytes": 3274,
+      "sha256": "1ecd08024f77428536a5165413e362712f6beb435de2d0f978b1692b1ca482cb"
+    },
+    "rcgen/05-source/services/hub/Cargo.toml": {
+      "bytes": 2943,
+      "sha256": "2720aa6a3f24ba89ff2c81196e93511058f0ca18bcf7c7de0554bed088650070"
+    },
+    "rcgen/05-source/specs/homewalk-demo/v1/manifest.json": {
+      "bytes": 58460,
+      "sha256": "1140334ce90ed1c25d69afa87d18dfef0ae1a38f170f146ae8bac01793c39a10"
+    },
+    "rcgen/06-identity.json": {
+      "bytes": 2461,
+      "sha256": "2c40776e56b8424686dbc67505ede1da4e848995d0133a1d2407304bbea27551"
+    },
+    "rcgen/06-identity.log": {
+      "bytes": 2487,
+      "sha256": "a71c8071ba7384224d3271968db62776396e6d576b71130d85f5d02b1963f8fa"
+    },
+    "rcgen/07-mtls.json": {
+      "bytes": 2459,
+      "sha256": "6dca19769b53bf5c0a42bca4283c04bf32bca064c20586d13aca87a9f0dffc8c"
+    },
+    "rcgen/07-mtls.log": {
+      "bytes": 6076,
+      "sha256": "43e7cab5fefa1137aad671d7e574f4bcde469a825ea91299b394e0793fbec769"
+    },
+    "rcgen/08-https.json": {
+      "bytes": 2461,
+      "sha256": "625d4222fcd9c09454cc9694eb8444bdde01390ee1e6dedade7839404766b06d"
+    },
+    "rcgen/08-https.log": {
+      "bytes": 1093,
+      "sha256": "37a4406297ed996775800aae16cadae7e84ce9567785a3998a981012d64e0c4e"
+    },
+    "rcgen/09-ci-env.json": {
+      "bytes": 2292,
+      "sha256": "985bcaef61826db7026d92fa2f1f5a2fb6b861cc2b09d324b4f8d57a88270fd7"
+    },
+    "rcgen/09-ci-env.log": {
+      "bytes": 748,
+      "sha256": "d7448c58a9480b6b85f2e794ea0723c1cc6bc96c001294a46f26a29103dc67bf"
+    },
+    "rcgen/10-pnpm-env.json": {
+      "bytes": 2302,
+      "sha256": "20841577751c8759dc97ac50839e2362899a46359d80dca6da9df240ad80d8f2"
+    },
+    "rcgen/10-pnpm-env.log": {
+      "bytes": 607,
+      "sha256": "1157cfeafd4426d61b0b39b11178e104e1f194ecf7fbf15b89bcd409a0d1f88a"
+    },
+    "rcgen/11-format.json": {
+      "bytes": 2233,
+      "sha256": "12c08bcf7e858b26b9b1a36635e4ee4f59743e64792d47cb965a5157f91bb967"
+    },
+    "rcgen/11-format.log": {
+      "bytes": 1022,
+      "sha256": "4a72f7ca9759761801dbc6afa268c0d7c7785c69881e4d8c3f6468b6371d28fc"
+    },
+    "rcgen/12-checkpoint-freeze.json": {
+      "bytes": 808,
+      "sha256": "3ed38ee89a93dd0a8a4411b671e841c862be8ae5b42996b5e3e524f0f92a87f8"
+    },
+    "rcgen/12-source/Cargo.lock": {
+      "bytes": 69094,
+      "sha256": "a6fa8530565ffb0c6d6bd9921d254b0878cc3af8491ada7275a2e9c56f53afa5"
+    },
+    "rcgen/12-source/crates/engram-identity/Cargo.toml": {
+      "bytes": 476,
+      "sha256": "1a1439f379dc838c273516f017eed513555e37b3f0a1d6589f578e56e6ed71f6"
+    },
+    "rcgen/12-source/docs/engineering-ledger.md": {
+      "bytes": 1075118,
+      "sha256": "1b3889fda286f1a5eef8252c257b9b32be20cc7d13817b3835b859ee5cfd423a"
+    },
+    "rcgen/12-source/docs/task-reports/M0-011-rcgen-0-14-10-20260911.md": {
+      "bytes": 9597,
+      "sha256": "36332840e316c00f412ce43b3ca89d0cb694a29cb78e7d77a88ed8dc4120e42f"
+    },
+    "rcgen/12-source/services/hub/Cargo.toml": {
+      "bytes": 2943,
+      "sha256": "2720aa6a3f24ba89ff2c81196e93511058f0ca18bcf7c7de0554bed088650070"
+    },
+    "rcgen/12-source/specs/homewalk-demo/v1/manifest.json": {
+      "bytes": 58460,
+      "sha256": "1140334ce90ed1c25d69afa87d18dfef0ae1a38f170f146ae8bac01793c39a10"
+    },
+    "rcgen/13-root-docs.json": {
+      "bytes": 259,
+      "sha256": "646a8ecaa6bf49fdf199dee8f40876b6073f07a3fa2529f10a341c4eb44e3f1d"
+    },
+    "rcgen/13-root-docs.log": {
+      "bytes": 9705,
+      "sha256": "589ad86feb4600d23bf0f9290ecd5c2813d9777d0883226ac770e959290d150e"
+    },
+    "rcgen/14-commit-message.txt": {
+      "bytes": 291,
+      "sha256": "7716ead35a5bab32e4ff0437d2a4e3b33cf883f0871a69f0e9a99a560fa78042"
+    },
+    "rcgen/14-signed-checkpoint.json": {
+      "bytes": 1236,
+      "sha256": "069eed9d04bfad5017b177deb25c06d09bf1ebf0bd5e27b971cf21426eb2f2d4"
+    },
+    "rcgen/CHECKPOINT_REVIEW_12.md": {
+      "bytes": 1947,
+      "sha256": "3361d3f05f5d0774fddbd7536f8ed89880c5c6bb00a0f420b5adc837eb374f95"
+    },
+    "rcgen/SPEC_REVIEW_05.md": {
+      "bytes": 2106,
+      "sha256": "9b95f6feed1e3e431339f9976e27935dcb6ed7e372a9f4d38f007e0b265173f2"
+    },
+    "rcgen/STANDARDS_REVIEW_05.md": {
+      "bytes": 2614,
+      "sha256": "4ff91968d26b90d381f6cfe7b9e3a83c1b0186fc3af2337b6a471f4197e5bc9c"
+    },
+    "rcgen/main-integration/01-ledger-resolution.json": {
+      "bytes": 396,
+      "sha256": "38a97d2b7dd247a39815ae4c8a333c706e856a2e95e69c2ca5c87948d37f33c2"
+    },
+    "rcgen/main-integration/02-format.json": {
+      "bytes": 548,
+      "sha256": "d2d6fc10cb3656efaab7c71cb6c980a1f1b96663c17452b01de138dfcbb1375f"
+    },
+    "rcgen/main-integration/02-format.log": {
+      "bytes": 1121,
+      "sha256": "1d53da678dd24be16f2a48612181ea1a58e75da7f02c8251a75d3df316e40da4"
+    },
+    "rcgen/main-integration/03-manifest-check.json": {
+      "bytes": 608,
+      "sha256": "4ddd724184c967d2feb8915214b2fe7869f1275f02acb037a3337996c43428e2"
+    },
+    "rcgen/main-integration/03-manifest-check.log": {
+      "bytes": 43,
+      "sha256": "21e176526ab7cbc5a66846055b02cb448b2e56f7e82aac4216d89e4cb547bab6"
+    },
+    "rcgen/main-integration/04-clean-freeze.json": {
+      "bytes": 73,
+      "sha256": "ea21be3568be0e4316f65c976fd6a2a859377d08190ed70721db95b4fbd77c36"
+    },
+    "rcgen/main-integration/05-clean-lint.json": {
+      "bytes": 1536,
+      "sha256": "e742b508f86585be0df787005580621bdc9e1826aa3b74b3a31e25944a3b1930"
+    },
+    "rcgen/main-integration/05-clean-lint.log": {
+      "bytes": 30284,
+      "sha256": "8422ffc586c85c818ab4580c0dd06817d5dd232689f395f9f336d20ff94af04a"
+    },
+    "rcgen/main-integration/06-property-cache-reset.json": {
+      "bytes": 1198,
+      "sha256": "d35dedfacdbf6efeedcecd5c10999509996f55cc06e38387633f0d38b16471ef"
+    },
+    "rcgen/main-integration/06-property-cache-reset.log": {
+      "bytes": 40,
+      "sha256": "10a2b285b7b73be9ac741d5847ebc00015afd0c2d36875978d0d557990dd6b9f"
+    },
+    "rcgen/main-integration/SPEC_REVIEW.md": {
+      "bytes": 2669,
+      "sha256": "a5a28069da9b05df3413c6af19eafb0b9879ff343cfb275f243b2f945052d3ac"
+    },
+    "rcgen/main-integration/STANDARDS_REVIEW.md": {
+      "bytes": 2586,
+      "sha256": "e3c7ac4d1c15e5a669e0395bf4953b8160246dd8b633ab7d4d44f45116524df1"
+    },
+    "rcgen/main-integration/draft-pr-body.md": {
+      "bytes": 1066,
+      "sha256": "e14a32fcfacf0e31cf3c21c0b3d64a55fb94cd2ea9ccbc1a544e6fd97d45661c"
+    },
+    "rcgen/main-integration/final-gate-runner.py": {
+      "bytes": 3408,
+      "sha256": "873ea14c51744a979264ab6389484e9d2bb1129adda16abd7e4600811977cccc"
+    },
+    "rcgen/main-integration/remote-draft.json": {
+      "bytes": 185,
+      "sha256": "91b0bd23e41bc31afd4559728e1d0a423207cfcc8ef0866d38a3c473d276926d"
+    },
+    "rcgen/main-integration/run-final-runtime-gates.py": {
+      "bytes": 2162,
+      "sha256": "29882735412b33ff68933a59f43c0ff3eabb155462757e489a498e56d673af52"
+    },
+    "rcgen/main-integration/source/Cargo.lock": {
+      "bytes": 69094,
+      "sha256": "a6fa8530565ffb0c6d6bd9921d254b0878cc3af8491ada7275a2e9c56f53afa5"
+    },
+    "rcgen/main-integration/source/crates/engram-core/Cargo.toml": {
+      "bytes": 633,
+      "sha256": "bae89defb151f02aac5a7663e4fea655b5489088b511b0f8fed6c33394e99b74"
+    },
+    "rcgen/main-integration/source/crates/engram-decision/Cargo.toml": {
+      "bytes": 294,
+      "sha256": "af1bf60d8a049f16d040e24d91e22fef8f8db2a20abb35894978474493300a86"
+    },
+    "rcgen/main-integration/source/crates/engram-execution/Cargo.toml": {
+      "bytes": 608,
+      "sha256": "a17a7d6e6771367c054fca5220e743d7917db9f40e8b3ae7ce301249931f90dc"
+    },
+    "rcgen/main-integration/source/crates/engram-identity/Cargo.toml": {
+      "bytes": 476,
+      "sha256": "1a1439f379dc838c273516f017eed513555e37b3f0a1d6589f578e56e6ed71f6"
+    },
+    "rcgen/main-integration/source/crates/engram-skill/Cargo.toml": {
+      "bytes": 291,
+      "sha256": "df28678d890189fe791575b7430d8fcd1893338336da972bf987afd852eda347"
+    },
+    "rcgen/main-integration/source/crates/engram-telemetry/Cargo.toml": {
+      "bytes": 664,
+      "sha256": "df14a3420c5659da31b814c1c0ec4099d8d5982afdd556baa1ec63181955cea0"
+    },
+    "rcgen/main-integration/source/docs/engineering-ledger.md": {
+      "bytes": 1075595,
+      "sha256": "d94619dcc6473771036b114f0e9c13b2c72e7cffe4f195a6165541fe329a84c7"
+    },
+    "rcgen/main-integration/source/docs/task-reports/M0-011-blake3-1-8-7-20260910.md": {
+      "bytes": 12218,
+      "sha256": "8aaa70bd529939fb41483f0abc38f175ca966009a9e6fdbf75369b19350add75"
+    },
+    "rcgen/main-integration/source/docs/task-reports/M0-011-rcgen-0-14-10-20260911.md": {
+      "bytes": 9597,
+      "sha256": "36332840e316c00f412ce43b3ca89d0cb694a29cb78e7d77a88ed8dc4120e42f"
+    },
+    "rcgen/main-integration/source/services/hub/Cargo.toml": {
+      "bytes": 2943,
+      "sha256": "2720aa6a3f24ba89ff2c81196e93511058f0ca18bcf7c7de0554bed088650070"
+    },
+    "rcgen/main-integration/source/services/hub/fuzz/Cargo.lock": {
+      "bytes": 65612,
+      "sha256": "2908bea76506b192b875b6b3c5a0ed08f5b11b5529cbbf81f5d8587533316e78"
+    },
+    "rcgen/main-integration/source/services/inspector-api/Cargo.toml": {
+      "bytes": 2362,
+      "sha256": "c441b7156f994bc0ce672291ead9cba716053502928fb80189cc53a593fa571a"
+    },
+    "rcgen/main-integration/source/specs/homewalk-demo/v1/manifest.json": {
+      "bytes": 58460,
+      "sha256": "1140334ce90ed1c25d69afa87d18dfef0ae1a38f170f146ae8bac01793c39a10"
+    },
+    "rcgen/main-integration/source/tests/conformance/rust/Cargo.toml": {
+      "bytes": 288,
+      "sha256": "aea3686878f3b70ca67447e0248d00456225c77b264aadfee2095a86de6f5dbf"
+    },
+    "rcgen/main-integration/source-freeze.json": {
+      "bytes": 1762,
+      "sha256": "24dc2110767fff56de7cc3d349d553c64883cf97bcd2aa84c716aaadc55088ff"
+    },
+    "rcgen/run-narrow.py": {
+      "bytes": 2104,
+      "sha256": "992dbed9a2ecd95347a163d119f58aaff91dde8c3611b528bbbc026223ca1951"
+    },
+    "blake/primary/SHA256.json": {
+      "bytes": 1986,
+      "sha256": "077d2b74b811e5dedb3f6714a03f992f1ccf994686c4324cd71c693c8df884ce"
+    },
+    "blake/primary/pr166.json": {
+      "bytes": 766,
+      "sha256": "f0f39cd3ca2b1d501c616b4ad7a3fccb446d4e968247ee39c7fb56a188895ae3"
+    },
+    "blake/primary/readiness.md": {
+      "bytes": 5576,
+      "sha256": "48fc0accd89f29a5416d432f3f92661209fd725e7ab75290acb8abecd405770b"
+    },
+    "rcgen/primary/SHA256.json": {
+      "bytes": 5361,
+      "sha256": "d14efccb890fd90db55da03ed37dd8ee678bf97d843d18a7df9ee1f649e09665"
+    },
+    "rcgen/primary/pr177.json": {
+      "bytes": 20193,
+      "sha256": "cb50a7af9e8dd024ad29de54b55adac9ec4788d4da064680dba9b3659636596d"
+    },
+    "rcgen/primary/readiness.md": {
+      "bytes": 4763,
+      "sha256": "fd6b03eefef1c33d08cffc76e1438860893676ef844290b5c5d51da30dde9b1e"
+    },
+    "rcgen/primary/pem-vcs.json": {
+      "bytes": 94,
+      "sha256": "a8454d34af4577590f84dc88db845394b96075954e8764369369632a40cf4f3f"
+    },
+    "blake/golden/python/hash.txt": {
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    "blake/golden/python/unknown-forwarded.pb": {
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    "blake/golden/python/semantic.txt": {
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    "blake/golden/python/negative-cases.txt": {
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    "blake/golden/python/unknown-behavior.txt": {
+      "bytes": 75,
+      "sha256": "4af204dbc418bbf42b5e4659eb07c19a95e68cc606a67be1371c7fe529287e7a"
+    },
+    "blake/golden/python/signature.txt": {
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    "blake/golden/python/canonical-content.pb": {
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    "blake/golden/python/unknown-typed-reencode.pb": {
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    "blake/golden/python/constructed.pb": {
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    "blake/golden/rust/hash.txt": {
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    "blake/golden/rust/unknown-forwarded.pb": {
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    "blake/golden/rust/semantic.txt": {
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    "blake/golden/rust/negative-cases.txt": {
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    "blake/golden/rust/unknown-behavior.txt": {
+      "bytes": 76,
+      "sha256": "8411b2b31e4b7ff3f803dbc9243df772e602adda448818cb84c2db9656441f5a"
+    },
+    "blake/golden/rust/signature.txt": {
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    "blake/golden/rust/canonical-content.pb": {
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    "blake/golden/rust/unknown-typed-reencode.pb": {
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    "blake/golden/rust/constructed.pb": {
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    "commits/26e6e6511c3389596ec947b01a75dc18fc7d8851.txt": {
+      "bytes": 543,
+      "sha256": "b54803c4e8b637d4ae7533d74ffa67db8b96b186fbb97e9103acc95e1afe1689"
+    },
+    "committed-source/26e6e6511c3389596ec947b01a75dc18fc7d8851/docs/engineering-ledger.md": {
+      "bytes": 1073783,
+      "sha256": "32d06634ddac65ac88ddcc3b4f87510c8d97b4fdfbcdbc4e580f0aa0e7f877de"
+    },
+    "commits/ded24d7d2f7c1cc6c34ab5f7084fa04390ff1a48.txt": {
+      "bytes": 608,
+      "sha256": "59b846c9688f4cdb02dde6a50da538eca6609e04a2f0905c3920b81e3aa26611"
+    },
+    "commits/896b2fc32ce776a132e5ed0ed0dc616db3334493.txt": {
+      "bytes": 385,
+      "sha256": "2e6c867cc6e802a9575466fc9c245997ea44bc601509eb857eee2753b5fb0265"
+    },
+    "rcgen/main-integration/07-clean-full-test.json": {
+      "bytes": 1534,
+      "sha256": "89d1fad9479f8c3bbe6b0acf8c9ddbbe109a077f951606314b82d1c8e6268002"
+    },
+    "rcgen/main-integration/07-clean-full-test.log": {
+      "bytes": 1188693,
+      "sha256": "b3f0668830463c4f373894bda09bd374c09ebd8ce8f17a30cc524141d7e78738"
+    },
+    "rcgen/main-integration/08-clean-persistence.json": {
+      "bytes": 1558,
+      "sha256": "726d61dcda6e5c727e0a44f7109c227fa4de8a4b9cc15212f1f6a27b25ee0d13"
+    },
+    "rcgen/main-integration/08-clean-persistence.log": {
+      "bytes": 202,
+      "sha256": "bf57a59eba88a1e3d1ab2989e4cd7e4b9ffe22af972b5708f91fa1b561bc9584"
+    },
+    "packaging/INVENTORY.json": {
+      "bytes": 75172,
+      "sha256": "42d8ce28d1fc985dcc546bda3d54b88e9d2dcd25d0821b72b01b10cbd458d38c"
+    },
+    "packaging/root-review-terminal.json": {
+      "bytes": 285,
+      "sha256": "799d41725fa4857264712ff6ae6ae2418ee78de128c82cba8cc057569d90a218"
+    },
+    "packaging/README.md": {
+      "bytes": 2617,
+      "sha256": "37f6c6716e2a297b21bd3cb1979480ff48badbc48fd033ea05e845d5fadf2d52"
+    },
+    "packaging/README-07-REFRESH.md": {
+      "bytes": 1370,
+      "sha256": "cbbd276040201f52063e14f473edce112ec20696aec25957f28c588ca6616c0e"
+    }
+  },
+  "tested_head": "896b2fc32ce776a132e5ed0ed0dc616db3334493",
+  "scope": "Combined dependency evidence; historical pending states preserved. No native/hardware/full M0-011 acceptance."
+}
