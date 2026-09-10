@@ -15376,3 +15376,18 @@ delivery remain pending. No architecture or policy approval inferred.
 ### NP-GOV-01 adapter census independent review receipt
 
 Both frozen-candidate review axes completed with zero outstanding findings. Standards independently checked 14 archive members, unchanged prior183 rows, exact196 union and append-only ledger; Spec checked mappings and source-only acceptance boundaries. Coordinator corroborated two full pinned transport bodies,353 lines, without runtime. New source-review count is196/2513,2317 still missing; no implementation, architecture or device qualification inferred. Full review texts retained in NP-GOV-01-adapter-review-20260910.md.
+
+
+## 2026-09-10 - NP-GOV-01 vendor lifecycle source review increment
+
+Additive source-only review of 15 pinned vendor lifecycle/topology/manifest files,
+1,981 lines: 211 of 2,513 reviewed plans, 2,302 remaining. Prior196 evidence
+and rows preserved; no implementation or qualification credit.
+See [task report](task-reports/NP-GOV-01-vendor-review-20260910.md).
+Focused static schema/archive/union/link/whitespace receipts retained externally;
+full gates and all runtime/hardware checks NOT_RUN. Independent review and
+delivery remain pending. No architecture or policy approval inferred.
+
+### NP-GOV-01 vendor census independent review receipt
+
+Frozen211candidate passed both documentation review axes with zero outstanding findings. Standards verified archive/union/history; Spec verified mappings and source-only qualification limits. Coordinator independently read611lines across completeA750 and specifiedPiper sections, with pinned source identity checks. Full review texts retained in NP-GOV-01-vendor-review-20260910.md.211/2513sourceplans reviewed,2302missing; no product runtime, physical authority, native architecture approval or SDK qualification inferred.
