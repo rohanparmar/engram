@@ -15198,3 +15198,14 @@ retains conflict/equivalence evidence and explicit pending combined gates.
 No canonical task completion, native architecture acceptance or physical/model/
 Homewalk qualification is implied. Independent integration review and exact
 full-gate receipts remain prerequisites to main promotion.
+
+
+## 2026-09-10 — Combined identity Clippy integration correction
+
+The combined gate passed formatting and shell/source checks, then Clippy reported
+seven production diagnostics. Correct explicit imports, naming, redundant borrows
+and the enum match; retain narrowly reasoned line-count allowances for the two
+complete atomic transaction audits, following existing canonical-owner practice.
+No source check, SQL, lock or await ordering changes. Regenerate C-02 source hashes.
+The integration report preserves the actual failed revision and pending successor
+gates; no qualification or task acceptance is advanced by this cleanup.

@@ -64,6 +64,14 @@ caller. The exact expanded ShellCheck surface passed in1.908s without suppressin
 warnings. The original failure and focused correction are retained externally;
 full lint/test/persistence remain pending at the corrected source revision.
 
+The next full lint invocation reached Rust Clippy and reported seven production
+style diagnostics. Imports, a similar local name, two needless borrows and an
+explicit enum match are corrected. Two long transaction methods retain
+function-local line-count allowances with specific atomicity/provenance reasons,
+matching existing canonical Entity/Claim owners. No SQL, await, lock, branch or
+transaction order changes. The failed clean-source receipt and correction patch
+are retained; focused Clippy and complete gates run on a newly frozen successor.
+
 ## Compatibility, safety and remaining acceptance
 
 No new protocol, migration, generated binding, policy or model promotion is

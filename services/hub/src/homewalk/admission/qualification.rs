@@ -265,14 +265,14 @@ pub(crate) fn assemble_qualification(
         privacy_class: context.privacy_class() as i32,
         ..Default::default()
     };
-    let bound = inputs::BoundInputs::from_sources(&retained, retained.events(), &scope)?;
+    let bound = inputs::BoundInputs::from_sources(retained, retained.events(), &scope)?;
     let candidates = retained
         .correlation()
         .batch()
         .candidates
         .iter()
         .map(|candidate| {
-            let mut result = evaluate_candidate(candidate, &retained, &source_checks, at, profile);
+            let mut result = evaluate_candidate(candidate, retained, &source_checks, at, profile);
             if let Ok(result) = &mut result {
                 if matches!(candidate.predicate.as_str(), "owned_by" | "normal_location") {
                     result

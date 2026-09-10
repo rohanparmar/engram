@@ -2,7 +2,11 @@
 use super::mapping::{
     check_native_observation, mapping_inputs, selected_sources, source_object, AncillarySource,
 };
-use super::*;
+use super::{
+    database_time, CapabilitySecret, Duration, Error, EvidenceCatalogError, ExactTimestamp,
+    HomewalkAdmissionStore, HomewalkImportReceipt, NativeImportAttempt, NativeImportFailure,
+    NativeImportOwner, NativeImportVerification, Uuid, WorldMemoryProfile,
+};
 use crate::events::scope_transaction;
 use crate::homewalk::admission::imports::retained_native_import;
 use crate::homewalk::admission::qualification::{
@@ -39,6 +43,10 @@ impl HomewalkAdmissionStore<'_> {
         .map_err(|_| Error::Database)?
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one transaction keeps source checks, canonical locks, final rechecks and commit visibly ordered"
+    )]
     async fn qualify_native_current(
         &mut self,
         secret: &CapabilitySecret,
@@ -221,12 +229,12 @@ impl NativeImportOwner {
         attempt: &NativeImportAttempt<'_, '_, '_>,
         verified: &NativeImportVerification,
     ) -> Result<QualifiedEvidence, Error> {
-        let verifier = attempt.evidence.ok_or(Error::AccessDenied)?;
+        let catalog = attempt.evidence.ok_or(Error::AccessDenied)?;
         match reopen_identity_evidence_in_transaction(
             attempt.tx,
             &self.context,
             verified.retained.exact_sources(),
-            verifier,
+            catalog,
             verified.retained.correlation().source_selections(),
         )
         .await

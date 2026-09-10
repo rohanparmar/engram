@@ -67,6 +67,10 @@ impl NativeIdentityMappingOwner {
         Ok(())
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one locked read validates the complete signed mapping, canonical NEW/SAME lineage and current projections"
+    )]
     pub(crate) async fn read_current_mapping(
         &self,
         tx: &Transaction<'_>,
@@ -124,7 +128,7 @@ impl NativeIdentityMappingOwner {
                 return Ok((IdentityCheckState::Unresolved, None))
             }
             HomewalkReviewDecision::ConfirmNew | HomewalkReviewDecision::ConfirmSame => {}
-            _ => return Err(Error::AccessDenied),
+            HomewalkReviewDecision::Unspecified => return Err(Error::AccessDenied),
         }
         let core = |id: Uuid| EntityId::from_bytes(*id.as_bytes()).map_err(|_| Error::Database);
         let resolved = if decision == HomewalkReviewDecision::ConfirmSame {
