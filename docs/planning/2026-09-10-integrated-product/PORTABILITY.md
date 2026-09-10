@@ -9,3 +9,9 @@ Repository references now use relative Markdown links. A reference labeled “ar
 Every archive member was compared byte-for-byte against its original before any link edits. Archive member names are relative to the original source directory; archive metadata is normalized, while file bytes are unchanged. PRODUCT_SPEC.md and DELIVERY_PLAN.md were unchanged, including their SHA-256 hashes. Other edits only repair links and add this portability note; historical acceptance statements are not refreshed by archiving.
 
 These archives preserve planning/specification material, not the DimOS source checkout or LFS model/data/scene payloads. Retention does not approve redistribution rights, promote proposed contracts, or prove implementation, hardware or model qualification. See [portability provenance](../../campaigns/native-runtime/sources/PORTABILITY_PROVENANCE.json) for the exact changed files and archive identities.
+
+The strict MkDocs build subsequently identified11 links outside its documentation
+root. References in the inventory/current-state audit and new RFC/task report
+now point to the already-pushed `9e93795` GitHub source revision. Original planning
+bytes remain archived; PRODUCT_SPEC.md and DELIVERY_PLAN.md are still unchanged.
+This corrects site portability without weakening strict link checks.

@@ -80,10 +80,10 @@ These are the principal prior normative/planning inputs. All remain at their ori
 
 | Prior source | SHA-256 |
 |---|---|
-| [AGENTS.md](../../../AGENTS.md) | `16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe` |
-| [Engram_Product_Spec_v1.0.md](../../../Engram_Product_Spec_v1.0.md) | `d8782427a06463906bcadc0ca296aeb765be49e0e46fc48320a5f1359ccaf5c2` |
-| [Engram_Requirements_v1.0.yaml](../../../Engram_Requirements_v1.0.yaml) | `d71ac039d487aa8b448d57f5de6fc70e38c0e988d1eb9b17aaa2a40e87bfdd57` |
-| [Engram_Agent_Task_Graph_v1.0.yaml](../../../Engram_Agent_Task_Graph_v1.0.yaml) | `e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b` |
+| [AGENTS.md](https://github.com/rohanparmar/engram/blob/9e93795/AGENTS.md) | `16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe` |
+| [Engram_Product_Spec_v1.0.md](https://github.com/rohanparmar/engram/blob/9e93795/Engram_Product_Spec_v1.0.md) | `d8782427a06463906bcadc0ca296aeb765be49e0e46fc48320a5f1359ccaf5c2` |
+| [Engram_Requirements_v1.0.yaml](https://github.com/rohanparmar/engram/blob/9e93795/Engram_Requirements_v1.0.yaml) | `d71ac039d487aa8b448d57f5de6fc70e38c0e988d1eb9b17aaa2a40e87bfdd57` |
+| [Engram_Agent_Task_Graph_v1.0.yaml](https://github.com/rohanparmar/engram/blob/9e93795/Engram_Agent_Task_Graph_v1.0.yaml) | `e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b` |
 | [docs/glossary.md](../../glossary.md) | `2ad740b7d722ca368b012c3363973b39431a889e51cfbf09cdb41daf41221b94` |
 | [docs/agents/domain.md](../../agents/domain.md) | `f734147e9eaf0b2e50b96c23a0f0a66769437972247d5fb7db704e29874fa2e4` |
 | [docs/agents/issue-tracker.md](../../agents/issue-tracker.md) | `5201c5435bd4c8cdfd67707f433cda67d6061229e115e2bcf4392976e3e567d4` |

@@ -23,7 +23,7 @@ implementation objective records acceptance of a locked decision.
 
 ## Motivation
 
-The [canonical product specification](../../Engram_Product_Spec_v1.0.md), section
+The [canonical product specification](https://github.com/rohanparmar/engram/blob/9e93795/Engram_Product_Spec_v1.0.md), section
 16, locked product decision 3, states:
 
 > Engram is a memory, validation, compilation, and authorization substrate—not a full AgentOS.
@@ -43,7 +43,7 @@ The [archive manifest](../campaigns/native-runtime/sources/native-dimos-spec-202
 preserves exact source hashes. Archive retention is not adoption of proposed
 contracts or approval of third-party artifacts.
 
-Under [domain routing](../agents/domain.md) and the [RFC process](../../GOVERNANCE.md#rfc-process),
+Under [domain routing](../agents/domain.md) and the [RFC process](https://github.com/rohanparmar/engram/blob/9e93795/GOVERNANCE.md#rfc-process),
 this is material public architecture and a locked-product boundary change, so
 an ordinary implementation ADR cannot settle it.
 
@@ -106,11 +106,11 @@ cancellation have explicit contracts. Proposed ModuleManifest/ApplicationManifes
 names remain proposal vocabulary; the [canonical glossary](../glossary.md) is
 unchanged by this RFC.
 
-EMP stays defined by canonical [Protobuf sources](../../proto/engram/v1/) and
+EMP stays defined by canonical [Protobuf sources](https://github.com/rohanparmar/engram/tree/9e93795/proto/engram/v1) and
 existing compatibility policy. JSON/OpenAPI drafts in the archive are design
 inputs; they must be reconciled into accepted canonical contracts and generated
 bindings. They cannot introduce second authoritative Event, Claim, Decision,
-Execution or Outcome models. Existing [HTTP projections](../../api/README.md)
+Execution or Outcome models. Existing [HTTP projections](https://github.com/rohanparmar/engram/blob/9e93795/api/README.md)
 retain their declared scope and authentication limitations.
 
 The effect plane must preserve current policy/Authority before MemTrust,

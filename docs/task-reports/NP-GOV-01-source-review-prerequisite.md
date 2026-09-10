@@ -12,7 +12,7 @@ The supplied tool extracts useful registry/AST evidence, but cannot alone verify
 review-plan closure. [Census evidence](../campaigns/native-runtime/pinned_upstream_census.md)
 records the actual2,513-path inventory and remaining2,482 individual reviews.
 
-The new [CLI](../../scripts/native_source_review.py) reads pinned Git objects
+The new [CLI](https://github.com/rohanparmar/engram/blob/9e93795/scripts/native_source_review.py) reads pinned Git objects
 without importing upstream modules. It checks commit/tree/registry identity,
 exact path/blob, named reviewer/owner, disposition, linked known capabilities
 and tasks, declared native targets and concrete proposed acceptance selectors.
@@ -28,7 +28,7 @@ a structurally processed but incomplete report; exit2 means invalid inputs or
 execution failure. Even exit0 does not certify semantic review quality or runtime
 behavior. Never count source presence as a passed implementation test.
 
-The [tests](../../tests/native_source_review_test.py) invoke the public CLI on
+The [tests](https://github.com/rohanparmar/engram/blob/9e93795/tests/native_source_review_test.py) invoke the public CLI on
 real synthetic Git repositories. The root test script includes them. Its existing
 C-02 source manifest is regenerated through the canonical generator after that
 registration; no hand-edited generated bindings or old source archives.
