@@ -15391,3 +15391,17 @@ delivery remain pending. No architecture or policy approval inferred.
 ### NP-GOV-01 vendor census independent review receipt
 
 Frozen211candidate passed both documentation review axes with zero outstanding findings. Standards verified archive/union/history; Spec verified mappings and source-only qualification limits. Coordinator independently read611lines across completeA750 and specifiedPiper sections, with pinned source identity checks. Full review texts retained in NP-GOV-01-vendor-review-20260910.md.211/2513sourceplans reviewed,2302missing; no product runtime, physical authority, native architecture approval or SDK qualification inferred.
+
+
+## 2026-09-10 — Integrated product status audit
+
+Added a separate [dated planning addendum](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-10.md)
+comparing original `8488338` with delivered `52cd5e4`; original plan and timeline
+remain intact. Delivered local behavior, remaining qualified-memory/native
+acceptance and draft PRs #200–202 are distinct. No implementation percentage or
+revised dates inferred from census/task counts. See [task report](task-reports/PLAN-integrated-status-20260910.md).
+Narrow links/whitespace checks PASS; fmt/lint/test and runtime NOT_RUN for this
+docs-only audit. Historical gate evidence retains exact revision and aggregate
+recovery limits. Independent review and delivery pending.
+
+Independent Standards and Spec reviews of the integrated status addendum reported zero actionable findings. Full review text is retained in the task report; the reviewed addendum remains unchanged. DCO source checkpoint and remote delivery follow separately.
