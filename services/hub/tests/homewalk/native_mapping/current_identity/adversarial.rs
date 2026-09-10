@@ -73,6 +73,10 @@ async fn native_current_identity_same_preserves_distinct_observation_and_never_w
 
 /// Build separate signed synthetic HUMAN compensation provenance through the
 /// admitted source and catalog qualification owners. No canonical rows are seeded.
+#[allow(
+    clippy::too_many_lines,
+    reason = "keep signed compensation lineage and its public admission/normalization sequence together"
+)]
 async fn prepare_compensation(
     all: &Value,
     run: &mut Run,
@@ -577,7 +581,8 @@ async fn native_current_identity_read_holds_consent_until_point_in_time_report_c
     let observed = Uuid::from_slice(&receipt.entity_mappings[0].observed_entity_id).unwrap();
     let mut withdrawal = fixture::withdrawal_receiver(&all).await;
     let mut blocker = super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
-    let observer = super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let lock_monitor =
+        super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let blocking_pid: i32 = blocker
         .query_one("SELECT pg_backend_pid()", &[])
         .await
@@ -594,7 +599,7 @@ async fn native_current_identity_read_holds_consent_until_point_in_time_report_c
         let result = report(&mut run, &receipt).await;
         (run, receipt, result)
     });
-    let checking_pid = blocked_backend(&observer, &[blocking_pid], blocking_pid).await;
+    let checking_pid = blocked_backend(&lock_monitor, &[blocking_pid], blocking_pid).await;
     let mut withdrawing = tokio::spawn(async move {
         withdrawal
             .append(
@@ -609,7 +614,7 @@ async fn native_current_identity_read_holds_consent_until_point_in_time_report_c
     let withdrawal_blockers = [checking_pid];
     tokio::select! {
         result = &mut withdrawing => panic!("withdrawal escaped checked-source serialization: {result:?}"),
-        _ = blocked_backend(&observer, &withdrawal_blockers, checking_pid) => {}
+        _ = blocked_backend(&lock_monitor, &withdrawal_blockers, checking_pid) => {}
     }
     tx.commit().await.unwrap();
     let (mut run, receipt, result) =

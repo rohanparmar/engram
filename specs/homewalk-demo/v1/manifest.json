@@ -686,15 +686,15 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/adversarial.rs",
-      "sha256": "a99f44be6dbbf25c360209835e7cc51e8d7fdc93b42ecfe0a503ecaa49a204d1"
+      "sha256": "b9c9cf5d715c284ea3a6dc15f7c03d89a66fc715153fc1db07a21f911ea0491a"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/corruption.rs",
-      "sha256": "45f2d7691306bb1876fd96f563183ea5e0a2d538ee29559747f92f9ece7bdd7a"
+      "sha256": "82f0c9374f9487cfa310c2caecad789ae248d4810bb6941b2490595326f558c6"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/crossed.rs",
-      "sha256": "2d04dd050f321f173a1f42b39b8dd11252b49793105f0dd67141fdc4e6693a80"
+      "sha256": "764e63726f99432c0cfb7c8459b9ce32b13e4557d5cccbdb5060b4db01b8ed97"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/hostile.rs",
@@ -702,11 +702,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/rechecks.rs",
-      "sha256": "c233a4d4422eed18c522b5ff26e1d0d2b4797e9b812cb9904ea350aee3f3d606"
+      "sha256": "5afeff4064c63a38c7f08b0166fb5cc71cfb12b01b73dfc08f62b49c5a597575"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/retained.rs",
-      "sha256": "5601d8c52551c5fad0cf6cfaaff7409f3fc5e0a74fdd9e5fdceb4deb0ee8690b"
+      "sha256": "a73558237a64866a2997082f17ac53d7ccba1712e36975145be521bb0c8f729c"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/human_teaching_claims.rs",

@@ -47,6 +47,10 @@ async fn create_target(all: &Value, target: Uuid) {
     owner.create_entity(&entity).await.unwrap();
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "keep the two candidates, cross-linked signed hashes and ordered public admissions auditable together"
+)]
 async fn ready_crossed() -> (Run, HomewalkImportReceipt, [Uuid; 2]) {
     let all = mapping::proposed_claims::with_proposal(mapping::second_view::two_anchor_fixture());
     // Prepare actual admitted material/model/consent owners but do not reconcile
@@ -310,7 +314,7 @@ fn assert_crossed(report: &NativeReviewQualification, [low, high]: [Uuid; 2]) {
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_current_identity_crossed_candidates_lock_all_projections_in_global_order() {
-    let (mut run, receipt, targets @ [low, high]) = ready_crossed().await;
+    let (mut run, receipt, targets @ [low, high]) = Box::pin(ready_crossed()).await;
     let initial = report(&mut run, &receipt).await.unwrap();
     assert_crossed(&initial, targets);
     let before = inventory().await;

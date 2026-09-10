@@ -149,17 +149,22 @@ async fn decision_report(decision: i32, state: IdentityCheckState, reason: Reaso
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn current_identity_rejected_never_supplies_canonical_identity() {
-    decision_report(3, IdentityCheckState::Rejected, Reason::IdentityRejected).await;
+    Box::pin(decision_report(
+        3,
+        IdentityCheckState::Rejected,
+        Reason::IdentityRejected,
+    ))
+    .await;
 }
 
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn current_identity_unresolved_never_supplies_canonical_identity() {
-    decision_report(
+    Box::pin(decision_report(
         4,
         IdentityCheckState::Unresolved,
         Reason::IdentityUnresolved,
-    )
+    ))
     .await;
 }
 

@@ -72,6 +72,14 @@ matching existing canonical Entity/Claim owners. No SQL, await, lock, branch or
 transaction order changes. The failed clean-source receipt and correction patch
 are retained; focused Clippy and complete gates run on a newly frozen successor.
 
+The focused Clippy successor cleared the production diagnostics, then reported
+15 diagnostics in five identity test files. Ten large future calls now use
+`Box::pin`; two locals have clearer names; three ordered provenance fixture
+builders have function-local line-count allowances with concrete reasons.
+Assertions, SQL and concurrency scheduling remain unchanged. Rust formatting
+and the 331-member C-02 regeneration passed; the original failed receipt and
+exact patch are retained. Complete successor gates remain pending.
+
 ## Compatibility, safety and remaining acceptance
 
 No new protocol, migration, generated binding, policy or model promotion is

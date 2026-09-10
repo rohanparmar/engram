@@ -15209,3 +15209,12 @@ complete atomic transaction audits, following existing canonical-owner practice.
 No source check, SQL, lock or await ordering changes. Regenerate C-02 source hashes.
 The integration report preserves the actual failed revision and pending successor
 gates; no qualification or task acceptance is advanced by this cleanup.
+
+
+## 2026-09-10 — Identity test Clippy correction
+
+The focused successor cleared production diagnostics and exposed 15 test-only
+lint diagnostics. Box ten large awaited futures, rename two locals and document
+three ordered fixture-builder line-count allowances. Preserve every assertion,
+SQL statement and concurrency schedule; format and regenerate C-02 hashes.
+The integration report retains the failed checkpoint and pending complete gates.

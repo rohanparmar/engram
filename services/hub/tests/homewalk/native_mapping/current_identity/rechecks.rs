@@ -76,6 +76,10 @@ fn assert_current(result: &NativeReviewQualification) {
             .contains(&Reason::ModelQualificationUnavailable));
     }
 }
+#[allow(
+    clippy::too_many_lines,
+    reason = "keep actual source/model/consent setup and the paused policy installation in admission order"
+)]
 async fn prepared() -> (
     Value,
     Run,
@@ -223,7 +227,7 @@ const GRANT_LOCKS: &str =
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_current_identity_controller_revoke_waits_during_original_read() {
-    let (all, run, receipt, pause, release, _) = prepared().await;
+    let (all, run, receipt, pause, release, _) = Box::pin(prepared()).await;
     let admin = super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let mut revoker = fixture::reopen(&all).await;
     let grant = run.grants[2].grant_id();
@@ -232,7 +236,7 @@ async fn native_current_identity_controller_revoke_waits_during_original_read() 
     let holders = admin.query(GRANT_LOCKS, &[&grant, &true]).await.unwrap();
     assert_eq!(holders.len(), 1);
     let holder: i32 = holders[0].get(0);
-    let mut writing = tokio::spawn(async move { revoker.revoke(grant).await });
+    let mut revocation_task = tokio::spawn(async move { revoker.revoke(grant).await });
     tokio::select! {
         () = async {
             tokio::time::timeout(WAIT, async {
@@ -249,12 +253,12 @@ async fn native_current_identity_controller_revoke_waits_during_original_read() 
                 }
             }).await.expect("public revoke must actually wait behind controller fingerprint lock");
         } => {},
-        result = &mut writing => panic!("revocation completed before original read resumed: {result:?}"),
+        result = &mut revocation_task => panic!("revocation completed before original read resumed: {result:?}"),
     }
-    assert!(!writing.is_finished());
+    assert!(!revocation_task.is_finished());
     let (mut run, receipt, result) = finish(reading, release).await;
     assert_current(&result.unwrap());
-    tokio::time::timeout(WAIT, writing)
+    tokio::time::timeout(WAIT, revocation_task)
         .await
         .unwrap()
         .unwrap()
@@ -286,7 +290,7 @@ async fn native_current_identity_controller_revoke_waits_during_original_read() 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_current_identity_source_policy_hidden_during_original_read_denies() {
-    let (_, run, receipt, pause, release, _) = prepared().await;
+    let (_, run, receipt, pause, release, _) = Box::pin(prepared()).await;
     let admin = super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     // Disposable policy-owner visibility injection, NOT supported policy activation.
     // Install DDL before reader locks; change only the visibility row during I/O.
@@ -317,7 +321,7 @@ async fn native_current_identity_source_policy_hidden_during_original_read_denie
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_current_identity_model_binding_corrupted_during_original_read_denies() {
-    let (_, run, receipt, pause, release, _) = prepared().await;
+    let (_, run, receipt, pause, release, _) = Box::pin(prepared()).await;
     let admin = super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     // No public replacement/promotion API exists for this immutable index.
     // Deliberate disposable admin storage fault; not a model revocation workflow.
@@ -344,7 +348,7 @@ async fn native_current_identity_model_binding_corrupted_during_original_read_de
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_current_identity_mapping_owner_expires_during_original_read_denies() {
-    let (all, mut run, receipt, pause, release, model_context) = prepared().await;
+    let (all, mut run, receipt, pause, release, model_context) = Box::pin(prepared()).await;
     let admin = super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let now: chrono::DateTime<chrono::Utc> = admin
         .query_one("SELECT clock_timestamp()", &[])

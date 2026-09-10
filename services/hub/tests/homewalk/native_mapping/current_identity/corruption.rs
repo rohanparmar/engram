@@ -17,33 +17,33 @@ async fn corrupted_normalization(change: &str) {
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn current_identity_existing_segment_metadata_corruption_is_not_absence() {
-    corrupted_normalization(
+    Box::pin(corrupted_normalization(
         "BEGIN; ALTER TABLE engram.evidence_segments DISABLE TRIGGER USER;
         UPDATE engram.evidence_segments SET metadata=metadata || '{\"adversarial\":true}'::jsonb;
         ALTER TABLE engram.evidence_segments ENABLE TRIGGER USER; COMMIT;",
-    )
+    ))
     .await;
 }
 
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn current_identity_existing_segment_selector_corruption_is_not_absence() {
-    corrupted_normalization(
+    Box::pin(corrupted_normalization(
         "BEGIN; ALTER TABLE engram.evidence_segments DISABLE TRIGGER USER;
         UPDATE engram.evidence_segments SET frame_start=0,frame_end=1;
         ALTER TABLE engram.evidence_segments ENABLE TRIGGER USER; COMMIT;",
-    )
+    ))
     .await;
 }
 
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn current_identity_existing_normalization_without_association_is_not_absence() {
-    corrupted_normalization(
+    Box::pin(corrupted_normalization(
         "BEGIN; ALTER TABLE engram.event_evidence_segments DISABLE TRIGGER USER;
         DELETE FROM engram.event_evidence_segments;
         ALTER TABLE engram.event_evidence_segments ENABLE TRIGGER USER; COMMIT;",
-    )
+    ))
     .await;
 }
 
