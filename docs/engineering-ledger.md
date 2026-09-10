@@ -15115,3 +15115,35 @@ Applied reviewed Dependabot Hyper 1.11.1 update using maintainer `git cherry-pic
 ## 2026-09-10 — Hyper affected runtime evidence
 
 At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge, 7 Inspector, 4 Hub gRPC, 3 mTLS and 1 actual disposable-PostgreSQL sync test (24 total). Exact source/environment/log receipts and runner are preserved in the [bounded report](task-reports/M0-011-hyper-1-11-1-20260910.md) and linked checksummed archive. This documentation successor preserves tested non-documentation bytes. Full integration gates, lock/security scans and release acceptance remain pending; draftPR187 and original bot/DCO history remain intact.
+
+- **E-05 current native identity report (2026-09-10, in review preparation):**
+  Add a local public report that reopens an existing REVIEW_PENDING native import
+  and reads current SUBJECT/OBJECT identity through the canonical NEW/SAME owners.
+  Preserve original observations, exact signed lineage, deterministic projection
+  locks and all current source/consent/model/controller checks. No canonical
+  application records are written; existing transaction-bound consent read tickets
+  remain mandatory. The [report](task-reports/E-05-current-native-identity-report.md)
+  records actual RED/GREEN, compensation fixture correction, frozen sixteen-case
+  development batch and remaining full narrow/review gates. Native/model/value
+  endpoint qualification, Belief permission, Homewalk capture evidence and broader
+  task/campaign acceptance remain open; no canonical task status advances.
+
+
+- **E-05 current identity local completion evidence (2026-09-10):** The frozen
+  current-identity report passed all37 new exact PostgreSQL selectors and the
+  existing native CONFIRM_NEW baseline (38 total,181.7897s). Independent final
+  Spec and Standards reviews have zero remaining implementation findings. A
+  delivery audit corrected the earlier description of the38th case; the separate
+  HUMAN NEW Claim compatibility check is retained explicitly in the
+  [task report](task-reports/E-05-current-native-identity-report.md). Original RED,
+  fixture failure, interrupted-run and corrected receipt-checker evidence remain
+  preserved. No integrated, native/model, Homewalk or campaign acceptance advances.
+
+
+- **E-05 corrected compatibility receipt (2026-09-10):** Root run24 passed the
+  fully qualified existing HUMAN NEW Claim positive (3.81s), completing39 distinct
+  local checks across runs22/24:37new plus native NEW mapping and HUMAN NEW Claim
+  baselines. The preceding short-selector harness rejection is preserved. Delivery
+  documentation/archive changes leave all non-documentation bytes identical to
+  the independently reviewed and runtime-tested final22 source map. Integrated
+  gates and broader campaign qualification remain separate.

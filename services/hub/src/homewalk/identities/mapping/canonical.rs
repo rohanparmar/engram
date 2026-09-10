@@ -126,6 +126,26 @@ impl NativeIdentityMappingOwner {
             .map_err(|_| Error::Database)
     }
 
+    pub(super) fn identity_lock_key(
+        &self,
+        input: &ReviewedNativeIdentity,
+    ) -> Result<String, Error> {
+        let session = &input
+            .declaration
+            .candidate
+            .as_ref()
+            .ok_or(Error::InvalidEnvelope)?
+            .source_session_id;
+        Ok(format!(
+            "engram.native-reviewed-identity/v1:{}:{}:{}:{}:{session}:OBJECT:{}",
+            self.context.tenant_id(),
+            self.context.site_id(),
+            self.context.purpose(),
+            self.context.producer_namespace(),
+            input.declaration.external_identity_id
+        ))
+    }
+
     pub(super) async fn observed_entity(
         &self,
         tx: &Transaction<'_>,
@@ -138,13 +158,7 @@ impl NativeIdentityMappingOwner {
             .ok_or(Error::InvalidEnvelope)?
             .source_session_id;
         let external = &input.declaration.external_identity_id;
-        let key = format!(
-            "engram.native-reviewed-identity/v1:{}:{}:{}:{}:{session}:OBJECT:{external}",
-            self.context.tenant_id(),
-            self.context.site_id(),
-            self.context.purpose(),
-            self.context.producer_namespace()
-        );
+        let key = self.identity_lock_key(input)?;
         tx.query_one(
             "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
             &[&key],

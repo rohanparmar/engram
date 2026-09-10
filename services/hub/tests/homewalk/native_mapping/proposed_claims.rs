@@ -20,7 +20,7 @@ fn proposal_fixture() -> Value {
     with_proposal(fixture_data())
 }
 
-fn with_proposal(mut all: Value) -> Value {
+pub(super) fn with_proposal(mut all: Value) -> Value {
     let overlay: Value = serde_json::from_str(include_str!(
         "../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-claims.json"
     ))
@@ -63,7 +63,7 @@ fn receiving_claim_scope(all: &Value) -> engram_core::claim::ClaimScope {
     .unwrap()
 }
 
-async fn create_place(all: &Value) {
+pub(super) async fn create_place(all: &Value) {
     create_endpoint(all, EntityType::Place, "native-fixture-private").await;
 }
 

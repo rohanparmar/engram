@@ -16,6 +16,9 @@ pub use native::NativeImportOwner;
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
 };
+pub use qualification::identity::{
+    CandidateIdentityCheck, CurrentNativeIdentity, IdentityCheckState, NativeReviewQualification,
+};
 pub use qualification::{
     CandidateQualification, EvidenceDependencyRoot, MeasurementProfile,
     RetainedMeasurementArtifact, ReviewQualification,

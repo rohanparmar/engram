@@ -9,6 +9,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "services/hub/tests/homewalk/native_mapping/current_identity/rechecks.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity/corruption.rs",
+    "tests/homewalk_demo/current_identity_cases.sh",
+    "services/hub/tests/homewalk/native_mapping/current_identity/crossed.rs",
+    "services/hub/src/homewalk/admission/native/qualification.rs",
+    "services/hub/src/homewalk/admission/qualification/identity.rs",
+    "services/hub/src/homewalk/identities/mapping/effects/current.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity/adversarial.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity/retained.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity/hostile.rs",
+
     "docs/rfcs/proposed-native-human-source-claims.md",
     "services/hub/src/homewalk/admission/human_teaching_resolution.rs",
     "services/hub/src/homewalk/admission/native/human_teaching.rs",

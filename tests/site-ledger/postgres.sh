@@ -10,8 +10,13 @@ fail() {
   exit 1
 }
 
+source "$repo_root/tests/homewalk_demo/current_identity_cases.sh"
+
 test_target_for() {
   case "$1" in
+    native_mapping::current_identity::*)
+      printf 'homewalk_native_import\n'
+      ;;
     human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
       |human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context \
       |human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes \
@@ -746,7 +751,7 @@ default_tests=(
 if (( $# > 0 )); then
   acceptance_tests=("$@")
 else
-  acceptance_tests=("${default_tests[@]}")
+  acceptance_tests=("${default_tests[@]}" "${current_identity_tests[@]}")
 fi
 
 test_index=0
