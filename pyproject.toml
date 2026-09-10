@@ -24,7 +24,7 @@ adapters = [
 ci = [
   "clang-format==23.1.0",
   "coverage==7.16.0",
-  "ruff==0.12.8",
+  "ruff==0.16.6",
 ]
 conformance = [
   "blake3==1.0.9",
