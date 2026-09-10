@@ -15033,3 +15033,18 @@ Previous plans, source archives and receipts remain unchanged. No upstream code
 execution, native profile activation, locked-decision approval, legal clearance,
 model promotion or physical acceptance is claimed. Only documentation and
 retained review evidence change; the root implementation gates remain separate.
+
+## 2026-09-10 — NP-GOV-01 Unitree/G1 source-review increment
+
+Retained 11 additional fully read pinned runtime files (2,455 lines), disjoint
+from the preserved 128-file archive. Combined source-plan coverage is 139 of
+2,513 files, with 2,374 missing and zero invalid supplied plans after correcting
+an unsupported metadata field. Both original checker rejection and corrected
+receipt remain archived; neither is implementation or qualification evidence.
+
+The [increment report](task-reports/NP-GOV-01-robot-runtime-review-20260910.md)
+links the 18-member byte-verified archive and SHA-256 manifest, exact prior-plan
+reference closure, remaining acceptance plans and lifecycle/control findings.
+Only documentation/evidence changes. Native runtime activation, policy/model
+promotion, hardware execution, full implementation gates and task completion
+remain outside this delivery.
