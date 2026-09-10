@@ -280,6 +280,207 @@ class CiSecuritySelfTest(unittest.TestCase):
                     archive.addfile(member, io.BytesIO(payload))
         return hashlib.sha256(source_archive.read_bytes()).hexdigest()
 
+    def test_authenticated_source_extracts_from_the_hashed_descriptor(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture_root = Path(temporary)
+            source_archive = fixture_root / "source.tar.gz"
+            replacement_archive = fixture_root / "replacement.tar.gz"
+            destination = fixture_root / "extracted"
+            destination.mkdir()
+            original_hash = self.write_hostile_go_provenance_archive(
+                source_archive,
+                [
+                    ("source-root", None, tarfile.DIRTYPE),
+                    ("source-root/original.txt", b"original\n", tarfile.REGTYPE),
+                ],
+            )
+            self.write_hostile_go_provenance_archive(
+                replacement_archive,
+                [
+                    ("source-root", None, tarfile.DIRTYPE),
+                    ("source-root/substituted.txt", b"substituted\n", tarfile.REGTYPE),
+                ],
+            )
+            original_fstat = os.fstat
+            swapped = False
+
+            def replace_archive_after_open(file_descriptor: int) -> os.stat_result:
+                nonlocal swapped
+                result = original_fstat(file_descriptor)
+                if not swapped:
+                    swapped = True
+                    source_archive.unlink()
+                    replacement_archive.replace(source_archive)
+                return result
+
+            with mock.patch.object(
+                GO_PROVENANCE.os,
+                "fstat",
+                side_effect=replace_archive_after_open,
+            ):
+                source_root = GO_PROVENANCE.extract_authenticated_source(
+                    source_archive,
+                    destination,
+                    {
+                        "archive_root": "source-root",
+                        "archive_sha256": original_hash,
+                    },
+                )
+
+            self.assertEqual((source_root / "original.txt").read_bytes(), b"original\n")
+            self.assertFalse((source_root / "substituted.txt").exists())
+
+    def test_generated_replay_refuses_changed_inputs_before_tool_execution(self) -> None:
+        # Static manifest validation is separately covered with the real400-module lock.
+        # Exercise the replay boundary after that validation, without acquiring images.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            paths = ["deploy/compose/otel/builder-config.yaml",
+                     "deploy/compose/otel/collect-module-licenses.sh"]
+            expected = b"original authenticated bytes\n"
+            for relative in paths:
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(expected)
+            manifest = {"source": {"ocb_image": "fixture", "go_builder_image": "fixture",
+                                   "upstream_assets": [], "proxy": "fixture", "sumdb": "fixture"},
+                        "build": {}, "generated": {}, "graph": {},
+                        "repository_inputs": {relative: hashlib.sha256(expected).hexdigest()
+                                              for relative in paths}}
+            for relative in paths:
+                with self.subTest(relative=relative):
+                    (root / relative).write_bytes(b"substituted after validation")
+                    with mock.patch.object(GO_PROVENANCE, "ROOT", root), \
+                         mock.patch.object(GO_PROVENANCE, "validate_local_docker"), \
+                         mock.patch.object(GO_PROVENANCE, "ensure_docker_image"), \
+                         mock.patch.object(GO_PROVENANCE, "copy_regular_file_from_image"), \
+                         mock.patch.object(GO_PROVENANCE, "run_docker_tool",
+                                           side_effect=AssertionError("changed input reached execution")):
+                        with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "hash differs"):
+                            GO_PROVENANCE.verify_generated_otel(manifest)
+                    (root / relative).write_bytes(expected)
+
+    def test_process_deadline_and_combined_output_are_bounded(self) -> None:
+        completed = GO_PROVENANCE.run_bounded_process(
+            [sys.executable, "-c", "print('bounded')"],
+            cwd=ROOT,
+            environment=os.environ.copy(),
+            label="bounded fixture",
+            timeout_seconds=5,
+            max_output_bytes=1024,
+        )
+        self.assertEqual(completed.stdout.strip(), "bounded")
+
+        with self.assertRaisesRegex(
+            GO_PROVENANCE.ProvenanceError,
+            "verbose fixture output exceeds",
+        ):
+            GO_PROVENANCE.run_bounded_process(
+                [sys.executable, "-c", "print('x' * 2048)"],
+                cwd=ROOT,
+                environment=os.environ.copy(),
+                label="verbose fixture",
+                timeout_seconds=5,
+                max_output_bytes=1024,
+            )
+
+        with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "combined fixture output exceeds"):
+            GO_PROVENANCE.run_bounded_process(
+                [sys.executable, "-c", "import os; os.write(1,b'x'*400); os.write(2,b'x'*400)"],
+                cwd=ROOT, environment=os.environ.copy(), label="combined fixture",
+                timeout_seconds=5, max_output_bytes=512,
+            )
+
+        with self.assertRaisesRegex(
+            GO_PROVENANCE.ProvenanceError,
+            "stalled fixture timed out",
+        ):
+            GO_PROVENANCE.run_bounded_process(
+                [sys.executable, "-c", "import time; time.sleep(1)"],
+                cwd=ROOT,
+                environment=os.environ.copy(),
+                label="stalled fixture",
+                timeout_seconds=0.01,
+                max_output_bytes=1024,
+            )
+
+    def test_docker_limit_failure_removes_only_its_owned_container(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            docker = root / "docker"
+            state = root / "daemon-container.json"
+            docker.write_text("#!" + sys.executable + "\n" +
+                "import sys, os, json, pathlib, time\n"
+                "state=pathlib.Path(os.environ['FIXTURE_DOCKER_STATE'])\n"
+                "if sys.argv[1]=='run':\n"
+                " state.write_text(json.dumps(sys.argv))\n"
+                " if os.environ['FIXTURE_DOCKER_MODE']=='output': print('x'*4096, flush=True)\n"
+                " if os.environ['FIXTURE_DOCKER_MODE']=='exit': sys.exit(7)\n"
+                " if os.environ['FIXTURE_DOCKER_MODE']=='encoding': os.write(1, b'\\xff'); sys.exit(0)\n"
+                " time.sleep(20)\n"
+                "elif sys.argv[1:3]==['rm','--force']:\n"
+                " args=json.loads(state.read_text()); name=args[args.index('--name')+1]\n"
+                " assert sys.argv[3]==name and name.startswith('engram-provenance-')\n"
+                " state.unlink()\n"
+                "else: sys.exit(2)\n")
+            docker.chmod(0o755)
+            for mode, error in [("timeout", "timed out"), ("output", "output exceeds"),
+                                ("exit", "failed"), ("encoding", "non-UTF-8")]:
+                with self.subTest(mode=mode), mock.patch.dict(os.environ, {
+                    "PATH": str(root) + os.pathsep + os.environ.get("PATH", ""),
+                    "FIXTURE_DOCKER_STATE": str(state), "FIXTURE_DOCKER_MODE": mode,
+                }):
+                    with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, error):
+                        GO_PROVENANCE.run_docker_tool(
+                            "fixture", "/fixture", [], mounts=[], workdir="/tmp",
+                            timeout_seconds=1, max_output_bytes=1024,
+                        )
+                    self.assertFalse(state.exists(), "daemon container survives client termination")
+
+    def test_archive_snapshot_survives_in_place_change_after_authentication(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original = root / "source.tar.gz"
+            replacement = root / "replacement.tar.gz"
+            destination = root / "out"
+            destination.mkdir()
+            expected_hash = self.write_hostile_go_provenance_archive(original, [
+                ("source-root", None, tarfile.DIRTYPE),
+                ("source-root/original", b"original", tarfile.REGTYPE),
+            ])
+            self.write_hostile_go_provenance_archive(replacement, [
+                ("source-root", None, tarfile.DIRTYPE),
+                ("source-root/substituted", b"substituted", tarfile.REGTYPE),
+            ])
+            open_archive = tarfile.open
+            def replace_at_extraction(*args, **kwargs):
+                original.write_bytes(replacement.read_bytes())
+                return open_archive(*args, **kwargs)
+            with mock.patch.object(GO_PROVENANCE.tarfile, "open", side_effect=replace_at_extraction):
+                extracted = GO_PROVENANCE.extract_authenticated_source(original, destination, {
+                    "archive_root": "source-root", "archive_sha256": expected_hash,
+                })
+            self.assertEqual((extracted / "original").read_bytes(), b"original")
+            self.assertFalse((extracted / "substituted").exists())
+
+    def test_archive_snapshot_refuses_compressed_input_above_bound(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.tar.gz"
+            destination = root / "out"
+            destination.mkdir()
+            digest = self.write_hostile_go_provenance_archive(source, [
+                ("source-root", None, tarfile.DIRTYPE),
+                ("source-root/tiny", b"tiny", tarfile.REGTYPE),
+            ])
+            self.assertGreater(source.stat().st_size, 64)
+            with mock.patch.object(GO_PROVENANCE, "MAX_ARCHIVE_REGULAR_BYTES", 64):
+                with self.assertRaisesRegex(GO_PROVENANCE.ProvenanceError, "snapshot exceeds"):
+                    GO_PROVENANCE.extract_authenticated_source(source, destination, {
+                        "archive_root": "source-root", "archive_sha256": digest,
+                    })
+            self.assertEqual(list(destination.iterdir()), [])
+
     def make_go_provenance_fixture(
         self,
     ) -> tuple[Path, Path, Path, dict[str, object], dict[str, str]]:

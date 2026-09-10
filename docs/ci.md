@@ -157,6 +157,19 @@ hash-bound as excluded source evidence. The Dockerfile independently requires
 the same source, package, compiled-module, and collision-set hashes before
 building its native target.
 
+The verifier authenticates repository input bytes before decoding them and
+copies the builder configuration and executable license collector into private
+replay files, checking their pinned hashes again at use. Source archives are
+hashed into a private snapshot and extracted from those same bytes; compressed
+snapshots and extracted regular content each have a 512 MiB ceiling. Go and
+generated-replay tool execution has a 30-minute deadline and a combined 256 MiB
+stdout/stderr ceiling; binary version probes use 60 seconds and 4 MiB. Existing
+acquisition and metadata commands retain their separate deadlines. Failure of
+a bounded execution terminates the local
+process group and, for Docker runs, attempts removal of only the uniquely named
+owned container within ten seconds. Cleanup failure is an error, not a success
+receipt. These bounds are operational ceilings, not performance qualification.
+
 The `policy` job requires both authoritative Docker replays when Actions are
 enabled; NATS's hidden local runner exists only for hostile fixtures and labels
 its result non-authoritative. SPDX classifications remain hash-bound review

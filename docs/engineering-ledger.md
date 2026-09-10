@@ -13361,3 +13361,18 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   remaining vendor remediation, the final ten-image aggregate scan and notice
   receipt, fixed-head merges, and hosted exact-head evidence after the
   2026-08-31 Actions pause remain release-red.
+
+- **M0-011 provenance input-use/process bounds (2026-09-10):** Follow up the
+  unmerged cf7d34e generated-closure candidate with authenticated replay-owned
+  configuration/executable snapshots, a private authenticated archive snapshot,
+  and bounded subprocess/owned-container failure cleanup. Preserve the original
+  dirty followup and distinguish the preexisting archive race. The [task report](task-reports/M0-011-provenance-use-bounds.md)
+  records actual RED/GREEN controls,43-case security suite after the independent
+  Spec cleanup finding was corrected,400-module static validation, and unrun
+  real replay/integrated gates.
+  No M0-011, license, runtime or campaign acceptance is asserted.
+
+  Independent final Spec and Standards reviews found no remaining bounded
+  blockers after cleanup correction. Documentation now scopes shared limits to
+  Go/generated replay. DCO delivery preserves full-replay and integration gates
+  as pending; no source, runtime or campaign qualification is asserted.

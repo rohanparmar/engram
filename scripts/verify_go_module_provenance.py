@@ -11,8 +11,11 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import shutil
 import stat
+import selectors
+import signal
+import time
+import uuid
 import subprocess
 import sys
 import tarfile
@@ -122,6 +125,8 @@ OTEL_NON_RUNTIME_LEGAL_EVIDENCE = [
     },
 ]
 GO_PROXY = "https://proxy.golang.org"
+MAX_COMMAND_OUTPUT_BYTES = 256 * 1024 * 1024
+COMMAND_TIMEOUT_SECONDS = 30 * 60
 MAX_ARCHIVE_MEMBERS = 10_000
 MAX_ARCHIVE_REGULAR_BYTES = 512 * 1024 * 1024
 REQUIRED_DENIED_LICENSE_PREFIXES = {
@@ -209,6 +214,121 @@ def read_regular_file_bytes(path: Path, label: str) -> bytes:
         raise ProvenanceError(f"cannot read {label}: {error}") from error
     finally:
         os.close(file_descriptor)
+
+
+def read_authenticated_file_bytes(path: Path, label: str, expected_sha256: str) -> bytes:
+    """Read and authenticate one path through the same bound descriptor."""
+    payload = read_regular_file_bytes(path, label)
+    if hashlib.sha256(payload).hexdigest() != expected_sha256:
+        raise ProvenanceError(f"{label} hash differs")
+    return payload
+
+
+def run_bounded_process(
+    command: list[str],
+    *,
+    cwd: Path,
+    environment: dict[str, str],
+    label: str,
+    timeout_seconds: float = COMMAND_TIMEOUT_SECONDS,
+    max_output_bytes: int = MAX_COMMAND_OUTPUT_BYTES,
+) -> subprocess.CompletedProcess[str]:
+    """Run one process with a deadline and a combined stdout/stderr byte cap."""
+    if timeout_seconds <= 0 or max_output_bytes <= 0:
+        raise ProvenanceError(f"{label} process bounds must be positive")
+    container_name = None
+    if command[:2] == ["docker", "run"]:
+        container_name = "engram-provenance-" + uuid.uuid4().hex
+        command = [*command[:2], "--name", container_name, *command[2:]]
+    try:
+        process = subprocess.Popen(
+            command,
+            cwd=cwd,
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=False,
+            start_new_session=True,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ProvenanceError(f"cannot execute {label}: {error}") from error
+    if process.stdout is None or process.stderr is None:
+        process.kill()
+        process.wait()
+        raise ProvenanceError(f"cannot capture {label} output")
+
+    selector = selectors.DefaultSelector()
+    selector.register(process.stdout, selectors.EVENT_READ, "stdout")
+    selector.register(process.stderr, selectors.EVENT_READ, "stderr")
+    output = {"stdout": bytearray(), "stderr": bytearray()}
+    output_bytes = 0
+    deadline = time.monotonic() + timeout_seconds
+
+    def terminate() -> None:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (OSError, ProcessLookupError):
+            try:
+                process.kill()
+            except OSError:
+                pass
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+
+    try:
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProvenanceError(f"{label} timed out after {timeout_seconds:g} seconds")
+            events = selector.select(min(remaining, 0.25))
+            for key, _ in events:
+                try:
+                    chunk = os.read(key.fd, 64 * 1024)
+                except OSError as error:
+                    raise ProvenanceError(f"cannot read {label} output: {error}") from error
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    continue
+                output_bytes += len(chunk)
+                if output_bytes > max_output_bytes:
+                    raise ProvenanceError(f"{label} output exceeds {max_output_bytes} bytes")
+                output[str(key.data)].extend(chunk)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ProvenanceError(f"{label} timed out after {timeout_seconds:g} seconds")
+        try:
+            returncode = process.wait(timeout=remaining)
+        except subprocess.TimeoutExpired as error:
+            raise ProvenanceError(f"{label} timed out after {timeout_seconds:g} seconds") from error
+        try:
+            stdout = bytes(output["stdout"]).decode("utf-8")
+            stderr = bytes(output["stderr"]).decode("utf-8")
+        except UnicodeError as error:
+            raise ProvenanceError(f"{label} returned non-UTF-8 output") from error
+        if container_name is not None and returncode != 0:
+            raise ProvenanceError(f"{label} failed ({returncode}): {stderr.strip()}")
+    except BaseException as error:
+        terminate()
+        if container_name is not None:
+            # Docker owns the worker separately from its CLI process group.
+            cleanup = run_bounded_process(
+                ["docker", "rm", "--force", container_name],
+                cwd=cwd, environment=environment, label="owned provenance container cleanup",
+                timeout_seconds=10, max_output_bytes=4096,
+            )
+            if cleanup.returncode != 0:
+                raise ProvenanceError(f"{label}: {error}; owned container cleanup failed") from error
+        raise
+    finally:
+        selector.close()
+        for stream in (process.stdout, process.stderr):
+            if not stream.closed:
+                stream.close()
+
+    return subprocess.CompletedProcess(command, returncode, stdout, stderr)
 
 
 def require_mapping(value: object, label: str) -> dict[str, object]:
@@ -860,7 +980,8 @@ def validate_otel_resolved_only_module(value: object, index: int) -> dict[str, o
 
 
 def validate_otel_dockerfile(
-    root: Path,
+    dockerfile_payload: bytes,
+    module_license_collector_sha256: str,
     source: dict[str, object],
     build: dict[str, object],
     generated: dict[str, object],
@@ -869,11 +990,9 @@ def validate_otel_dockerfile(
     non_legal_name_collisions: list[dict[str, str]],
     graph: dict[str, object],
 ) -> None:
-    path = root / OTEL_DOCKERFILE_PATH
-    require_regular_file(path, "OTel Dockerfile")
     try:
-        dockerfile = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as error:
+        dockerfile = dockerfile_payload.decode("utf-8")
+    except UnicodeError as error:
         raise ProvenanceError(f"cannot read OTel Dockerfile: {error}") from error
     generated_files = require_mapping(generated["files"], "generated.files")
     upstream_assets = [
@@ -937,7 +1056,7 @@ def validate_otel_dockerfile(
         "    GOWORK=off \\",
         "    HOME=/tmp",
         "COPY --chmod=0555 collect-module-licenses.sh /src/collect-module-licenses.sh",
-        f"echo '{sha256_file(root / 'deploy/compose/otel/collect-module-licenses.sh')}  "
+        f"echo '{module_license_collector_sha256}  "
         "/src/collect-module-licenses.sh' | sha256sum -c -;",
         f"/usr/local/bin/{build['generator']} --skip-compilation --config /src/builder-config.yaml;",
         f"GOTOOLCHAIN=local go mod edit -require=golang.org/x/mod@v{build['x_mod_version']};",
@@ -1017,11 +1136,10 @@ def validate_otel_dockerfile(
         raise ProvenanceError("OTel Dockerfile differs from the generated build contract")
 
 
-def load_otel_lock(root: Path) -> dict[str, object]:
-    path = root / "versions.lock"
+def load_otel_lock(payload: bytes) -> dict[str, object]:
     try:
-        value = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
+        value = tomllib.loads(payload.decode("utf-8"))
+    except (UnicodeError, tomllib.TOMLDecodeError) as error:
         raise ProvenanceError(f"cannot read versions.lock: {error}") from error
     root_value = require_mapping(value, "versions.lock")
     return require_mapping(root_value.get("otel"), "versions.lock[otel]")
@@ -1064,6 +1182,21 @@ def validate_otel_manifest(manifest: dict[str, object], root: Path) -> None:
     require_text(manifest["artifact"], "manifest.artifact")
     require_text(manifest["scope"], "manifest.scope")
 
+    inputs = require_mapping(manifest["repository_inputs"], "repository_inputs")
+    if set(inputs) != OTEL_REPOSITORY_INPUTS:
+        raise ProvenanceError("repository_inputs differ from the canonical OTel build inputs")
+    input_payloads: dict[str, bytes] = {}
+    for relative, digest in sorted(inputs.items()):
+        safe_relative = require_relative(relative, f"repository_inputs[{relative!r}]")
+        expected = require_sha256(digest, f"repository_inputs[{relative!r}]")
+        payload = read_regular_file_bytes(
+            root / safe_relative,
+            f"repository input {safe_relative}",
+        )
+        if hashlib.sha256(payload).hexdigest() != expected:
+            raise ProvenanceError(f"repository input hash differs: {safe_relative}")
+        input_payloads[safe_relative] = payload
+
     source = require_mapping(manifest["source"], "source")
     require_exact_keys(
         source,
@@ -1092,7 +1225,7 @@ def validate_otel_manifest(manifest: dict[str, object], root: Path) -> None:
     upstream_assets = require_list(source["upstream_assets"], "source.upstream_assets")
     if len(upstream_assets) != 3:
         raise ProvenanceError("source.upstream_assets must bind the three redistributed OTel files")
-    lock = load_otel_lock(root)
+    lock = load_otel_lock(input_payloads["versions.lock"])
     if lock.get("release_tag") != "v0.159.0":
         raise ProvenanceError("versions.lock[otel].release_tag differs from reviewed authority")
     for lock_key, expected_value in OTEL_BUILDER_SOURCE_CONTRACT.items():
@@ -1221,16 +1354,6 @@ def validate_otel_manifest(manifest: dict[str, object], root: Path) -> None:
         if lock.get(lock_key) != expected_value:
             raise ProvenanceError(f"versions.lock[otel].{lock_key} differs from the manifest")
 
-    inputs = require_mapping(manifest["repository_inputs"], "repository_inputs")
-    if set(inputs) != OTEL_REPOSITORY_INPUTS:
-        raise ProvenanceError("repository_inputs differ from the canonical OTel build inputs")
-    for relative, digest in sorted(inputs.items()):
-        safe_relative = require_relative(relative, f"repository_inputs[{relative!r}]")
-        expected = require_sha256(digest, f"repository_inputs[{relative!r}]")
-        path = root / safe_relative
-        require_regular_file(path, f"repository input {safe_relative}")
-        if sha256_file(path) != expected:
-            raise ProvenanceError(f"repository input hash differs: {safe_relative}")
     if (
         lock.get("module_license_collector_sha256")
         != inputs["deploy/compose/otel/collect-module-licenses.sh"]
@@ -1262,15 +1385,14 @@ def validate_otel_manifest(manifest: dict[str, object], root: Path) -> None:
         or policy_contract["publication_clearance"] != "not_claimed"
     ):
         raise ProvenanceError("license policy decisions must pass without claiming human approval")
-    policy_path = root / policy_relative
-    require_regular_file(policy_path, "license policy")
-    if sha256_file(policy_path) != require_sha256(
-        policy_contract["sha256"], "license_policy.sha256"
-    ):
-        raise ProvenanceError("license policy bytes differ from the manifest")
+    policy_payload = read_authenticated_file_bytes(
+        root / policy_relative,
+        "license policy",
+        require_sha256(policy_contract["sha256"], "license_policy.sha256"),
+    )
     try:
-        policy = validate_license_policy(json.loads(policy_path.read_text(encoding="utf-8")))
-    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        policy = validate_license_policy(json.loads(policy_payload.decode("utf-8")))
+    except (UnicodeError, json.JSONDecodeError) as error:
         raise ProvenanceError(f"cannot read license policy: {error}") from error
 
     root_module = require_mapping(manifest["root_module"], "root_module")
@@ -1294,7 +1416,7 @@ def validate_otel_manifest(manifest: dict[str, object], root: Path) -> None:
     if root_license_files != [
         {
             "path": "LICENSE",
-            "sha256": sha256_file(root / "LICENSE"),
+            "sha256": hashlib.sha256(input_payloads["LICENSE"]).hexdigest(),
             "spdx_expression": "Apache-2.0",
         }
     ]:
@@ -1601,7 +1723,8 @@ def validate_otel_manifest(manifest: dict[str, object], root: Path) -> None:
     if failures:
         raise ProvenanceError("license policy rejected source evidence: " + "; ".join(failures))
     validate_otel_dockerfile(
-        root,
+        input_payloads[OTEL_DOCKERFILE_PATH],
+        str(inputs["deploy/compose/otel/collect-module-licenses.sh"]),
         source,
         build,
         generated,
@@ -1729,58 +1852,67 @@ def authenticated_go_mod_sums(path: Path) -> dict[tuple[str, str], str]:
 def extract_authenticated_source(
     source_archive: Path, destination: Path, source: dict[str, object]
 ) -> Path:
-    require_regular_file(source_archive, "source archive")
-    if sha256_file(source_archive) != source["archive_sha256"]:
-        raise ProvenanceError("source archive hash differs from the manifest")
     archive_root = str(source["archive_root"])
     root_path = PurePosixPath(archive_root)
     seen: set[str] = set()
     regular_bytes = 0
     try:
-        with tarfile.open(source_archive, mode="r:gz") as archive:
-            members = archive.getmembers()
-            if not members or len(members) > MAX_ARCHIVE_MEMBERS:
-                raise ProvenanceError("source archive member count is outside the fixed bound")
-            for member in members:
-                raw_name = member.name.rstrip("/")
-                path = PurePosixPath(raw_name)
-                if (
-                    not raw_name
-                    or path.is_absolute()
-                    or any(part in {"", ".", ".."} for part in path.parts)
-                ):
-                    raise ProvenanceError("source archive contains an unsafe path")
-                try:
-                    relative = path.relative_to(root_path)
-                except ValueError as error:
-                    raise ProvenanceError(
-                        "source archive contains a member outside its revision root"
-                    ) from error
-                relative_text = relative.as_posix()
-                if relative_text in seen:
-                    raise ProvenanceError("source archive contains a duplicate member")
-                seen.add(relative_text)
-                target = destination.joinpath(*path.parts)
-                if relative_text == ".":
-                    if not member.isdir():
-                        raise ProvenanceError("source archive revision root is not a directory")
-                    target.mkdir(parents=True, exist_ok=True)
-                    continue
-                if member.isdir():
-                    target.mkdir(parents=True, exist_ok=True)
-                    continue
-                if not member.isfile():
-                    raise ProvenanceError("source archive contains a link or special member")
-                regular_bytes += member.size
-                if regular_bytes > MAX_ARCHIVE_REGULAR_BYTES:
-                    raise ProvenanceError("source archive regular bytes exceed the fixed bound")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                source_file = archive.extractfile(member)
-                if source_file is None:
-                    raise ProvenanceError("source archive regular member cannot be read")
-                with source_file, target.open("xb") as output:
-                    for chunk in iter(lambda: source_file.read(1024 * 1024), b""):
-                        output.write(chunk)
+        file_descriptor = open_regular_file_descriptor(source_archive, "source archive")
+        with os.fdopen(file_descriptor, "rb") as original, tempfile.TemporaryFile() as archive_file:
+            # Hash and extract the same private snapshot, even if the source inode changes.
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: original.read(1024 * 1024), b""):
+                if archive_file.tell() + len(chunk) > MAX_ARCHIVE_REGULAR_BYTES:
+                    raise ProvenanceError("source archive snapshot exceeds the fixed byte bound")
+                digest.update(chunk)
+                archive_file.write(chunk)
+            if digest.hexdigest() != source["archive_sha256"]:
+                raise ProvenanceError("source archive hash differs from the manifest")
+            archive_file.seek(0)
+            with tarfile.open(fileobj=archive_file, mode="r:gz") as archive:
+                members = archive.getmembers()
+                if not members or len(members) > MAX_ARCHIVE_MEMBERS:
+                    raise ProvenanceError("source archive member count is outside the fixed bound")
+                for member in members:
+                    raw_name = member.name.rstrip("/")
+                    path = PurePosixPath(raw_name)
+                    if (
+                        not raw_name
+                        or path.is_absolute()
+                        or any(part in {"", ".", ".."} for part in path.parts)
+                    ):
+                        raise ProvenanceError("source archive contains an unsafe path")
+                    try:
+                        relative = path.relative_to(root_path)
+                    except ValueError as error:
+                        raise ProvenanceError(
+                            "source archive contains a member outside its revision root"
+                        ) from error
+                    relative_text = relative.as_posix()
+                    if relative_text in seen:
+                        raise ProvenanceError("source archive contains a duplicate member")
+                    seen.add(relative_text)
+                    target = destination.joinpath(*path.parts)
+                    if relative_text == ".":
+                        if not member.isdir():
+                            raise ProvenanceError("source archive revision root is not a directory")
+                        target.mkdir(parents=True, exist_ok=True)
+                        continue
+                    if member.isdir():
+                        target.mkdir(parents=True, exist_ok=True)
+                        continue
+                    if not member.isfile():
+                        raise ProvenanceError("source archive contains a link or special member")
+                    regular_bytes += member.size
+                    if regular_bytes > MAX_ARCHIVE_REGULAR_BYTES:
+                        raise ProvenanceError("source archive regular bytes exceed the fixed bound")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    source_file = archive.extractfile(member)
+                    if source_file is None:
+                        raise ProvenanceError("source archive regular member cannot be read")
+                    with source_file, target.open("xb") as output:
+                        for chunk in iter(lambda: source_file.read(1024 * 1024), b""):
+                            output.write(chunk)
     except (OSError, tarfile.TarError) as error:
         raise ProvenanceError(f"cannot read source archive: {error}") from error
     source_root = destination / archive_root
@@ -1901,6 +2033,8 @@ def run_docker_tool(
     workdir: str,
     environment: dict[str, str] | None = None,
     network: bool = False,
+    timeout_seconds: float = COMMAND_TIMEOUT_SECONDS,
+    max_output_bytes: int = MAX_COMMAND_OUTPUT_BYTES,
 ) -> str:
     command = [
         "docker",
@@ -1929,17 +2063,14 @@ def run_docker_tool(
             *arguments,
         ]
     )
-    try:
-        completed = subprocess.run(
-            command,
-            cwd=ROOT,
-            check=False,
-            capture_output=True,
-            text=True,
-            env=os.environ.copy(),
-        )
-    except (OSError, subprocess.SubprocessError) as error:
-        raise ProvenanceError(f"cannot execute {entrypoint} in {image}") from error
+    completed = run_bounded_process(
+        command,
+        cwd=ROOT,
+        environment=os.environ.copy(),
+        label=f"{entrypoint} in {image}",
+        timeout_seconds=timeout_seconds,
+        max_output_bytes=max_output_bytes,
+    )
     if completed.returncode != 0:
         diagnostic = completed.stderr.strip() or completed.stdout.strip()
         raise ProvenanceError(f"{entrypoint} failed: {diagnostic}")
@@ -2154,13 +2285,8 @@ def run_go(
         )
         cwd = ROOT
     try:
-        completed = subprocess.run(
-            command,
-            cwd=cwd,
-            check=False,
-            capture_output=True,
-            text=True,
-            env=environment,
+        completed = run_bounded_process(
+            command, cwd=cwd, environment=environment, label="Go provenance tool",
         )
     except (OSError, subprocess.SubprocessError) as error:
         raise ProvenanceError(f"cannot execute Go {' '.join(arguments)}") from error
@@ -2197,13 +2323,13 @@ def run_built_binary(arguments: list[str], *, context: GoReplayContext, host_bin
             ]
         )
         cwd = ROOT
-    completed = subprocess.run(
+    completed = run_bounded_process(
         command,
         cwd=cwd,
-        check=False,
-        capture_output=True,
-        text=True,
-        env=os.environ.copy(),
+        environment=os.environ.copy(),
+        label="replayed Go binary",
+        timeout_seconds=60,
+        max_output_bytes=4 * 1024 * 1024,
     )
     if completed.returncode != 0:
         diagnostic = completed.stderr.strip() or completed.stdout.strip()
@@ -2510,6 +2636,7 @@ def verify_generated_otel(manifest: dict[str, object]) -> None:
     build = require_mapping(manifest["build"], "build")
     generated = require_mapping(manifest["generated"], "generated")
     graph = require_mapping(manifest["graph"], "graph")
+    repository_inputs = require_mapping(manifest["repository_inputs"], "repository_inputs")
     validate_local_docker()
     ensure_docker_image(str(source["ocb_image"]), "the digest-pinned OCB generator")
     ensure_docker_image(str(source["go_builder_image"]), "the digest-pinned Go builder")
@@ -2549,10 +2676,21 @@ def verify_generated_otel(manifest: dict[str, object]) -> None:
             ocb_binary,
             "digest-pinned OCB binary",
         )
-        shutil.copy2(
+        builder_config_payload = read_authenticated_file_bytes(
             ROOT / "deploy/compose/otel/builder-config.yaml",
-            generator_root / "builder-config.yaml",
+            "OTel builder config",
+            str(repository_inputs["deploy/compose/otel/builder-config.yaml"]),
         )
+        (generator_root / "builder-config.yaml").write_bytes(builder_config_payload)
+        module_license_collector = temporary_root / "collect-module-licenses.sh"
+        module_license_collector.write_bytes(
+            read_authenticated_file_bytes(
+                ROOT / "deploy/compose/otel/collect-module-licenses.sh",
+                "OTel module-license collector",
+                str(repository_inputs["deploy/compose/otel/collect-module-licenses.sh"]),
+            )
+        )
+        module_license_collector.chmod(0o555)
         run_docker_tool(
             str(source["go_builder_image"]),
             "/ocb",
@@ -3161,7 +3299,7 @@ def verify_generated_otel(manifest: dict[str, object]) -> None:
                 (generated_root, "/source", True),
                 (module_cache, "/gomodcache", True),
                 (legal_bundle, "/bundle", False),
-                (ROOT / "deploy/compose/otel/collect-module-licenses.sh", "/collector", True),
+                (module_license_collector, "/collector", True),
             ],
             workdir="/source",
             environment=go_environment,
