@@ -10,7 +10,7 @@ use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_hub::claims::ClaimStoreContext;
 use engram_hub::homewalk::admission::{
     CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore, MeasurementProfile,
-    NativeImportOwner, NativeReadCandidates, NativeReadConsumption, ReviewQualification,
+    NativeImportOwner, NativeReadCandidates, NativeReadConsumption, NativeReviewQualification,
 };
 use engram_projection_engine::{
     read_world_memory, read_world_memory_diff, RebuildError, RebuildPoint, WorldDiffRequest,
@@ -148,11 +148,11 @@ enum CanonicalRead {
 }
 pub(crate) struct InspectorWorldView {
     canonical: CanonicalRead,
-    native_qualifications: Vec<(Uuid, ReviewQualification)>,
+    native_qualifications: Vec<NativeReviewQualification>,
 }
 impl InspectorWorldView {
     // Separate source explanations; no populated canonical Belief or observation DTO.
-    pub(crate) fn native_qualifications(&self) -> &[(Uuid, ReviewQualification)] {
+    pub(crate) fn native_qualifications(&self) -> &[NativeReviewQualification] {
         &self.native_qualifications
     }
 

@@ -15354,3 +15354,22 @@ receipt hashes preserve its limits. Canonical generator registration is added;
 regeneration, formatting, lint/full tests/persistence and durable signed delivery
 remain pending. This is not full E05/E07 acceptance, public transport/DTO,
 qualified native Claim/Belief, architecture approval or empirical field proof.
+
+
+## 2026-09-10 — Native current identity read pending delivery
+
+The internal Inspector MemoryRead consumer now reuses the existing native
+qualification/current-identity owner without requiring numerical configuration.
+Trusted current database time remains separate from historical world selectors;
+actual signed canonical reversal yields NoLongerCurrent/UNKNOWN without read
+writes. The [bounded report](task-reports/E-07-native-identity-read-20260910.md)
+retains the first semantic RED, measurement-only compatibility RED and corrected
+11-case focused PASS. A further actual consuming visibility-fault regression
+passes denial, restoration and no-write checks with the signed declaration and
+canonical mapping receipt retained; generic source resolution may reject before
+identity dispatch, so it is not direct proof of the receipt-presence branch.
+Both independent source06 reviews found zero demonstrated defects. Canonical
+generator registration is additive; regeneration, formatting, lint, full tests,
+persistence, final review additions and durable DCO delivery remain pending.
+No full identity alternatives, public DTO/transport, positive native Belief,
+root independence, model/policy or native architecture approval is inferred.

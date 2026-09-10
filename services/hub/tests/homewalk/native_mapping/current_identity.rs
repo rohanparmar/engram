@@ -141,7 +141,7 @@ async fn current_new_identity_report_preserves_sources_and_writes_nothing() {
     assert_eq!(inventory().await, before);
 }
 
-pub(super) async fn ready_same() -> (Value, Run, HomewalkImportReceipt) {
+pub(in super::super) async fn ready_same() -> (Value, Run, HomewalkImportReceipt) {
     let all = proposed_claims::with_proposal(second_view::two_anchor_fixture());
     ready_same_from(all).await
 }
@@ -168,7 +168,7 @@ pub(super) async fn ready_same_from(all: Value) -> (Value, Run, HomewalkImportRe
 }
 
 #[path = "current_identity/adversarial.rs"]
-mod adversarial;
+pub(in super::super) mod adversarial;
 
 #[path = "current_identity/hostile.rs"]
 mod hostile;

@@ -1,0 +1,31 @@
+# Inspector consumes current native identity
+
+Status: focused real-owner coverage GREEN; both independent source reviews complete with zero demonstrated defects; final delivery gates pending. Base `cf01b9755bfec1d67e4def7482a2935a79e02b38`, branch `task/E-07-native-identity-read-20260910`. No full E05/E06/E07, public query/DTO, positive native Belief or native architecture acceptance.
+
+The actual Inspector MemoryRead operation now consumes existing `NativeReviewQualification` results containing current SUBJECT/OBJECT identity alongside optional measurement qualification. It uses the existing canonical mapping owner, prepares mapping originals for all imports before held consent locks, and preserves exact current-identity comparison, scope restoration, native/controller/MemoryRead final checks and trusted database evaluation time. Historical world/record selectors cannot resurrect a reversed current identity. No Import/Review authority is borrowed by the consuming read, no canonical normalization/identity state is repaired, and no parallel numerical validator or duplicate qualification report is introduced.
+
+Identity checks do not depend on numerical MeasurementProfile installation. Measurement-only imports retain their previous behavior: strict identity parsing starts only when retained admitted identity declaration Events or canonical mapping receipts exist. Declared/canonical identity lineage remains fail closed. The internal source result reuses one NativeReviewQualification wrapper rather than maintaining an independent identity DTO.
+
+## Observed development evidence
+
+External receipts/source bodies: `/tmp/engram-e07-native-identity-read-20260910`. Every listed runner records exact command/environment, elapsed time, exit, source hashes and log hash. All completed attempts report unchanged respective source snapshots.
+
+| Receipt | Observed result |
+|---|---|
+| 02-first-tracer | Real semantic RED: genuine signed/native reviewed mapping setup and Import control succeeded; consuming MemoryRead returned zero identities instead of one. Runner44.349960125s, exit1. |
+| 03-first-green | Same tracer PASS1; compile7.10s, test3.60s, runner16.160260375s. Exact current mapping/provenance, DB-time bounds, no numerical config, absent canonical Belief, native/model UNKNOWN and full no-write inventory pass. |
+| 04-reversal | New regression coverage PASS1, not a product RED/fix. Existing canonical owner performs signed-provenance merge compensation; same historical query cut now yields NoLongerCurrent with no current mapping/UNKNOWN. Earlier result remains immutable and reads make no writes. Test5.48s, runner15.895351s. |
+| 05-measured-regressions | Genuine compatibility RED: unconditional strict mapping parsing denied the first prior measurement-only positive case. Remaining eight selectors did not run. Runner5.993758125s; failed source/log retained. |
+| 06-compatibility | Corrected retained-provenance presence dispatch; all9 existing measured cases plus2 identity cases PASS on same source, runner39.826398792s. Log SHA256 `3beddda1d15d87932dfbcda4cb76344f5c8ee61548f6970bd7ef8178cf525c49`. |
+
+Receipt `09-hidden-declaration` adds regression coverage, not a product RED/fix: PASS1, compile3.50s/test4.71s/runner40.172523292s, exact source unchanged. Log SHA256 `c501c9a44d8db702e31f8e99bb1e6bc287ff5abd00802325aa03176eada179f4`. After genuine current mapping setup, a temporary restrictive SELECT policy hides only its signed declaration admission from the reader while retaining the canonical mapping receipt and original bytes. The actual Inspector read denies access, the complete canonical/import inventory stays unchanged, and removing the policy restores the same current mapping. This represents unavailable declaration visibility, not physical deletion/corruption. Generic accepted-source resolution can deny before identity dispatch, so this is not direct discrimination of the canonical-receipt presence branch; no shared guard was bypassed to manufacture that oracle.
+
+The unchanged measured tests cover optional uncertainty, installed SERVICE/profile/time mismatch, actual signed candidate/source substitution, genuinely absent normalization, and observed real consent serialization/fresh denial. Their wrapper assertions were adapted without weaker behavior checks. Existing Hub native mapping setup is reused through narrow test-only visibility and two equivalent relative imports; original fixture logic/assertions are preserved. No vendor/device activity occurs in these synthetic disposable PostgreSQL tests.
+
+## Remaining acceptance and delivery
+
+Independent Spec/Standards reviews of source06 found zero demonstrated source defects; their suggested consuming unavailable-declaration regression is recorded above. The canonical generator now registers the identity test file additively. Manifest regeneration, formatting, affected lint/regressions and full lint/test/persistence, append-only ledger, durable evidence and DCO delivery remain pending. The post09 source changes are this report, generator registration and immediate Box::pin wrappers following the existing test style; these have not yet been run through final gates. The new selectors are registered in the default PostgreSQL harness; no broad gates or commit have been run for this slice.
+
+Before expanding coverage, review the actual changed owner path for missing invariants. Existing canonical Import report tests cover unavailable/rejected/unresolved/current reversal, corruption, scope and concurrent projection semantics; these are inherited owner coverage, not a claim that every case has been exercised through MemoryRead. New consuming tests currently establish no-MeasurementProfile current mapping and real post-reversal historical-cut behavior. Further changed-seam requirements, if identified, must be tested through supported owners and reported separately.
+
+A selected current mapping is not all identity alternatives. General alternatives, canonical source-age/freshness presentation, independent-root ownership, positive qualified projection and public WorldRead compatibility remain outside this bounded prerequisite. Existing starter independence counts, generic native projection refusal, consent, policies, models and release/architecture decisions remain unchanged.
