@@ -26,3 +26,14 @@ missing local pinned-mise cache was corrected without changing source; the
 subsequent CI fixture selftest passed all4 tests. These narrow results do not
 claim a passing combined suite, campaign acceptance, or hardware qualification.
 Required combined gates and incremental review follow this signed commit.
+
+## Dependent manifest refresh
+
+At fixed `00ae0b2`, formatting and lint passed with unchanged source. The full
+suite passed version checks and then correctly rejected the changed test hash
+in the C-02 manifest (110/111 Homewalk contract tests passed). Regenerated via
+`python3 tests/homewalk_demo/generate_manifest.py --write`: exactly one member
+hash changed, for `tests/version_contracts.py`; all320 members remain present.
+The focused managed C-02 contract suite then passed all9 tests in0.069seconds.
+This dependency was missed in the first correction and is retained explicitly.
+Neither failed combined run is presented as an accepted integration gate.

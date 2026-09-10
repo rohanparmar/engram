@@ -1286,7 +1286,7 @@
     },
     {
       "path": "tests/version_contracts.py",
-      "sha256": "35df856ac042b0e32f3579eca0e3725228f7d00f558508d69ba2e3ac8c5d5f24"
+      "sha256": "ff4e534c028f35787c6d0d90cbee4b77de1f41be7e518cd6e0f5e176afcde1ba"
     },
     {
       "path": "uv.lock",
