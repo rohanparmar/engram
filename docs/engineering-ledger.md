@@ -15547,3 +15547,11 @@ On unchanged preparation source, Python and TypeScript language gates passed 2 t
 ## 2026-09-11 — M0-011 language runtime checkpoint review
 
 Both independent frozen17 reviews report zero actionable findings; exact texts and hashes are appended to the [task report](task-reports/M0-011-language-runtime-20260911.md). Receipt18 documentation links, selftests and strict MkDocs PASS in3.572 seconds with source unchanged. Seven non-document candidate files retain reviewed06/17 identities. Full lint/test, four-language/security and signed delivery remain pending; no merge or M0-011 completion claim.
+
+## 2026-09-11 — clang-format candidate preparation
+
+Prepared the bounded PR #174 formatter update on unmerged language `28ef5ad`: one CI pin, canonical uv closure limited to clang-format/root requirement, and generated C-02 manifest. Own-cache CI environment and manifest verification passed; source/configuration remain unchanged. Historical 21-input ARM compatibility evidence is preserved, not relabeled as candidate full gates. Full validation, review and signed delivery remain pending. See [task report](task-reports/M0-011-clang-format-23-1-0-20260911.md).
+
+### Clang-format installed-tool checkpoint
+
+Both independent frozen 06 reviews found zero issues; complete texts/hashes are in the task report. Candidate direct/uv resolution confirms 23.1.0, exact ci-format-check passed, and just fmt passed with every tracked source byte unchanged. The existing pnpm user store was reused despite the attempted isolation override; no fresh security result is inferred. Full lint/test and delivery remain pending.
