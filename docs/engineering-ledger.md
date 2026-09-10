@@ -15277,3 +15277,15 @@ Full fixed-source lint/test/persistence gates and final evidence delivery remain
 pending. This internal seam is not public transport, qualified native memory,
 full E-07 acceptance or native architecture approval. No device/capture proof
 is inferred from these local fixtures.
+
+## 2026-09-10 — Recording and lifecycle source-review increment
+
+Retain 14 individually read pinned DimOS files (2,470 lines), adding recording,
+replay, CLI lifecycle and experimental native-recorder wrapper dispositions.
+The exact union is 153/2513 source plans, with 2360 unreviewed; focused source-plan
+validation accepts every supplied row but remains BLOCKED for the incomplete
+census. [Task report](task-reports/NP-GOV-01-recording-review-20260910.md) links
+safe byte-verified additive archive and per-file proposed acceptance plans.
+Previous 139 evidence is unchanged. No implementation/parity/qualification,
+native-profile approval or device acceptance is advanced. Full gates are
+explicitly deferred for this assigned documentation/evidence-only delivery.

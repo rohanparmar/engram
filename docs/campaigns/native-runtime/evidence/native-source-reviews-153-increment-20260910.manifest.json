@@ -1,0 +1,75 @@
+{
+  "schema_version": "engram.native-review-archive/v1",
+  "archive": "native-source-reviews-153-increment-20260910.tar.gz",
+  "sha256": "298d043558ba66c07b76aeaf7874d72f4d5cb5bc15a8a76bcecba2190bbbaf56",
+  "upstream_commit": "3d65f28cc7a3dbb8a68780fedda09e7dfe2b15e6",
+  "reference_closure": {
+    "prior_archive": "docs/campaigns/native-runtime/evidence/native-source-reviews-139-increment-20260910.tar.gz",
+    "prior_archive_sha256": "61cd92c60a381700e376e4f7336b55744a7b654692a80c9fd646b9d5b2a52b05",
+    "prior_member": "robot-runtime-11/combined-reviewed-139.json",
+    "prior_member_sha256": "6ebfd160fb5d84a028278fdadf18f3c8c1247312bc07c2da87414a4d3ebe5c78",
+    "baseline": "f27579d1d3f0ac7b22aa161f4fbe00f8f95e27a6",
+    "union_verified": true,
+    "new_files": 14,
+    "new_lines": 2470,
+    "combined_files": 153
+  },
+  "members": {
+    "REFERENCE_CLOSURE.json": {
+      "bytes": 517,
+      "sha256": "2ea81c4608332dc8558db35d236c3650c78f0fd34f4f2d28b90e51965224eecb"
+    },
+    "checker-receipt.json": {
+      "bytes": 632,
+      "sha256": "7d0799e1c1679ced99e439268db8dbf928231607d7bbd0051f2ccbe38666884c"
+    },
+    "checker/native_source_review.py": {
+      "bytes": 12187,
+      "sha256": "86e431d516b75ac15e84a862fcf9ff40dbf3ae3cf1fb9bc6ffc6614a5dfa9cea"
+    },
+    "combined-reviewed-153.json": {
+      "bytes": 529005,
+      "sha256": "3abacd4c2b7431db34f1e65375aeb566da60e30a6b220e1124349383b46abeab"
+    },
+    "gate/source_review_report.json": {
+      "bytes": 1406600,
+      "sha256": "7edb550da62032651c4bacac9ede7aad2001a126a5a3a682ab83398fbf84efc2"
+    },
+    "prior-139/combined-reviewed-139.json": {
+      "bytes": 485676,
+      "sha256": "6ebfd160fb5d84a028278fdadf18f3c8c1247312bc07c2da87414a4d3ebe5c78"
+    },
+    "research/build_receipt.py": {
+      "bytes": 15378,
+      "sha256": "c364b0035459514a1c4f162aeca1eead6f37b0fca6799a11478ffe8788358215"
+    },
+    "research/original-combined-reviewed-153.json": {
+      "bytes": 533589,
+      "sha256": "af098de5fcf1e94597614496698f7f95d6ddfa55e1dce06a34f7303b6efdb73b"
+    },
+    "research/original-reviewed.json": {
+      "bytes": 48219,
+      "sha256": "b46bea265743117e854240becaff1b863681e0763feb03497d25032d6857da58"
+    },
+    "research/provenance.json": {
+      "bytes": 508,
+      "sha256": "a613cddb20fa86aa5b13a2745d33dfea1b54dbf85154dfef35b32c3cbf63c97d"
+    },
+    "research/reviewed.md": {
+      "bytes": 17019,
+      "sha256": "35443d7e9e3b0b903272abdeef88733acb9fac00767915fdc21ed620cb4c7f78"
+    },
+    "research/selected-files.json": {
+      "bytes": 621,
+      "sha256": "c2f862be095fdd9f6c6f2f01ed43a0399b637caa727aa6e9fd3580af9b67a167"
+    },
+    "reviewed.json": {
+      "bytes": 43635,
+      "sha256": "f626a8ee9ab34ab29119e4d7576847530b4b0619f3ee637f9a797b91bcb553c2"
+    },
+    "source-metadata.json": {
+      "bytes": 5205,
+      "sha256": "59e3b407519211aca0ebc258df254b4f1cf941fd008d7e9f5e9e61430faf6cfa"
+    }
+  }
+}
