@@ -15491,3 +15491,26 @@ Exact07 source passed9 core integrity and1 telemetry keyed identity tests, zero 
 ### 2026-09-11 — BLAKE3 candidate checkpoint review
 
 Independent Standards and Spec checkpoint17 reviews found zero actionable findings; complete reviews are retained in the candidate task report. Root strict documentation build/link/self-tests and whitespace checks passed. Narrow runtime evidence remains9 core integrity,1 keyed telemetry and Python/Rust comparison only. Full lint/test/security and merge acceptance remain pending; no task status or approval changed.
+
+
+## 2026-09-11 — rcgen 0.14.10 prepared dependency candidate
+
+Two dev pins and canonical root rcgen/pem resolution prepared on unmerged
+BLAKE/CRC base26e6e65, adapting Dependabot PR177 with exact attribution.
+Unrelated packages and fuzz lock preserved; canonical C02 generation/check PASS.
+No test/build/runtime or full gates run; fixture certificate behavior requires
+actual identity/mTLS/HTTPS tests before delivery. [Task report](task-reports/M0-011-rcgen-0-14-10-20260911.md)
+retains source/license provenance, setup failures and exact metadata receipts.
+M0-011 remains TODO; independent review, signed delivery and acceptance pending.
+
+
+### 2026-09-11 — rcgen narrow validation checkpoint
+
+Frozen05 passed 7 certificate-adapter, 3 actual localhost mTLS and 8 HTTPS tests,
+zero failures/ignored; exact source remained unchanged with pinned toolchain,
+base26e6e65/dirty1 and authorized warmed BLAKE target/jobs1. Own offline frozen
+Python/pnpm setup and just fmt PASS with no frozen-file changes. Both independent
+05 reviews found zero actionable findings; full review bodies/hashes are retained
+in the [report](task-reports/M0-011-rcgen-0-14-10-20260911.md). Four non-document
+paths remain tested05 bytes. Combined full gates/security and signed delivery
+pending; no M0-011, hosted or production-identity acceptance inferred.

@@ -14,7 +14,7 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "752adc4a1afe271e9294c9419a034cbefa885135ae2c79c7e828d2f5d5e36b5f"
+      "sha256": "a6fa8530565ffb0c6d6bd9921d254b0878cc3af8491ada7275a2e9c56f53afa5"
     },
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
@@ -418,7 +418,7 @@
     },
     {
       "path": "services/hub/Cargo.toml",
-      "sha256": "3d8cc79e2859a7cd76f6ec4e281ed1e19bfefebb63c935b58fe19179f251692f"
+      "sha256": "2720aa6a3f24ba89ff2c81196e93511058f0ca18bcf7c7de0554bed088650070"
     },
     {
       "path": "services/hub/src/bin/engram-hub-local.rs",
