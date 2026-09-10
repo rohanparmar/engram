@@ -19,7 +19,7 @@ dependencies = [
 adapters = [
   "cryptography==50.0.1",
   "pyarrow==25.0.0",
-  "protobuf==7.35.1",
+  "protobuf==7.36.1",
 ]
 ci = [
   "clang-format==20.1.8",
@@ -30,7 +30,7 @@ conformance = [
   "blake3==1.0.9",
   "cryptography==50.0.1",
   "jsonschema==4.26.0",
-  "protobuf==7.35.1",
+  "protobuf==7.36.1",
   "rfc3339-validator==0.1.4",
 ]
 docs = [
