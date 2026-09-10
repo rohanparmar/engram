@@ -265,7 +265,10 @@ test_target_for() {
     identity_hypothesis_exact_retry_survives_reconnect_and_projection_change)
       printf 'identity_retry_postgres\n'
       ;;
-    world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions)
+    world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions \
+      |atomic_diff::world_memory_diff_preserves_exact_cuts_and_readonly_state \
+      |atomic_diff::world_memory_diff_keeps_one_snapshot_across_concurrent_projection \
+      |atomic_diff::world_memory_diff_fails_wholly_and_preserves_historical_pointer_independence)
       printf 'world_postgres\n'
       ;;
     local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate \
@@ -695,6 +698,9 @@ default_tests=(
   homewalk_capture_and_human_review_have_distinct_signed_admission
   homewalk_ingest_assertions_require_exact_bridge_or_model_source
   world_profiles_persist_reopen_and_rebuild_without_duplicate_revisions
+  atomic_diff::world_memory_diff_preserves_exact_cuts_and_readonly_state
+  atomic_diff::world_memory_diff_keeps_one_snapshot_across_concurrent_projection
+  atomic_diff::world_memory_diff_fails_wholly_and_preserves_historical_pointer_independence
   identity_hypothesis_exact_retry_survives_reconnect_and_projection_change
   local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate
   replay_fixed_set_collapses_missing_parents_and_hidden_sidecars

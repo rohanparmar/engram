@@ -28,7 +28,8 @@ use crate::rebuild::{
 
 mod world_read;
 pub use world_read::{
-    read_world_memory, VerifiedWorldRevision, WorldReadEntry, WorldReadRequest, WorldReadResult,
+    read_world_memory, read_world_memory_diff, VerifiedWorldRevision, WorldDiffRequest,
+    WorldDiffResult, WorldReadEntry, WorldReadRequest, WorldReadResult,
 };
 
 const MAX_REBUILD_REVISIONS: usize = 10_000;
