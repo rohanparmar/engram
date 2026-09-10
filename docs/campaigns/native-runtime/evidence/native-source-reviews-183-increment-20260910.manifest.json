@@ -1,0 +1,75 @@
+{
+  "schema_version": "engram.native-review-archive/v1",
+  "archive": "native-source-reviews-183-increment-20260910.tar.gz",
+  "sha256": "615e606075dca168d4807cfa8c647c139e1636ef469d5fca8fd32d4ce3076885",
+  "upstream_commit": "3d65f28cc7a3dbb8a68780fedda09e7dfe2b15e6",
+  "reference_closure": {
+    "prior_archive": "docs/campaigns/native-runtime/evidence/native-source-reviews-153-increment-20260910.tar.gz",
+    "prior_archive_sha256": "298d043558ba66c07b76aeaf7874d72f4d5cb5bc15a8a76bcecba2190bbbaf56",
+    "prior_member": "combined-reviewed-153.json",
+    "prior_member_sha256": "3abacd4c2b7431db34f1e65375aeb566da60e30a6b220e1124349383b46abeab",
+    "baseline": "790a940c1f2f0e0e5df31d00349ffe186092f2dc",
+    "union_verified": true,
+    "new_files": 30,
+    "new_lines": 4106,
+    "combined_files": 183
+  },
+  "members": {
+    "REFERENCE_CLOSURE.json": {
+      "bytes": 500,
+      "sha256": "4b3f8aaa22445fb81b9de17214bea800b22d8bacd376986372bc2fbc6774a2e0"
+    },
+    "checker-receipt.json": {
+      "bytes": 564,
+      "sha256": "1cfe33cc6f5e08b55eb75d85478de90cba9630c9a7f7c27a2e7807d04f486776"
+    },
+    "checker/native_source_review.py": {
+      "bytes": 12187,
+      "sha256": "86e431d516b75ac15e84a862fcf9ff40dbf3ae3cf1fb9bc6ffc6614a5dfa9cea"
+    },
+    "gate/source_review_report.json": {
+      "bytes": 1493701,
+      "sha256": "05ac6042b3a3e6a9c59d56f10aa46f44fac1fa31d1a5e7fed657a0e743c72a01"
+    },
+    "prior-153/combined-reviewed-153.json": {
+      "bytes": 529005,
+      "sha256": "3abacd4c2b7431db34f1e65375aeb566da60e30a6b220e1124349383b46abeab"
+    },
+    "storage-30/SHA256SUMS": {
+      "bytes": 680,
+      "sha256": "0881669a92281c9019b5c456b98e7e3a32e7689500fd7e099501867418459aff"
+    },
+    "storage-30/build_review.py": {
+      "bytes": 24563,
+      "sha256": "fda0450252812a0ffff94d0cff4cb4d94a85df676f9581f0e7cd1e8a4870f23f"
+    },
+    "storage-30/combined-reviewed-183.json": {
+      "bytes": 616142,
+      "sha256": "03deced5de838b4b634a3f1373226d80bc6d4dba9708ed3ab7365135c8a77059"
+    },
+    "storage-30/mapped-task-excerpts.json": {
+      "bytes": 26598,
+      "sha256": "7bc93a85f43f03d26f3bbc2a2cecb011f4e8cb207a029a0a7fa8127c23dee6ce"
+    },
+    "storage-30/provenance.json": {
+      "bytes": 637,
+      "sha256": "99219e127a43a281ed92bdf7f92c796478d832439b0d2c251125bd1252a7d14f"
+    },
+    "storage-30/reviewed.json": {
+      "bytes": 87405,
+      "sha256": "d9e8116d84d805a52bcdd1b8b9a653dfcae35f07ced236a5d2ea81f390b7cbf9"
+    },
+    "storage-30/reviewed.md": {
+      "bytes": 37552,
+      "sha256": "c5833ce1b7ad6c4eb9ab6fdc8de0e79be65814e5deaf79ed788e61dd5a7fc4e8"
+    },
+    "storage-30/selected-files.json": {
+      "bytes": 1202,
+      "sha256": "1e5e9930611427985edfda864f1f58ade5003148e1156451bdd97281157dc8ae"
+    },
+    "storage-30/source-metadata.json": {
+      "bytes": 16322,
+      "sha256": "65ef845b268614aacee1ca97c862564da6a435bf960f0aacb954fd76add84e38"
+    }
+  }
+}

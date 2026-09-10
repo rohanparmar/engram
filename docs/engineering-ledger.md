@@ -15289,3 +15289,15 @@ safe byte-verified additive archive and per-file proposed acceptance plans.
 Previous 139 evidence is unchanged. No implementation/parity/qualification,
 native-profile approval or device acceptance is advanced. Full gates are
 explicitly deferred for this assigned documentation/evidence-only delivery.
+
+## 2026-09-10 — Storage and native recorder source-review increment
+
+Retain the background 30-file source review (4,106 lines) of pinned storage,
+codecs, Rust recorder sources and build metadata. Exact disjoint union reaches
+183/2513 source plans, with 2330 still unreviewed. The focused checker accepts
+all supplied rows while correctly remaining BLOCKED for incomplete census.
+[Task report](task-reports/NP-GOV-01-storage-review-20260910.md) links additive
+archive, exact prior153 closure and per-file proposed acceptance plans. Prior
+153/139 artifacts are preserved; no implementation, parity, runtime, license
+clearance or qualification is inferred. Full gates are deferred by the bounded
+documentation/evidence assignment.
