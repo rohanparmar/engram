@@ -15017,3 +15017,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   links and negative fixtures, registered in root tests. The [report](task-reports/NP-GOV-01-source-review-prerequisite.md)
   distinguishes passing ten-test tooling checks from2,482 unreviewed paths and
   pending combined gates; no task or qualification status is advanced.
+
+
+## 2026-09-10 — NP-GOV-01 source-review evidence expansion
+
+Retained six disjoint pinned source-review batches (31 + 35 + 25 + 7 + 8 + 22)
+covering 128 of 2,513 tracked upstream files. The combined checker reports 2,385
+missing dispositions and zero invalid supplied plans, expected exit 1. This is
+source-review coverage, not implementation or qualification progress by count.
+
+The new archive preserves 17 byte-verified members and the exact combined union;
+its checksum, per-file evidence and remaining boundaries are in
+[the delivery report](task-reports/NP-GOV-01-review-expansion-20260910.md).
+Previous plans, source archives and receipts remain unchanged. No upstream code
+execution, native profile activation, locked-decision approval, legal clearance,
+model promotion or physical acceptance is claimed. Only documentation and
+retained review evidence change; the root implementation gates remain separate.

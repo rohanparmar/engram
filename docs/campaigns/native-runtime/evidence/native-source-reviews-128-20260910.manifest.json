@@ -1,0 +1,95 @@
+{
+  "schema_version": "engram.native-review-archive/v1",
+  "archive": "native-source-reviews-128-20260910.tar.gz",
+  "sha256": "ba3a7ab56b292c8b224bfebcff39012abff84439f10e6883fdd97295bc66b4af",
+  "upstream_commit": "3d65f28cc7a3dbb8a68780fedda09e7dfe2b15e6",
+  "upstream_tree": "328630283c0fe7e6ada3a661219274a7a374f14b",
+  "checker_revision": "6c407c70be1c3549083e841e559d5c75e5ab3ced",
+  "members": {
+    "unrouted-31/reviewed.json": {
+      "bytes": 122450,
+      "sha256": "9c33f17958a6a44fcfa6f2fb212d812e991cb04a8fa69a23fcd82420aac2ab89"
+    },
+    "unrouted-31/reviewed.md": {
+      "bytes": 39614,
+      "sha256": "b31cfda72faeee0969d0231e58d756c32381ab9ea1f726316cce417d95245107"
+    },
+    "sdk-35/reviewed.json": {
+      "bytes": 92152,
+      "sha256": "6d606f9522a77f0c5945101e3f1168575d929ec98b3d6db894903a6a1ea8bb7c"
+    },
+    "sdk-35/reviewed.md": {
+      "bytes": 21049,
+      "sha256": "7a4d04acc3a7204e5f06ddf6ae9d583a7501f4d269b521ee23c50ef86208089d"
+    },
+    "runtime-25/reviewed.json": {
+      "bytes": 81407,
+      "sha256": "c6efdee565cd5aa5044ae6c974ecf3953a7d7c9fe022ba2bed98f2bd8c5d1c09"
+    },
+    "runtime-25/reviewed.md": {
+      "bytes": 24366,
+      "sha256": "5ce7b8f7d67afa3697033a76c0080687b5ca7673c7f574057996cf4a3d5262bf"
+    },
+    "policy-build-7/reviewed.json": {
+      "bytes": 17933,
+      "sha256": "be09e9bf4efdf920f21b4e22c82ecf515cc78ec94d94e068220fb556e00384f6"
+    },
+    "policy-build-7/reviewed.md": {
+      "bytes": 6322,
+      "sha256": "c75a40c587c68af78d952d421e447a190949adb4aed22256d99415bacc985efd"
+    },
+    "module-composition-8/reviewed.json": {
+      "bytes": 42557,
+      "sha256": "43af5da19eeae60dd070983dc60173ee667e4cd51af9507dcf7a0ebd075a5ae3"
+    },
+    "module-composition-8/reviewed.md": {
+      "bytes": 12132,
+      "sha256": "e7ed4d0cdef1b7a446232f3d26bc538f4e8ce6cf5193d9a963ca22df5af774ac"
+    },
+    "transport-22/reviewed.json": {
+      "bytes": 76405,
+      "sha256": "bf8790719d38138624bdd5c70428f52d206cef01840ed3cd5d93fdd1e2d07d19"
+    },
+    "transport-22/reviewed.md": {
+      "bytes": 23360,
+      "sha256": "68b0694ad2e339ac48ec1fe83f443649d02ccd940e77a8b88cda6f16ccf7d941"
+    },
+    "combined-128/combined-reviewed-128.json": {
+      "bytes": 430808,
+      "sha256": "3a83fbe32c3ef1cd4719ecd3b2ce8ba84cc63f8223e5a92a08a59fe65c5da39e"
+    },
+    "combined-128/combined-128-provenance.json": {
+      "bytes": 280,
+      "sha256": "3c1548351186a42b7e5b0289f398b5c968e2f6abd08a16f20443d06365c38a00"
+    },
+    "combined-128/gate-summary.json": {
+      "bytes": 572,
+      "sha256": "c1119088a3d3753b2b817ed8c21db51589a21c776362e606e13076983b5489b6"
+    },
+    "combined-128/gate/source_review_report.json": {
+      "bytes": 1306943,
+      "sha256": "fc6160f68fdc688f218f49a6681192dbdac57ecd4edd0ee22e9eebb09d0f1f03"
+    },
+    "checker/native_source_review.py": {
+      "bytes": 12187,
+      "sha256": "86e431d516b75ac15e84a862fcf9ff40dbf3ae3cf1fb9bc6ffc6614a5dfa9cea"
+    }
+  },
+  "byte_verified_members": 17,
+  "disjoint_batch_counts": [
+    31,
+    35,
+    25,
+    7,
+    8,
+    22
+  ],
+  "combined_exact_union": true,
+  "tracked_files": 2513,
+  "reviewed_files": 128,
+  "remaining_files": 2385,
+  "invalid_supplied_plans": 0,
+  "implementation_status": "NOT_ASSESSED",
+  "qualification_status": "NOT_ASSESSED",
+  "scope": "Source-review plans only. Archive verification does not certify implementation, legal clearance, empirical qualification or task acceptance."
+}
