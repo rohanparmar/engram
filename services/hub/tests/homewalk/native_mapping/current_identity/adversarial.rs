@@ -77,7 +77,7 @@ async fn native_current_identity_same_preserves_distinct_observation_and_never_w
     clippy::too_many_lines,
     reason = "keep signed compensation lineage and its public admission/normalization sequence together"
 )]
-async fn prepare_compensation(
+pub(in super::super::super) async fn prepare_compensation(
     all: &Value,
     run: &mut Run,
     case: &engram_hub::identity::IdentityCase,
@@ -225,7 +225,7 @@ async fn prepare_compensation(
     engram_core::entity::EventId::from_bytes(*compensation.as_bytes()).unwrap()
 }
 
-async fn reverse_same(
+pub(in super::super::super) async fn reverse_same(
     all: &serde_json::Value,
     case: &engram_hub::identity::IdentityCase,
     compensation: engram_core::entity::EventId,

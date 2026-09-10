@@ -12,7 +12,8 @@ use prost::Message;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::{fixture as original, native_mapping as mapping, setup};
+use super::super::super::super::setup;
+use super::super::super::{self as mapping, fixture as original};
 
 #[path = "cold_owner/denials.rs"]
 mod denials;

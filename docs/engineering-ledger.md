@@ -15356,6 +15356,108 @@ remain pending. This is not full E05/E07 acceptance, public transport/DTO,
 qualified native Claim/Belief, architecture approval or empirical field proof.
 
 
+## 2026-09-10 — E-07 measured Inspector read validation delivery
+
+Signed executable source `cf01b9755bfec1d67e4def7482a2935a79e02b38` passed lint, nine registered measured PostgreSQL cases within the full test prefix, recovered property validation, and seven persistent-demo tests. The full `just test` command remains FAIL after a shared-cache property executable wrote reports under its prior build worktree. Rebuilding only that package and rerunning the exact final property step passed on unchanged clean source. Independent Standards/Spec recovery reviews support aggregate coverage without repeating the successful prefix; no single full-command PASS is claimed.
+
+The append-only evidence preserves original failures, source snapshots, reviews, recovery provenance and 215 verified members; archive SHA256 `cdf1ba06750f698e5512ca40d633b6501c0751f1a73f0acd689e9899c896e8ed`. See [task report](task-reports/E-07-native-measured-read-20260910.md). This delivery adds documentation/evidence only after tested source; no additional full suite run for that documentation delta. Public DTO, canonical native Belief/Claim, Homewalk/device and native architecture approval remain pending.
+
+
+## 2026-09-10 - NP-GOV-01 adapter source review increment
+
+Additive source-only review of 13 pinned hardware adapter/registry/transport files,
+1,533 lines: 196 of 2,513 reviewed plans, 2,317 remaining. Prior183 evidence
+and rows preserved; no implementation or qualification credit.
+See [task report](task-reports/NP-GOV-01-adapter-review-20260910.md).
+Focused static schema/archive/union/link/whitespace receipts retained externally;
+full gates and all runtime/hardware checks NOT_RUN. Independent review and
+delivery remain pending. No architecture or policy approval inferred.
+
+### NP-GOV-01 adapter census independent review receipt
+
+Both frozen-candidate review axes completed with zero outstanding findings. Standards independently checked 14 archive members, unchanged prior183 rows, exact196 union and append-only ledger; Spec checked mappings and source-only acceptance boundaries. Coordinator corroborated two full pinned transport bodies,353 lines, without runtime. New source-review count is196/2513,2317 still missing; no implementation, architecture or device qualification inferred. Full review texts retained in NP-GOV-01-adapter-review-20260910.md.
+
+
+## 2026-09-10 - NP-GOV-01 vendor lifecycle source review increment
+
+Additive source-only review of 15 pinned vendor lifecycle/topology/manifest files,
+1,981 lines: 211 of 2,513 reviewed plans, 2,302 remaining. Prior196 evidence
+and rows preserved; no implementation or qualification credit.
+See [task report](task-reports/NP-GOV-01-vendor-review-20260910.md).
+Focused static schema/archive/union/link/whitespace receipts retained externally;
+full gates and all runtime/hardware checks NOT_RUN. Independent review and
+delivery remain pending. No architecture or policy approval inferred.
+
+### NP-GOV-01 vendor census independent review receipt
+
+Frozen211candidate passed both documentation review axes with zero outstanding findings. Standards verified archive/union/history; Spec verified mappings and source-only qualification limits. Coordinator independently read611lines across completeA750 and specifiedPiper sections, with pinned source identity checks. Full review texts retained in NP-GOV-01-vendor-review-20260910.md.211/2513sourceplans reviewed,2302missing; no product runtime, physical authority, native architecture approval or SDK qualification inferred.
+
+
+## 2026-09-10 — Native current identity read pending delivery
+
+The internal Inspector MemoryRead consumer now reuses the existing native
+qualification/current-identity owner without requiring numerical configuration.
+Trusted current database time remains separate from historical world selectors;
+actual signed canonical reversal yields NoLongerCurrent/UNKNOWN without read
+writes. The [bounded report](task-reports/E-07-native-identity-read-20260910.md)
+retains the first semantic RED, measurement-only compatibility RED and corrected
+11-case focused PASS. A further actual consuming visibility-fault regression
+passes denial, restoration and no-write checks with the signed declaration and
+canonical mapping receipt retained; generic source resolution may reject before
+identity dispatch, so it is not direct proof of the receipt-presence branch.
+Both independent source06 reviews found zero demonstrated defects. Canonical
+generator registration is additive; regeneration, formatting, lint, full tests,
+persistence, final review additions and durable DCO delivery remain pending.
+No full identity alternatives, public DTO/transport, positive native Belief,
+root independence, model/policy or native architecture approval is inferred.
+
+
+## E-07 Inspector native identity — final local gates and evidence
+
+Clean source `9015b7863a69647e6265bc51e3538109b4f9c29a` passed final lint (58.242s), full test (1946.812s) and explicit persistence (7 cases,87.812s test/88.047s runner), unchanged before/after. The actual Inspector consumes current mapping without a MeasurementProfile and refuses reversed/unavailable lineage; no positive native qualification or read repair. The [task report](task-reports/E-07-native-identity-read-20260910.md) retains the verified246-member archive (SHA256 `05a9f310e6be0860ddcfd02e9179332a63c78a0209f89c9c5a7464fba9d16fa4`), original failures/reviews, exact source/environment and honest skipped/acceptance boundaries. Delivery review and merge remain separate; no full E07, Homewalk/device/native architecture acceptance. Documentation-only publication does not rerun runtime gates.
+
+Final independent Standards and Spec delivery reviews found zero actionable findings; their complete text and hashes are retained in the task report. Both verify the bounded claim and final local evidence; no broader task or native acceptance is inferred.
+
+
+## 2026-09-10 — Observation lineage and uncertainty RFC draft
+
+Add a new [Draft/Pending RFC](rfcs/proposed-observation-lineage-and-uncertainty.md)
+for the M5-009/C02 decision gap, preserving every prior RFC and glossary meaning.
+The [report](task-reports/M5-009-observation-lineage-rfc-20260910.md) records
+external proposal revision01 provenance and its original review limits. Proposed
+receiver-owned acquisition lineage, derived graph and correlation assessment
+remain distinct; unknown uncertainty requires a versioned public representation.
+Schema/encoding and bounded concurrent graph rules must be reviewed before any
+canonical write. No code, protocol, approval or task status changes; independent
+count remains zero. Proposed tests and full runtime gates are NOT RUN for this
+assigned documentation-only prerequisite. Maintainer review/decision and DCO
+delivery remain pending; no native architecture or qualification is accepted.
+
+
+### Observation lineage RFC Draft review
+
+Independent Standards and coordinator Spec reviews of the original three-path
+52cd5e4-based Draft found zero demonstrated defects. Exact review texts and
+hashes are appended to the task report; prior ledger/report history and the RFC
+proposal are preserved. Review covers a Draft discussion artifact only, not
+acceptance, schema/encoding decisions, implementation, runtime or native/policy
+approval. DCO and draft PR delivery remain pending.
+
+
+## 2026-09-10 — Integrated product status audit
+
+Added a separate [dated planning addendum](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-10.md)
+comparing original `8488338` with delivered `52cd5e4`; original plan and timeline
+remain intact. Delivered local behavior, remaining qualified-memory/native
+acceptance and draft PRs #200–202 are distinct. No implementation percentage or
+revised dates inferred from census/task counts. See [task report](task-reports/PLAN-integrated-status-20260910.md).
+Narrow links/whitespace checks PASS; fmt/lint/test and runtime NOT_RUN for this
+docs-only audit. Historical gate evidence retains exact revision and aggregate
+recovery limits. Independent review and delivery pending.
+
+Independent Standards and Spec reviews of the integrated status addendum reported zero actionable findings. Full review text is retained in the task report; the reviewed addendum remains unchanged. DCO source checkpoint and remote delivery follow separately.
+
+
 ## 2026-09-10 - CRC1.5.1 focused consumer validation
 
 Exact direct pins and root/fuzz resolver closure move crc32fast to1.5.1 with

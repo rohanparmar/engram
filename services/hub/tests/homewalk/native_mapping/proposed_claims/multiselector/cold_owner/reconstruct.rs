@@ -16,7 +16,7 @@ use engram_hub::homewalk::identities::NativeIdentityMappingOwner;
 use prost::Message;
 use serde_json::Value;
 
-use crate::{fixture, native_mapping as mapping};
+use super::super::super::super::{self as mapping, fixture};
 
 pub(super) struct Receiving {
     store: HomewalkAdmissionStore<'static>,

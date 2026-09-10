@@ -598,8 +598,9 @@ async fn measured_case(case: Case) {
         1,
         "actual consuming MemoryRead must return the retained native measurement explanation"
     );
-    let (explained_import, report) = &view.native_qualifications()[0];
-    assert_eq!(*explained_import, import_id);
+    let native = &view.native_qualifications()[0];
+    assert_eq!(native.import_id(), import_id);
+    let report = native.qualification();
     assert!(start <= report.evaluated_at() && report.evaluated_at() <= end);
     // Canonical v2 import request digest includes its explicit domain, unlike Event-wire hashes.
     let mut expected_request = Sha256::new();
