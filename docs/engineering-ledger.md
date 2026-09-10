@@ -15417,3 +15417,28 @@ root independence, model/policy or native architecture approval is inferred.
 Clean source `9015b7863a69647e6265bc51e3538109b4f9c29a` passed final lint (58.242s), full test (1946.812s) and explicit persistence (7 cases,87.812s test/88.047s runner), unchanged before/after. The actual Inspector consumes current mapping without a MeasurementProfile and refuses reversed/unavailable lineage; no positive native qualification or read repair. The [task report](task-reports/E-07-native-identity-read-20260910.md) retains the verified246-member archive (SHA256 `05a9f310e6be0860ddcfd02e9179332a63c78a0209f89c9c5a7464fba9d16fa4`), original failures/reviews, exact source/environment and honest skipped/acceptance boundaries. Delivery review and merge remain separate; no full E07, Homewalk/device/native architecture acceptance. Documentation-only publication does not rerun runtime gates.
 
 Final independent Standards and Spec delivery reviews found zero actionable findings; their complete text and hashes are retained in the task report. Both verify the bounded claim and final local evidence; no broader task or native acceptance is inferred.
+
+
+## 2026-09-10 — Observation lineage and uncertainty RFC draft
+
+Add a new [Draft/Pending RFC](rfcs/proposed-observation-lineage-and-uncertainty.md)
+for the M5-009/C02 decision gap, preserving every prior RFC and glossary meaning.
+The [report](task-reports/M5-009-observation-lineage-rfc-20260910.md) records
+external proposal revision01 provenance and its original review limits. Proposed
+receiver-owned acquisition lineage, derived graph and correlation assessment
+remain distinct; unknown uncertainty requires a versioned public representation.
+Schema/encoding and bounded concurrent graph rules must be reviewed before any
+canonical write. No code, protocol, approval or task status changes; independent
+count remains zero. Proposed tests and full runtime gates are NOT RUN for this
+assigned documentation-only prerequisite. Maintainer review/decision and DCO
+delivery remain pending; no native architecture or qualification is accepted.
+
+
+### Observation lineage RFC Draft review
+
+Independent Standards and coordinator Spec reviews of the original three-path
+52cd5e4-based Draft found zero demonstrated defects. Exact review texts and
+hashes are appended to the task report; prior ledger/report history and the RFC
+proposal are preserved. Review covers a Draft discussion artifact only, not
+acceptance, schema/encoding decisions, implementation, runtime or native/policy
+approval. DCO and draft PR delivery remain pending.
