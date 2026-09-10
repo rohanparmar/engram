@@ -417,6 +417,16 @@
       "sha256": "09c14f5d9f9e0327db4ec2d3e4715ba4179a263a118b5ffd9e576391749994ff"
     },
     {
+      "bytes": 526,
+      "path": "local-evidence/26-final-delivery-docs-check.json",
+      "sha256": "7a293949a224d5bde992fd9cd64e00eff1449b9e31803298d7d7e9544e75db85"
+    },
+    {
+      "bytes": 8219,
+      "path": "local-evidence/26-final-delivery-docs-check.log",
+      "sha256": "9b1defce88c30546ee80a2130020bca38dac48e848851abcf9b84eb5b35b29cd"
+    },
+    {
       "bytes": 1763,
       "path": "local-evidence/run-batch.py",
       "sha256": "9df6782873dde873b17c8f5cfcfe2ef8bab4bfb734d1f9857f3f1e84eb72fb3d"
