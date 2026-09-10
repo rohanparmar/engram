@@ -386,7 +386,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "dcdb1091e085f12f0779e37024f0b464678016e3423a95dd2926d39540dd2669"
+      "sha256": "5970300e273ee5f1fa15794228eb86665d5eae1eb9237472f00248ae0415af1a"
     },
     {
       "path": "python/engram/homewalk_demo.py",
@@ -1334,7 +1334,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "89107d33880aba934e01208ad0d592b736698cb39e12ce1a6dc9824474910e5a"
+      "sha256": "6d6375d96e491f58967807565f109a16b65f731232b596e0e28f99a2e19dc020"
     }
   ],
   "operation_contract_version": "engram.homewalk-operations/v2",
