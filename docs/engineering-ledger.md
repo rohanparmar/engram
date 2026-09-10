@@ -15567,3 +15567,7 @@ Both independent frozen 06 reviews found zero issues; complete texts/hashes are 
 ## 2026-09-11 — Formatter integrated validation evidence
 
 Clean d76e928 passed formatting, manifest verification, lint, complete tests (2124.289 seconds) and seven explicit persistence tests (88.869 runner seconds). Added verified 127-member [evidence archive](campaigns/persistent-memory/evidence/clang-format-validation-20260911.tar.gz) and manifest; the [task report](task-reports/M0-011-clang-format-23-1-0-20260911.md) records exact receipts, observed skips and clean-commit versus per-file hashing limits. This successor is documentation/evidence only. Local fixture success does not waive MinIO security, native/hardware or broader M0-011 acceptance. Final review and delivery remain pending.
+
+## 2026-09-11 — R1 remaining-work planning estimate
+
+Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and [planning report](task-reports/PLAN-r1-remaining-work-20260911.md) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
