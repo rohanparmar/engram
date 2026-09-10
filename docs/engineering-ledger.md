@@ -15354,3 +15354,18 @@ receipt hashes preserve its limits. Canonical generator registration is added;
 regeneration, formatting, lint/full tests/persistence and durable signed delivery
 remain pending. This is not full E05/E07 acceptance, public transport/DTO,
 qualified native Claim/Belief, architecture approval or empirical field proof.
+
+
+## 2026-09-10 - NP-GOV-01 adapter source review increment
+
+Additive source-only review of 13 pinned hardware adapter/registry/transport files,
+1,533 lines: 196 of 2,513 reviewed plans, 2,317 remaining. Prior183 evidence
+and rows preserved; no implementation or qualification credit.
+See [task report](task-reports/NP-GOV-01-adapter-review-20260910.md).
+Focused static schema/archive/union/link/whitespace receipts retained externally;
+full gates and all runtime/hardware checks NOT_RUN. Independent review and
+delivery remain pending. No architecture or policy approval inferred.
+
+### NP-GOV-01 adapter census independent review receipt
+
+Both frozen-candidate review axes completed with zero outstanding findings. Standards independently checked 14 archive members, unchanged prior183 rows, exact196 union and append-only ledger; Spec checked mappings and source-only acceptance boundaries. Coordinator corroborated two full pinned transport bodies,353 lines, without runtime. New source-review count is196/2513,2317 still missing; no implementation, architecture or device qualification inferred. Full review texts retained in NP-GOV-01-adapter-review-20260910.md.
