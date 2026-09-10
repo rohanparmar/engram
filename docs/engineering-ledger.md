@@ -15556,6 +15556,18 @@ Clean source 28ef5ad passed formatting, manifest verification, lint, full tests 
 
 Language dependency final review: both axes reported zero findings. Terminal evidence scope, original failures and both final review texts/hashes are retained in the task report. Final documentation checks passed; no source or acceptance-policy change follows the tested commit.
 
+## 2026-09-11 — clang-format candidate preparation
+
+Prepared the bounded PR #174 formatter update on unmerged language `28ef5ad`: one CI pin, canonical uv closure limited to clang-format/root requirement, and generated C-02 manifest. Own-cache CI environment and manifest verification passed; source/configuration remain unchanged. Historical 21-input ARM compatibility evidence is preserved, not relabeled as candidate full gates. Full validation, review and signed delivery remain pending. See [task report](task-reports/M0-011-clang-format-23-1-0-20260911.md).
+
+### Clang-format installed-tool checkpoint
+
+Both independent frozen 06 reviews found zero issues; complete texts/hashes are in the task report. Candidate direct/uv resolution confirms 23.1.0, exact ci-format-check passed, and just fmt passed with every tracked source byte unchanged. The existing pnpm user store was reused despite the attempted isolation override; no fresh security result is inferred. Full lint/test and delivery remain pending.
+
+## 2026-09-11 — Formatter integrated validation evidence
+
+Clean d76e928 passed formatting, manifest verification, lint, complete tests (2124.289 seconds) and seven explicit persistence tests (88.869 runner seconds). Added verified 127-member [evidence archive](campaigns/persistent-memory/evidence/clang-format-validation-20260911.tar.gz) and manifest; the [task report](task-reports/M0-011-clang-format-23-1-0-20260911.md) records exact receipts, observed skips and clean-commit versus per-file hashing limits. This successor is documentation/evidence only. Local fixture success does not waive MinIO security, native/hardware or broader M0-011 acceptance. Final review and delivery remain pending.
+
 ## 2026-09-11 — R1 remaining-work planning estimate
 
 Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and [planning report](task-reports/PLAN-r1-remaining-work-20260911.md) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
