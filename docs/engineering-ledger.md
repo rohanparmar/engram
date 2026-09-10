@@ -15548,6 +15548,14 @@ On unchanged preparation source, Python and TypeScript language gates passed 2 t
 
 Both independent frozen17 reviews report zero actionable findings; exact texts and hashes are appended to the [task report](task-reports/M0-011-language-runtime-20260911.md). Receipt18 documentation links, selftests and strict MkDocs PASS in3.572 seconds with source unchanged. Seven non-document candidate files retain reviewed06/17 identities. Full lint/test, four-language/security and signed delivery remain pending; no merge or M0-011 completion claim.
 
+
+## Language dependency final validation — 11 September 2026
+
+Clean source 28ef5ad passed formatting, manifest verification, lint, full tests (1985.843 seconds) and seven explicit persistence tests (87.157 runner seconds). The [task report](task-reports/M0-011-language-runtime-20260911.md) links the verified 250-member evidence archive, retaining both original full-test setup failures and exact cache/integration corrections. Exercised four-runtime goldens agree; no coverage, security, hardware or native acceptance is inferred beyond recorded scope. Final documentation review and delivery remain pending.
+
+
+Language dependency final review: both axes reported zero findings. Terminal evidence scope, original failures and both final review texts/hashes are retained in the task report. Final documentation checks passed; no source or acceptance-policy change follows the tested commit.
+
 ## 2026-09-11 — clang-format candidate preparation
 
 Prepared the bounded PR #174 formatter update on unmerged language `28ef5ad`: one CI pin, canonical uv closure limited to clang-format/root requirement, and generated C-02 manifest. Own-cache CI environment and manifest verification passed; source/configuration remain unchanged. Historical 21-input ARM compatibility evidence is preserved, not relabeled as candidate full gates. Full validation, review and signed delivery remain pending. See [task report](task-reports/M0-011-clang-format-23-1-0-20260911.md).
