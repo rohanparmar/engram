@@ -15021,3 +15021,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 ## 2026-09-10 — bounded Hyper PR178 integration preparation
 
 Applied reviewed Dependabot Hyper 1.11.1 update using maintainer `git cherry-pick -s -x` from 6c407c7, satisfying CONTRIBUTING.md’s explicit bot-update rule. Earlier merge-only candidate 40664f4 is preserved but superseded for delivery. Exact Edge/Inspector pins, sole root lock package delta and canonical C02 Cargo.lock hash update retain all 320 manifest members. All non-documentation source bytes match prior candidate; its nine passing C02 tests are reused as narrow evidence, with the original system-Protobuf mismatch retained in the report. Runtime, security and full gates remain pending; no main merge or canonical task completion claimed. See [bounded report](task-reports/M0-011-hyper-1-11-1-20260910.md).
+
+## 2026-09-10 — Hyper affected runtime evidence
+
+At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge, 7 Inspector, 4 Hub gRPC, 3 mTLS and 1 actual disposable-PostgreSQL sync test (24 total). Exact source/environment/log receipts and runner are preserved in the [bounded report](task-reports/M0-011-hyper-1-11-1-20260910.md) and linked checksummed archive. This documentation successor preserves tested non-documentation bytes. Full integration gates, lock/security scans and release acceptance remain pending; draftPR187 and original bot/DCO history remain intact.
