@@ -15218,3 +15218,7 @@ lint diagnostics. Box ten large awaited futures, rename two locals and document
 three ordered fixture-builder line-count allowances. Preserve every assertion,
 SQL statement and concurrency schedule; format and regenerate C-02 hashes.
 The integration report retains the failed checkpoint and pending complete gates.
+
+## 2026-09-10 — UUID1.26.0 curated lock preparation
+
+Applied PR171 with maintainer cherry-pick sign-off, preserving original bot attribution. Pinned Cargo in a private Cargo home resolves both root and fuzz graphs to UUID1.26.0 with no unrelated package changes, repairing the raw bot's stale fuzz lock. Canonical331-member manifest regenerated. [Bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) preserves authenticated source/license evidence, resolver receipts and root-owned runtime plan. No compilation/tests/full gates or main merge claimed; independent review and release/security acceptance remain pending.
