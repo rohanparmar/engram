@@ -2,6 +2,7 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cases=(
+  world_diff::atomic_world_diff_retains_generic_homewalk_qualification_refusal
   inspector_legacy_history_writer_and_exact_retry_remain_valid
   homewalk_generic_supports_cannot_project_without_source_qualification
   generic_correction_cannot_launder_homewalk_origin_across_keys

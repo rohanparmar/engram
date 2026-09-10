@@ -15222,3 +15222,20 @@ The integration report retains the failed checkpoint and pending complete gates.
 ## 2026-09-10 — Cryptography50.0.1 focused dependency integration
 
 Maintainer-signed cherry-pick of PR173 preserves original bot history and advances only exact cryptography pins/lock artifacts plus canonical331-member consumer hashes. Isolated Python3.12.13 loaded cryptography50.0.1/OpenSSL4.0.2;136 focused Python tests, exact20-member golden regeneration and Python golden runtime passed. The [bounded report](task-reports/M0-011-cryptography-50-0-1-20260910.md) binds archive receipts to clean testedcdeb6a5 and retains source/license/qualification limits. Independent review, combined full gates and security/release acceptance remain pending.
+
+
+## 2026-09-10 — Atomic exact world-record diff prerequisite
+
+Add one internal two-cut diff over the existing verified canonical world reader,
+sharing one read-only repeatable-read transaction and timestamp. Preserve exact
+record/world-time semantics, complete-key scope, current-pointer independence
+and whole-request refusal. Five focused new tests include actual concurrent
+canonical projection, corruption/hidden parents, no-write hashes and genuine
+Homewalk-origin qualification refusal. Retain the initial missing-interface RED,
+rejected claims-policy scheduling fixture, corrected Entity gate, test-length
+Clippy failure and bounded-copy resource correction with exact receipts in the
+[new task report](task-reports/E-07-atomic-world-diff-20260910.md).
+All new ignored cases are registered in their default suites; canonical C-02
+generation verifies333members. This is not E-07 completion, current consent,
+a public route, optional-native approval or field/model/Homewalk qualification.
+Root-owned combined gates remain pending; prior reports and planning are intact.
