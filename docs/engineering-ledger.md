@@ -15478,6 +15478,10 @@ Full gates, independent final review and DCO delivery remain pending; no merge,
 M0-011 completion, runtime-wide or device qualification claimed. Historical
 preparation/failure/review evidence and six-path freeze are preserved externally.
 
+### 2026-09-11 — CRC32fast final local validation
+
+CRC candidate02e98453 passed corrected lint, full just test (1930.697s), and explicit persistence7tests; clean source unchanged. Added111-member archive with original failures/source/review/provenance and verified member manifest; full details and limits in M0-011-crc32fast-pinned-validation-20260910 report. No M0-011 completion, hosted/hardware/platform or policy approval inferred. Final delivery review/merge pending.
+
 
 ### 2026-09-11 — M0-011 BLAKE31.8.7 resolver checkpoint (not delivered)
 
