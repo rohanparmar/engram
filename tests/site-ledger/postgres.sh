@@ -330,6 +330,17 @@ test_target_for() {
     inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection \
       |inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_explanation_uses_retained_source_and_current_consent \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_profile_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_actor_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_candidate_substitution_refuses_whole_read \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_selector_substitution_refuses_whole_read \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured \
+      |inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_refuses_oversized_retained_response \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_retained_coordinates_and_unknown_uncertainty \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_profile_stays_unknown \
@@ -510,6 +521,17 @@ default_tests=(
   inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection
   inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks
   inspector::world_tests::native::measured::inspector_world_native_measurement_explanation_uses_retained_source_and_current_consent
+  inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_profile_stays_unknown
+  inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_actor_stays_unknown
+  inspector::world_tests::native::measured::inspector_native_measurement_http_candidate_substitution_refuses_whole_read
+  inspector::world_tests::native::measured::inspector_native_measurement_http_selector_substitution_refuses_whole_read
+  inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured
+  inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner
+  inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events
+  inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown
+  inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields
+  inspector::world_tests::native::measured::inspector_native_measurement_http_refuses_oversized_retained_response
+  inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_retained_coordinates_and_unknown_uncertainty
   inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty
   inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown
   inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_profile_stays_unknown

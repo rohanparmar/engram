@@ -246,7 +246,7 @@ pub(super) struct Run {
     pub(super) document_manifest: Vec<u8>,
 }
 
-async fn model_binding(
+pub(super) async fn model_binding(
     all: &Value,
     request: &HomewalkVerifiedImportRequest,
     payloads: &BTreeMap<Vec<u8>, Vec<u8>>,

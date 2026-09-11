@@ -30,6 +30,7 @@ engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" 
 engram-rerun-adapter = { path = "../../adapters/rerun", version = "=0.1.0-dev.0" }
 engram-skill = { path = "../../crates/engram-skill", version = "=0.1.0-dev.0" }
 engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
+engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 http-body-util = "=0.1.5"
 hyper = "=1.11.1"
 hyper-util = { version = "=0.1.20", default-features = false, features = ["client", "client-legacy", "http1", "tokio"] }
@@ -44,7 +45,6 @@ tokio-postgres = { version = "=0.7.18", features = ["with-chrono-0_4", "with-ser
 uuid = { version = "=1.26.0", features = ["serde"] }
 
 [dev-dependencies]
-engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 tower = { version = "=0.5.3", features = ["util"] }
 
 [lints]

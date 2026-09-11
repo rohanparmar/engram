@@ -1,0 +1,47 @@
+{
+  "command": [
+    "./scripts/mise.sh",
+    "exec",
+    "--",
+    "bash",
+    "scripts/docs.sh",
+    "links"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-measurement-consumer-20260911",
+  "environment_overrides": {
+    "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+    "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+    "CARGO_TARGET_DIR": "/Users/rohanparmar/Desktop/engram-e05-current-identity-report/.cache/target",
+    "CARGO_BUILD_JOBS": "2",
+    "ENGRAM_BUILD_GIT_SHA": "84ce30983c42f8095e0361840452319c77db0130",
+    "ENGRAM_BUILD_GIT_DIRTY": "1",
+    "SOURCE_DATE_EPOCH": "1789128835",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ENGRAM_DATABASE_TEST_IMAGE": "sha256:7b03c974aff38e7dfbdb4544b0f07e584d97b26c862fa8eb8285f75154853998",
+    "PATH": "/Users/rohanparmar/Desktop/engram-measurement-consumer-20260911/.venv/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0DSXZIJ:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin"
+  },
+  "before": {
+    "head": "84ce30983c42f8095e0361840452319c77db0130",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-07-measurement-consumer-20260911.md\n?? docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.manifest.json\n?? docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.tar.gz\n",
+    "sha256": {
+      "docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.manifest.json": "668852a4e29a46e8ac8653a15863472ed57710a781c51396ec5c7b27573c7371",
+      "docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.tar.gz": "8e30614a334b72a67307fa6f71bf11018b7a940354c52be98c83c74a8640aa10",
+      "docs/engineering-ledger.md": "1284c46f8fccb3d7ed1f9f1cea97689c965b031d6f0f6a0540db5a1f11202ff9",
+      "docs/task-reports/E-07-measurement-consumer-20260911.md": "6cba79bfca063400b78b923b511dfce21887fbe6432f919bce78b951e5546bdb"
+    }
+  },
+  "after": {
+    "head": "84ce30983c42f8095e0361840452319c77db0130",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-07-measurement-consumer-20260911.md\n?? docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.manifest.json\n?? docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.tar.gz\n",
+    "sha256": {
+      "docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.manifest.json": "668852a4e29a46e8ac8653a15863472ed57710a781c51396ec5c7b27573c7371",
+      "docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.tar.gz": "8e30614a334b72a67307fa6f71bf11018b7a940354c52be98c83c74a8640aa10",
+      "docs/engineering-ledger.md": "1284c46f8fccb3d7ed1f9f1cea97689c965b031d6f0f6a0540db5a1f11202ff9",
+      "docs/task-reports/E-07-measurement-consumer-20260911.md": "6cba79bfca063400b78b923b511dfce21887fbe6432f919bce78b951e5546bdb"
+    }
+  },
+  "source_unchanged": true,
+  "exit_code": 0,
+  "elapsed_seconds": 3.3429793340037577,
+  "log_sha256": "cbdcfc8c2146ce181724496af8979f8778a231bfcaaeeaeed043451391ef0500"
+}

@@ -187,14 +187,39 @@
         </div>
       </section>
       <section class="query-panel" aria-labelledby="native-identity-title">
-        <h2 id="native-identity-title">Check identities in a source import</h2>
-        <p>Use the import receipt ID. This checks that import's current source reviews separately from the Entity above.</p>
+        <h2 id="native-identity-title">
+          Check identities and measurements in a source import
+        </h2>
+        <p>
+          Use the import receipt ID. This checks that import's current source
+          reviews separately from the Entity above.
+        </p>
         <form id="native-identity-form" class="query-form">
-          <label class="field"><span>Import ID</span><input id="native-import-id" autocomplete="off" spellcheck="false" required /></label>
+          <label class="field"
+            ><span>Import ID</span
+            ><input
+              id="native-import-id"
+              autocomplete="off"
+              spellcheck="false"
+              required
+          /></label>
           <button type="submit">Check source identities</button>
+          <button
+            id="native-measurements-button"
+            type="button"
+            aria-busy="false"
+          >
+            Check source measurements
+          </button>
         </form>
-        <p id="native-identity-status" role="status">Uses the API URL and Memory capability above.</p>
+        <p id="native-identity-status" role="status">
+          Uses the API URL and Memory capability above.
+        </p>
         <div id="native-identity-results" tabindex="-1"></div>
+        <p id="native-measurements-status" role="status" aria-live="polite">
+          Measurements use the same import and current Memory capability.
+        </p>
+        <div id="native-measurements-results" tabindex="-1"></div>
       </section>
     </main>
     <script type="module" src="../memory-inspector.js"></script>

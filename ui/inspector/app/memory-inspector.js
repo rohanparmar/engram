@@ -761,16 +761,16 @@ function validateNativeIdentityReport(payload, expectedImport = null) {
   return payload;
 }
 
-async function nativeIdentityJson(fetcher, url, options) {
+async function nativeSourceJson(fetcher, url, options) {
   const response = await fetcher(url, options);
   if (!response.ok) {
     response.body?.cancel().catch(() => {});
     throw new Error(
-      "Native identity read is unavailable. Check current access and retry.",
+      "Native source read is unavailable. Check current access and retry.",
     );
   }
   const reader = response.body?.getReader();
-  if (!reader) throw new Error("Native identity response is unavailable.");
+  if (!reader) throw new Error("Native source response is unavailable.");
   const chunks = [];
   let size = 0;
   try {
@@ -781,7 +781,7 @@ async function nativeIdentityJson(fetcher, url, options) {
       if (size > 1_048_576) {
         reader.cancel().catch(() => {});
         throw new Error(
-          "Native identity response exceeds its bounded byte limit.",
+          "Native source response exceeds its bounded byte limit.",
         );
       }
       chunks.push(value);
@@ -798,7 +798,7 @@ async function nativeIdentityJson(fetcher, url, options) {
   try {
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch {
-    throw new Error("Native identity response is unavailable or invalid.");
+    throw new Error("Native source response is unavailable or invalid.");
   }
 }
 
@@ -823,7 +823,7 @@ export async function openNativeIdentityReport(
   const deadline = AbortSignal.timeout(35_000);
   options.signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   return validateNativeIdentityReport(
-    await nativeIdentityJson(fetcher, url.href, options),
+    await nativeSourceJson(fetcher, url.href, options),
     id,
   );
 }
@@ -834,6 +834,402 @@ export function renderNativeIdentityReport(payload) {
     <p>Import <code>${escapeHtml(payload.import_id)}</code>. These source reviews do not establish qualified memory or associate every candidate with the Entity open above.</p>
     ${exactTime(payload.checked_at, "Unavailable", "native identity checked_at")}
     ${payload.identity_checks.length ? `<ol class="card-list">${payload.identity_checks.map((check) => `<li><article><header><strong>${escapeHtml(check.status)}</strong><code>${escapeHtml(check.candidate_id)}</code></header><p>${escapeHtml(check.external_identity_id)}</p>${check.status === "CURRENT" ? `<p>Current reviewed identity</p><a href="../entities/?id=${encodeURIComponent(check.resolved_entity_id)}">Open Entity</a> <a href="../identity/?id=${encodeURIComponent(check.hypothesis_id)}">Open identity workflow</a>` : `<p>No current identity selected.</p>${check.review_hypothesis_id ? `<a href="../identity/?id=${encodeURIComponent(check.review_hypothesis_id)}">Review alternatives</a>` : "<p>Alternatives require a separately scoped identity review; retain the source candidate ID.</p>"}`}</article></li>`).join("")}</ol>` : '<p class="quiet">No source identity checks returned.</p>'}
+    </section>`;
+}
+
+function measurementObject(value, fields, label) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== fields.length ||
+    fields.some((key) => !Object.hasOwn(value, key))
+  )
+    throw new Error(`${label} must contain exactly its declared fields.`);
+}
+
+function measurementText(value, label) {
+  if (
+    typeof value !== "string" ||
+    !value.length ||
+    new TextEncoder().encode(value).length > 256 ||
+    /[\u0000-\u001f\u007f-\u009f]/.test(value)
+  )
+    throw new Error(`${label} must be bounded source text.`);
+}
+
+function measurementHash(value, label) {
+  if (typeof value !== "string" || !SHA256_HEX.test(value))
+    throw new Error(`${label} must be SHA256 hex.`);
+}
+
+function measurementUuid(value, label) {
+  if (typeof value !== "string" || !UUID_V7.test(value))
+    throw new Error(`${label} must be a canonical UUIDv7.`);
+}
+
+function measurementU64(value, label) {
+  if (
+    typeof value !== "string" ||
+    !/^(0|[1-9][0-9]{0,19})$/.test(value) ||
+    BigInt(value) > 18446744073709551615n
+  )
+    throw new Error(
+      `${label} must be an exact unsigned 64-bit decimal string.`,
+    );
+}
+
+function measurementTime(value, label) {
+  measurementObject(value, ["seconds", "nanos", "rfc3339"], label);
+  validateExactTime(value, label);
+  if (typeof value.seconds !== "string" || typeof value.rfc3339 !== "string")
+    throw new Error(`${label} must contain exact time strings.`);
+  const parts =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{9})Z$/.exec(
+      value.rfc3339,
+    );
+  if (
+    !parts ||
+    value.seconds.length > 12 ||
+    BigInt(value.seconds) < -62135596800n ||
+    BigInt(value.seconds) > 253402300799n
+  )
+    throw new Error(
+      `${label} must be canonical UTC nanoseconds within years 0001 through 9999.`,
+    );
+  const date = new Date(`${parts[1]}-${parts[2]}-${parts[3]}T00:00:00Z`);
+  const milliseconds = Date.parse(value.rfc3339);
+  if (
+    !Number.isFinite(milliseconds) ||
+    date.getUTCDate() !== Number(parts[3]) ||
+    Number(parts[4]) > 23 ||
+    Number(parts[5]) > 59 ||
+    Number(parts[6]) > 59 ||
+    BigInt(Math.floor(milliseconds / 1000)) !== BigInt(value.seconds) ||
+    Number((parts[7] || "").padEnd(9, "0")) !== value.nanos
+  )
+    throw new Error(`${label} has inconsistent exact time components.`);
+  return BigInt(value.seconds) * 1000000000n + BigInt(value.nanos);
+}
+
+function measurementArtifact(value, kind) {
+  measurementObject(
+    value,
+    ["kind", "hash_profile", "artifact"],
+    "Artifact reference",
+  );
+  measurementObject(
+    value.artifact,
+    ["name", "version", "content_hash"],
+    "Artifact version",
+  );
+  if (
+    value?.kind !== `HOMEWALK_ARTIFACT_KIND_${kind}` ||
+    value.hash_profile !== "HOMEWALK_HASH_PROFILE_SHA256_EXACT_BYTES"
+  )
+    throw new Error(
+      "Measurement artifact kind or hash profile is unsupported.",
+    );
+  measurementText(value.artifact?.name, "Artifact name");
+  measurementText(value.artifact?.version, "Artifact version");
+  measurementHash(value.artifact?.content_hash, "Artifact content hash");
+}
+
+function measurementBounds(value) {
+  if (value === null) return;
+  measurementObject(
+    value,
+    [
+      "coordinate_frame",
+      "min_x_m",
+      "min_y_m",
+      "min_z_m",
+      "max_x_m",
+      "max_y_m",
+      "max_z_m",
+    ],
+    "Bounds",
+  );
+  measurementText(value?.coordinate_frame, "Coordinate frame");
+  for (const axis of ["x", "y", "z"]) {
+    const min = value[`min_${axis}_m`];
+    const max = value[`max_${axis}_m`];
+    if (
+      typeof min !== "number" ||
+      typeof max !== "number" ||
+      !Number.isFinite(min) ||
+      !Number.isFinite(max) ||
+      min > max
+    )
+      throw new Error(
+        "Measurement bounds must contain ordered finite coordinates.",
+      );
+  }
+}
+
+function validateNativeMeasurementReport(payload, expectedImport = null) {
+  measurementObject(
+    payload,
+    [
+      "contract_version",
+      "import_id",
+      "checked_at",
+      "canonical_observations_available",
+      "validator_version",
+      "request_sha256",
+      "world_profile_sha256",
+      "source_policy_sha256",
+      "installed_measurement_artifacts",
+      "candidates",
+      "measurement_sources",
+    ],
+    "Measurement response",
+  );
+  measurementObject(
+    payload.installed_measurement_artifacts,
+    ["clock", "frame", "quality"],
+    "Installed artifacts",
+  );
+  if (
+    payload?.contract_version !==
+      "engram.native-measurement-explanation/draft-v1" ||
+    payload.canonical_observations_available !== false
+  )
+    throw new Error(
+      "Measurement response is not a supported source explanation.",
+    );
+  measurementUuid(payload.import_id, "Import ID");
+  if (expectedImport && payload.import_id !== expectedImport)
+    throw new Error("Measurement response names a different import.");
+  measurementTime(payload.checked_at, "Checked at");
+  measurementText(payload.validator_version, "Validator version");
+  for (const key of [
+    "request_sha256",
+    "world_profile_sha256",
+    "source_policy_sha256",
+  ])
+    measurementHash(payload[key], key);
+  for (const [key, kind] of [
+    ["clock", "CLOCK_QUALIFICATION"],
+    ["frame", "FRAME_QUALIFICATION"],
+    ["quality", "WORLD_PROFILE"],
+  ])
+    measurementArtifact(payload.installed_measurement_artifacts?.[key], kind);
+  const candidates = array(payload.candidates, "Candidates");
+  const sources = array(payload.measurement_sources, "Measurement sources");
+  if (candidates.length > 256 || sources.length > 256)
+    throw new Error("Measurement response exceeds its bounded item limit.");
+  const ids = new Set();
+  for (const candidate of candidates) {
+    measurementObject(
+      candidate,
+      ["candidate_id", "verdict", "reasons"],
+      "Candidate verdict",
+    );
+    measurementText(candidate?.candidate_id, "Candidate ID");
+    if (
+      ids.has(candidate.candidate_id) ||
+      !["SUPPORT", "CONTRADICT", "UNKNOWN"].includes(candidate.verdict)
+    )
+      throw new Error("Measurement candidate or verdict is ambiguous.");
+    ids.add(candidate.candidate_id);
+    const reasons = array(candidate.reasons, "Reasons");
+    if (reasons.length > 256)
+      throw new Error("Measurement reasons exceed the bounded item limit.");
+    for (const reason of reasons) {
+      measurementText(reason, "Reason code");
+      if (!/^[A-Z][A-Z0-9_]*$/.test(reason))
+        throw new Error("Measurement reason code is invalid.");
+    }
+  }
+  const events = new Set();
+  for (const source of sources) {
+    measurementObject(
+      source,
+      [
+        "event_id",
+        "actor_id",
+        "event_wire_sha256",
+        "measurement_contract_version",
+        "candidate",
+        "source_evidence",
+        "source_frame",
+        "measured_at",
+        "measurement_valid_time",
+        "clock_uncertainty_ns",
+        "subject_bounds",
+        "reference_bounds",
+        "subject_error_bound_m",
+        "reference_error_bound_m",
+        "clock_qualification",
+        "frame_qualification",
+        "quality_profile",
+      ],
+      "Measurement source",
+    );
+    measurementUuid(source?.event_id, "Measurement Event");
+    measurementUuid(source.actor_id, "Measurement actor");
+    measurementHash(source.event_wire_sha256, "Event wire hash");
+    if (
+      events.has(source.event_id) ||
+      source.measurement_contract_version !==
+        "engram.homewalk-observation-measurement/v1"
+    )
+      throw new Error("Measurement Event or contract is ambiguous.");
+    events.add(source.event_id);
+    const candidate = source.candidate;
+    measurementObject(
+      candidate,
+      [
+        "source_session_id",
+        "source_package_sha256",
+        "imported_revision",
+        "candidate_batch_event_id",
+        "candidate_batch_sha256",
+        "external_candidate_id",
+        "candidate_sha256",
+      ],
+      "Source candidate",
+    );
+    measurementText(candidate?.source_session_id, "Source session");
+    measurementText(candidate.external_candidate_id, "External candidate ID");
+    if (!ids.has(candidate.external_candidate_id))
+      throw new Error("Measurement source names an absent candidate.");
+    for (const key of [
+      "source_package_sha256",
+      "candidate_batch_sha256",
+      "candidate_sha256",
+    ])
+      measurementHash(candidate[key], key);
+    measurementUuid(
+      candidate.candidate_batch_event_id,
+      "Candidate batch Event",
+    );
+    measurementU64(candidate.imported_revision, "Imported revision");
+    if (candidate.imported_revision === "0")
+      throw new Error("Imported revision must be positive.");
+    const selectors = array(source.source_evidence, "Source evidence");
+    if (!selectors.length || selectors.length > 256)
+      throw new Error("Source evidence must have bounded selectors.");
+    for (const selector of selectors) {
+      measurementObject(
+        selector,
+        ["event_id", "evidence_ref_ordinal"],
+        "Source selector",
+      );
+      measurementUuid(selector?.event_id, "Evidence Event");
+      if (
+        !Number.isInteger(selector.evidence_ref_ordinal) ||
+        selector.evidence_ref_ordinal < 0 ||
+        selector.evidence_ref_ordinal > 255
+      )
+        throw new Error("Evidence reference ordinal is invalid.");
+    }
+    measurementText(source.source_frame, "Source frame");
+    measurementTime(source.measured_at, "Measured at");
+    const interval = source.measurement_valid_time;
+    measurementObject(interval, ["start", "end"], "Measurement interval");
+    const start = measurementTime(interval?.start, "Measurement valid start");
+    if (
+      interval.end !== null &&
+      measurementTime(interval.end, "Measurement valid end") <= start
+    )
+      throw new Error("Measurement interval must be increasing and half-open.");
+    if (source.clock_uncertainty_ns !== null)
+      measurementU64(source.clock_uncertainty_ns, "Clock uncertainty");
+    measurementBounds(source.subject_bounds);
+    measurementBounds(source.reference_bounds);
+    for (const key of ["subject_error_bound_m", "reference_error_bound_m"])
+      if (
+        source[key] !== null &&
+        (typeof source[key] !== "number" ||
+          !Number.isFinite(source[key]) ||
+          source[key] < 0)
+      )
+        throw new Error(
+          "Measurement error bound must be null or a finite nonnegative number.",
+        );
+    for (const [key, kind] of [
+      ["clock_qualification", "CLOCK_QUALIFICATION"],
+      ["frame_qualification", "FRAME_QUALIFICATION"],
+      ["quality_profile", "WORLD_PROFILE"],
+    ])
+      measurementArtifact(source[key], kind);
+  }
+  return payload;
+}
+
+export async function openNativeMeasurementReport(
+  apiBase,
+  importId,
+  capability,
+  fetcher = globalThis.fetch,
+  signal = null,
+) {
+  const token = requireCapability(capability, "Memory Inspector");
+  const id = requireUuid(importId, "Import ID");
+  const url = apiUrl(
+    apiBase,
+    `/v1/homewalk/imports/${encodeURIComponent(id)}/measurements`,
+  );
+  const deadline = AbortSignal.timeout(35_000);
+  const options = {
+    headers: { Accept: "application/json", [MEMORY_CAPABILITY_HEADER]: token },
+    cache: "no-store",
+    redirect: "error",
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+  };
+  return validateNativeMeasurementReport(
+    await nativeSourceJson(fetcher, url.href, options),
+    id,
+  );
+}
+
+function measurementFields(value) {
+  return `<dl class="detail-grid">${Object.entries(value)
+    .map(
+      ([key, item]) =>
+        `<div><dt>${escapeHtml(humanLabel(key))}</dt><dd><code>${escapeHtml(item === null ? "Unavailable" : item)}</code></dd></div>`,
+    )
+    .join("")}</dl>`;
+}
+
+function renderMeasurementArtifact(value) {
+  return measurementFields({
+    kind: value.kind,
+    hash_profile: value.hash_profile,
+    ...value.artifact,
+  });
+}
+
+export function renderNativeMeasurementReport(payload) {
+  validateNativeMeasurementReport(payload);
+  const bounds = (value) =>
+    value === null ? "<p>Bounds unavailable</p>" : measurementFields(value);
+  return `<section class="memory-section"><h2>Measurements in the selected import</h2>
+    <p>These are retained source explanations, not canonical observations. Candidate verdicts include all owner checks; geometry or freshness alone does not establish qualified memory.</p>
+    ${measurementFields({ import_id: payload.import_id, validator_version: payload.validator_version, request_sha256: payload.request_sha256, world_profile_sha256: payload.world_profile_sha256, source_policy_sha256: payload.source_policy_sha256 })}
+    <h3>Checked at</h3>${exactTime(payload.checked_at)}
+    <h3>Installed measurement artifacts</h3>${Object.values(payload.installed_measurement_artifacts).map(renderMeasurementArtifact).join("")}
+    <h3>Complete candidate verdicts</h3>${payload.candidates.length ? `<ol class="card-list">${payload.candidates.map((candidate) => `<li><strong>${escapeHtml(candidate.verdict)}</strong> <code>${escapeHtml(candidate.candidate_id)}</code>${candidate.reasons.length ? `<ul>${candidate.reasons.map((reason) => `<li><code>${escapeHtml(reason)}</code></li>`).join("")}</ul>` : "<p>No reasons returned.</p>"}</li>`).join("")}</ol>` : "<p>No candidates returned.</p>"}
+    <h3>Retained measurement sources</h3>${
+      payload.measurement_sources.length
+        ? payload.measurement_sources
+            .map(
+              (source) => `<article class="memory-section">
+      ${measurementFields({ event_id: source.event_id, actor_id: source.actor_id, event_wire_sha256: source.event_wire_sha256, measurement_contract_version: source.measurement_contract_version })}
+      <h4>Exact candidate source</h4>${measurementFields(source.candidate)}
+      <h4>Source evidence selectors</h4>${source.source_evidence.map(measurementFields).join("")}
+      <h4>Measured at</h4>${exactTime(source.measured_at)}
+      <h4>Measurement valid interval</h4>${exactInterval(source.measurement_valid_time, "Measurement valid interval")}
+      ${measurementFields({ source_frame: source.source_frame, clock_uncertainty_ns: source.clock_uncertainty_ns === null ? "Uncertainty unavailable" : source.clock_uncertainty_ns, subject_error_bound_m: source.subject_error_bound_m, reference_error_bound_m: source.reference_error_bound_m })}
+      <h4>Subject bounds (metres)</h4>${bounds(source.subject_bounds)}<h4>Reference bounds (metres)</h4>${bounds(source.reference_bounds)}
+      <h4>Signed source artifacts</h4>${[source.clock_qualification, source.frame_qualification, source.quality_profile].map(renderMeasurementArtifact).join("")}
+    </article>`,
+            )
+            .join("")
+        : "<p>No retained measurement inputs. Consult the candidate reasons above.</p>"
+    }
     </section>`;
 }
 
@@ -1383,6 +1779,62 @@ function setupNativeIdentity(apiBase, memoryCapability) {
   });
 }
 
+export function setupNativeMeasurements(
+  apiBase,
+  memoryCapability,
+  root = document,
+  fetcher = globalThis.fetch,
+) {
+  const button = root.querySelector("#native-measurements-button");
+  if (!button) return;
+  const importId = root.querySelector("#native-import-id");
+  const status = root.querySelector("#native-measurements-status");
+  const results = root.querySelector("#native-measurements-results");
+  const requests = createLatestRequestGate();
+  let controller = null;
+  function invalidate() {
+    controller?.abort();
+    requests.next();
+    results.innerHTML = "";
+    status.textContent =
+      "Check measurements again for the selected import and scope.";
+    button.setAttribute("aria-busy", "false");
+  }
+  for (const input of [apiBase, memoryCapability, importId])
+    input.addEventListener("input", invalidate);
+  button.addEventListener("click", async () => {
+    controller?.abort();
+    controller = new AbortController();
+    const sequence = requests.next();
+    results.innerHTML = "";
+    status.textContent = "Checking retained measurement sources…";
+    button.setAttribute("aria-busy", "true");
+    try {
+      const payload = await openNativeMeasurementReport(
+        apiBase.value,
+        importId.value,
+        memoryCapability.value,
+        fetcher,
+        controller.signal,
+      );
+      if (!requests.isCurrent(sequence)) return;
+      results.innerHTML = renderNativeMeasurementReport(payload);
+      status.textContent = `Returned ${payload.measurement_sources.length} retained measurement sources. These do not establish canonical observations.`;
+    } catch (error) {
+      if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;
+      results.innerHTML = stateCard(
+        "Measurements unavailable",
+        error.message,
+        "error",
+      );
+      status.textContent = "No current measurement explanation is available.";
+    } finally {
+      if (requests.isCurrent(sequence))
+        button.setAttribute("aria-busy", "false");
+    }
+  });
+}
+
 function setupInspector() {
   const resourceKind = document.body.dataset.resourceKind;
   if (!RESOURCE_KINDS.has(resourceKind)) return;
@@ -1391,6 +1843,7 @@ function setupInspector() {
   const memoryCapability = document.querySelector("#memory-capability");
   const evidenceCapability = document.querySelector("#evidence-capability");
   setupNativeIdentity(apiBase, memoryCapability);
+  setupNativeMeasurements(apiBase, memoryCapability);
   const resourceId = document.querySelector("#resource-id");
   const worldAt = document.querySelector("#world-at");
   const recordedAsOf = document.querySelector("#recorded-as-of");

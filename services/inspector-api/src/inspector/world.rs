@@ -32,6 +32,16 @@ pub(crate) type NativeIdentityReadFuture<'a> = Pin<
             + 'a,
     >,
 >;
+pub(crate) struct NativeMeasurementRead {
+    pub(super) report: NativeReviewQualification,
+    pub(super) artifacts: [engram_core::proto::HomewalkArtifactReference; 3],
+}
+pub(crate) type NativeMeasurementReadFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<NativeMeasurementRead, InspectorWorldError>> + Send + 'a>>;
+type NativeExplanation = (
+    Vec<NativeReviewQualification>,
+    Option<[engram_core::proto::HomewalkArtifactReference; 3]>,
+);
 type WorldSourceDependencies = (Vec<(Uuid, Option<u32>)>, Vec<Uuid>);
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum InspectorWorldError {
@@ -267,6 +277,30 @@ impl PostgresInspectorData {
         &self,
         import: Uuid,
     ) -> Result<Vec<NativeReviewQualification>, InspectorWorldError> {
+        self.read_native_explanation(import, false)
+            .await
+            .map(|(reports, _)| reports)
+    }
+
+    pub(super) async fn read_native_measurements_inner(
+        &self,
+        import: Uuid,
+    ) -> Result<NativeMeasurementRead, InspectorWorldError> {
+        let (mut reports, artifacts) = self.read_native_explanation(import, true).await?;
+        if reports.len() != 1 || reports[0].import_id() != import {
+            return Err(InspectorWorldError::InvalidStoredState);
+        }
+        Ok(NativeMeasurementRead {
+            report: reports.remove(0),
+            artifacts: artifacts.ok_or(InspectorWorldError::OwnerUnavailable)?,
+        })
+    }
+
+    async fn read_native_explanation(
+        &self,
+        import: Uuid,
+        require_measurements: bool,
+    ) -> Result<NativeExplanation, InspectorWorldError> {
         // The deadline includes mutex queueing and both current-use checks.
         tokio::time::timeout(std::time::Duration::from_secs(30), async {
             let installed = self
@@ -274,6 +308,13 @@ impl PostgresInspectorData {
                 .as_ref()
                 .ok_or(InspectorWorldError::OwnerUnavailable)?;
             let mut owner = installed.owner.lock().await;
+            if require_measurements && owner.measurements.is_none() {
+                return Err(InspectorWorldError::OwnerUnavailable);
+            }
+            let artifacts = owner
+                .measurements
+                .as_ref()
+                .map(|profile| profile.artifact_references().clone());
             let scope = self.ownership.context();
             let context = ClaimStoreContext::new(
                 scope.tenant_id,
@@ -314,7 +355,7 @@ impl PostgresInspectorData {
                 )
                 .await
                 .map_err(map_admission)?;
-            Ok(reports)
+            Ok((reports, artifacts))
         })
         .await
         .map_err(|_| InspectorWorldError::Database)?
