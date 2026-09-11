@@ -24,7 +24,7 @@ adapters = [
 ci = [
   "clang-format==23.1.0",
   "coverage==7.16.0",
-  "ruff==0.12.8",
+  "ruff==0.16.6",
 ]
 conformance = [
   "blake3==1.0.9",
@@ -46,6 +46,10 @@ members = ["python/*"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+
+[tool.ruff.lint]
+# Keep the pre-0.16 default baseline explicit; new rule families need a reviewed migration.
+select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["python", "tests"]

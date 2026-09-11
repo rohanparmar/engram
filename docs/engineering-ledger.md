@@ -15571,3 +15571,8 @@ Clean d76e928 passed formatting, manifest verification, lint, complete tests (21
 ## 2026-09-11 — R1 remaining-work planning estimate
 
 Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and [planning report](task-reports/PLAN-r1-remaining-work-20260911.md) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
+
+
+## 2026-09-11 — M0-011 Ruff compatibility candidate (pending delivery)
+
+Prepared isolated task/M0-011-ruff-20260911 at3a9ab62: Ruff0.16.6 with explicit prior59-rule baseline, actual26-diagnostic default RED, identical old/new enabled codes and hostile E4/E7/E9/F controls, telemetry31 tests plus33/7/5 contract controls PASS, canonical342-entry manifest regenerated. Exact report: docs/task-reports/M0-011-ruff-20260911.md. No application/test behavior edits, shared runtime, full gates, commit or merge; independent reviews and delivery pending.
