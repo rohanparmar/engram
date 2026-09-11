@@ -15827,3 +15827,18 @@ the408-entry manifest exactly. Final integrated fmt/lint/test, explicit
 persistence, delivery review/archive and merge remain pending. No runtime ran
 during integration; no DB/producer restart, Homewalk bridge/X-01, positive native
 qualification or completed E-03/E-15/R1 is inferred. See the cold-client task report.
+
+
+### E-03 native installed-client database restart preparation
+
+Prepared a separate owned-container/volume PostgreSQL-process restart composition
+from cold476, preserving the receiver-only case and original protected canonical,
+receipt/effect/current-authority assertions. Strict ownership/local endpoint,
+forced-stop and unavailable-interval helper RED/GREEN evidence is retained; seven
+no-runtime helper checks pass. Both Hub targets compile on an isolated cache;
+the compile receipt discloses a concurrent Python-only fixture correction.
+Original pnpm setup failure/unintended YAML bytes are retained; exact canonical
+YAML restored without dependency or build-script approval changes. Actual DB/Hub
+acceptance, broad lint/full/persistence, final review and delivery remain pending.
+See `docs/task-reports/E-03-native-db-restart-20260911.md`; Homewalk producer/outbox
+remains owned by the other laptop. No full E-03/IP-M01/R1 or crash-durability claim.

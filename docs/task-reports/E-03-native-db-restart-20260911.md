@@ -1,0 +1,57 @@
+# E-03 native installed client through PostgreSQL process restart — 2026-09-11
+
+Status: implementation and no-runtime helper checks prepared; actual PostgreSQL/Hub acceptance, broad lint/full/persistence and delivery pending. Branch `task/E-03-native-db-restart-20260911` starts from cold candidate `47643381ee4ea609be63c0b856d7d3e9a1e3e0bb`. This is a bounded user-assigned follow-up, not completion of E-03, E-15, IP-M01, X-01 or R1.
+
+## Contract and composition
+
+Integrated product IP-M01 (`docs/planning/2026-09-10-integrated-product/PRODUCT_SPEC.md:162`) requires retained evidence and exact retries across database restart. Frozen campaign E-03 (`docs/campaigns/persistent-memory/sources/DEMO_TASKS.jsonl:9`) requires one logical session/effect set after restart and refuses changed content under the same import key. `specs/homewalk-demo/v1/local-receiving.md` retains REVIEW_PENDING/no canonical memory effects; protobuf/OpenAPI/source policy/current consent are unchanged.
+
+The original receiver-only installed-client case remains registered unchanged in the ordinary suite, sharing its ordered journey assertions with the new dedicated selector:
+`native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart`.
+The new case joins the first Hub child, drops its admin connection, stops/starts only its harness-owned PostgreSQL container, observes an unavailable interval and reconnects. Changed postmaster timestamp plus unchanged cluster system identifier/database OID distinguish actual process recreation from reseeding. It then reuses exact caller command/scope/key/originals, receipt/effect inventory and current withdrawal/revoked import-grant assertions. Pre-import protected canonical rows remain checked independently of the post-import inventory.
+
+The single-selector harness allocates a unique labeled volume and container, pins a local Docker endpoint, captures immutable container ID and verifies labels/mount before fixture writes. Mixed-selector restart invocation refuses before Docker. Ordinary/default harness invocation never receives restart authority. The helper revalidates exact ownership before stop/start and after readiness; exit137/OOM/still-running stop cannot count as graceful acceptance. A failed SQL probe while the container is stopped records actual unavailability; final TCP SQL readiness is bounded. Structured successful proof is exposed with `--show-output`, preserving the existing exact-one-test success guard. Hub environment is already cleared; installed CLI explicitly removes the ownership descriptor variable. The full test script schedules this acceptance in its own disposable invocation, not the shared ordinary case loop.
+
+## Observed preparation evidence
+
+External original receipts/logs/source bodies: `/tmp/engram-native-db-restart-20260911`.
+
+- Helper01 RED: missing owned restart helper;02 GREEN three ownership/stop cases.
+- Reviewer identified null-owner matching absent labels.03 was an endpoint-shape setup mismatch, not the intended defect proof.04 actual RED showed inspect reached with null owner;05 GREEN verifies rejection before Docker inspection.
+- 06 RED allowed forced-stop exit137;07 GREEN refuses it.08 shell syntax PASS.
+- 09 verified copied pinned mise executable;10 APFS-cloned terminal cold dependency cache and cleared workspace package artifacts, leaving original cache untouched.
+- 11 isolated frozen offline Python bootstrap PASS.12 pnpm bootstrap failed on unapproved esbuild scripts and added unintended ignoredBuilds metadata; exact bytes retained externally and original HEAD YAML restored.13 frozen offline `--ignore-scripts` bootstrap PASS. No pin, lock or build-script approval change remains.
+- 14 canonical formatting PASS with expected edits.15 RED accepted a successful SQL probe in the stopped interval.16 attempted GREEN failed because the mock still returned success;18 corrected mock GREEN. Both original failures remain.
+- 17 both Hub test targets compile PASS in35.783116500 seconds. The Rust source snapshot was unchanged during compilation; the encompassing receipt honestly records a Python-only fixture change, not globally clean source. Log SHA256 `b6169ac953959cbb9f13aa278bcc8f4b04c6fec746d2297c294a68b005899abe`.
+- 19 no-runtime helper suite PASS seven cases, including mixed-selector refusal before Docker. These mocked command/ownership proofs are not actual database restart evidence.
+
+No Docker operations, actual DB/Hub tests, broad lint/full/persistence, push, PR or merge were performed in this preparation. Parent owns the database lease and independent frozen review. Final source formatting/manifest and signed preparation commit are recorded in the following append when observed.
+
+## Limits and rollback
+
+Synthetic REVIEW_PENDING composition is not real Homewalk producer/outbox/capture, positive native qualification, crash/power-loss durability or full cold producer journey. Graceful PostgreSQL process restart is the acceptance under test; no result is claimed before actual runtime. No production code, schema, migration, dependency, policy, retention/consent, physical dispatch or model change. Rollback removes additive test support, selector and its separate suite invocation while preserving the receiver-only test and existing source contracts.
+
+## Final preparation source
+
+Independent design feedback was incorporated before freeze: successful proof uses
+`--show-output` rather than nocapture, keeping the exact named-case guard intact;
+new volumes refuse preexistence and verify the owner label before mounting;
+cleanup verifies the captured container identity and labels, logs successful
+owned removal and turns a failed removal into a failed harness result.
+Formatting20 passed with expected formatting changes in4.532110541 seconds.
+Final helper21 passed seven no-runtime cases in0.103760958 runner seconds;
+final shell22 syntax passed. Manifest23 was the drift checker before regeneration,
+so its expected drift failure is retained; the subsequent canonical --write and
+verification receipts establish current generated identities. No manifest bytes
+were hand-edited. Actual database acceptance and all broad delivery gates remain
+pending; these observations do not promote mocked tests to DB restart proof.
+
+Final formatter24 passed unchanged in4.971417125 seconds. Canonical manifest
+write25/check26 passed410 entries. Final compile27 passed both targets unchanged
+in0.400383292 seconds (no acceptance tests executed), log SHA256
+`1cba840e495bf16186157ce8f325c78428e00d52994f80fee6fc49c247df473b`.
+A final shell-only adjustment keeps the Docker option array nonempty on the
+ordinary path for older bash nounset behavior; no Rust changes followed compile27.
+Shell28 and seven-helper29 passed; canonical write30/check31 passed410 entries.
+The remaining source diff is test support/harness, their registrations/generated
+manifest and documentation only. Signed preparation is not runtime delivery.

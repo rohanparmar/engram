@@ -149,13 +149,28 @@ fn stop(process: &mut Process, configuration: &StartupFiles, secret: &str) -> u3
     id
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "keep persisted caller input, actual binary restarts and current-state refusals in one ordered acceptance"
-)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "actual local Hub binary and installed CLI through dedicated disposable PostgreSQL"]
 async fn native_installed_client_reconciles_after_receiver_process_restart() {
+    journey(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "actual database process restart requires single-selector owned container and volume"]
+async fn native_installed_client_reconciles_after_database_process_restart() {
+    journey(true).await;
+}
+
+async fn database_identity(admin: &tokio_postgres::Client) -> (String, String, String) {
+    let row = admin.query_one("SELECT pg_postmaster_start_time()::text, (pg_control_system()).system_identifier::text, (SELECT oid::text FROM pg_database WHERE datname = current_database())", &[]).await.unwrap();
+    (row.get(0), row.get(1), row.get(2))
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "keep persisted caller input, actual restarts and current-state refusals in one ordered acceptance"
+)]
+async fn journey(restart_database: bool) {
     let cli = tokio::task::spawn_blocking(install_cli).await.unwrap();
     let all = fixture::fixture();
     let prepared = fixture::prepare(&all).await;
@@ -190,7 +205,7 @@ async fn native_installed_client_reconciles_after_receiver_process_restart() {
     } = prepared;
     drop((store, journal));
     let originals = retained_files(&configuration.root);
-    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let mut admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let before_import = inventory(&admin).await;
     let mut receiver = Process::start(configuration.command());
     let oracle_receipt = cli.installation.0.join("undelivered-receipt-oracle.pb");
@@ -247,6 +262,50 @@ async fn native_installed_client_reconciles_after_receiver_process_restart() {
         }
     }
     let first_pid = stop(&mut receiver, &configuration, &secret);
+    if restart_database {
+        let before = database_identity(&admin).await;
+        drop(admin);
+        let proof = tokio::task::spawn_blocking(|| {
+            let descriptor = std::env::var("ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR")
+                .expect("only the dedicated owned-container harness may restart PostgreSQL");
+            let output = std::process::Command::new("python3")
+                .arg(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../tests/site-ledger/owned_restart.py"
+                ))
+                .arg(descriptor)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned PostgreSQL restart failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+        })
+        .await
+        .unwrap();
+        assert_eq!(proof["observed_stopped"], true);
+        assert_eq!(proof["database_unavailable_observed"], true);
+        assert_eq!(proof["ready"], true);
+        admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+        let after = database_identity(&admin).await;
+        assert_ne!(
+            before.0, after.0,
+            "PostgreSQL postmaster must actually change"
+        );
+        assert_eq!(
+            (&before.1, &before.2),
+            (&after.1, &after.2),
+            "same cluster and database must survive"
+        );
+        println!(
+            "native_database_restart_proof={}",
+            serde_json::json!({"resource": proof, "before": before, "after": after})
+        );
+        assert_eq!(inventory(&admin).await, committed);
+        assert_eq!(retained_files(&configuration.root), originals);
+    }
     receiver = Process::start(configuration.command());
     assert_ne!(receiver.child.id(), first_pid);
     assert_eq!(retained_files(&configuration.root), originals);

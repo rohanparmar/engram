@@ -10,6 +10,27 @@ fail() {
   exit 1
 }
 
+restart_selector="native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart"
+restart_owner=""
+restart_descriptor=""
+restart_volume=""
+unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
+for selected in "$@"; do
+  if [[ "$selected" == "$restart_selector" ]]; then
+    (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
+    restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+    restart_volume="${restart_owner}-data"
+    restart_endpoint="${DOCKER_HOST:-}"
+    if [[ -z "$restart_endpoint" ]]; then
+      restart_context="$(docker context show)"
+      restart_endpoint="$(docker context inspect "$restart_context" --format '{{.Endpoints.docker.Host}}')"
+    fi
+    [[ "$restart_endpoint" == unix:///* && "$restart_endpoint" != *$'\n'* && "$restart_endpoint" != *$'\r'* ]] \
+      || fail "restart requires a pinned local Docker endpoint"
+    docker() { command docker --host "$restart_endpoint" "$@"; }
+  fi
+done
+
 source "$repo_root/tests/homewalk_demo/current_identity_cases.sh"
 
 test_target_for() {
@@ -197,6 +218,7 @@ test_target_for() {
       |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::cold_client::native_installed_client_reconciles_after_receiver_process_restart \
+      |native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart \
       |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
       |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
       |native_startup::native_startup_rejects_ambiguous_receiver_endpoint \
@@ -415,7 +437,26 @@ cleanup() {
     printf '\nPostgreSQL container log tail:\n' >&2
     docker logs --tail 200 "$container" >&2 || true
   fi
-  docker rm --force "$container" >/dev/null 2>&1 || true
+  if [[ -z "$restart_owner" ]]; then
+    docker rm --force "$container" >/dev/null 2>&1 || true
+  elif [[ "$(docker inspect --format '{{index .Config.Labels "org.engram.native-db-restart"}}' "$container" 2>/dev/null || true)" == "$restart_owner" ]]; then
+    cleanup_id="$(docker inspect --format '{{.Id}}' "$container")"
+    if [[ -z "${restart_id:-}" || "$cleanup_id" == "$restart_id" ]]; then
+      if docker rm --force "$cleanup_id" >/dev/null 2>&1; then
+        printf 'Removed owned restart container: %s\n' "$cleanup_id"
+      else
+        status=1
+      fi
+    fi
+  fi
+  if [[ -n "$restart_volume" ]] && [[ "$(docker volume inspect --format '{{index .Labels "org.engram.native-db-restart"}}' "$restart_volume" 2>/dev/null || true)" == "$restart_owner" ]]; then
+    if docker volume rm "$restart_volume" >/dev/null 2>&1; then
+      printf 'Removed owned restart volume: %s\n' "$restart_volume"
+    else
+      status=1
+    fi
+  fi
+  if [[ -n "$restart_descriptor" ]]; then rm -f "$restart_descriptor"; fi
   exit "$status"
 }
 trap cleanup EXIT
@@ -426,11 +467,33 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build --tag "$image" "$repo_root/db/container"
 fi
 
-docker run --detach --name "$container" \
+restart_options=(--detach --name "$container")
+if [[ -n "$restart_owner" ]]; then
+  if docker volume inspect "$restart_volume" >/dev/null 2>&1; then
+    fail "restart volume already exists; refusing reuse"
+  fi
+  docker volume create --label "org.engram.native-db-restart=$restart_owner" "$restart_volume" >/dev/null
+  [[ "$(docker volume inspect --format '{{index .Labels "org.engram.native-db-restart"}}' "$restart_volume")" == "$restart_owner" ]] \
+    || fail "new restart volume ownership does not match"
+  restart_options+=(--label "org.engram.native-db-restart=$restart_owner" --mount "type=volume,src=$restart_volume,dst=/var/lib/postgresql")
+fi
+docker run "${restart_options[@]}" \
   --env POSTGRES_DB=engram \
   --env POSTGRES_PASSWORD=postgres \
   --publish 127.0.0.1::5432 \
   "$image" >/dev/null
+
+if [[ -n "$restart_owner" ]]; then
+  restart_descriptor="$(mktemp "${TMPDIR:-/tmp}/engram-native-db-restart.XXXXXX")"
+  restart_id="$(docker inspect --format '{{.Id}}' "$container")"
+  python3 - "$restart_descriptor" "$restart_id" "$restart_owner" "$restart_volume" "$restart_endpoint" <<'PYDESC'
+import json, sys
+from pathlib import Path
+Path(sys.argv[1]).write_text(json.dumps(dict(zip(("container", "owner", "volume", "endpoint"), sys.argv[2:], strict=True))))
+PYDESC
+  python3 "$repo_root/tests/site-ledger/owned_restart.py" --verify-only "$restart_descriptor"
+  export ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR="$restart_descriptor"
+fi
 
 ready=false
 for ((attempt = 1; attempt <= 600; attempt += 1)); do
@@ -926,6 +989,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
       "$acceptance_test" -- --exact --ignored --test-threads=1
     )
   fi
+  if [[ "$acceptance_test" == "$restart_selector" ]]; then test_command+=(--show-output); fi
   if ! test_output="$("${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2
     fail "acceptance case failed: $acceptance_test"

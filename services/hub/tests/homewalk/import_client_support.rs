@@ -164,6 +164,7 @@ fn run_cli(
     command
         .current_dir(directory)
         .env("PYTHONDONTWRITEBYTECODE", "1")
+        .env_remove("ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR")
         .env_remove("PYTHONPATH")
         .env_remove("PYTHONHOME")
         .args([
