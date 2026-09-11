@@ -3,10 +3,12 @@
 
 ## Read first: final bounded validation
 
-The compiler input/result lifecycle correction passed six focused Node tests,
-the actual synthetic-fixture browser check, and all three required root gates on
-clean unchanged `7daad1cfd03495d5baf638a0ddabbdd87a87bfbd`. The browser DOM log is
-the direct clearing proof; the screenshot captures only its viewport. Full14
+The compiler input/result lifecycle correction passed six focused Node tests
+and the actual synthetic-fixture browser check during development. Those earlier
+checks retain the source-snapshot and formatting limits described below. All three
+required root gates later passed on clean unchanged
+`7daad1cfd03495d5baf638a0ddabbdd87a87bfbd`. The browser DOM log is the direct
+clearing proof; the screenshot captures only its viewport. Full14
 records 367 site-ledger and
 35 projection-guard
 selected cases with named nonignored successes. Its 526
