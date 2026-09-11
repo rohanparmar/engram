@@ -15807,3 +15807,15 @@ source recovery, prerequisite bundle boundaries and historical evidence limits.
 Packaging false-positive and derived-audit corrections did not rerun or change
 product gates. Final documentation review and DCO delivery remain separate;
 this does not complete M0-011, MinIO, Homewalk or R1.
+
+
+### M0-011 Ruff: final delivery reviews
+
+Both review axes at clean a2e92a5 report zero new findings and verify the exact
+764-member archive, 567 source references, 42 receipt pairs, original limitations
+and complete delivered ledger prefix. Documentation20 passed in3.271068791s on
+the same clean unchanged checkpoint. Exact reviews and docs receipt/log are
+retained in `engram-ruff-delivery-20260911.json` alongside the archive; the report
+records reviewer authorship limits. Actual M0-011-prefixed DCO squash is required
+to close the historical task-prefix finding. This append contains documentation
+and evidence only and makes no broader M0-011, MinIO or R1 acceptance claim.
