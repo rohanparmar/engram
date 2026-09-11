@@ -15713,3 +15713,66 @@ manifest update is not included. Lint38, full39 and persistence40 are the clean
 unchanged f849444 gates. The task report now preserves that precise distinction.
 No tests or archived receipts were rewritten, and no runtime rerun is needed to
 correct this documentation claim.
+
+## 2026-09-11 — E-15 private native import client candidate
+
+Engram-owned verified-import Python transport, fresh CLI, canonical bounded failure
+decoder and standard uv_build package added on delivered16708dc. Exact v2 request
+bytes/key, local expected scope, whole network deadline, unambiguous HTTP framing
+and typed correlated receipts/failures preserve existing server authority. No
+Homewalk bridge/outbox or task-state change; other-laptop ownership remains explicit.
+
+Actual RED/GREEN includes missing CLI, redacted inputs, TCP submit/receipt, framing,
+unknown scope, descriptor exhaustion and typed400profile preservation. Root12
+20selectedtestsPASS24.435s unchanged; transport31 12focusedtestsPASS15.546s unchanged.
+Offlinepackage06 passed wheel/sdist/isolatedinstall/help after exactlockedprotobuf
+wheel download05; earlier cache/invocation failures remain retained. Rootfmt10/15
+passed with expected edits. The actual configured Hub installed-client acceptance
+is registered but NOT_RUN while predecessorPR215 owns the PostgreSQL runtime.
+Fullfmt/lint/test/persistence, independentreviews and archive/delivery remainpending;
+see docs/task-reports/E-15-import-client-20260911.md. No E15/R1/realcapture/positive
+qualification, receiver/DBprocessrestart or MinIO completion is inferred.
+
+## 2026-09-11 — Native evidence delivery and import client integration
+
+PR215 is merged at93cae63b24162c6d330b9db815beeef9b74a14d1 with the E-07
+task prefix and DCO. Both final review axes have no remaining delivery blockers;
+the earlier formatting-provenance finding is corrected explicitly. The retained
+398-member archive preserves the tested source, failures and qualification limits.
+
+PR216 remains draft. Installed CLI against the actual configured Hub passed at
+clean55db946: lost postcommit response, same-key exact replay, correlated receipts,
+conflicts and current authority transitions. The first lint found two test-helper
+style issues; both were corrected without changing assertions or deadlines.
+Integration e8adba0 incorporates delivered PR215, preserves both ledger appends
+and canonical generator additions, and regenerates406 manifest entries. Final
+fmt/lint/test/persistence and reviewed archive delivery remain pending. Full E-15,
+R1, real Homewalk producer qualification and other-laptop bridge work remain open.
+
+### E-15 native import client: terminal local gates and retained delivery evidence
+
+Clean unchanged b548fc469 passed integrated fmt23/lint24, full34 in
+2431.255368541s and all seven explicit persistence35 tests with no skips in
+89.969787958s. The actual installed-client PostgreSQL acceptance is separately
+recorded, including its full34 selection; packaging build/rebuild/install/help
+is distinct. Earlier tool-cache and generated-bytecode failures remain preserved.
+
+The private wheel/sdist and 437-member evidence archive are retained at
+`docs/campaigns/persistent-memory/evidence/engram-native-import-client-validation-20260911.tar.gz`,
+SHA256 `45891feb042945545016619f05a8bf254daec9c78d781e438a318ff8e06ff2e8`. Exact member readback passed;
+known source bodies are retained, with ten earlier raw-only historical limits
+explicit. Detailed commands, hashes, skip dispositions, prerequisite bundle
+boundaries and limitations are in `docs/task-reports/E-15-import-client-20260911.md`.
+Final documentation review and DCO delivery follow separately. This does not
+complete E-15, R1, the other laptop's Homewalk bridge, real capture/positive native
+qualification or the separately failed MinIO security gate.
+
+### E-15 native import client: final delivery review
+
+Independent Standards and Spec reviews at2d5588b found zero new issues and
+verified the retained member/source/receipt/package evidence and preservation
+of the complete prior ledger. Documentation36 passed on the same clean unchanged
+checkpoint. The review and documentation supplement is retained alongside the
+validation archive; the task report records exact hashes and scope. Historical
+P3 commit-prefix closure still depends on actual E-15-prefixed DCO squash delivery.
+No implementation, protocol, policy or acceptance boundary changed in this append.

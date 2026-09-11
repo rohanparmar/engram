@@ -14,6 +14,9 @@ source "$repo_root/tests/homewalk_demo/current_identity_cases.sh"
 
 test_target_for() {
   case "$1" in
+    native_import_python_cli_reconciles_lost_response_and_current_authority)
+      printf 'homewalk_import_client_postgres\n'
+      ;;
     native_mapping::current_identity::*)
       printf 'homewalk_native_import\n'
       ;;
@@ -522,6 +525,7 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  native_import_python_cli_reconciles_lost_response_and_current_authority
   inspector::world_tests::inspector_world_missing_projection_still_requires_current_memory_owner
   inspector::world_tests::populated::inspector_world_populated_legacy_projection_allows_current_model_subject
   inspector::world_tests::populated::inspector_world_populated_modes_preserve_exact_history_and_halfopen_time
@@ -864,7 +868,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   database_name="engram_m1_004_${test_index}"
   docker exec "$container" createdb \
     --username postgres --owner postgres --template engram "$database_name"
-  if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" || "$test_target" == "inspector_native_world" ]]; then
+  if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" || "$test_target" == "homewalk_import_client_postgres" || "$test_target" == "inspector_native_world" ]]; then
     # Extend only this fresh test database's synthetic site, never the shared
     # template or the scope of any existing acceptance case.
     docker exec "$container" psql \

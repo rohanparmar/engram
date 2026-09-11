@@ -11,6 +11,7 @@ import unicodedata
 from google.protobuf.message import DecodeError, Message
 
 from engram.v1.homewalk_demo_pb2 import (
+    HomewalkFailure,
     HomewalkImportRequest,
     HomewalkImportReceipt,
     HomewalkImportPhase,
@@ -223,6 +224,14 @@ def _receipt_effects(receipt, request):
             and receipt.projection_receipt_ids
             and set(request.review_receipt_event_ids) <= mapped_reviews
         )
+
+
+def decode_import_failure(wire: bytes) -> HomewalkFailure:
+    """Decode a bounded closed failure; HTTP status and operation checks belong to transport."""
+    _require(isinstance(wire, bytes) and 1 <= len(wire) <= 1024)
+    failure = _decode_closed(wire, HomewalkFailure)
+    _validate_failure(failure)
+    return failure
 
 
 def _validate_failure(failure):

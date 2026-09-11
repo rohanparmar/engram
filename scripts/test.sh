@@ -19,6 +19,7 @@ python3 tests/native_source_review_test.py
 python3 tests/sync_protocol_contracts.py
 PYTHONDONTWRITEBYTECODE=1 uv run --frozen --group conformance --group docs \
   python -m unittest discover -s tests/homewalk_demo -v
+ENGRAM_NATIVE_IMPORT_PACKAGE_INTEGRATION=1 python3 tests/native_import_package.py
 python3 tests/homewalk_demo/generate_fixtures.py
 python3 tests/homewalk_demo/generate_responses.py
 python3 tests/homewalk_demo/generate_operations.py
