@@ -98,7 +98,7 @@ async fn inspector_native_identity_pinned_startup_consumes_current_owner() {
         context.operator_actor_id(),
         context.purpose(),
     ));
-    let descriptor = read_descriptor(&all, &run);
+    let descriptor = read_descriptor(&all, &run.directory.0, &run.request);
     let descriptor_pin = material::pin(
         root,
         "identity-reader.json",
@@ -286,9 +286,12 @@ async fn inspector_native_identity_pinned_startup_consumes_current_owner() {
     assert_eq!(after_revoke, canonical_and_import_rows(&admin).await);
 }
 
-fn read_descriptor(all: &serde_json::Value, run: &native_mapping::Run) -> serde_json::Value {
+pub(super) fn read_descriptor(
+    all: &serde_json::Value,
+    root: &std::path::Path,
+    request: &engram_core::proto::HomewalkVerifiedImportRequest,
+) -> serde_json::Value {
     use sha2::{Digest, Sha256};
-    let root = &run.directory.0;
     let source: serde_json::Value =
         serde_json::from_str(all["source_profile_utf8"].as_str().unwrap()).unwrap();
     let installation: serde_json::Value =
@@ -299,7 +302,7 @@ fn read_descriptor(all: &serde_json::Value, run: &native_mapping::Run) -> serde_
         "registrar_actor_id":all["source_actors"]["bridge"], "registrar_actor_type":"SERVICE",
         "purpose":source["purpose"], "privacy_class":source["privacy_class"]
     });
-    let entries = run.request.import_request.as_ref().unwrap().source_evidence.iter().enumerate()
+    let entries = request.import_request.as_ref().unwrap().source_evidence.iter().enumerate()
         .map(|(index, evidence)| {
             let relative = format!("document-{}.bin", index + 10);
             serde_json::json!({"evidenceId":Uuid::from_slice(&evidence.event_id).unwrap().to_string(),

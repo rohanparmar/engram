@@ -2,31 +2,45 @@
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+const IDENTITY_ENV: &[&str] = &[
+    "ENGRAM_INSPECTOR_NATIVE_READ_SUBJECT",
+    "ENGRAM_INSPECTOR_NATIVE_READ_SECRET",
+    "ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_FILE",
+    "ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_SHA256",
+];
+const MEASUREMENT_ENV: &[&str] = &[
+    "ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_FILE",
+    "ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_SHA256",
+];
+
 #[test]
 fn native_identity_partial_configuration_refuses_startup_without_disclosing_values() {
-    startup_refuses_partial(false);
+    startup_refuses_partial(false, IDENTITY_ENV);
 }
 
 #[cfg(unix)]
 #[test]
 fn native_identity_non_utf8_configuration_refuses_configured_inspector_startup() {
-    startup_refuses_partial(true);
+    startup_refuses_partial(true, IDENTITY_ENV);
 }
 
-fn startup_refuses_partial(non_utf8: bool) {
-    for variable in [
-        "ENGRAM_INSPECTOR_NATIVE_READ_SUBJECT",
-        "ENGRAM_INSPECTOR_NATIVE_READ_SECRET",
-        "ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_FILE",
-        "ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_SHA256",
-    ] {
+#[test]
+fn native_measurement_partial_configuration_refuses_startup_without_disclosing_values() {
+    startup_refuses_partial(false, MEASUREMENT_ENV);
+}
+
+#[cfg(unix)]
+#[test]
+fn native_measurement_non_utf8_configuration_refuses_configured_inspector_startup() {
+    startup_refuses_partial(true, MEASUREMENT_ENV);
+}
+
+fn startup_refuses_partial(non_utf8: bool, variables: &[&str]) {
+    for variable in variables {
         let temporary = std::env::temp_dir().join(format!(
             "engram-native-startup-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
+            uuid::Uuid::now_v7()
         ));
         std::fs::create_dir(&temporary).unwrap();
         let sentinel = "private-native-reader-subject-sentinel";

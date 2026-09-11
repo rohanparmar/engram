@@ -6,6 +6,58 @@ info:
     Local-development candidate for EMP AppendEvents and capability-protected
     Inspector projections. It is not a released EMP v1 contract.
 paths:
+  /v1/homewalk/imports/{import_id}/measurements:
+    get:
+      operationId: getNativeImportMeasurements
+      summary: Explain retained measurement inputs, source time and uncertainty for one import
+      description:
+        Local draft read with the same current MemoryRead/source/consent authority as
+        identity reads. Authorize capability before path/body parsing; reject queries, encoding
+        and nonempty body within two seconds. Owner deadline is 30 seconds including mutex. Require
+        an explicitly pinned installed measurement profile; absence is 503. Return at most 256 candidates,
+        256 measurement Events and 256 selectors per Event, with whole-response 1 MiB limit and
+        no truncation. No request chooses a profile, scope, clock, threshold or Entity. Missing
+        inputs or profile mismatch retain existing UNKNOWN reasons rather than inventing values.
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ModelProposalUuidV7"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: ^[!-~]+$
+      responses:
+        "200":
+          description: Complete retained measurement explanation, never a canonical observation.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NativeMeasurementExplanation"
+        "400":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "403":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "413":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "500":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "503":
+          $ref: "#/components/responses/NativeIdentityRefusal"
   /v1/homewalk/imports/{import_id}/identity:
     get:
       operationId: getNativeImportIdentity
@@ -810,6 +862,297 @@ components:
           schema:
             $ref: "#/components/schemas/InspectorProblemEnvelope"
   schemas:
+    NativeMeasurementArtifact:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - hash_profile
+        - artifact
+      properties:
+        kind:
+          enum:
+            - HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION
+            - HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION
+            - HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE
+        hash_profile:
+          const: HOMEWALK_HASH_PROFILE_SHA256_EXACT_BYTES
+        artifact:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - version
+            - content_hash
+          properties:
+            name: &id001
+              type: string
+              minLength: 1
+              maxLength: 256
+              pattern: ^[^\u0000-\u001f\u007f-\u009f]+$
+              description: Opaque retained value, at most 256 UTF-8 bytes.
+            version: *id001
+            content_hash:
+              $ref: "#/components/schemas/LowerSha256"
+    NativeMeasurementArtifacts:
+      type: object
+      additionalProperties: false
+      required:
+        - clock
+        - frame
+        - quality
+      properties:
+        clock:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION
+        frame:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION
+        quality:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE
+    NativeMeasurementCandidate:
+      type: object
+      additionalProperties: false
+      required:
+        - source_session_id
+        - source_package_sha256
+        - imported_revision
+        - candidate_batch_event_id
+        - candidate_batch_sha256
+        - external_candidate_id
+        - candidate_sha256
+      properties:
+        source_session_id: *id001
+        source_package_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        imported_revision:
+          $ref: "#/components/schemas/PositiveUInt64Decimal"
+        candidate_batch_event_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        candidate_batch_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        external_candidate_id: *id001
+        candidate_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+    NativeMeasurementRegion:
+      type: object
+      additionalProperties: false
+      required:
+        - coordinate_frame
+        - min_x_m
+        - min_y_m
+        - min_z_m
+        - max_x_m
+        - max_y_m
+        - max_z_m
+      properties:
+        coordinate_frame: *id001
+        min_x_m:
+          type: number
+        min_y_m:
+          type: number
+        min_z_m:
+          type: number
+        max_x_m:
+          type: number
+        max_y_m:
+          type: number
+        max_z_m:
+          type: number
+      description:
+        All coordinates finite; each minimum must not exceed its matching maximum. Coordinate
+        frame is retained exactly.
+    NativeMeasurementInterval:
+      type: object
+      additionalProperties: false
+      required:
+        - start
+        - end
+      properties:
+        start:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        end:
+          oneOf:
+            - $ref: "#/components/schemas/ExactInspectorTime"
+            - type: "null"
+      description: Retained half-open interval; present end must be strictly after start.
+    NativeMeasurementSource:
+      type: object
+      additionalProperties: false
+      required:
+        - event_id
+        - actor_id
+        - event_wire_sha256
+        - measurement_contract_version
+        - candidate
+        - source_evidence
+        - source_frame
+        - measured_at
+        - measurement_valid_time
+        - clock_uncertainty_ns
+        - subject_bounds
+        - reference_bounds
+        - subject_error_bound_m
+        - reference_error_bound_m
+        - clock_qualification
+        - frame_qualification
+        - quality_profile
+      properties:
+        event_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        actor_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        event_wire_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        measurement_contract_version:
+          const: engram.homewalk-observation-measurement/v1
+        candidate:
+          $ref: "#/components/schemas/NativeMeasurementCandidate"
+        source_evidence:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - event_id
+              - evidence_ref_ordinal
+            properties:
+              event_id:
+                $ref: "#/components/schemas/ModelProposalUuidV7"
+              evidence_ref_ordinal:
+                type: integer
+                minimum: 0
+                maximum: 255
+        source_frame: *id001
+        measured_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        measurement_valid_time:
+          $ref: "#/components/schemas/NativeMeasurementInterval"
+        clock_uncertainty_ns:
+          oneOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        subject_bounds:
+          oneOf:
+            - $ref: "#/components/schemas/NativeMeasurementRegion"
+            - type: "null"
+        reference_bounds:
+          oneOf:
+            - $ref: "#/components/schemas/NativeMeasurementRegion"
+            - type: "null"
+        subject_error_bound_m:
+          oneOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        reference_error_bound_m:
+          oneOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        clock_qualification:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION
+        frame_qualification:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION
+        quality_profile:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE
+    NativeMeasurementExplanation:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_version
+        - import_id
+        - checked_at
+        - canonical_observations_available
+        - validator_version
+        - request_sha256
+        - world_profile_sha256
+        - source_policy_sha256
+        - installed_measurement_artifacts
+        - candidates
+        - measurement_sources
+      properties:
+        contract_version:
+          const: engram.native-measurement-explanation/draft-v1
+        import_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        checked_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        canonical_observations_available:
+          type: boolean
+          const: false
+        validator_version: *id001
+        request_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        world_profile_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        source_policy_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        installed_measurement_artifacts:
+          $ref: "#/components/schemas/NativeMeasurementArtifacts"
+        candidates:
+          type: array
+          minItems: 0
+          maxItems: 256
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - candidate_id
+              - verdict
+              - reasons
+            properties:
+              candidate_id: *id001
+              verdict:
+                enum:
+                  - SUPPORT
+                  - CONTRADICT
+                  - UNKNOWN
+              reasons:
+                type: array
+                minItems: 0
+                maxItems: 256
+                items:
+                  type: string
+                  minLength: 1
+                  pattern: ^[A-Z][A-Z0-9_]*$
+        measurement_sources:
+          type: array
+          minItems: 0
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/NativeMeasurementSource"
+      description:
+        Complete import-scoped source explanation, at most 1 MiB UTF-8. Candidates ordered
+        uniquely by candidate ID; sources by candidate ID and Event UUID, with unique Event IDs. All
+        retained reasons are preserved; verdict includes native/model/identity requirements, not only
+        measurement geometry. Unknown uncertainty is null; explicit zero remains decimal string zero.
+        Signed references remain distinct from installed references. These inputs are not canonical
+        observations or empirical qualification.
     NativeIdentityExplanation:
       type: object
       additionalProperties: false

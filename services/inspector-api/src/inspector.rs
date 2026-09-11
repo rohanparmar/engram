@@ -9,6 +9,8 @@ mod world;
 pub(crate) use world::InstalledWorldReadOwner;
 #[path = "inspector/native_identity.rs"]
 mod native_identity;
+#[path = "inspector/native_measurements.rs"]
+mod native_measurements;
 use world::{InspectorWorldRequest, WorldReadFuture};
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -167,6 +169,9 @@ pub(crate) enum RerunOpenError {
 }
 
 pub(crate) trait InspectorData: Send + Sync {
+    fn read_native_measurements(&self, _import: Uuid) -> world::NativeMeasurementReadFuture<'_> {
+        Box::pin(async { Err(world::InspectorWorldError::OwnerUnavailable) })
+    }
     fn read_native_identity(&self, _import: Uuid) -> world::NativeIdentityReadFuture<'_> {
         Box::pin(async { Err(world::InspectorWorldError::OwnerUnavailable) })
     }
@@ -428,6 +433,9 @@ impl PostgresInspectorData {
 }
 
 impl InspectorData for PostgresInspectorData {
+    fn read_native_measurements(&self, import: Uuid) -> world::NativeMeasurementReadFuture<'_> {
+        Box::pin(self.read_native_measurements_inner(import))
+    }
     fn read_native_identity(&self, import: Uuid) -> world::NativeIdentityReadFuture<'_> {
         Box::pin(self.read_native_identity_inner(import))
     }
@@ -537,6 +545,10 @@ impl InspectorHttpState {
 
 pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
+        .route(
+            "/v1/homewalk/imports/{id}/measurements",
+            get(native_measurements::get),
+        )
         .route(
             "/v1/homewalk/imports/{id}/identity",
             get(native_identity::get),

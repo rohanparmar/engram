@@ -486,3 +486,12 @@ pre-issued native MemoryRead subject/secret. It installs a keyless reader and
 existing-only catalog; it does not change the receiving JSON or grant write
 authority. The linked contract lists exact fields and limits. Focused results
 through receipt24 are recorded in the task report; final gates remain pending.
+
+
+## Import-scoped measurement explanations
+
+The [native measurement explanation contract](native-measurement-explanation.md)
+adds an explicitly configured source-time/uncertainty consumer beside identity
+reads. Retained SERVICE measurements and conservative candidate reasons remain
+separate from canonical observations. Original source selectors, exact times and
+signed versus installed artifacts stay visible; missing uncertainty is not zero.

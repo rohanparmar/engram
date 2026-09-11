@@ -17,10 +17,20 @@ const SUBJECT: &str = "ENGRAM_INSPECTOR_NATIVE_READ_SUBJECT";
 const SECRET: &str = "ENGRAM_INSPECTOR_NATIVE_READ_SECRET";
 const READ_FILE: &str = "ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_FILE";
 const READ_SHA: &str = "ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_SHA256";
+const MEASUREMENT_FILE: &str = "ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_FILE";
+const MEASUREMENT_SHA: &str = "ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_SHA256";
+const NATIVE_SETTINGS: [&str; 6] = [
+    SUBJECT,
+    SECRET,
+    READ_FILE,
+    READ_SHA,
+    MEASUREMENT_FILE,
+    MEASUREMENT_SHA,
+];
 const ERROR: &str = "native identity read configuration is unavailable or invalid";
 
 pub(crate) fn configured() -> bool {
-    [SUBJECT, SECRET, READ_FILE, READ_SHA]
+    NATIVE_SETTINGS
         .iter()
         .any(|name| std::env::var_os(name).is_some())
 }
@@ -44,10 +54,7 @@ pub(crate) async fn load_from(
     ownership: Arc<OwnershipStore>,
     read: impl Fn(&str) -> Option<String>,
 ) -> Result<Option<PostgresInspectorData>, String> {
-    if [SUBJECT, SECRET, READ_FILE, READ_SHA]
-        .iter()
-        .all(|name| read(name).is_none())
-    {
+    if NATIVE_SETTINGS.iter().all(|name| read(name).is_none()) {
         return Ok(None);
     }
     tokio::time::timeout(
@@ -84,6 +91,11 @@ async fn load_configured(
             .filter(|value| !value.is_empty())
             .ok_or_else(unavailable)
     };
+    let measurement_pin = if read(MEASUREMENT_FILE).is_some() || read(MEASUREMENT_SHA).is_some() {
+        Some((required(MEASUREMENT_FILE)?, required(MEASUREMENT_SHA)?))
+    } else {
+        None
+    };
     let subject_text = required(SUBJECT)?;
     let subject = Uuid::parse_str(&subject_text).map_err(|_| unavailable())?;
     if subject.to_string() != subject_text
@@ -117,6 +129,15 @@ async fn load_configured(
     {
         return Err(unavailable());
     }
+    let measurements = if let Some((path, sha256)) = measurement_pin {
+        Some(
+            LocalReceivingStartup::read_measurement_profile(Path::new(&path), &sha256, &context)
+                .await
+                .map_err(|_| unavailable())?,
+        )
+    } else {
+        None
+    };
     let policy = LocalReceivingStartup::read_source_policy(Path::new(&policy_path), &policy_sha)
         .await
         .map_err(|_| unavailable())?;
@@ -172,5 +193,9 @@ async fn load_configured(
         .with_mcap_catalog(Arc::new(catalog))
         .map_err(|_| unavailable())?;
     let owner = InstalledWorldReadOwner::new(store, secret, subject, profile, Some(native));
+    let owner = match measurements {
+        Some(measurements) => owner.with_measurements(measurements),
+        None => owner,
+    };
     PostgresInspectorData::with_world_owner(ownership, scope, owner).map_err(|_| unavailable())
 }

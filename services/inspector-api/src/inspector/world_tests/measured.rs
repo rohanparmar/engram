@@ -1,6 +1,8 @@
 //! Synthetic SERVICE measurement through actual native admission and Inspector consumption.
 //! The deliberately long fixture age bound is configuration, never empirical freshness.
 use super::*;
+#[path = "measured/http.rs"]
+mod http;
 use crate::inspector::world::InspectorWorldView;
 use engram_core::homewalk_review_inputs::reviewed_source_schema_registrations;
 use engram_core::proto::{
@@ -263,9 +265,84 @@ async fn inspector_world_native_measurement_missing_normalization_stays_missing(
 async fn inspector_world_native_measured_read_serializes_concurrent_withdrawal() {
     Box::pin(measured_case(Case::ConcurrentWithdrawal)).await;
 }
+#[tokio::test]
+#[ignore = "run through disposable PostgreSQL with actual admission and consent owners"]
+async fn inspector_native_measurement_http_preserves_retained_coordinates_and_unknown_uncertainty()
+{
+    Box::pin(measured_case_using(Case::AbsentUncertainty, Consumer::Http)).await;
+}
+
+#[derive(Clone, Copy)]
+enum Consumer {
+    World,
+    Http,
+    StartupHttp,
+    MissingProfile,
+}
+
+#[tokio::test]
+#[ignore = "actual native measurements through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_wrong_profile_stays_unknown() {
+    Box::pin(measured_case_using(Case::WrongProfile, Consumer::Http)).await;
+}
+#[tokio::test]
+#[ignore = "actual native measurements through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_wrong_actor_stays_unknown() {
+    Box::pin(measured_case_using(Case::WrongService, Consumer::Http)).await;
+}
+#[tokio::test]
+#[ignore = "actual native measurements through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_candidate_substitution_refuses_whole_read() {
+    Box::pin(measured_case_using(
+        Case::CandidateHashMismatch,
+        Consumer::Http,
+    ))
+    .await;
+}
+#[tokio::test]
+#[ignore = "actual native measurements through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_selector_substitution_refuses_whole_read() {
+    Box::pin(measured_case_using(
+        Case::SourceSelectorMismatch,
+        Consumer::Http,
+    ))
+    .await;
+}
+#[tokio::test]
+#[ignore = "actual native measurements through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_missing_profile_is_not_configured() {
+    Box::pin(measured_case_using(Case::Valid, Consumer::MissingProfile)).await;
+}
+#[tokio::test]
+#[ignore = "actual production native measurement startup through disposable PostgreSQL"]
+async fn inspector_native_measurement_pinned_startup_consumes_current_owner() {
+    Box::pin(measured_case_using(
+        Case::AbsentUncertainty,
+        Consumer::StartupHttp,
+    ))
+    .await;
+}
+
+#[tokio::test]
+#[ignore = "actual native measurements through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_preserves_equal_payload_distinct_events() {
+    Box::pin(measured_case_using(
+        Case::DuplicateMeasurement,
+        Consumer::Http,
+    ))
+    .await;
+}
+#[tokio::test]
+#[ignore = "actual native measurements through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_missing_input_stays_unknown() {
+    Box::pin(measured_case_using(Case::MissingInput, Consumer::Http)).await;
+}
+
 #[derive(Clone, Copy)]
 enum Case {
     Valid,
+    DuplicateMeasurement,
+    MissingInput,
     AbsentUncertainty,
     WrongService,
     WrongProfile,
@@ -284,11 +361,16 @@ impl Case {
     }
 }
 
+async fn measured_case(case: Case) {
+    Box::pin(measured_case_using(case, Consumer::World)).await;
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "keep actual setup, consuming assertion, current withdrawal and no-write inventories ordered"
 )]
-async fn measured_case(case: Case) {
+async fn measured_case_using(case: Case, consumer: Consumer) {
+    let public_http = !matches!(consumer, Consumer::World);
     let uncertainty = if matches!(case, Case::AbsentUncertainty) {
         None
     } else {
@@ -296,7 +378,31 @@ async fn measured_case(case: Case) {
     };
     let mut all = fixture::fixture();
     all["extra_bridge_event_types"] = serde_json::json!(["engram.homewalk.observation.measured"]);
-    let (request, payloads, mut measurement) = measured_inputs(&all);
+    if matches!(consumer, Consumer::StartupHttp) {
+        all["extra_bridge_event_types"] = serde_json::json!([
+            "engram.homewalk.observation.measured",
+            "engram.homewalk.model.binding.recorded"
+        ]);
+    }
+    let (request, mut payloads, mut measurement) = measured_inputs(&all);
+    let model_inputs = if matches!(consumer, Consumer::StartupHttp) {
+        // The installed mapping reader independently checks all assessment provenance.
+        // Retain a genuine registrar binding; it grants no model qualification.
+        let event = &request.candidate_assessment_event_ids[0];
+        let mut assessment =
+            HomewalkCandidateAssessment::decode(payloads[event].as_slice()).unwrap();
+        assessment.model_binding_event_id = id(0xc1).as_bytes().to_vec();
+        let batch =
+            HomewalkCandidateBatch::decode(payloads[&request.candidate_batch_event_id].as_slice())
+                .unwrap();
+        assessment
+            .proposer_version
+            .clone_from(&batch.model_artifacts[0].artifact.as_ref().unwrap().version);
+        payloads.insert(event.clone(), assessment.encode_to_vec());
+        Some((request.clone(), payloads.clone()))
+    } else {
+        None
+    };
     measurement.clock_uncertainty_ns = uncertainty;
     if matches!(case, Case::WrongMessageTime) {
         measurement.measured_at.as_mut().unwrap().nanos = 100;
@@ -326,6 +432,9 @@ async fn measured_case(case: Case) {
         (request, payloads),
     )
     .await;
+    if let Some((request, payloads)) = model_inputs {
+        super::native_mapping::model_binding(&all, &request, &payloads).await;
+    }
     let context = fixture::context(&all);
     let installed: serde_json::Value =
         serde_json::from_str(all["source_profile_utf8"].as_str().unwrap()).unwrap();
@@ -347,22 +456,37 @@ async fn measured_case(case: Case) {
         measurement.encode_to_vec(),
         vec![],
     );
-    let admitted = store
-        .append_reviewed_source(
-            grants[2].secret(),
-            CapabilityKind::Import,
-            &measurement_wire,
-        )
-        .await
-        .unwrap();
-    assert!(matches!(
-        admitted.disposition,
-        EventAppendDisposition::Accepted(_)
-    ));
+    if !matches!(case, Case::MissingInput) {
+        for event in if matches!(case, Case::DuplicateMeasurement) {
+            vec![measurement_id, id(0xb2)]
+        } else {
+            vec![measurement_id]
+        } {
+            let wire = fixture::signed(
+                &all,
+                bridge,
+                event.as_bytes(),
+                registration,
+                measurement.encode_to_vec(),
+                vec![],
+            );
+            let admitted = store
+                .append_reviewed_source(grants[2].secret(), CapabilityKind::Import, &wire)
+                .await
+                .unwrap();
+            assert!(matches!(
+                admitted.disposition,
+                EventAppendDisposition::Accepted(_)
+            ));
+            request
+                .import_request
+                .as_mut()
+                .unwrap()
+                .source_event_ids
+                .push(event.as_bytes().to_vec());
+        }
+    }
     let inner = request.import_request.as_mut().unwrap();
-    inner
-        .source_event_ids
-        .push(measurement_id.as_bytes().to_vec());
     inner.source_event_ids.sort();
     let selection = inner.source_evidence[0].clone();
     let evidence_id = EvidenceId::new(Uuid::from_slice(&selection.event_id).unwrap().into_bytes());
@@ -418,6 +542,7 @@ async fn measured_case(case: Case) {
     }
     let setup_reason = match case {
         Case::AbsentUncertainty => Reason::ClockInputUnavailable,
+        Case::MissingInput => Reason::MeasurementInputUnavailable,
         Case::WrongMessageTime => Reason::MeasurementTimeMismatch,
         Case::CandidateHashMismatch | Case::SourceSelectorMismatch => {
             Reason::MeasurementInputUnavailable
@@ -487,14 +612,19 @@ async fn measured_case(case: Case) {
         ),
         _ => numeric_profile(bridge),
     };
+    let artifacts = installed_profile.artifact_references().clone();
     let owner = InstalledWorldReadOwner::new(
         store,
         CapabilitySecret::from_header(&grant.secret().expose_header()).unwrap(),
         subject,
         fixture::profile(),
         Some(native),
-    )
-    .with_measurements(installed_profile);
+    );
+    let owner = if matches!(consumer, Consumer::MissingProfile) {
+        owner
+    } else {
+        owner.with_measurements(installed_profile)
+    };
     let scope = ClaimScope::new(
         SiteId::from_bytes(site.into_bytes()).unwrap(),
         ScopeDimensions::new(
@@ -548,6 +678,22 @@ async fn measured_case(case: Case) {
             "setup must leave normalization genuinely absent"
         );
     }
+    let inspector = if matches!(consumer, Consumer::StartupHttp) {
+        http::startup::load(
+            &all,
+            &directory.0,
+            &document_manifest,
+            &request,
+            &admin,
+            subject,
+            grant.secret(),
+            bridge,
+            &url,
+        )
+        .await
+    } else {
+        inspector
+    };
     let baseline = canonical_and_import_rows(&admin).await;
     let start: chrono::DateTime<chrono::Utc> = admin
         .query_one("SELECT clock_timestamp()", &[])
@@ -555,6 +701,47 @@ async fn measured_case(case: Case) {
         .unwrap()
         .get(0);
     let inspector = Arc::new(inspector);
+    if matches!(consumer, Consumer::MissingProfile) {
+        assert_eq!(
+            http::read(Arc::clone(&inspector), import_id).await.status(),
+            503
+        );
+        assert_eq!(canonical_and_import_rows(&admin).await, baseline);
+        return;
+    }
+    if public_http {
+        if case.invalid_binding() {
+            assert_eq!(
+                http::read(Arc::clone(&inspector), import_id).await.status(),
+                400
+            );
+        } else {
+            http::check(
+                Arc::clone(&inspector),
+                import_id,
+                &measurement,
+                measurement_id,
+                bridge,
+                &measurement_wire,
+                &artifacts,
+                &admin,
+                if matches!(case, Case::MissingInput) {
+                    0
+                } else if matches!(case, Case::DuplicateMeasurement) {
+                    2
+                } else {
+                    1
+                },
+                if matches!(case, Case::WrongProfile | Case::WrongService) {
+                    Reason::MeasurementProfileMismatch
+                } else {
+                    setup_reason
+                },
+            )
+            .await;
+        }
+        assert_eq!(canonical_and_import_rows(&admin).await, baseline);
+    }
     let read = if matches!(case, Case::ConcurrentWithdrawal) {
         read_while_withdrawal_waits(
             Arc::clone(&inspector),
@@ -610,11 +797,16 @@ async fn measured_case(case: Case) {
         report.request_sha256(),
         &<[u8; 32]>::from(expected_request.finalize())
     );
+    let expected_measurement_hash: [u8; 32] = Sha256::digest(&measurement_wire).into();
     assert_eq!(
         report
             .source_wire_sha256()
             .get(measurement_id.as_bytes().as_slice()),
-        Some(&<[u8; 32]>::from(Sha256::digest(&measurement_wire)))
+        if matches!(case, Case::MissingInput) {
+            None
+        } else {
+            Some(&expected_measurement_hash)
+        }
     );
     let candidate = &report.candidates()[0];
     assert_eq!(
@@ -630,13 +822,30 @@ async fn measured_case(case: Case) {
         _ => setup_reason,
     };
     assert!(candidate.reasons().contains(&expected_reason));
-    if !matches!(case, Case::Valid | Case::ConcurrentWithdrawal) {
+    if !matches!(
+        case,
+        Case::Valid | Case::DuplicateMeasurement | Case::ConcurrentWithdrawal
+    ) {
         assert!(!candidate.reasons().contains(&Reason::GeometryContained));
     }
-    {
+    assert_eq!(
+        report.measurement_sources().len(),
+        if matches!(case, Case::MissingInput) {
+            0
+        } else if matches!(case, Case::DuplicateMeasurement) {
+            2
+        } else {
+            1
+        }
+    );
+    if !matches!(case, Case::MissingInput) {
         assert_eq!(
             report.measurement_sources().len(),
-            1,
+            if matches!(case, Case::DuplicateMeasurement) {
+                2
+            } else {
+                1
+            },
             "consuming explanation must expose the actual correlated measurement coordinates"
         );
         let source = &report.measurement_sources()[0];
@@ -692,6 +901,12 @@ async fn measured_case(case: Case) {
             .unwrap();
     }
     let denied_baseline = canonical_and_import_rows(&admin).await;
+    if public_http {
+        assert_eq!(
+            http::read(Arc::clone(&inspector), import_id).await.status(),
+            403
+        );
+    }
     assert!(matches!(
         inspector.read_world(query()).await,
         Err(InspectorWorldError::AccessDenied)

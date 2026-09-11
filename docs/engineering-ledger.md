@@ -15599,3 +15599,14 @@ failures, review evidence and historical reconstruction limitations. This change
 is documentation/evidence only; final delivery review and merge remain pending.
 Broader E-07/R1, real Homewalk capture, hardware and MinIO security acceptance
 remain open. Homewalk bridge implementation stays with the other laptop's Codex.
+
+
+## 2026-09-11 — Measurement consumer tracer checkpoint
+
+Started the bounded E-07/IP-M06 measurement explanation consumer from delivered
+aba1a92. Actual executable RED exposes ignored partial measurement configuration;
+actual PostgreSQL HTTP RED confirms the missing public route. Added closed wire
+examples preserving unknown uncertainty and exact source/artifact provenance.
+The [task report](task-reports/E-07-measurement-consumer-20260911.md) separates
+setup failures from product failures; implementation, gates and delivery remain
+pending. No positive canonical observations or Homewalk bridge work is claimed.

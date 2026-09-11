@@ -3,6 +3,7 @@
 mod access;
 mod database;
 mod identity_read;
+mod measurement_read;
 mod pins;
 mod wire;
 
@@ -16,7 +17,8 @@ use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio::sync::Mutex;
 
 use super::admission::{
-    HomewalkAdmissionStore, HumanTeachingAdmissionStore, LocalHomewalkContext, NativeImportOwner,
+    HomewalkAdmissionStore, HumanTeachingAdmissionStore, LocalHomewalkContext, MeasurementProfile,
+    NativeImportOwner,
 };
 use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
@@ -42,6 +44,19 @@ pub struct LocalReceivingStartup {
 }
 
 impl LocalReceivingStartup {
+    /// Reopen pinned measurement limits for trusted startup, never qualification or promotion.
+    /// This reads only the descriptor and original artifact files; no database is opened.
+    ///
+    /// # Errors
+    /// Denies invalid scope, pins, artifact references, limits or SERVICE allowlists.
+    pub async fn read_measurement_profile(
+        path: &Path,
+        sha256: &str,
+        context: &LocalHomewalkContext,
+    ) -> Result<MeasurementProfile, LocalReceivingStartupError> {
+        measurement_read::load(path, sha256, context).await
+    }
+
     /// Read an exact bounded source profile using the receiving file verifier.
     ///
     /// # Errors

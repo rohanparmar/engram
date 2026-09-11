@@ -1,0 +1,114 @@
+# E-07 measurement consumer — 2026-09-11
+
+Status: implementation in progress. Base: `aba1a924e17df694625fbdff3c48ac76fec6365f`.
+Branch: `task/E-07-measurement-consumer-20260911`.
+
+## Bounded objective and source requirements
+
+The continuing user-assigned Engram completion objective authorizes this bounded
+measurement explanation consumer. It advances integrated IP-M06/IP-M07 and the
+scoped query/explanation portion of proposed campaign E-07; it does not mark E-07
+DONE or override campaign dependencies. FR-QRY-002 retains uncertainty, conflicts,
+scope, versions and lineage for action-relevant Beliefs; this slice exposes
+source inputs conservatively while canonical positive qualification remains open.
+The existing `HomewalkObservationMeasurement`, candidate/source/artifact contracts
+and current MemoryRead/source/consent owners remain authoritative.
+
+Contract: `specs/homewalk-demo/v1/native-measurement-explanation.md`.
+The HTTP read, configured executable startup and bounded UI consumer are the
+public seams under test. No Homewalk bridge, physical dispatch, locked policy,
+model promotion or real-site work is included.
+
+## Observed evidence
+
+External working receipts: `/tmp/engram-measurement-consumer-20260911`.
+
+- Startup01 actual executable RED: a partial measurement setting started a server,
+  then the owned test child was killed. Exit101, 31.867 seconds, log SHA256
+  `906f8b8a699be8b5324c89ee271f53df09ff848da785c38a67fdb2a30cbf7e01`.
+  Other parallel fixture additions changed the global source snapshot; this is
+  not a clean-commit receipt.
+- HTTP02 and04 were harness setup failures (unregistered then incorrect fully
+  qualified test selector). They are not product RED evidence. The harness
+  correctly refused zero tests; selectors were corrected without weakening it.
+- HTTP06 actual PostgreSQL/router RED: one test observed404 instead of200 through
+  the real installed fixture. Exit1, 5.793 seconds, unchanged source, log SHA256
+  `998426803fae4944ac150988aa2448af446d04001fca134549bcc86d176c07fb`.
+- OpenAPI03 missing-route schema RED followed by05 GREEN: three valid examples
+  preserve null and exact uint64 uncertainty; eleven invalid variants reject
+  missing uncertainty, number substitution, overflow, private fields, invalid
+  source ordinals and invented canonical availability.
+
+Implementation GREEN, production-loader acceptance, independent reviews, root
+format/lint/test, persistence where applicable, durable archive and merge remain
+pending. No test or acceptance result is claimed before its terminal receipt.
+
+## Impact and rollback
+
+Additive local draft HTTP/config/UI; no migrations, EMP changes, generated-client
+hand edits, new third-party packages or external copied source. The existing
+workspace engram-validators dependency moves from test-only to runtime scope
+without a version change, so the production DTO uses the canonical verdict and
+validator version directly. Source evidence stays
+immutable and current consent/source owners remain authoritative. Disable both
+measurement profile variables and restart to return to identity-only operation;
+no retained data is deleted. Existing repository license and notices remain.
+Homewalk interoperability, browser/device evidence, positive native qualification
+and separate MinIO security acceptance remain unverified.
+
+
+## Consuming and startup checkpoint
+
+Actual PostgreSQL HTTP09 passed with exact retained coordinates, null uncertainty,
+all conservative reasons, unchanged canonical/import inventory and fresh withdrawal
+refusal. Loader12 passed four exact-byte/scope/actor/artifact-boundary tests.
+HTTP15 passed wrong-profile, wrong-SERVICE-actor, candidate substitution, selector
+substitution and missing-profile cases; configured startup initially refused403.
+Executable checks exposed the test-only validators dependency and a temporary
+fixture-directory collision. The dependency was moved to runtime scope with its
+existing version, and test directories now use unique UUIDs without serializing
+tests. Executable17 passed all four identity/measurement partial/non-UTF-8 cases.
+
+Targeted value-free probes in18/19 localized the configured read refusal to the
+existing model-provenance recheck. The injected fixture had no mapping owner;
+real configured startup correctly required retained model binding provenance.
+The fixture now registers that binding through the existing registrar and signs
+the assessment with the exact retained batch model version. An initial registrar
+attempt20 refused the mismatched version. Production22 then passed the configured
+loader/HTTP path with catalog INSERT revoked, unchanged canonical/import inventory,
+exact profile pins and current withdrawal refusal. No production guard was weakened;
+all temporary probes were removed. The result remains UNKNOWN for absent native
+and model qualification; a provenance binding is not model promotion.
+
+Runtime22: 12.512 seconds, source unchanged, log SHA256
+`11f6ca0e722db08106724699a43d5f1d7f05644d97e9a38bb71483a1bd474846`.
+Per-run complete source hashes/bodies and original failures remain in working
+receipts; these intermediate results are not a frozen final-commit gate.
+
+## Browser and wire consumption
+
+Receipt21 exported the actual synthetic HTTP response (3969 bytes), SHA256
+`bb408798ff4b628fd54631bc020726f61cd915d9264ca9cef830e6ef75244eaf`.
+Those bytes validate against the closed OpenAPI schema and were replayed in a
+separate Chrome session against the actual Inspector page served on localhost.
+Observed UNKNOWN, complete reason codes, null uncertainty rendered unavailable,
+separate signed/installed artifact references, and clearing on import changes.
+The screenshot, snapshots, zero-error console report and source hashes are in
+`browser-replay-receipt.json`. The browser and static server were stopped afterward.
+This was recorded-response browser replay, not a browser connected to a live
+PostgreSQL owner or Homewalk device. No end-to-end capture qualification is inferred.
+The skill wrapper lacked its CLI executable; an existing cached Playwright CLI
+0.1.17 was used directly without repository dependency changes.
+
+UI focused RED/GREEN corrections enforce canonical UTC nanosecond times, positive
+import revisions and bounded reason codes. All 167 Inspector Node tests passed,
+with zero skips; a valid signed/installed artifact mismatch still renders UNKNOWN.
+Final source formatting, lint, full tests, independent delivery review and merge
+remain pending.
+
+
+The [desktop replay screenshot](../campaigns/persistent-memory/evidence/measurement-consumer-browser-replay-20260911.png)
+records the actual UI rendered from receipt21 bytes. Receipt23 passed both the
+same-payload/distinct-Event and missing-input cases in 16.283 seconds, unchanged
+source. Receipt24 `just fmt` passed in 6.117 seconds and applied formatting; it is
+not an unchanged-source validation receipt. Final gates remain pending.

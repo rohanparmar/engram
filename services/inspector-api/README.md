@@ -1511,3 +1511,17 @@ pre-issued native MemoryRead subject/secret. It installs a keyless reader and
 existing-only catalog; it does not change the receiving JSON or grant write
 authority. The linked contract lists exact fields and limits. Focused results
 through receipt24 are recorded in the task report; final gates remain pending.
+
+
+## Retained measurement explanations
+
+`GET /v1/homewalk/imports/{import_id}/measurements` exposes source times, optional
+uncertainty, exact source selectors and signed/installed artifact references via
+the current MemoryRead owner. The Entities page offers a separately cancellable
+measurement read. Missing uncertainty remains unavailable; the response never
+claims canonical observations. Install both
+`ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_FILE` and
+`ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_SHA256` alongside the existing native
+reader opt-ins. Partial settings refuse startup. See
+`specs/homewalk-demo/v1/native-measurement-explanation.md` for the closed draft
+contract, pinned descriptor, limits and rollback.
