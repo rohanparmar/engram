@@ -11,7 +11,7 @@ documentation and retained evidence. No runtime result is reassigned to a new SH
 - [Standards review](FINAL_STANDARDS.md) and [exact verification](FINAL_STANDARDS.json).
 - [Member hashes](INDEX.json), [archive readback](independent-archive-verification.json),
   [evidence readback](independent-evidence-verification.json) and the exact
-  [read-only verifier](verify-delivery.py) used by the reviewer. Its paths describe
+  [read-only verifier](verify-delivery.py.txt) used by the reviewer. Its paths describe
   the original local review environment; the archive storage index supplies portable reconstruction.
 - Raw stored-tree [scan45](45-stored-tree-secret-scan.log) with its
   [receipt](45-stored-tree-secret-scan.json), and [links46](46-final-document-links.log)
@@ -30,3 +30,10 @@ canonical text scanner; the archive's auxiliary member check is separately scope
 This closes the bounded installed-status and actual Hub/database process restart
 delivery evidence. Homewalk bridge/outbox, real capture, positive qualification,
 power-loss durability and whole E-03/E-15/IP-M01/R1 remain outside this result.
+
+
+Raw storage correction (M0-002, 2026-09-12): retained Python evidence bodies
+use `.py.txt` storage names so repository formatters do not reinterpret historical
+source. Their exact committed original bytes, SHA256 identities and discovery
+paths remain unchanged; only the packet member storage paths change. Formatter18
+mutated copies are retained externally as failed stability evidence.

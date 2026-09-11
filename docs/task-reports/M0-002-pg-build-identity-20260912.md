@@ -75,3 +75,28 @@ public version semantics remain unchanged throughout.
 ## Delivered prerequisite integration
 
 Delivered UI commit `1f7ed9ea9e2456f9efef3e9af857cd0cf8a68b2d` is integrated before final validation. The six implementation/test/manifest paths retain the exact reviewed `7f7a393882f9ba36027afeea19aebc889d784a2b` bytes; the two UI files retain their delivered bytes. Both ledger histories are preserved. Independent source reviews found no implementation blockers. The integration commit uses the M0-002 task prefix and DCO; focused PostgreSQL, source-guard cost and root gates remain pending.
+
+
+## Formatter stability and immutable evidence storage correction
+
+At clean `26722046b6ce999f891ea927b1260ed371794e7f`, root guard-cost16
+completed three local no-op pairs (direct 0.0119–0.0148s; guarded 0.4325–0.4547s)
+without source drift. These are guard-cost observations, not full-suite savings.
+Actual two-selector PostgreSQL17 passes in 33.726663417 runner seconds at that
+same clean candidate; its original log SHA256 is
+`4aa606b481b20e13b29462265c6ca3a14c1a44823ec2b4da8938b9b57bc1f852`.
+Neither receipt is reassigned to this successor.
+
+Root formatter18 exited0 in 7.080045584s but the stability recorder returned2:
+it formatted the two new Python helper/test inputs and seven retained historical
+Python evidence snapshots. Exact nine-file dirty paths and hashes were verified
+against18-after before repair; original mutated bytes and raw logs remain under
+`/tmp/engram-pg-build-identity-20260912/19-format-repair/` and original18 files.
+The two actual inputs retain formatter output with identical ASTs. All seven
+historical bodies were restored from exact267 Git bytes matching their packet
+INDEX lengths/hashes, then moved to `.py.txt` raw storage. Only affected INDEX
+member paths and the known verifier README link changed; source/discovery paths,
+member identities, formatter/security policies and original evidence stay intact.
+Canonical generation/check updates the 414-file manifest for actual Python inputs.
+No tests, PostgreSQL or broad gates were rerun for the repair. Root owns final
+review, clean-source unit/fmt/lint/full and persistence validation.

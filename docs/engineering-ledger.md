@@ -16037,3 +16037,16 @@ in external receipts. The prior A/B's 4.128s repeat difference is not extrapolat
 to the full suite. PostgreSQL and final gates remain pending parent-owned
 validation; M0-002/task and production identity semantics remain unchanged.
 See `docs/task-reports/M0-002-pg-build-identity-20260912.md`.
+
+
+### 2026-09-12 — M0-002 formatter and immutable evidence storage repair
+
+Historical clean267 guard-cost16 and actual two-selector PostgreSQL17 pass remain
+bound to their original source. Formatter18 command exited0 but stability
+returned2 after changing two actual Python inputs plus seven immutable evidence
+snapshots. Repair19 preserves the actual inputs' AST-equivalent formatting,
+restores every snapshot to its exact267/INDEX-bound bytes and stores it as
+`.py.txt`, updating only storage mappings/link notes. Original mutated bytes and
+failure evidence remain external. Canonical manifest is regenerated; no policy,
+formatter, selector, source-identity behavior or task state changes. Root final
+review/gates remain pending; no full-suite savings is extrapolated.

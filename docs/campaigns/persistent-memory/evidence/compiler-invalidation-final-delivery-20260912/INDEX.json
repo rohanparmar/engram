@@ -77,7 +77,7 @@
       "storage_note": "Exact original Markdown bytes retained as a raw text artifact; relative links belong to its original report location."
     },
     {
-      "path": "verify-final-spec-attempt1-9846091fdd00474923371c4d57d946a4557ffdb5bacae8f162e478ecdfcefd5a.py",
+      "path": "verify-final-spec-attempt1-9846091fdd00474923371c4d57d946a4557ffdb5bacae8f162e478ecdfcefd5a.py.txt",
       "source": "/tmp/engram-compiler-delivery-20260912/reviews/verify-final-spec-attempt1-9846091fdd00474923371c4d57d946a4557ffdb5bacae8f162e478ecdfcefd5a.py",
       "bytes": 8849,
       "sha256": "9846091fdd00474923371c4d57d946a4557ffdb5bacae8f162e478ecdfcefd5a"
@@ -89,13 +89,13 @@
       "sha256": "b809ddcfd3d1aa69a64ac8f09626e78bff9f103eebf4fe3c54bbda13edc4043b"
     },
     {
-      "path": "verify-final-spec.py",
+      "path": "verify-final-spec.py.txt",
       "source": "/tmp/engram-compiler-delivery-20260912/reviews/verify-final-spec.py",
       "bytes": 8852,
       "sha256": "1810d63e73ee6a062bbf932ff5b4895b42a73c5569f16d8f1cd59a48febd8d4f"
     },
     {
-      "path": "correct-provenance.py",
+      "path": "correct-provenance.py.txt",
       "source": "/tmp/engram-compiler-delivery-20260912/correct-provenance.py",
       "bytes": 2045,
       "sha256": "fe9082f04fcfd649c4950d609729983081f4d283b82acdeed812038b40e26ecc"
@@ -107,13 +107,13 @@
       "sha256": "5ea64467c7e25271110b61654795fca7f29e2f2e48f603cbf5c8ed37e71a81f9"
     },
     {
-      "path": "store-docs.py",
+      "path": "store-docs.py.txt",
       "source": "/tmp/engram-compiler-delivery-20260912/store-docs.py",
       "bytes": 7421,
       "sha256": "c7fec8b9272de9f873cfbfb81301cb702e13b29793d44ea92edd0493a9e29a99"
     },
     {
-      "path": "retain-final-delivery.py",
+      "path": "retain-final-delivery.py.txt",
       "source": "/tmp/engram-compiler-delivery-20260912/retain-final-delivery.py",
       "bytes": 5814,
       "sha256": "2829f32025b53937748be5ed478332297526a36234a9b85f54ca9e4923a2c16d"
@@ -179,7 +179,7 @@
       "sha256": "b60a0baec29f05471a5ff1af675c1bb942908e33ed00d47f46e7a4cf7fb5ed83"
     },
     {
-      "path": "store-original-report-as-text.py",
+      "path": "store-original-report-as-text.py.txt",
       "source": "/tmp/engram-compiler-delivery-20260912/store-original-report-as-text.py",
       "bytes": 2966,
       "sha256": "163e1505390f79704ee93befb4f59fb26032c83980cea89af18c47b690d31624"

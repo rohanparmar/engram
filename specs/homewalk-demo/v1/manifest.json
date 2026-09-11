@@ -1622,7 +1622,7 @@
     },
     {
       "path": "tests/pg_build_identity.py",
-      "sha256": "6f18ed870a1080669ce3bdf48a1d05905400131d4bb4bc16de8562fcb277c5dc"
+      "sha256": "65fa973b04a9469508e249cad5e4e578bb61159a487db74f95e7c446c710a7b5"
     },
     {
       "path": "tests/postgres_readiness_contract.py",
@@ -1630,7 +1630,7 @@
     },
     {
       "path": "tests/site-ledger/build_identity.py",
-      "sha256": "ebc63bc53d4572cb47290a588f40c970377956187dd0ee90f34b053201a44a69"
+      "sha256": "e8846ec282cf243d92551d9e1b210588b23ad480de26c0992e79cc8681023830"
     },
     {
       "path": "tests/site-ledger/owned_restart.py",
