@@ -1,0 +1,2682 @@
+{
+  "archive": "engram-native-import-client-validation-20260911.tar.gz",
+  "archive_sha256": "45891feb042945545016619f05a8bf254daec9c78d781e438a318ff8e06ff2e8",
+  "archive_bytes": 2386450,
+  "implementation_commit": "b548fc469de197f498ba47d35a04eb26e32f5aa0",
+  "prerequisite_commit": "93cae63b24162c6d330b9db815beeef9b74a14d1",
+  "historical_missing_bodies": 0,
+  "exclusions": [
+    {
+      "path": "__pycache__/assemble-native-import.cpython-314.pyc",
+      "reason": "Nested archive/compiled cache excluded; parent archives are not recopied.",
+      "bytes": 33925,
+      "sha256": "850410d95c02a6eef0f289f95049ed390442e286ba8905576c97658866ff7617"
+    },
+    {
+      "path": "archive-inventory.json",
+      "reason": "Derived preparatory inventory; regenerated from current evidence at assembly.",
+      "bytes": 147984,
+      "sha256": "0cee7716f9eb9c9321d644dc1e8307a95e3dddd2d7ca0d70254bbc03873f328b"
+    },
+    {
+      "path": "archive-inventory.md",
+      "reason": "Derived preparatory inventory; regenerated from current evidence at assembly.",
+      "bytes": 4674,
+      "sha256": "a7fcf82ac126a239aa2b9ba5fbe2e26779f5afb8c06011159f974e11929ee12f"
+    },
+    {
+      "path": "delivery-draft.md",
+      "reason": "Provisional presentation superseded by the terminal task report.",
+      "bytes": 5646,
+      "sha256": "15f8436bd45cdc13a77cf442fb3039453c53e87dde04f594a5dea4f99e46e2a2"
+    },
+    {
+      "path": "next-engram-slice.md",
+      "reason": "Planning for a later slice, not this validation.",
+      "bytes": 10810,
+      "sha256": "d74a7b7355f2c9315bd6ad52b6a587637977c57dcb29970c6408a1467ef69fd0"
+    },
+    {
+      "path": "pr-body.md",
+      "reason": "Mutable PR presentation, not validation evidence.",
+      "bytes": 4442,
+      "sha256": "1529631a0954fcdd38f685fa275db456cebdbf478990b3f057788542e2564aec"
+    },
+    {
+      "path": "unmerged-branch-audit.md",
+      "reason": "Read-only later-work audit, not this validation.",
+      "bytes": 9240,
+      "sha256": "83650b0a52c661013d856164c33d297bcf01541e9290783cd42574f7e81e6db5"
+    }
+  ],
+  "gate_log_sha256": {
+    "lint": "307f1fc36c4420bad1191ff795d180dd8910bab342d753bbe7021cba0589e796",
+    "full": "1cf52c80464f0ddfa91067c8f9226783b244479b3604a48b356104a00dd38c05",
+    "persistence": "b5bdc00417c4fcb02959e8fdfe10c383250380fbf49c19b5528b3f89d1e52bb8"
+  },
+  "verification": "Unique regular relative members read back exactly; bounded pattern scan is not universal secret proof.",
+  "members": [
+    {
+      "path": "README.md",
+      "source": "scope",
+      "bytes": 1595,
+      "sha256": "5fccf4498d4747af68e4f15cb21f3902d456275e48982e2ff2b31806cf6ee3e0"
+    },
+    {
+      "path": "final/candidate.bundle",
+      "source": "/tmp/engram-import-client-b548fc469-20260911.bundle",
+      "bytes": 41714,
+      "sha256": "44aabc3f6e645c909285d20fd87a2764e7bced9510567bc0408b6d3df9c78169"
+    },
+    {
+      "path": "final/client-package/engram_native_import_client-0.1.0.dev0-py3-none-any.whl",
+      "source": "/private/tmp/engram-import-client-package-b548fc469-20260911/dist/engram_native_import_client-0.1.0.dev0-py3-none-any.whl",
+      "bytes": 142976,
+      "sha256": "855b2f9b05ca8ca6304e9d3552745549b468a5dcee7285820cffc8cdcb511869"
+    },
+    {
+      "path": "final/client-package/engram_native_import_client-0.1.0.dev0.tar.gz",
+      "source": "/private/tmp/engram-import-client-package-b548fc469-20260911/dist/engram_native_import_client-0.1.0.dev0.tar.gz",
+      "bytes": 108343,
+      "sha256": "ccf08247be170691439bac9c390e74575ef3f94bc3ae7083d92b6987d66387c8"
+    },
+    {
+      "path": "final/client-package/native_import_provenance.json",
+      "source": "/private/tmp/engram-import-client-package-b548fc469-20260911/source/src/engram/native_import_provenance.json",
+      "bytes": 11551,
+      "sha256": "cd413f7fc2e428c8017423f5045b54be00f0cc8e4ba0f4f4a9e261a5581796a8"
+    },
+    {
+      "path": "final/conformance/cpp/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/cpp/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/cpp/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/cpp/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/cpp/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/cpp/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/cpp/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/unknown-behavior.txt",
+      "bytes": 75,
+      "sha256": "4af204dbc418bbf42b5e4659eb07c19a95e68cc606a67be1371c7fe529287e7a"
+    },
+    {
+      "path": "final/conformance/cpp/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/cpp/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/cpp/unknown-typed-reencode.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/python/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/python/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/python/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/python/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/python/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/python/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/python/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/unknown-behavior.txt",
+      "bytes": 75,
+      "sha256": "4af204dbc418bbf42b5e4659eb07c19a95e68cc606a67be1371c7fe529287e7a"
+    },
+    {
+      "path": "final/conformance/python/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/python/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/python/unknown-typed-reencode.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/rust/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/rust/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/rust/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/rust/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/rust/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/rust/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/rust/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/unknown-behavior.txt",
+      "bytes": 76,
+      "sha256": "8411b2b31e4b7ff3f803dbc9243df772e602adda448818cb84c2db9656441f5a"
+    },
+    {
+      "path": "final/conformance/rust/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/rust/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/rust/unknown-typed-reencode.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/typescript/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/typescript/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/typescript/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/typescript/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/typescript/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/typescript/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/typescript/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/unknown-behavior.txt",
+      "bytes": 75,
+      "sha256": "4af204dbc418bbf42b5e4659eb07c19a95e68cc606a67be1371c7fe529287e7a"
+    },
+    {
+      "path": "final/conformance/typescript/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/typescript/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/conformance/typescript/unknown-typed-reencode.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/full-suite-skip-lines.json",
+      "source": "derived validated evidence",
+      "bytes": 211535,
+      "sha256": "3bb4b54630d0df04d1fc1d0e68632d875b61db9613affe8935a846ff5c5073fa"
+    },
+    {
+      "path": "final/implementation.json",
+      "source": "derived validated evidence",
+      "bytes": 1465,
+      "sha256": "499fb6495b4fd735ce696b3538ce1852fa274a21d4642bde9f1814c29dba3aeb"
+    },
+    {
+      "path": "final/inventory.json",
+      "source": "derived validated evidence",
+      "bytes": 151784,
+      "sha256": "8f4d4e3525927e05263e503a31374f352fb36fafc6b3ef62901fddd35234ab0d"
+    },
+    {
+      "path": "final/property/manifest.json",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/ci/property/smoke/manifest.json",
+      "bytes": 460,
+      "sha256": "9d1e0bc4436af3b8fc4a355983c6e02780487cf4680ff46bc6fa5ca499d77397"
+    },
+    {
+      "path": "final/property/result.json",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/ci/property/smoke/result.json",
+      "bytes": 529,
+      "sha256": "bcf9f819e72db6a44285eddb9da76bb5fcf3d4797b181cfa0ec7db0a428357ee"
+    },
+    {
+      "path": "final/property/test.log",
+      "source": "/Users/rohanparmar/Desktop/engram-import-client-20260911/.cache/ci/property/smoke/test.log",
+      "bytes": 141,
+      "sha256": "8d49247410c818b3f8ac47e9d935024b1d30501fb3bd96eedf0daff05b355d94"
+    },
+    {
+      "path": "working/01-cli-red-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/01-cli-red-before.json",
+      "bytes": 1412,
+      "sha256": "332c6729d0a6097b624d2b04495f3729cb18ca9088fb7ef19f4464108be52027"
+    },
+    {
+      "path": "working/01-cli-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/01-cli-red.json",
+      "bytes": 4800,
+      "sha256": "d806a6d295c031ac39997d80c398aeb8463e59cf821b421a41abd5ecb7d4885f"
+    },
+    {
+      "path": "working/01-cli-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/01-cli-red.log",
+      "bytes": 767,
+      "sha256": "161802d4981f44f460d1e6f5e6e1e652d60ed4ed4ba1817a13a80ae1c661e108"
+    },
+    {
+      "path": "working/02-cli-help-green-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/02-cli-help-green-before.json",
+      "bytes": 1565,
+      "sha256": "102b413b0e444927d7e0a3304f090f42b817e2fb0c8233d69c4de3441de8d547"
+    },
+    {
+      "path": "working/02-cli-help-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/02-cli-help-green.json",
+      "bytes": 5157,
+      "sha256": "a459d5b3b4dc9e387cc3d2249765780dccd7403c91878e73d37f5aa7209c3552"
+    },
+    {
+      "path": "working/02-cli-help-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/02-cli-help-green.log",
+      "bytes": 98,
+      "sha256": "3230caf5bcf7b75210d6ff84024c594754689765ada21013297a85b6f4fb1f1f"
+    },
+    {
+      "path": "working/03-cli-input-red-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/03-cli-input-red-before.json",
+      "bytes": 1565,
+      "sha256": "c018d4b4a244ee1b35b78d0b1d0bcf307771558d6550eff6093f9adc22caa7ef"
+    },
+    {
+      "path": "working/03-cli-input-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/03-cli-input-red.json",
+      "bytes": 5341,
+      "sha256": "6db73a7fb5059c33b85550bc8f501bc3e3ed94513cec4fc46c451281d40db06a"
+    },
+    {
+      "path": "working/03-cli-input-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/03-cli-input-red.log",
+      "bytes": 1703,
+      "sha256": "e5df35991d42ec635489f8994b3e9ea58242ebffd77d48439342122ff6fdd86d"
+    },
+    {
+      "path": "working/04-cli-input-green-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/04-cli-input-green-before.json",
+      "bytes": 1565,
+      "sha256": "57ec63c5d47ba5abba5b151dfd6b3a216f265b44d5a0aed02494d71aab071fef"
+    },
+    {
+      "path": "working/04-cli-input-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/04-cli-input-green.json",
+      "bytes": 5340,
+      "sha256": "c6738b00008d165752b0a2e1f61d5736e92d8d71b93cfeb1732e6370c9d8af73"
+    },
+    {
+      "path": "working/04-cli-input-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/04-cli-input-green.log",
+      "bytes": 100,
+      "sha256": "ee8976fea622cf66cbd7d48d1a5bcba1bb9d0b9b3741765174f6a99a3e1f85e9"
+    },
+    {
+      "path": "working/05-cli-tcp-red-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/05-cli-tcp-red-before.json",
+      "bytes": 1565,
+      "sha256": "71189d3f7ba8b2a90ef2f14b568679abcfc3aa0c4c15b5adb348d967badb4078"
+    },
+    {
+      "path": "working/05-cli-tcp-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/05-cli-tcp-red.json",
+      "bytes": 5340,
+      "sha256": "ccfb0238a6742d64b153441bb018323275437fb8484ee52d472b415853ad27af"
+    },
+    {
+      "path": "working/05-cli-tcp-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/05-cli-tcp-red.log",
+      "bytes": 785,
+      "sha256": "756e3fd976fd022328d46956297c3b99d8080b2d6d5f19aad321553eb08c0275"
+    },
+    {
+      "path": "working/06-cli-tcp-green-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/06-cli-tcp-green-before.json",
+      "bytes": 1565,
+      "sha256": "6d901e773022e5eab7e4aed5c91c1f6c41eaf33d5dac45f1f1f2a61b561d8572"
+    },
+    {
+      "path": "working/06-cli-tcp-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/06-cli-tcp-green.json",
+      "bytes": 5340,
+      "sha256": "e88a452eb23b63bedb0486b54630aacca05aeeda3d36242bca7ab6acf04b2e86"
+    },
+    {
+      "path": "working/06-cli-tcp-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/06-cli-tcp-green.log",
+      "bytes": 101,
+      "sha256": "12d73f30247b8744306d9910451e3db61f186cab0e424e5d6e70d2da2a125109"
+    },
+    {
+      "path": "working/07-cli-boundaries-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/07-cli-boundaries-before.json",
+      "bytes": 1565,
+      "sha256": "66629d9aaabb84980ab984f0ff24b20ab21a42afc690e09943a2c25f35cd012d"
+    },
+    {
+      "path": "working/07-cli-boundaries.json",
+      "source": "/private/tmp/engram-import-client-20260911/07-cli-boundaries.json",
+      "bytes": 5339,
+      "sha256": "adf39fe6249469701427987b5e5fb64dcd67ab8aa181bb73b0b84b52eefb26e6"
+    },
+    {
+      "path": "working/07-cli-boundaries.log",
+      "source": "/private/tmp/engram-import-client-20260911/07-cli-boundaries.log",
+      "bytes": 104,
+      "sha256": "a60115a177c85236a84f1ba22b208138998b7fa22281545fdd70740f21ac6e3f"
+    },
+    {
+      "path": "working/08-env-bootstrap-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/08-env-bootstrap-before.json",
+      "bytes": 2463,
+      "sha256": "4fe7f26d0f1646c67b4a39e96930028db58bbf3e38449c53c9683748781364c6"
+    },
+    {
+      "path": "working/08-env-bootstrap.json",
+      "source": "/private/tmp/engram-import-client-20260911/08-env-bootstrap.json",
+      "bytes": 6837,
+      "sha256": "9d56eab9d92a927f8816dff89936097b696b8b4dd944c39fa2e488c06386f440"
+    },
+    {
+      "path": "working/08-env-bootstrap.log",
+      "source": "/private/tmp/engram-import-client-20260911/08-env-bootstrap.log",
+      "bytes": 1300,
+      "sha256": "5186dad453d5db00ab616dfb71c46ed0fd9962e24bd566b41d477c941cdd3e11"
+    },
+    {
+      "path": "working/09-js-env-bootstrap-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/09-js-env-bootstrap-before.json",
+      "bytes": 2463,
+      "sha256": "3f6ec532ff120065a54bd95530d2f80ecba691215955de972e241313d9e78091"
+    },
+    {
+      "path": "working/09-js-env-bootstrap.json",
+      "source": "/private/tmp/engram-import-client-20260911/09-js-env-bootstrap.json",
+      "bytes": 6854,
+      "sha256": "a918501fd664cb233c0470f7008841cbe058566a74f750f966579f36977c0c9a"
+    },
+    {
+      "path": "working/09-js-env-bootstrap.log",
+      "source": "/private/tmp/engram-import-client-20260911/09-js-env-bootstrap.log",
+      "bytes": 606,
+      "sha256": "fc3ca7db4005a3225a1bb315849893617ad0fe7950322a1ff2d37737bd5f55bb"
+    },
+    {
+      "path": "working/10-format-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/10-format-before.json",
+      "bytes": 2624,
+      "sha256": "d65e3cf6075bd757e5ef78cb617acc1c70b38cdff091330eb5d01181af8bf349"
+    },
+    {
+      "path": "working/10-format.json",
+      "source": "/private/tmp/engram-import-client-20260911/10-format.json",
+      "bytes": 7111,
+      "sha256": "3ae9c0dec8b5b09e1a77972d968428cd09910a46b6b5ad83d67677d8769c1621"
+    },
+    {
+      "path": "working/10-format.log",
+      "source": "/private/tmp/engram-import-client-20260911/10-format.log",
+      "bytes": 4630,
+      "sha256": "462f8b1a4983efa5164f4bddf573c33df6da9b44714eda5c989e3e524019f66d"
+    },
+    {
+      "path": "working/11-python-import-focused-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/11-python-import-focused-before.json",
+      "bytes": 2624,
+      "sha256": "ae7b78d657b82891a4d937bda6f6987abd64e22927bd46170e55fcd750274226"
+    },
+    {
+      "path": "working/11-python-import-focused.json",
+      "source": "/private/tmp/engram-import-client-20260911/11-python-import-focused.json",
+      "bytes": 7261,
+      "sha256": "533f1cdec01b68e86070372a7e4e2fded31a69b7f982af4b7724cf09e994827f"
+    },
+    {
+      "path": "working/11-python-import-focused.log",
+      "source": "/private/tmp/engram-import-client-20260911/11-python-import-focused.log",
+      "bytes": 8687,
+      "sha256": "42652a361377d95c0e56e38f2e051c8f6c46591b86c744971420c8d36ee8bbbe"
+    },
+    {
+      "path": "working/12-python-import-focused-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/12-python-import-focused-before.json",
+      "bytes": 2624,
+      "sha256": "ae7b78d657b82891a4d937bda6f6987abd64e22927bd46170e55fcd750274226"
+    },
+    {
+      "path": "working/12-python-import-focused.json",
+      "source": "/private/tmp/engram-import-client-20260911/12-python-import-focused.json",
+      "bytes": 7280,
+      "sha256": "813f7f1f6efb515ef8249d19bad0bf6f3da43e04888b91f66431576f281ad592"
+    },
+    {
+      "path": "working/12-python-import-focused.log",
+      "source": "/private/tmp/engram-import-client-20260911/12-python-import-focused.log",
+      "bytes": 120,
+      "sha256": "672240aba15d6742f3b2433ebb73405611b38eca500004e8d4dbf8ce5a5a0657"
+    },
+    {
+      "path": "working/13-cli-typed-failure-red-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/13-cli-typed-failure-red-before.json",
+      "bytes": 2777,
+      "sha256": "91c7f69a8b19ac54d1470731ed9705d0173ec17f79c7b5a5ef059ae4cc7506cf"
+    },
+    {
+      "path": "working/13-cli-typed-failure-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/13-cli-typed-failure-red.json",
+      "bytes": 7632,
+      "sha256": "91847671e4ec2685e886d7e48e721b8b551e9c772841ad5f641f7820d39d4d5b"
+    },
+    {
+      "path": "working/13-cli-typed-failure-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/13-cli-typed-failure-red.log",
+      "bytes": 1202,
+      "sha256": "b4982286fd1d4964f45e8f0dcd6908df1299efad84906e67680a8d83a16a054a"
+    },
+    {
+      "path": "working/14-cli-typed-failure-green-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/14-cli-typed-failure-green-before.json",
+      "bytes": 2777,
+      "sha256": "8bba66dbb4b37b23a16ec1292b3fb33d3dc82995a7fdfc46ed363616d88502ab"
+    },
+    {
+      "path": "working/14-cli-typed-failure-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/14-cli-typed-failure-green.json",
+      "bytes": 7632,
+      "sha256": "d658cc663742fa9d60a455dde60ee50909c74cea75b6dc3cbe3a990df8028bc2"
+    },
+    {
+      "path": "working/14-cli-typed-failure-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/14-cli-typed-failure-green.log",
+      "bytes": 98,
+      "sha256": "4b0bf0ae20262cc9b3599abe98187aa7ab2ccd7f8e1b82223cf59a8ab0b1d6f1"
+    },
+    {
+      "path": "working/15-format-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/15-format-before.json",
+      "bytes": 2777,
+      "sha256": "8bba66dbb4b37b23a16ec1292b3fb33d3dc82995a7fdfc46ed363616d88502ab"
+    },
+    {
+      "path": "working/15-format.json",
+      "source": "/private/tmp/engram-import-client-20260911/15-format.json",
+      "bytes": 7421,
+      "sha256": "e3823dc148acca867479a9ccd43467aee2ab9c34308e926a0c6ccaa8e05c8412"
+    },
+    {
+      "path": "working/15-format.log",
+      "source": "/private/tmp/engram-import-client-20260911/15-format.log",
+      "bytes": 4683,
+      "sha256": "9db1cbf79f5f4cc4a15df1e9f2c6d1053157a1171144005927bc98a42de499bb"
+    },
+    {
+      "path": "working/16-doc-links-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/16-doc-links-before.json",
+      "bytes": 2777,
+      "sha256": "d6d45c31fd2ed65fbd60dba4894d9d44bf075c88e1953f5bb2915dff18042b0d"
+    },
+    {
+      "path": "working/16-doc-links.json",
+      "source": "/private/tmp/engram-import-client-20260911/16-doc-links.json",
+      "bytes": 7435,
+      "sha256": "3fc2c7b4dd30bddd4681b9df55e0405d550cb6e6827c0277d71e34ac9110a414"
+    },
+    {
+      "path": "working/16-doc-links.log",
+      "source": "/private/tmp/engram-import-client-20260911/16-doc-links.log",
+      "bytes": 10869,
+      "sha256": "69196a3a34ec8af0f4f9edbf7b777d3f45852d4ec3acf9c14116bea6ee19c076"
+    },
+    {
+      "path": "working/17-doc-links-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/17-doc-links-before.json",
+      "bytes": 88,
+      "sha256": "1a6409b52fef7bc772321f2371873f92957463d17e4f3461958eb19eda4a5322"
+    },
+    {
+      "path": "working/17-doc-links.json",
+      "source": "/private/tmp/engram-import-client-20260911/17-doc-links.json",
+      "bytes": 1980,
+      "sha256": "deb63ce4b05a7c5c5c5fb61d7876fc5abd152222bc9f627dd2f2dc211172b294"
+    },
+    {
+      "path": "working/17-doc-links.log",
+      "source": "/private/tmp/engram-import-client-20260911/17-doc-links.log",
+      "bytes": 10630,
+      "sha256": "7ceccc0f67ccba2426a05421a6bbab6efda4f1a9a344670ece5dae532b639f1a"
+    },
+    {
+      "path": "working/18-cargo-cache-seed-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/18-cargo-cache-seed-before.json",
+      "bytes": 88,
+      "sha256": "1a6409b52fef7bc772321f2371873f92957463d17e4f3461958eb19eda4a5322"
+    },
+    {
+      "path": "working/18-cargo-cache-seed.json",
+      "source": "/private/tmp/engram-import-client-20260911/18-cargo-cache-seed.json",
+      "bytes": 1974,
+      "sha256": "33dc75ee40bab412bbb6977a10d4f6e6214009330c3facafc3db152a7a183d52"
+    },
+    {
+      "path": "working/18-cargo-cache-seed.log",
+      "source": "/private/tmp/engram-import-client-20260911/18-cargo-cache-seed.log",
+      "bytes": 654,
+      "sha256": "2c233a29be85e7e8aa084d59cc08c665b85bf0772480ec7bfb27e9980518bdac"
+    },
+    {
+      "path": "working/19-owner-compile-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/19-owner-compile-before.json",
+      "bytes": 88,
+      "sha256": "1a6409b52fef7bc772321f2371873f92957463d17e4f3461958eb19eda4a5322"
+    },
+    {
+      "path": "working/19-owner-compile.json",
+      "source": "/private/tmp/engram-import-client-20260911/19-owner-compile.json",
+      "bytes": 2081,
+      "sha256": "081eb7611d9f41aa4397a1d8cf856e70147e46e76ff544dd0d48f7b3419edd1b"
+    },
+    {
+      "path": "working/19-owner-compile.log",
+      "source": "/private/tmp/engram-import-client-20260911/19-owner-compile.log",
+      "bytes": 2109,
+      "sha256": "989eb390c43208be877284a0107f8749d772cb596391b2bee4d27657ac2fe2cd"
+    },
+    {
+      "path": "working/20-owner-postgres-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/20-owner-postgres-before.json",
+      "bytes": 88,
+      "sha256": "1a6409b52fef7bc772321f2371873f92957463d17e4f3461958eb19eda4a5322"
+    },
+    {
+      "path": "working/20-owner-postgres.json",
+      "source": "/private/tmp/engram-import-client-20260911/20-owner-postgres.json",
+      "bytes": 2222,
+      "sha256": "76e1306695a73eb76ef5276b9a5946231711d7f55af19cb59dd94e55ce08d7a9"
+    },
+    {
+      "path": "working/20-owner-postgres.log",
+      "source": "/private/tmp/engram-import-client-20260911/20-owner-postgres.log",
+      "bytes": 507,
+      "sha256": "6f348e1918ba76550e5b30dd399333f63ff874f0160ae22d253630dc61d2641d"
+    },
+    {
+      "path": "working/21-lint-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/21-lint-before.json",
+      "bytes": 88,
+      "sha256": "1a6409b52fef7bc772321f2371873f92957463d17e4f3461958eb19eda4a5322"
+    },
+    {
+      "path": "working/21-lint.json",
+      "source": "/private/tmp/engram-import-client-20260911/21-lint.json",
+      "bytes": 1969,
+      "sha256": "a772d37ec41930c61726542c097eef2b106151612dfbd8b19e35f40d9b36f652"
+    },
+    {
+      "path": "working/21-lint.log",
+      "source": "/private/tmp/engram-import-client-20260911/21-lint.log",
+      "bytes": 32880,
+      "sha256": "ec1c763d957ffa581532ee7e0246281466c8ea36c6119e1692083ae4dd06c238"
+    },
+    {
+      "path": "working/22-format-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/22-format-before.json",
+      "bytes": 277,
+      "sha256": "827fe216619b4f8d422e49fbdab2d057620eadb619bb360839e9d641b0ebcb90"
+    },
+    {
+      "path": "working/22-format.json",
+      "source": "/private/tmp/engram-import-client-20260911/22-format.json",
+      "bytes": 2352,
+      "sha256": "3b306fdecc769a7fa71d756fe618725fa4e3875bd720a0de5d4b9f165a490246"
+    },
+    {
+      "path": "working/22-format.log",
+      "source": "/private/tmp/engram-import-client-20260911/22-format.log",
+      "bytes": 4657,
+      "sha256": "10fbfaf98456ffdce607da0bf87bed67230a4e8084c7a2cb5a4c0ac680dada0f"
+    },
+    {
+      "path": "working/23-integrated-format-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/23-integrated-format-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/23-integrated-format.json",
+      "source": "/private/tmp/engram-import-client-20260911/23-integrated-format.json",
+      "bytes": 1966,
+      "sha256": "b048aa80b96632d9d0412a07a43ca8e2e9f3fed94d9a370c7592dae4ee7beaae"
+    },
+    {
+      "path": "working/23-integrated-format.log",
+      "source": "/private/tmp/engram-import-client-20260911/23-integrated-format.log",
+      "bytes": 4868,
+      "sha256": "b9b72c8dbd0bb613a52dbd51f5052400dcbcd658f80f7533a6c5d0b7244f4769"
+    },
+    {
+      "path": "working/24-integrated-lint-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/24-integrated-lint-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/24-integrated-lint.json",
+      "source": "/private/tmp/engram-import-client-20260911/24-integrated-lint.json",
+      "bytes": 1967,
+      "sha256": "c84a065f643f240e2c23888aa5e219bb42897538c8df41b245174dc85e8abed0"
+    },
+    {
+      "path": "working/24-integrated-lint.log",
+      "source": "/private/tmp/engram-import-client-20260911/24-integrated-lint.log",
+      "bytes": 27400,
+      "sha256": "307f1fc36c4420bad1191ff795d180dd8910bab342d753bbe7021cba0589e796"
+    },
+    {
+      "path": "working/25-full-test-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/25-full-test-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/25-full-test.json",
+      "source": "/private/tmp/engram-import-client-20260911/25-full-test.json",
+      "bytes": 2121,
+      "sha256": "385c0bdfca91bbb0b8a890453e16845bbc78f8e6716ae49606ed631bcc7fa134"
+    },
+    {
+      "path": "working/25-full-test.log",
+      "source": "/private/tmp/engram-import-client-20260911/25-full-test.log",
+      "bytes": 6180,
+      "sha256": "0e869e7ca01089ddb65215d7aacc17dcf16217ebaeff2389d2350015ba1e8b24"
+    },
+    {
+      "path": "working/26-ci-trust-diagnostic-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/26-ci-trust-diagnostic-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/26-ci-trust-diagnostic.json",
+      "source": "/private/tmp/engram-import-client-20260911/26-ci-trust-diagnostic.json",
+      "bytes": 2120,
+      "sha256": "83eb028da0e40fd3d2c4d80468489d81b3162e4b7bd21249c7424159d8caffa4"
+    },
+    {
+      "path": "working/26-ci-trust-diagnostic.log",
+      "source": "/private/tmp/engram-import-client-20260911/26-ci-trust-diagnostic.log",
+      "bytes": 99,
+      "sha256": "54f2a56362ef6ba0be5a9963512736b543736267affb41231df391f8fb00092e"
+    },
+    {
+      "path": "working/27-ci-tool-cache-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/27-ci-tool-cache-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/27-ci-tool-cache.json",
+      "source": "/private/tmp/engram-import-client-20260911/27-ci-tool-cache.json",
+      "bytes": 2075,
+      "sha256": "51dd17f61eda4789e3c1552d5cb3aaa056fc39d21ba307e13f49db72d24915d9"
+    },
+    {
+      "path": "working/27-ci-tool-cache.log",
+      "source": "/private/tmp/engram-import-client-20260911/27-ci-tool-cache.log",
+      "bytes": 277,
+      "sha256": "3f1236825ac6c4d5bb57797b4bbad35490960ff87f66a2e76c539557f43b2985"
+    },
+    {
+      "path": "working/28-ci-trust-restored-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/28-ci-trust-restored-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/28-ci-trust-restored.json",
+      "source": "/private/tmp/engram-import-client-20260911/28-ci-trust-restored.json",
+      "bytes": 2119,
+      "sha256": "7d2ac55f70bb7be57f85311ae57ca243562cf939938633b061d059273e8b4634"
+    },
+    {
+      "path": "working/28-ci-trust-restored.log",
+      "source": "/private/tmp/engram-import-client-20260911/28-ci-trust-restored.log",
+      "bytes": 18,
+      "sha256": "2c64e8f2515d37a4943639bf5dfbb447be7eba0ecad3213fb094c29b4f5d399f"
+    },
+    {
+      "path": "working/29-ci-fixture-restored-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/29-ci-fixture-restored-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/29-ci-fixture-restored.json",
+      "source": "/private/tmp/engram-import-client-20260911/29-ci-fixture-restored.json",
+      "bytes": 2115,
+      "sha256": "dadeafb1e5af8331d4ceefbcef092becd913692c11fb4d61979f3600244a72eb"
+    },
+    {
+      "path": "working/29-ci-fixture-restored.log",
+      "source": "/private/tmp/engram-import-client-20260911/29-ci-fixture-restored.log",
+      "bytes": 103,
+      "sha256": "3f45f4e348458c46e1793103ad8221ba716cf4fe868a65652107dd587f899ac9"
+    },
+    {
+      "path": "working/30-full-test-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/30-full-test-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/30-full-test.json",
+      "source": "/private/tmp/engram-import-client-20260911/30-full-test.json",
+      "bytes": 2121,
+      "sha256": "3dd0d5b05c6df234dc6aa6ace346dccd31fb51b4c5d9f8ea3c8d59c3cf12c458"
+    },
+    {
+      "path": "working/30-full-test.log",
+      "source": "/private/tmp/engram-import-client-20260911/30-full-test.log",
+      "bytes": 72640,
+      "sha256": "bc77d3363e83f550e8895bd4c534ee0ea8b2b5c336e7ca63ab4aee900228644e"
+    },
+    {
+      "path": "working/31-proto-bytecode-red-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/31-proto-bytecode-red-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/31-proto-bytecode-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/31-proto-bytecode-red.json",
+      "bytes": 2113,
+      "sha256": "06b2fca380539648a234b8bb2dbf294ee9a3e0bf07e69cf3adc7190d9d43f897"
+    },
+    {
+      "path": "working/31-proto-bytecode-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/31-proto-bytecode-red.log",
+      "bytes": 172,
+      "sha256": "f58436348025fefc28623a25ff4afb35bafd09b0319cf5e5737cabe0e26a7275"
+    },
+    {
+      "path": "working/32-preserve-generated-bytecode-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/32-preserve-generated-bytecode-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/32-preserve-generated-bytecode.json",
+      "source": "/private/tmp/engram-import-client-20260911/32-preserve-generated-bytecode.json",
+      "bytes": 2131,
+      "sha256": "25518725a4e6f10176fbb2499918f88de1648fcb5672ca85b836dee5d882f534"
+    },
+    {
+      "path": "working/32-preserve-generated-bytecode.log",
+      "source": "/private/tmp/engram-import-client-20260911/32-preserve-generated-bytecode.log",
+      "bytes": 144,
+      "sha256": "a11cea143aaf8fe8e3ee07f8b5b13defc52f1b01715ce41635a2d2cc59ab8fca"
+    },
+    {
+      "path": "working/33-proto-bytecode-restored-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/33-proto-bytecode-restored-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/33-proto-bytecode-restored.json",
+      "source": "/private/tmp/engram-import-client-20260911/33-proto-bytecode-restored.json",
+      "bytes": 2113,
+      "sha256": "7ecf39daf9f2ccc2696409996d9ce44f98f9d15f2fa8b744cdcaa1ae6b45ea2b"
+    },
+    {
+      "path": "working/33-proto-bytecode-restored.log",
+      "source": "/private/tmp/engram-import-client-20260911/33-proto-bytecode-restored.log",
+      "bytes": 47,
+      "sha256": "fd1e9eeac80744bbb4fa895c4b8224c9620d300b35f363246674128c4eaa6851"
+    },
+    {
+      "path": "working/34-full-test-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/34-full-test-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/34-full-test.json",
+      "source": "/private/tmp/engram-import-client-20260911/34-full-test.json",
+      "bytes": 2121,
+      "sha256": "19a1c4ac53b27c5cca9181ccce5259f02f7b7717cddf788ce49eb6bdc25146fe"
+    },
+    {
+      "path": "working/34-full-test.log",
+      "source": "/private/tmp/engram-import-client-20260911/34-full-test.log",
+      "bytes": 1188743,
+      "sha256": "1cf52c80464f0ddfa91067c8f9226783b244479b3604a48b356104a00dd38c05"
+    },
+    {
+      "path": "working/35-persistence-before.json",
+      "source": "/private/tmp/engram-import-client-20260911/35-persistence-before.json",
+      "bytes": 88,
+      "sha256": "254369b35b667099d17e8a97fb198d234338fc31d289424cfc9b74436fe164ae"
+    },
+    {
+      "path": "working/35-persistence.json",
+      "source": "/private/tmp/engram-import-client-20260911/35-persistence.json",
+      "bytes": 2144,
+      "sha256": "166044ef2f1b34b17522fcc0386edbd073dbf4bc7f15866b2a10b7f65caa6cbd"
+    },
+    {
+      "path": "working/35-persistence.log",
+      "source": "/private/tmp/engram-import-client-20260911/35-persistence.log",
+      "bytes": 202,
+      "sha256": "b5bdc00417c4fcb02959e8fdfe10c383250380fbf49c19b5528b3f89d1e52bb8"
+    },
+    {
+      "path": "working/assemble-native-import.py",
+      "source": "/private/tmp/engram-import-client-20260911/assemble-native-import.py",
+      "bytes": 19612,
+      "sha256": "038b1c0a2eab92dda98cc1ee31a8986777f9f3825c167b78860f48052b3774fc"
+    },
+    {
+      "path": "working/copy_ci_tool_cache.py",
+      "source": "/private/tmp/engram-import-client-20260911/copy_ci_tool_cache.py",
+      "bytes": 672,
+      "sha256": "ff11e04b71510c5fed3a66651c87e51d2bdb3869c13f69408fef3c882c13843a"
+    },
+    {
+      "path": "working/diagnose_ci_trust.py",
+      "source": "/private/tmp/engram-import-client-20260911/diagnose_ci_trust.py",
+      "bytes": 703,
+      "sha256": "3653403b61ac9d424bb987c0378a311bd29c7179be5493b7d1b79e14859de7b8"
+    },
+    {
+      "path": "working/failure-validator/README.md",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/README.md",
+      "bytes": 945,
+      "sha256": "5fc15a06effc37b484b6b02243d3d7c25772fd6a1da79c4eba15c55c27d9b1e6"
+    },
+    {
+      "path": "working/failure-validator/green.json",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/green.json",
+      "bytes": 1090,
+      "sha256": "27cc8fa2e56616bfca8f67d67acb7f65ce8f0bd8de2c8530d2edb1ef7a402a66"
+    },
+    {
+      "path": "working/failure-validator/green.log",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/green.log",
+      "bytes": 700,
+      "sha256": "78b5aab7b1f5310478176af874c154a6a79522ef38c4166feba5485e8f9a988b"
+    },
+    {
+      "path": "working/failure-validator/receipt-regression.json",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/receipt-regression.json",
+      "bytes": 1094,
+      "sha256": "5b606abe764ecc8c12f2d424e59ff61eebbb123aaaef2366436aa223493019d2"
+    },
+    {
+      "path": "working/failure-validator/receipt-regression.log",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/receipt-regression.log",
+      "bytes": 260,
+      "sha256": "50fd52841f0eeca37c628b1a2f7296b47177aafde6724bc749f4fc74f2de0207"
+    },
+    {
+      "path": "working/failure-validator/red.json",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/red.json",
+      "bytes": 1090,
+      "sha256": "38043af4c44a88c6cccea843d32ef42585b2b8de1b1799c2ba9eeb7f41a3975b"
+    },
+    {
+      "path": "working/failure-validator/red.log",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/red.log",
+      "bytes": 1328,
+      "sha256": "a069aa21604ccd48b9996fc9cdde7b34890a1156569797b862c55f87b0356c4c"
+    },
+    {
+      "path": "working/failure-validator/source-blobs/3e521b496ff2dbc7e2f0c5f7e1c8a0fd6f66e2fc64e2872376b09107fd7b765e",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/source-blobs/3e521b496ff2dbc7e2f0c5f7e1c8a0fd6f66e2fc64e2872376b09107fd7b765e",
+      "bytes": 4279,
+      "sha256": "3e521b496ff2dbc7e2f0c5f7e1c8a0fd6f66e2fc64e2872376b09107fd7b765e"
+    },
+    {
+      "path": "working/failure-validator/source-blobs/6f977c082ff84f6e43997e6bdd6cad8b319f775cfb2395444d5036fcaf179d54",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/source-blobs/6f977c082ff84f6e43997e6bdd6cad8b319f775cfb2395444d5036fcaf179d54",
+      "bytes": 12286,
+      "sha256": "6f977c082ff84f6e43997e6bdd6cad8b319f775cfb2395444d5036fcaf179d54"
+    },
+    {
+      "path": "working/failure-validator/source-blobs/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "source": "/private/tmp/engram-import-client-20260911/failure-validator/source-blobs/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "bytes": 12632,
+      "sha256": "dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d"
+    },
+    {
+      "path": "working/full34-dispositions.json",
+      "source": "/private/tmp/engram-import-client-20260911/full34-dispositions.json",
+      "bytes": 531844,
+      "sha256": "94da9d2c0a536149083c18430d24b7086dc2196625530c320c05d692d7ba4c4d"
+    },
+    {
+      "path": "working/full34-dispositions.md",
+      "source": "/private/tmp/engram-import-client-20260911/full34-dispositions.md",
+      "bytes": 1685,
+      "sha256": "71175d6a062e6f2d841eabd6a42ec01b05da0dacd3789104532f98bf6715d96e"
+    },
+    {
+      "path": "working/full34-matching-lines.txt",
+      "source": "/private/tmp/engram-import-client-20260911/full34-matching-lines.txt",
+      "bytes": 212983,
+      "sha256": "02683a1bb8fac31c8501e9d39b90b7b303a45d143605755e82f237d4d61db0d7"
+    },
+    {
+      "path": "working/owner-cli/README.md",
+      "source": "/private/tmp/engram-import-client-20260911/owner-cli/README.md",
+      "bytes": 2523,
+      "sha256": "81e066da48697cc4e5f34552a0eb5554b82ed12a995f93da72cd462adf06c739"
+    },
+    {
+      "path": "working/owner-cli/prepared-source.json",
+      "source": "/private/tmp/engram-import-client-20260911/owner-cli/prepared-source.json",
+      "bytes": 233,
+      "sha256": "c3ff9ceaf974a31ca07a6bc5d9ed7b5980abd36c7a2b61c654f31a3509b8b1d6"
+    },
+    {
+      "path": "working/packaging/01-stage-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/01-stage-red.log",
+      "bytes": 597,
+      "sha256": "8ce224a7d1c9c2ece71ad8ed1fbae6039ccfa02c5d49b20883a6719b489a0ace"
+    },
+    {
+      "path": "working/packaging/02-stage-waiting-source.log",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/02-stage-waiting-source.log",
+      "bytes": 1430,
+      "sha256": "eb11ec38b1c1cf532c9f065d40d377d00adbdbf1d20e0cae90b6ae1a5c13c2c5"
+    },
+    {
+      "path": "working/packaging/03-offline-package.json",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/03-offline-package.json",
+      "bytes": 12347,
+      "sha256": "f7876e4924d26e53783e3e01268d9b09d214d73c7abb787d10226f039d857fab"
+    },
+    {
+      "path": "working/packaging/03-offline-package.log",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/03-offline-package.log",
+      "bytes": 1472,
+      "sha256": "61ca7b10c0f64d7ca6cbca31cc29bd1dab1953503b549ec7f7fb008832e97256"
+    },
+    {
+      "path": "working/packaging/04-offline-diagnostic.json",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/04-offline-diagnostic.json",
+      "bytes": 12347,
+      "sha256": "8ac1b7fca8304ea34ce9c0914b22f54bf0c0271de122c933698d3634a61d4b4e"
+    },
+    {
+      "path": "working/packaging/04-offline-diagnostic.log",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/04-offline-diagnostic.log",
+      "bytes": 1618,
+      "sha256": "72c3710b9d300759e584d2f895c50005fbb14c52039512a9d3f711d2459c6d24"
+    },
+    {
+      "path": "working/packaging/05-locked-wheel-download.json",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/05-locked-wheel-download.json",
+      "bytes": 715,
+      "sha256": "7cde0d30e00b0243210c3532fa5f1e8b356dc0cfe1763fbc591b50a9132b560d"
+    },
+    {
+      "path": "working/packaging/06-offline-package-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/06-offline-package-green.json",
+      "bytes": 12347,
+      "sha256": "c4b8c347e4e38205d0dee02df06c84b030dd84a1efea1a52a74411f980e86342"
+    },
+    {
+      "path": "working/packaging/06-offline-package-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/06-offline-package-green.log",
+      "bytes": 101,
+      "sha256": "f586fcb0e6718e868e54cbfacd6b6858c428f7ebb4271c28c5ddcc561cdfdb86"
+    },
+    {
+      "path": "working/packaging/07-final-build.json",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/07-final-build.json",
+      "bytes": 1566,
+      "sha256": "862a011373b3a0faa88bbd02675b85882228921e8802c4efc5a9a298ad55ddff"
+    },
+    {
+      "path": "working/packaging/07-final-build.log",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/07-final-build.log",
+      "bytes": 347,
+      "sha256": "f5158bce94fb21ab401f1f01ca563f63b79c8b108b688da8c15ea6048199d83a"
+    },
+    {
+      "path": "working/packaging/08-final-qualification.json",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/08-final-qualification.json",
+      "bytes": 4618,
+      "sha256": "292971c7a59ffe492d8cdb6b6de25107b091154b743a67a94bc4bcbbb90227d2"
+    },
+    {
+      "path": "working/packaging/08-final-qualification.log",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/08-final-qualification.log",
+      "bytes": 3012,
+      "sha256": "02b1da097e683eff841f2050f8f4dc3ac3f968126787685c25f8265080597d7d"
+    },
+    {
+      "path": "working/packaging/blobs/01f012a2051fc74e620fcbf250dfc2a8d0d8e1cc6c460c1f45b2ecae34ecf8d9",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/01f012a2051fc74e620fcbf250dfc2a8d0d8e1cc6c460c1f45b2ecae34ecf8d9",
+      "bytes": 29767,
+      "sha256": "01f012a2051fc74e620fcbf250dfc2a8d0d8e1cc6c460c1f45b2ecae34ecf8d9"
+    },
+    {
+      "path": "working/packaging/blobs/05d2e5ef473a3169326bd9de8ce14fab5846442652dbaa8f3a0d2f9794a7fcef",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/05d2e5ef473a3169326bd9de8ce14fab5846442652dbaa8f3a0d2f9794a7fcef",
+      "bytes": 25721,
+      "sha256": "05d2e5ef473a3169326bd9de8ce14fab5846442652dbaa8f3a0d2f9794a7fcef"
+    },
+    {
+      "path": "working/packaging/blobs/0867a66db240bb8caeabe03b6f503463f16b88c9501a3aec806ea416954e8f88",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/0867a66db240bb8caeabe03b6f503463f16b88c9501a3aec806ea416954e8f88",
+      "bytes": 5840,
+      "sha256": "0867a66db240bb8caeabe03b6f503463f16b88c9501a3aec806ea416954e8f88"
+    },
+    {
+      "path": "working/packaging/blobs/0aa312de129e3770c026df3d27ec41a6aeb1e7bd7c1ab9821b437c3ad3161b6e",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/0aa312de129e3770c026df3d27ec41a6aeb1e7bd7c1ab9821b437c3ad3161b6e",
+      "bytes": 721,
+      "sha256": "0aa312de129e3770c026df3d27ec41a6aeb1e7bd7c1ab9821b437c3ad3161b6e"
+    },
+    {
+      "path": "working/packaging/blobs/133e53e6145f6ace6bdfe2d4d4f5cfa1b0fc5eedf5010d3f3735765ab036dfa8",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/133e53e6145f6ace6bdfe2d4d4f5cfa1b0fc5eedf5010d3f3735765ab036dfa8",
+      "bytes": 5171,
+      "sha256": "133e53e6145f6ace6bdfe2d4d4f5cfa1b0fc5eedf5010d3f3735765ab036dfa8"
+    },
+    {
+      "path": "working/packaging/blobs/1a25ae7c83da5fd6569ea46e26959426e831d87600a32f063954740efff4ce36",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/1a25ae7c83da5fd6569ea46e26959426e831d87600a32f063954740efff4ce36",
+      "bytes": 14402,
+      "sha256": "1a25ae7c83da5fd6569ea46e26959426e831d87600a32f063954740efff4ce36"
+    },
+    {
+      "path": "working/packaging/blobs/24ff3608cc6e550383c5a0eedaef68bb2d04a7651696f013be52c1cee4eaf4b9",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/24ff3608cc6e550383c5a0eedaef68bb2d04a7651696f013be52c1cee4eaf4b9",
+      "bytes": 7580,
+      "sha256": "24ff3608cc6e550383c5a0eedaef68bb2d04a7651696f013be52c1cee4eaf4b9"
+    },
+    {
+      "path": "working/packaging/blobs/2eb804d71c49ba8b015eea3652fa2f131ba62a01bd94549b35ea6ff8be2cb7ca",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/2eb804d71c49ba8b015eea3652fa2f131ba62a01bd94549b35ea6ff8be2cb7ca",
+      "bytes": 7116,
+      "sha256": "2eb804d71c49ba8b015eea3652fa2f131ba62a01bd94549b35ea6ff8be2cb7ca"
+    },
+    {
+      "path": "working/packaging/blobs/30a61b17b2f722a1511669a6ea044a229fb44f97e81125d6999a27164aa4335a",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/30a61b17b2f722a1511669a6ea044a229fb44f97e81125d6999a27164aa4335a",
+      "bytes": 7245,
+      "sha256": "30a61b17b2f722a1511669a6ea044a229fb44f97e81125d6999a27164aa4335a"
+    },
+    {
+      "path": "working/packaging/blobs/325e3eba13b5749db5224e49c4ad0be51421ba21840c26a7aad32c84cb22a4c9",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/325e3eba13b5749db5224e49c4ad0be51421ba21840c26a7aad32c84cb22a4c9",
+      "bytes": 9017,
+      "sha256": "325e3eba13b5749db5224e49c4ad0be51421ba21840c26a7aad32c84cb22a4c9"
+    },
+    {
+      "path": "working/packaging/blobs/35c8007fb398e8ccba44b2e023d103192dfd89cb6a9d561e13cb187037f87fea",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/35c8007fb398e8ccba44b2e023d103192dfd89cb6a9d561e13cb187037f87fea",
+      "bytes": 11390,
+      "sha256": "35c8007fb398e8ccba44b2e023d103192dfd89cb6a9d561e13cb187037f87fea"
+    },
+    {
+      "path": "working/packaging/blobs/3e0ea3dbe1bb223487cc3f3bb0b17415bc4a033bf3941d341f9995b70674584c",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/3e0ea3dbe1bb223487cc3f3bb0b17415bc4a033bf3941d341f9995b70674584c",
+      "bytes": 297,
+      "sha256": "3e0ea3dbe1bb223487cc3f3bb0b17415bc4a033bf3941d341f9995b70674584c"
+    },
+    {
+      "path": "working/packaging/blobs/49efe1a43d394172b8b8fa899acb82d2115d649a8f24dbc37822367a3b868fe8",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/49efe1a43d394172b8b8fa899acb82d2115d649a8f24dbc37822367a3b868fe8",
+      "bytes": 11424,
+      "sha256": "49efe1a43d394172b8b8fa899acb82d2115d649a8f24dbc37822367a3b868fe8"
+    },
+    {
+      "path": "working/packaging/blobs/4abc846499efc082da14a2f8dc058cc24969e764a1929a38a3f44ecf17e46ba4",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/4abc846499efc082da14a2f8dc058cc24969e764a1929a38a3f44ecf17e46ba4",
+      "bytes": 3590,
+      "sha256": "4abc846499efc082da14a2f8dc058cc24969e764a1929a38a3f44ecf17e46ba4"
+    },
+    {
+      "path": "working/packaging/blobs/4ad797ca97e0bf8c76bbbcb3db3ac4a1d0397ac2ab812b5739b22fec5c12e52d",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/4ad797ca97e0bf8c76bbbcb3db3ac4a1d0397ac2ab812b5739b22fec5c12e52d",
+      "bytes": 38904,
+      "sha256": "4ad797ca97e0bf8c76bbbcb3db3ac4a1d0397ac2ab812b5739b22fec5c12e52d"
+    },
+    {
+      "path": "working/packaging/blobs/60f64d63caad2e57796d3a1472afd4f2aec3067081a545ddc993cdf258c5667e",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/60f64d63caad2e57796d3a1472afd4f2aec3067081a545ddc993cdf258c5667e",
+      "bytes": 8263,
+      "sha256": "60f64d63caad2e57796d3a1472afd4f2aec3067081a545ddc993cdf258c5667e"
+    },
+    {
+      "path": "working/packaging/blobs/638705763ab6edcbfbe3ae4d5edf4fc0317c81693a7c663a2a1aca03e2aafa8b",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/638705763ab6edcbfbe3ae4d5edf4fc0317c81693a7c663a2a1aca03e2aafa8b",
+      "bytes": 13789,
+      "sha256": "638705763ab6edcbfbe3ae4d5edf4fc0317c81693a7c663a2a1aca03e2aafa8b"
+    },
+    {
+      "path": "working/packaging/blobs/63acc078b8631ca08fa04452c333f4cf5004f6ec11fbd44daef34faad186e7fc",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/63acc078b8631ca08fa04452c333f4cf5004f6ec11fbd44daef34faad186e7fc",
+      "bytes": 13016,
+      "sha256": "63acc078b8631ca08fa04452c333f4cf5004f6ec11fbd44daef34faad186e7fc"
+    },
+    {
+      "path": "working/packaging/blobs/64e968f8455ce64ed2d137bb6888692a9db44faa0331679377f2597fad561a26",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/64e968f8455ce64ed2d137bb6888692a9db44faa0331679377f2597fad561a26",
+      "bytes": 8334,
+      "sha256": "64e968f8455ce64ed2d137bb6888692a9db44faa0331679377f2597fad561a26"
+    },
+    {
+      "path": "working/packaging/blobs/65e7fb4ade198b7c05eec0d2a66eff2d5b64b6e05cca7b4b244a38d9fdfe0b6b",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/65e7fb4ade198b7c05eec0d2a66eff2d5b64b6e05cca7b4b244a38d9fdfe0b6b",
+      "bytes": 9858,
+      "sha256": "65e7fb4ade198b7c05eec0d2a66eff2d5b64b6e05cca7b4b244a38d9fdfe0b6b"
+    },
+    {
+      "path": "working/packaging/blobs/7030df0a86d81f9edc40f6e07e53ea802cdf1f38dbdd418ec456fee7d6426c24",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/7030df0a86d81f9edc40f6e07e53ea802cdf1f38dbdd418ec456fee7d6426c24",
+      "bytes": 5799,
+      "sha256": "7030df0a86d81f9edc40f6e07e53ea802cdf1f38dbdd418ec456fee7d6426c24"
+    },
+    {
+      "path": "working/packaging/blobs/7e480ad56ab89ac77568c12223e482ea5b386a66c920b7ffa406fe69c2de5bac",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/7e480ad56ab89ac77568c12223e482ea5b386a66c920b7ffa406fe69c2de5bac",
+      "bytes": 7855,
+      "sha256": "7e480ad56ab89ac77568c12223e482ea5b386a66c920b7ffa406fe69c2de5bac"
+    },
+    {
+      "path": "working/packaging/blobs/801191020c48c77bf9149189310f4f655f53aa8e1e1e517bc0434301164ee482",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/801191020c48c77bf9149189310f4f655f53aa8e1e1e517bc0434301164ee482",
+      "bytes": 1688,
+      "sha256": "801191020c48c77bf9149189310f4f655f53aa8e1e1e517bc0434301164ee482"
+    },
+    {
+      "path": "working/packaging/blobs/914313509abded1317b3702e309a92722bbdecee1f5abcde5a823392908fda09",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/914313509abded1317b3702e309a92722bbdecee1f5abcde5a823392908fda09",
+      "bytes": 2151,
+      "sha256": "914313509abded1317b3702e309a92722bbdecee1f5abcde5a823392908fda09"
+    },
+    {
+      "path": "working/packaging/blobs/92083e411013f58ab92b2494b8c4b8dfd05d3ee62a8a92f85622ce6b3b5aea06",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/92083e411013f58ab92b2494b8c4b8dfd05d3ee62a8a92f85622ce6b3b5aea06",
+      "bytes": 20064,
+      "sha256": "92083e411013f58ab92b2494b8c4b8dfd05d3ee62a8a92f85622ce6b3b5aea06"
+    },
+    {
+      "path": "working/packaging/blobs/9bddbf47e7a4221ef3c9fca953a4eb49a1e639ffb23a21278439a4a2334effaa",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/9bddbf47e7a4221ef3c9fca953a4eb49a1e639ffb23a21278439a4a2334effaa",
+      "bytes": 967,
+      "sha256": "9bddbf47e7a4221ef3c9fca953a4eb49a1e639ffb23a21278439a4a2334effaa"
+    },
+    {
+      "path": "working/packaging/blobs/9d826dbf16b7e1d1cb0a4600f6392838791a6cbd035ec994897f820442e64453",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/9d826dbf16b7e1d1cb0a4600f6392838791a6cbd035ec994897f820442e64453",
+      "bytes": 60563,
+      "sha256": "9d826dbf16b7e1d1cb0a4600f6392838791a6cbd035ec994897f820442e64453"
+    },
+    {
+      "path": "working/packaging/blobs/9ecff4a28e6ca56f94283952f468633d03e8ebba0a495d087fbac0dc1edacac2",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/9ecff4a28e6ca56f94283952f468633d03e8ebba0a495d087fbac0dc1edacac2",
+      "bytes": 14285,
+      "sha256": "9ecff4a28e6ca56f94283952f468633d03e8ebba0a495d087fbac0dc1edacac2"
+    },
+    {
+      "path": "working/packaging/blobs/9f6f11c4c160e276e61bdd9990308ee43bbbe8d67354d823948ae436ca1023b1",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/9f6f11c4c160e276e61bdd9990308ee43bbbe8d67354d823948ae436ca1023b1",
+      "bytes": 16140,
+      "sha256": "9f6f11c4c160e276e61bdd9990308ee43bbbe8d67354d823948ae436ca1023b1"
+    },
+    {
+      "path": "working/packaging/blobs/aabf9b638f099d9b519ff031649b47f825e6708e04e8b1980255f5b06da7a527",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/aabf9b638f099d9b519ff031649b47f825e6708e04e8b1980255f5b06da7a527",
+      "bytes": 23686,
+      "sha256": "aabf9b638f099d9b519ff031649b47f825e6708e04e8b1980255f5b06da7a527"
+    },
+    {
+      "path": "working/packaging/blobs/ae0883004ea49659a07ecd4ef368d5d38e5254364d6e72ea8839d7990e92a100",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/ae0883004ea49659a07ecd4ef368d5d38e5254364d6e72ea8839d7990e92a100",
+      "bytes": 5721,
+      "sha256": "ae0883004ea49659a07ecd4ef368d5d38e5254364d6e72ea8839d7990e92a100"
+    },
+    {
+      "path": "working/packaging/blobs/b2438c63fcbc1e698d74f9d41f00f7fda6031921be46b65a43c7eda0ce7635ce",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/b2438c63fcbc1e698d74f9d41f00f7fda6031921be46b65a43c7eda0ce7635ce",
+      "bytes": 2187,
+      "sha256": "b2438c63fcbc1e698d74f9d41f00f7fda6031921be46b65a43c7eda0ce7635ce"
+    },
+    {
+      "path": "working/packaging/blobs/b24c0b1ae7a331d365083b5fc28a44e148229ee0a273a5f9e53887c03a3859fb",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/b24c0b1ae7a331d365083b5fc28a44e148229ee0a273a5f9e53887c03a3859fb",
+      "bytes": 1709,
+      "sha256": "b24c0b1ae7a331d365083b5fc28a44e148229ee0a273a5f9e53887c03a3859fb"
+    },
+    {
+      "path": "working/packaging/blobs/b6664383374490588dbbd162fdcbae4116be5b74bca576ca2a8bd04b86993b7b",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/b6664383374490588dbbd162fdcbae4116be5b74bca576ca2a8bd04b86993b7b",
+      "bytes": 8580,
+      "sha256": "b6664383374490588dbbd162fdcbae4116be5b74bca576ca2a8bd04b86993b7b"
+    },
+    {
+      "path": "working/packaging/blobs/b8251810f5e236d49a890d8a53c780e74d8170e298a7e5e131d1a5680563b523",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/b8251810f5e236d49a890d8a53c780e74d8170e298a7e5e131d1a5680563b523",
+      "bytes": 8807,
+      "sha256": "b8251810f5e236d49a890d8a53c780e74d8170e298a7e5e131d1a5680563b523"
+    },
+    {
+      "path": "working/packaging/blobs/bb6594f2adc2967d4b7b26d1a770ebd9e98f0de0c50334032cc6f249a505f220",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/bb6594f2adc2967d4b7b26d1a770ebd9e98f0de0c50334032cc6f249a505f220",
+      "bytes": 1033,
+      "sha256": "bb6594f2adc2967d4b7b26d1a770ebd9e98f0de0c50334032cc6f249a505f220"
+    },
+    {
+      "path": "working/packaging/blobs/c81a748786b47acac1a8b4f521d58f0ee9a9d17f8c59675a1b1576139a5792df",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/c81a748786b47acac1a8b4f521d58f0ee9a9d17f8c59675a1b1576139a5792df",
+      "bytes": 15465,
+      "sha256": "c81a748786b47acac1a8b4f521d58f0ee9a9d17f8c59675a1b1576139a5792df"
+    },
+    {
+      "path": "working/packaging/blobs/c90e7ea26a849b7eb34c874da0b2d1ff0ba77fa8fe914a6e066d6f020188b3ea",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/c90e7ea26a849b7eb34c874da0b2d1ff0ba77fa8fe914a6e066d6f020188b3ea",
+      "bytes": 4206,
+      "sha256": "c90e7ea26a849b7eb34c874da0b2d1ff0ba77fa8fe914a6e066d6f020188b3ea"
+    },
+    {
+      "path": "working/packaging/blobs/cae99b633964fa649647f1e0e2b74909039c1139ddd19593d43e2e710fb948f6",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/cae99b633964fa649647f1e0e2b74909039c1139ddd19593d43e2e710fb948f6",
+      "bytes": 3966,
+      "sha256": "cae99b633964fa649647f1e0e2b74909039c1139ddd19593d43e2e710fb948f6"
+    },
+    {
+      "path": "working/packaging/blobs/cbc71e1d73f0be28dd51e83d6bf24d7658c959f1c453407b528844d7ac5b511b",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/cbc71e1d73f0be28dd51e83d6bf24d7658c959f1c453407b528844d7ac5b511b",
+      "bytes": 14007,
+      "sha256": "cbc71e1d73f0be28dd51e83d6bf24d7658c959f1c453407b528844d7ac5b511b"
+    },
+    {
+      "path": "working/packaging/blobs/cd8409aaba76e57590deac8b295801511f130ef82a89972216fbea7d760fb135",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/cd8409aaba76e57590deac8b295801511f130ef82a89972216fbea7d760fb135",
+      "bytes": 5994,
+      "sha256": "cd8409aaba76e57590deac8b295801511f130ef82a89972216fbea7d760fb135"
+    },
+    {
+      "path": "working/packaging/blobs/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "working/packaging/blobs/d0d86470548758ac2f9263c1bd6ddd81d127e7a3cecf2d10643b5db771cba984",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/d0d86470548758ac2f9263c1bd6ddd81d127e7a3cecf2d10643b5db771cba984",
+      "bytes": 515,
+      "sha256": "d0d86470548758ac2f9263c1bd6ddd81d127e7a3cecf2d10643b5db771cba984"
+    },
+    {
+      "path": "working/packaging/blobs/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "bytes": 12632,
+      "sha256": "dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d"
+    },
+    {
+      "path": "working/packaging/blobs/dd2ceb265f2341788630fe79b93ea3db44c6d7bb8bb321cd5b3a3bcbed6aad9e",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/dd2ceb265f2341788630fe79b93ea3db44c6d7bb8bb321cd5b3a3bcbed6aad9e",
+      "bytes": 877,
+      "sha256": "dd2ceb265f2341788630fe79b93ea3db44c6d7bb8bb321cd5b3a3bcbed6aad9e"
+    },
+    {
+      "path": "working/packaging/blobs/e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b",
+      "bytes": 9108,
+      "sha256": "e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b"
+    },
+    {
+      "path": "working/packaging/blobs/e22d214be3418f03642a66764cb0577cfc44d3be7914856f422d7d99d657bcf8",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/e22d214be3418f03642a66764cb0577cfc44d3be7914856f422d7d99d657bcf8",
+      "bytes": 12447,
+      "sha256": "e22d214be3418f03642a66764cb0577cfc44d3be7914856f422d7d99d657bcf8"
+    },
+    {
+      "path": "working/packaging/blobs/e4b5e3c0194668c31d7454fda2c8b462fa30b1d4efd400ffe5351511168f9b1e",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/e4b5e3c0194668c31d7454fda2c8b462fa30b1d4efd400ffe5351511168f9b1e",
+      "bytes": 19396,
+      "sha256": "e4b5e3c0194668c31d7454fda2c8b462fa30b1d4efd400ffe5351511168f9b1e"
+    },
+    {
+      "path": "working/packaging/blobs/e7e21a0f71bbc60b43124da0a8eb2e4738f6b1a4ce7a13b3e015a5031823683d",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/e7e21a0f71bbc60b43124da0a8eb2e4738f6b1a4ce7a13b3e015a5031823683d",
+      "bytes": 39832,
+      "sha256": "e7e21a0f71bbc60b43124da0a8eb2e4738f6b1a4ce7a13b3e015a5031823683d"
+    },
+    {
+      "path": "working/packaging/blobs/ea7e0e8ce32402340e87dde4d6348439b8cbead4b3c7a6257037edf99cfbfeb3",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/ea7e0e8ce32402340e87dde4d6348439b8cbead4b3c7a6257037edf99cfbfeb3",
+      "bytes": 3848,
+      "sha256": "ea7e0e8ce32402340e87dde4d6348439b8cbead4b3c7a6257037edf99cfbfeb3"
+    },
+    {
+      "path": "working/packaging/blobs/f9b624bbf2ed678e5c05e5c94f46a8573cdce10b6c2905fce983794a2ab5493a",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/f9b624bbf2ed678e5c05e5c94f46a8573cdce10b6c2905fce983794a2ab5493a",
+      "bytes": 11953,
+      "sha256": "f9b624bbf2ed678e5c05e5c94f46a8573cdce10b6c2905fce983794a2ab5493a"
+    },
+    {
+      "path": "working/packaging/blobs/fa0422d6f820ef8be735922c005846475a12b2943c9effc9ef4163d4ad080609",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/fa0422d6f820ef8be735922c005846475a12b2943c9effc9ef4163d4ad080609",
+      "bytes": 20450,
+      "sha256": "fa0422d6f820ef8be735922c005846475a12b2943c9effc9ef4163d4ad080609"
+    },
+    {
+      "path": "working/packaging/blobs/fb4c9d593a09da72305c7e9862f18774fc1a99d0203c605630bbdc962d4f931c",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/fb4c9d593a09da72305c7e9862f18774fc1a99d0203c605630bbdc962d4f931c",
+      "bytes": 1821,
+      "sha256": "fb4c9d593a09da72305c7e9862f18774fc1a99d0203c605630bbdc962d4f931c"
+    },
+    {
+      "path": "working/packaging/blobs/fbe7cfd753b58aa74dc4f2ecdac2c21be8ac576c1ae4117f9ad0c36095015fe0",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/fbe7cfd753b58aa74dc4f2ecdac2c21be8ac576c1ae4117f9ad0c36095015fe0",
+      "bytes": 12923,
+      "sha256": "fbe7cfd753b58aa74dc4f2ecdac2c21be8ac576c1ae4117f9ad0c36095015fe0"
+    },
+    {
+      "path": "working/packaging/blobs/fe7d044d0137de11b74caa09510b2770ddcb5fabe7cac8fe69e6109905b21989",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/blobs/fe7d044d0137de11b74caa09510b2770ddcb5fabe7cac8fe69e6109905b21989",
+      "bytes": 11068,
+      "sha256": "fe7d044d0137de11b74caa09510b2770ddcb5fabe7cac8fe69e6109905b21989"
+    },
+    {
+      "path": "working/packaging/qualify-final-package.py",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/qualify-final-package.py",
+      "bytes": 4543,
+      "sha256": "928d2f133707aa8b3bbc7852882602a010c4ed24a1ff23616db75ebfeabe0456"
+    },
+    {
+      "path": "working/packaging/requirements.md",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/requirements.md",
+      "bytes": 3735,
+      "sha256": "ef10fc3932ed51ca2749b20803e2362ebcd8ca3351cc1004dc4c2d827ce0bdfe"
+    },
+    {
+      "path": "working/packaging/retain-final-package.py",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/retain-final-package.py",
+      "bytes": 2116,
+      "sha256": "01f07e419a554b16f8a18dbd6474d6311dbd42f822b65196fb00c7cc04d26575"
+    },
+    {
+      "path": "working/packaging/run.py",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/run.py",
+      "bytes": 2365,
+      "sha256": "791e7b8de54159c4a58b94b2c6c169ef0459dba0b1d6a00643114bc4029b913c"
+    },
+    {
+      "path": "working/packaging/wheelhouse/protobuf-7.36.1-cp310-abi3-macosx_10_9_universal2.whl",
+      "source": "/private/tmp/engram-import-client-20260911/packaging/wheelhouse/protobuf-7.36.1-cp310-abi3-macosx_10_9_universal2.whl",
+      "bytes": 456046,
+      "sha256": "3cf2ee25d006cee57294a1196ea43b37feb78e0dcd1e8af5c1aeddb777655aca"
+    },
+    {
+      "path": "working/preserve_generated_bytecode.py",
+      "source": "/private/tmp/engram-import-client-20260911/preserve_generated_bytecode.py",
+      "bytes": 1647,
+      "sha256": "47b15c4a1433cc46069eeb67ced809cd8396d08dbcc938bbd1eee8b7e18c3186"
+    },
+    {
+      "path": "working/preserved-generated-bytecode.json",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode.json",
+      "bytes": 2895,
+      "sha256": "bd761c06263d9735b31002f878c09eeb3b30a4e7fa0b973df17f71b3ffcf06f6"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/authorization_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/authorization_pb2.cpython-312.pyc",
+      "bytes": 8963,
+      "sha256": "ecbdef9bd194af29c2886a71abb5dffe6aaccbb06a100887c79666436a35706f"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/claim_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/claim_pb2.cpython-312.pyc",
+      "bytes": 4195,
+      "sha256": "933834e4307526b62582c75275743e9eb2a2d44851d2591cfa73c586df8dd664"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/common_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/common_pb2.cpython-312.pyc",
+      "bytes": 9478,
+      "sha256": "7ddca0567f9486ef05a80074304963cf1d9a31ea565dbf52cf07011912ea0e03"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/entity_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/entity_pb2.cpython-312.pyc",
+      "bytes": 5770,
+      "sha256": "df22c6c6f6a0bf21134b36c0529fb41c2c0dda74aba693690dd8843c511bfaf1"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/homewalk_demo_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/homewalk_demo_pb2.cpython-312.pyc",
+      "bytes": 6611,
+      "sha256": "b397ada1921c6b3b90047d72103a6769a02f7edb3a35e22a018b1a1ed964ab15"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/homewalk_ingest_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/homewalk_ingest_pb2.cpython-312.pyc",
+      "bytes": 7060,
+      "sha256": "3a73360397be6d3b5c9f3ee93e30b9bbdacb0c73e9eda8475e7acf3f670b67cb"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/homewalk_operations_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/homewalk_operations_pb2.cpython-312.pyc",
+      "bytes": 17607,
+      "sha256": "e1766dddc2c95bff7ec1e8522fa7aaf433e1cc10c975b1a0165b3ca589820247"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/memory_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/memory_pb2.cpython-312.pyc",
+      "bytes": 11477,
+      "sha256": "5c292a872032bb8b25564ad41932cd37eda38adc23698a42c5710b4a59f211d5"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/skill_ir_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/skill_ir_pb2.cpython-312.pyc",
+      "bytes": 5721,
+      "sha256": "8c87d995af08934f1f31e8597240c21311c7ed272c8d4a9eda367dc8a84c914f"
+    },
+    {
+      "path": "working/preserved-generated-bytecode/validation_pb2.cpython-312.pyc",
+      "source": "/private/tmp/engram-import-client-20260911/preserved-generated-bytecode/validation_pb2.cpython-312.pyc",
+      "bytes": 9517,
+      "sha256": "c3ac45d9a70a576d57d4ad8dcb6fe9e8a8b39d137bed4166311015c57143f91a"
+    },
+    {
+      "path": "working/reviews/ASSEMBLER_SPEC.json",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/ASSEMBLER_SPEC.json",
+      "bytes": 1664,
+      "sha256": "0b89aa49d57d3d96ada64ad28edea61126ad0be47fd1f572cf3192f5f4c0db87"
+    },
+    {
+      "path": "working/reviews/ASSEMBLER_SPEC.md",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/ASSEMBLER_SPEC.md",
+      "bytes": 2180,
+      "sha256": "a4695c2535cc68e3280671be45107eb5814e3edc03e53eedd05a241fba44501e"
+    },
+    {
+      "path": "working/reviews/INTEGRATED_SPEC.json",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/INTEGRATED_SPEC.json",
+      "bytes": 19727,
+      "sha256": "aa3f609a98180a0a73da25396904b64ef76d7e0825fc0b1ab0cc49c3ca5b4248"
+    },
+    {
+      "path": "working/reviews/INTEGRATED_SPEC.md",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/INTEGRATED_SPEC.md",
+      "bytes": 2523,
+      "sha256": "74f6d6178488765aa1f9ebbc363f7bddf3653685d688854524665b3156f21eb7"
+    },
+    {
+      "path": "working/reviews/INTEGRATED_STANDARDS.json",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/INTEGRATED_STANDARDS.json",
+      "bytes": 22319,
+      "sha256": "18d18266d955b79059baed219146d8850c63ab3fbf86f2c14b4a0a684759f1e3"
+    },
+    {
+      "path": "working/reviews/INTEGRATED_STANDARDS.md",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/INTEGRATED_STANDARDS.md",
+      "bytes": 2488,
+      "sha256": "44821575df1ee9fc8867b2266f1ce897ce47646b4df29da9c156168600c5f657"
+    },
+    {
+      "path": "working/reviews/SPEC.json",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/SPEC.json",
+      "bytes": 17024,
+      "sha256": "1bdf8bec30077cd7c37956f36ae58ec6198c7a2a4f3114d6089764b79a6c776b"
+    },
+    {
+      "path": "working/reviews/SPEC.md",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/SPEC.md",
+      "bytes": 5612,
+      "sha256": "549a25631d5d769e870d7a505c8c90620d2c53e7d76a22d445757abfc4abd812"
+    },
+    {
+      "path": "working/reviews/STANDARDS.json",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/STANDARDS.json",
+      "bytes": 19852,
+      "sha256": "11c21601ed3e2441525d05c6714183f4c604191e0c35196bde7fce75892bbdd3"
+    },
+    {
+      "path": "working/reviews/STANDARDS.md",
+      "source": "/private/tmp/engram-import-client-20260911/reviews/STANDARDS.md",
+      "bytes": 2512,
+      "sha256": "4a20cbff0b324b14016bcd285d671547b2fe8ffb7f4616843f93506efac5e96a"
+    },
+    {
+      "path": "working/run.py",
+      "source": "/private/tmp/engram-import-client-20260911/run.py",
+      "bytes": 2736,
+      "sha256": "cd14508a53a5485e04e3d4522028b9273eb3567009231f7b7a8383cc76434361"
+    },
+    {
+      "path": "working/runner-before-wheelhouse.py",
+      "source": "/private/tmp/engram-import-client-20260911/runner-before-wheelhouse.py",
+      "bytes": 2632,
+      "sha256": "619635b52094bd2f9e43d5dd0f83a11374f79d63665eb8c76a9ee7b595b1e910"
+    },
+    {
+      "path": "working/seed_cargo_cache.py",
+      "source": "/private/tmp/engram-import-client-20260911/seed_cargo_cache.py",
+      "bytes": 992,
+      "sha256": "a7b06ae51e5ef8d832a972f6a102ce0e28298a4143d02ef34e7a6ab630b0b03d"
+    },
+    {
+      "path": "working/source-blobs/05661eabb5d81085ae8aa77f5243151767f39c4a1527d816874da6a0c66ae5d0",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/05661eabb5d81085ae8aa77f5243151767f39c4a1527d816874da6a0c66ae5d0",
+      "bytes": 67110,
+      "sha256": "05661eabb5d81085ae8aa77f5243151767f39c4a1527d816874da6a0c66ae5d0"
+    },
+    {
+      "path": "working/source-blobs/0867a66db240bb8caeabe03b6f503463f16b88c9501a3aec806ea416954e8f88",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/0867a66db240bb8caeabe03b6f503463f16b88c9501a3aec806ea416954e8f88",
+      "bytes": 5840,
+      "sha256": "0867a66db240bb8caeabe03b6f503463f16b88c9501a3aec806ea416954e8f88"
+    },
+    {
+      "path": "working/source-blobs/0a279ef5101182fe5f542615e7ee05c4213d8237263aa4777f76ce3e02168fb4",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/0a279ef5101182fe5f542615e7ee05c4213d8237263aa4777f76ce3e02168fb4",
+      "bytes": 11347,
+      "sha256": "0a279ef5101182fe5f542615e7ee05c4213d8237263aa4777f76ce3e02168fb4"
+    },
+    {
+      "path": "working/source-blobs/0aa312de129e3770c026df3d27ec41a6aeb1e7bd7c1ab9821b437c3ad3161b6e",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/0aa312de129e3770c026df3d27ec41a6aeb1e7bd7c1ab9821b437c3ad3161b6e",
+      "bytes": 721,
+      "sha256": "0aa312de129e3770c026df3d27ec41a6aeb1e7bd7c1ab9821b437c3ad3161b6e"
+    },
+    {
+      "path": "working/source-blobs/0b7d72f412f5e6dbbaf37d58085cca08aa4c4cd3e87ac1ad6c7c4880c5bc368a",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/0b7d72f412f5e6dbbaf37d58085cca08aa4c4cd3e87ac1ad6c7c4880c5bc368a",
+      "bytes": 12559,
+      "sha256": "0b7d72f412f5e6dbbaf37d58085cca08aa4c4cd3e87ac1ad6c7c4880c5bc368a"
+    },
+    {
+      "path": "working/source-blobs/0f6ba33dedc06884f4a01f3b78392413d3f50d8e9cf5e7b1f9c69d96c48135d4",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/0f6ba33dedc06884f4a01f3b78392413d3f50d8e9cf5e7b1f9c69d96c48135d4",
+      "bytes": 36040,
+      "sha256": "0f6ba33dedc06884f4a01f3b78392413d3f50d8e9cf5e7b1f9c69d96c48135d4"
+    },
+    {
+      "path": "working/source-blobs/12a7395b359972bc2eac55c342dc226fc9f2d131e11ee2233a5344f50b1136c7",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/12a7395b359972bc2eac55c342dc226fc9f2d131e11ee2233a5344f50b1136c7",
+      "bytes": 9613,
+      "sha256": "12a7395b359972bc2eac55c342dc226fc9f2d131e11ee2233a5344f50b1136c7"
+    },
+    {
+      "path": "working/source-blobs/12e05f876dc5b78ce43a38a30ee6fd0f6253fcd982fe094197c5f7c2cc13d168",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/12e05f876dc5b78ce43a38a30ee6fd0f6253fcd982fe094197c5f7c2cc13d168",
+      "bytes": 8701,
+      "sha256": "12e05f876dc5b78ce43a38a30ee6fd0f6253fcd982fe094197c5f7c2cc13d168"
+    },
+    {
+      "path": "working/source-blobs/134d24b982dcf28cbe35e73fb887bb856dc867f59997025519a0c447054ce446",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/134d24b982dcf28cbe35e73fb887bb856dc867f59997025519a0c447054ce446",
+      "bytes": 89904,
+      "sha256": "134d24b982dcf28cbe35e73fb887bb856dc867f59997025519a0c447054ce446"
+    },
+    {
+      "path": "working/source-blobs/13e8daed765428ff6e4ba05cbd4f4e13b1f33a6df8f0d334855eb0245a7c33b3",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/13e8daed765428ff6e4ba05cbd4f4e13b1f33a6df8f0d334855eb0245a7c33b3",
+      "bytes": 16687,
+      "sha256": "13e8daed765428ff6e4ba05cbd4f4e13b1f33a6df8f0d334855eb0245a7c33b3"
+    },
+    {
+      "path": "working/source-blobs/14406e9ee94608cbe2b260dfa4f552503d55ba7772adcfb12e78a2d21182eca1",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/14406e9ee94608cbe2b260dfa4f552503d55ba7772adcfb12e78a2d21182eca1",
+      "bytes": 10417,
+      "sha256": "14406e9ee94608cbe2b260dfa4f552503d55ba7772adcfb12e78a2d21182eca1"
+    },
+    {
+      "path": "working/source-blobs/16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe",
+      "bytes": 3126,
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe"
+    },
+    {
+      "path": "working/source-blobs/17fdb8e6da538949642ef4838b19b50690b7439b04050cc53f59c563c70a0fbd",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/17fdb8e6da538949642ef4838b19b50690b7439b04050cc53f59c563c70a0fbd",
+      "bytes": 3382,
+      "sha256": "17fdb8e6da538949642ef4838b19b50690b7439b04050cc53f59c563c70a0fbd"
+    },
+    {
+      "path": "working/source-blobs/1acf4fed36c8d1140938da096b6bad62be9e0ac8f8e35bbaaec033935f6417f6",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/1acf4fed36c8d1140938da096b6bad62be9e0ac8f8e35bbaaec033935f6417f6",
+      "bytes": 25025,
+      "sha256": "1acf4fed36c8d1140938da096b6bad62be9e0ac8f8e35bbaaec033935f6417f6"
+    },
+    {
+      "path": "working/source-blobs/1b8079d4064f6c845d6d3aa7a867a3893889a550565b849c41e5f027efdd80ac",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/1b8079d4064f6c845d6d3aa7a867a3893889a550565b849c41e5f027efdd80ac",
+      "bytes": 7449,
+      "sha256": "1b8079d4064f6c845d6d3aa7a867a3893889a550565b849c41e5f027efdd80ac"
+    },
+    {
+      "path": "working/source-blobs/1c3f9d8dbbc03637a1a2dcd35032a17dd8e5cfcd3c5a2727b390812ca03cd1f2",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/1c3f9d8dbbc03637a1a2dcd35032a17dd8e5cfcd3c5a2727b390812ca03cd1f2",
+      "bytes": 1754,
+      "sha256": "1c3f9d8dbbc03637a1a2dcd35032a17dd8e5cfcd3c5a2727b390812ca03cd1f2"
+    },
+    {
+      "path": "working/source-blobs/237030dc6886f19c28d15645e307b89961c5d21af1356cb84f0b0ec54d482a84",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/237030dc6886f19c28d15645e307b89961c5d21af1356cb84f0b0ec54d482a84",
+      "bytes": 7623,
+      "sha256": "237030dc6886f19c28d15645e307b89961c5d21af1356cb84f0b0ec54d482a84"
+    },
+    {
+      "path": "working/source-blobs/23e6b1da1528693254b546458e7fc71d8774620626f6e731242ee92e2301c79e",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/23e6b1da1528693254b546458e7fc71d8774620626f6e731242ee92e2301c79e",
+      "bytes": 3999,
+      "sha256": "23e6b1da1528693254b546458e7fc71d8774620626f6e731242ee92e2301c79e"
+    },
+    {
+      "path": "working/source-blobs/29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2",
+      "bytes": 6401,
+      "sha256": "29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2"
+    },
+    {
+      "path": "working/source-blobs/2b4db53694804ad78acb50a42727d007580976729e4aa9bccf9de08a6e4ca4e9",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/2b4db53694804ad78acb50a42727d007580976729e4aa9bccf9de08a6e4ca4e9",
+      "bytes": 67110,
+      "sha256": "2b4db53694804ad78acb50a42727d007580976729e4aa9bccf9de08a6e4ca4e9"
+    },
+    {
+      "path": "working/source-blobs/2bcf70b230b44cee6cd769b8cbb09fecff4e872806850025b269cb29210f87f5",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/2bcf70b230b44cee6cd769b8cbb09fecff4e872806850025b269cb29210f87f5",
+      "bytes": 4205,
+      "sha256": "2bcf70b230b44cee6cd769b8cbb09fecff4e872806850025b269cb29210f87f5"
+    },
+    {
+      "path": "working/source-blobs/2bdcc2d9fdc170c09493a2560e621265be242aaa2d235bbc65b0f2dfe43fab90",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/2bdcc2d9fdc170c09493a2560e621265be242aaa2d235bbc65b0f2dfe43fab90",
+      "bytes": 11114,
+      "sha256": "2bdcc2d9fdc170c09493a2560e621265be242aaa2d235bbc65b0f2dfe43fab90"
+    },
+    {
+      "path": "working/source-blobs/2e9508326e370ac79280824eb76f9e61fbab52b2192ad48ee1192fbcd45a5e9d",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/2e9508326e370ac79280824eb76f9e61fbab52b2192ad48ee1192fbcd45a5e9d",
+      "bytes": 6398,
+      "sha256": "2e9508326e370ac79280824eb76f9e61fbab52b2192ad48ee1192fbcd45a5e9d"
+    },
+    {
+      "path": "working/source-blobs/310f058cb8759b4df293187d9b0a1c6ab15b3c8c046389453ae2a3414e0118cf",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/310f058cb8759b4df293187d9b0a1c6ab15b3c8c046389453ae2a3414e0118cf",
+      "bytes": 17232,
+      "sha256": "310f058cb8759b4df293187d9b0a1c6ab15b3c8c046389453ae2a3414e0118cf"
+    },
+    {
+      "path": "working/source-blobs/32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d",
+      "bytes": 4490,
+      "sha256": "32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d"
+    },
+    {
+      "path": "working/source-blobs/3e521b496ff2dbc7e2f0c5f7e1c8a0fd6f66e2fc64e2872376b09107fd7b765e",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/3e521b496ff2dbc7e2f0c5f7e1c8a0fd6f66e2fc64e2872376b09107fd7b765e",
+      "bytes": 4279,
+      "sha256": "3e521b496ff2dbc7e2f0c5f7e1c8a0fd6f66e2fc64e2872376b09107fd7b765e"
+    },
+    {
+      "path": "working/source-blobs/4212abbcdd294ae8ddd1c16a9514c39469805e5533b9c9bcb5f01736646d7907",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/4212abbcdd294ae8ddd1c16a9514c39469805e5533b9c9bcb5f01736646d7907",
+      "bytes": 11938,
+      "sha256": "4212abbcdd294ae8ddd1c16a9514c39469805e5533b9c9bcb5f01736646d7907"
+    },
+    {
+      "path": "working/source-blobs/4a2c13ee673ccb9ebf1b78b84bfa08d72189d9a913510fa6721a71bc01f94819",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/4a2c13ee673ccb9ebf1b78b84bfa08d72189d9a913510fa6721a71bc01f94819",
+      "bytes": 1036,
+      "sha256": "4a2c13ee673ccb9ebf1b78b84bfa08d72189d9a913510fa6721a71bc01f94819"
+    },
+    {
+      "path": "working/source-blobs/4acfc14490a3ebde258287990d7d067b80504c4dcb0c03a1aaccdf458fce5881",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/4acfc14490a3ebde258287990d7d067b80504c4dcb0c03a1aaccdf458fce5881",
+      "bytes": 5351,
+      "sha256": "4acfc14490a3ebde258287990d7d067b80504c4dcb0c03a1aaccdf458fce5881"
+    },
+    {
+      "path": "working/source-blobs/4bfe4f6d60b8921796a38212a43e7fb6d11b1cea40b7494b393f6d436f1e77a4",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/4bfe4f6d60b8921796a38212a43e7fb6d11b1cea40b7494b393f6d436f1e77a4",
+      "bytes": 66702,
+      "sha256": "4bfe4f6d60b8921796a38212a43e7fb6d11b1cea40b7494b393f6d436f1e77a4"
+    },
+    {
+      "path": "working/source-blobs/4f179a338ae2c4bc4a01aecb3a8a23668d704093e949dfe3a718694c443cd304",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/4f179a338ae2c4bc4a01aecb3a8a23668d704093e949dfe3a718694c443cd304",
+      "bytes": 8437,
+      "sha256": "4f179a338ae2c4bc4a01aecb3a8a23668d704093e949dfe3a718694c443cd304"
+    },
+    {
+      "path": "working/source-blobs/4fb2969705f3a86fb4b4e8fd6fbf4fa6c973ff1bc0892956f988c05967f53a70",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/4fb2969705f3a86fb4b4e8fd6fbf4fa6c973ff1bc0892956f988c05967f53a70",
+      "bytes": 16112,
+      "sha256": "4fb2969705f3a86fb4b4e8fd6fbf4fa6c973ff1bc0892956f988c05967f53a70"
+    },
+    {
+      "path": "working/source-blobs/5111a241fb68dadeba3854da0e5299597cbfce1669d67cd8df6b2859b62bb69e",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/5111a241fb68dadeba3854da0e5299597cbfce1669d67cd8df6b2859b62bb69e",
+      "bytes": 11696,
+      "sha256": "5111a241fb68dadeba3854da0e5299597cbfce1669d67cd8df6b2859b62bb69e"
+    },
+    {
+      "path": "working/source-blobs/5201c5435bd4c8cdfd67707f433cda67d6061229e115e2bcf4392976e3e567d4",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/5201c5435bd4c8cdfd67707f433cda67d6061229e115e2bcf4392976e3e567d4",
+      "bytes": 1166,
+      "sha256": "5201c5435bd4c8cdfd67707f433cda67d6061229e115e2bcf4392976e3e567d4"
+    },
+    {
+      "path": "working/source-blobs/56b02229b4269700742548aadcff1582f5b7f516674619d75c7b2ee54d700899",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/56b02229b4269700742548aadcff1582f5b7f516674619d75c7b2ee54d700899",
+      "bytes": 16606,
+      "sha256": "56b02229b4269700742548aadcff1582f5b7f516674619d75c7b2ee54d700899"
+    },
+    {
+      "path": "working/source-blobs/622dd69a8f066f550e9b8a55b0f7ea543794597eb5e48433b0d914350659118d",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/622dd69a8f066f550e9b8a55b0f7ea543794597eb5e48433b0d914350659118d",
+      "bytes": 7209,
+      "sha256": "622dd69a8f066f550e9b8a55b0f7ea543794597eb5e48433b0d914350659118d"
+    },
+    {
+      "path": "working/source-blobs/66e11cddb39e4e1bceca4ddf45a7ff51cb07ad54497a9e3b64b226e30a335232",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/66e11cddb39e4e1bceca4ddf45a7ff51cb07ad54497a9e3b64b226e30a335232",
+      "bytes": 16906,
+      "sha256": "66e11cddb39e4e1bceca4ddf45a7ff51cb07ad54497a9e3b64b226e30a335232"
+    },
+    {
+      "path": "working/source-blobs/6f52d451ece9135ca05216d151745ac0ab2513e916ff5cfb6094ed1882b2213a",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/6f52d451ece9135ca05216d151745ac0ab2513e916ff5cfb6094ed1882b2213a",
+      "bytes": 1089859,
+      "sha256": "6f52d451ece9135ca05216d151745ac0ab2513e916ff5cfb6094ed1882b2213a"
+    },
+    {
+      "path": "working/source-blobs/70577a39166f83aa8bef9938b21d37a5ae34ef9bdadecd9b2d8dfe37d1af2a27",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/70577a39166f83aa8bef9938b21d37a5ae34ef9bdadecd9b2d8dfe37d1af2a27",
+      "bytes": 20409,
+      "sha256": "70577a39166f83aa8bef9938b21d37a5ae34ef9bdadecd9b2d8dfe37d1af2a27"
+    },
+    {
+      "path": "working/source-blobs/778b08c470f2ed78f817c1a18ce4f3fdffccbf2da5e91f79153889fc1c3e5045",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/778b08c470f2ed78f817c1a18ce4f3fdffccbf2da5e91f79153889fc1c3e5045",
+      "bytes": 10076,
+      "sha256": "778b08c470f2ed78f817c1a18ce4f3fdffccbf2da5e91f79153889fc1c3e5045"
+    },
+    {
+      "path": "working/source-blobs/77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37",
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    {
+      "path": "working/source-blobs/787fd722475f824b8a88f677ea85d07adb682bcd3240a6f6499c31f92e9ee99f",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/787fd722475f824b8a88f677ea85d07adb682bcd3240a6f6499c31f92e9ee99f",
+      "bytes": 68802,
+      "sha256": "787fd722475f824b8a88f677ea85d07adb682bcd3240a6f6499c31f92e9ee99f"
+    },
+    {
+      "path": "working/source-blobs/7a6615fa5cdc27d3019de5c18af77eb51fba8be8b07d5df569a1b16d6dd4c87f",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/7a6615fa5cdc27d3019de5c18af77eb51fba8be8b07d5df569a1b16d6dd4c87f",
+      "bytes": 2910,
+      "sha256": "7a6615fa5cdc27d3019de5c18af77eb51fba8be8b07d5df569a1b16d6dd4c87f"
+    },
+    {
+      "path": "working/source-blobs/818a17e4deea70610e019f7e358bfe84f5c0b0042ad3211ed6a01343774d4133",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/818a17e4deea70610e019f7e358bfe84f5c0b0042ad3211ed6a01343774d4133",
+      "bytes": 49662,
+      "sha256": "818a17e4deea70610e019f7e358bfe84f5c0b0042ad3211ed6a01343774d4133"
+    },
+    {
+      "path": "working/source-blobs/87c0f7d09c23eabe3d3159424f7855bc2507df687bada2289c7664739adf9c5f",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/87c0f7d09c23eabe3d3159424f7855bc2507df687bada2289c7664739adf9c5f",
+      "bytes": 14121,
+      "sha256": "87c0f7d09c23eabe3d3159424f7855bc2507df687bada2289c7664739adf9c5f"
+    },
+    {
+      "path": "working/source-blobs/905b078371c669b537103663daba8a4af9592e204b773042b985fbe4f8c17ff8",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/905b078371c669b537103663daba8a4af9592e204b773042b985fbe4f8c17ff8",
+      "bytes": 16683,
+      "sha256": "905b078371c669b537103663daba8a4af9592e204b773042b985fbe4f8c17ff8"
+    },
+    {
+      "path": "working/source-blobs/978e116125ef0cf7d685a382fd0458912a6ee76b0be0828e0d19bdd15c3de0e2",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/978e116125ef0cf7d685a382fd0458912a6ee76b0be0828e0d19bdd15c3de0e2",
+      "bytes": 16183,
+      "sha256": "978e116125ef0cf7d685a382fd0458912a6ee76b0be0828e0d19bdd15c3de0e2"
+    },
+    {
+      "path": "working/source-blobs/97e6885e73b8ccd884884b917e5e271dfa06a4cc1cab875a3ee3f0267daf9d6f",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/97e6885e73b8ccd884884b917e5e271dfa06a4cc1cab875a3ee3f0267daf9d6f",
+      "bytes": 1106,
+      "sha256": "97e6885e73b8ccd884884b917e5e271dfa06a4cc1cab875a3ee3f0267daf9d6f"
+    },
+    {
+      "path": "working/source-blobs/9f1aff6b3c75b1846ed4b2b5456ff571b00403066207ae9ad03937fb8ed51977",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/9f1aff6b3c75b1846ed4b2b5456ff571b00403066207ae9ad03937fb8ed51977",
+      "bytes": 3753,
+      "sha256": "9f1aff6b3c75b1846ed4b2b5456ff571b00403066207ae9ad03937fb8ed51977"
+    },
+    {
+      "path": "working/source-blobs/9f9149abcec35b5f136732ee2f30d49705533c31314aa4098c2c10d8af02db88",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/9f9149abcec35b5f136732ee2f30d49705533c31314aa4098c2c10d8af02db88",
+      "bytes": 4435,
+      "sha256": "9f9149abcec35b5f136732ee2f30d49705533c31314aa4098c2c10d8af02db88"
+    },
+    {
+      "path": "working/source-blobs/a3122f2a26c3b1ad23ad1b060a77c4c551d4f9b10497a4b6b8db6e204095fb45",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/a3122f2a26c3b1ad23ad1b060a77c4c551d4f9b10497a4b6b8db6e204095fb45",
+      "bytes": 68609,
+      "sha256": "a3122f2a26c3b1ad23ad1b060a77c4c551d4f9b10497a4b6b8db6e204095fb45"
+    },
+    {
+      "path": "working/source-blobs/a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad",
+      "bytes": 7271,
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad"
+    },
+    {
+      "path": "working/source-blobs/ae0883004ea49659a07ecd4ef368d5d38e5254364d6e72ea8839d7990e92a100",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/ae0883004ea49659a07ecd4ef368d5d38e5254364d6e72ea8839d7990e92a100",
+      "bytes": 5721,
+      "sha256": "ae0883004ea49659a07ecd4ef368d5d38e5254364d6e72ea8839d7990e92a100"
+    },
+    {
+      "path": "working/source-blobs/afdc61e0eaea1c385eec99b857cc6a9369476647862a0cd797557a01676311de",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/afdc61e0eaea1c385eec99b857cc6a9369476647862a0cd797557a01676311de",
+      "bytes": 6043,
+      "sha256": "afdc61e0eaea1c385eec99b857cc6a9369476647862a0cd797557a01676311de"
+    },
+    {
+      "path": "working/source-blobs/b22fd40d1f4bf54ddb4af995d8d49016e398c372b4ee25fe380f2b9f0014d418",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/b22fd40d1f4bf54ddb4af995d8d49016e398c372b4ee25fe380f2b9f0014d418",
+      "bytes": 2030,
+      "sha256": "b22fd40d1f4bf54ddb4af995d8d49016e398c372b4ee25fe380f2b9f0014d418"
+    },
+    {
+      "path": "working/source-blobs/b2438c63fcbc1e698d74f9d41f00f7fda6031921be46b65a43c7eda0ce7635ce",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/b2438c63fcbc1e698d74f9d41f00f7fda6031921be46b65a43c7eda0ce7635ce",
+      "bytes": 2187,
+      "sha256": "b2438c63fcbc1e698d74f9d41f00f7fda6031921be46b65a43c7eda0ce7635ce"
+    },
+    {
+      "path": "working/source-blobs/bb6dc007f50dbdbac7a643048c5472204807cc0b630ccd1f211ee53765fab429",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/bb6dc007f50dbdbac7a643048c5472204807cc0b630ccd1f211ee53765fab429",
+      "bytes": 3560,
+      "sha256": "bb6dc007f50dbdbac7a643048c5472204807cc0b630ccd1f211ee53765fab429"
+    },
+    {
+      "path": "working/source-blobs/c90e7ea26a849b7eb34c874da0b2d1ff0ba77fa8fe914a6e066d6f020188b3ea",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/c90e7ea26a849b7eb34c874da0b2d1ff0ba77fa8fe914a6e066d6f020188b3ea",
+      "bytes": 4206,
+      "sha256": "c90e7ea26a849b7eb34c874da0b2d1ff0ba77fa8fe914a6e066d6f020188b3ea"
+    },
+    {
+      "path": "working/source-blobs/c9936bc8d049a0a0abd5e8c735507f1f0e5028fcecab11a3a9693ac4ac9d5b78",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/c9936bc8d049a0a0abd5e8c735507f1f0e5028fcecab11a3a9693ac4ac9d5b78",
+      "bytes": 14155,
+      "sha256": "c9936bc8d049a0a0abd5e8c735507f1f0e5028fcecab11a3a9693ac4ac9d5b78"
+    },
+    {
+      "path": "working/source-blobs/cae99b633964fa649647f1e0e2b74909039c1139ddd19593d43e2e710fb948f6",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/cae99b633964fa649647f1e0e2b74909039c1139ddd19593d43e2e710fb948f6",
+      "bytes": 3966,
+      "sha256": "cae99b633964fa649647f1e0e2b74909039c1139ddd19593d43e2e710fb948f6"
+    },
+    {
+      "path": "working/source-blobs/cd8409aaba76e57590deac8b295801511f130ef82a89972216fbea7d760fb135",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/cd8409aaba76e57590deac8b295801511f130ef82a89972216fbea7d760fb135",
+      "bytes": 5994,
+      "sha256": "cd8409aaba76e57590deac8b295801511f130ef82a89972216fbea7d760fb135"
+    },
+    {
+      "path": "working/source-blobs/cdb1491680371442223fd3a1f680d95da1a051b02db301578aee9c5052c9621b",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/cdb1491680371442223fd3a1f680d95da1a051b02db301578aee9c5052c9621b",
+      "bytes": 2094,
+      "sha256": "cdb1491680371442223fd3a1f680d95da1a051b02db301578aee9c5052c9621b"
+    },
+    {
+      "path": "working/source-blobs/cdd51c73d23d85a5c3640c1f03e507b83078aa5ec7716fb48147ccc7814abd2e",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/cdd51c73d23d85a5c3640c1f03e507b83078aa5ec7716fb48147ccc7814abd2e",
+      "bytes": 3008,
+      "sha256": "cdd51c73d23d85a5c3640c1f03e507b83078aa5ec7716fb48147ccc7814abd2e"
+    },
+    {
+      "path": "working/source-blobs/d0d86470548758ac2f9263c1bd6ddd81d127e7a3cecf2d10643b5db771cba984",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/d0d86470548758ac2f9263c1bd6ddd81d127e7a3cecf2d10643b5db771cba984",
+      "bytes": 515,
+      "sha256": "d0d86470548758ac2f9263c1bd6ddd81d127e7a3cecf2d10643b5db771cba984"
+    },
+    {
+      "path": "working/source-blobs/d71ac039d487aa8b448d57f5de6fc70e38c0e988d1eb9b17aaa2a40e87bfdd57",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/d71ac039d487aa8b448d57f5de6fc70e38c0e988d1eb9b17aaa2a40e87bfdd57",
+      "bytes": 25991,
+      "sha256": "d71ac039d487aa8b448d57f5de6fc70e38c0e988d1eb9b17aaa2a40e87bfdd57"
+    },
+    {
+      "path": "working/source-blobs/d72a4a75b82befc58ec9b45169c6eea72766e0f14171a5867bb7d3c5764346f4",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/d72a4a75b82befc58ec9b45169c6eea72766e0f14171a5867bb7d3c5764346f4",
+      "bytes": 5815,
+      "sha256": "d72a4a75b82befc58ec9b45169c6eea72766e0f14171a5867bb7d3c5764346f4"
+    },
+    {
+      "path": "working/source-blobs/d8782427a06463906bcadc0ca296aeb765be49e0e46fc48320a5f1359ccaf5c2",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/d8782427a06463906bcadc0ca296aeb765be49e0e46fc48320a5f1359ccaf5c2",
+      "bytes": 227621,
+      "sha256": "d8782427a06463906bcadc0ca296aeb765be49e0e46fc48320a5f1359ccaf5c2"
+    },
+    {
+      "path": "working/source-blobs/dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e",
+      "bytes": 1555,
+      "sha256": "dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e"
+    },
+    {
+      "path": "working/source-blobs/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "bytes": 12632,
+      "sha256": "dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d"
+    },
+    {
+      "path": "working/source-blobs/de500b722c2dbf2f2bf2ddc6363584b800c0848e7fca9e942a9569281d11f0d3",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/de500b722c2dbf2f2bf2ddc6363584b800c0848e7fca9e942a9569281d11f0d3",
+      "bytes": 5800,
+      "sha256": "de500b722c2dbf2f2bf2ddc6363584b800c0848e7fca9e942a9569281d11f0d3"
+    },
+    {
+      "path": "working/source-blobs/e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b",
+      "bytes": 185014,
+      "sha256": "e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b"
+    },
+    {
+      "path": "working/source-blobs/e0e1a7baff21f24ea6c3f97533a8191db09d55de4e2c66a2ea3732e6fa5c845a",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/e0e1a7baff21f24ea6c3f97533a8191db09d55de4e2c66a2ea3732e6fa5c845a",
+      "bytes": 25657,
+      "sha256": "e0e1a7baff21f24ea6c3f97533a8191db09d55de4e2c66a2ea3732e6fa5c845a"
+    },
+    {
+      "path": "working/source-blobs/e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b",
+      "bytes": 9108,
+      "sha256": "e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b"
+    },
+    {
+      "path": "working/source-blobs/e2fc8614a0f80d7e5c07f4ee45d29ac1d9d558e17e4c83add352c417cf5e7d1c",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/e2fc8614a0f80d7e5c07f4ee45d29ac1d9d558e17e4c83add352c417cf5e7d1c",
+      "bytes": 3462,
+      "sha256": "e2fc8614a0f80d7e5c07f4ee45d29ac1d9d558e17e4c83add352c417cf5e7d1c"
+    },
+    {
+      "path": "working/source-blobs/e3523431d6e5d3eb542c3bbe6c256a3a1264f45798237c822b58b8c543f69705",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/e3523431d6e5d3eb542c3bbe6c256a3a1264f45798237c822b58b8c543f69705",
+      "bytes": 3376,
+      "sha256": "e3523431d6e5d3eb542c3bbe6c256a3a1264f45798237c822b58b8c543f69705"
+    },
+    {
+      "path": "working/source-blobs/f4be44a9f0e1a7a83d12e1b8851069206210383d95c10c0119bf9dce03676997",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f4be44a9f0e1a7a83d12e1b8851069206210383d95c10c0119bf9dce03676997",
+      "bytes": 11111,
+      "sha256": "f4be44a9f0e1a7a83d12e1b8851069206210383d95c10c0119bf9dce03676997"
+    },
+    {
+      "path": "working/source-blobs/f4f5b99969b13db1b6ff95980bb5a82e2a683877daafb739848d9d85705411c6",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f4f5b99969b13db1b6ff95980bb5a82e2a683877daafb739848d9d85705411c6",
+      "bytes": 5466,
+      "sha256": "f4f5b99969b13db1b6ff95980bb5a82e2a683877daafb739848d9d85705411c6"
+    },
+    {
+      "path": "working/source-blobs/f693942a04afeeb86129033d0611f4c1bfd2506fc0820eb5e9d4a6ea00466655",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f693942a04afeeb86129033d0611f4c1bfd2506fc0820eb5e9d4a6ea00466655",
+      "bytes": 1094028,
+      "sha256": "f693942a04afeeb86129033d0611f4c1bfd2506fc0820eb5e9d4a6ea00466655"
+    },
+    {
+      "path": "working/source-blobs/f734147e9eaf0b2e50b96c23a0f0a66769437972247d5fb7db704e29874fa2e4",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f734147e9eaf0b2e50b96c23a0f0a66769437972247d5fb7db704e29874fa2e4",
+      "bytes": 1052,
+      "sha256": "f734147e9eaf0b2e50b96c23a0f0a66769437972247d5fb7db704e29874fa2e4"
+    },
+    {
+      "path": "working/source-blobs/f7667a2bb28d3215ce3e930a0fb74b3908cc828d4b69f0080f39c5764fe1a043",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f7667a2bb28d3215ce3e930a0fb74b3908cc828d4b69f0080f39c5764fe1a043",
+      "bytes": 16293,
+      "sha256": "f7667a2bb28d3215ce3e930a0fb74b3908cc828d4b69f0080f39c5764fe1a043"
+    },
+    {
+      "path": "working/source-blobs/f7b93527c193e2c16d16c33cbb1d3350f9ce5c237dacdda4693ff93b2caa34f6",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f7b93527c193e2c16d16c33cbb1d3350f9ce5c237dacdda4693ff93b2caa34f6",
+      "bytes": 4211,
+      "sha256": "f7b93527c193e2c16d16c33cbb1d3350f9ce5c237dacdda4693ff93b2caa34f6"
+    },
+    {
+      "path": "working/source-blobs/f882558556f24987297b8199bce349278062d1317b2162166dc1791f75fb833b",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f882558556f24987297b8199bce349278062d1317b2162166dc1791f75fb833b",
+      "bytes": 6349,
+      "sha256": "f882558556f24987297b8199bce349278062d1317b2162166dc1791f75fb833b"
+    },
+    {
+      "path": "working/source-blobs/f8b2174b0030e8c6410fa8067af65432def50b2edfe5ea1034c67451cd0bb07d",
+      "source": "/private/tmp/engram-import-client-20260911/source-blobs/f8b2174b0030e8c6410fa8067af65432def50b2edfe5ea1034c67451cd0bb07d",
+      "bytes": 9685,
+      "sha256": "f8b2174b0030e8c6410fa8067af65432def50b2edfe5ea1034c67451cd0bb07d"
+    },
+    {
+      "path": "working/source-recovery.json",
+      "source": "/private/tmp/engram-import-client-20260911/source-recovery.json",
+      "bytes": 5643,
+      "sha256": "93e076a0f9e99b855710c6ab1ce59a4c7bc0be7d0a474ae4cf1bedc706fec0b7"
+    },
+    {
+      "path": "working/transport/01-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/01-red.json",
+      "bytes": 419,
+      "sha256": "cc630297c9e4794932f23ec62b851fd8802629340119b2b0b41c8965edb57cfc"
+    },
+    {
+      "path": "working/transport/01-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/01-red.log",
+      "bytes": 292,
+      "sha256": "dd39b7aa134e57e7cbb03e63e79c1383df7d76e598ab736eb1299f2273987f4f"
+    },
+    {
+      "path": "working/transport/01f012a2051fc74e620fcbf250dfc2a8d0d8e1cc6c460c1f45b2ecae34ecf8d9",
+      "source": "/private/tmp/engram-import-client-20260911/transport/01f012a2051fc74e620fcbf250dfc2a8d0d8e1cc6c460c1f45b2ecae34ecf8d9",
+      "bytes": 29767,
+      "sha256": "01f012a2051fc74e620fcbf250dfc2a8d0d8e1cc6c460c1f45b2ecae34ecf8d9"
+    },
+    {
+      "path": "working/transport/02-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/02-green.json",
+      "bytes": 527,
+      "sha256": "a9d7c029cd961a462cffdbde72d031a6af43fbfd7b2fe74de4d60290e38048e2"
+    },
+    {
+      "path": "working/transport/02-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/02-green.log",
+      "bytes": 98,
+      "sha256": "877870df09d1a01ff6863572d4b8b655e426b4f204604a218e6bdec59db2f0cc"
+    },
+    {
+      "path": "working/transport/03-validation-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/03-validation-red.log",
+      "bytes": 789,
+      "sha256": "0e9942c82cc051026dacab35fe8be6804c00c9e306299d71f146fef26cd1b277"
+    },
+    {
+      "path": "working/transport/04-validation-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/04-validation-green.log",
+      "bytes": 100,
+      "sha256": "9f98671efd70f1408d3e88bce7cff5c7a960c9e1b1b3058c282f0c883c650585"
+    },
+    {
+      "path": "working/transport/05-response-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/05-response-red.log",
+      "bytes": 852,
+      "sha256": "aaa2207b3b3c4ea91e50dadd8027b2a4a4c8e13edfecb269a09cd304229963b4"
+    },
+    {
+      "path": "working/transport/06-response-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/06-response-green.log",
+      "bytes": 1815,
+      "sha256": "0843aac842a88dd3ab52ede9b98372aab2d4506979af2f114346edb155f87ff0"
+    },
+    {
+      "path": "working/transport/07-deadline-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/07-deadline-red.log",
+      "bytes": 738,
+      "sha256": "057fa7c3198f03427952ad7e13492d047543a8190b4a31ef2633829d43c05bfc"
+    },
+    {
+      "path": "working/transport/08-deadline-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/08-deadline-green.log",
+      "bytes": 1816,
+      "sha256": "508077a26e8d4325812d6647b55292c37586295f5b59a67416bfff603b6bb7e1"
+    },
+    {
+      "path": "working/transport/09-expanded-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/09-expanded-green.log",
+      "bytes": 1818,
+      "sha256": "d00b6800c33f32bc44fd55343e5e376ea5ac1d1cd0cf0223664a413894be493a"
+    },
+    {
+      "path": "working/transport/0a279ef5101182fe5f542615e7ee05c4213d8237263aa4777f76ce3e02168fb4",
+      "source": "/private/tmp/engram-import-client-20260911/transport/0a279ef5101182fe5f542615e7ee05c4213d8237263aa4777f76ce3e02168fb4",
+      "bytes": 11347,
+      "sha256": "0a279ef5101182fe5f542615e7ee05c4213d8237263aa4777f76ce3e02168fb4"
+    },
+    {
+      "path": "working/transport/0b7d72f412f5e6dbbaf37d58085cca08aa4c4cd3e87ac1ad6c7c4880c5bc368a",
+      "source": "/private/tmp/engram-import-client-20260911/transport/0b7d72f412f5e6dbbaf37d58085cca08aa4c4cd3e87ac1ad6c7c4880c5bc368a",
+      "bytes": 12559,
+      "sha256": "0b7d72f412f5e6dbbaf37d58085cca08aa4c4cd3e87ac1ad6c7c4880c5bc368a"
+    },
+    {
+      "path": "working/transport/0e582acc4a45164c8afcf3bc5b806553a9942d56d2e6d2d16ad465707a840c1a",
+      "source": "/private/tmp/engram-import-client-20260911/transport/0e582acc4a45164c8afcf3bc5b806553a9942d56d2e6d2d16ad465707a840c1a",
+      "bytes": 19128,
+      "sha256": "0e582acc4a45164c8afcf3bc5b806553a9942d56d2e6d2d16ad465707a840c1a"
+    },
+    {
+      "path": "working/transport/10-predispatch-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/10-predispatch-red.log",
+      "bytes": 729,
+      "sha256": "089a8420bf77e5493da8767b1fbd25e016698ca82a3f2366a47d34a9d5273330"
+    },
+    {
+      "path": "working/transport/11-final-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/11-final-green.json",
+      "bytes": 1656,
+      "sha256": "e511e61aa261097a081c8389b7cb003d11d8f32ffe969c4899235424c27f99b5"
+    },
+    {
+      "path": "working/transport/11-final-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/11-final-green.log",
+      "bytes": 2451,
+      "sha256": "cad0506b5317df983827110ae41d6bd77efd03cbcff9e9a2d2312343cd786a83"
+    },
+    {
+      "path": "working/transport/11cad48aaff9672666b5ef6afe4ce3939382aa1c094a4a654a2b4b86ad70c7c3",
+      "source": "/private/tmp/engram-import-client-20260911/transport/11cad48aaff9672666b5ef6afe4ce3939382aa1c094a4a654a2b4b86ad70c7c3",
+      "bytes": 11291,
+      "sha256": "11cad48aaff9672666b5ef6afe4ce3939382aa1c094a4a654a2b4b86ad70c7c3"
+    },
+    {
+      "path": "working/transport/12-refusal-fixture-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/12-refusal-fixture-green.json",
+      "bytes": 1731,
+      "sha256": "caa9687450f81cc68b8ce9cac703a7c902631b940025d6a1fd593aee2736dbc3"
+    },
+    {
+      "path": "working/transport/12-refusal-fixture-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/12-refusal-fixture-green.log",
+      "bytes": 98,
+      "sha256": "d10ffbd9f0faa72cd6837063279524e199b59fbc3d035051302a1e8dbc4b36ad"
+    },
+    {
+      "path": "working/transport/12a7395b359972bc2eac55c342dc226fc9f2d131e11ee2233a5344f50b1136c7",
+      "source": "/private/tmp/engram-import-client-20260911/transport/12a7395b359972bc2eac55c342dc226fc9f2d131e11ee2233a5344f50b1136c7",
+      "bytes": 9613,
+      "sha256": "12a7395b359972bc2eac55c342dc226fc9f2d131e11ee2233a5344f50b1136c7"
+    },
+    {
+      "path": "working/transport/13-framing-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/13-framing-red.json",
+      "bytes": 1732,
+      "sha256": "588c54239cfffeacab7b28f75ac7da3c4f805a31269b3705f62f8dcd57ab6afc"
+    },
+    {
+      "path": "working/transport/13-framing-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/13-framing-red.log",
+      "bytes": 1833,
+      "sha256": "dfa094c7ec361fa60846db9dbb6e381d786f08bc8200ca78fb8f2b72d8009ea4"
+    },
+    {
+      "path": "working/transport/14-framing-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/14-framing-green.json",
+      "bytes": 1731,
+      "sha256": "886baf477b36e2f2142ab2850af5f60367b8c9623e48c4227b5f50ec1b3caa1c"
+    },
+    {
+      "path": "working/transport/14-framing-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/14-framing-green.log",
+      "bytes": 98,
+      "sha256": "5db3a6bc7750ec9452043a48b5ff9bcaf1991f6451f839519561939c947aea9d"
+    },
+    {
+      "path": "working/transport/14406e9ee94608cbe2b260dfa4f552503d55ba7772adcfb12e78a2d21182eca1",
+      "source": "/private/tmp/engram-import-client-20260911/transport/14406e9ee94608cbe2b260dfa4f552503d55ba7772adcfb12e78a2d21182eca1",
+      "bytes": 10417,
+      "sha256": "14406e9ee94608cbe2b260dfa4f552503d55ba7772adcfb12e78a2d21182eca1"
+    },
+    {
+      "path": "working/transport/15-method-status-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/15-method-status-red.json",
+      "bytes": 1723,
+      "sha256": "842edc5d36e9d8ec737c394e75e9a7b84b0ae2d44c0a76cdc29109d9183f2402"
+    },
+    {
+      "path": "working/transport/15-method-status-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/15-method-status-red.log",
+      "bytes": 732,
+      "sha256": "d2b20109be160dcb8ecc19967a933fb978a5113ef4e55465176f5a6b96ae15f9"
+    },
+    {
+      "path": "working/transport/16-method-status-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/16-method-status-green.json",
+      "bytes": 1723,
+      "sha256": "db4b99b1b04859ca8cdf73b32f64a84f870bda9462492504e4e979a8f0fbf4e1"
+    },
+    {
+      "path": "working/transport/16-method-status-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/16-method-status-green.log",
+      "bytes": 98,
+      "sha256": "a626407facf1102b512cc38f00f6e7d889aa6280a5c03d1722ac6d1c4eb08dc5"
+    },
+    {
+      "path": "working/transport/17-framing-boundaries-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/17-framing-boundaries-green.json",
+      "bytes": 1732,
+      "sha256": "e634251e3ba6420f33c6a926384515aa3e74563cb7d781851f9367aa0c00971f"
+    },
+    {
+      "path": "working/transport/17-framing-boundaries-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/17-framing-boundaries-green.log",
+      "bytes": 98,
+      "sha256": "56f6ee4a2c9cd6b3cd90a072412c022a52a04303ac5c0678dd0b806646a8b030"
+    },
+    {
+      "path": "working/transport/18-origin-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/18-origin-red.json",
+      "bytes": 1717,
+      "sha256": "6c8b6a6b0ca27fa857e4ced7fa5bc99dbfc3e5f64df38c3ab74ae3326c7e96c9"
+    },
+    {
+      "path": "working/transport/18-origin-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/18-origin-red.log",
+      "bytes": 712,
+      "sha256": "c1a80247fe460f56f82ece4816b40fb7b16494d90b426a084e22ef23f56f279d"
+    },
+    {
+      "path": "working/transport/19-origin-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/19-origin-green.json",
+      "bytes": 1717,
+      "sha256": "1cb7b0c28824da9127d84dddb8675511ade313316adea04322abf1b2630058e3"
+    },
+    {
+      "path": "working/transport/19-origin-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/19-origin-green.log",
+      "bytes": 98,
+      "sha256": "ae4dfe17bf6cf7ae8a86d3625ac679336fe493cab564ce19a3bf4446339971eb"
+    },
+    {
+      "path": "working/transport/20-framing-ows-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/20-framing-ows-red.json",
+      "bytes": 1731,
+      "sha256": "37fab67fb038bdc901d89e6fa23e23fb5dcd8471aa719ebbf43066a77d981343"
+    },
+    {
+      "path": "working/transport/20-framing-ows-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/20-framing-ows-red.log",
+      "bytes": 1838,
+      "sha256": "84a916e8710d356140d2c212ed61d3b8e8ca7c07aaa079a6df300413f3131b3b"
+    },
+    {
+      "path": "working/transport/21-framing-ows-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/21-framing-ows-green.json",
+      "bytes": 1732,
+      "sha256": "847a11a787728b8219a7fc6f9ce887f8f5887739857dfe8db43e6cde17c7bb89"
+    },
+    {
+      "path": "working/transport/21-framing-ows-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/21-framing-ows-green.log",
+      "bytes": 1838,
+      "sha256": "f1f5e261a3a6f13840a64271254b2c1d1db2d35b04f6aae2c1045cf5e045442b"
+    },
+    {
+      "path": "working/transport/22-scope-closed-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/22-scope-closed-red.json",
+      "bytes": 1717,
+      "sha256": "11e8377dd2e5ca7538edb9739b304278a684e6934ebe862e7ed7ca945b10d4f8"
+    },
+    {
+      "path": "working/transport/22-scope-closed-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/22-scope-closed-red.log",
+      "bytes": 718,
+      "sha256": "d8ea04541515d861a6ff0bc5263666f6a116b386337742c33eae999b257ade0d"
+    },
+    {
+      "path": "working/transport/23-scope-and-framing-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/23-scope-and-framing-green.json",
+      "bytes": 1793,
+      "sha256": "af0ca74a212127089a8a6a586148598ae190bfe4a04e98ed09f5afa8ac5056b7"
+    },
+    {
+      "path": "working/transport/23-scope-and-framing-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/23-scope-and-framing-green.log",
+      "bytes": 100,
+      "sha256": "1242e971ed17caebf19d7c4fe6fcc9aa9bbe08301a6739b3d7c57bc076d465f8"
+    },
+    {
+      "path": "working/transport/24-all-framing-deadlines-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/24-all-framing-deadlines-green.json",
+      "bytes": 1735,
+      "sha256": "14a027bc2156dbfb96e14a1387b8cef7e14fde5a37f3fbf5667377c6ea98edd8"
+    },
+    {
+      "path": "working/transport/24-all-framing-deadlines-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/24-all-framing-deadlines-green.log",
+      "bytes": 98,
+      "sha256": "31a4c15fd545487088f4748b85cebb5dbf030cc3f795c5a92dfcbe21657224a3"
+    },
+    {
+      "path": "working/transport/25-focused-final-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/25-focused-final-green.json",
+      "bytes": 1656,
+      "sha256": "d108ccade5a44e1e6adad5afc6e813251432bd4be0fc26bd2de1b181cd430f57"
+    },
+    {
+      "path": "working/transport/25-focused-final-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/25-focused-final-green.log",
+      "bytes": 110,
+      "sha256": "5fe161bbeeb2fb9b166678b2059ae1fd9449392143320787ed9b893eb286348d"
+    },
+    {
+      "path": "working/transport/26-fd-exhaustion-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/26-fd-exhaustion-red.json",
+      "bytes": 1734,
+      "sha256": "18305a802cdaf615751d46f7aaf4114305bcaf6c4689c4b6dcedad638cd68ed8"
+    },
+    {
+      "path": "working/transport/26-fd-exhaustion-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/26-fd-exhaustion-red.log",
+      "bytes": 1885,
+      "sha256": "e9b8fc63ce9f4d51a60c87b5dd5e5a2315e8693757f580358618b75d8f7a9c40"
+    },
+    {
+      "path": "working/transport/27-fd-exhaustion-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/27-fd-exhaustion-green.json",
+      "bytes": 1734,
+      "sha256": "3bbc6417c04642818c8bb1781255ceae1f3cb4001c75018e548d959aebb1c96d"
+    },
+    {
+      "path": "working/transport/27-fd-exhaustion-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/27-fd-exhaustion-green.log",
+      "bytes": 98,
+      "sha256": "f753dde9c8ab678a1c25d6cdd07e2e495634df08c867ba7ba99600a813486bc6"
+    },
+    {
+      "path": "working/transport/28-typed-transport-final-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/28-typed-transport-final-green.json",
+      "bytes": 1656,
+      "sha256": "a23bb6d662caac551caced022d143a8dfc9dd1b5748e602cbb45f9b23beb3926"
+    },
+    {
+      "path": "working/transport/28-typed-transport-final-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/28-typed-transport-final-green.log",
+      "bytes": 111,
+      "sha256": "5bbdba8a0845dd23803dc4c2aa7af5b7b5171bdcacf4a31315bd6e4ff7b06d71"
+    },
+    {
+      "path": "working/transport/29-typed-failure-red.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/29-typed-failure-red.json",
+      "bytes": 1736,
+      "sha256": "a793a0b902d167d58f745682770770245760b14cc3c4272ccf3007f1fd13a5a2"
+    },
+    {
+      "path": "working/transport/29-typed-failure-red.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/29-typed-failure-red.log",
+      "bytes": 833,
+      "sha256": "19fdbdaff357b10d61960521c3a9052e7c4ef3a1faac069b69c99adaccf7f526"
+    },
+    {
+      "path": "working/transport/2c5e9f6aa0497f2711264793e3dc93281ee34b612fdbba6d3e26bf06d68de65c",
+      "source": "/private/tmp/engram-import-client-20260911/transport/2c5e9f6aa0497f2711264793e3dc93281ee34b612fdbba6d3e26bf06d68de65c",
+      "bytes": 9990,
+      "sha256": "2c5e9f6aa0497f2711264793e3dc93281ee34b612fdbba6d3e26bf06d68de65c"
+    },
+    {
+      "path": "working/transport/30-typed-failure-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/30-typed-failure-green.json",
+      "bytes": 1736,
+      "sha256": "f3d1166a0ed1d963b32fd3f0d915e528190477685557e213afffc0ea775d03d2"
+    },
+    {
+      "path": "working/transport/30-typed-failure-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/30-typed-failure-green.log",
+      "bytes": 98,
+      "sha256": "6f1a49035ad988e507af17b9a98cb53ef4005a4a4174a157ec79281a524ab59b"
+    },
+    {
+      "path": "working/transport/31-typed-failure-final-green.json",
+      "source": "/private/tmp/engram-import-client-20260911/transport/31-typed-failure-final-green.json",
+      "bytes": 1656,
+      "sha256": "6562db18dab13a01a2172422a2a86dd032876c1e826246eb5998ec39069cf4ba"
+    },
+    {
+      "path": "working/transport/31-typed-failure-final-green.log",
+      "source": "/private/tmp/engram-import-client-20260911/transport/31-typed-failure-final-green.log",
+      "bytes": 112,
+      "sha256": "71d0615f7ffd9cd10de441ef8140efc95470bdeb7f88186268d77e6dc5b72b99"
+    },
+    {
+      "path": "working/transport/310f058cb8759b4df293187d9b0a1c6ab15b3c8c046389453ae2a3414e0118cf",
+      "source": "/private/tmp/engram-import-client-20260911/transport/310f058cb8759b4df293187d9b0a1c6ab15b3c8c046389453ae2a3414e0118cf",
+      "bytes": 17232,
+      "sha256": "310f058cb8759b4df293187d9b0a1c6ab15b3c8c046389453ae2a3414e0118cf"
+    },
+    {
+      "path": "working/transport/325e3eba13b5749db5224e49c4ad0be51421ba21840c26a7aad32c84cb22a4c9",
+      "source": "/private/tmp/engram-import-client-20260911/transport/325e3eba13b5749db5224e49c4ad0be51421ba21840c26a7aad32c84cb22a4c9",
+      "bytes": 9017,
+      "sha256": "325e3eba13b5749db5224e49c4ad0be51421ba21840c26a7aad32c84cb22a4c9"
+    },
+    {
+      "path": "working/transport/38a5ae6ace123fdb5128e24e0d1bc1b08373ea3be1b89cf3e6c266ab9c258ddf",
+      "source": "/private/tmp/engram-import-client-20260911/transport/38a5ae6ace123fdb5128e24e0d1bc1b08373ea3be1b89cf3e6c266ab9c258ddf",
+      "bytes": 19104,
+      "sha256": "38a5ae6ace123fdb5128e24e0d1bc1b08373ea3be1b89cf3e6c266ab9c258ddf"
+    },
+    {
+      "path": "working/transport/3f8482c9c3a10d77fb6246a4019446a0c693d9256e853346ddb9e7c3931a6877",
+      "source": "/private/tmp/engram-import-client-20260911/transport/3f8482c9c3a10d77fb6246a4019446a0c693d9256e853346ddb9e7c3931a6877",
+      "bytes": 10777,
+      "sha256": "3f8482c9c3a10d77fb6246a4019446a0c693d9256e853346ddb9e7c3931a6877"
+    },
+    {
+      "path": "working/transport/4fb2969705f3a86fb4b4e8fd6fbf4fa6c973ff1bc0892956f988c05967f53a70",
+      "source": "/private/tmp/engram-import-client-20260911/transport/4fb2969705f3a86fb4b4e8fd6fbf4fa6c973ff1bc0892956f988c05967f53a70",
+      "bytes": 16112,
+      "sha256": "4fb2969705f3a86fb4b4e8fd6fbf4fa6c973ff1bc0892956f988c05967f53a70"
+    },
+    {
+      "path": "working/transport/5f02e6638355e2173b8cbb9ed6a17e62160952e069627975c7a88dfa6e9a80a5",
+      "source": "/private/tmp/engram-import-client-20260911/transport/5f02e6638355e2173b8cbb9ed6a17e62160952e069627975c7a88dfa6e9a80a5",
+      "bytes": 1490,
+      "sha256": "5f02e6638355e2173b8cbb9ed6a17e62160952e069627975c7a88dfa6e9a80a5"
+    },
+    {
+      "path": "working/transport/5f051a8bd5cf3bdff176d1befad71cc11e456e71c212d1f27e418b585a9ab25d",
+      "source": "/private/tmp/engram-import-client-20260911/transport/5f051a8bd5cf3bdff176d1befad71cc11e456e71c212d1f27e418b585a9ab25d",
+      "bytes": 12175,
+      "sha256": "5f051a8bd5cf3bdff176d1befad71cc11e456e71c212d1f27e418b585a9ab25d"
+    },
+    {
+      "path": "working/transport/65e7fb4ade198b7c05eec0d2a66eff2d5b64b6e05cca7b4b244a38d9fdfe0b6b",
+      "source": "/private/tmp/engram-import-client-20260911/transport/65e7fb4ade198b7c05eec0d2a66eff2d5b64b6e05cca7b4b244a38d9fdfe0b6b",
+      "bytes": 9858,
+      "sha256": "65e7fb4ade198b7c05eec0d2a66eff2d5b64b6e05cca7b4b244a38d9fdfe0b6b"
+    },
+    {
+      "path": "working/transport/70577a39166f83aa8bef9938b21d37a5ae34ef9bdadecd9b2d8dfe37d1af2a27",
+      "source": "/private/tmp/engram-import-client-20260911/transport/70577a39166f83aa8bef9938b21d37a5ae34ef9bdadecd9b2d8dfe37d1af2a27",
+      "bytes": 20409,
+      "sha256": "70577a39166f83aa8bef9938b21d37a5ae34ef9bdadecd9b2d8dfe37d1af2a27"
+    },
+    {
+      "path": "working/transport/778b08c470f2ed78f817c1a18ce4f3fdffccbf2da5e91f79153889fc1c3e5045",
+      "source": "/private/tmp/engram-import-client-20260911/transport/778b08c470f2ed78f817c1a18ce4f3fdffccbf2da5e91f79153889fc1c3e5045",
+      "bytes": 10076,
+      "sha256": "778b08c470f2ed78f817c1a18ce4f3fdffccbf2da5e91f79153889fc1c3e5045"
+    },
+    {
+      "path": "working/transport/97b190592c408b99d4a7203c98784ce2ce08dec0acb7adcd1eddf6bfd40f4762",
+      "source": "/private/tmp/engram-import-client-20260911/transport/97b190592c408b99d4a7203c98784ce2ce08dec0acb7adcd1eddf6bfd40f4762",
+      "bytes": 16370,
+      "sha256": "97b190592c408b99d4a7203c98784ce2ce08dec0acb7adcd1eddf6bfd40f4762"
+    },
+    {
+      "path": "working/transport/HANDOFF.md",
+      "source": "/private/tmp/engram-import-client-20260911/transport/HANDOFF.md",
+      "bytes": 5782,
+      "sha256": "c093a9aecfd1a87a4eefb1e7e7389f0787a554a60f8977986c8d22f6a5070dda"
+    },
+    {
+      "path": "working/transport/b1ac497123ed9213c893270a9ecc310ca3147cce7b0b571a1474f8083a878e09",
+      "source": "/private/tmp/engram-import-client-20260911/transport/b1ac497123ed9213c893270a9ecc310ca3147cce7b0b571a1474f8083a878e09",
+      "bytes": 10283,
+      "sha256": "b1ac497123ed9213c893270a9ecc310ca3147cce7b0b571a1474f8083a878e09"
+    },
+    {
+      "path": "working/transport/bae85e985b12da78ed387131f3e7b29843d9a01dda7c5f37e796b1d693306ac2",
+      "source": "/private/tmp/engram-import-client-20260911/transport/bae85e985b12da78ed387131f3e7b29843d9a01dda7c5f37e796b1d693306ac2",
+      "bytes": 20315,
+      "sha256": "bae85e985b12da78ed387131f3e7b29843d9a01dda7c5f37e796b1d693306ac2"
+    },
+    {
+      "path": "working/transport/c992e89a63660fc9dd60145d5dfb32bf8662c23fa9ebf2694e671875d42dfc9c",
+      "source": "/private/tmp/engram-import-client-20260911/transport/c992e89a63660fc9dd60145d5dfb32bf8662c23fa9ebf2694e671875d42dfc9c",
+      "bytes": 2864,
+      "sha256": "c992e89a63660fc9dd60145d5dfb32bf8662c23fa9ebf2694e671875d42dfc9c"
+    },
+    {
+      "path": "working/transport/c9936bc8d049a0a0abd5e8c735507f1f0e5028fcecab11a3a9693ac4ac9d5b78",
+      "source": "/private/tmp/engram-import-client-20260911/transport/c9936bc8d049a0a0abd5e8c735507f1f0e5028fcecab11a3a9693ac4ac9d5b78",
+      "bytes": 14155,
+      "sha256": "c9936bc8d049a0a0abd5e8c735507f1f0e5028fcecab11a3a9693ac4ac9d5b78"
+    },
+    {
+      "path": "working/transport/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "source": "/private/tmp/engram-import-client-20260911/transport/dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d",
+      "bytes": 12632,
+      "sha256": "dcf3229c78dc185cf04e71d7af32fea4391bc3cf91dca5797d76c4a83fbf192d"
+    },
+    {
+      "path": "working/transport/def3a74ee60429a81b33ae8348771e3d4b48e294d4d080bb82836ad786a2d04a",
+      "source": "/private/tmp/engram-import-client-20260911/transport/def3a74ee60429a81b33ae8348771e3d4b48e294d4d080bb82836ad786a2d04a",
+      "bytes": 10813,
+      "sha256": "def3a74ee60429a81b33ae8348771e3d4b48e294d4d080bb82836ad786a2d04a"
+    },
+    {
+      "path": "working/transport/e0af650620906cd804f231d5f38f01d5307c78f6fe54f34447a53e96decf80b3",
+      "source": "/private/tmp/engram-import-client-20260911/transport/e0af650620906cd804f231d5f38f01d5307c78f6fe54f34447a53e96decf80b3",
+      "bytes": 16666,
+      "sha256": "e0af650620906cd804f231d5f38f01d5307c78f6fe54f34447a53e96decf80b3"
+    },
+    {
+      "path": "working/transport/e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b",
+      "source": "/private/tmp/engram-import-client-20260911/transport/e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b",
+      "bytes": 9108,
+      "sha256": "e1abcdcb757445ce358d9f31f9e807343987dd857663dde4e484fe586c60769b"
+    },
+    {
+      "path": "working/transport/e77a8f43325154f23af025b6306dc165e4f26fed32f8668ccb75c9972ee4f92e",
+      "source": "/private/tmp/engram-import-client-20260911/transport/e77a8f43325154f23af025b6306dc165e4f26fed32f8668ccb75c9972ee4f92e",
+      "bytes": 17118,
+      "sha256": "e77a8f43325154f23af025b6306dc165e4f26fed32f8668ccb75c9972ee4f92e"
+    },
+    {
+      "path": "working/transport/f9e23b2139e344a96e4d4a493c211360ba6dfd927d4bf830d2677ce89630b047",
+      "source": "/private/tmp/engram-import-client-20260911/transport/f9e23b2139e344a96e4d4a493c211360ba6dfd927d4bf830d2677ce89630b047",
+      "bytes": 16263,
+      "sha256": "f9e23b2139e344a96e4d4a493c211360ba6dfd927d4bf830d2677ce89630b047"
+    },
+    {
+      "path": "working/transport/run.py",
+      "source": "/private/tmp/engram-import-client-20260911/transport/run.py",
+      "bytes": 1336,
+      "sha256": "86ec18b51f0136a4f73e247e1d64f2948b776da13b6280781b2af30e0bab4c69"
+    }
+  ]
+}
