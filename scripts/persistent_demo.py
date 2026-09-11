@@ -451,13 +451,8 @@ def serve(state, config):
                 ],
                 [
                     sys.executable,
-                    "-m",
-                    "http.server",
+                    str(REPO / "scripts/inspector_ui.py"),
                     str(config["ports"]["ui"]),
-                    "--bind",
-                    "127.0.0.1",
-                    "--directory",
-                    str(REPO / "ui/inspector"),
                 ],
             ]
             for name, command in zip(("hub", "api", "inspector"), commands, strict=True):

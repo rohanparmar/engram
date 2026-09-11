@@ -4,6 +4,9 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
+python3 tests/inspector_ui.py
+
+
 compose_shell_scripts=(
   deploy/compose/migrator/run.sh
   deploy/compose/temporal/setup-postgres.sh
@@ -57,6 +60,9 @@ python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh
 ./scripts/telemetry.sh lint
 ./scripts/conformance.sh lint
+pnpm --filter @engram/golden-conformance exec tsc --noEmit --strict \
+  --module NodeNext --moduleResolution NodeNext --target ES2023 --lib ES2023,DOM \
+  "$repo_root/sdk/typescript/native-source/tests/client.typecheck.ts"
 git diff HEAD --check
 
 printf 'Static checks completed.\n'

@@ -7,7 +7,7 @@ use axum::http::Request;
 use axum::response::IntoResponse;
 use tower::ServiceExt;
 
-const CAPABILITY: &str = "measurement-inspector-capability-0123456789";
+pub(super) const CAPABILITY: &str = "measurement-inspector-capability-0123456789";
 
 pub(super) async fn read(
     inspector: Arc<PostgresInspectorData>,

@@ -34,11 +34,7 @@ function request() {
     worldAt: WORLD_AT,
     maxItems: "12",
     maxTextBytes: "4096",
-    formats: [
-      "STRUCTURED",
-      "PLANNER_TEXT",
-      "BEHAVIOR_TREE_BLACKBOARD",
-    ],
+    formats: ["STRUCTURED", "PLANNER_TEXT", "BEHAVIOR_TREE_BLACKBOARD"],
   };
 }
 
@@ -90,9 +86,7 @@ function compiledMemory() {
           validity: { current: true, uncertainty: "DISPUTED" },
           actionability,
           supporting_claim_ids: [CLAIM_ID],
-          contradicting_claim_ids: [
-            "01920000-0000-7000-8000-000000000602",
-          ],
+          contradicting_claim_ids: ["01920000-0000-7000-8000-000000000602"],
           citations: [citation],
           projection_version: "ownership-projector-v0",
           adjudicator_version: "owned-by-starter-v0",
@@ -153,11 +147,7 @@ test("compiler Inspector sends the exact memory compile contract", async () => {
     world_at: WORLD_AT,
     max_items: 12,
     max_text_bytes: 4096,
-    formats: [
-      "STRUCTURED",
-      "PLANNER_TEXT",
-      "BEHAVIOR_TREE_BLACKBOARD",
-    ],
+    formats: ["STRUCTURED", "PLANNER_TEXT", "BEHAVIOR_TREE_BLACKBOARD"],
   };
   assert.deepEqual(createCompileRequest(request()), expectedRequest);
 
@@ -210,7 +200,11 @@ test("compiler Inspector rejects malformed request and response contracts", asyn
   );
   await assert.rejects(
     compileMemory("http://127.0.0.1:8081", request(), async () =>
-      response({ error: { code: "BUNDLE_EXPIRED", message: "expired" } }, false, 409),
+      response(
+        { error: { code: "BUNDLE_EXPIRED", message: "expired" } },
+        false,
+        409,
+      ),
     ),
     /BUNDLE_EXPIRED: expired/,
   );
@@ -254,7 +248,10 @@ test("one tied snapshot exposes all views, masks, evidence, gaps, and versions",
   ]) {
     assert.ok(html.includes(exact), `missing exact rendered value: ${exact}`);
   }
-  assert.match(html, /Structured memory[\s\S]*Planner text[\s\S]*Behavior-tree blackboard/);
+  assert.match(
+    html,
+    /Structured memory[\s\S]*Planner text[\s\S]*Behavior-tree blackboard/,
+  );
   assert.doesNotMatch(html, /transfer report <signed>/);
 });
 

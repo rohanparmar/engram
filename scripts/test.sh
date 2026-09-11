@@ -4,6 +4,9 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
+python3 tests/inspector_ui.py
+
+
 ./tests/repository_structure.sh
 ./tests/dco_signoff.sh
 ./tests/license_scanner_smoke.sh
@@ -43,6 +46,7 @@ uv run --frozen --group conformance --group docs python tests/openapi_native_mea
 python3 tests/model_proposal_schema_contract.py
 python3 tests/inspector_accessibility_contract.py
 node --test ui/inspector/tests/*.test.mjs
+node --test sdk/typescript/native-source/tests/*.test.mjs
 ./scripts/hub-fuzz.sh test
 python3 tests/container_digest_selftest.py
 ./scripts/check-container-digests.sh
@@ -61,6 +65,9 @@ python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh
 ./scripts/telemetry.sh check
 ./scripts/conformance.sh check
+pnpm --filter @engram/golden-conformance exec tsc --noEmit --strict \
+  --module NodeNext --moduleResolution NodeNext --target ES2023 --lib ES2023,DOM \
+  "$repo_root/sdk/typescript/native-source/tests/client.typecheck.ts"
 cargo run --locked -p engram-property-tests -- \
   --profile smoke \
   --cases 256 \

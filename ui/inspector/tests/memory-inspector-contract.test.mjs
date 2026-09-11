@@ -840,7 +840,6 @@ test("three semantic pages expose the shared accessible query seam", () => {
   }
 });
 
-
 test("selected native import keeps lookalike candidates unresolved without inventing an Entity association", async () => {
   const importId = "01950000-0000-7000-8000-000000000990";
   const payload = {
@@ -849,14 +848,40 @@ test("selected native import keeps lookalike candidates unresolved without inven
     checked_at: exactTime("1785542400", 0),
     canonical_observations_available: false,
     identity_checks: [
-      { candidate_id: "mug-left", external_identity_id: "cup <one>", status: "UNRESOLVED", observed_entity_id: null, resolved_entity_id: null, hypothesis_id: null, review_hypothesis_id: ALICE_ID },
-      { candidate_id: "mug-right", external_identity_id: "cup <two>", status: "REJECTED", observed_entity_id: null, resolved_entity_id: null, hypothesis_id: null, review_hypothesis_id: BOB_ID },
+      {
+        candidate_id: "mug-left",
+        external_identity_id: "cup <one>",
+        status: "UNRESOLVED",
+        observed_entity_id: null,
+        resolved_entity_id: null,
+        hypothesis_id: null,
+        review_hypothesis_id: ALICE_ID,
+      },
+      {
+        candidate_id: "mug-right",
+        external_identity_id: "cup <two>",
+        status: "REJECTED",
+        observed_entity_id: null,
+        resolved_entity_id: null,
+        hypothesis_id: null,
+        review_hypothesis_id: BOB_ID,
+      },
     ],
   };
   let call;
-  const result = await openNativeIdentityReport("http://127.0.0.1:8081", importId, CAPABILITY,
-    async (url, options) => { call = { url, options }; return new Response(JSON.stringify(payload)); });
-  assert.equal(call.url, `http://127.0.0.1:8081/v1/homewalk/imports/${importId}/identity`);
+  const result = await openNativeIdentityReport(
+    "http://127.0.0.1:8081",
+    importId,
+    CAPABILITY,
+    async (url, options) => {
+      call = { url, options };
+      return new Response(JSON.stringify(payload));
+    },
+  );
+  assert.equal(
+    call.url,
+    `http://127.0.0.1:8081/v1/homewalk/imports/${importId}/identity`,
+  );
   assert.equal(call.options.headers["X-Engram-Memory-Capability"], CAPABILITY);
   const html = renderNativeIdentityReport(result);
   assert.match(html, /UNRESOLVED/);
@@ -870,40 +895,98 @@ test("selected native import keeps lookalike candidates unresolved without inven
   assert.match(html, /Review alternatives/);
   assert.ok(html.includes(`../identity/?id=${ALICE_ID}`));
   assert.ok(html.includes(`../identity/?id=${BOB_ID}`));
-  assert.throws(() => renderNativeIdentityReport({ ...payload,
-    identity_checks: [{ ...payload.identity_checks[0], candidate_id: "bad\u0085" }] }), /bounded/);
-  assert.throws(() => renderNativeIdentityReport({ ...payload,
-    identity_checks: [{ ...payload.identity_checks[0], resolved_entity_id: ENTITY_ID }] }),
-  /current identity/);
+  assert.throws(
+    () =>
+      renderNativeIdentityReport({
+        ...payload,
+        identity_checks: [
+          { ...payload.identity_checks[0], candidate_id: "bad\u0085" },
+        ],
+      }),
+    /bounded/,
+  );
+  assert.throws(
+    () =>
+      renderNativeIdentityReport({
+        ...payload,
+        identity_checks: [
+          { ...payload.identity_checks[0], resolved_entity_id: ENTITY_ID },
+        ],
+      }),
+    /current identity/,
+  );
 });
-
 
 test("native identity transport bounds bodies and never reflects a server error secret", async () => {
   const id = "01950000-0000-7000-8000-000000000990";
-  await assert.rejects(openNativeIdentityReport("http://127.0.0.1:8081", id, CAPABILITY,
-    async () => new Response(JSON.stringify({ error: { message: CAPABILITY, suggested_recovery: CAPABILITY } }), { status: 403 })),
-  (error) => !error.message.includes(CAPABILITY) && /unavailable/.test(error.message));
-  await assert.rejects(openNativeIdentityReport("http://127.0.0.1:8081", id, CAPABILITY,
-    async () => new Response('"' + "x".repeat(1_048_576) + '"')), /bounded/);
+  await assert.rejects(
+    openNativeIdentityReport(
+      "http://127.0.0.1:8081",
+      id,
+      CAPABILITY,
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: { message: CAPABILITY, suggested_recovery: CAPABILITY },
+          }),
+          { status: 403 },
+        ),
+    ),
+    (error) =>
+      !error.message.includes(CAPABILITY) && /unavailable/.test(error.message),
+  );
+  await assert.rejects(
+    openNativeIdentityReport(
+      "http://127.0.0.1:8081",
+      id,
+      CAPABILITY,
+      async () => new Response('"' + "x".repeat(1_048_576) + '"'),
+    ),
+    /bounded/,
+  );
 });
-
 
 test("native identity accepts the complete 256-candidate current report without truncation", async () => {
   const id = "01950000-0000-7000-8000-000000000990";
-  const payload = { contract_version: "engram.native-identity-explanation/draft-v1", import_id: id,
-    checked_at: exactTime("1785542400", 0), canonical_observations_available: false,
+  const payload = {
+    contract_version: "engram.native-identity-explanation/draft-v1",
+    import_id: id,
+    checked_at: exactTime("1785542400", 0),
+    canonical_observations_available: false,
     identity_checks: Array.from({ length: 256 }, (_, i) => ({
-      candidate_id: `${i}`.padEnd(256, '"'), external_identity_id: "x".repeat(256),
-      status: "CURRENT", observed_entity_id: ENTITY_ID, resolved_entity_id: ALICE_ID,
-      hypothesis_id: BOB_ID, review_hypothesis_id: BOB_ID,
+      candidate_id: `${i}`.padEnd(256, '"'),
+      external_identity_id: "x".repeat(256),
+      status: "CURRENT",
+      observed_entity_id: ENTITY_ID,
+      resolved_entity_id: ALICE_ID,
+      hypothesis_id: BOB_ID,
+      review_hypothesis_id: BOB_ID,
     })),
   };
   assert.ok(new TextEncoder().encode(JSON.stringify(payload)).length > 65_536);
-  const result = await openNativeIdentityReport("http://127.0.0.1:8081", id, CAPABILITY,
-    async () => new Response(JSON.stringify(payload)));
+  const result = await openNativeIdentityReport(
+    "http://127.0.0.1:8081",
+    id,
+    CAPABILITY,
+    async () => new Response(JSON.stringify(payload)),
+  );
   assert.equal(result.identity_checks.length, 256);
-  assert.throws(() => renderNativeIdentityReport({ ...payload, identity_checks: [{
-    ...payload.identity_checks[0], review_hypothesis_id: ALICE_ID,
-  }] }), /review hypothesis/);
-  assert.equal((renderNativeIdentityReport(result).match(/Open identity workflow/g) || []).length, 256);
+  assert.throws(
+    () =>
+      renderNativeIdentityReport({
+        ...payload,
+        identity_checks: [
+          {
+            ...payload.identity_checks[0],
+            review_hypothesis_id: ALICE_ID,
+          },
+        ],
+      }),
+    /review hypothesis/,
+  );
+  assert.equal(
+    (renderNativeIdentityReport(result).match(/Open identity workflow/g) || [])
+      .length,
+    256,
+  );
 });

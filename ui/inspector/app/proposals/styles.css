@@ -233,7 +233,11 @@
   margin-bottom: 20px;
   border-color: rgba(255, 189, 114, 0.34);
   padding: 26px;
-  background: linear-gradient(110deg, rgba(255, 189, 114, 0.1), rgba(16, 19, 17, 0.92) 55%);
+  background: linear-gradient(
+    110deg,
+    rgba(255, 189, 114, 0.1),
+    rgba(16, 19, 17, 0.92) 55%
+  );
 }
 
 .truth-boundary > p {

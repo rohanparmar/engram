@@ -1,0 +1,15 @@
+# SDK PR214 delivery Spec review
+
+Read-only review of final task-report/ledger diff against tested clean `4cfd92762cc740994dda47a256de54c08fac3ee1`, E-15 source record DEMO_TASKS.jsonl:33, and the bounded objective in E-15-explanation-client-20260911.md:10–24. No source edits or runtime tests.
+
+**One documentation correction pending:** the report's opening still describes parentPR213 as draft/unmerged while the final section and archive identify delivered prerequisite79ae31a and integrated4cfd. Update the current opening status; keep historical dated attempts intact. This is an internal prose contradiction, not an implementation or gate failure.
+
+Archive SHA256 `0f3346145529098b1e2c5b94ba2cf6cbc8d0468ea5865f9b2409b43deff18964` independently matches. All242members are unique regular relative paths, exactly match manifest sizes/hashes, and no unlisted members exist. Historical reconstructed body references independently hash-match, with zero missing bodies. External stale compiled executable exclusion is explicit; the bundle requires its base, and before/after source equality is sampled, not continuous.
+
+Archived full20 receipt/log hashes match and show exit0,1817.453880541seconds, unchanged clean4cfd, successful four-language conformance/property verification and actual configured-owner CLI acceptance. Persistence21 receipt/log likewise shows exit0,124.441399792runnerseconds,7tests/zero skips. Full16 and narrow17 remain archived exit1; package repair18/narrow19 are separate. Ignored unit-harness entries are not promoted to executed tests. Installed-bin launch is distinguished from direct Node network acceptance.
+
+E-15 requires “typed client operations for reviewed import, query/compile, episodes, candidates, authorized execution and receipt retrieval” and “A new shell process can query the taught object and its supporting evidence.” This delivery is explicitly only native identity/measurement explanation SDK/CLI. It does not satisfy that full operation set or evidence-resolution acceptance, and correctly leaves fullE-15/R1/realHomewalk/cold-service/positive qualification/MinIO open. No unrequested producer work or locked-policy change is claimed. Final docs checks and PR214merge are still pending; no false terminal claim found beyond the stale opening status.
+
+## Closure addendum
+
+Verified the current opening now identifies integrated4cfd927 and delivered PR213 prerequisite79ae31a; historical checkpoints are explicitly retained/superseded. The sole prose finding is closed. No remaining delivery Spec blocker in the reviewed bounded scope. Documentation validation and PR214merge still require their own terminal evidence. Corrected task-report SHA256: `576f969c5de5202f88c20724c12c5546a04aa50b281a2c0ff56e3e91e7701d3e`. No repository edits or tests performed.
