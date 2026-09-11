@@ -1,7 +1,7 @@
 # E-07 native evidence consumer — 11 September 2026
 
-Status: implementation and required runtime gates passed; final delivery review
-and PR215 merge pending. Validated clean candidate
+Status: implementation, required runtime gates and delivery reviews complete;
+PR215 merge pending. Validated clean candidate
 `f84944431b6a182011922fd454165c1ad13a9f31`. Isolated branch
 `task/E-07-native-evidence-consumer-20260911` starts at SDK candidate
 `4cfd92762cc740994dda47a256de54c08fac3ee1`. Its prerequisite PR214 was subsequently delivered at
@@ -321,3 +321,17 @@ complete E-07/E-15/R1, release a canonical protocol or resolve the MinIO gate.
 Homewalk bridge/outbox ownership remains with the other laptop. Only documentation
 and retained evidence are added after the tested implementation; final doc checks
 and delivery reviews must verify that distinction before merge.
+
+Independent final [Spec review](../campaigns/persistent-memory/evidence/native-source-evidence-delivery/FINAL_DELIVERY_SPEC.md)
+and [Standards review](../campaigns/persistent-memory/evidence/native-source-evidence-delivery/FINAL_DELIVERY_STANDARDS.md)
+verified the retained evidence and corrected formatting provenance at6694730.
+Both have zero remaining delivery blockers. Historical commit-prefix metadata
+will be resolved in the DCO-signed E-07 squash delivery, preserving this review
+branch's history. Documentation41 and corrected42 passed; their exact raw
+receipts/logs and final review source hashes are retained alongside the archive.
+No implementation file changed after f849444.
+
+Documentation43 caught a broken relative link introduced when copying the review
+files under renamed basenames. They now retain their exact original filenames
+and bytes in a dedicated evidence directory. The original failed log is retained;
+no review content or link checker was weakened.
