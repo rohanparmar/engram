@@ -1,12 +1,14 @@
 # E-03 installed client and cold Hub process — 11 September 2026
 
-## Read first: focused synthetic acceptance passed
+## Read first: combined receiver and database restart candidate
 
 The corrected installed-client/actual-Hub-process acceptance and the existing
 installed-owner regression passed on clean unchanged `12c89c355ff0ecb20c13ff83731f479847937212`.
 Delivered prerequisite PR216 is incorporated at `1226be191a0a277f75556ea493723afbaad52d78`.
-Integrated final gates, persistence, retained delivery evidence and merge remain
-pending. Earlier entries below retain their original chronological scope.
+The separate database-process extension now passed on clean unchanged876a876,
+with docs-only successor e867db0 incorporated here. Actual delivered Ruff PR212
+at63ad97e is also integrated. Combined final gates, explicit persistence, retained
+delivery evidence and merge remain pending. Earlier entries keep their original scope.
 
 Status: acceptance implementation in progress; no runtime result or delivery is
 claimed. Branch `task/E-03-native-cold-client-20260911` starts from import-client
@@ -166,3 +168,35 @@ No formatter, linter, tests, Cargo or database runtime ran during integration.
 The root agent owns the serialized final integrated gates, remaining regressions,
 explicit persistence and delivery review/archive. The draft PR is an intermediate
 review checkpoint; no final delivery or broader task completion is claimed.
+
+
+## Combined database restart and delivered Ruff integration
+
+Fast-forward16 incorporates database restart documentation successor
+`e867db035fbe775229c6c132b9de78dc5ae7ea65`, whose code freeze is
+`876a8765255a6b6c36bece4b6a61348de7d4456d`. The extension's actual focused55
+ran one installed-client/Hub/PostgreSQL restart case successfully with no ignores
+in14.525845458 runner seconds. Changed postmaster, identical cluster/database
+identity, actual public endpoint refusal while stopped, retained receipt/effects
+and current refusals are preserved; both owned disposable resources were removed.
+Original50 caught dynamic endpoint reassignment and remains a retained real
+failure. Exact details and prior RED/GREEN controls are in the
+[database restart report](E-03-native-db-restart-20260911.md). This is synthetic
+graceful restart proof, not Homewalk producer/capture or power-loss durability.
+
+Ruff PR212 actually delivered at `63ad97e40d74cbd4971b211ba617a37620c20c6a`,
+with exact branch tree and M0-011 DCO squash verified. Integration17 recorded the
+sole ledger conflict. Resolution18 preserves the complete delivered Ruff ledger
+followed by the exact unique cold/database append after shared1226be1. Original
+index stages and deterministic resolution bytes/hashes are retained externally.
+Canonical generator19 verified the automatically merged410-entry manifest with
+no change; no generated file was hand-edited. The integrated product/test source
+remains exactly the database successor's version, with Ruff config/lock exactly
+matching delivered main. No runtime, consent, authority or policy semantics were
+changed by this merge.
+
+The earlier cold14/15 formatting/lint and receiver13 runtime receipts keep their
+own source/tool identities. Final combined formatting, lint, full tests and
+explicit persistence follow on one frozen candidate; no standalone cold or
+database full-suite result is claimed. Homewalk bridge/outbox remains with the
+other laptop, and whole E-03/E-15/IP-M01/R1 acceptance is not inferred.
