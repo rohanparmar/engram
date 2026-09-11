@@ -15842,3 +15842,14 @@ YAML restored without dependency or build-script approval changes. Actual DB/Hub
 acceptance, broad lint/full/persistence, final review and delivery remain pending.
 See `docs/task-reports/E-03-native-db-restart-20260911.md`; Homewalk producer/outbox
 remains owned by the other laptop. No full E-03/IP-M01/R1 or crash-durability claim.
+
+
+### E-03 database-restart preparation review correction
+
+Frozen30789339 review found a missing helper success JSON field required by Rust
+and cleanup ownership/inspection failures that could silently retain success.
+Actual no-runtime contract RED32/GREEN33 and cleanup RED34/GREEN35 close those
+acceptance-support gaps; eight helper checks pass. Unknown/unverified resources
+remain undeleted and now fail the harness. No production behavior or actual
+DB/Hub runtime result is inferred; original evidence and first commit retained.
+See the E-03 native-db-restart report; final database acceptance remains pending.

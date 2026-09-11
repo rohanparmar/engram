@@ -48,6 +48,23 @@ class OwnershipTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("dedicated single-selector", result.stderr)
 
+    def test_unverified_cleanup_cannot_report_success(self):
+        source = (ROOT / "tests/site-ledger/postgres.sh").read_text()
+        cleanup = source[source.index("cleanup() {") : source.index("trap cleanup EXIT")]
+        result = subprocess.run(
+            [
+                "bash",
+                "-c",
+                'container=test; restart_owner=test; restart_volume=test; restart_descriptor=""; docker() { return 1; }; '
+                + cleanup
+                + "\ntrue\ncleanup",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        self.assertEqual(result.returncode, 1)
+
     def test_null_owner_cannot_authorize_unlabelled_resources(self):
         self.descriptor["owner"] = None
         with patch.object(helper, "inspect") as inspect:
@@ -91,6 +108,7 @@ class OwnershipTests(unittest.TestCase):
         ):
             result = helper.restart(self.descriptor)
         self.assertTrue(result["observed_stopped"])
+        self.assertTrue(result["database_unavailable_observed"])
         self.assertEqual(
             docker.call_args_list[0].args[0], ["stop", "--time", "20", self.descriptor["container"]]
         )

@@ -115,6 +115,7 @@ def restart(descriptor):
         "image": before.get("Image"),
         "stopped_state": stopped,
         "observed_stopped": True,
+        "database_unavailable_observed": True,
         "ready": True,
     }
 

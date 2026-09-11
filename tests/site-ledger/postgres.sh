@@ -439,20 +439,31 @@ cleanup() {
   fi
   if [[ -z "$restart_owner" ]]; then
     docker rm --force "$container" >/dev/null 2>&1 || true
-  elif [[ "$(docker inspect --format '{{index .Config.Labels "org.engram.native-db-restart"}}' "$container" 2>/dev/null || true)" == "$restart_owner" ]]; then
-    cleanup_id="$(docker inspect --format '{{.Id}}' "$container")"
-    if [[ -z "${restart_id:-}" || "$cleanup_id" == "$restart_id" ]]; then
+  else
+    cleanup_id="$(docker inspect --format '{{.Id}}' "$container" 2>/dev/null || true)"
+    cleanup_label="$(docker inspect --format '{{index .Config.Labels "org.engram.native-db-restart"}}' "$container" 2>/dev/null || true)"
+    if [[ -n "$cleanup_id" && "$cleanup_label" == "$restart_owner" && ( -z "${restart_id:-}" || "$cleanup_id" == "$restart_id" ) ]]; then
       if docker rm --force "$cleanup_id" >/dev/null 2>&1; then
         printf 'Removed owned restart container: %s\n' "$cleanup_id"
       else
+        printf 'Owned restart container removal failed\n' >&2
         status=1
       fi
+    else
+      printf 'Owned restart container cleanup unresolved: inspection or ownership mismatch\n' >&2
+      status=1
     fi
   fi
-  if [[ -n "$restart_volume" ]] && [[ "$(docker volume inspect --format '{{index .Labels "org.engram.native-db-restart"}}' "$restart_volume" 2>/dev/null || true)" == "$restart_owner" ]]; then
-    if docker volume rm "$restart_volume" >/dev/null 2>&1; then
-      printf 'Removed owned restart volume: %s\n' "$restart_volume"
+  if [[ -n "$restart_volume" ]]; then
+    if [[ "$(docker volume inspect --format '{{index .Labels "org.engram.native-db-restart"}}' "$restart_volume" 2>/dev/null || true)" == "$restart_owner" ]]; then
+      if docker volume rm "$restart_volume" >/dev/null 2>&1; then
+        printf 'Removed owned restart volume: %s\n' "$restart_volume"
+      else
+        printf 'Owned restart volume removal failed\n' >&2
+        status=1
+      fi
     else
+      printf 'Owned restart volume cleanup unresolved: inspection or ownership mismatch\n' >&2
       status=1
     fi
   fi

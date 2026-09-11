@@ -55,3 +55,24 @@ ordinary path for older bash nounset behavior; no Rust changes followed compile2
 Shell28 and seven-helper29 passed; canonical write30/check31 passed410 entries.
 The remaining source diff is test support/harness, their registrations/generated
 manifest and documentation only. Signed preparation is not runtime delivery.
+
+## Frozen-source review corrections
+
+Initial signed preparation `30789339e40973e50355db905733b8b99662abef` is retained.
+Independent Standards found two concrete acceptance-support issues: successful
+helper JSON omitted `database_unavailable_observed`, which the Rust consumer
+requires, and unresolved cleanup inspections/ownership mismatches could silently
+leave a successful harness status. Neither was an observed production defect or
+actual database acceptance result.
+
+The public helper success-result assertion produced actual RED32 (missing key)
+then GREEN33 after returning the field only beyond the observed failed probe and
+successful readiness. A shell cleanup test extracted the actual harness cleanup
+function and used only a fake shell Docker function; RED34 proved unverified
+cleanup returned zero, GREEN35 passed after unresolved cleanup explicitly failed.
+Unverified resources remain undeleted; failed inspection/label/ID checks and failed
+removals emit failure diagnostics. Eight no-runtime helper checks now pass.
+Original failure logs/snapshots are retained; no Docker daemon or DB/Hub operation
+was run. Rust implementation is unchanged from compile27. Canonical formatting,
+manifest regeneration and a DCO successor follow these bounded corrections;
+actual DB proof and final integrated gates remain pending parent ownership.

@@ -1594,7 +1594,7 @@
     },
     {
       "path": "tests/native_db_restart.py",
-      "sha256": "9a151535bad0738b7edfb901a3683f40ed078c38a2a94342a0c3e0d48f4cab1e"
+      "sha256": "159319e2556e61a0469ce219280a25cc9bf94fe0e3f6a6a29d7c9b42b0b30d7c"
     },
     {
       "path": "tests/native_import_package.py",
@@ -1618,11 +1618,11 @@
     },
     {
       "path": "tests/site-ledger/owned_restart.py",
-      "sha256": "511e96a74eedf96a17003882f9129f4a84cd59e98bec83f6933cee5a6b350225"
+      "sha256": "3fcd9173e5c72bd08cb105997e335420f098651ad2e88c7fa6dbbe9ae6a79c98"
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "ac3e794bc893fc33a388880062bc043927d4dd2b29d8af2a88f2b43eee25acf7"
+      "sha256": "64e0c38a1d58612b1c1286671d44bbf2d62d0ea4a321527b15923843160e43e9"
     },
     {
       "path": "tests/version_contracts.py",
