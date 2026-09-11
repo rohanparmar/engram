@@ -1,5 +1,27 @@
 # E-03 installed client and cold Hub process — 11 September 2026
 
+## Read first: final bounded validation
+
+The installed import-status/Hub/PostgreSQL restart integration passed formatting,
+lint, the complete local test gate and all seven explicit persistence tests on
+clean unchanged `ef74630c9ff492bed225915ad88d1d6a36270852`. The final full gate
+executes 402 selected PostgreSQL cases (367 site-ledger, 35 projection guard),
+each with its named nonignored passing result. Its separate ordinary Cargo
+population declares 526 ignored tests; 1114 raw skip-pattern lines include aggregate
+summaries and diagnostics and are not an unexecuted-test count.
+
+The [exact validation archive storage index](../campaigns/persistent-memory/evidence/engram-native-cold-client-validation-20260911.storage.json)
+retains 1,195 members, 128 matching log receipts, and 678 historical source
+references with matching exact bodies and zero known body gaps. Six ordered parts reconstruct the original stream;
+all gates, failures and historical source identities remain distinct. Final
+delivery review and storage/document checks accompany the reviewed checkpoint.
+Earlier pending statements below describe their original checkpoints and are
+superseded by this final validation summary.
+
+This is synthetic installed-client, actual service/database-process and current
+refusal evidence. It does not complete the real Homewalk producer/capture tuple,
+positive native qualification, full E-03/E-15/IP-M01/R1, physical or hosted acceptance.
+
 ## Read first: combined receiver and database restart candidate
 
 The corrected installed-client/actual-Hub-process acceptance and the existing
@@ -220,3 +242,59 @@ Canonical product/test sources are the unchanged d398adb versions; the storage
 correction remains exact b856dc2. This combines related installed import progress
 and recovery acceptance into one final suite. No Homewalk bridge/outbox, new
 endpoint/validator, canonical qualification or whole E-03/E-15/R1 claim is added.
+
+
+## Final frozen gates and retained distribution
+
+All four final receipts record identical clean source before and after:
+
+| Gate | Result | Runner seconds | Raw log SHA256 |
+|---|---|---:|---|
+|37 `just fmt`|PASS|4.516791875|`b0ac9454ec5859c86f811be0138481bfce8a5ecb0219890f38f6ef785d31d5ea`|
+|38 `just lint`|PASS|50.053620458|`b46bdb6b15b8a496a440d3de80ba6897c65a07721577345fe237b8c958582605`|
+|39 `just test`|PASS|2323.116015584|`acd4bc2e006682da8172ba71b0678d18b615f20e8a7c759f8994c1cafb244edd`|
+|40 `just memory-demo-persistence-test`|7 PASS,0 skipped|120.582730417|`a74b411fbf0840acf065c8c7beb40618b9504a6dd69197d8577c895a3e6b256a`|
+
+Test/persistence commands explicitly unset `ENGRAM_DATABASE_TEST_IMAGE` before
+canonical mise/just execution; the retained environment and locked wheelhouse
+remain exact. Full39 reaches four-language conformance, property verify/require-pass
+and Foundation completion. `working/full39-dispositions.json` maps every selected
+case to observed result lines. Three failed read-only disposition-parser attempts
+are retained: multiline test output, later ordinary ignored listings, and an
+additional seed helper required precise mapping. They are not product failures
+or gate reruns. Bundle41 refused a hash-only range with no advertised ref;42 used
+verified `HEAD` at the same ef commit and succeeded. Both terminal records remain.
+
+The final package is from ef74630. Its wheel is 143615 bytes, SHA256
+`2ce94e874c0ad887463c40b3a8b4aed6ff3c36de1154c8210bc717e4874a3fa7`;
+sdist is 108908 bytes, SHA256
+`fc7b5714ba23b1c491cd0f8896b69ff5b7250254f7bba1b2ce3b984ed416b986`.
+Exact staged source, 49 source/provenance inputs, 56 wheel members, licenses,
+Python 3.12.13/protobuf 7.36.1 offline installation and public import/help proof
+are retained under `working/packaging-delivery/`. Historical 3bd packages keep
+their own identities. Comparator08 failure has an empty raw log and a retained
+diagnostic summary of tool-observed stderr, not a manufactured traceback receipt;
+corrected09 compares only backend-normalized pyproject TOML semantically while
+other members remain byte-exact. No subsequent package/behavior rebuild is inferred.
+
+The final gzip stream is 23277190 bytes, SHA256
+`a0ad9f35ee831a7de2d3a170ec8d6179a691d70f92770dc9038acff15d64b144`.
+Its unchanged manifest and six raw parts use the existing bounded-file storage
+policy. Required source-history parent part blobs remain inside the complete
+incremental Git bundle, explicitly disclosed in its metadata; no total-byte
+exclusion or compressed-content secret-scan claim is made. Independent source,
+walker/package and historical corrective reviews remain in the archive. Final
+archive/delivery reviews and actual stored-tree checks are retained separately
+with this documentation successor; they do not reassign tests to a new source.
+
+
+## Final independent delivery review
+
+The [retained final delivery reviews and raw stored-tree checks](../campaigns/persistent-memory/evidence/native-cold-client-final-delivery-20260912/README.md)
+report no new blockers on clean c57471c. Both reviewers independently reconstructed
+the exact six-part archive and verified the final gate, package and historical
+source identities. Scan45 and links46 pass on that documentation/evidence checkpoint.
+This final review supplement changes documentation/evidence only; product, test,
+configuration and contract bytes remain identical to tested ef74630. No broad
+runtime gate was repeated for this documentation-only successor. Actual push/merge
+identity is recorded by PR217; this report does not anticipate its squash SHA.

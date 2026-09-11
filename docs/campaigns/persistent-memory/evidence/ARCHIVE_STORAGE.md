@@ -48,3 +48,8 @@ cat engram-ruff-validation-20260911.tar.gz.part-00 \
 Before retaining future delivery evidence, apply the same unchanged tracked-file
 limit to the final stored artifacts and run the canonical scanner after adding
 them. Runtime receipts on an earlier source do not validate later archive layout.
+
+
+## Native installed client and restart validation — 2026-09-11
+
+The [storage index](engram-native-cold-client-validation-20260911.storage.json) reconstructs the exact 23,277,190-byte gzip stream from six ordered raw parts of at most 4 MiB. SHA256 `a0ad9f35ee831a7de2d3a170ec8d6179a691d70f92770dc9038acff15d64b144`; 1,195 regular members match the unchanged [manifest](engram-native-cold-client-validation-20260911.manifest.json). This preserves all observed gates and historical failure/source scopes. The complete incremental source bundle retains required new predecessor-storage Git blobs, explicitly listed in archive metadata; loose parent streams/parts are excluded. The canonical text scanner does not inspect compressed members.

@@ -1,5 +1,27 @@
 # E-03 native installed client through PostgreSQL process restart — 2026-09-11
 
+## Read first: final bounded validation
+
+The installed import-status/Hub/PostgreSQL restart integration passed formatting,
+lint, the complete local test gate and all seven explicit persistence tests on
+clean unchanged `ef74630c9ff492bed225915ad88d1d6a36270852`. The final full gate
+executes 402 selected PostgreSQL cases (367 site-ledger, 35 projection guard),
+each with its named nonignored passing result. Its separate ordinary Cargo
+population declares 526 ignored tests; 1114 raw skip-pattern lines include aggregate
+summaries and diagnostics and are not an unexecuted-test count.
+
+The [exact validation archive storage index](../campaigns/persistent-memory/evidence/engram-native-cold-client-validation-20260911.storage.json)
+retains 1,195 members, 128 matching log receipts, and 678 historical source
+references with matching exact bodies and zero known body gaps. Six ordered parts reconstruct the original stream;
+all gates, failures and historical source identities remain distinct. Final
+delivery review and storage/document checks accompany the reviewed checkpoint.
+Earlier pending statements below describe their original checkpoints and are
+superseded by this final validation summary.
+
+This is synthetic installed-client, actual service/database-process and current
+refusal evidence. It does not complete the real Homewalk producer/capture tuple,
+positive native qualification, full E-03/E-15/IP-M01/R1, physical or hosted acceptance.
+
 Status: implementation and no-runtime helper checks prepared; actual PostgreSQL/Hub acceptance, broad lint/full/persistence and delivery pending. Branch `task/E-03-native-db-restart-20260911` starts from cold candidate `47643381ee4ea609be63c0b856d7d3e9a1e3e0bb`. This is a bounded user-assigned follow-up, not completion of E-03, E-15, IP-M01, X-01 or R1.
 
 ## Contract and composition
