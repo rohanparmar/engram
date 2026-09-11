@@ -16025,6 +16025,16 @@ lookup error is preserved. Root gates remain bound to clean7daad, early UI evide
 retains its limits, and full M6-007/E08/R1/native/hosted acceptance remains open.
 
 
+## 2026-09-12 — M0-011 maintained S3 proposal retention
+
+Retained the reviewed unaccepted Seaweed replacement RFC, brief, exact19-body planning index and original/corrective reviews/history in a docs-only branch based on e865be7. Added a portable discovery-path mapping; explicitly not a complete runtime/security/license admission archive. Current MinIO route, policy, owners and task status remain unchanged. Prior GET500 and corrected cross-compilation terminology remain visible. Scoped checks follow in the task report/external receipts; broad/runtime/hosted gates and root integration are pending. No adoption approval or new compatibility result claimed.
+
+
+## 2026-09-12 — M0-011 planning retention review evidence
+
+Retained both zero-finding independent reviews of clean e7e9a4e and original scoped receipts/logs in the planning packet delivery-evidence manifest. Prior source and draft bytes are preserved; failures/patch-context whitespace remain explicit. Final narrow clean-head scans follow externally. No recursive snapshots, integration/runtime/hosted acceptance, owner designation or storage adoption is claimed.
+
+
 ### 2026-09-12 — M0-002 bounded PostgreSQL selector identity preparation
 
 The user-authorized harness follow-up retains all existing selector commands and

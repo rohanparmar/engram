@@ -1,0 +1,116 @@
+{
+  "reviewed_source": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+  "scope": "Prior checkpoint retention reviews and scoped check receipts; later clean-head scans retained externally to avoid recursive snapshots",
+  "files": [
+    {
+      "path": "reviews/RETENTION_STANDARDS.md",
+      "bytes": 2353,
+      "sha256": "73ca85e80a01ff0760d7063e0dac239436da4a323e5578d6df6feaab3055d2b9"
+    },
+    {
+      "path": "reviews/RETENTION_SPEC.json",
+      "bytes": 26411,
+      "sha256": "b4391c6a53f53c53cef7ec24626beab0c17735a5280b026f02bb5b41f85696a0"
+    },
+    {
+      "path": "reviews/RETENTION_STANDARDS.json",
+      "bytes": 39036,
+      "sha256": "631e20ad073ae8bf510c3b56309e469ab938706bd72d9f72880a5d7c498e9b5d"
+    },
+    {
+      "path": "reviews/RETENTION_SPEC.md",
+      "bytes": 2290,
+      "sha256": "2277fc614d0dd70372855dbbab8750b289627df8b76653e23ad97e43298e2193"
+    },
+    {
+      "path": "03-scoped.log",
+      "bytes": 99,
+      "sha256": "12c99e5ec584c6ff4e64681ef71643b64349f7545bd16d1670655445529b2ce8"
+    },
+    {
+      "path": "05-staged-all.json",
+      "bytes": 178,
+      "sha256": "6d8cdda2f8eeea352f608b1cc0dbb99cf8bb63fc284d1604f0220fef4feec786"
+    },
+    {
+      "path": "04-scoped-secret.log",
+      "bytes": 60,
+      "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+    },
+    {
+      "path": "02-scoped.json",
+      "bytes": 379,
+      "sha256": "22b359f0532541642074e80f62b9761502e5702fad997e36ab68fbf104fecf29"
+    },
+    {
+      "path": "06-staged-nonartifact.json",
+      "bytes": 282,
+      "sha256": "42f9581604079c330b82317247902af189cd7173c9856851f6b3ba4eca77c4a7"
+    },
+    {
+      "path": "01-scoped.json",
+      "bytes": 203,
+      "sha256": "1ac710a27c1094fb44f4d41e1355655b2b03089ac1b52f5859f7094036c3f111"
+    },
+    {
+      "path": "01-scoped.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "04-scoped-secret.json",
+      "bytes": 3611,
+      "sha256": "60ecfd545484bc14b696e43139d21b1133080160f29065da323f11df5df249c6"
+    },
+    {
+      "path": "08-final-secret.json",
+      "bytes": 3623,
+      "sha256": "89ae9fcd8ee4a030e0773f93e0ec2db359716c565be142a9dfcb4a93654099f0"
+    },
+    {
+      "path": "06-staged-nonartifact.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "03-scoped.json",
+      "bytes": 409,
+      "sha256": "183653425f145c875f8045261c7d37c8c246d158fd12ef71859098893f9127cc"
+    },
+    {
+      "path": "07-final-links.log",
+      "bytes": 50,
+      "sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+    },
+    {
+      "path": "07-final-links.json",
+      "bytes": 390,
+      "sha256": "1a4f79ef3983e1d204144e3c765ff44d7c18b9cd180ede78f0dd347778af973f"
+    },
+    {
+      "path": "02-scoped.log",
+      "bytes": 50,
+      "sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+    },
+    {
+      "path": "08-final-secret.log",
+      "bytes": 60,
+      "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+    },
+    {
+      "path": "05-staged-all.log",
+      "bytes": 6310,
+      "sha256": "8ca652f5a495e2c91584c93cb49d6a572362605a35917083d77b1dcf287a0527"
+    },
+    {
+      "path": "retained-source-verification.json",
+      "bytes": 185,
+      "sha256": "6ae6c1c4c8eef41b664ad8fb980a1e3dff5a2da2fa2896b413948af672d6c599"
+    },
+    {
+      "path": "handoff.json",
+      "bytes": 9889,
+      "sha256": "d77b12220013482a1314cf804d17be29de807715126b1d0bd5cd3de707dcceca"
+    }
+  ]
+}

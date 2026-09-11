@@ -1,0 +1,388 @@
+{
+  "axis": "Spec",
+  "verdict": "no_new_findings",
+  "findings": [],
+  "base": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+  "head": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+  "scope": "Retained planning/evidence delta only, not adoption or complete admission archive.",
+  "review_markdown_sha256": "2277fc614d0dd70372855dbbab8750b289627df8b76653e23ad97e43298e2193",
+  "review_word_count": 288,
+  "verification": {
+    "head": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+    "base": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+    "clean": true,
+    "changed_paths": [
+      "docs/engineering-ledger.md",
+      "docs/planning/2026-09-12-maintained-s3/README.md",
+      "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch",
+      "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md",
+      "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md",
+      "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json",
+      "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md",
+      "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+      "docs/planning/2026-09-12-maintained-s3/maintained-s3-decision-brief.md",
+      "docs/planning/2026-09-12-maintained-s3/portable-artifact-map.json",
+      "docs/planning/2026-09-12-maintained-s3/replacement-rfc-artifact-index.json",
+      "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json",
+      "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md",
+      "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md",
+      "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md",
+      "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json",
+      "docs/rfcs/proposed-maintained-s3-replacement.md",
+      "docs/task-reports/M0-011-storage-planning-20260912.md"
+    ],
+    "source_hashes": {
+      "docs/engineering-ledger.md": "18736252e01249f8c89d886d2a8d930d17334e7dac5c62edb8cfe9455822e1d0",
+      "docs/planning/2026-09-12-maintained-s3/README.md": "d5024f01caff75a583662104fcd90f8133c596a9c0e94707d72737d09dff725d",
+      "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json": "75a98b9045f7548bbbe138fd8f694be57420b96005b8a37c2cb77ae372c03456",
+      "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch": "00df82400c349e93c571a27d3c05a8c2f934cb598e6ffdf26d26b15e0ef405a0",
+      "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json": "6b0f8c77eae6fb9a8dfe3658d19b1a12de1d908eb0423d33a5ac1ad2527026c4",
+      "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json": "83ac129f95be77b7954f54245c6709a2e24f1d88831f025b65942b44058e296a",
+      "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json": "dcc4b92667273740e0ecf3974a57a3c5de77ca44ca553f16253938e82c8e1695",
+      "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json": "1055a2d1348d700ae4fc7faec26d43f9490618d0e92e7e921a41560152b819dc",
+      "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json": "af6380ae57d6934eff7bf7eb330c3f75416c66496f5698b0dfd1d2e2c3ccb92c",
+      "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json": "e4badb7434c5c4fb3a3df0cd444a5e6d01ed42646edfc23ab0f046fb24120c0b",
+      "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json": "a1e1fa08e58cef0e0a835453c0a03eba5e3b04d376037152bcb9472b1fb03cbf",
+      "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json": "f12f87e21e52053586a532682d2323a06c68c2075c44d50ab64df7b4946ce49e",
+      "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md": "8f1bbff6cfcf3be1226775bbb8e7260e58d49130ee42c99629520597bbbf2678",
+      "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json": "69586fe3241f160ee2866e6a75a3d71a333c4dd51478314c24557cec1f97eddd",
+      "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json": "cffa072e614987dc485162ae6832b3c20f52fcc762ccbd92e638f1375bf48b23",
+      "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md": "28d1dac63de040cda2af70250513155d23bd7746a9bc948371122e703d693843",
+      "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json": "58e1187de55fc848c7025df057ef23d4f81429fd0b1d5d9532e3bf50ed6a3215",
+      "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json": "9ec052f16d3d53a593572e10562ebb469a2645cde85f2d447998d79c8ca39c96",
+      "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json": "4828bdf1800bfb676c2e98dd766eba0ea4cb78c00940a099be0c1fc0f45db6c4",
+      "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md": "9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe",
+      "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md": "f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md": "da21865b82597877a44513fbc35d6149a6ff3c0be820bc5b3c6a16cdcdfed302",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md": "bc022dd607a2189b31d3d7b408079ef02ba92b8a7755dcb88118763c779fa9d6",
+      "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json": "30f17ed2266861d1f04a355034a719e86a0bbbb12c74aa692f1b33dac8d6e791",
+      "docs/planning/2026-09-12-maintained-s3/maintained-s3-decision-brief.md": "f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0",
+      "docs/planning/2026-09-12-maintained-s3/portable-artifact-map.json": "3bc6f6a16dcfa6844766883633e9658b2c96f8e424445a1f74bd5570c183fcb6",
+      "docs/planning/2026-09-12-maintained-s3/replacement-rfc-artifact-index.json": "91c930fbf84bd7ba79599380f49a68f3934e5f2341ccd1cf29b4f88cdb0e44c2",
+      "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json": "ddaaa7dc2b9fd1da09c08fa21bc64fb43ccd76e8e4f8f02ccaafdc8703096aa6",
+      "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md": "7bea6929337597c06f1b7050d8688fef5c921a5ffeb3dc2e77696f9734b2af87",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json": "42e08fedfbe78d25fc943ede0b69b2c159f26331ef8782daedbad39541fd18d9",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md": "4f55a97ce492d9fb97f2234601455d01fef92d05740906442cf6c74602cabd67",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json": "e4e6c90bbf13d3a6a3b4258ee0978850326ab27f5f9e78f5190a86552e4ac25f",
+      "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md": "401853eba3d2aa98a02a7d2394a57aad76e31a306e4a2b5b6d1b8a924b483703",
+      "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8",
+      "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95",
+      "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "docs/rfcs/proposed-maintained-s3-replacement.md": "9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe",
+      "docs/task-reports/M0-011-storage-planning-20260912.md": "34d24db23e223d2e2018b03314318871dbd04c311f3b2ddb11a74c3e16a0ed3e"
+    },
+    "diff_sha256": "deabb971f01c9aa998afa7a7d9982a3eceb25982377eb8a96f677383766dd940",
+    "indexed_bodies_verified": 19,
+    "collision_free_safe_relative_paths": true,
+    "external_originals_byte_equal": true,
+    "historical_and_review_files_byte_equal": [
+      {
+        "path": "history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+        "sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8"
+      },
+      {
+        "path": "history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+        "sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95"
+      },
+      {
+        "path": "history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+        "sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff"
+      },
+      {
+        "path": "history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+        "sha256": "da21865b82597877a44513fbc35d6149a6ff3c0be820bc5b3c6a16cdcdfed302"
+      },
+      {
+        "path": "history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+        "sha256": "bc022dd607a2189b31d3d7b408079ef02ba92b8a7755dcb88118763c779fa9d6"
+      },
+      {
+        "path": "history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+        "sha256": "30f17ed2266861d1f04a355034a719e86a0bbbb12c74aa692f1b33dac8d6e791"
+      },
+      {
+        "path": "reviews/CORRECTED_RFC_STANDARDS.json",
+        "sha256": "ddaaa7dc2b9fd1da09c08fa21bc64fb43ccd76e8e4f8f02ccaafdc8703096aa6"
+      },
+      {
+        "path": "reviews/CORRECTED_RFC_STANDARDS.md",
+        "sha256": "7bea6929337597c06f1b7050d8688fef5c921a5ffeb3dc2e77696f9734b2af87"
+      },
+      {
+        "path": "reviews/RFC_SPEC.json",
+        "sha256": "42e08fedfbe78d25fc943ede0b69b2c159f26331ef8782daedbad39541fd18d9"
+      },
+      {
+        "path": "reviews/RFC_SPEC.md",
+        "sha256": "4f55a97ce492d9fb97f2234601455d01fef92d05740906442cf6c74602cabd67"
+      },
+      {
+        "path": "reviews/RFC_STANDARDS.json",
+        "sha256": "e4e6c90bbf13d3a6a3b4258ee0978850326ab27f5f9e78f5190a86552e4ac25f"
+      },
+      {
+        "path": "reviews/RFC_STANDARDS.md",
+        "sha256": "401853eba3d2aa98a02a7d2394a57aad76e31a306e4a2b5b6d1b8a924b483703"
+      },
+      {
+        "path": "reviews/reviewed-maintained-s3-decision-brief.md",
+        "sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8"
+      },
+      {
+        "path": "reviews/reviewed-proposed-maintained-s3-replacement.md",
+        "sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95"
+      },
+      {
+        "path": "reviews/reviewed-replacement-rfc-artifact-index.json",
+        "sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff"
+      }
+    ],
+    "ledger_old_bytes": 1110797,
+    "ledger_append_bytes": 666,
+    "ledger_append_sha256": "7b2edef588a28819c5816a507a2f03d0912ba5f8455903c73d28282a7a7ba8c3",
+    "non_document_paths_changed": [],
+    "retained_receipts": [
+      {
+        "path": "01-scoped.json",
+        "receipt_sha256": "1ac710a27c1094fb44f4d41e1355655b2b03089ac1b52f5859f7094036c3f111",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "record": {
+          "command": [
+            "git",
+            "diff",
+            "--check"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 0.2169507920043543,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "path": "02-scoped.json",
+        "receipt_sha256": "22b359f0532541642074e80f62b9761502e5702fad997e36ab68fbf104fecf29",
+        "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6",
+        "record": {
+          "command": [
+            "python3",
+            "scripts/check_docs_links.py",
+            "docs/rfcs/proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3",
+            "docs/task-reports/M0-011-storage-planning-20260912.md"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 0.036654416006058455,
+          "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+        }
+      },
+      {
+        "path": "03-scoped.json",
+        "receipt_sha256": "183653425f145c875f8045261c7d37c8c246d158fd12ef71859098893f9127cc",
+        "log_sha256": "12c99e5ec584c6ff4e64681ef71643b64349f7545bd16d1670655445529b2ce8",
+        "record": {
+          "command": [
+            "python3",
+            "scripts/check_secrets.py",
+            "docs/rfcs/proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3",
+            "docs/task-reports/M0-011-storage-planning-20260912.md",
+            "docs/engineering-ledger.md"
+          ],
+          "exit_code": 1,
+          "elapsed_seconds": 0.03573024999059271,
+          "log_sha256": "12c99e5ec584c6ff4e64681ef71643b64349f7545bd16d1670655445529b2ce8"
+        }
+      },
+      {
+        "path": "04-scoped-secret.json",
+        "receipt_sha256": "60ecfd545484bc14b696e43139d21b1133080160f29065da323f11df5df249c6",
+        "log_sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705",
+        "record": {
+          "command": [
+            "python3",
+            "scripts/check_secrets.py",
+            "docs/rfcs/proposed-maintained-s3-replacement.md",
+            "docs/task-reports/M0-011-storage-planning-20260912.md",
+            "docs/engineering-ledger.md",
+            "docs/planning/2026-09-12-maintained-s3/README.md",
+            "docs/planning/2026-09-12-maintained-s3/replacement-rfc-artifact-index.json",
+            "docs/planning/2026-09-12-maintained-s3/maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/portable-artifact-map.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch",
+            "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 0.14700458399602212,
+          "log_sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+        }
+      },
+      {
+        "path": "05-staged-all.json",
+        "receipt_sha256": "6d8cdda2f8eeea352f608b1cc0dbb99cf8bb63fc284d1604f0220fef4feec786",
+        "log_sha256": "8ca652f5a495e2c91584c93cb49d6a572362605a35917083d77b1dcf287a0527",
+        "record": {
+          "command": [
+            "git",
+            "diff",
+            "--cached",
+            "--check"
+          ],
+          "exit_code": 2,
+          "log_sha256": "8ca652f5a495e2c91584c93cb49d6a572362605a35917083d77b1dcf287a0527"
+        }
+      },
+      {
+        "path": "06-staged-nonartifact.json",
+        "receipt_sha256": "42f9581604079c330b82317247902af189cd7173c9856851f6b3ba4eca77c4a7",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "record": {
+          "command": [
+            "git",
+            "diff",
+            "--cached",
+            "--check",
+            "--",
+            ".",
+            ":(exclude)docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch"
+          ],
+          "exit_code": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "path": "07-final-links.json",
+        "receipt_sha256": "1a4f79ef3983e1d204144e3c765ff44d7c18b9cd180ede78f0dd347778af973f",
+        "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6",
+        "record": {
+          "head": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+          "command": [
+            "python3",
+            "scripts/check_docs_links.py",
+            "docs/rfcs/proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3",
+            "docs/task-reports/M0-011-storage-planning-20260912.md"
+          ],
+          "exit_code": 0,
+          "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+        }
+      },
+      {
+        "path": "08-final-secret.json",
+        "receipt_sha256": "89ae9fcd8ee4a030e0773f93e0ec2db359716c565be142a9dfcb4a93654099f0",
+        "log_sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705",
+        "record": {
+          "head": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+          "command": [
+            "python3",
+            "scripts/check_secrets.py",
+            "docs/engineering-ledger.md",
+            "docs/planning/2026-09-12-maintained-s3/README.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch",
+            "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json",
+            "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+            "docs/planning/2026-09-12-maintained-s3/maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/portable-artifact-map.json",
+            "docs/planning/2026-09-12-maintained-s3/replacement-rfc-artifact-index.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json",
+            "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md",
+            "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json",
+            "docs/rfcs/proposed-maintained-s3-replacement.md",
+            "docs/task-reports/M0-011-storage-planning-20260912.md"
+          ],
+          "exit_code": 0,
+          "log_sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+        }
+      }
+    ],
+    "scopes": "No runtime or diagnostic reruns; indexed-body equality does not imply retained transitive source/log/license bodies."
+  },
+  "authorship": "Retained original RFC_SPEC and earlier reused reader/TLS evidence authored by reviewer; no retention implementation, corrected wording or source changes authored.",
+  "repo_edits": false,
+  "runtime_or_gate_reruns": false,
+  "remaining": "Root integration/final scoped validation; all operational/release adoption gates remain independent and unaccepted."
+}

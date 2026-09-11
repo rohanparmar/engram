@@ -1,0 +1,140 @@
+{
+  "scope": "Reviewed planning packet only; not a complete runtime/security/license admission archive",
+  "indexed_bodies": [
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/handoff-manifest.json",
+      "bytes": 2500,
+      "sha256": "75a98b9045f7548bbbe138fd8f694be57420b96005b8a37c2cb77ae372c03456",
+      "retained_path": "bodies/00-handoff-manifest.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/inputs/dependencies.patch",
+      "bytes": 11438,
+      "sha256": "00df82400c349e93c571a27d3c05a8c2f934cb598e6ffdf26d26b15e0ef405a0",
+      "retained_path": "bodies/01-dependencies.patch"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/binary.json",
+      "bytes": 196,
+      "sha256": "6b0f8c77eae6fb9a8dfe3658d19b1a12de1d908eb0423d33a5ac1ad2527026c4",
+      "retained_path": "bodies/02-binary.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/final-source.json",
+      "bytes": 321,
+      "sha256": "83ac129f95be77b7954f54245c6709a2e24f1d88831f025b65942b44058e296a",
+      "retained_path": "bodies/03-final-source.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/mvs-delta.json",
+      "bytes": 1188,
+      "sha256": "dcc4b92667273740e0ecf3974a57a3c5de77ca44ca553f16253938e82c8e1695",
+      "retained_path": "bodies/04-mvs-delta.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/scanner-inputs.json",
+      "bytes": 613,
+      "sha256": "1055a2d1348d700ae4fc7faec26d43f9490618d0e92e7e921a41560152b819dc",
+      "retained_path": "bodies/05-scanner-inputs.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/image-identity-correction.json",
+      "bytes": 366,
+      "sha256": "af6380ae57d6934eff7bf7eb330c3f75416c66496f5698b0dfd1d2e2c3ccb92c",
+      "retained_path": "bodies/06-image-identity-correction.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/receipts/12-diagnostic-scan.json",
+      "bytes": 1997,
+      "sha256": "e4badb7434c5c4fb3a3df0cd444a5e6d01ed42646edfc23ab0f046fb24120c0b",
+      "retained_path": "bodies/07-12-diagnostic-scan.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/binary-license-intake.json",
+      "bytes": 112190,
+      "sha256": "a1e1fa08e58cef0e0a835453c0a03eba5e3b04d376037152bcb9472b1fb03cbf",
+      "retained_path": "bodies/08-binary-license-intake.json"
+    },
+    {
+      "packet": "engram-seaweedfs-devfix-20260912",
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/flatbuffers-parent-license.json",
+      "bytes": 368,
+      "sha256": "f12f87e21e52053586a532682d2323a06c68c2075c44d50ab64df7b4946ce49e",
+      "retained_path": "bodies/09-flatbuffers-parent-license.json"
+    },
+    {
+      "packet": "engram-seaweedfs-readiness-20260912",
+      "path": "/tmp/engram-seaweedfs-readiness-20260912/handoff.md",
+      "bytes": 2771,
+      "sha256": "8f1bbff6cfcf3be1226775bbb8e7260e58d49130ee42c99629520597bbbf2678",
+      "retained_path": "bodies/10-handoff.md"
+    },
+    {
+      "packet": "engram-seaweedfs-readiness-20260912",
+      "path": "/tmp/engram-seaweedfs-readiness-20260912/pair-results.json",
+      "bytes": 17352,
+      "sha256": "69586fe3241f160ee2866e6a75a3d71a333c4dd51478314c24557cec1f97eddd",
+      "retained_path": "bodies/11-pair-results.json"
+    },
+    {
+      "packet": "engram-seaweedfs-readiness-20260912",
+      "path": "/tmp/engram-seaweedfs-readiness-20260912/member-sha256.json",
+      "bytes": 37614,
+      "sha256": "cffa072e614987dc485162ae6832b3c20f52fcc762ccbd92e638f1375bf48b23",
+      "retained_path": "bodies/12-member-sha256.json"
+    },
+    {
+      "packet": "engram-s3-migration-20260912",
+      "path": "/tmp/engram-s3-migration-20260912/handoff.md",
+      "bytes": 3023,
+      "sha256": "28d1dac63de040cda2af70250513155d23bd7746a9bc948371122e703d693843",
+      "retained_path": "bodies/13-handoff.md"
+    },
+    {
+      "packet": "engram-s3-migration-20260912",
+      "path": "/tmp/engram-s3-migration-20260912/RESULT.json",
+      "bytes": 4671,
+      "sha256": "58e1187de55fc848c7025df057ef23d4f81429fd0b1d5d9532e3bf50ed6a3215",
+      "retained_path": "bodies/14-RESULT.json"
+    },
+    {
+      "packet": "engram-s3-migration-20260912",
+      "path": "/tmp/engram-s3-migration-20260912/member-sha256.json",
+      "bytes": 17774,
+      "sha256": "9ec052f16d3d53a593572e10562ebb469a2645cde85f2d447998d79c8ca39c96",
+      "retained_path": "bodies/15-member-sha256.json"
+    },
+    {
+      "packet": "engram-s3-migration-20260912",
+      "path": "/tmp/engram-s3-migration-20260912/receipt-verification.json",
+      "bytes": 7865,
+      "sha256": "4828bdf1800bfb676c2e98dd766eba0ea4cb78c00940a099be0c1fc0f45db6c4",
+      "retained_path": "bodies/16-receipt-verification.json"
+    },
+    {
+      "packet": "engram-storage-decision-20260912",
+      "path": "/tmp/engram-storage-decision-20260912/proposed-maintained-s3-replacement.md",
+      "bytes": 12223,
+      "sha256": "9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe",
+      "role": "final unaccepted planning draft after build terminology correction",
+      "retained_path": "bodies/17-proposed-maintained-s3-replacement.md"
+    },
+    {
+      "packet": "engram-storage-decision-20260912",
+      "path": "/tmp/engram-storage-decision-20260912/maintained-s3-decision-brief.md",
+      "bytes": 2083,
+      "sha256": "f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0",
+      "role": "final unaccepted planning draft after build terminology correction",
+      "retained_path": "bodies/18-maintained-s3-decision-brief.md"
+    }
+  ]
+}

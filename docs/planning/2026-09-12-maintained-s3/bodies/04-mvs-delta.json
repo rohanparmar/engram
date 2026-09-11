@@ -1,0 +1,46 @@
+{
+  "original_count": 1160,
+  "candidate_count": 1160,
+  "delta": [
+    {
+      "module": "cel.dev/expr",
+      "before": "v0.25.2",
+      "after": "v0.25.3"
+    },
+    {
+      "module": "github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp",
+      "before": "v1.34.0",
+      "after": "v1.35.0"
+    },
+    {
+      "module": "github.com/envoyproxy/go-control-plane/envoy",
+      "before": "v1.37.0",
+      "after": "v1.39.0"
+    },
+    {
+      "module": "github.com/googleapis/enterprise-certificate-proxy",
+      "before": "v0.3.20",
+      "after": "v0.3.21"
+    },
+    {
+      "module": "go.opentelemetry.io/contrib/detectors/gcp",
+      "before": "v1.44.0",
+      "after": "v1.45.0"
+    },
+    {
+      "module": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
+      "before": "v0.69.0",
+      "after": "v0.70.0"
+    },
+    {
+      "module": "google.golang.org/genproto/googleapis/api",
+      "before": "v0.0.0-20260715232425-e75dac1f907d",
+      "after": "v0.0.0-20260817212433-ac3dfec99bb1"
+    },
+    {
+      "module": "google.golang.org/grpc",
+      "before": "v1.85.0-dev",
+      "after": "v1.85.0-dev.0.20260825072537-93e31b48545e"
+    }
+  ]
+}
