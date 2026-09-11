@@ -15749,6 +15749,34 @@ and canonical generator additions, and regenerates406 manifest entries. Final
 fmt/lint/test/persistence and reviewed archive delivery remain pending. Full E-15,
 R1, real Homewalk producer qualification and other-laptop bridge work remain open.
 
+### E-15 native import client: terminal local gates and retained delivery evidence
+
+Clean unchanged b548fc469 passed integrated fmt23/lint24, full34 in
+2431.255368541s and all seven explicit persistence35 tests with no skips in
+89.969787958s. The actual installed-client PostgreSQL acceptance is separately
+recorded, including its full34 selection; packaging build/rebuild/install/help
+is distinct. Earlier tool-cache and generated-bytecode failures remain preserved.
+
+The private wheel/sdist and 437-member evidence archive are retained at
+`docs/campaigns/persistent-memory/evidence/engram-native-import-client-validation-20260911.tar.gz`,
+SHA256 `45891feb042945545016619f05a8bf254daec9c78d781e438a318ff8e06ff2e8`. Exact member readback passed;
+known source bodies are retained, with ten earlier raw-only historical limits
+explicit. Detailed commands, hashes, skip dispositions, prerequisite bundle
+boundaries and limitations are in `docs/task-reports/E-15-import-client-20260911.md`.
+Final documentation review and DCO delivery follow separately. This does not
+complete E-15, R1, the other laptop's Homewalk bridge, real capture/positive native
+qualification or the separately failed MinIO security gate.
+
+### E-15 native import client: final delivery review
+
+Independent Standards and Spec reviews at2d5588b found zero new issues and
+verified the retained member/source/receipt/package evidence and preservation
+of the complete prior ledger. Documentation36 passed on the same clean unchanged
+checkpoint. The review and documentation supplement is retained alongside the
+validation archive; the task report records exact hashes and scope. Historical
+P3 commit-prefix closure still depends on actual E-15-prefixed DCO squash delivery.
+No implementation, protocol, policy or acceptance boundary changed in this append.
+
 ### 2026-09-11 — E-03 installed client and cold receiver preparation
 
 Prepared the Engram-only installed import CLI plus actual Hub process restart
@@ -15779,3 +15807,23 @@ first actual Hub launch with state after its committed REVIEW_PENDING import.
 It retains the original acceptance body and post-import retry/refusal inventory.
 Formatting10 and canonical manifest11 passed; runtime, corrected review and
 final delivery remain pending. See the E-03 native-cold-client task report.
+
+### E-03 cold installed-client focused acceptance and prerequisite integration
+
+Corrected source12c89c3 has zero remaining independent Spec/Standards findings;
+SPEC-01 is closed in source, without rewriting the earlier review's pending
+runtime scope. Lint12 passed clean unchanged in52.837329458s, log SHA256
+f36936d5dcff2f09c205693d07a730a338d22add8b868fbc28bc2ab66f07ebcc.
+Focused13 passed both the actual installed-client/cold-Hub case and the existing
+installed-owner regression, one test per selection with zero failures/ignored,
+in26.319566417s on clean unchanged12c89c3; log SHA256
+228d86c01a3f49e1c69a5ba224ed73da51c88d2e9d471db9ff6441a402f2799d.
+
+Delivered PR216 at1226be191a0a277f75556ea493723afbaad52d78 is incorporated.
+Its complete ledger prefix precedes the unique1870-byte prior cold append;
+all16 conflict-stage bodies and resolution hashes remain externally retained.
+The cold source/assertions are unchanged, and canonical regeneration preserves
+the408-entry manifest exactly. Final integrated fmt/lint/test, explicit
+persistence, delivery review/archive and merge remain pending. No runtime ran
+during integration; no DB/producer restart, Homewalk bridge/X-01, positive native
+qualification or completed E-03/E-15/R1 is inferred. See the cold-client task report.

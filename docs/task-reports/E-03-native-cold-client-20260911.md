@@ -1,5 +1,13 @@
 # E-03 installed client and cold Hub process — 11 September 2026
 
+## Read first: focused synthetic acceptance passed
+
+The corrected installed-client/actual-Hub-process acceptance and the existing
+installed-owner regression passed on clean unchanged `12c89c355ff0ecb20c13ff83731f479847937212`.
+Delivered prerequisite PR216 is incorporated at `1226be191a0a277f75556ea493723afbaad52d78`.
+Integrated final gates, persistence, retained delivery evidence and merge remain
+pending. Earlier entries below retain their original chronological scope.
+
 Status: acceptance implementation in progress; no runtime result or delivery is
 claimed. Branch `task/E-03-native-cold-client-20260911` starts from import-client
 candidate `b548fc469de197f498ba47d35a04eb26e32f5aa0`. Its prerequisite PR216 must
@@ -111,3 +119,50 @@ current-authority refusal preservation. No production behavior or original
 acceptance body changes. Root10 formatting passed in 5.958339916 seconds with
 expected formatting edits; root11 regenerated the canonical 408-file manifest.
 Corrected source review and actual runtime acceptance remain pending.
+
+## Corrected source acceptance and delivered prerequisite
+
+Independent corrected Spec review closed SPEC-01 in source at
+`12c89c355ff0ecb20c13ff83731f479847937212`, against the earlier `3130bd6` candidate,
+with zero remaining findings. It did not observe runtime acceptance. The separate
+corrected Standards review found no new issue and verified terminal lint12:
+52.837329458 seconds, clean unchanged `12c89c3`, log SHA256
+`f36936d5dcff2f09c205693d07a730a338d22add8b868fbc28bc2ab66f07ebcc`.
+The original reviews and their pending states are retained; subsequent receipts
+provide their own evidence rather than changing what those reviews observed.
+
+Focused13 then ran the actual installed-client cold case and the existing
+installed-owner regression on clean unchanged `12c89c3`:
+
+```sh
+env -u ENGRAM_DATABASE_TEST_IMAGE \
+  ENGRAM_NATIVE_IMPORT_WHEELHOUSE=/tmp/engram-import-client-20260911/packaging/wheelhouse \
+  ./scripts/mise.sh exec -- bash tests/site-ledger/postgres.sh \
+  native_startup::cold_client::native_installed_client_reconciles_after_receiver_process_restart \
+  native_import_python_cli_reconciles_lost_response_and_current_authority
+```
+
+Both selections passed one test each, with zero failed or ignored tests, in
+26.319566417 runner seconds. Their individual test times were 7.23 and 5.80 seconds.
+Log SHA256: `228d86c01a3f49e1c69a5ba224ed73da51c88d2e9d471db9ff6441a402f2799d`.
+The cold case proves persisted caller inputs, actual fresh receiving binaries,
+committed-response loss/reconciliation, protected pre-import canonical state,
+exact retained receipts/effects and current-authority refusals. This remains
+synthetic REVIEW_PENDING evidence with the same running database; it does not
+prove database/producer restart, Homewalk X-01, positive native qualification or
+full E-03/E-15/R1 acceptance.
+
+PR216 was delivered through the E-15-prefixed DCO squash
+`1226be191a0a277f75556ea493723afbaad52d78`. Integration preserves its exact report
+and complete ledger prefix, followed by the unique 1870-byte cold-client append.
+The six merge conflicts arose from the prerequisite's squash history. Its test,
+harness, generator and manifest bytes equal the original `b548fc4` prerequisite;
+the corrected cold-client source and assertions are therefore preserved exactly.
+Canonical regeneration verifies all 408 manifest entries without changing the
+previous cold manifest. All 16 conflict-stage bodies, hashes and resolution
+identities are retained under `/tmp/engram-native-cold-client-20260911/integration`.
+
+No formatter, linter, tests, Cargo or database runtime ran during integration.
+The root agent owns the serialized final integrated gates, remaining regressions,
+explicit persistence and delivery review/archive. The draft PR is an intermediate
+review checkpoint; no final delivery or broader task completion is claimed.
