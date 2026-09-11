@@ -15819,3 +15819,187 @@ retained in `engram-ruff-delivery-20260911.json` alongside the archive; the repo
 records reviewer authorship limits. Actual M0-011-prefixed DCO squash is required
 to close the historical task-prefix finding. This append contains documentation
 and evidence only and makes no broader M0-011, MinIO or R1 acceptance claim.
+
+### 2026-09-11 — E-03 installed client and cold receiver preparation
+
+Prepared the Engram-only installed import CLI plus actual Hub process restart
+acceptance on branch `task/E-03-native-cold-client-20260911`, based on PR216
+candidate b548fc469. The old installed-owner test body is preserved while its
+bounded CLI helpers are shared with the new actual-process case. Exact caller
+inputs/receipts, committed-response loss, no reseeding and cold current-consent/
+grant refusals are required. The new harness selector and two source-manifest
+inputs are registered. No Homewalk implementation, task state or producer outbox
+changes were made.
+
+Root setup01–04 passed with independent worktree caches/environments; fmt05
+passed with expected formatting changes and manifest06 now records408 files.
+Compile07 passed both actual integration targets in39.074 runner seconds on the
+unchanged precommit source snapshot, log SHA256
+e94968cd9af88c8c9c44547452d768b4e9165acdf31053ff42ae6adf606e714b.
+Runtime, full gates, persistence, review and delivery remain pending. This is
+synthetic REVIEW_PENDING acceptance preparation, not DB/producer restart, X-01,
+positive qualification or completed E-03/E-15/R1. Details are in
+`docs/task-reports/E-03-native-cold-client-20260911.md`.
+
+### E-03 cold installed-client source review correction
+
+Candidate3130 passed clean unchanged lint09. Independent Standards found no
+distinct issue; Spec identified missing pre-import canonical-state evidence.
+The additive correction compares protected canonical row hashes before the
+first actual Hub launch with state after its committed REVIEW_PENDING import.
+It retains the original acceptance body and post-import retry/refusal inventory.
+Formatting10 and canonical manifest11 passed; runtime, corrected review and
+final delivery remain pending. See the E-03 native-cold-client task report.
+
+### E-03 cold installed-client focused acceptance and prerequisite integration
+
+Corrected source12c89c3 has zero remaining independent Spec/Standards findings;
+SPEC-01 is closed in source, without rewriting the earlier review's pending
+runtime scope. Lint12 passed clean unchanged in52.837329458s, log SHA256
+f36936d5dcff2f09c205693d07a730a338d22add8b868fbc28bc2ab66f07ebcc.
+Focused13 passed both the actual installed-client/cold-Hub case and the existing
+installed-owner regression, one test per selection with zero failures/ignored,
+in26.319566417s on clean unchanged12c89c3; log SHA256
+228d86c01a3f49e1c69a5ba224ed73da51c88d2e9d471db9ff6441a402f2799d.
+
+Delivered PR216 at1226be191a0a277f75556ea493723afbaad52d78 is incorporated.
+Its complete ledger prefix precedes the unique1870-byte prior cold append;
+all16 conflict-stage bodies and resolution hashes remain externally retained.
+The cold source/assertions are unchanged, and canonical regeneration preserves
+the408-entry manifest exactly. Final integrated fmt/lint/test, explicit
+persistence, delivery review/archive and merge remain pending. No runtime ran
+during integration; no DB/producer restart, Homewalk bridge/X-01, positive native
+qualification or completed E-03/E-15/R1 is inferred. See the cold-client task report.
+
+
+### E-03 native installed-client database restart preparation
+
+Prepared a separate owned-container/volume PostgreSQL-process restart composition
+from cold476, preserving the receiver-only case and original protected canonical,
+receipt/effect/current-authority assertions. Strict ownership/local endpoint,
+forced-stop and unavailable-interval helper RED/GREEN evidence is retained; seven
+no-runtime helper checks pass. Both Hub targets compile on an isolated cache;
+the compile receipt discloses a concurrent Python-only fixture correction.
+Original pnpm setup failure/unintended YAML bytes are retained; exact canonical
+YAML restored without dependency or build-script approval changes. Actual DB/Hub
+acceptance, broad lint/full/persistence, final review and delivery remain pending.
+See `docs/task-reports/E-03-native-db-restart-20260911.md`; Homewalk producer/outbox
+remains owned by the other laptop. No full E-03/IP-M01/R1 or crash-durability claim.
+
+
+### E-03 database-restart preparation review correction
+
+Frozen30789339 review found a missing helper success JSON field required by Rust
+and cleanup ownership/inspection failures that could silently retain success.
+Actual no-runtime contract RED32/GREEN33 and cleanup RED34/GREEN35 close those
+acceptance-support gaps; eight helper checks pass. Unknown/unverified resources
+remain undeleted and now fail the harness. No production behavior or actual
+DB/Hub runtime result is inferred; original evidence and first commit retained.
+See the E-03 native-db-restart report; final database acceptance remains pending.
+
+
+### E-03 database restart: correct public unavailability evidence
+
+Root Spec review found stopped-container Docker exec failure was not public
+endpoint refusal. Helper now binds the verified published loopback port, observes
+TCP reachable/refused/reachable on that identical endpoint, and rejects timeout
+as refusal. Public helper RED41/GREEN42 plus adversarial43 ten cases pass with
+mocked sockets/commands only; original false-probe evidence remains historical.
+No Rust, production or real DB runtime result changed. Actual acceptance remains
+pending; see E-03 native-db-restart task report.
+
+
+### E-03 DB restart: pin dedicated published endpoint after actual failure
+
+Actual focused50 failed on clean68f575f after a real PostgreSQL stop/start because
+Docker reassigned the empty host-port mapping; the endpoint invariant refused it.
+Both owned resources cleaned up successfully. Dedicated mode now uses one explicit
+OS-selected loopback host port; bind contention fails closed. Ordinary publication
+and Rust assertions remain unchanged. The real50 failure is retained; corrected
+runtime acceptance remains pending. See the E-03 native-db-restart task report.
+
+
+### E-03 focused installed-client/database-process restart observed
+
+Focused55 PASS on clean unchanged876a876: one case, zero failed/ignored,
+6.36 test/14.525845458 runner seconds; log SHA256
+51316121d6aeeedf590b0cc77dd0f19ec03c73906c552bf226522fc22d433679.
+Actual postmaster changed; cluster ID/database OID and loopback endpoint retained;
+public connection refusal observed while stopped; canonical/caller/receipt/effect
+and current-authority assertions passed. Both owned container/volume cleaned up.
+Original focused50 dynamic-port failure and successful cleanup remain retained.
+This is synthetic graceful DB/receiver restart composition, not Homewalk producer,
+positive qualification or full E-03/IP-M01/R1. Future integrated broad gates remain
+pending. Exact report: docs/task-reports/E-03-native-db-restart-20260911.md.
+
+
+### E-03 installed cold client: combine database restart and delivered Ruff
+
+Fast-forward16 incorporates e867db0 (code876a876): actual focused55 passes one
+installed-client/Hub/database graceful-restart case with exact retained state
+and verified owned cleanup; real endpoint-reassignment failure50 is preserved.
+Actual delivered Ruff63ad97e is incorporated by integration17/18: complete
+delivered ledger first, then exact unique cold/database append; original stages
+and resolution hashes retained. Canonical generator19 verifies410 entries with
+no change. Product/test source matches e867db0 and Ruff config/lock matches main;
+final combined fmt/lint/full/persistence and delivery follow on frozen source.
+No Homewalk producer/outbox, crash-durability, positive native qualification or
+whole campaign completion is claimed. See both E-03 task reports for exact scope.
+
+
+### M0-011 Ruff: preserve oversized delivered archive in raw-byte parts
+
+Actual PR21263ad97e uses the required M0-011 DCO squash; the historical subject
+finding is closed. Subsequent combined lint23 on clean831a0a7 failed on its
+8,121,433-byte retained archive against the unchanged5MiB scan bound; focused24
+reproduces the refusal. Original e2b implementation gates predate the archive.
+Following ARCHIVE_STORAGE.md, two ordered raw-byte parts preserve the exact
+original gzip stream/SHA256 and all764 manifest members. Separate storage index
+retains original Git/source identity; no evidence removal/recompression or scanner
+policy change. Final combined gates follow; original failure history is retained.
+
+
+### E-15 installed import status preparation
+
+Added a readable status GET over the existing accepted receipt client: canonical
+phase, exact decimal revision, import identity, direct effect counts and typed
+failure fields only. Binary submit/receipt remain unchanged. Fresh CLI RED02/GREEN03
+and scoped adversarial/import tests pass; installed offline package status GET
+qualification passed after retaining/fixing a test-parent protobuf import setup
+failure. Actual-owner/cold/DB status hooks preserve original assertions and compile,
+but await parent's runtime lease. No new endpoint/validator/authority/lineage,
+Homewalk bridge, whole task completion or delivery claim. Exact report:
+`docs/task-reports/E-15-import-status-20260911.md`.
+
+
+### E-03/E-15: integrate installed status into the cold restart journey
+
+Merge28 retains original ledger conflict stages; resolution29 keeps the complete
+cold/storage history then exact unique d398adb status append after shared831.
+Status renders only the accepted verified GET receipt projection; original
+binary commands and transport/authority semantics remain intact. Existing owner
+and both process-restart cases now assert exact status, unchanged inventories
+and revocation. Final combined gates are pending; one final suite covers this
+coherent installed progress/recovery slice and the exact evidence-storage fix.
+
+
+### E-03/E-15 installed status: actual combined restart proof
+
+Clean unchanged3bd300c passes focused33 original-owner+receiver cases (each1/0/0,
+251.933391584 runner seconds) and dedicated34 database restart (1/0/0,43.470774625s).
+Exact status/receipt/inventory, public refusal while PostgreSQL is stopped, same
+cluster/OID, changed postmaster and both owned cleanup confirmations are retained.
+Slow earlier-case timing remains unexplained; no performance result is inferred.
+The E-15 status report records hashes and source scope. Standards READMEP3 is
+corrected to describe actual package syntheticGET coverage; no runtime behavior
+changed. Canonical manifest/final gates and final-source distributable follow.
+
+
+## E-03/E-15 — installed import status and actual cold process acceptance, final validation — 2026-09-12
+
+Frozen ef74630 passed final fmt37/lint38/full39 and seven/no-skip persistence40 on clean unchanged source. Full39: 402 explicitly selected PG cases (367 + 35), 526 ordinary ignored declarations and 1114 raw skip-pattern lines kept distinct; four-language conformance/property completion observed. Exact ef wheel/sdist and 1,195-member/128-receipt archive retained in six raw parts under the existing 5 MiB scanner bound. Historical failures, source variants and corrected review findings remain explicit, including read-only parser/bundle preparation failures. Delivery changes are reports/evidence/storage only; product/test/config bytes remain ef. Synthetic receiver/DB restart and current refusal proof does not complete real Homewalk producer/capture, qualification or whole E03/E15/R1. Other laptop retains bridge/outbox ownership.
+
+
+### 2026-09-12 — E-03 final delivery review closure
+
+Both independent delivery axes report no new blockers on clean c57471c against tested ef74630; exact reports, read-only verification and passing scan45/links46 raw receipts are retained under `docs/campaigns/persistent-memory/evidence/native-cold-client-final-delivery-20260912/`. The six archive parts reconstruct a0ad9f35ee831a7de2d3a170ec8d6179a691d70f92770dc9038acff15d64b144; all1195 members,128 log receipts and678 historical source references verify. Final37/38/39/40 retain their own clean ef identity: full402 selected passes and explicit persistence7 passes/0skips. This successor is documentation/evidence only; real Homewalk/qualification and whole E03/E15/R1 remain open. PR217 records actual subsequent delivery identity.

@@ -76,7 +76,7 @@ def _capability():
 def main(argv=None):
     parser = _Parser(prog="engram-import", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command_name", required=True)
-    for name in ("submit", "receipt"):
+    for name in ("submit", "receipt", "status"):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument("--api", required=True)
         command.add_argument("--command", required=True)
@@ -111,7 +111,42 @@ def main(argv=None):
         _error(error.code, error.outcome_unknown, error.status, error.failure)
         return 1
     try:
-        sys.stdout.buffer.write(result.original_wire)
+        output = result.original_wire
+        if arguments.command_name == "status":
+            from uuid import UUID
+            from engram.v1.homewalk_demo_pb2 import HomewalkImportPhase
+
+            receipt = result.receipt
+            failure = receipt.failure if receipt.HasField("failure") else None
+            output = (
+                json.dumps(
+                    {
+                        "import_id": str(UUID(bytes=receipt.import_id)),
+                        "phase": HomewalkImportPhase.Name(receipt.phase),
+                        "receipt_revision": str(receipt.receipt_revision),
+                        "counts": {
+                            field: len(getattr(receipt, field))
+                            for field in (
+                                "accepted_event_ids",
+                                "verified_evidence_ids",
+                                "entity_mappings",
+                                "claim_ids",
+                                "projection_receipt_ids",
+                            )
+                        },
+                        "failure": None
+                        if failure is None
+                        else {
+                            "code": failure.code,
+                            "reason": failure.reason,
+                            "retryable": failure.retryable,
+                        },
+                    },
+                    separators=(",", ":"),
+                )
+                + "\n"
+            ).encode("utf-8")
+        sys.stdout.buffer.write(output)
         sys.stdout.buffer.flush()
     except OSError:
         # A receipt that cannot reach the caller cannot establish its outcome.

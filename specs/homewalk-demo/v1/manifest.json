@@ -398,7 +398,7 @@
     },
     {
       "path": "python/engram/homewalk_client_cli.py",
-      "sha256": "f7b93527c193e2c16d16c33cbb1d3350f9ce5c237dacdda4693ff93b2caa34f6"
+      "sha256": "c4b35caff7c2b5c6e8271aacd861a4a0908e9e4629b25d19ef7dc8843682ecd7"
     },
     {
       "path": "python/engram/homewalk_demo.py",
@@ -434,11 +434,11 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "bb6dc007f50dbdbac7a643048c5472204807cc0b630ccd1f211ee53765fab429"
+      "sha256": "07d029d9e50c9f30b8f7e56c13de40f0e438639063a11a96a7eb341243fe4e6a"
     },
     {
       "path": "sdk/python/native-import/README.md",
-      "sha256": "e3523431d6e5d3eb542c3bbe6c256a3a1264f45798237c822b58b8c543f69705"
+      "sha256": "2a825a9e32187a14c72f2d69a2bc75bc06f593abefc70ae6085a13a6d10e2fe6"
     },
     {
       "path": "sdk/python/native-import/pyproject.toml",
@@ -781,6 +781,10 @@
       "sha256": "76bfc523ffa3b67cb3aca1adc6d6bb3ace74ef9ce19255873c414ca7a89f76e7"
     },
     {
+      "path": "services/hub/tests/homewalk/import_client_support.rs",
+      "sha256": "9444047e880ebb9df215d0909405c1a933693498d6d51e670cf27c1865ab167b"
+    },
+    {
       "path": "services/hub/tests/homewalk/native_http.rs",
       "sha256": "b634591baed295a52a37c75544d8ba620e98c463ad0f6f48b4e2ac7aa6766912"
     },
@@ -898,7 +902,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup.rs",
-      "sha256": "69a1d437c5e419ff66e22522cc018c1c6a11b3f5d2502cb53b36278f1bd1e3f3"
+      "sha256": "53c9539d28ca033d280a322ecdb292ae09c5fe36361f4bbc26655d838884efc2"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/cold_client.rs",
+      "sha256": "4098835a7cc0cb641099c9035905e3296caeef58bc1af27b864ada63a4c83cc2"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup_material.rs",
@@ -910,7 +918,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_import_client_postgres.rs",
-      "sha256": "13e8daed765428ff6e4ba05cbd4f4e13b1f33a6df8f0d334855eb0245a7c33b3"
+      "sha256": "1323330136c57fb781462a5bb030f402cfd5815e19fb5ecfd651233afcdae478"
     },
     {
       "path": "services/hub/tests/homewalk_native_import.rs",
@@ -1286,7 +1294,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "f882558556f24987297b8199bce349278062d1317b2162166dc1791f75fb833b"
+      "sha256": "2a5233982130ad695595eace19c3609a7d67e4b36e10f7731c8ccf344b709471"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -1374,7 +1382,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "e0e1a7baff21f24ea6c3f97533a8191db09d55de4e2c66a2ea3732e6fa5c845a"
+      "sha256": "d71b42d5d4001c0b835376c6c0b1af790816706fe5f21a8bb4b72f9cf07f618d"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1469,6 +1477,10 @@
       "sha256": "ef694b4cb1ad8ef663d98636880965a15c8a3a50ed4d96ad69bc50d7aba7d367"
     },
     {
+      "path": "tests/homewalk_demo/import_http_peer.py",
+      "sha256": "9820fccbffc4dd8d64ff83c8056bd629c57d9ade08acd9e6630314c9e893838d"
+    },
+    {
       "path": "tests/homewalk_demo/native_import_postgres.sh",
       "sha256": "8a92c299eafd7dc0a7320bec0cb2e242eaa86a58762e391aa32bf2b2650e4bb3"
     },
@@ -1498,7 +1510,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_import_client.py",
-      "sha256": "70577a39166f83aa8bef9938b21d37a5ae34ef9bdadecd9b2d8dfe37d1af2a27"
+      "sha256": "99d077954841586a6b9e1666f2b725c3072d514ee0de0f5bba3e35b8a119132a"
     },
     {
       "path": "tests/homewalk_demo/test_import_client_cli.py",
@@ -1507,6 +1519,10 @@
     {
       "path": "tests/homewalk_demo/test_import_failure.py",
       "sha256": "9f9149abcec35b5f136732ee2f30d49705533c31314aa4098c2c10d8af02db88"
+    },
+    {
+      "path": "tests/homewalk_demo/test_import_status.py",
+      "sha256": "8c7d682a50e0093f7c4b9943aea25adc3db2b3e9df72f2678f782428d8c9aefc"
     },
     {
       "path": "tests/homewalk_demo/test_local_receiving.py",
@@ -1585,8 +1601,12 @@
       "sha256": "15efbef2ca1a973f871334b09622857d0f5db94f3161ec4c579041c1b57b1ff8"
     },
     {
+      "path": "tests/native_db_restart.py",
+      "sha256": "d4b577f8cf695a676c00e6816202e92f2ab019d7c2db6c7c94643b090b0ecae1"
+    },
+    {
       "path": "tests/native_import_package.py",
-      "sha256": "cd8409aaba76e57590deac8b295801511f130ef82a89972216fbea7d760fb135"
+      "sha256": "ea4339dee095d1a2da8fdad8d27b0b63c38dfedd3bced038e9980450b6986184"
     },
     {
       "path": "tests/openapi_native_evidence_contract.py",
@@ -1605,8 +1625,12 @@
       "sha256": "739d193445b95482e4bd6e5d64b24d44f05dd272588d7ac5c89f6c0984dfec13"
     },
     {
+      "path": "tests/site-ledger/owned_restart.py",
+      "sha256": "c854966796bbe9a79d6473a727f874be68d422ce6e1c1346b34a1815991341e9"
+    },
+    {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "a3122f2a26c3b1ad23ad1b060a77c4c551d4f9b10497a4b6b8db6e204095fb45"
+      "sha256": "cf846377e53be8fd3ec401fce6ec0f075745d4349f7ed6be07736d3aef70432a"
     },
     {
       "path": "tests/version_contracts.py",

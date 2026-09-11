@@ -5,6 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 python3 tests/inspector_ui.py
+python3 tests/native_db_restart.py
 
 
 ./tests/repository_structure.sh
@@ -61,6 +62,7 @@ python3 tests/postgres_readiness_contract.py
 ./tests/migration_safety_selftest.sh
 ./tests/database_migrations.sh
 ./tests/site-ledger/postgres.sh
+./tests/site-ledger/postgres.sh native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart
 bash tests/homewalk_demo/projection_guard_suite.sh
 python3 tests/mcap_fixture_contracts.py
 python3 tests/compose_contracts.py

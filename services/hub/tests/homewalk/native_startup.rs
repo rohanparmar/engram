@@ -19,6 +19,10 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::{fixture, setup};
+#[path = "import_client_support.rs"]
+mod client;
+#[path = "native_startup/cold_client.rs"]
+mod cold_client;
 #[path = "native_startup_material.rs"]
 mod material;
 use material::{pin, receiver_only_login};
