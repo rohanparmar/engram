@@ -15748,3 +15748,21 @@ Integration e8adba0 incorporates delivered PR215, preserves both ledger appends
 and canonical generator additions, and regenerates406 manifest entries. Final
 fmt/lint/test/persistence and reviewed archive delivery remain pending. Full E-15,
 R1, real Homewalk producer qualification and other-laptop bridge work remain open.
+
+### E-15 native import client: terminal local gates and retained delivery evidence
+
+Clean unchanged b548fc469 passed integrated fmt23/lint24, full34 in
+2431.255368541s and all seven explicit persistence35 tests with no skips in
+89.969787958s. The actual installed-client PostgreSQL acceptance is separately
+recorded, including its full34 selection; packaging build/rebuild/install/help
+is distinct. Earlier tool-cache and generated-bytecode failures remain preserved.
+
+The private wheel/sdist and 437-member evidence archive are retained at
+`docs/campaigns/persistent-memory/evidence/engram-native-import-client-validation-20260911.tar.gz`,
+SHA256 `45891feb042945545016619f05a8bf254daec9c78d781e438a318ff8e06ff2e8`. Exact member readback passed;
+known source bodies are retained, with ten earlier raw-only historical limits
+explicit. Detailed commands, hashes, skip dispositions, prerequisite bundle
+boundaries and limitations are in `docs/task-reports/E-15-import-client-20260911.md`.
+Final documentation review and DCO delivery follow separately. This does not
+complete E-15, R1, the other laptop's Homewalk bridge, real capture/positive native
+qualification or the separately failed MinIO security gate.
