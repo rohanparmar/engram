@@ -28,3 +28,23 @@ at its original path. Its historical hash/receipt is not rewritten. The scanner
 is unchanged: no exemption, raised budget, binary-order change or success claim
 for compressed contents. This storage correction preserves evidence; it does
 not mean the scanner inspects members inside gzip streams.
+
+
+## Ruff archive correction — 11 September 2026
+
+The8,121,433-byte Ruff archive delivered at63ad97e triggered the same unchanged
+5MiB bound in subsequent combined-candidate lint23. Its prior implementation
+gates predated archive retention. The
+[Ruff storage index](engram-ruff-validation-20260911.storage.json) retains its
+original identity and two ordered raw-byte parts. Both parts are below the bound;
+concatenation and every original manifest member were verified byte-for-byte.
+The original remains in Git at63ad97e; no scanner policy or content changed.
+
+```sh
+cat engram-ruff-validation-20260911.tar.gz.part-00 \
+  engram-ruff-validation-20260911.tar.gz.part-01 | tar -tzf -
+```
+
+Before retaining future delivery evidence, apply the same unchanged tracked-file
+limit to the final stored artifacts and run the canonical scanner after adding
+them. Runtime receipts on an earlier source do not validate later archive layout.

@@ -15945,3 +15945,15 @@ no change. Product/test source matches e867db0 and Ruff config/lock matches main
 final combined fmt/lint/full/persistence and delivery follow on frozen source.
 No Homewalk producer/outbox, crash-durability, positive native qualification or
 whole campaign completion is claimed. See both E-03 task reports for exact scope.
+
+
+### M0-011 Ruff: preserve oversized delivered archive in raw-byte parts
+
+Actual PR21263ad97e uses the required M0-011 DCO squash; the historical subject
+finding is closed. Subsequent combined lint23 on clean831a0a7 failed on its
+8,121,433-byte retained archive against the unchanged5MiB scan bound; focused24
+reproduces the refusal. Original e2b implementation gates predate the archive.
+Following ARCHIVE_STORAGE.md, two ordered raw-byte parts preserve the exact
+original gzip stream/SHA256 and all764 manifest members. Separate storage index
+retains original Git/source identity; no evidence removal/recompression or scanner
+policy change. Final combined gates follow; original failure history is retained.
