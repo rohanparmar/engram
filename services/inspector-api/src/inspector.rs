@@ -7,6 +7,8 @@
 )]
 mod world;
 pub(crate) use world::InstalledWorldReadOwner;
+#[path = "inspector/native_evidence.rs"]
+mod native_evidence;
 #[path = "inspector/native_identity.rs"]
 mod native_identity;
 #[path = "inspector/native_measurements.rs"]
@@ -169,6 +171,12 @@ pub(crate) enum RerunOpenError {
 }
 
 pub(crate) trait InspectorData: Send + Sync {
+    fn read_native_evidence(
+        &self,
+        _selection: engram_hub::homewalk::admission::NativeEvidenceSelection,
+    ) -> world::NativeEvidenceReadFuture<'_> {
+        Box::pin(async { Err(world::InspectorWorldError::OwnerUnavailable) })
+    }
     fn read_native_measurements(&self, _import: Uuid) -> world::NativeMeasurementReadFuture<'_> {
         Box::pin(async { Err(world::InspectorWorldError::OwnerUnavailable) })
     }
@@ -433,6 +441,12 @@ impl PostgresInspectorData {
 }
 
 impl InspectorData for PostgresInspectorData {
+    fn read_native_evidence(
+        &self,
+        selection: engram_hub::homewalk::admission::NativeEvidenceSelection,
+    ) -> world::NativeEvidenceReadFuture<'_> {
+        Box::pin(self.read_native_evidence_inner(selection))
+    }
     fn read_native_measurements(&self, import: Uuid) -> world::NativeMeasurementReadFuture<'_> {
         Box::pin(self.read_native_measurements_inner(import))
     }
@@ -483,6 +497,7 @@ impl InspectorData for PostgresInspectorData {
 pub(crate) struct InspectorHttpState {
     data: Option<Arc<dyn InspectorData>>,
     capability_hash: Option<[u8; 32]>,
+    native_evidence_hash: Option<[u8; 32]>,
     rerun_opener: Option<Arc<dyn RerunOpener>>,
     rerun_authorizer: Option<RerunCapabilityAuthorizer>,
 }
@@ -492,6 +507,7 @@ impl InspectorHttpState {
         Self {
             data: None,
             capability_hash: None,
+            native_evidence_hash: None,
             rerun_opener: None,
             rerun_authorizer: None,
         }
@@ -510,9 +526,24 @@ impl InspectorHttpState {
                 CAPABILITY_HASH_CONTEXT,
                 capability.as_bytes(),
             )),
+            native_evidence_hash: None,
             rerun_opener: None,
             rerun_authorizer: None,
         })
+    }
+
+    pub(crate) fn with_native_evidence_capability(
+        mut self,
+        capability: &str,
+    ) -> Result<Self, &'static str> {
+        if !valid_local_capability(capability) {
+            return Err("native evidence capability must be 32 to 256 printable ASCII bytes");
+        }
+        self.native_evidence_hash = Some(blake3::derive_key(
+            native_evidence::HASH_CONTEXT,
+            capability.as_bytes(),
+        ));
+        Ok(self)
     }
 
     #[must_use]
@@ -545,6 +576,10 @@ impl InspectorHttpState {
 
 pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
+        .route(
+            "/v1/homewalk/imports/{id}/evidence/{event_id}/{reference_ordinal}",
+            get(native_evidence::get),
+        )
         .route(
             "/v1/homewalk/imports/{id}/measurements",
             get(native_measurements::get),
@@ -9411,3 +9446,7 @@ mod world_tests;
 #[cfg(test)]
 #[path = "inspector/native_identity_tests.rs"]
 mod native_identity_tests;
+
+#[cfg(test)]
+#[path = "inspector/native_evidence_tests.rs"]
+mod native_evidence_tests;

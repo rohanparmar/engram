@@ -1,0 +1,42 @@
+{
+  "command": [
+    "./scripts/mise.sh",
+    "exec",
+    "--",
+    "./scripts/docs.sh",
+    "links"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911",
+  "environment_overrides": {
+    "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+    "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+    "CARGO_TARGET_DIR": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/target",
+    "CARGO_BUILD_JOBS": "2",
+    "ENGRAM_BUILD_GIT_SHA": "41810ad4a13b21cd8cd0c98eba1876c862b19fdc",
+    "ENGRAM_BUILD_GIT_DIRTY": "1",
+    "SOURCE_DATE_EPOCH": "1789139889",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ENGRAM_DATABASE_TEST_IMAGE": "sha256:7b03c974aff38e7dfbdb4544b0f07e584d97b26c862fa8eb8285f75154853998",
+    "PATH": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.venv/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0DSXZIJ:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin"
+  },
+  "before": {
+    "head": "41810ad4a13b21cd8cd0c98eba1876c862b19fdc",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-07-native-evidence-consumer-20260911.md\n",
+    "sha256": {
+      "docs/engineering-ledger.md": "4c23b6409a85ae6ac49d47da583921a1b63cd902d8c5c769bf0703879a261216",
+      "docs/task-reports/E-07-native-evidence-consumer-20260911.md": "1dfcdf1f0c8d9eed3846073b52c96e7b0f673d8c347edb56b2e27b1501273f6e"
+    }
+  },
+  "after": {
+    "head": "41810ad4a13b21cd8cd0c98eba1876c862b19fdc",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-07-native-evidence-consumer-20260911.md\n",
+    "sha256": {
+      "docs/engineering-ledger.md": "4c23b6409a85ae6ac49d47da583921a1b63cd902d8c5c769bf0703879a261216",
+      "docs/task-reports/E-07-native-evidence-consumer-20260911.md": "1dfcdf1f0c8d9eed3846073b52c96e7b0f673d8c347edb56b2e27b1501273f6e"
+    }
+  },
+  "source_unchanged": true,
+  "exit_code": 0,
+  "elapsed_seconds": 2.996361291996436,
+  "log_sha256": "138d21cfead8dc9a4df8378fe8b29f6fce589d0c413e6c967538ef0e05b83564"
+}

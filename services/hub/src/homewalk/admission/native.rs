@@ -233,6 +233,7 @@ pub(super) struct NativeImportVerification {
     evidence_ids: Vec<Vec<u8>>,
     input_bytes: usize,
     ancillary: Vec<mapping::AncillarySource>,
+    selected_evidence: Option<super::native_evidence::PreparedEvidence>,
 }
 impl NativeImportOwner {
     pub(super) async fn advance_receipt(
@@ -281,6 +282,14 @@ impl NativeImportOwner {
         &mut self,
         attempt: &NativeImportAttempt<'_, '_, '_>,
     ) -> Result<NativeImportVerification, NativeImportFailure> {
+        self.prepare_sources_selected(attempt, None).await
+    }
+
+    async fn prepare_sources_selected(
+        &mut self,
+        attempt: &NativeImportAttempt<'_, '_, '_>,
+        selected: Option<super::NativeEvidenceSelection>,
+    ) -> Result<NativeImportVerification, NativeImportFailure> {
         self.check_scope(attempt.context)?;
         let retained = attempt.resolve().await?;
         let at = database_time(attempt.tx).await?;
@@ -315,8 +324,11 @@ impl NativeImportOwner {
         let documents = self
             .read_documents(attempt, &retained, assertion, &request)
             .await?;
-        let members = self
-            .read_members(attempt, &retained, assertion, &request)
+        if let Some(selection) = selected {
+            selection.require_membership(assertion, &retained)?;
+        }
+        let (members, selected_evidence) = self
+            .read_members(attempt, &retained, assertion, &request, selected)
             .await?;
         let mut evidence_ids = Vec::new();
         for document in &documents {
@@ -371,6 +383,7 @@ impl NativeImportOwner {
                 evidence_ids,
                 input_bytes,
                 ancillary: Vec::new(),
+                selected_evidence,
             })
         })
         .await
@@ -512,8 +525,16 @@ impl NativeImportOwner {
         retained: &RetainedReviews,
         assertion: &HomewalkSourceVerification,
         request: &ConsentUseRequest,
-    ) -> Result<Vec<VerifiedNativeMemberBytes>, NativeImportFailure> {
+        selected: Option<super::NativeEvidenceSelection>,
+    ) -> Result<
+        (
+            Vec<VerifiedNativeMemberBytes>,
+            Option<super::native_evidence::PreparedEvidence>,
+        ),
+        NativeImportFailure,
+    > {
         let mut members = Vec::with_capacity(assertion.members.len());
+        let mut selected_evidence = None;
         for declared in &assertion.members {
             self.consent
                 .check_before_io(request)
@@ -553,6 +574,22 @@ impl NativeImportOwner {
                 {
                     return Err(NativeMaterialError::MemberMismatch.into());
                 }
+                if let Some(selection) = selected.filter(|selection| {
+                    source.event_id == selection.event.as_bytes()
+                        && source.evidence_ref_ordinal == Some(u32::from(selection.ordinal))
+                }) {
+                    let reference = retained
+                        .events()
+                        .get(&source.event_id)
+                        .and_then(|event| event.evidence_refs.get(usize::from(selection.ordinal)))
+                        .ok_or(Error::AccessDenied)?;
+                    if selected_evidence.is_some() {
+                        return Err(Error::AccessDenied.into());
+                    }
+                    selected_evidence = Some(super::native_evidence::PreparedEvidence::new(
+                        selection, exact, reference, &resolved,
+                    )?);
+                }
                 recheck_catalog(attempt, &self.context, source, exact).await?;
             }
             self.consent
@@ -568,7 +605,10 @@ impl NativeImportOwner {
             }
             members.push(member);
         }
-        Ok(members)
+        if selected.is_some() && selected_evidence.is_none() {
+            return Err(Error::AccessDenied.into());
+        }
+        Ok((members, selected_evidence))
     }
 
     pub(super) async fn recheck_failed_attempt(
@@ -663,7 +703,7 @@ fn evidence_id(
         .ok_or(Error::AccessDenied)
 }
 
-async fn database_time(tx: &Transaction<'_>) -> Result<ExactTimestamp, Error> {
+pub(super) async fn database_time(tx: &Transaction<'_>) -> Result<ExactTimestamp, Error> {
     let at: DateTime<Utc> = tx
         .query_one("SELECT clock_timestamp()", &[])
         .await

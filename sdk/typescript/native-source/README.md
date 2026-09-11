@@ -28,7 +28,7 @@ Failures throw and do not return a previously successful response.
 Exact decimal uint64 strings, null uncertainty, source references and all retained
 reasons remain unchanged. Signed artifact references and installed profiles are
 distinct. A successful response does not establish positive canonical observation
-qualification. The declarations document the four supported reader/validator
+qualification. The declarations document the supported reader/validator
 operations; browser-only shared helpers are not additional supported operations.
 
 ## Fresh-process CLI
@@ -56,10 +56,9 @@ fresh authorized read.
 ## Scope and evidence
 
 This client does not import packages, write canonical state, authorize execution,
-resolve Entity-to-import associations or fetch media. Source evidence selectors
-remain exact references; the separately authorized evidence endpoint and its
-expected evidence identity need their own client integration. The endpoint returns
-verified metadata, not raw capture media.
+resolve Entity-to-import associations or fetch media. Source evidence selectors remain exact references. `readNativeSourceEvidence` resolves
+one import/Event/ordinal selection using separate memory and evidence capabilities.
+It returns verified metadata, not raw capture media.
 
 The canonical implementation is `client.js`. Both Node and Inspector import that
 same file. Run `python3 scripts/inspector_ui.py PORT` from the repository root for
@@ -75,3 +74,59 @@ CLI tests serve it through a real local HTTP server and spawn real Node processe
 That proves transport/client behavior against recorded bytes, not a client connected
 to a live current-owner database or an actual Homewalk capture. Configured-owner,
 cold-service, evidence and full delivery acceptance remain separate requirements.
+
+## Source evidence metadata
+
+```js
+import { readNativeSourceEvidence } from "./client.js";
+const metadata = await readNativeSourceEvidence(
+  "http://127.0.0.1:8766",
+  importId,
+  eventId,
+  "0",
+  memoryCapability,
+  evidenceCapability,
+);
+```
+
+The reference ordinal is a canonical decimal string from `0` through `255`.
+Both capabilities remain in their separate HTTP headers. The caller supplies no
+EvidenceID, source locator, scope, evaluation time or alternative source. Response
+import/Event/ordinal must match the request exactly. The closed validator retains
+uint64 decimal strings, null selector bounds, exact topic and selected message
+metadata; it refuses undeclared fields, invalid times, overflow and oversized
+responses. Empty message arrays and point selectors remain explicit. No media
+decoding, current canonical observation or source qualification is inferred.
+
+Evidence reader tests use synthetic literals from the current OpenAPI draft and
+injected HTTP responses; these are SDK wire checks, not live-owner/device proof.
+Existing transport deadlines, redirect refusal and 1 MiB limit apply. Current
+authority is rechecked by the server on each call; the SDK does not cache reports.
+
+The `evidence` CLI operation supplies the same exact selector:
+
+```sh
+node sdk/typescript/native-source/cli.mjs evidence \
+  --api http://127.0.0.1:8766 --import IMPORT_UUID_V7 \
+  --event EVENT_UUID_V7 --ordinal 0 < /protected/native-evidence-capabilities
+```
+
+Its stdin contains exactly two lines: memory capability first, **native evidence
+capability** second. The latter is the credential installed for this native read,
+not an unrelated generic evidence-backend credential. Each is 32–256 printable
+ASCII bytes. Use consistent LF or CRLF separators with an optional final separator;
+no empty, padded, third or mixed-ending lines. The entire input is at most516 bytes
+and must finish within five seconds. Neither credential is accepted in argv or a
+URL. Existing identity/measurements commands retain their single-capability format.
+
+This metadata read never falls back to another EvidenceID or to raw media. Refusal
+prints the same fixed CLI error envelope and no report. Fresh-process Node tests
+exercise separate headers, exact report correlation, closed output and dual-stdin
+bounds/deadline against a synthetic local HTTP server; actual current-owner and
+Homewalk/device acceptance remain separate.
+
+Returned messages must share one exact channel, retain increasing unique physical
+message ordinals and unique channel ordinals, and lie inside both signed selector
+bounds. A lone start selects an exact time/frame point; end-only or nonincreasing
+ranges refuse. Log timestamps themselves need not increase in physical order.
+Topics preserve valid UTF-8 without control characters or surrogate replacement.

@@ -1,4 +1,6 @@
 import {
+  readNativeSourceEvidence,
+  validateNativeSourceEvidence,
   UUID_V7,
   RFC3339_EXACT,
   SHA256_HEX,
@@ -680,7 +682,7 @@ export function renderNativeMeasurementReport(payload) {
               (source) => `<article class="memory-section">
       ${measurementFields({ event_id: source.event_id, actor_id: source.actor_id, event_wire_sha256: source.event_wire_sha256, measurement_contract_version: source.measurement_contract_version })}
       <h4>Exact candidate source</h4>${measurementFields(source.candidate)}
-      <h4>Source evidence selectors</h4>${source.source_evidence.map(measurementFields).join("")}
+      <h4>Source evidence selectors</h4>${source.source_evidence.map((selection) => `${measurementFields(selection)}<button type="button" class="native-evidence-action" data-native-evidence-import="${escapeHtml(payload.import_id)}" data-native-evidence-event="${escapeHtml(selection.event_id)}" data-native-evidence-ordinal="${selection.evidence_ref_ordinal}">Open evidence metadata</button>`).join("")}
       <h4>Measured at</h4>${exactTime(source.measured_at)}
       <h4>Measurement valid interval</h4>${exactInterval(source.measurement_valid_time, "Measurement valid interval")}
       ${measurementFields({ source_frame: source.source_frame, clock_uncertainty_ns: source.clock_uncertainty_ns === null ? "Uncertainty unavailable" : source.clock_uncertainty_ns, subject_error_bound_m: source.subject_error_bound_m, reference_error_bound_m: source.reference_error_bound_m })}
@@ -1240,6 +1242,86 @@ function setupNativeIdentity(apiBase, memoryCapability) {
   });
 }
 
+export function renderNativeSourceEvidence(payload) {
+  validateNativeSourceEvidence(payload);
+  return `<section class="memory-section"><h2>Exact source evidence metadata</h2>
+    <p>Metadata only; media has not been decoded. This read does not establish canonical observations or authorize actions.</p>
+    <p><code>semantic_media_decoded: false</code> · <code>canonical_observations_available: false</code></p>
+    ${measurementFields({ import_id: payload.import_id, event_id: payload.event_id, reference_ordinal: payload.reference_ordinal, evidence_id: payload.evidence_id, event_wire_sha256: payload.event_wire_sha256, content_sha256: payload.content_sha256, file_bytes: payload.file_bytes, privacy_class: payload.privacy_class, topic: payload.topic, selector_profile: payload.selector_profile, request_sha256: payload.request_sha256, source_policy_sha256: payload.source_policy_sha256 })}
+    <h3>Checked at</h3>${exactTime(payload.checked_at)}
+    <h3>Signed selection</h3>${measurementFields(payload.selection)}
+    <h3>Exact message coordinates</h3>${payload.messages.map(measurementFields).join("")}
+  </section>`;
+}
+
+export function setupNativeSourceEvidence(
+  apiBase,
+  memoryCapability,
+  root = document,
+  fetcher = globalThis.fetch,
+) {
+  const capability = root.querySelector("#native-evidence-capability");
+  if (!capability) return;
+  const importId = root.querySelector("#native-import-id");
+  const sources = root.querySelector("#native-measurements-results");
+  const status = root.querySelector("#native-evidence-status");
+  const results = root.querySelector("#native-evidence-results");
+  const requests = createLatestRequestGate();
+  let controller = null;
+  function invalidate() {
+    controller?.abort();
+    requests.next();
+    results.innerHTML = "";
+    results.setAttribute("aria-busy", "false");
+    status.textContent =
+      "Select evidence metadata again to check current access.";
+  }
+  for (const input of [apiBase, memoryCapability, importId, capability])
+    input.addEventListener("input", invalidate);
+  root
+    .querySelector("#native-measurements-button")
+    ?.addEventListener("click", invalidate);
+  root
+    .querySelector("#native-identity-form")
+    ?.addEventListener("submit", invalidate);
+  sources.addEventListener("click", async (event) => {
+    const action = event.target?.closest?.(".native-evidence-action");
+    if (!action) return;
+    invalidate();
+    if (action.dataset.nativeEvidenceImport !== importId.value) return;
+    controller = new AbortController();
+    const sequence = requests.next();
+    status.textContent = "Checking current source and evidence access…";
+    results.setAttribute("aria-busy", "true");
+    try {
+      const payload = await readNativeSourceEvidence(
+        apiBase.value,
+        importId.value,
+        action.dataset.nativeEvidenceEvent,
+        action.dataset.nativeEvidenceOrdinal,
+        memoryCapability.value,
+        capability.value,
+        fetcher,
+        controller.signal,
+      );
+      if (!requests.isCurrent(sequence)) return;
+      results.innerHTML = renderNativeSourceEvidence(payload);
+      status.textContent = "Returned exact metadata; media remains undecoded.";
+    } catch (error) {
+      if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;
+      status.textContent = "No current source evidence metadata is available.";
+      results.innerHTML = stateCard(
+        "Evidence metadata unavailable",
+        "Check the selected import and both current capabilities, then retry.",
+        "error",
+      );
+    } finally {
+      if (requests.isCurrent(sequence))
+        results.setAttribute("aria-busy", "false");
+    }
+  });
+}
+
 export function setupNativeMeasurements(
   apiBase,
   memoryCapability,
@@ -1305,6 +1387,7 @@ function setupInspector() {
   const evidenceCapability = document.querySelector("#evidence-capability");
   setupNativeIdentity(apiBase, memoryCapability);
   setupNativeMeasurements(apiBase, memoryCapability);
+  setupNativeSourceEvidence(apiBase, memoryCapability);
   const resourceId = document.querySelector("#resource-id");
   const worldAt = document.querySelector("#world-at");
   const recordedAsOf = document.querySelector("#recorded-as-of");

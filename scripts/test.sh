@@ -44,6 +44,7 @@ python3 tests/openapi_sync_control_contract.py
 python3 tests/openapi_sync_inspector_contract.py
 python3 tests/openapi_native_identity_contract.py
 uv run --frozen --group conformance --group docs python tests/openapi_native_measurement_contract.py
+uv run --frozen --group conformance --group docs python tests/openapi_native_evidence_contract.py
 python3 tests/model_proposal_schema_contract.py
 python3 tests/inspector_accessibility_contract.py
 node --test ui/inspector/tests/*.test.mjs
