@@ -188,3 +188,9 @@ correction simplifies transaction construction, names the digest map distinctly,
 names the retained claims before recording them, removes a redundant closure,
 and preserves canonical MCAP limit names with an explicitly reasoned local
 style allowance. No test or security rule is disabled. Final gates remain pending.
+
+Receipt31 retained one Rust function-length diagnostic (101/100). Final
+correction preserves the original writer transaction constructor and uses a
+local, reasoned length allowance to keep exact binding verification/publication
+in one transaction. Reader transactions remain explicitly READ ONLY. This also
+preserves the writer connection's transaction-mode defaults exactly.

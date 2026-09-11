@@ -247,19 +247,26 @@ impl McapCatalogStore for PostgresMcapCatalogStore {
         Ok(false)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keeps exact Event binding verification and optional publication in one transaction"
+    )]
     async fn bind_event_reference(
         &mut self,
         context: &EvidenceAccessContext,
         exact_event_wire: &[u8],
         reference: &CatalogEventReference,
     ) -> Result<(), EvidenceCatalogError> {
-        let transaction = self
-            .client
-            .build_transaction()
-            .read_only(self.read_only)
-            .start()
-            .await
-            .map_err(map_db_error)?;
+        let transaction = if self.read_only {
+            self.client
+                .build_transaction()
+                .read_only(true)
+                .start()
+                .await
+        } else {
+            self.client.transaction().await
+        }
+        .map_err(map_db_error)?;
         install_context(&transaction, context).await?;
         let tenant = scope_uuid(context.tenant_id());
         let site = scope_uuid(context.site_id());

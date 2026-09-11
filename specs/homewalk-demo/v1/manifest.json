@@ -446,7 +446,7 @@
     },
     {
       "path": "services/hub/src/evidence/postgres.rs",
-      "sha256": "ba2cda0633b1cf2571a2c4b122c0323400896899fe963554590dd05bd2793a3f"
+      "sha256": "5376f585f291d1da489b77514b28300712cf6a8f13b535e3a22619cf81565860"
     },
     {
       "path": "services/hub/src/evidence/site.rs",
