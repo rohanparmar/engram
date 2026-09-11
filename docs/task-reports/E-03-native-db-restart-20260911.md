@@ -101,3 +101,24 @@ no actual endpoint, Docker daemon, database or Hub process was used. The Rust
 changed-postmaster/same-cluster/database-OID and canonical/caller/receipt/effect
 assertions remain unchanged. Final formatting/manifest and signed successor follow;
 actual DB and final broad gates remain pending.
+
+## Actual database restart exposed dynamic port reassignment
+
+Root focused50 on clean unchanged `68f575f05c42a8b4f1e8b789192c626db6de2747`
+failed in16.481714041 seconds, log SHA256
+`12dcbae5b0d6d859b91ed71dc72b4f31a36f3eff77919c356930568cd1108ce1`.
+PostgreSQL actually shut down and started against retained data, but Docker
+reassigned its dynamically allocated host port. The unchanged endpoint-equality
+check correctly refused `PostgreSQL public endpoint changed across restart`.
+Both owned container and volume were removed successfully, as the raw log records.
+This is a real harness contract RED, not a production failure or completed journey.
+
+Only the dedicated restart mode now chooses a loopback port once via an OS bind
+and publishes that explicit port for the container lifetime. The allocation socket
+is closed before Docker binds; contention during this handoff fails Docker run
+and therefore the harness, without fallback, listener termination or reuse of an
+unrelated service. Ordinary tests retain dynamic publication. Existing DSNs,
+source configuration, endpoint-equality and all Rust assertions stay unchanged.
+Formatting/syntax/canonical manifest checks cover the shell correction; no mirrored
+structural test or unchanged Rust recompilation is added. Actual rerun is pending
+root ownership. Original focused50 receipt/source/log/cleanup proof is retained.

@@ -479,6 +479,7 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
 fi
 
 restart_options=(--detach --name "$container")
+published_database="127.0.0.1::5432"
 if [[ -n "$restart_owner" ]]; then
   if docker volume inspect "$restart_volume" >/dev/null 2>&1; then
     fail "restart volume already exists; refusing reuse"
@@ -486,12 +487,23 @@ if [[ -n "$restart_owner" ]]; then
   docker volume create --label "org.engram.native-db-restart=$restart_owner" "$restart_volume" >/dev/null
   [[ "$(docker volume inspect --format '{{index .Labels "org.engram.native-db-restart"}}' "$restart_volume")" == "$restart_owner" ]] \
     || fail "new restart volume ownership does not match"
+  # Docker's empty host-port allocation may change on stop/start. Select once;
+  # the subsequent explicit bind fails closed if another process wins the race.
+  restart_port="$(python3 - <<'PYPORT'
+import socket
+with socket.socket() as listener:
+    listener.bind(("127.0.0.1", 0))
+    print(listener.getsockname()[1])
+PYPORT
+)"
+  published_database="127.0.0.1:${restart_port}:5432"
+  printf 'Owned restart PostgreSQL fixed endpoint: 127.0.0.1:%s\n' "$restart_port"
   restart_options+=(--label "org.engram.native-db-restart=$restart_owner" --mount "type=volume,src=$restart_volume,dst=/var/lib/postgresql")
 fi
 docker run "${restart_options[@]}" \
   --env POSTGRES_DB=engram \
   --env POSTGRES_PASSWORD=postgres \
-  --publish 127.0.0.1::5432 \
+  --publish "$published_database" \
   "$image" >/dev/null
 
 if [[ -n "$restart_owner" ]]; then

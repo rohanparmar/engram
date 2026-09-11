@@ -15864,3 +15864,13 @@ as refusal. Public helper RED41/GREEN42 plus adversarial43 ten cases pass with
 mocked sockets/commands only; original false-probe evidence remains historical.
 No Rust, production or real DB runtime result changed. Actual acceptance remains
 pending; see E-03 native-db-restart task report.
+
+
+### E-03 DB restart: pin dedicated published endpoint after actual failure
+
+Actual focused50 failed on clean68f575f after a real PostgreSQL stop/start because
+Docker reassigned the empty host-port mapping; the endpoint invariant refused it.
+Both owned resources cleaned up successfully. Dedicated mode now uses one explicit
+OS-selected loopback host port; bind contention fails closed. Ordinary publication
+and Rust assertions remain unchanged. The real50 failure is retained; corrected
+runtime acceptance remains pending. See the E-03 native-db-restart task report.
