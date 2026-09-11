@@ -15993,3 +15993,8 @@ Slow earlier-case timing remains unexplained; no performance result is inferred.
 The E-15 status report records hashes and source scope. Standards READMEP3 is
 corrected to describe actual package syntheticGET coverage; no runtime behavior
 changed. Canonical manifest/final gates and final-source distributable follow.
+
+
+## E-03/E-15 — installed import status and actual cold process acceptance, final validation — 2026-09-12
+
+Frozen ef74630 passed final fmt37/lint38/full39 and seven/no-skip persistence40 on clean unchanged source. Full39: 402 explicitly selected PG cases (367 + 35), 526 ordinary ignored declarations and 1114 raw skip-pattern lines kept distinct; four-language conformance/property completion observed. Exact ef wheel/sdist and 1,195-member/128-receipt archive retained in six raw parts under the existing 5 MiB scanner bound. Historical failures, source variants and corrected review findings remain explicit, including read-only parser/bundle preparation failures. Delivery changes are reports/evidence/storage only; product/test/config bytes remain ef. Synthetic receiver/DB restart and current refusal proof does not complete real Homewalk producer/capture, qualification or whole E03/E15/R1. Other laptop retains bridge/outbox ownership.
