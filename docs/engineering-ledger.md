@@ -15702,3 +15702,14 @@ unconfirmed; diagnosticpass doesnot eraseit. See terminaltaskreport forcommands,
 hashes, syntheticbrowser versusactualowner/CLIproof andremaininglimits. Final
 deliveryreviews/docschecks andPR215mergepending; Homewalkbridge staysotherlaptop.
 No decodedmedia, positivequalification, realcapture, fullE07/E15/R1 orMinIOclaim.
+
+## 2026-09-11 — Correction to formatting receipt provenance
+
+Independent delivery reviews found the preceding entry incorrectly grouped fmt37
+with clean f849444 acceptance. Formatting37 passed on unchanged precommit HEAD
+46a641d9b7bd7713f89673a50f34fc7e5450bc69 with two dirty files (task report and
+native evidence_read.rs). Their recorded bytes match f849444, but its later
+manifest update is not included. Lint38, full39 and persistence40 are the clean
+unchanged f849444 gates. The task report now preserves that precise distinction.
+No tests or archived receipts were rewritten, and no runtime rerun is needed to
+correct this documentation claim.

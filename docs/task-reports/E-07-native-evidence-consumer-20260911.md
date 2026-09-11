@@ -276,12 +276,20 @@ remaining implementation blockers. Draft PR215 preserves these delivery limits.
 ## Terminal runtime gates and retained delivery evidence
 
 Candidate `f84944431b6a182011922fd454165c1ad13a9f31` remained clean and unchanged
-for the final gates. Formatting37 passed in4.105seconds, lint38 in45.442seconds,
-full39 in2137.529seconds, and explicit persistence40 passed all seven tests with
+for lint38 (45.442seconds), full39 (2137.529seconds), and explicit persistence40,
+which passed all seven tests with
 zero skips in95.349runnerseconds (95.091testseconds). Full39 and persistence40
 explicitly unset `ENGRAM_DATABASE_TEST_IMAGE`, retaining the repository's default
 database image selection. Every exact command and environment override is in its
 receipt; runtime versions and all raw test output remain retained.
+
+Formatting37 passed in4.105seconds on an unchanged precommit snapshot at
+`46a641d9b7bd7713f89673a50f34fc7e5450bc69`, with the task report and
+`services/hub/tests/homewalk/native_mcap_members/evidence_read.rs` dirty.
+Its recorded dirty-file bytes match those files at f849444, but the later
+manifest update was not in that snapshot. It is not a clean-f849 formatting
+receipt. Independent final Spec and Standards review caught this distinction;
+the earlier ledger wording is corrected by a subsequent append.
 
 | Gate | Exact command | Log SHA-256 |
 | --- | --- | --- |
