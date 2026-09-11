@@ -15993,3 +15993,7 @@ Slow earlier-case timing remains unexplained; no performance result is inferred.
 The E-15 status report records hashes and source scope. Standards READMEP3 is
 corrected to describe actual package syntheticGET coverage; no runtime behavior
 changed. Canonical manifest/final gates and final-source distributable follow.
+
+## 2026-09-12 — Bounded compiler Inspector result invalidation
+
+Corrected stale compiled content after changed task/API/query inputs with the existing request-generation gate and abort signal. Actual Node lifecycle RED retained; six final compiler tests and real headed-browser fixture-edit clearing passed. Existing exact request assertion caught signal:undefined during preparation and remains unchanged. No native/authority/task promotion; broad root gates, independent review and delivery pending. See `docs/task-reports/M6-007-compiler-result-invalidation-20260912.md`; external evidence `/tmp/engram-compiler-invalidation-20260912/`.
