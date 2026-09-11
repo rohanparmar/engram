@@ -15687,3 +15687,18 @@ case, including signed withdrawal and serialized grant revocation. The first
 attempt stopped at EvidencePending before reader execution; the diagnostic rerun
 passed with no production/deadline change, and the original cause remains
 unconfirmed. Full evidence-consumer gates and delivery are still pending.
+
+## 2026-09-11 — Native source evidence terminal runtime acceptance
+
+Clean unchanged candidatef849444 passed finalfmt37/lint38, full39 in2137.529s,
+and allseven explicitpersistence40tests withzeroskips in95.349runnerseconds.
+The full and persistence commands used defaultdatabase selection by explicitly
+unsettingENGRAM_DATABASE_TEST_IMAGE. Retained398member/2,054,942bytearchive
+SHA256f68bd2d62278705e22dfe448fa49b9ffc0502065eec908ae47209a749b6c6552
+contains59verifiedlogreceipts, exacthistoricalsourcebodies andalloriginalfailures.
+Assembler androot independently verifiedallmemberbytes/hashes. Fullskipindex
+1107raw/aggregatelines isnot auniqueskippedtestcount. Admission28cause remains
+unconfirmed; diagnosticpass doesnot eraseit. See terminaltaskreport forcommands,
+hashes, syntheticbrowser versusactualowner/CLIproof andremaininglimits. Final
+deliveryreviews/docschecks andPR215mergepending; Homewalkbridge staysotherlaptop.
+No decodedmedia, positivequalification, realcapture, fullE07/E15/R1 orMinIOclaim.

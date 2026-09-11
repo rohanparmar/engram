@@ -1,10 +1,13 @@
 # E-07 native evidence consumer — 11 September 2026
 
-Status: in progress, not delivered. Isolated branch
+Status: implementation and required runtime gates passed; final delivery review
+and PR215 merge pending. Validated clean candidate
+`f84944431b6a182011922fd454165c1ad13a9f31`. Isolated branch
 `task/E-07-native-evidence-consumer-20260911` starts at SDK candidate
 `4cfd92762cc740994dda47a256de54c08fac3ee1`. Its prerequisite PR214 was subsequently delivered at
 `16708dc2d02a61b226855c41af44a34f06ff83bc`; the integration merge retains that
-reviewed SDK evidence and the new consumer. Full consumer gates remain pending.
+reviewed SDK evidence and the new consumer. The terminal delivery section below
+supersedes historical pending statements while retaining every original result.
 
 ## Objective and source of truth
 
@@ -269,3 +272,44 @@ log SHA256`d894d64156020d68b6339186f494b59b28239f773e8c008c1ab784403301836c`.
 This is a narrow Rust gate, not a substitute for the pending full lint/test gates.
 The Standards rollback/provenance finding is closed; source reviews have no
 remaining implementation blockers. Draft PR215 preserves these delivery limits.
+
+## Terminal runtime gates and retained delivery evidence
+
+Candidate `f84944431b6a182011922fd454165c1ad13a9f31` remained clean and unchanged
+for the final gates. Formatting37 passed in4.105seconds, lint38 in45.442seconds,
+full39 in2137.529seconds, and explicit persistence40 passed all seven tests with
+zero skips in95.349runnerseconds (95.091testseconds). Full39 and persistence40
+explicitly unset `ENGRAM_DATABASE_TEST_IMAGE`, retaining the repository's default
+database image selection. Every exact command and environment override is in its
+receipt; runtime versions and all raw test output remain retained.
+
+| Gate | Exact command | Log SHA-256 |
+| --- | --- | --- |
+| lint38 | `./scripts/mise.sh exec -- just lint` | `8a7338e1f8ed34f6292d5fa23160b9d34f571840a202a7dc5e37efab22060b27` |
+| full39 | `env -u ENGRAM_DATABASE_TEST_IMAGE ./scripts/mise.sh exec -- just test` | `f091e0853a5a8881f4da165fed9d7eb157dc8f889eedf2dc83172c19900c9e5a` |
+| persistence40 | `env -u ENGRAM_DATABASE_TEST_IMAGE ./scripts/mise.sh exec -- just memory-demo-persistence-test` | `29567f8493336209aef4bf4882b94109356f9c48b8c1d38edcc6007a001c493d` |
+
+The retained [validation archive](../campaigns/persistent-memory/evidence/engram-native-source-evidence-validation-20260911.tar.gz)
+and [member manifest](../campaigns/persistent-memory/evidence/engram-native-source-evidence-validation-20260911.manifest.json)
+contain398 verified regular members, 2,054,942archivebytes, and59 hash-verified
+log receipts. Archive SHA-256:
+`f68bd2d62278705e22dfe448fa49b9ffc0502065eec908ae47209a749b6c6552`.
+Both assembler and root independently read every member and verified exact sizes
+and hashes. Historical source-body coverage has zero missing bodies. The Git
+bundle records the tested candidate and its delivered-base prerequisites; it is
+not a standalone replacement repository.
+
+The full-suite skip index preserves1107 matching raw/aggregate lines; this is not
+a count of unique skipped tests. Explicit owner cases29/30 and persistence40 are
+separately identified so ordinary ignored-test summaries cannot be mistaken for
+their runtime acceptance. Browser evidence is synthetic HTTP replay with exact
+served sources; the configured owner was exercised through the CLI, not that
+browser session. Original setup, lint, mutation and admission28 failures remain
+unchanged in the archive. The initial admission28 cause remains unconfirmed.
+
+This delivers the bounded metadata reader after final review/merge. It does not
+decode media, establish positive native qualification or real Homewalk capture,
+complete E-07/E-15/R1, release a canonical protocol or resolve the MinIO gate.
+Homewalk bridge/outbox ownership remains with the other laptop. Only documentation
+and retained evidence are added after the tested implementation; final doc checks
+and delivery reviews must verify that distinction before merge.
