@@ -13,6 +13,7 @@ fail() {
 restart_selector="native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart"
 restart_owner=""
 restart_descriptor=""
+build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
@@ -468,6 +469,7 @@ cleanup() {
     fi
   fi
   if [[ -n "$restart_descriptor" ]]; then rm -f "$restart_descriptor"; fi
+  if [[ -n "$build_identity_state" ]]; then rm -f "$build_identity_state"; fi
   exit "$status"
 }
 trap cleanup EXIT
@@ -948,6 +950,11 @@ else
   acceptance_tests=("${default_tests[@]}" "${current_identity_tests[@]}")
 fi
 
+# Stable metadata belongs only to this verified clean selector phase. Dirty
+# development checkouts and explicit caller overrides retain their old behavior.
+build_identity_state="$(mktemp "${TMPDIR:-/tmp}/engram-pg-build-identity.XXXXXX")"
+python3 "$repo_root/tests/site-ledger/build_identity.py" prepare "$repo_root" "$build_identity_state"
+
 test_index=0
 for acceptance_test in "${acceptance_tests[@]}"; do
   test_target="$(test_target_for "$acceptance_test")" \
@@ -1013,7 +1020,8 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     )
   fi
   if [[ "$acceptance_test" == "$restart_selector" ]]; then test_command+=(--show-output); fi
-  if ! test_output="$("${test_command[@]}" 2>&1)"; then
+  if ! test_output="$(python3 "$repo_root/tests/site-ledger/build_identity.py" run \
+    "$repo_root" "$build_identity_state" -- "${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2
     fail "acceptance case failed: $acceptance_test"
   fi

@@ -16003,3 +16003,17 @@ Frozen ef74630 passed final fmt37/lint38/full39 and seven/no-skip persistence40 
 ### 2026-09-12 — E-03 final delivery review closure
 
 Both independent delivery axes report no new blockers on clean c57471c against tested ef74630; exact reports, read-only verification and passing scan45/links46 raw receipts are retained under `docs/campaigns/persistent-memory/evidence/native-cold-client-final-delivery-20260912/`. The six archive parts reconstruct a0ad9f35ee831a7de2d3a170ec8d6179a691d70f92770dc9038acff15d64b144; all1195 members,128 log receipts and678 historical source references verify. Final37/38/39/40 retain their own clean ef identity: full402 selected passes and explicit persistence7 passes/0skips. This successor is documentation/evidence only; real Homewalk/qualification and whole E03/E15/R1 remain open. PR217 records actual subsequent delivery identity.
+
+
+### 2026-09-12 — M0-002 bounded PostgreSQL selector identity preparation
+
+The user-authorized harness follow-up retains all existing selector commands and
+one-case assertions while scoping supported fixed build identity to initially
+clean, override-free phases. Public identity plus exact tracked bytes/path/mode
+checks run before and after every child; explicit overrides and initially dirty
+checkouts pass through unchanged. Seven focused no-PG tests and shell syntax
+pass; missing-helper RED and the corrected `/var` symlink setup defect remain
+in external receipts. The prior A/B's 4.128s repeat difference is not extrapolated
+to the full suite. PostgreSQL and final gates remain pending parent-owned
+validation; M0-002/task and production identity semantics remain unchanged.
+See `docs/task-reports/M0-002-pg-build-identity-20260912.md`.
