@@ -15776,3 +15776,46 @@ checkpoint. The review and documentation supplement is retained alongside the
 validation archive; the task report records exact hashes and scope. Historical
 P3 commit-prefix closure still depends on actual E-15-prefixed DCO squash delivery.
 No implementation, protocol, policy or acceptance boundary changed in this append.
+
+
+## 2026-09-11 — M0-011 Ruff compatibility candidate (pending delivery)
+
+Prepared isolated task/M0-011-ruff-20260911 at3a9ab62: Ruff0.16.6 with explicit prior59-rule baseline, actual26-diagnostic default RED, identical old/new enabled codes and hostile E4/E7/E9/F controls, telemetry31 tests plus33/7/5 contract controls PASS, canonical342-entry manifest regenerated. Exact report: docs/task-reports/M0-011-ruff-20260911.md. No application/test behavior edits, shared runtime, full gates, commit or merge; independent reviews and delivery pending.
+
+### M0-011 Ruff: integrate delivered import-client prerequisite
+
+PR216 is delivered at1226be1. Ruff integration12 retained both original conflicts;
+resolution13 preserves the complete delivered ledger plus only the exact unique
+Ruff append and adopts the exact delivered E-15 report. Canonical manifest14 and
+parsed scope15 passed. The bounded five-path Ruff delta and 59-rule baseline are
+unchanged. Earlier clean f7 formatting10/lint11 passes retain their original
+source identity. Final integrated gates, explicit persistence and delivery remain
+pending; see `docs/task-reports/M0-011-ruff-20260911.md` and retained stage evidence.
+
+
+### M0-011 Ruff: terminal local gates and retained evidence
+
+Clean unchanged e2b5301 passed fmt16/lint17, full18 in2315.428011959s and all
+seven explicit persistence19 tests with no skips in94.918518917s. Full18 selected
+400 PostgreSQL cases and passed four-language conformance/property checks;
+ordinary ignored-test and raw skip populations retain their exact dispositions.
+The 764-member validation archive is retained under
+`docs/campaigns/persistent-memory/evidence/engram-ruff-validation-20260911.tar.gz`,
+SHA256 `0ac4500871cba178e6b58638fcb27cef5b50fd8ddcf1fee3bbba31abe3a2e528`.
+The report records exact source/tool/license/member identities, all failures,
+source recovery, prerequisite bundle boundaries and historical evidence limits.
+Packaging false-positive and derived-audit corrections did not rerun or change
+product gates. Final documentation review and DCO delivery remain separate;
+this does not complete M0-011, MinIO, Homewalk or R1.
+
+
+### M0-011 Ruff: final delivery reviews
+
+Both review axes at clean a2e92a5 report zero new findings and verify the exact
+764-member archive, 567 source references, 42 receipt pairs, original limitations
+and complete delivered ledger prefix. Documentation20 passed in3.271068791s on
+the same clean unchanged checkpoint. Exact reviews and docs receipt/log are
+retained in `engram-ruff-delivery-20260911.json` alongside the archive; the report
+records reviewer authorship limits. Actual M0-011-prefixed DCO squash is required
+to close the historical task-prefix finding. This append contains documentation
+and evidence only and makes no broader M0-011, MinIO or R1 acceptance claim.
