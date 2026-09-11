@@ -205,6 +205,11 @@ async fn native_import_python_cli_reconciles_lost_response_and_current_authority
             .iter()
             .all(|(key, body)| key == KEY && body == &wire));
     }
+    let delivered = cli.invoke(&server.base, &secret, Some(import)).await;
+    assert!(delivered.0 && delivered.2.is_empty());
+    let caller_receipt = HomewalkImportReceipt::decode(delivered.1.as_slice()).unwrap();
+    client::assert_status(&cli, &server.base, &secret, &caller_receipt).await;
+    assert_eq!(inventory(&admin).await, committed);
     let mut changed = request.clone();
     changed
         .import_request
@@ -244,6 +249,7 @@ async fn native_import_python_cli_reconciles_lost_response_and_current_authority
         .unwrap();
     let revoked = inventory(&admin).await;
     remote_refusal(&cli.invoke(&server.base, &secret, Some(import)).await, 403);
+    remote_refusal(&cli.status(&server.base, &secret, import).await, 403);
     assert_eq!(inventory(&admin).await, revoked);
     server.stop().await;
 }

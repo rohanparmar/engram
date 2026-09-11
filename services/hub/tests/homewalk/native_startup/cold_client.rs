@@ -26,7 +26,7 @@ use sha2::{Digest, Sha256};
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-use super::client::{install_cli, inventory, remote_refusal, Cli};
+use super::client::{assert_status, install_cli, inventory, remote_refusal, Cli};
 use super::{fixture, setup, Process, StartupFiles};
 
 type PostedCommands = Vec<(String, Vec<u8>)>;
@@ -314,6 +314,9 @@ async fn journey(restart_database: bool) {
     let reconciled = invoke(&cli, &base, &secret, false).await;
     assert!(reconciled.0 && reconciled.2.is_empty());
     assert_eq!(reconciled.1, exact);
+    let caller_receipt = HomewalkImportReceipt::decode(reconciled.1.as_slice()).unwrap();
+    assert_status(&cli, &base, &secret, &caller_receipt).await;
+    assert_eq!(inventory(&admin).await, committed);
     std::fs::write(cli.installation.0.join("receipt.pb"), &reconciled.1).unwrap();
     let historical = invoke(&cli, &base, &secret, true).await;
     assert!(historical.0 && historical.2.is_empty());
@@ -358,6 +361,15 @@ async fn journey(restart_database: bool) {
     assert_ne!(receiver.child.id(), third_pid);
     remote_refusal(
         &invoke(&cli, &format!("http://{}", receiver.address), &secret, true).await,
+        403,
+    );
+    remote_refusal(
+        &cli.status(
+            &format!("http://{}", receiver.address),
+            &secret,
+            Uuid::from_slice(&caller_receipt.import_id).unwrap(),
+        )
+        .await,
         403,
     );
     assert_eq!(inventory(&admin).await, revoked);

@@ -200,3 +200,23 @@ own source/tool identities. Final combined formatting, lint, full tests and
 explicit persistence follow on one frozen candidate; no standalone cold or
 database full-suite result is claimed. Homewalk bridge/outbox remains with the
 other laptop, and whole E-03/E-15/IP-M01/R1 acceptance is not inferred.
+
+
+## Installed status view in the same restart journey
+
+The bounded status follow-up from clean DCO d398adb is integrated before the
+first full combined suite. It reads the existing verified receipt GET and
+renders canonical phase, exact revision/import ID, direct effect counts and
+typed failure fields. The [status report](E-15-import-status-20260911.md) records
+its observed Python/package/no-run compile evidence and original failures.
+Both restart journeys and the original installed-owner case now compare the
+status against the caller-delivered receipt, preserve complete durable inventory
+and check revoked Import refusal. Actual combined owner/receiver/database
+selectors, final format/lint/full/persistence and delivery remain pending.
+
+Merge28 recorded the sole ledger conflict; resolution29 preserves the entire
+cold/storage ledger plus the exact unique status append after shared831a0a7.
+Canonical product/test sources are the unchanged d398adb versions; the storage
+correction remains exact b856dc2. This combines related installed import progress
+and recovery acceptance into one final suite. No Homewalk bridge/outbox, new
+endpoint/validator, canonical qualification or whole E-03/E-15/R1 claim is added.

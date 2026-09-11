@@ -15957,3 +15957,27 @@ Following ARCHIVE_STORAGE.md, two ordered raw-byte parts preserve the exact
 original gzip stream/SHA256 and all764 manifest members. Separate storage index
 retains original Git/source identity; no evidence removal/recompression or scanner
 policy change. Final combined gates follow; original failure history is retained.
+
+
+### E-15 installed import status preparation
+
+Added a readable status GET over the existing accepted receipt client: canonical
+phase, exact decimal revision, import identity, direct effect counts and typed
+failure fields only. Binary submit/receipt remain unchanged. Fresh CLI RED02/GREEN03
+and scoped adversarial/import tests pass; installed offline package status GET
+qualification passed after retaining/fixing a test-parent protobuf import setup
+failure. Actual-owner/cold/DB status hooks preserve original assertions and compile,
+but await parent's runtime lease. No new endpoint/validator/authority/lineage,
+Homewalk bridge, whole task completion or delivery claim. Exact report:
+`docs/task-reports/E-15-import-status-20260911.md`.
+
+
+### E-03/E-15: integrate installed status into the cold restart journey
+
+Merge28 retains original ledger conflict stages; resolution29 keeps the complete
+cold/storage history then exact unique d398adb status append after shared831.
+Status renders only the accepted verified GET receipt projection; original
+binary commands and transport/authority semantics remain intact. Existing owner
+and both process-restart cases now assert exact status, unchanged inventories
+and revocation. Final combined gates are pending; one final suite covers this
+coherent installed progress/recovery slice and the exact evidence-storage fix.
