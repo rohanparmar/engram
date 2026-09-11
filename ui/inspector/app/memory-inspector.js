@@ -1,4 +1,24 @@
 import {
+  readNativeSourceEvidence,
+  validateNativeSourceEvidence,
+  UUID_V7,
+  RFC3339_EXACT,
+  SHA256_HEX,
+  MEMORY_CAPABILITY_HEADER,
+  array,
+  requireUuid,
+  requireCapability,
+  apiUrl,
+  validateExactTime,
+  openNativeIdentityReport,
+  openNativeMeasurementReport,
+  validateNativeIdentityReport,
+  validateNativeMeasurementReport,
+} from "../../../sdk/typescript/native-source/client.js";
+
+export { openNativeIdentityReport, openNativeMeasurementReport };
+
+import {
   createLatestRequestGate,
   openEventEvidence,
   renderEvidenceResult,
@@ -10,14 +30,6 @@ export function changesEntityIndexScope(target) {
   return target?.id === "api-base" || target?.id === "memory-capability";
 }
 
-const UUID_V7 =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const RFC3339_EXACT =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
-const SIGNED_DECIMAL = /^(?:0|-?[1-9][0-9]*)$/;
-const SHA256_HEX = /^[0-9a-f]{64}$/;
-const LOCAL_CAPABILITY = /^[\x21-\x7e]{32,256}$/;
-const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "[::1]", "localhost"]);
 const RESOURCE_KINDS = new Map([
   ["entities", "ENTITY"],
   ["claims", "CLAIM"],
@@ -27,7 +39,6 @@ const CONTRACT_VERSION = "engram.inspector-lineage/draft-v1";
 const ENTITY_INDEX_CONTRACT_VERSION = "engram.inspector-entity-index/draft-v1";
 const ACCESS_PROFILE = "engram.local-memory-inspector-capability/v1";
 const RECORD_TIME_BASIS = "DATABASE_PRE_COMMIT_RECORDER_STAMP";
-const MEMORY_CAPABILITY_HEADER = "X-Engram-Memory-Capability";
 const MAX_ENTITY_INDEX_RESULTS = 256;
 const MAX_SCOPE_VALUE_BYTES = 256;
 const MAX_SCOPE_VALUES = 256;
@@ -71,31 +82,6 @@ function humanLabel(value, fallback = "Unknown") {
   return raw.replaceAll("_", " ");
 }
 
-function array(value, label) {
-  if (!Array.isArray(value)) {
-    throw new Error(`Inspector response must contain ${label} as an array.`);
-  }
-  return value;
-}
-
-function requireUuid(value, label) {
-  const id = String(value ?? "").trim();
-  if (!UUID_V7.test(id)) {
-    throw new Error(`${label} must be a canonical UUIDv7.`);
-  }
-  return id;
-}
-
-function requireCapability(value, label) {
-  const capability = String(value ?? "");
-  if (!LOCAL_CAPABILITY.test(capability)) {
-    throw new Error(
-      `${label} capability must be 32 to 256 printable ASCII bytes.`,
-    );
-  }
-  return capability;
-}
-
 function requireExactRequestTime(value, label) {
   const time = String(value ?? "").trim();
   if (time && !RFC3339_EXACT.test(time)) {
@@ -114,42 +100,6 @@ function requireResourceKind(value) {
     );
   }
   return kind;
-}
-
-function apiUrl(apiBase, path) {
-  const url = new URL(String(apiBase).trim());
-  if (!new Set(["http:", "https:"]).has(url.protocol)) {
-    throw new Error("API base URL must use HTTP or HTTPS.");
-  }
-  if (url.username || url.password) {
-    throw new Error("API base URL must not contain credentials.");
-  }
-  if (!LOOPBACK_HOSTNAMES.has(url.hostname.toLowerCase())) {
-    throw new Error(
-      "API base URL must use the literal loopback host localhost, 127.0.0.1, or [::1].",
-    );
-  }
-  url.pathname = `${url.pathname.replace(/\/$/, "")}${path}`;
-  url.search = "";
-  url.hash = "";
-  return url;
-}
-
-function validateExactTime(value, label) {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    !SIGNED_DECIMAL.test(value.seconds) ||
-    !Number.isInteger(value.nanos) ||
-    value.nanos < 0 ||
-    value.nanos > 999_999_999 ||
-    !RFC3339_EXACT.test(value.rfc3339)
-  ) {
-    throw new Error(
-      `${label} must contain exact seconds, nanos, and RFC 3339 text.`,
-    );
-  }
-  return value;
 }
 
 function optionalExactTime(value, label) {
@@ -689,6 +639,63 @@ async function requestJson(fetcher, url, options) {
   return body;
 }
 
+export function renderNativeIdentityReport(payload) {
+  validateNativeIdentityReport(payload);
+  return `<section class="memory-section"><header class="section-heading"><div><p class="kicker">SOURCE IDENTITY</p><h2>Identities in the selected import</h2></div></header>
+    <p>Import <code>${escapeHtml(payload.import_id)}</code>. These source reviews do not establish qualified memory or associate every candidate with the Entity open above.</p>
+    ${exactTime(payload.checked_at, "Unavailable", "native identity checked_at")}
+    ${payload.identity_checks.length ? `<ol class="card-list">${payload.identity_checks.map((check) => `<li><article><header><strong>${escapeHtml(check.status)}</strong><code>${escapeHtml(check.candidate_id)}</code></header><p>${escapeHtml(check.external_identity_id)}</p>${check.status === "CURRENT" ? `<p>Current reviewed identity</p><a href="../entities/?id=${encodeURIComponent(check.resolved_entity_id)}">Open Entity</a> <a href="../identity/?id=${encodeURIComponent(check.hypothesis_id)}">Open identity workflow</a>` : `<p>No current identity selected.</p>${check.review_hypothesis_id ? `<a href="../identity/?id=${encodeURIComponent(check.review_hypothesis_id)}">Review alternatives</a>` : "<p>Alternatives require a separately scoped identity review; retain the source candidate ID.</p>"}`}</article></li>`).join("")}</ol>` : '<p class="quiet">No source identity checks returned.</p>'}
+    </section>`;
+}
+
+function measurementFields(value) {
+  return `<dl class="detail-grid">${Object.entries(value)
+    .map(
+      ([key, item]) =>
+        `<div><dt>${escapeHtml(humanLabel(key))}</dt><dd><code>${escapeHtml(item === null ? "Unavailable" : item)}</code></dd></div>`,
+    )
+    .join("")}</dl>`;
+}
+
+function renderMeasurementArtifact(value) {
+  return measurementFields({
+    kind: value.kind,
+    hash_profile: value.hash_profile,
+    ...value.artifact,
+  });
+}
+
+export function renderNativeMeasurementReport(payload) {
+  validateNativeMeasurementReport(payload);
+  const bounds = (value) =>
+    value === null ? "<p>Bounds unavailable</p>" : measurementFields(value);
+  return `<section class="memory-section"><h2>Measurements in the selected import</h2>
+    <p>These are retained source explanations, not canonical observations. Candidate verdicts include all owner checks; geometry or freshness alone does not establish qualified memory.</p>
+    ${measurementFields({ import_id: payload.import_id, validator_version: payload.validator_version, request_sha256: payload.request_sha256, world_profile_sha256: payload.world_profile_sha256, source_policy_sha256: payload.source_policy_sha256 })}
+    <h3>Checked at</h3>${exactTime(payload.checked_at)}
+    <h3>Installed measurement artifacts</h3>${Object.values(payload.installed_measurement_artifacts).map(renderMeasurementArtifact).join("")}
+    <h3>Complete candidate verdicts</h3>${payload.candidates.length ? `<ol class="card-list">${payload.candidates.map((candidate) => `<li><strong>${escapeHtml(candidate.verdict)}</strong> <code>${escapeHtml(candidate.candidate_id)}</code>${candidate.reasons.length ? `<ul>${candidate.reasons.map((reason) => `<li><code>${escapeHtml(reason)}</code></li>`).join("")}</ul>` : "<p>No reasons returned.</p>"}</li>`).join("")}</ol>` : "<p>No candidates returned.</p>"}
+    <h3>Retained measurement sources</h3>${
+      payload.measurement_sources.length
+        ? payload.measurement_sources
+            .map(
+              (source) => `<article class="memory-section">
+      ${measurementFields({ event_id: source.event_id, actor_id: source.actor_id, event_wire_sha256: source.event_wire_sha256, measurement_contract_version: source.measurement_contract_version })}
+      <h4>Exact candidate source</h4>${measurementFields(source.candidate)}
+      <h4>Source evidence selectors</h4>${source.source_evidence.map((selection) => `${measurementFields(selection)}<button type="button" class="native-evidence-action" data-native-evidence-import="${escapeHtml(payload.import_id)}" data-native-evidence-event="${escapeHtml(selection.event_id)}" data-native-evidence-ordinal="${selection.evidence_ref_ordinal}">Open evidence metadata</button>`).join("")}
+      <h4>Measured at</h4>${exactTime(source.measured_at)}
+      <h4>Measurement valid interval</h4>${exactInterval(source.measurement_valid_time, "Measurement valid interval")}
+      ${measurementFields({ source_frame: source.source_frame, clock_uncertainty_ns: source.clock_uncertainty_ns === null ? "Uncertainty unavailable" : source.clock_uncertainty_ns, subject_error_bound_m: source.subject_error_bound_m, reference_error_bound_m: source.reference_error_bound_m })}
+      <h4>Subject bounds (metres)</h4>${bounds(source.subject_bounds)}<h4>Reference bounds (metres)</h4>${bounds(source.reference_bounds)}
+      <h4>Signed source artifacts</h4>${[source.clock_qualification, source.frame_qualification, source.quality_profile].map(renderMeasurementArtifact).join("")}
+    </article>`,
+            )
+            .join("")
+        : "<p>No retained measurement inputs. Consult the candidate reasons above.</p>"
+    }
+    </section>`;
+}
+
 export async function openInspectorResource(
   apiBase,
   resourceKind,
@@ -1184,6 +1191,193 @@ function stateCard(title, detail, tone = "") {
   return `<div class="state-card ${escapeHtml(tone)}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
 }
 
+function setupNativeIdentity(apiBase, memoryCapability) {
+  const form = document.querySelector("#native-identity-form");
+  if (!form) return;
+  const importId = document.querySelector("#native-import-id");
+  const status = document.querySelector("#native-identity-status");
+  const results = document.querySelector("#native-identity-results");
+  const requests = createLatestRequestGate();
+  let controller = null;
+  function invalidate() {
+    controller?.abort();
+    requests.next();
+    results.innerHTML = "";
+    status.textContent =
+      "Check source identities again for the selected import and scope.";
+    form.setAttribute("aria-busy", "false");
+  }
+  for (const input of [apiBase, memoryCapability, importId])
+    input.addEventListener("input", invalidate);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    controller?.abort();
+    controller = new AbortController();
+    const sequence = requests.next();
+    results.innerHTML = "";
+    status.textContent = "Checking current source identities…";
+    form.setAttribute("aria-busy", "true");
+    try {
+      const payload = await openNativeIdentityReport(
+        apiBase.value,
+        importId.value,
+        memoryCapability.value,
+        fetch,
+        controller.signal,
+      );
+      if (!requests.isCurrent(sequence)) return;
+      results.innerHTML = renderNativeIdentityReport(payload);
+      status.textContent = `Returned ${payload.identity_checks.length} source identity checks. No candidate was automatically selected.`;
+    } catch (error) {
+      if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;
+      results.innerHTML = stateCard(
+        "Source identities unavailable",
+        error.message,
+        "error",
+      );
+      status.textContent = "No current identity result is available.";
+    } finally {
+      if (requests.isCurrent(sequence)) form.setAttribute("aria-busy", "false");
+    }
+  });
+}
+
+export function renderNativeSourceEvidence(payload) {
+  validateNativeSourceEvidence(payload);
+  return `<section class="memory-section"><h2>Exact source evidence metadata</h2>
+    <p>Metadata only; media has not been decoded. This read does not establish canonical observations or authorize actions.</p>
+    <p><code>semantic_media_decoded: false</code> · <code>canonical_observations_available: false</code></p>
+    ${measurementFields({ import_id: payload.import_id, event_id: payload.event_id, reference_ordinal: payload.reference_ordinal, evidence_id: payload.evidence_id, event_wire_sha256: payload.event_wire_sha256, content_sha256: payload.content_sha256, file_bytes: payload.file_bytes, privacy_class: payload.privacy_class, topic: payload.topic, selector_profile: payload.selector_profile, request_sha256: payload.request_sha256, source_policy_sha256: payload.source_policy_sha256 })}
+    <h3>Checked at</h3>${exactTime(payload.checked_at)}
+    <h3>Signed selection</h3>${measurementFields(payload.selection)}
+    <h3>Exact message coordinates</h3>${payload.messages.map(measurementFields).join("")}
+  </section>`;
+}
+
+export function setupNativeSourceEvidence(
+  apiBase,
+  memoryCapability,
+  root = document,
+  fetcher = globalThis.fetch,
+) {
+  const capability = root.querySelector("#native-evidence-capability");
+  if (!capability) return;
+  const importId = root.querySelector("#native-import-id");
+  const sources = root.querySelector("#native-measurements-results");
+  const status = root.querySelector("#native-evidence-status");
+  const results = root.querySelector("#native-evidence-results");
+  const requests = createLatestRequestGate();
+  let controller = null;
+  function invalidate() {
+    controller?.abort();
+    requests.next();
+    results.innerHTML = "";
+    results.setAttribute("aria-busy", "false");
+    status.textContent =
+      "Select evidence metadata again to check current access.";
+  }
+  for (const input of [apiBase, memoryCapability, importId, capability])
+    input.addEventListener("input", invalidate);
+  root
+    .querySelector("#native-measurements-button")
+    ?.addEventListener("click", invalidate);
+  root
+    .querySelector("#native-identity-form")
+    ?.addEventListener("submit", invalidate);
+  sources.addEventListener("click", async (event) => {
+    const action = event.target?.closest?.(".native-evidence-action");
+    if (!action) return;
+    invalidate();
+    if (action.dataset.nativeEvidenceImport !== importId.value) return;
+    controller = new AbortController();
+    const sequence = requests.next();
+    status.textContent = "Checking current source and evidence access…";
+    results.setAttribute("aria-busy", "true");
+    try {
+      const payload = await readNativeSourceEvidence(
+        apiBase.value,
+        importId.value,
+        action.dataset.nativeEvidenceEvent,
+        action.dataset.nativeEvidenceOrdinal,
+        memoryCapability.value,
+        capability.value,
+        fetcher,
+        controller.signal,
+      );
+      if (!requests.isCurrent(sequence)) return;
+      results.innerHTML = renderNativeSourceEvidence(payload);
+      status.textContent = "Returned exact metadata; media remains undecoded.";
+    } catch (error) {
+      if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;
+      status.textContent = "No current source evidence metadata is available.";
+      results.innerHTML = stateCard(
+        "Evidence metadata unavailable",
+        "Check the selected import and both current capabilities, then retry.",
+        "error",
+      );
+    } finally {
+      if (requests.isCurrent(sequence))
+        results.setAttribute("aria-busy", "false");
+    }
+  });
+}
+
+export function setupNativeMeasurements(
+  apiBase,
+  memoryCapability,
+  root = document,
+  fetcher = globalThis.fetch,
+) {
+  const button = root.querySelector("#native-measurements-button");
+  if (!button) return;
+  const importId = root.querySelector("#native-import-id");
+  const status = root.querySelector("#native-measurements-status");
+  const results = root.querySelector("#native-measurements-results");
+  const requests = createLatestRequestGate();
+  let controller = null;
+  function invalidate() {
+    controller?.abort();
+    requests.next();
+    results.innerHTML = "";
+    status.textContent =
+      "Check measurements again for the selected import and scope.";
+    button.setAttribute("aria-busy", "false");
+  }
+  for (const input of [apiBase, memoryCapability, importId])
+    input.addEventListener("input", invalidate);
+  button.addEventListener("click", async () => {
+    controller?.abort();
+    controller = new AbortController();
+    const sequence = requests.next();
+    results.innerHTML = "";
+    status.textContent = "Checking retained measurement sources…";
+    button.setAttribute("aria-busy", "true");
+    try {
+      const payload = await openNativeMeasurementReport(
+        apiBase.value,
+        importId.value,
+        memoryCapability.value,
+        fetcher,
+        controller.signal,
+      );
+      if (!requests.isCurrent(sequence)) return;
+      results.innerHTML = renderNativeMeasurementReport(payload);
+      status.textContent = `Returned ${payload.measurement_sources.length} retained measurement sources. These do not establish canonical observations.`;
+    } catch (error) {
+      if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;
+      results.innerHTML = stateCard(
+        "Measurements unavailable",
+        error.message,
+        "error",
+      );
+      status.textContent = "No current measurement explanation is available.";
+    } finally {
+      if (requests.isCurrent(sequence))
+        button.setAttribute("aria-busy", "false");
+    }
+  });
+}
+
 function setupInspector() {
   const resourceKind = document.body.dataset.resourceKind;
   if (!RESOURCE_KINDS.has(resourceKind)) return;
@@ -1191,6 +1385,9 @@ function setupInspector() {
   const apiBase = document.querySelector("#api-base");
   const memoryCapability = document.querySelector("#memory-capability");
   const evidenceCapability = document.querySelector("#evidence-capability");
+  setupNativeIdentity(apiBase, memoryCapability);
+  setupNativeMeasurements(apiBase, memoryCapability);
+  setupNativeSourceEvidence(apiBase, memoryCapability);
   const resourceId = document.querySelector("#resource-id");
   const worldAt = document.querySelector("#world-at");
   const recordedAsOf = document.querySelector("#recorded-as-of");

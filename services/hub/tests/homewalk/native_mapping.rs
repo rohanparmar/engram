@@ -38,7 +38,7 @@ use super::fixture;
 #[path = "native_mapping/proposed_claims.rs"]
 mod proposed_claims;
 #[path = "native_mapping/second_view.rs"]
-mod second_view;
+pub(crate) mod second_view;
 
 #[path = "native_mapping/human_teaching_claims.rs"]
 mod human_teaching_claims;
@@ -243,9 +243,10 @@ pub(super) struct Run {
     pub(super) request: HomewalkVerifiedImportRequest,
     control: Arc<Control>,
     pub(super) directory: fixture::Directory,
+    pub(super) document_manifest: Vec<u8>,
 }
 
-async fn model_binding(
+pub(super) async fn model_binding(
     all: &Value,
     request: &HomewalkVerifiedImportRequest,
     payloads: &BTreeMap<Vec<u8>, Vec<u8>>,
@@ -531,6 +532,7 @@ async fn prepare_configured(
         grants,
         request,
         control,
+        document_manifest: serde_json::to_vec(&manifest).unwrap(),
         directory,
     }
 }

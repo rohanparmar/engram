@@ -2,6 +2,8 @@
 
 mod access;
 mod database;
+mod identity_read;
+mod measurement_read;
 mod pins;
 mod wire;
 
@@ -15,7 +17,8 @@ use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio::sync::Mutex;
 
 use super::admission::{
-    HomewalkAdmissionStore, HumanTeachingAdmissionStore, LocalHomewalkContext, NativeImportOwner,
+    HomewalkAdmissionStore, HumanTeachingAdmissionStore, LocalHomewalkContext, MeasurementProfile,
+    NativeImportOwner,
 };
 use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
@@ -41,6 +44,107 @@ pub struct LocalReceivingStartup {
 }
 
 impl LocalReceivingStartup {
+    /// Reopen pinned measurement limits for trusted startup, never qualification or promotion.
+    /// This reads only the descriptor and original artifact files; no database is opened.
+    ///
+    /// # Errors
+    /// Denies invalid scope, pins, artifact references, limits or SERVICE allowlists.
+    pub async fn read_measurement_profile(
+        path: &Path,
+        sha256: &str,
+        context: &LocalHomewalkContext,
+    ) -> Result<MeasurementProfile, LocalReceivingStartupError> {
+        measurement_read::load(path, sha256, context).await
+    }
+
+    /// Read an exact bounded source profile using the receiving file verifier.
+    ///
+    /// # Errors
+    /// Denies changed, malformed, oversized or non-regular source files.
+    pub async fn read_source_profile(
+        path: &Path,
+        sha256: &str,
+    ) -> Result<LocalHomewalkContext, LocalReceivingStartupError> {
+        let bytes = pins::Pin {
+            path: path.into(),
+            sha256: sha256.into(),
+        }
+        .read(65_536, false)
+        .await?;
+        LocalHomewalkContext::decode_profile(&bytes).map_err(|_| Error)
+    }
+
+    /// Read an exact bounded policy without installing or modifying it.
+    ///
+    /// # Errors
+    /// Denies changed, malformed, oversized or non-regular source files.
+    pub async fn read_source_policy(
+        path: &Path,
+        sha256: &str,
+    ) -> Result<SourceAdmissionPolicySnapshot, LocalReceivingStartupError> {
+        let bytes = pins::Pin {
+            path: path.into(),
+            sha256: sha256.into(),
+        }
+        .read(1_048_576, false)
+        .await?;
+        SourceAdmissionPolicySnapshot::compile(bytes.into_boxed_slice()).map_err(|_| Error)
+    }
+
+    /// Attach separately pinned identity-read and existing-index dependencies.
+    /// This installs no signing key, model, index, grant or writable mapping owner.
+    ///
+    /// # Errors
+    /// Denies absent native installation or invalid/mismatched read configuration.
+    pub async fn with_native_identity_read(
+        mut self,
+        path: &Path,
+        sha256: &str,
+        context: &LocalHomewalkContext,
+        database: &str,
+    ) -> Result<
+        (
+            Self,
+            crate::evidence::SiteMcapCatalog<
+                crate::evidence::ManifestMcapSource,
+                crate::evidence::LocalManifestEvidencePolicy,
+            >,
+        ),
+        LocalReceivingStartupError,
+    > {
+        let (mapping, catalog) = identity_read::load(path, sha256, context, database).await?;
+        let (profile, owner) = self.native.take().ok_or(Error)?;
+        self.native = Some((profile, owner.with_reviewed_mappings(mapping)));
+        Ok((self, catalog))
+    }
+
+    /// Transfer only the installed native owner to a current-read consumer.
+    /// This grants no capability and mounts no import or human-teaching route.
+    #[must_use]
+    pub fn into_native_read_parts(self) -> Option<(WorldMemoryProfile, NativeImportOwner)> {
+        self.native
+    }
+    /// Load only the native owner for an explicitly installed read consumer.
+    /// The same closed receiving contract is verified; human-teaching installation
+    /// is deliberately omitted even when that receiving option is enabled.
+    ///
+    /// # Errors
+    /// Denies invalid pins, absent native configuration or mismatched database roles.
+    pub async fn native_read_from_pinned_file(
+        path: &Path,
+        sha256: [u8; 32],
+        context: &LocalHomewalkContext,
+        policy: &SourceAdmissionPolicySnapshot,
+        app_database: &str,
+    ) -> Result<Self, LocalReceivingStartupError> {
+        tokio::time::timeout(
+            Duration::from_secs(15),
+            Self::load(path, sha256, context, policy, app_database, true),
+        )
+        .await
+        .map_err(|_| Error)?
+    }
+
     /// Load an explicit exact local installation without provisioning authority.
     ///
     /// `context` must already match the running Hub's trusted scope. Native mode
@@ -58,7 +162,7 @@ impl LocalReceivingStartup {
     ) -> Result<Self, LocalReceivingStartupError> {
         tokio::time::timeout(
             Duration::from_secs(15),
-            Self::load(path, sha256, context, policy, app_database),
+            Self::load(path, sha256, context, policy, app_database, false),
         )
         .await
         .map_err(|_| Error)?
@@ -70,6 +174,7 @@ impl LocalReceivingStartup {
         context: &LocalHomewalkContext,
         policy: &SourceAdmissionPolicySnapshot,
         app_database: &str,
+        native_read_only: bool,
     ) -> Result<Self, Error> {
         use std::fmt::Write as _;
         let digest = sha256
@@ -87,6 +192,7 @@ impl LocalReceivingStartup {
         let config: wire::Receiving = serde_json::from_slice(&exact).map_err(|_| Error)?;
         if config.contract_version != "engram.local-homewalk-receiving/v1"
             || (!config.human_teaching_assertions && config.native_import.is_none())
+            || (native_read_only && config.native_import.is_none())
         {
             return Err(Error);
         }
@@ -103,7 +209,7 @@ impl LocalReceivingStartup {
         } else {
             None
         };
-        let human = if config.human_teaching_assertions {
+        let human = if config.human_teaching_assertions && !native_read_only {
             let policy = SourceAdmissionPolicySnapshot::compile(
                 policy.exact_bytes().to_vec().into_boxed_slice(),
             )

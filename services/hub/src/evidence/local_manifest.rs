@@ -1,5 +1,9 @@
 //! Strict local evidence manifest composition for Hub startup.
 
+#[cfg(test)]
+#[path = "local_manifest_read_tests.rs"]
+mod read_tests;
+
 use std::collections::HashMap;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -9,13 +13,14 @@ use std::path::Path;
 
 use engram_append::append::TrustedEventScope;
 use engram_evidence::{ContentSha256, EvidenceId, LocalLocator, PrivacyClass, StableLocator};
-use engram_mcap_adapter::IndexLimits;
+use engram_mcap_adapter::{IndexLimits, RawMcapIndex};
 use serde::Deserialize;
 use uuid::Uuid;
 
 use super::{
     EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalogError, EvidenceOperation,
-    IndexMcap, LocalSiteMcapCatalog,
+    ExpectedMcapObject, IndexMcap, LocalMcapSource, LocalSiteMcapCatalog, McapIndexSource,
+    ReadCapability, SiteMcapCatalog,
 };
 
 const MANIFEST_PROFILE: &str = "engram.local-evidence-catalog/v0";
@@ -60,6 +65,7 @@ impl From<EvidenceCatalogError> for LocalEvidenceManifestError {
 pub struct LocalManifestEvidencePolicy {
     context: EvidenceAccessContext,
     entries: HashMap<EvidenceId, AuthorizedEntry>,
+    read_only: bool,
 }
 
 /// Manifest-owned allowlist shared by local and presigned site composition.
@@ -81,6 +87,7 @@ impl LocalManifestEvidencePolicy {
         Self {
             context,
             entries: HashMap::from([(evidence_id, AuthorizedEntry { locator, privacy })]),
+            read_only: false,
         }
     }
 }
@@ -89,10 +96,12 @@ impl EvidenceAccessPolicy for LocalManifestEvidencePolicy {
     fn authorize_catalog_lookup(
         &self,
         context: &EvidenceAccessContext,
-        _operation: EvidenceOperation,
+        operation: EvidenceOperation,
         evidence_id: EvidenceId,
     ) -> bool {
-        context == &self.context && self.entries.contains_key(&evidence_id)
+        (!self.read_only || operation != EvidenceOperation::Index)
+            && context == &self.context
+            && self.entries.contains_key(&evidence_id)
     }
 
     fn authorize(
@@ -160,6 +169,84 @@ pub async fn load_local_site_mcap_catalog(
     Ok(catalog)
 }
 
+/// Local source restricted to the exact content declared by a retained manifest.
+/// The ordinary source still verifies the actual file bytes and cataloged size.
+#[derive(Clone)]
+pub struct ManifestMcapSource {
+    source: LocalMcapSource,
+    content: HashMap<StableLocator, ContentSha256>,
+}
+
+impl McapIndexSource for ManifestMcapSource {
+    async fn index(
+        &self,
+        locator: &StableLocator,
+        capability: &ReadCapability,
+        expected: ExpectedMcapObject,
+    ) -> Result<RawMcapIndex, EvidenceCatalogError> {
+        if self.content.get(locator) != Some(&expected.content()) {
+            return Err(EvidenceCatalogError::ContentChanged);
+        }
+        self.source.index(locator, capability, expected).await
+    }
+}
+
+/// Opens a read-only catalog over already indexed evidence, without startup I/O.
+///
+/// The caller supplies exact bytes from its trusted pinned installation. This
+/// constructor neither indexes evidence nor proves any catalog entry exists.
+/// Every read still reopens the canonical entry and original bytes; a missing
+/// entry or a digest differing from this manifest fails closed. Index requests
+/// are denied before database access. Reads require an exact existing Event
+/// reference binding instead of creating or repairing one.
+///
+/// # Errors
+/// Rejects invalid closed manifest bytes, scope mismatch, conflicting content
+/// for one locator, invalid local roots, or a non-local database endpoint.
+pub fn open_existing_local_site_mcap_catalog(
+    database_url: &str,
+    context: &EvidenceAccessContext,
+    manifest_bytes: &[u8],
+    evidence_root: &Path,
+    limits: IndexLimits,
+) -> Result<
+    SiteMcapCatalog<ManifestMcapSource, LocalManifestEvidencePolicy>,
+    LocalEvidenceManifestError,
+> {
+    let manifest = decode_manifest(manifest_bytes)?;
+    let installed = manifest_evidence_context(&manifest)?;
+    if &installed != context {
+        return Err(EvidenceCatalogError::ScopeMismatch.into());
+    }
+    let (mut policy, requests) = manifest_entries(&manifest, &installed)?;
+    policy.read_only = true;
+    let mut pinned_digests = HashMap::new();
+    for request in requests {
+        let expected = request
+            .expected_content
+            .ok_or(LocalEvidenceManifestError::InvalidManifest)?;
+        if pinned_digests
+            .insert(request.locator, expected)
+            .is_some_and(|old| old != expected)
+        {
+            return Err(LocalEvidenceManifestError::InvalidManifest);
+        }
+    }
+    let source = ManifestMcapSource {
+        source: LocalMcapSource::new(&manifest.root_id, evidence_root, limits)?,
+        content: pinned_digests,
+    };
+    SiteMcapCatalog::with_source(
+        database_url,
+        installed,
+        source,
+        ReadCapability::CatalogLocator,
+        policy,
+    )
+    .map(SiteMcapCatalog::into_read_only)
+    .map_err(Into::into)
+}
+
 fn read_manifest(path: &Path) -> Result<LocalCatalogManifest, LocalEvidenceManifestError> {
     if !path.is_absolute() {
         return Err(LocalEvidenceManifestError::InvalidManifestPath);
@@ -178,11 +265,15 @@ fn read_manifest(path: &Path) -> Result<LocalCatalogManifest, LocalEvidenceManif
     file.take(MAX_MANIFEST_FILE_BYTES + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| LocalEvidenceManifestError::ManifestUnavailable)?;
+    decode_manifest(&bytes)
+}
+
+fn decode_manifest(bytes: &[u8]) -> Result<LocalCatalogManifest, LocalEvidenceManifestError> {
     if bytes.len() > MAX_MANIFEST_BYTES {
         return Err(LocalEvidenceManifestError::InvalidManifest);
     }
     let manifest: LocalCatalogManifest =
-        serde_json::from_slice(&bytes).map_err(|_| LocalEvidenceManifestError::InvalidManifest)?;
+        serde_json::from_slice(bytes).map_err(|_| LocalEvidenceManifestError::InvalidManifest)?;
     if manifest.profile != MANIFEST_PROFILE
         || manifest.entries.is_empty()
         || manifest.entries.len() > MAX_MANIFEST_ENTRIES
@@ -196,16 +287,23 @@ fn manifest_context(
     manifest: &LocalCatalogManifest,
     scope: &TrustedEventScope,
 ) -> Result<EvidenceAccessContext, LocalEvidenceManifestError> {
-    let tenant_id = parse_uuid(&manifest.tenant_id)?;
-    let site_id = parse_uuid(&manifest.site_id)?;
-    let principal_id = parse_uuid(&manifest.principal_id)?;
-    if tenant_id != scope.tenant_id()
-        || site_id != scope.site_id()
-        || principal_id != scope.principal_id()
-        || manifest.purpose != scope.purpose()
+    let context = manifest_evidence_context(manifest)?;
+    if context.tenant_id() != scope.tenant_id().as_bytes()
+        || context.site_id() != scope.site_id().as_bytes()
+        || context.actor_id() != scope.principal_id().as_bytes()
+        || context.purpose() != scope.purpose()
     {
         return Err(EvidenceCatalogError::ScopeMismatch.into());
     }
+    Ok(context)
+}
+
+fn manifest_evidence_context(
+    manifest: &LocalCatalogManifest,
+) -> Result<EvidenceAccessContext, LocalEvidenceManifestError> {
+    let tenant_id = parse_uuid(&manifest.tenant_id)?;
+    let site_id = parse_uuid(&manifest.site_id)?;
+    let principal_id = parse_uuid(&manifest.principal_id)?;
     EvidenceAccessContext::new(
         *tenant_id.as_bytes(),
         *site_id.as_bytes(),
@@ -252,6 +350,7 @@ fn manifest_entries(
         LocalManifestEvidencePolicy {
             context: context.clone(),
             entries,
+            read_only: false,
         },
         requests,
     ))

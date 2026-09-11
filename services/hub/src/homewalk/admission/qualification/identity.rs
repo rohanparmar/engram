@@ -98,6 +98,7 @@ pub struct CandidateIdentityCheck {
     pub(crate) sources: Vec<HomewalkSourceSelection>,
     pub(crate) state: IdentityCheckState,
     pub(crate) current: Option<CurrentNativeIdentity>,
+    pub(crate) review_hypothesis: Option<Uuid>,
 }
 impl CandidateIdentityCheck {
     #[must_use]
@@ -127,6 +128,11 @@ impl CandidateIdentityCheck {
     #[must_use]
     pub const fn state(&self) -> IdentityCheckState {
         self.state
+    }
+    /// Retained owner-validated review navigation; never proof of current resolution.
+    #[must_use]
+    pub const fn review_hypothesis_id(&self) -> Option<Uuid> {
+        self.review_hypothesis
     }
     #[must_use]
     pub const fn current(&self) -> Option<&CurrentNativeIdentity> {

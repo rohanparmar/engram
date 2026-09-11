@@ -1,0 +1,2430 @@
+{
+  "archive": "engram-native-source-evidence-validation-20260911.tar.gz",
+  "archive_sha256": "f68bd2d62278705e22dfe448fa49b9ffc0502065eec908ae47209a749b6c6552",
+  "archive_bytes": 2054942,
+  "implementation_commit": "f84944431b6a182011922fd454165c1ad13a9f31",
+  "prerequisite_commit": "16708dc2d02a61b226855c41af44a34f06ff83bc",
+  "historical_missing_bodies": 0,
+  "exclusions": [
+    {
+      "path": "archive-inventory.json",
+      "reason": "Derived preparatory inventory; regenerated from current evidence at assembly.",
+      "bytes": 221842,
+      "sha256": "77c6d54d8b60cb2dc9f78abced0e11644e24849f56bc699d8b4615bd191ca159"
+    },
+    {
+      "path": "archive-inventory.md",
+      "reason": "Derived preparatory inventory; regenerated from current evidence at assembly.",
+      "bytes": 2687,
+      "sha256": "a4b66a787a8d991d53b4bd72db063ebd7d3e1a4a20d184c233d5197504a2bb4c"
+    },
+    {
+      "path": "next-import-client-audit.md",
+      "reason": "Future import-client planning, outside PR215 validation scope.",
+      "bytes": 8517,
+      "sha256": "f9d3826294b2b92baa8e303e87a8f52884b269a96b18c39c3be2f07706bbde01"
+    },
+    {
+      "path": "pr-body.md",
+      "reason": "Mutable PR presentation, not validation evidence.",
+      "bytes": 1592,
+      "sha256": "d502ac8fc1fe0eb583f0a7c7edbc2f60325a12aa56548b21652cfb212c1729ea"
+    }
+  ],
+  "gate_log_sha256": {
+    "lint": "8a7338e1f8ed34f6292d5fa23160b9d34f571840a202a7dc5e37efab22060b27",
+    "full": "f091e0853a5a8881f4da165fed9d7eb157dc8f889eedf2dc83172c19900c9e5a",
+    "persistence": "29567f8493336209aef4bf4882b94109356f9c48b8c1d38edcc6007a001c493d"
+  },
+  "verification": "Unique regular relative members read back exactly; bounded pattern scan is not universal secret proof.",
+  "members": [
+    {
+      "path": "README.md",
+      "source": "scope",
+      "bytes": 1113,
+      "sha256": "cdc64ab7b9513331fc4d190d2716ef29ba8ea12f225ad46e7609b5524264fd5c"
+    },
+    {
+      "path": "final/candidate.bundle",
+      "source": "/tmp/engram-native-evidence-delivery-20260911/native-evidence-candidate.bundle",
+      "bytes": 55373,
+      "sha256": "d43055ef5d94213557b3a0df168219ec975baccf04cb5389be7f4a8717c28d66"
+    },
+    {
+      "path": "final/conformance/cpp/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/cpp/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/cpp/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/cpp/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/cpp/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/cpp/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/cpp/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/unknown-behavior.txt",
+      "bytes": 75,
+      "sha256": "4af204dbc418bbf42b5e4659eb07c19a95e68cc606a67be1371c7fe529287e7a"
+    },
+    {
+      "path": "final/conformance/cpp/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/cpp/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/cpp/unknown-typed-reencode.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/python/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/python/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/python/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/python/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/python/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/python/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/python/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/unknown-behavior.txt",
+      "bytes": 75,
+      "sha256": "4af204dbc418bbf42b5e4659eb07c19a95e68cc606a67be1371c7fe529287e7a"
+    },
+    {
+      "path": "final/conformance/python/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/python/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/python/unknown-typed-reencode.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/rust/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/rust/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/rust/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/rust/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/rust/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/rust/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/rust/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/unknown-behavior.txt",
+      "bytes": 76,
+      "sha256": "8411b2b31e4b7ff3f803dbc9243df772e602adda448818cb84c2db9656441f5a"
+    },
+    {
+      "path": "final/conformance/rust/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/rust/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/rust/unknown-typed-reencode.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/typescript/canonical-content.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/canonical-content.pb",
+      "bytes": 757,
+      "sha256": "9eb362373f09f238246c78ec6bc61d1a155939732b18280ce8473f56b6ec4e5f"
+    },
+    {
+      "path": "final/conformance/typescript/constructed.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/constructed.pb",
+      "bytes": 901,
+      "sha256": "3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7"
+    },
+    {
+      "path": "final/conformance/typescript/hash.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/hash.txt",
+      "bytes": 65,
+      "sha256": "74e9c8b875811a5c6ee228792bfb45322586b5f7c621ea5cd3527cfbbb8205f7"
+    },
+    {
+      "path": "final/conformance/typescript/negative-cases.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/negative-cases.txt",
+      "bytes": 683,
+      "sha256": "f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859"
+    },
+    {
+      "path": "final/conformance/typescript/semantic.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/semantic.txt",
+      "bytes": 2499,
+      "sha256": "eaabfdef05154c439b103a4520f6c940530463726b9591b5c9523a0569e800e6"
+    },
+    {
+      "path": "final/conformance/typescript/signature.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/signature.txt",
+      "bytes": 129,
+      "sha256": "a6a18505a9c7ed0a286548a183dfd4642b9b46932098f8b3d28b1cf13249c7b6"
+    },
+    {
+      "path": "final/conformance/typescript/unknown-behavior.txt",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/unknown-behavior.txt",
+      "bytes": 75,
+      "sha256": "4af204dbc418bbf42b5e4659eb07c19a95e68cc606a67be1371c7fe529287e7a"
+    },
+    {
+      "path": "final/conformance/typescript/unknown-forwarded.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/unknown-forwarded.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/conformance/typescript/unknown-typed-reencode.pb",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/conformance/typescript/unknown-typed-reencode.pb",
+      "bytes": 920,
+      "sha256": "faf86949e700a67ff84fe9d0da2e745917f477ae205aac914917d6965baa41f8"
+    },
+    {
+      "path": "final/full-suite-skip-lines.json",
+      "source": "derived validated evidence",
+      "bytes": 211034,
+      "sha256": "f94081a55a675688949b198106ed300847f0521cb374b05f0f63f078bcaa8bbf"
+    },
+    {
+      "path": "final/implementation.json",
+      "source": "derived validated evidence",
+      "bytes": 1349,
+      "sha256": "d9d159ff2f0025f6e7a863b8651cc5962e8a69f08fa4f2cd4f1fc5ca85316f32"
+    },
+    {
+      "path": "final/inventory.json",
+      "source": "derived validated evidence",
+      "bytes": 222814,
+      "sha256": "e756608ab5d2c9cbb0d174f9f78c201792ef76ff8150cf4f0380c473fc1a448a"
+    },
+    {
+      "path": "final/property/manifest.json",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/ci/property/smoke/manifest.json",
+      "bytes": 460,
+      "sha256": "9d1e0bc4436af3b8fc4a355983c6e02780487cf4680ff46bc6fa5ca499d77397"
+    },
+    {
+      "path": "final/property/result.json",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/ci/property/smoke/result.json",
+      "bytes": 529,
+      "sha256": "bcf9f819e72db6a44285eddb9da76bb5fcf3d4797b181cfa0ec7db0a428357ee"
+    },
+    {
+      "path": "final/property/test.log",
+      "source": "/Users/rohanparmar/Desktop/engram-native-evidence-consumer-20260911/.cache/ci/property/smoke/test.log",
+      "bytes": 141,
+      "sha256": "8d49247410c818b3f8ac47e9d935024b1d30501fb3bd96eedf0daff05b355d94"
+    },
+    {
+      "path": "working/01-contract-red-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/01-contract-red-before.json",
+      "bytes": 253,
+      "sha256": "88b98ff62913f84c4a7d7efe06799c791eec8c4b7622d9ecf3b43ef003059aa0"
+    },
+    {
+      "path": "working/01-contract-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/01-contract-red.json",
+      "bytes": 2398,
+      "sha256": "4394090f0bfccdc6595d6937b3aa70ff1f087990d2a2a5b708c028d4a32a3bb4"
+    },
+    {
+      "path": "working/01-contract-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/01-contract-red.log",
+      "bytes": 498,
+      "sha256": "69ca199202ff1a4ac0a5ea04f32ba5e4715a355f84d2caf2762b648d42c290e4"
+    },
+    {
+      "path": "working/02-contract-green-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/02-contract-green-before.json",
+      "bytes": 740,
+      "sha256": "c376c9da8da23ed2bc9e0ed1b2a2b2d272b2b5826028199140f38874e3b30049"
+    },
+    {
+      "path": "working/02-contract-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/02-contract-green.json",
+      "bytes": 3383,
+      "sha256": "89e6f3883c849c3c37bfef6d4c0a34efdfae3027bb34ae358b129bff5558c38c"
+    },
+    {
+      "path": "working/02-contract-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/02-contract-green.log",
+      "bytes": 63,
+      "sha256": "a2e3569c2b31427fc3678c1495cce63e78deb108d700c9593cce5e364ae2029d"
+    },
+    {
+      "path": "working/03-contract-source-limit-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/03-contract-source-limit-before.json",
+      "bytes": 1680,
+      "sha256": "100484d9bcdbbb3a627a2bbb36d5fbd1b1b0bb02ddc9f5c7547030c7e045052b"
+    },
+    {
+      "path": "working/03-contract-source-limit.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/03-contract-source-limit.json",
+      "bytes": 5654,
+      "sha256": "2388ceba849ce18175d9eaaf604f6928cc7e48c3020bb019af71fc00d75441ce"
+    },
+    {
+      "path": "working/03-contract-source-limit.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/03-contract-source-limit.log",
+      "bytes": 63,
+      "sha256": "a2e3569c2b31427fc3678c1495cce63e78deb108d700c9593cce5e364ae2029d"
+    },
+    {
+      "path": "working/04-contract-controls-red-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/04-contract-controls-red-before.json",
+      "bytes": 2549,
+      "sha256": "b86869bf18d8fb1fd459d449815dd75bfcccb2e4e0833df2f9e7f2aef90c7c90"
+    },
+    {
+      "path": "working/04-contract-controls-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/04-contract-controls-red.json",
+      "bytes": 7045,
+      "sha256": "36397234992878a1f20834ab8a9e7fe13d8abe9324a518f2286843ef07cd4531"
+    },
+    {
+      "path": "working/04-contract-controls-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/04-contract-controls-red.log",
+      "bytes": 489,
+      "sha256": "17625148ebfab9f14f279a647ea58cbd909539830942445f81bc36e7c2936bd4"
+    },
+    {
+      "path": "working/05-contract-controls-green-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/05-contract-controls-green-before.json",
+      "bytes": 2742,
+      "sha256": "9cab6e0862529414915fed051982e8862efb57940dd6cf398d2f8cc4d96b8fda"
+    },
+    {
+      "path": "working/05-contract-controls-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/05-contract-controls-green.json",
+      "bytes": 7435,
+      "sha256": "296635963ca67cd01db143754686471123c3fecdd2191e84e24d042a60b15238"
+    },
+    {
+      "path": "working/05-contract-controls-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/05-contract-controls-green.log",
+      "bytes": 63,
+      "sha256": "264586e0dbc996436d384077aad80b9a6be87de982fd00b17d1b0521550d981d"
+    },
+    {
+      "path": "working/06-python-environment-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/06-python-environment-before.json",
+      "bytes": 3581,
+      "sha256": "98af3b0a99ac941dd008c7b5bc827a05aa17ddace2324b6d8c33aab4f4bcf24b"
+    },
+    {
+      "path": "working/06-python-environment.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/06-python-environment.json",
+      "bytes": 9144,
+      "sha256": "f13aa99cee178cf948ba4c67d39cb9c2459aa89907b653b3869d614732ef0c91"
+    },
+    {
+      "path": "working/06-python-environment.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/06-python-environment.log",
+      "bytes": 1221,
+      "sha256": "e39df2265ccda062fa7e51a3e66f12d17bf48f8e7ac299562849f66b513fe98d"
+    },
+    {
+      "path": "working/07-owner-red-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/07-owner-red-before.json",
+      "bytes": 3581,
+      "sha256": "98af3b0a99ac941dd008c7b5bc827a05aa17ddace2324b6d8c33aab4f4bcf24b"
+    },
+    {
+      "path": "working/07-owner-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/07-owner-red.json",
+      "bytes": 9351,
+      "sha256": "e78cff833d4ab345bb3a8478e129d6593b470376e48cc76b9aeae9abfe02917e"
+    },
+    {
+      "path": "working/07-owner-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/07-owner-red.log",
+      "bytes": 9597,
+      "sha256": "71d025b35f43ac4f6022a78c43648bb76eac4cbd492a93f443d4f2e2914d61bf"
+    },
+    {
+      "path": "working/08-owner-red-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/08-owner-red-before.json",
+      "bytes": 3581,
+      "sha256": "76813200667075d6c6ed9718d4b8613333c0654e6ba2b5db601673365070f3d7"
+    },
+    {
+      "path": "working/08-owner-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/08-owner-red.json",
+      "bytes": 9351,
+      "sha256": "2f09a6c2e4c8d859085af28679dd4ce26845a22dadc1191be1e6c10a2bab2e47"
+    },
+    {
+      "path": "working/08-owner-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/08-owner-red.log",
+      "bytes": 5315,
+      "sha256": "0481dafd5c3d52def503d0e64395a1f2029a4f23347416e03e41994009284c96"
+    },
+    {
+      "path": "working/09-owner-red-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/09-owner-red-before.json",
+      "bytes": 3581,
+      "sha256": "b428e9553e552a75e55743debf94ec9366848c0d63e81d429c3df5c6979dc0ae"
+    },
+    {
+      "path": "working/09-owner-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/09-owner-red.json",
+      "bytes": 9351,
+      "sha256": "05c04c5bb4aa06734420439486a48de09fa13ece2631d8d152746ad86483da00"
+    },
+    {
+      "path": "working/09-owner-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/09-owner-red.log",
+      "bytes": 4518,
+      "sha256": "6cb062e2393af9d31ddd82a9c3a843604ba3d129c7acb58b696392793612187a"
+    },
+    {
+      "path": "working/10-http-red-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/10-http-red-before.json",
+      "bytes": 3581,
+      "sha256": "b428e9553e552a75e55743debf94ec9366848c0d63e81d429c3df5c6979dc0ae"
+    },
+    {
+      "path": "working/10-http-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/10-http-red.json",
+      "bytes": 9303,
+      "sha256": "b542eb8da767e98b5144084e616bfa34e1f79193cbf5a68f7731b302c888476b"
+    },
+    {
+      "path": "working/10-http-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/10-http-red.log",
+      "bytes": 3581,
+      "sha256": "2d701b56ef99e1ec0702f89d6334d121e940e295fa4c46215440cf00917eb21a"
+    },
+    {
+      "path": "working/11-owner-compile-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/11-owner-compile-before.json",
+      "bytes": 5160,
+      "sha256": "01f5ac9610729292b2c7e6933a0069d270f8c9c5d392ecf9b5a72a4bdfd93a9f"
+    },
+    {
+      "path": "working/11-owner-compile.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/11-owner-compile.json",
+      "bytes": 12374,
+      "sha256": "60409242aff41c881aef002c6cd3da7fe998891c9b4e265a5914ec18311bda2f"
+    },
+    {
+      "path": "working/11-owner-compile.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/11-owner-compile.log",
+      "bytes": 454,
+      "sha256": "36999af02401e6aafd82b5ff05202ad37dfa29a3e2c2ac25922dcf8ceec04ea1"
+    },
+    {
+      "path": "working/12-http-green-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/12-http-green-before.json",
+      "bytes": 5351,
+      "sha256": "e601eafe42974252170144a7e2b2699f4b208449fdf7174950254ea548f167c7"
+    },
+    {
+      "path": "working/12-http-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/12-http-green.json",
+      "bytes": 12813,
+      "sha256": "ebbb4e3d0bd0b770aba9dbdb9d96f03ad4c68ab998a519c3055b76032c69cf97"
+    },
+    {
+      "path": "working/12-http-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/12-http-green.log",
+      "bytes": 1432,
+      "sha256": "da40192600e793e81f725b7a5919a8455690f198297e3f6fc9426f68921e26ef"
+    },
+    {
+      "path": "working/13-startup-green-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/13-startup-green-before.json",
+      "bytes": 5351,
+      "sha256": "c6cbd7dfce491125107d7f6619015f5ce70b389d8948d541825b06e81e762c78"
+    },
+    {
+      "path": "working/13-startup-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/13-startup-green.json",
+      "bytes": 12808,
+      "sha256": "06a560e8cde723ed2b6eeec4f351f24c5adbefbcbbe525f91553d97b57729a9a"
+    },
+    {
+      "path": "working/13-startup-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/13-startup-green.log",
+      "bytes": 620,
+      "sha256": "1c7fd3607c6af063f9f01c103725ef9f2414e672585bd5718ac90da27dc984df"
+    },
+    {
+      "path": "working/14-cli-owner-compile-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/14-cli-owner-compile-before.json",
+      "bytes": 5900,
+      "sha256": "bea45124b04cc022eca8402af7dcb4420eb8a6b64664ed7d2874c7d241bba14f"
+    },
+    {
+      "path": "working/14-cli-owner-compile.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/14-cli-owner-compile.json",
+      "bytes": 13868,
+      "sha256": "f62c7b36010d09d832ff06ece799ab7b823bb378bd9a27239ad200a8ecd64066"
+    },
+    {
+      "path": "working/14-cli-owner-compile.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/14-cli-owner-compile.log",
+      "bytes": 304,
+      "sha256": "cef4af09c5286c154a4c585621dc7b8a774c560423fd8ab8100280393aae8a92"
+    },
+    {
+      "path": "working/15-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/15-fmt-before.json",
+      "bytes": 6061,
+      "sha256": "53a2bdc780bcf5022fce646dc4f903faa8d9f8769d855a68b6028c577c6bd86d"
+    },
+    {
+      "path": "working/15-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/15-fmt.json",
+      "bytes": 14212,
+      "sha256": "872bfd8e3795a547a748ecd503ee4b4c05259a8245b7c404b9d936ecc2e24b28"
+    },
+    {
+      "path": "working/15-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/15-fmt.log",
+      "bytes": 2709,
+      "sha256": "e3349268203330710533aa89865308191787399663f5df9f925bec853f99cc46"
+    },
+    {
+      "path": "working/16-pnpm-setup-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/16-pnpm-setup-before.json",
+      "bytes": 6061,
+      "sha256": "68631d133dadf300f0e32220ac86f2918da6907f7a67b87c587305dd03c72090"
+    },
+    {
+      "path": "working/16-pnpm-setup.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/16-pnpm-setup.json",
+      "bytes": 14161,
+      "sha256": "493016de7871a94ce29df5138c7d9b5ef64a8222ad27388eb932a9f72be1abf0"
+    },
+    {
+      "path": "working/16-pnpm-setup.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/16-pnpm-setup.log",
+      "bytes": 197,
+      "sha256": "15beecd06b57dbae65943aa6c847d943329a3146f8d454f9213918f79233c402"
+    },
+    {
+      "path": "working/17-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/17-fmt-before.json",
+      "bytes": 6061,
+      "sha256": "68631d133dadf300f0e32220ac86f2918da6907f7a67b87c587305dd03c72090"
+    },
+    {
+      "path": "working/17-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/17-fmt.json",
+      "bytes": 14090,
+      "sha256": "4b7e626b44d7463a3c9c49ca9e7a7902a307deb25ad59236797784567e97c9f6"
+    },
+    {
+      "path": "working/17-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/17-fmt.log",
+      "bytes": 4888,
+      "sha256": "8d508d12c4e86093dd495265b0b14cd854a4ac86e095e87d6317187771ff1490"
+    },
+    {
+      "path": "working/18-lint-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/18-lint-before.json",
+      "bytes": 6214,
+      "sha256": "c059a6851e1bdcd9aaeae8085343cbadcdf5b586780acb8bf8d9026e9d3f148c"
+    },
+    {
+      "path": "working/18-lint.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/18-lint.json",
+      "bytes": 14400,
+      "sha256": "a7cf2f2286b55b74fe4f3cf5879aa4c29d61d10c3c1884cb3e5ca43fed259b10"
+    },
+    {
+      "path": "working/18-lint.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/18-lint.log",
+      "bytes": 30574,
+      "sha256": "1ffd1196bfd8dd9356c552ade4f625a221b0978f314450625b367b6e9a34f36e"
+    },
+    {
+      "path": "working/19-lint-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/19-lint-before.json",
+      "bytes": 6214,
+      "sha256": "a8c933a4bd8841f09bb5b36b1287b9433b76739edf5bc9378deadfeba3260a21"
+    },
+    {
+      "path": "working/19-lint.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/19-lint.json",
+      "bytes": 14400,
+      "sha256": "7b16c4fa95c79778ad65103301047af0a53982ace41395b4e2b0c2ddf5b7b104"
+    },
+    {
+      "path": "working/19-lint.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/19-lint.log",
+      "bytes": 24633,
+      "sha256": "836e7f57f2ca766e042f3092484a27117597c2cc87969f636bb6fda9680e9763"
+    },
+    {
+      "path": "working/20-owner-compile-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/20-owner-compile-before.json",
+      "bytes": 6214,
+      "sha256": "95ea74cf3fd7cb81a1138de13d8a26b9671d9494da78c7c38b0a67f4fb1136ff"
+    },
+    {
+      "path": "working/20-owner-compile.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/20-owner-compile.json",
+      "bytes": 14504,
+      "sha256": "b750b59b9d779979abd2ed68e784d103448f7043fbe7ef708ca90581b18ae573"
+    },
+    {
+      "path": "working/20-owner-compile.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/20-owner-compile.log",
+      "bytes": 453,
+      "sha256": "3128e3c9e7b04cc029edfd8580f1728a657c7ece768cffb5a05cd209392eca7b"
+    },
+    {
+      "path": "working/21-resource-green-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/21-resource-green-before.json",
+      "bytes": 6416,
+      "sha256": "767dd2bd48f41993e2d036ea3df9ddb37fccc56b37de11533b01713c501ef846"
+    },
+    {
+      "path": "working/21-resource-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/21-resource-green.json",
+      "bytes": 15036,
+      "sha256": "806d4f274fc82025f068bd643c2cff132a546b13793e59d8e11acc3cd26bc0eb"
+    },
+    {
+      "path": "working/21-resource-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/21-resource-green.log",
+      "bytes": 675,
+      "sha256": "af3aad9f842523ec2de6c53eee86338497063375a8fade93715002a1618c405f"
+    },
+    {
+      "path": "working/22-resource-mutation-red-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/22-resource-mutation-red-before.json",
+      "bytes": 6416,
+      "sha256": "90f260af30e802756c1d47888e39250fafd21854f4eacbf6d2b0417567d6d7db"
+    },
+    {
+      "path": "working/22-resource-mutation-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/22-resource-mutation-red.json",
+      "bytes": 15037,
+      "sha256": "bd00a83780307e20c5045cee1eeab86487325554c8200e37e994097b841ac8c2"
+    },
+    {
+      "path": "working/22-resource-mutation-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/22-resource-mutation-red.log",
+      "bytes": 1312,
+      "sha256": "060b842539fb35ff2beb6d4a2adbd4ab6767c927d564d057a971240aaceb1b4b"
+    },
+    {
+      "path": "working/23-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/23-fmt-before.json",
+      "bytes": 6416,
+      "sha256": "84f0ebd0178e72e0367ce3526444367dd6feedb7b624f940e73567c8cf9d9b10"
+    },
+    {
+      "path": "working/23-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/23-fmt.json",
+      "bytes": 14808,
+      "sha256": "fc947bbd5f2cfe7b0ea24fcc402d00e6b6dfe83cd1792343a765528f697bc4ca"
+    },
+    {
+      "path": "working/23-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/23-fmt.log",
+      "bytes": 4919,
+      "sha256": "363b3b147ed98b573b1b6ce8f701e9de419e3ca8da23b07b700d177710aef889"
+    },
+    {
+      "path": "working/24-resource-restored-green-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/24-resource-restored-green-before.json",
+      "bytes": 6416,
+      "sha256": "f20071b1ba5694dedaa7220ebfdabbf0dffdd1d7c151663fcafa91c69f2a2255"
+    },
+    {
+      "path": "working/24-resource-restored-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/24-resource-restored-green.json",
+      "bytes": 15035,
+      "sha256": "5260a0f860ea84d792ed01c802d3870ef7acfc9af6610389ce2b5a946271d5c4"
+    },
+    {
+      "path": "working/24-resource-restored-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/24-resource-restored-green.log",
+      "bytes": 674,
+      "sha256": "2d943f6a616dfbc2c04d2cc43ab0dcc3eb822d639ef50911a78dca77f6ca6a6b"
+    },
+    {
+      "path": "working/25-lint-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/25-lint-before.json",
+      "bytes": 6549,
+      "sha256": "3de4f95b1d52886d0e9829181e620f341ff1c8f9d18e48d0cc8ec1a7c14b35ab"
+    },
+    {
+      "path": "working/25-lint.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/25-lint.json",
+      "bytes": 15079,
+      "sha256": "c26ec5a67782d893e5e572b084f94638559b535001cf8acbfe4baee7dd0116f6"
+    },
+    {
+      "path": "working/25-lint.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/25-lint.log",
+      "bytes": 32121,
+      "sha256": "ee830e060ab592943d5adb626f593e0f74e1aff12f22a81e883e3f306268842c"
+    },
+    {
+      "path": "working/26-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/26-fmt-before.json",
+      "bytes": 6549,
+      "sha256": "5deab99bf39b0102f76a348afe4a61f683a3fe6a0a08996089163cce46d62adf"
+    },
+    {
+      "path": "working/26-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/26-fmt.json",
+      "bytes": 15078,
+      "sha256": "27ba7ff1784c03a4d5875d67ed07ba25338602b9ca839d86900733255aefddcf"
+    },
+    {
+      "path": "working/26-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/26-fmt.log",
+      "bytes": 4919,
+      "sha256": "09d90684c1be1f4dce90a162bcc5cd16304988ebab19240777b340969f5b8cb6"
+    },
+    {
+      "path": "working/27-lint-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/27-lint-before.json",
+      "bytes": 6549,
+      "sha256": "832de91243c04aa0b6ca1311195236fe67c848e489d6e3224a322eeea738aa63"
+    },
+    {
+      "path": "working/27-lint.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/27-lint.json",
+      "bytes": 15081,
+      "sha256": "964d21664969f69a40386d051f65ecf0d27b0325aa69e49100c72fa9d3ebe711"
+    },
+    {
+      "path": "working/27-lint.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/27-lint.log",
+      "bytes": 27353,
+      "sha256": "13a5f61667cabc98c03a8c5bb105d27ed014802a92383ae00e89564d53fa7eed"
+    },
+    {
+      "path": "working/28-owner-pg-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/28-owner-pg-before.json",
+      "bytes": 6549,
+      "sha256": "660044377f59313dfc7ee3a22a27832668d5fdbfc68944cbd4010f27d35b3e2e"
+    },
+    {
+      "path": "working/28-owner-pg.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/28-owner-pg.json",
+      "bytes": 16124,
+      "sha256": "466ef6c299b668497b566243a584ad20ae43292e6e08bce1be68a509bf8c3c12"
+    },
+    {
+      "path": "working/28-owner-pg.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/28-owner-pg.log",
+      "bytes": 4935,
+      "sha256": "3ddb5a7e0759493715de9acb84fc7ce458ac1a1af8dc179792598d1f965da2b0"
+    },
+    {
+      "path": "working/29-owner-admission-diagnostic-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/29-owner-admission-diagnostic-before.json",
+      "bytes": 6549,
+      "sha256": "6afe81f812b1e02a9041ec81b7930b39c71991b78fab6ced9c5d53c78ca4f7ca"
+    },
+    {
+      "path": "working/29-owner-admission-diagnostic.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/29-owner-admission-diagnostic.json",
+      "bytes": 15258,
+      "sha256": "022d040c307871f54b5ce967ceebc123fef9f6482cf9cfda0a5a39a041e21e03"
+    },
+    {
+      "path": "working/29-owner-admission-diagnostic.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/29-owner-admission-diagnostic.log",
+      "bytes": 655,
+      "sha256": "9e7552845837276aacf0d9a2131f33daefdeb2d2d9c4c7440bd10adf848ab62a"
+    },
+    {
+      "path": "working/30-owner-pg-remaining-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/30-owner-pg-remaining-before.json",
+      "bytes": 6549,
+      "sha256": "6afe81f812b1e02a9041ec81b7930b39c71991b78fab6ced9c5d53c78ca4f7ca"
+    },
+    {
+      "path": "working/30-owner-pg-remaining.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/30-owner-pg-remaining.json",
+      "bytes": 16024,
+      "sha256": "ea330f6b2ba84bc4aff8165a476a938ddac7914753615de26c4fa043ad39c920"
+    },
+    {
+      "path": "working/30-owner-pg-remaining.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/30-owner-pg-remaining.log",
+      "bytes": 4784,
+      "sha256": "ea70e1e04bef8d468976b1e1b50d49bc6e9d90bde216a249999407dfd27fd6cd"
+    },
+    {
+      "path": "working/31-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/31-fmt-before.json",
+      "bytes": 6549,
+      "sha256": "2c8487e1a7caa8206f5402069fc4a6cf95adf24e1f7e8d8eecc2b0ae1090c93f"
+    },
+    {
+      "path": "working/31-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/31-fmt.json",
+      "bytes": 15077,
+      "sha256": "50644235caba6ee4e491ab663dfdd2250c938d070460ef3906b41241bb6bbca5"
+    },
+    {
+      "path": "working/31-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/31-fmt.log",
+      "bytes": 4848,
+      "sha256": "6ca782e54bb53de02622437403a137535af5d5f78f297666afba92ec7c6bb10f"
+    },
+    {
+      "path": "working/32-integrated-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/32-integrated-fmt-before.json",
+      "bytes": 88,
+      "sha256": "7705c3c024f1af821414331ceb1a8097f459876afd3a0e10027192cfcf085f77"
+    },
+    {
+      "path": "working/32-integrated-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/32-integrated-fmt.json",
+      "bytes": 1999,
+      "sha256": "6ce483f94c4eea91ce5cacb8ebcb0a5ca973a29b65137cba1003a8a29c5a6553"
+    },
+    {
+      "path": "working/32-integrated-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/32-integrated-fmt.log",
+      "bytes": 4848,
+      "sha256": "f12dd3f8661a8c34b8b8eb0b78c57c5f94d8a5977622232ff03258445f1abe10"
+    },
+    {
+      "path": "working/33-integrated-lint-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/33-integrated-lint-before.json",
+      "bytes": 88,
+      "sha256": "7705c3c024f1af821414331ceb1a8097f459876afd3a0e10027192cfcf085f77"
+    },
+    {
+      "path": "working/33-integrated-lint.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/33-integrated-lint.json",
+      "bytes": 2002,
+      "sha256": "c58b52a8e4388441b4e16ca7d76837b8fa15e9e1433097e52f1349b2ad7db2ed"
+    },
+    {
+      "path": "working/33-integrated-lint.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/33-integrated-lint.log",
+      "bytes": 26400,
+      "sha256": "57d5295a4e7fb3ba1b0481fb8b2659c4a5926165d463ea374f2ce572ec513e39"
+    },
+    {
+      "path": "working/34-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/34-fmt-before.json",
+      "bytes": 508,
+      "sha256": "ba4b82bc831bc5ab030b14439a4c906660d23ce3dad8dfbbbc82b1ddbcee7a1a"
+    },
+    {
+      "path": "working/34-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/34-fmt.json",
+      "bytes": 2851,
+      "sha256": "212a6569c3bcd8c72a5438215d0426f18bcee6757bfdfe07a1fee7f0d98e65cb"
+    },
+    {
+      "path": "working/34-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/34-fmt.log",
+      "bytes": 4847,
+      "sha256": "0807a98d4564079720a69252af8a74e9a02d8eec7b28fe01c7fd183daa81b987"
+    },
+    {
+      "path": "working/35-final-lint-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/35-final-lint-before.json",
+      "bytes": 88,
+      "sha256": "83f03e211d92f39bdd6398cabf5e661ea18720a8e5f79ca7dfcb3847101292d1"
+    },
+    {
+      "path": "working/35-final-lint.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/35-final-lint.json",
+      "bytes": 2002,
+      "sha256": "815409c2083e4cd1ee548dda6fa0c4ce5c82611cf1a7f6e4702bf3f9e4dd549e"
+    },
+    {
+      "path": "working/35-final-lint.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/35-final-lint.log",
+      "bytes": 26954,
+      "sha256": "00584639f41294b6ccd308be6b51fd7658e32f672d5788f5108a081a02332968"
+    },
+    {
+      "path": "working/36-clippy-all-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/36-clippy-all-before.json",
+      "bytes": 299,
+      "sha256": "d50bebd44e6f187213eb8ae290083856a08dbf7dd00ea4d40d51dbd3731f2106"
+    },
+    {
+      "path": "working/36-clippy-all.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/36-clippy-all.json",
+      "bytes": 2545,
+      "sha256": "42f774ab66ce4882620efcb2678d458fd18190372613f04911bbc9c3bd2644ac"
+    },
+    {
+      "path": "working/36-clippy-all.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/36-clippy-all.log",
+      "bytes": 1404,
+      "sha256": "d894d64156020d68b6339186f494b59b28239f773e8c008c1ab784403301836c"
+    },
+    {
+      "path": "working/37-final-fmt-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/37-final-fmt-before.json",
+      "bytes": 498,
+      "sha256": "347928edb2c2a0bdee4105f9846eaeaaf627b6d2fafe68921564ffa8c8eef4bc"
+    },
+    {
+      "path": "working/37-final-fmt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/37-final-fmt.json",
+      "bytes": 2831,
+      "sha256": "ab89aa8775f50c1f3ea6743efcea4886283bd7d13e0a311cb6c7ba5dd5396c3a"
+    },
+    {
+      "path": "working/37-final-fmt.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/37-final-fmt.log",
+      "bytes": 4849,
+      "sha256": "2741e10de3391ce32e81af10cbca33cd217bf90a0a1bbc24880e464a9d475066"
+    },
+    {
+      "path": "working/38-final-lint-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/38-final-lint-before.json",
+      "bytes": 88,
+      "sha256": "eeb026b5cdd211150aabd39038f2bbb513905977d387298ef21b10764e61828c"
+    },
+    {
+      "path": "working/38-final-lint.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/38-final-lint.json",
+      "bytes": 2000,
+      "sha256": "70e227c886770e5d3162ff9c3a35cacdd419777792cb4da21dcecee3489365dd"
+    },
+    {
+      "path": "working/38-final-lint.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/38-final-lint.log",
+      "bytes": 25787,
+      "sha256": "8a7338e1f8ed34f6292d5fa23160b9d34f571840a202a7dc5e37efab22060b27"
+    },
+    {
+      "path": "working/39-full-test-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/39-full-test-before.json",
+      "bytes": 88,
+      "sha256": "eeb026b5cdd211150aabd39038f2bbb513905977d387298ef21b10764e61828c"
+    },
+    {
+      "path": "working/39-full-test.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/39-full-test.json",
+      "bytes": 2055,
+      "sha256": "21559a90a5953971fcb1c0e93dcdc3e664ac9864de4a107474f2f267b574de97"
+    },
+    {
+      "path": "working/39-full-test.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/39-full-test.log",
+      "bytes": 1184573,
+      "sha256": "f091e0853a5a8881f4da165fed9d7eb157dc8f889eedf2dc83172c19900c9e5a"
+    },
+    {
+      "path": "working/40-persistence-before.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/40-persistence-before.json",
+      "bytes": 88,
+      "sha256": "eeb026b5cdd211150aabd39038f2bbb513905977d387298ef21b10764e61828c"
+    },
+    {
+      "path": "working/40-persistence.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/40-persistence.json",
+      "bytes": 2079,
+      "sha256": "ecb9c8064b95cb75e4f1e70118b572f4bc6c4e5f406ca7378faa997228060de8"
+    },
+    {
+      "path": "working/40-persistence.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/40-persistence.log",
+      "bytes": 202,
+      "sha256": "29567f8493336209aef4bf4882b94109356f9c48b8c1d38edcc6007a001c493d"
+    },
+    {
+      "path": "working/FINAL_SPEC_REVIEW.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/FINAL_SPEC_REVIEW.md",
+      "bytes": 2702,
+      "sha256": "e9328abcfeac3d7864e74d96ef6eea3ebddfe7dac41017fcdc3016a307dbac7d"
+    },
+    {
+      "path": "working/FINAL_SPEC_REVIEW_SOURCE.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/FINAL_SPEC_REVIEW_SOURCE.json",
+      "bytes": 4741,
+      "sha256": "3077c26fc0b392e0fa2395c487b38094590a2f28e40cf0150dff678df2535ab4"
+    },
+    {
+      "path": "working/FINAL_STANDARDS_REVIEW.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/FINAL_STANDARDS_REVIEW.md",
+      "bytes": 4201,
+      "sha256": "1523625b450ef8e3482b2cddb463b75b49475bc9d0e84d56d22a15671c5a150c"
+    },
+    {
+      "path": "working/NATIVE_EVIDENCE_CONTRACT_REVIEW.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/NATIVE_EVIDENCE_CONTRACT_REVIEW.md",
+      "bytes": 3510,
+      "sha256": "ccab74d7c15c15039f8216fc6ed5c184d5a4a6e9495ef296227628bf6a92fa65"
+    },
+    {
+      "path": "working/SDK_EVIDENCE_TIME_UUID_REVIEW.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/SDK_EVIDENCE_TIME_UUID_REVIEW.md",
+      "bytes": 2041,
+      "sha256": "968e7a1b42afbd9eca2c2362259fff6744bf7cf1ecfaa0ca5d42c79514d284fb"
+    },
+    {
+      "path": "working/assemble-native-evidence.py",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/assemble-native-evidence.py",
+      "bytes": 12798,
+      "sha256": "a071559ab422912cec893c8b9f138dd9aaff2140d9567a1ae23c4f1976484472"
+    },
+    {
+      "path": "working/browser/action-0.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/action-0.log",
+      "bytes": 123,
+      "sha256": "b5595dabdaec5dcc3dfdf20e8a10b06ef9eab1e5af9c11facb9bfbb499996db9"
+    },
+    {
+      "path": "working/browser/action-1.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/action-1.log",
+      "bytes": 145,
+      "sha256": "6fe0fe8cccc7bedb63648d0b3ce28faf0139e56d027de81621e1d790aeffd6bb"
+    },
+    {
+      "path": "working/browser/action-2.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/action-2.log",
+      "bytes": 135,
+      "sha256": "b82a8f4231fd245f9fa041cc745a57920e2189f3eba57e93caaa914e60d954d0"
+    },
+    {
+      "path": "working/browser/action-3.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/action-3.log",
+      "bytes": 159,
+      "sha256": "5b8b0f4795174e12f1caf8850d3613d9d8c3544b6ba44f4ad85222822dbbd22e"
+    },
+    {
+      "path": "working/browser/action-4.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/action-4.log",
+      "bytes": 288,
+      "sha256": "87b175a25c3fdb2be5ba4d85a274e6107564a68626e6dceee62c07a7f8dc2d3e"
+    },
+    {
+      "path": "working/browser/cleared.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/cleared.log",
+      "bytes": 19140,
+      "sha256": "52e16b45aabaed54af46757505e81ac6301f5f3b9d029946a2ee221088bc8509"
+    },
+    {
+      "path": "working/browser/cli-session-artifacts/console-2026-09-11T13-27-34-413Z.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/cli-session-artifacts/console-2026-09-11T13-27-34-413Z.log",
+      "bytes": 150,
+      "sha256": "9eaeb22cfb05728c7baff1ef2e9f8286999d8f8aa2b0aeae77337a2733b755ff"
+    },
+    {
+      "path": "working/browser/cli-session-artifacts/page-2026-09-11T13-27-34-457Z.yml",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/cli-session-artifacts/page-2026-09-11T13-27-34-457Z.yml",
+      "bytes": 4396,
+      "sha256": "17fc9314095577e98f0e1d969aba0e56a31610afa355bb52bcdc480c9d950cc4"
+    },
+    {
+      "path": "working/browser/cli-session-artifacts/page-2026-09-11T13-28-27-300Z.yml",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/cli-session-artifacts/page-2026-09-11T13-28-27-300Z.yml",
+      "bytes": 19014,
+      "sha256": "30a12bd573530de8e434aa00bf30540ba2694989dd51003166c6d1b9ad24400d"
+    },
+    {
+      "path": "working/browser/cli-session-artifacts/page-2026-09-11T13-28-49-993Z.yml",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/cli-session-artifacts/page-2026-09-11T13-28-49-993Z.yml",
+      "bytes": 23351,
+      "sha256": "79f23aeed301852237cb2632dab991b2ff2bf9bebf580cd08eb3a5ec479ce119"
+    },
+    {
+      "path": "working/browser/close.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/close.log",
+      "bytes": 43,
+      "sha256": "2e54150cad0f4d98e68b0e9c7a0aebd9f6a99b2d4f53140d4f54543f20384ffc"
+    },
+    {
+      "path": "working/browser/console.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/console.log",
+      "bytes": 192,
+      "sha256": "cc531113950d08c168415d53ab99091f9e8e6a270c7ce0dd757b017d679e2400"
+    },
+    {
+      "path": "working/browser/evidence-route.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/evidence-route.log",
+      "bytes": 217,
+      "sha256": "d96d12118ebce31374be5a7bc91a7ddb644ad6133dbd64b66732be7c7b8ded75"
+    },
+    {
+      "path": "working/browser/evidence.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/evidence.json",
+      "bytes": 1246,
+      "sha256": "c4c9e4cabf94162a0ab860130ac3cf3bed794c3b6e58f2ab6e9c3c9008ad8e5f"
+    },
+    {
+      "path": "working/browser/measurement-route.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/measurement-route.log",
+      "bytes": 217,
+      "sha256": "ee417c4a5960b8fd646de76b89b0485f415a8154ea7343928e9dd6b91c4793e6"
+    },
+    {
+      "path": "working/browser/measurement.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/measurement.json",
+      "bytes": 4163,
+      "sha256": "d45f979e9f6e99d790690c9d8a53cfbd54e8d573a4c3f6f042ed11928ffe051e"
+    },
+    {
+      "path": "working/browser/metadata.png",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/metadata.png",
+      "bytes": 104536,
+      "sha256": "3b50aaa51d75da7aedcf77ec2d3f4ca52a88d2ff5e829db93032e039345e0220"
+    },
+    {
+      "path": "working/browser/page-2026-09-11T13-28-27-300Z.yml",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/page-2026-09-11T13-28-27-300Z.yml",
+      "bytes": 19014,
+      "sha256": "30a12bd573530de8e434aa00bf30540ba2694989dd51003166c6d1b9ad24400d"
+    },
+    {
+      "path": "working/browser/page-2026-09-11T13-28-49-993Z.yml",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/page-2026-09-11T13-28-49-993Z.yml",
+      "bytes": 23351,
+      "sha256": "79f23aeed301852237cb2632dab991b2ff2bf9bebf580cd08eb3a5ec479ce119"
+    },
+    {
+      "path": "working/browser/receipt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/receipt.json",
+      "bytes": 4729,
+      "sha256": "82aabbc753d4a37ac0316a75b3e00c947a498ca886a5efd8ffd86c4666f6e5e4"
+    },
+    {
+      "path": "working/browser/rendered-output/playwright/native-evidence/metadata.png",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/rendered-output/playwright/native-evidence/metadata.png",
+      "bytes": 104536,
+      "sha256": "3b50aaa51d75da7aedcf77ec2d3f4ca52a88d2ff5e829db93032e039345e0220"
+    },
+    {
+      "path": "working/browser/requests.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/requests.log",
+      "bytes": 727,
+      "sha256": "311b9749857cf9e98a85824d199b1f397a4ccba74d35bf7cc406919d1d29274f"
+    },
+    {
+      "path": "working/browser/served-entities.html",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-entities.html",
+      "bytes": 8367,
+      "sha256": "506f95b1abb4e9bbe5a19532ac2384b3e9fa464bb447dfcf2819cfca8d7665e4"
+    },
+    {
+      "path": "working/browser/served-entities.html.capture.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-entities.html.capture.log",
+      "bytes": 105,
+      "sha256": "a7afd434931a7e214c8121ae2dc8dc6d5cf02145415d766c60a4e4b81eaa3179"
+    },
+    {
+      "path": "working/browser/served-evidence.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-evidence.json",
+      "bytes": 1246,
+      "sha256": "c4c9e4cabf94162a0ab860130ac3cf3bed794c3b6e58f2ab6e9c3c9008ad8e5f"
+    },
+    {
+      "path": "working/browser/served-evidence.json.capture.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-evidence.json.capture.log",
+      "bytes": 105,
+      "sha256": "34977e6ca30e54c43e5f3737672d97a17f993314ac79b15677ba9e2898dcd6a9"
+    },
+    {
+      "path": "working/browser/served-measurement.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-measurement.json",
+      "bytes": 4163,
+      "sha256": "d45f979e9f6e99d790690c9d8a53cfbd54e8d573a4c3f6f042ed11928ffe051e"
+    },
+    {
+      "path": "working/browser/served-measurement.json.capture.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-measurement.json.capture.log",
+      "bytes": 108,
+      "sha256": "191f1432b6b4f9c7e20b26c1eb4109c00d69241b0f27eb906adf90644398ccff"
+    },
+    {
+      "path": "working/browser/served-memory-inspector.js",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-memory-inspector.js",
+      "bytes": 72606,
+      "sha256": "052931230d170b5f5a0803169b54415dcae1e9de4c00d27211c10c77dd3ccc03"
+    },
+    {
+      "path": "working/browser/served-memory-inspector.js.capture.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-memory-inspector.js.capture.log",
+      "bytes": 111,
+      "sha256": "906c08ada5a0aa8c5ecccebf443d93f864da201bca2afe5cf88db6e97e49641b"
+    },
+    {
+      "path": "working/browser/served-sdk-client.js",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-sdk-client.js",
+      "bytes": 26160,
+      "sha256": "bbf16185871b5fbe0bee85d63482f75ba062182e81f541a112fb396144c153be"
+    },
+    {
+      "path": "working/browser/served-sdk-client.js.capture.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/browser/served-sdk-client.js.capture.log",
+      "bytes": 105,
+      "sha256": "796a6ef73d74b0b1a277798917dee9102506823fccdaf2b35132d4f9e0cfa326"
+    },
+    {
+      "path": "working/hub-owner-review-source.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/hub-owner-review-source.json",
+      "bytes": 1286,
+      "sha256": "03214090f5dd5847f210aba933ce4dc69f57d689eb37de952e94fa2093ea381b"
+    },
+    {
+      "path": "working/hub-owner-review.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/hub-owner-review.md",
+      "bytes": 3472,
+      "sha256": "c737a4a1db051c81e662b6f5f4ca88da8a8e705d998cb43141f05fc273543467"
+    },
+    {
+      "path": "working/inspector-owner-review-hashes.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/inspector-owner-review-hashes.json",
+      "bytes": 1228,
+      "sha256": "97f25a44e9b12540f12f6bec3b8253d8c8b5d04a2b84684dd6cd0388f5b218cf"
+    },
+    {
+      "path": "working/inspector-owner-review.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/inspector-owner-review.md",
+      "bytes": 3736,
+      "sha256": "5f9d5a2bd7a0e84beb35fe38c2be9e753f42e8aad2de478f99fff5c22a52da3c"
+    },
+    {
+      "path": "working/inspector.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/inspector.md",
+      "bytes": 3156,
+      "sha256": "e72b486c163a390140623307ca0a6e7e8b9eef21b2343f865f3f8b8b49013e0b"
+    },
+    {
+      "path": "working/owner-implementation-plan.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/owner-implementation-plan.md",
+      "bytes": 5879,
+      "sha256": "2b6744cb2a9aaade399bbd8f49f7ca9b831712fc253b101ed9509161745c41a5"
+    },
+    {
+      "path": "working/owner-test-gap-followup.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/owner-test-gap-followup.md",
+      "bytes": 3803,
+      "sha256": "d4f71ab576eba0fe849635022c98cc5a927544784500c932ee587784e4f6a132"
+    },
+    {
+      "path": "working/owner-test-preparation.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/owner-test-preparation.md",
+      "bytes": 1501,
+      "sha256": "0f028578fd388f580ed5b48ea6b93b7e808ae9b681e37622171cbbcf38905b81"
+    },
+    {
+      "path": "working/resource-limit-original.rs",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/resource-limit-original.rs",
+      "bytes": 5706,
+      "sha256": "f3eee3b4f18d3fa12df5629bf74667929a6cd408dfe09f2c406811bb6fdf427e"
+    },
+    {
+      "path": "working/resource-test.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/resource-test.md",
+      "bytes": 1388,
+      "sha256": "0e6f463eda3e505a563f73e344eac2c358d1e05dcafc720fb6c2c06e10b9b736"
+    },
+    {
+      "path": "working/run.py",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/run.py",
+      "bytes": 2643,
+      "sha256": "2c365f13008fdd51fe512dcd210fdf14a077822acc98d3c730129501cdd37bfe"
+    },
+    {
+      "path": "working/sdk/01-reader-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/01-reader-red.json",
+      "bytes": 2796,
+      "sha256": "55acd5a2944cd20167cc9713289793c238fb42e8a4f598c5bd3850a7bf5e366f"
+    },
+    {
+      "path": "working/sdk/01-reader-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/01-reader-red.log",
+      "bytes": 902,
+      "sha256": "45f1c77f7e4c0abcece4e49cf05615c5900ce455092a78a2f323758a7fc6159e"
+    },
+    {
+      "path": "working/sdk/02-reader-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/02-reader-green.json",
+      "bytes": 2796,
+      "sha256": "8711e1bffbcd0fb2d0c1804f6d36578386e8d734e728f0ed0173121ac9148787"
+    },
+    {
+      "path": "working/sdk/02-reader-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/02-reader-green.log",
+      "bytes": 221,
+      "sha256": "eb9aea09f5c08731b28bbd0b51dcae98c205013b843b314bbf81b373c60958a6"
+    },
+    {
+      "path": "working/sdk/03-reader-boundaries.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/03-reader-boundaries.json",
+      "bytes": 2795,
+      "sha256": "7d40895ecf3c90c6e63bfa1bee0b1ba4553d121410566399a1a17bef8e911ff9"
+    },
+    {
+      "path": "working/sdk/03-reader-boundaries.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/03-reader-boundaries.log",
+      "bytes": 649,
+      "sha256": "ccc151e6deffb9f83eaf135a6c40f1dcabb49821af98990c9f15d91e301f9479"
+    },
+    {
+      "path": "working/sdk/04-types-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/04-types-red.json",
+      "bytes": 3170,
+      "sha256": "d690a85d124e3da84ec0d65c48750d2525138adffa306b7253c34b1839baeee8"
+    },
+    {
+      "path": "working/sdk/04-types-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/04-types-red.log",
+      "bytes": 534,
+      "sha256": "06dfd0e3e9353130c2c3a43cf2db2f6c51b455eec392dfaf17b9d6d68c5d13f5"
+    },
+    {
+      "path": "working/sdk/05-types-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/05-types-green.json",
+      "bytes": 3169,
+      "sha256": "7255e178d2c24d5f8cd4c2d5449c9cf3e9a9118be9f3cb5aff97d974627cfcbf"
+    },
+    {
+      "path": "working/sdk/05-types-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/05-types-green.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "working/sdk/06-cli-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/06-cli-red.json",
+      "bytes": 3064,
+      "sha256": "b601aab3d3581207f15344c874ff535a1edd3465797550f3bebbad851e43360c"
+    },
+    {
+      "path": "working/sdk/06-cli-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/06-cli-red.log",
+      "bytes": 1049,
+      "sha256": "90e7fd991a49af1d3a5ba602684b3c44be0de0093d9ef28a813c80dd9f963e62"
+    },
+    {
+      "path": "working/sdk/07-cli-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/07-cli-green.json",
+      "bytes": 3064,
+      "sha256": "579ed64c1b8585e4079d7cb6d67af1609b80eefac71ef08c95eeeb82611fbcbd"
+    },
+    {
+      "path": "working/sdk/07-cli-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/07-cli-green.log",
+      "bytes": 216,
+      "sha256": "84b35a8f941d3e73eaefc4f24b8c919abf97b9c41cdf1bb4934a4503b960a205"
+    },
+    {
+      "path": "working/sdk/08-cli-input-boundaries.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/08-cli-input-boundaries.json",
+      "bytes": 3062,
+      "sha256": "9aa755a17daf01c72b17044ee8794f120680425d626ee4f629c7736acab569ab"
+    },
+    {
+      "path": "working/sdk/08-cli-input-boundaries.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/08-cli-input-boundaries.log",
+      "bytes": 410,
+      "sha256": "91f96b9cee0c8ceba22a7c9a56d8913fc2f4d6bf6e08066bc62063e4e3e95805"
+    },
+    {
+      "path": "working/sdk/09-sdk-final.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/09-sdk-final.json",
+      "bytes": 3193,
+      "sha256": "1ca805b1c8cc7c2957d936f210341d2ffc4e70cc4a15467bd349691e6bb9cef5"
+    },
+    {
+      "path": "working/sdk/09-sdk-final.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/09-sdk-final.log",
+      "bytes": 2325,
+      "sha256": "7db772ecc7593b81f4efc7486a4443e7062e0f0c9ca928b649df6c0c1cfdd84f"
+    },
+    {
+      "path": "working/sdk/10-cli-regression.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/10-cli-regression.json",
+      "bytes": 3123,
+      "sha256": "af1f7eb8f6b3d1c38b8811ed6b57084f047086c319a8daeb1ab828bc67c94c04"
+    },
+    {
+      "path": "working/sdk/10-cli-regression.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/10-cli-regression.log",
+      "bytes": 436,
+      "sha256": "f0a1f9a22ecd4c3d3b833e4f4fac3f1b5af7721356bbdd4eef9ba8d0ae2a50b9"
+    },
+    {
+      "path": "working/sdk/11-types-final.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/11-types-final.json",
+      "bytes": 3433,
+      "sha256": "dc5c7a58745eb1584c568fdc957931f14de1a0022f666f467ce25ecf221650e6"
+    },
+    {
+      "path": "working/sdk/11-types-final.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/11-types-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "working/sdk/12-selection-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/12-selection-red.json",
+      "bytes": 3137,
+      "sha256": "db33517564be2da5d09dc691d5ee202189262ebd96960af0fa67c9ce717b39b3"
+    },
+    {
+      "path": "working/sdk/12-selection-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/12-selection-red.log",
+      "bytes": 1080,
+      "sha256": "4fa4ed03d64dd12eac19de5adc80120005da2bf4477c69169ffd9976cb156780"
+    },
+    {
+      "path": "working/sdk/13-selection-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/13-selection-green.json",
+      "bytes": 3060,
+      "sha256": "3a7643cd0129d6479f85764aaf42b14cd52db38700e80d53625f6a8711fa5b6f"
+    },
+    {
+      "path": "working/sdk/13-selection-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/13-selection-green.log",
+      "bytes": 876,
+      "sha256": "2789f25ab6d01c7c17ef13145dcd6058bea6256be8abebc52bfc80be863f0af1"
+    },
+    {
+      "path": "working/sdk/14-topic-unicode-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/14-topic-unicode-red.json",
+      "bytes": 3111,
+      "sha256": "579e07b3f1612498083a8ee0d5d6e1dc258149030556e83bd48f296598df450b"
+    },
+    {
+      "path": "working/sdk/14-topic-unicode-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/14-topic-unicode-red.log",
+      "bytes": 1010,
+      "sha256": "37bf97453111f0b6a3a2871d3e9b1d2ae1489c2d4ae193a182a9c05bd9688725"
+    },
+    {
+      "path": "working/sdk/15-sdk-semantic-final.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/15-sdk-semantic-final.json",
+      "bytes": 3060,
+      "sha256": "1d06fc42326cef93774dea0cfb91f952bb503621fdbc0342f53c54ff983cfc86"
+    },
+    {
+      "path": "working/sdk/15-sdk-semantic-final.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/15-sdk-semantic-final.log",
+      "bytes": 957,
+      "sha256": "5cc66af66e99c5a4b7a486e666cb9abb94bc781cd2cf1ea8f066724369e92f85"
+    },
+    {
+      "path": "working/sdk/16-cli-semantic-final.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/16-cli-semantic-final.json",
+      "bytes": 3127,
+      "sha256": "89bed17a69536b031004e88fdf232808ec47c1aa29b95738f63dd7a9d6978534"
+    },
+    {
+      "path": "working/sdk/16-cli-semantic-final.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/16-cli-semantic-final.log",
+      "bytes": 288,
+      "sha256": "8d71b03065217477951834177b7d97e69dc9d1cdcb081439c1ed7739931046dd"
+    },
+    {
+      "path": "working/sdk/17-types-final.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/17-types-final.json",
+      "bytes": 3434,
+      "sha256": "d749ecd7f47ca2db739d3630bda0cee9dda72fbfedb1ec9c9df9bbd9f3540aea"
+    },
+    {
+      "path": "working/sdk/17-types-final.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/17-types-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "working/sdk/18-evidence-time-red.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/18-evidence-time-red.json",
+      "bytes": 3126,
+      "sha256": "be255a7161290be776641d67d144b0eb15f85e521f4687a96b70f019f4997b59"
+    },
+    {
+      "path": "working/sdk/18-evidence-time-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/18-evidence-time-red.log",
+      "bytes": 1211,
+      "sha256": "bf472d5b8d904e96a4034b14f857f9239b45cb09a66ebe0b5652a12e98f876e5"
+    },
+    {
+      "path": "working/sdk/19-evidence-time-green.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/19-evidence-time-green.json",
+      "bytes": 3131,
+      "sha256": "85e74acb5677492881dc214691e9cb2b00eb218e69c87a37241ba304cdc7a49b"
+    },
+    {
+      "path": "working/sdk/19-evidence-time-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/19-evidence-time-green.log",
+      "bytes": 2432,
+      "sha256": "b45bec2d9d66a1660dede17709409a31d9be9f3c79ed5cb4e6504626203e3a86"
+    },
+    {
+      "path": "working/sdk/SDK_IMPLEMENTATION.md",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/SDK_IMPLEMENTATION.md",
+      "bytes": 3618,
+      "sha256": "c19986750b5451174fd80f6d7c0d015e5715b0798aeb31c15e987a3bd56ee354"
+    },
+    {
+      "path": "working/sdk/blobs/11a3e15f0a4c95a85088ad027b871b5497cdd24703847f6d516852bd58b1eb29",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/11a3e15f0a4c95a85088ad027b871b5497cdd24703847f6d516852bd58b1eb29",
+      "bytes": 7490,
+      "sha256": "11a3e15f0a4c95a85088ad027b871b5497cdd24703847f6d516852bd58b1eb29"
+    },
+    {
+      "path": "working/sdk/blobs/1f70d6e97cddc5209b93f71feb030b9c52931226e33deb602de1fdbc2f2d0375",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/1f70d6e97cddc5209b93f71feb030b9c52931226e33deb602de1fdbc2f2d0375",
+      "bytes": 7983,
+      "sha256": "1f70d6e97cddc5209b93f71feb030b9c52931226e33deb602de1fdbc2f2d0375"
+    },
+    {
+      "path": "working/sdk/blobs/1f8e4eeb99c0ff379be1506a3f2a50b4c5a1cc7ce66a95976f6b5f3f70141c0f",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/1f8e4eeb99c0ff379be1506a3f2a50b4c5a1cc7ce66a95976f6b5f3f70141c0f",
+      "bytes": 19729,
+      "sha256": "1f8e4eeb99c0ff379be1506a3f2a50b4c5a1cc7ce66a95976f6b5f3f70141c0f"
+    },
+    {
+      "path": "working/sdk/blobs/2a3461c5b3b1ccd91dcad0190b148675d36ca70225ce25b4d395586303e117d4",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/2a3461c5b3b1ccd91dcad0190b148675d36ca70225ce25b4d395586303e117d4",
+      "bytes": 5124,
+      "sha256": "2a3461c5b3b1ccd91dcad0190b148675d36ca70225ce25b4d395586303e117d4"
+    },
+    {
+      "path": "working/sdk/blobs/3465b1d5ef997b8921c337502452e7392877715e1302dcd52d8ab90bbdbdc1a3",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/3465b1d5ef997b8921c337502452e7392877715e1302dcd52d8ab90bbdbdc1a3",
+      "bytes": 5186,
+      "sha256": "3465b1d5ef997b8921c337502452e7392877715e1302dcd52d8ab90bbdbdc1a3"
+    },
+    {
+      "path": "working/sdk/blobs/483894bfa926c849f745393640250de25255d5c1125e438a2fb64ab294687bca",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/483894bfa926c849f745393640250de25255d5c1125e438a2fb64ab294687bca",
+      "bytes": 413,
+      "sha256": "483894bfa926c849f745393640250de25255d5c1125e438a2fb64ab294687bca"
+    },
+    {
+      "path": "working/sdk/blobs/536998a813b3d69bf6d064ef83beb90101e8d9c762a97ecbdcef54606ad568b8",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/536998a813b3d69bf6d064ef83beb90101e8d9c762a97ecbdcef54606ad568b8",
+      "bytes": 2141,
+      "sha256": "536998a813b3d69bf6d064ef83beb90101e8d9c762a97ecbdcef54606ad568b8"
+    },
+    {
+      "path": "working/sdk/blobs/588c2c5428b257e4ea95e1eedabe4cde0dff0ba3b9123abbcf89dc39ac31dd94",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/588c2c5428b257e4ea95e1eedabe4cde0dff0ba3b9123abbcf89dc39ac31dd94",
+      "bytes": 24237,
+      "sha256": "588c2c5428b257e4ea95e1eedabe4cde0dff0ba3b9123abbcf89dc39ac31dd94"
+    },
+    {
+      "path": "working/sdk/blobs/5a5b944068f9c85c8c2d5b1a1542923cf65c23d7502610f9155ec09f5a63e735",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/5a5b944068f9c85c8c2d5b1a1542923cf65c23d7502610f9155ec09f5a63e735",
+      "bytes": 5196,
+      "sha256": "5a5b944068f9c85c8c2d5b1a1542923cf65c23d7502610f9155ec09f5a63e735"
+    },
+    {
+      "path": "working/sdk/blobs/62bd25f00b99ff770801c9fadd712682af5fac72b7d95c2a929891bc171ff303",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/62bd25f00b99ff770801c9fadd712682af5fac72b7d95c2a929891bc171ff303",
+      "bytes": 8193,
+      "sha256": "62bd25f00b99ff770801c9fadd712682af5fac72b7d95c2a929891bc171ff303"
+    },
+    {
+      "path": "working/sdk/blobs/656d4f0d3d3137ac27115d9d54832213fb2a9bf97e51ed90346d8930d9540119",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/656d4f0d3d3137ac27115d9d54832213fb2a9bf97e51ed90346d8930d9540119",
+      "bytes": 3015,
+      "sha256": "656d4f0d3d3137ac27115d9d54832213fb2a9bf97e51ed90346d8930d9540119"
+    },
+    {
+      "path": "working/sdk/blobs/666e91d4a6ed4261ecdd7cc6d5546233c108ba727d118d6938b6447c374a920e",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/666e91d4a6ed4261ecdd7cc6d5546233c108ba727d118d6938b6447c374a920e",
+      "bytes": 6397,
+      "sha256": "666e91d4a6ed4261ecdd7cc6d5546233c108ba727d118d6938b6447c374a920e"
+    },
+    {
+      "path": "working/sdk/blobs/69cd9a1428e71057f99a1bc51c54e9e7438b29297e229047feab7bbf0f301a06",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/69cd9a1428e71057f99a1bc51c54e9e7438b29297e229047feab7bbf0f301a06",
+      "bytes": 4345,
+      "sha256": "69cd9a1428e71057f99a1bc51c54e9e7438b29297e229047feab7bbf0f301a06"
+    },
+    {
+      "path": "working/sdk/blobs/6d23b3a4fc812ead83ee43b8b3771618d3af2783f3edc811667c9b26ebcca018",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/6d23b3a4fc812ead83ee43b8b3771618d3af2783f3edc811667c9b26ebcca018",
+      "bytes": 5884,
+      "sha256": "6d23b3a4fc812ead83ee43b8b3771618d3af2783f3edc811667c9b26ebcca018"
+    },
+    {
+      "path": "working/sdk/blobs/6f655afb70314c7d38f1ca44630d31bbb4042a92ca52d3107e27651e63e8b180",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/6f655afb70314c7d38f1ca44630d31bbb4042a92ca52d3107e27651e63e8b180",
+      "bytes": 25913,
+      "sha256": "6f655afb70314c7d38f1ca44630d31bbb4042a92ca52d3107e27651e63e8b180"
+    },
+    {
+      "path": "working/sdk/blobs/741fde00e54bc3fdac738b9f435e8cc2921030fe754b053206feefa9856378c7",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/741fde00e54bc3fdac738b9f435e8cc2921030fe754b053206feefa9856378c7",
+      "bytes": 6803,
+      "sha256": "741fde00e54bc3fdac738b9f435e8cc2921030fe754b053206feefa9856378c7"
+    },
+    {
+      "path": "working/sdk/blobs/88fa4ab3ea88019ee79f52ac7d3794ff448dbe7f876e43f1b816de7113909071",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/88fa4ab3ea88019ee79f52ac7d3794ff448dbe7f876e43f1b816de7113909071",
+      "bytes": 9226,
+      "sha256": "88fa4ab3ea88019ee79f52ac7d3794ff448dbe7f876e43f1b816de7113909071"
+    },
+    {
+      "path": "working/sdk/blobs/92dfd9d4db24f7544c93ba380aff3f1e6dc7936f66e1634ce19cf5e3d561606a",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/92dfd9d4db24f7544c93ba380aff3f1e6dc7936f66e1634ce19cf5e3d561606a",
+      "bytes": 5770,
+      "sha256": "92dfd9d4db24f7544c93ba380aff3f1e6dc7936f66e1634ce19cf5e3d561606a"
+    },
+    {
+      "path": "working/sdk/blobs/971bfd55d15d4ff1d834b9b302d26e034615f98e9560fad62930edd85788572b",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/971bfd55d15d4ff1d834b9b302d26e034615f98e9560fad62930edd85788572b",
+      "bytes": 1823,
+      "sha256": "971bfd55d15d4ff1d834b9b302d26e034615f98e9560fad62930edd85788572b"
+    },
+    {
+      "path": "working/sdk/blobs/a03898da2f561eed5335fec7dbc5fe521ce137e5b6dd4e1dda8ce0631be18ef7",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/a03898da2f561eed5335fec7dbc5fe521ce137e5b6dd4e1dda8ce0631be18ef7",
+      "bytes": 2543,
+      "sha256": "a03898da2f561eed5335fec7dbc5fe521ce137e5b6dd4e1dda8ce0631be18ef7"
+    },
+    {
+      "path": "working/sdk/blobs/a25a1ef4b5882c883cb8e47600f3355c81187635798733c23b2762816c73cc4f",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/a25a1ef4b5882c883cb8e47600f3355c81187635798733c23b2762816c73cc4f",
+      "bytes": 3991,
+      "sha256": "a25a1ef4b5882c883cb8e47600f3355c81187635798733c23b2762816c73cc4f"
+    },
+    {
+      "path": "working/sdk/blobs/a48ddc4575bd526110dbbd1cc9a81f38fe965bf6a3f64faf7f62f784076321c0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/a48ddc4575bd526110dbbd1cc9a81f38fe965bf6a3f64faf7f62f784076321c0",
+      "bytes": 26149,
+      "sha256": "a48ddc4575bd526110dbbd1cc9a81f38fe965bf6a3f64faf7f62f784076321c0"
+    },
+    {
+      "path": "working/sdk/blobs/aa16c2bdbe74383b87b47fee878ac75a85253b8e289ad618a30ae019c0a44cfe",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/aa16c2bdbe74383b87b47fee878ac75a85253b8e289ad618a30ae019c0a44cfe",
+      "bytes": 7399,
+      "sha256": "aa16c2bdbe74383b87b47fee878ac75a85253b8e289ad618a30ae019c0a44cfe"
+    },
+    {
+      "path": "working/sdk/blobs/ad31c87f03dbdbf181d81a4747227bff86bba6b5de6e4b4fb500bc3b79520c57",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/ad31c87f03dbdbf181d81a4747227bff86bba6b5de6e4b4fb500bc3b79520c57",
+      "bytes": 4523,
+      "sha256": "ad31c87f03dbdbf181d81a4747227bff86bba6b5de6e4b4fb500bc3b79520c57"
+    },
+    {
+      "path": "working/sdk/blobs/bb408798ff4b628fd54631bc020726f61cd915d9264ca9cef830e6ef75244eaf",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/bb408798ff4b628fd54631bc020726f61cd915d9264ca9cef830e6ef75244eaf",
+      "bytes": 3969,
+      "sha256": "bb408798ff4b628fd54631bc020726f61cd915d9264ca9cef830e6ef75244eaf"
+    },
+    {
+      "path": "working/sdk/blobs/bbf16185871b5fbe0bee85d63482f75ba062182e81f541a112fb396144c153be",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/bbf16185871b5fbe0bee85d63482f75ba062182e81f541a112fb396144c153be",
+      "bytes": 26160,
+      "sha256": "bbf16185871b5fbe0bee85d63482f75ba062182e81f541a112fb396144c153be"
+    },
+    {
+      "path": "working/sdk/blobs/c14831b83971e1d87f9de930e34c64bf3afd206b7828e235a3504e1bd81238c8",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/c14831b83971e1d87f9de930e34c64bf3afd206b7828e235a3504e1bd81238c8",
+      "bytes": 7449,
+      "sha256": "c14831b83971e1d87f9de930e34c64bf3afd206b7828e235a3504e1bd81238c8"
+    },
+    {
+      "path": "working/sdk/blobs/c4d1c7bc974a6627366c8c398c12c92d292ad314c7f92f27473eb2102fc1e75f",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/c4d1c7bc974a6627366c8c398c12c92d292ad314c7f92f27473eb2102fc1e75f",
+      "bytes": 8648,
+      "sha256": "c4d1c7bc974a6627366c8c398c12c92d292ad314c7f92f27473eb2102fc1e75f"
+    },
+    {
+      "path": "working/sdk/blobs/ce7eb73ea87bb703109e36d23a4a865649f18844744034e493b34e44cc762b05",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/ce7eb73ea87bb703109e36d23a4a865649f18844744034e493b34e44cc762b05",
+      "bytes": 2563,
+      "sha256": "ce7eb73ea87bb703109e36d23a4a865649f18844744034e493b34e44cc762b05"
+    },
+    {
+      "path": "working/sdk/blobs/cfb6e4e27e6a4b4323f8e94f4e7dee76bccc176984e61bf5acabc8a7f015d9c8",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/cfb6e4e27e6a4b4323f8e94f4e7dee76bccc176984e61bf5acabc8a7f015d9c8",
+      "bytes": 9170,
+      "sha256": "cfb6e4e27e6a4b4323f8e94f4e7dee76bccc176984e61bf5acabc8a7f015d9c8"
+    },
+    {
+      "path": "working/sdk/blobs/d53b476b6e170749fccc8998997bf9eb51c49d3af82c6ac45b08a5a6c87f743e",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/d53b476b6e170749fccc8998997bf9eb51c49d3af82c6ac45b08a5a6c87f743e",
+      "bytes": 23662,
+      "sha256": "d53b476b6e170749fccc8998997bf9eb51c49d3af82c6ac45b08a5a6c87f743e"
+    },
+    {
+      "path": "working/sdk/blobs/d5aa0334ef0c8a5d76e7f02d2e4d27709cc5675e4c63d2d0b6a9a8c36da02392",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/d5aa0334ef0c8a5d76e7f02d2e4d27709cc5675e4c63d2d0b6a9a8c36da02392",
+      "bytes": 3595,
+      "sha256": "d5aa0334ef0c8a5d76e7f02d2e4d27709cc5675e4c63d2d0b6a9a8c36da02392"
+    },
+    {
+      "path": "working/sdk/blobs/dc2ee5408cb1d7f8d4dc4a43d3eed3a500223c011ff3e637b2d1b58b30c6e3f0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/dc2ee5408cb1d7f8d4dc4a43d3eed3a500223c011ff3e637b2d1b58b30c6e3f0",
+      "bytes": 3313,
+      "sha256": "dc2ee5408cb1d7f8d4dc4a43d3eed3a500223c011ff3e637b2d1b58b30c6e3f0"
+    },
+    {
+      "path": "working/sdk/blobs/ffffadfd4ed2add9ddff98a2723140d4d56864aca942b76a49652e3e5f089896",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/blobs/ffffadfd4ed2add9ddff98a2723140d4d56864aca942b76a49652e3e5f089896",
+      "bytes": 5787,
+      "sha256": "ffffadfd4ed2add9ddff98a2723140d4d56864aca942b76a49652e3e5f089896"
+    },
+    {
+      "path": "working/sdk/run.py",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/sdk/run.py",
+      "bytes": 1107,
+      "sha256": "42d43bd136948a582ec0c141739897040176b51b5525b9958185d5f91f90e2fc"
+    },
+    {
+      "path": "working/source-blobs/029e5f19e608fd881004ab178273bc092bbb0ce467ee146fbcc32143afec0eb6",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/029e5f19e608fd881004ab178273bc092bbb0ce467ee146fbcc32143afec0eb6",
+      "bytes": 67485,
+      "sha256": "029e5f19e608fd881004ab178273bc092bbb0ce467ee146fbcc32143afec0eb6"
+    },
+    {
+      "path": "working/source-blobs/0494a1b0609144ff789585ce626ef3cd6a47c1d18c6ec0cb083b6c5ff972e47e",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/0494a1b0609144ff789585ce626ef3cd6a47c1d18c6ec0cb083b6c5ff972e47e",
+      "bytes": 10441,
+      "sha256": "0494a1b0609144ff789585ce626ef3cd6a47c1d18c6ec0cb083b6c5ff972e47e"
+    },
+    {
+      "path": "working/source-blobs/04ae2a08f11aa4a62b85e73541fbb231d0badf24fd31c39cb73b44b317a186e6",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/04ae2a08f11aa4a62b85e73541fbb231d0badf24fd31c39cb73b44b317a186e6",
+      "bytes": 14481,
+      "sha256": "04ae2a08f11aa4a62b85e73541fbb231d0badf24fd31c39cb73b44b317a186e6"
+    },
+    {
+      "path": "working/source-blobs/052931230d170b5f5a0803169b54415dcae1e9de4c00d27211c10c77dd3ccc03",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/052931230d170b5f5a0803169b54415dcae1e9de4c00d27211c10c77dd3ccc03",
+      "bytes": 72606,
+      "sha256": "052931230d170b5f5a0803169b54415dcae1e9de4c00d27211c10c77dd3ccc03"
+    },
+    {
+      "path": "working/source-blobs/070b11fe104df5109deb4c2bb16ba8f2c7712e5dc76f8f6a1b587a471bdab8be",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/070b11fe104df5109deb4c2bb16ba8f2c7712e5dc76f8f6a1b587a471bdab8be",
+      "bytes": 4556,
+      "sha256": "070b11fe104df5109deb4c2bb16ba8f2c7712e5dc76f8f6a1b587a471bdab8be"
+    },
+    {
+      "path": "working/source-blobs/098be786629a5054897df1aeb3036d82a630d9118f258736df5aad561d4fc58c",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/098be786629a5054897df1aeb3036d82a630d9118f258736df5aad561d4fc58c",
+      "bytes": 44140,
+      "sha256": "098be786629a5054897df1aeb3036d82a630d9118f258736df5aad561d4fc58c"
+    },
+    {
+      "path": "working/source-blobs/09a83868726d18741c28c0d36848d0848cb6ad3cbbe41b409363faa5bb528e68",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/09a83868726d18741c28c0d36848d0848cb6ad3cbbe41b409363faa5bb528e68",
+      "bytes": 6244,
+      "sha256": "09a83868726d18741c28c0d36848d0848cb6ad3cbbe41b409363faa5bb528e68"
+    },
+    {
+      "path": "working/source-blobs/0c13489f0ecc0207358478edd444fcfb4c1f45aa07929f59c07a70e06404eba1",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/0c13489f0ecc0207358478edd444fcfb4c1f45aa07929f59c07a70e06404eba1",
+      "bytes": 8513,
+      "sha256": "0c13489f0ecc0207358478edd444fcfb4c1f45aa07929f59c07a70e06404eba1"
+    },
+    {
+      "path": "working/source-blobs/0eb1ba8b4429f90482209cdff9656fc93d4bc36c711e570727f095f69438d306",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/0eb1ba8b4429f90482209cdff9656fc93d4bc36c711e570727f095f69438d306",
+      "bytes": 365570,
+      "sha256": "0eb1ba8b4429f90482209cdff9656fc93d4bc36c711e570727f095f69438d306"
+    },
+    {
+      "path": "working/source-blobs/11a3e15f0a4c95a85088ad027b871b5497cdd24703847f6d516852bd58b1eb29",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/11a3e15f0a4c95a85088ad027b871b5497cdd24703847f6d516852bd58b1eb29",
+      "bytes": 7490,
+      "sha256": "11a3e15f0a4c95a85088ad027b871b5497cdd24703847f6d516852bd58b1eb29"
+    },
+    {
+      "path": "working/source-blobs/11caae35677224268d7dd9beb346be86913b8446664d5a2d387507aaa770e1e5",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/11caae35677224268d7dd9beb346be86913b8446664d5a2d387507aaa770e1e5",
+      "bytes": 3082,
+      "sha256": "11caae35677224268d7dd9beb346be86913b8446664d5a2d387507aaa770e1e5"
+    },
+    {
+      "path": "working/source-blobs/12154e14f1fff8ddfb9fd036ba51b5d1e5f77d9431e4e5d91b3b7f2653d37d82",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/12154e14f1fff8ddfb9fd036ba51b5d1e5f77d9431e4e5d91b3b7f2653d37d82",
+      "bytes": 24926,
+      "sha256": "12154e14f1fff8ddfb9fd036ba51b5d1e5f77d9431e4e5d91b3b7f2653d37d82"
+    },
+    {
+      "path": "working/source-blobs/1b9b9cd20002c1ffa17792fab10b295bac49dcabe183aba041e8356c3c7252d7",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/1b9b9cd20002c1ffa17792fab10b295bac49dcabe183aba041e8356c3c7252d7",
+      "bytes": 5133,
+      "sha256": "1b9b9cd20002c1ffa17792fab10b295bac49dcabe183aba041e8356c3c7252d7"
+    },
+    {
+      "path": "working/source-blobs/1bdeb382e41838657a776c3e4912673395339d82b7385d770af2b2f11e116ddf",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/1bdeb382e41838657a776c3e4912673395339d82b7385d770af2b2f11e116ddf",
+      "bytes": 8575,
+      "sha256": "1bdeb382e41838657a776c3e4912673395339d82b7385d770af2b2f11e116ddf"
+    },
+    {
+      "path": "working/source-blobs/1bf8db92a68fe2454ec70afdc86103754ddbe5b1d520df978a9c43ef341ee7ee",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/1bf8db92a68fe2454ec70afdc86103754ddbe5b1d520df978a9c43ef341ee7ee",
+      "bytes": 1090024,
+      "sha256": "1bf8db92a68fe2454ec70afdc86103754ddbe5b1d520df978a9c43ef341ee7ee"
+    },
+    {
+      "path": "working/source-blobs/2799e026725872f12a2be1c84683af922a75f03794eb221c226ce8367a5195cc",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/2799e026725872f12a2be1c84683af922a75f03794eb221c226ce8367a5195cc",
+      "bytes": 6217,
+      "sha256": "2799e026725872f12a2be1c84683af922a75f03794eb221c226ce8367a5195cc"
+    },
+    {
+      "path": "working/source-blobs/285193f26dbf7fe61cb4a1b42d4f570915621cd7c2185640ca897121a9351f40",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/285193f26dbf7fe61cb4a1b42d4f570915621cd7c2185640ca897121a9351f40",
+      "bytes": 127836,
+      "sha256": "285193f26dbf7fe61cb4a1b42d4f570915621cd7c2185640ca897121a9351f40"
+    },
+    {
+      "path": "working/source-blobs/2f89387d4ba51d0945690d9548acf83510535fd5ca11076f09ba3997f161e7ff",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/2f89387d4ba51d0945690d9548acf83510535fd5ca11076f09ba3997f161e7ff",
+      "bytes": 11764,
+      "sha256": "2f89387d4ba51d0945690d9548acf83510535fd5ca11076f09ba3997f161e7ff"
+    },
+    {
+      "path": "working/source-blobs/2fb704044daf8dda581401a979b4e8e920b338b868e12b7ab61e78e483ff595a",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/2fb704044daf8dda581401a979b4e8e920b338b868e12b7ab61e78e483ff595a",
+      "bytes": 66669,
+      "sha256": "2fb704044daf8dda581401a979b4e8e920b338b868e12b7ab61e78e483ff595a"
+    },
+    {
+      "path": "working/source-blobs/3149bc4bbb0a07deae1b90e72148dd0b84a7364922111f2b2e2a565645d00a84",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/3149bc4bbb0a07deae1b90e72148dd0b84a7364922111f2b2e2a565645d00a84",
+      "bytes": 3960,
+      "sha256": "3149bc4bbb0a07deae1b90e72148dd0b84a7364922111f2b2e2a565645d00a84"
+    },
+    {
+      "path": "working/source-blobs/3453f323a73ec5fc6babc7e4029cc6076813ef4eadb005135a0773b2d951a373",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/3453f323a73ec5fc6babc7e4029cc6076813ef4eadb005135a0773b2d951a373",
+      "bytes": 16792,
+      "sha256": "3453f323a73ec5fc6babc7e4029cc6076813ef4eadb005135a0773b2d951a373"
+    },
+    {
+      "path": "working/source-blobs/3465b1d5ef997b8921c337502452e7392877715e1302dcd52d8ab90bbdbdc1a3",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/3465b1d5ef997b8921c337502452e7392877715e1302dcd52d8ab90bbdbdc1a3",
+      "bytes": 5186,
+      "sha256": "3465b1d5ef997b8921c337502452e7392877715e1302dcd52d8ab90bbdbdc1a3"
+    },
+    {
+      "path": "working/source-blobs/416230b73ef0f5a43730e03c8004beda0343dcaa383910e505cc4da42b1fb76b",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/416230b73ef0f5a43730e03c8004beda0343dcaa383910e505cc4da42b1fb76b",
+      "bytes": 116470,
+      "sha256": "416230b73ef0f5a43730e03c8004beda0343dcaa383910e505cc4da42b1fb76b"
+    },
+    {
+      "path": "working/source-blobs/4660fdafa956c6b56c88c841d17615faf65d023ad79c10fab1e7ab3ac30e5fb6",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/4660fdafa956c6b56c88c841d17615faf65d023ad79c10fab1e7ab3ac30e5fb6",
+      "bytes": 364289,
+      "sha256": "4660fdafa956c6b56c88c841d17615faf65d023ad79c10fab1e7ab3ac30e5fb6"
+    },
+    {
+      "path": "working/source-blobs/4e614872ce110aa279b7af7c8b12933a12f8043b1435cf4f39a9af64fb2d4426",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/4e614872ce110aa279b7af7c8b12933a12f8043b1435cf4f39a9af64fb2d4426",
+      "bytes": 33107,
+      "sha256": "4e614872ce110aa279b7af7c8b12933a12f8043b1435cf4f39a9af64fb2d4426"
+    },
+    {
+      "path": "working/source-blobs/4fb0d84e7a137013a69452daebc5a0f0f8b9ca028fa4afe106e37178e6e9e964",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/4fb0d84e7a137013a69452daebc5a0f0f8b9ca028fa4afe106e37178e6e9e964",
+      "bytes": 67909,
+      "sha256": "4fb0d84e7a137013a69452daebc5a0f0f8b9ca028fa4afe106e37178e6e9e964"
+    },
+    {
+      "path": "working/source-blobs/506f95b1abb4e9bbe5a19532ac2384b3e9fa464bb447dfcf2819cfca8d7665e4",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/506f95b1abb4e9bbe5a19532ac2384b3e9fa464bb447dfcf2819cfca8d7665e4",
+      "bytes": 8367,
+      "sha256": "506f95b1abb4e9bbe5a19532ac2384b3e9fa464bb447dfcf2819cfca8d7665e4"
+    },
+    {
+      "path": "working/source-blobs/536998a813b3d69bf6d064ef83beb90101e8d9c762a97ecbdcef54606ad568b8",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/536998a813b3d69bf6d064ef83beb90101e8d9c762a97ecbdcef54606ad568b8",
+      "bytes": 2141,
+      "sha256": "536998a813b3d69bf6d064ef83beb90101e8d9c762a97ecbdcef54606ad568b8"
+    },
+    {
+      "path": "working/source-blobs/588c2c5428b257e4ea95e1eedabe4cde0dff0ba3b9123abbcf89dc39ac31dd94",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/588c2c5428b257e4ea95e1eedabe4cde0dff0ba3b9123abbcf89dc39ac31dd94",
+      "bytes": 24237,
+      "sha256": "588c2c5428b257e4ea95e1eedabe4cde0dff0ba3b9123abbcf89dc39ac31dd94"
+    },
+    {
+      "path": "working/source-blobs/62154481877540b81ede4af613c47155cfd5a927eb71cc82b7e013f91b1d9e00",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/62154481877540b81ede4af613c47155cfd5a927eb71cc82b7e013f91b1d9e00",
+      "bytes": 21157,
+      "sha256": "62154481877540b81ede4af613c47155cfd5a927eb71cc82b7e013f91b1d9e00"
+    },
+    {
+      "path": "working/source-blobs/629253d167b8ccfb9204386d0048fe7a8e6c123651d5e3881845cbb362f9bc4c",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/629253d167b8ccfb9204386d0048fe7a8e6c123651d5e3881845cbb362f9bc4c",
+      "bytes": 5626,
+      "sha256": "629253d167b8ccfb9204386d0048fe7a8e6c123651d5e3881845cbb362f9bc4c"
+    },
+    {
+      "path": "working/source-blobs/62927356655452c53eb66ecca894c31306af52f538384d3f92610d5ed73201c0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/62927356655452c53eb66ecca894c31306af52f538384d3f92610d5ed73201c0",
+      "bytes": 126677,
+      "sha256": "62927356655452c53eb66ecca894c31306af52f538384d3f92610d5ed73201c0"
+    },
+    {
+      "path": "working/source-blobs/66665bcd9bac01db14392527cddca9fdbbc276c9bb7d489d0da7215725be647f",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/66665bcd9bac01db14392527cddca9fdbbc276c9bb7d489d0da7215725be647f",
+      "bytes": 10919,
+      "sha256": "66665bcd9bac01db14392527cddca9fdbbc276c9bb7d489d0da7215725be647f"
+    },
+    {
+      "path": "working/source-blobs/6b0cad48fddd3e617fe2e3f4895d790363ec72f3460b61c60e7a98135a120ba6",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/6b0cad48fddd3e617fe2e3f4895d790363ec72f3460b61c60e7a98135a120ba6",
+      "bytes": 15056,
+      "sha256": "6b0cad48fddd3e617fe2e3f4895d790363ec72f3460b61c60e7a98135a120ba6"
+    },
+    {
+      "path": "working/source-blobs/6d23b3a4fc812ead83ee43b8b3771618d3af2783f3edc811667c9b26ebcca018",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/6d23b3a4fc812ead83ee43b8b3771618d3af2783f3edc811667c9b26ebcca018",
+      "bytes": 5884,
+      "sha256": "6d23b3a4fc812ead83ee43b8b3771618d3af2783f3edc811667c9b26ebcca018"
+    },
+    {
+      "path": "working/source-blobs/6ffd32d4f848509f47d80bca193bf0b14e6a197c48ae056176f3b8444ded879f",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/6ffd32d4f848509f47d80bca193bf0b14e6a197c48ae056176f3b8444ded879f",
+      "bytes": 8177,
+      "sha256": "6ffd32d4f848509f47d80bca193bf0b14e6a197c48ae056176f3b8444ded879f"
+    },
+    {
+      "path": "working/source-blobs/712148aa263bd2174b8a9fc681bf3ef93c68e778eb67a860f1a4cedddf0e4006",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/712148aa263bd2174b8a9fc681bf3ef93c68e778eb67a860f1a4cedddf0e4006",
+      "bytes": 4338,
+      "sha256": "712148aa263bd2174b8a9fc681bf3ef93c68e778eb67a860f1a4cedddf0e4006"
+    },
+    {
+      "path": "working/source-blobs/7123a66d515a89954b47546906d7b2952f2f0d1eee1bb8523c5ae86e14179114",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/7123a66d515a89954b47546906d7b2952f2f0d1eee1bb8523c5ae86e14179114",
+      "bytes": 32939,
+      "sha256": "7123a66d515a89954b47546906d7b2952f2f0d1eee1bb8523c5ae86e14179114"
+    },
+    {
+      "path": "working/source-blobs/725c316873ab3721dcc568d77ca2a1b3c53d6782957aab67ec298a64f8586eb9",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/725c316873ab3721dcc568d77ca2a1b3c53d6782957aab67ec298a64f8586eb9",
+      "bytes": 8568,
+      "sha256": "725c316873ab3721dcc568d77ca2a1b3c53d6782957aab67ec298a64f8586eb9"
+    },
+    {
+      "path": "working/source-blobs/741fde00e54bc3fdac738b9f435e8cc2921030fe754b053206feefa9856378c7",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/741fde00e54bc3fdac738b9f435e8cc2921030fe754b053206feefa9856378c7",
+      "bytes": 6803,
+      "sha256": "741fde00e54bc3fdac738b9f435e8cc2921030fe754b053206feefa9856378c7"
+    },
+    {
+      "path": "working/source-blobs/811bb68c88fb3a2bb6639d89aac32917bf219be2eaee0e06e507e6c41755a8ce",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/811bb68c88fb3a2bb6639d89aac32917bf219be2eaee0e06e507e6c41755a8ce",
+      "bytes": 14597,
+      "sha256": "811bb68c88fb3a2bb6639d89aac32917bf219be2eaee0e06e507e6c41755a8ce"
+    },
+    {
+      "path": "working/source-blobs/842e17b00b02bebe9ec68ebdde91f9fa865fa058d9390d1131dfa4918a929af9",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/842e17b00b02bebe9ec68ebdde91f9fa865fa058d9390d1131dfa4918a929af9",
+      "bytes": 8575,
+      "sha256": "842e17b00b02bebe9ec68ebdde91f9fa865fa058d9390d1131dfa4918a929af9"
+    },
+    {
+      "path": "working/source-blobs/848bfdeb24135c538884601ed231c2238a7c4e35bb8a684ef6aa0aa18e3ee76d",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/848bfdeb24135c538884601ed231c2238a7c4e35bb8a684ef6aa0aa18e3ee76d",
+      "bytes": 9221,
+      "sha256": "848bfdeb24135c538884601ed231c2238a7c4e35bb8a684ef6aa0aa18e3ee76d"
+    },
+    {
+      "path": "working/source-blobs/88fa4ab3ea88019ee79f52ac7d3794ff448dbe7f876e43f1b816de7113909071",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/88fa4ab3ea88019ee79f52ac7d3794ff448dbe7f876e43f1b816de7113909071",
+      "bytes": 9226,
+      "sha256": "88fa4ab3ea88019ee79f52ac7d3794ff448dbe7f876e43f1b816de7113909071"
+    },
+    {
+      "path": "working/source-blobs/927e04f21f591c9b88a50f5d7ba03a6bf0fe624e0da2aa5d0c79d794610d5db6",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/927e04f21f591c9b88a50f5d7ba03a6bf0fe624e0da2aa5d0c79d794610d5db6",
+      "bytes": 33574,
+      "sha256": "927e04f21f591c9b88a50f5d7ba03a6bf0fe624e0da2aa5d0c79d794610d5db6"
+    },
+    {
+      "path": "working/source-blobs/9377f578de0886ff4e5d9c9d4be641275d100f056c4aab9fefc4c8ac412ce201",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/9377f578de0886ff4e5d9c9d4be641275d100f056c4aab9fefc4c8ac412ce201",
+      "bytes": 15537,
+      "sha256": "9377f578de0886ff4e5d9c9d4be641275d100f056c4aab9fefc4c8ac412ce201"
+    },
+    {
+      "path": "working/source-blobs/9d9288e77a562dc250f570d1199d92d9e3e03efce9dec23e31f644123e012684",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/9d9288e77a562dc250f570d1199d92d9e3e03efce9dec23e31f644123e012684",
+      "bytes": 365431,
+      "sha256": "9d9288e77a562dc250f570d1199d92d9e3e03efce9dec23e31f644123e012684"
+    },
+    {
+      "path": "working/source-blobs/9ebc434c4eb916a0c3a6f8672098a3d2a2ad9134c1627a6ec2707df7f60fd293",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/9ebc434c4eb916a0c3a6f8672098a3d2a2ad9134c1627a6ec2707df7f60fd293",
+      "bytes": 20726,
+      "sha256": "9ebc434c4eb916a0c3a6f8672098a3d2a2ad9134c1627a6ec2707df7f60fd293"
+    },
+    {
+      "path": "working/source-blobs/9f53303ba8fbd85f24603695f093af10a9cd629e28348ed13b3baa4aa2375c59",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/9f53303ba8fbd85f24603695f093af10a9cd629e28348ed13b3baa4aa2375c59",
+      "bytes": 6564,
+      "sha256": "9f53303ba8fbd85f24603695f093af10a9cd629e28348ed13b3baa4aa2375c59"
+    },
+    {
+      "path": "working/source-blobs/a19ece97425398f137f87b39c9bff867daa8db4a662efe6cf4d254599b65093a",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a19ece97425398f137f87b39c9bff867daa8db4a662efe6cf4d254599b65093a",
+      "bytes": 24877,
+      "sha256": "a19ece97425398f137f87b39c9bff867daa8db4a662efe6cf4d254599b65093a"
+    },
+    {
+      "path": "working/source-blobs/a1d739a168c25dff7481be2a35df392143d1a5352f0ee249a9dcbdc05b72e605",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a1d739a168c25dff7481be2a35df392143d1a5352f0ee249a9dcbdc05b72e605",
+      "bytes": 9060,
+      "sha256": "a1d739a168c25dff7481be2a35df392143d1a5352f0ee249a9dcbdc05b72e605"
+    },
+    {
+      "path": "working/source-blobs/a48ddc4575bd526110dbbd1cc9a81f38fe965bf6a3f64faf7f62f784076321c0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a48ddc4575bd526110dbbd1cc9a81f38fe965bf6a3f64faf7f62f784076321c0",
+      "bytes": 26149,
+      "sha256": "a48ddc4575bd526110dbbd1cc9a81f38fe965bf6a3f64faf7f62f784076321c0"
+    },
+    {
+      "path": "working/source-blobs/a4b778b044366ed826e6bdb1b648eabd2328920ab627ac9be961a18214f2a113",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a4b778b044366ed826e6bdb1b648eabd2328920ab627ac9be961a18214f2a113",
+      "bytes": 2969,
+      "sha256": "a4b778b044366ed826e6bdb1b648eabd2328920ab627ac9be961a18214f2a113"
+    },
+    {
+      "path": "working/source-blobs/a520e9cc62cc3acd03cc7494c663a349d58b4401922288569f3965d820ddd8d3",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a520e9cc62cc3acd03cc7494c663a349d58b4401922288569f3965d820ddd8d3",
+      "bytes": 1088528,
+      "sha256": "a520e9cc62cc3acd03cc7494c663a349d58b4401922288569f3965d820ddd8d3"
+    },
+    {
+      "path": "working/source-blobs/a5fd92cbda152e454a78498a3017d7b2275795f3ed02d824fb419bbd96615e14",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a5fd92cbda152e454a78498a3017d7b2275795f3ed02d824fb419bbd96615e14",
+      "bytes": 7939,
+      "sha256": "a5fd92cbda152e454a78498a3017d7b2275795f3ed02d824fb419bbd96615e14"
+    },
+    {
+      "path": "working/source-blobs/a746840bd83005c8a8f35bcdfc230307b7bd2e72f5ac2269abb947ea8687c7e9",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a746840bd83005c8a8f35bcdfc230307b7bd2e72f5ac2269abb947ea8687c7e9",
+      "bytes": 67113,
+      "sha256": "a746840bd83005c8a8f35bcdfc230307b7bd2e72f5ac2269abb947ea8687c7e9"
+    },
+    {
+      "path": "working/source-blobs/a7923e6005d029be467d4009c181bb2936de3304e12fea3770c3c53981c66e00",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a7923e6005d029be467d4009c181bb2936de3304e12fea3770c3c53981c66e00",
+      "bytes": 126675,
+      "sha256": "a7923e6005d029be467d4009c181bb2936de3304e12fea3770c3c53981c66e00"
+    },
+    {
+      "path": "working/source-blobs/a7f2f53124938f792cf63c4d5d70d3a168a37f596ca7ce7028e020ff25446d3b",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a7f2f53124938f792cf63c4d5d70d3a168a37f596ca7ce7028e020ff25446d3b",
+      "bytes": 6228,
+      "sha256": "a7f2f53124938f792cf63c4d5d70d3a168a37f596ca7ce7028e020ff25446d3b"
+    },
+    {
+      "path": "working/source-blobs/a9f85cdecb46cea2e4387d29b5bd165f359c5f84d20206112c9dd6a188112da9",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/a9f85cdecb46cea2e4387d29b5bd165f359c5f84d20206112c9dd6a188112da9",
+      "bytes": 67113,
+      "sha256": "a9f85cdecb46cea2e4387d29b5bd165f359c5f84d20206112c9dd6a188112da9"
+    },
+    {
+      "path": "working/source-blobs/ad31c87f03dbdbf181d81a4747227bff86bba6b5de6e4b4fb500bc3b79520c57",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/ad31c87f03dbdbf181d81a4747227bff86bba6b5de6e4b4fb500bc3b79520c57",
+      "bytes": 4523,
+      "sha256": "ad31c87f03dbdbf181d81a4747227bff86bba6b5de6e4b4fb500bc3b79520c57"
+    },
+    {
+      "path": "working/source-blobs/b1d2a3068e814e3f25218dedbc48248758e09b1bc75ab67d0239bcf16c60f859",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/b1d2a3068e814e3f25218dedbc48248758e09b1bc75ab67d0239bcf16c60f859",
+      "bytes": 25057,
+      "sha256": "b1d2a3068e814e3f25218dedbc48248758e09b1bc75ab67d0239bcf16c60f859"
+    },
+    {
+      "path": "working/source-blobs/b240c2bb1b4e31d5d31ebf27bab987515b4383c1e0fd862225cdf5bd00297672",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/b240c2bb1b4e31d5d31ebf27bab987515b4383c1e0fd862225cdf5bd00297672",
+      "bytes": 72747,
+      "sha256": "b240c2bb1b4e31d5d31ebf27bab987515b4383c1e0fd862225cdf5bd00297672"
+    },
+    {
+      "path": "working/source-blobs/b79261ee065ba3d8e73e3d2e60ff61c0a26415c5fee7e832a584b0ec7185db7d",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/b79261ee065ba3d8e73e3d2e60ff61c0a26415c5fee7e832a584b0ec7185db7d",
+      "bytes": 11112,
+      "sha256": "b79261ee065ba3d8e73e3d2e60ff61c0a26415c5fee7e832a584b0ec7185db7d"
+    },
+    {
+      "path": "working/source-blobs/bad453d24891f506b31747c1f08b9b5fbd12923fe6eb602b6602634880315da2",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/bad453d24891f506b31747c1f08b9b5fbd12923fe6eb602b6602634880315da2",
+      "bytes": 129,
+      "sha256": "bad453d24891f506b31747c1f08b9b5fbd12923fe6eb602b6602634880315da2"
+    },
+    {
+      "path": "working/source-blobs/bbf632af88c19a70233f5dae30ab483dc55d22c8c45d8b585092dd123230a2de",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/bbf632af88c19a70233f5dae30ab483dc55d22c8c45d8b585092dd123230a2de",
+      "bytes": 25134,
+      "sha256": "bbf632af88c19a70233f5dae30ab483dc55d22c8c45d8b585092dd123230a2de"
+    },
+    {
+      "path": "working/source-blobs/bd8605f2589a56ab0bd6d9dbc4e67a408d320f10974eae33f364d21b12b91de0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/bd8605f2589a56ab0bd6d9dbc4e67a408d320f10974eae33f364d21b12b91de0",
+      "bytes": 16007,
+      "sha256": "bd8605f2589a56ab0bd6d9dbc4e67a408d320f10974eae33f364d21b12b91de0"
+    },
+    {
+      "path": "working/source-blobs/c2146992408b0f0a36787d4f4c5e2ecc04d350755dee7063ffdedc73befeaef8",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/c2146992408b0f0a36787d4f4c5e2ecc04d350755dee7063ffdedc73befeaef8",
+      "bytes": 4564,
+      "sha256": "c2146992408b0f0a36787d4f4c5e2ecc04d350755dee7063ffdedc73befeaef8"
+    },
+    {
+      "path": "working/source-blobs/c4526f2d21a1b4822318adbd36363900adb40813623d2a594cb289e219a6f28c",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/c4526f2d21a1b4822318adbd36363900adb40813623d2a594cb289e219a6f28c",
+      "bytes": 15511,
+      "sha256": "c4526f2d21a1b4822318adbd36363900adb40813623d2a594cb289e219a6f28c"
+    },
+    {
+      "path": "working/source-blobs/c479a798428cfe64f614d55db324a02e2588320a4342e3854aff45325a267aca",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/c479a798428cfe64f614d55db324a02e2588320a4342e3854aff45325a267aca",
+      "bytes": 8508,
+      "sha256": "c479a798428cfe64f614d55db324a02e2588320a4342e3854aff45325a267aca"
+    },
+    {
+      "path": "working/source-blobs/c496fc25758ac92ed30c722110e57a28827103517c10d509b460aa1af05dab5b",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/c496fc25758ac92ed30c722110e57a28827103517c10d509b460aa1af05dab5b",
+      "bytes": 66930,
+      "sha256": "c496fc25758ac92ed30c722110e57a28827103517c10d509b460aa1af05dab5b"
+    },
+    {
+      "path": "working/source-blobs/c53a8024dc2fcb22965c06cdec5c0512b4b56761fa3b426c150069adc74e5afc",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/c53a8024dc2fcb22965c06cdec5c0512b4b56761fa3b426c150069adc74e5afc",
+      "bytes": 127409,
+      "sha256": "c53a8024dc2fcb22965c06cdec5c0512b4b56761fa3b426c150069adc74e5afc"
+    },
+    {
+      "path": "working/source-blobs/ca9b35d53b898c49083ebc79a0bab2ac2f23f4cf962b068b972b5075633d56fe",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/ca9b35d53b898c49083ebc79a0bab2ac2f23f4cf962b068b972b5075633d56fe",
+      "bytes": 12719,
+      "sha256": "ca9b35d53b898c49083ebc79a0bab2ac2f23f4cf962b068b972b5075633d56fe"
+    },
+    {
+      "path": "working/source-blobs/cc6fc664d2984ea5ff09c1d0dce670ce053771c043f669a87dd7e6deb6a30fe0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/cc6fc664d2984ea5ff09c1d0dce670ce053771c043f669a87dd7e6deb6a30fe0",
+      "bytes": 6130,
+      "sha256": "cc6fc664d2984ea5ff09c1d0dce670ce053771c043f669a87dd7e6deb6a30fe0"
+    },
+    {
+      "path": "working/source-blobs/ce7eb73ea87bb703109e36d23a4a865649f18844744034e493b34e44cc762b05",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/ce7eb73ea87bb703109e36d23a4a865649f18844744034e493b34e44cc762b05",
+      "bytes": 2563,
+      "sha256": "ce7eb73ea87bb703109e36d23a4a865649f18844744034e493b34e44cc762b05"
+    },
+    {
+      "path": "working/source-blobs/cf726e7a648451021ac89e4fedb4e2e265b34bdd24048dfe2bd899d2f8bb261f",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/cf726e7a648451021ac89e4fedb4e2e265b34bdd24048dfe2bd899d2f8bb261f",
+      "bytes": 8069,
+      "sha256": "cf726e7a648451021ac89e4fedb4e2e265b34bdd24048dfe2bd899d2f8bb261f"
+    },
+    {
+      "path": "working/source-blobs/d269d84b1bc953fc6f4eb690e569865e18666af8d8a831dfad492efb752993c2",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d269d84b1bc953fc6f4eb690e569865e18666af8d8a831dfad492efb752993c2",
+      "bytes": 116547,
+      "sha256": "d269d84b1bc953fc6f4eb690e569865e18666af8d8a831dfad492efb752993c2"
+    },
+    {
+      "path": "working/source-blobs/d33f8d23e85442147ec13892a44cdc265d9b38d61d5a931c94e2aafeae7cef62",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d33f8d23e85442147ec13892a44cdc265d9b38d61d5a931c94e2aafeae7cef62",
+      "bytes": 9334,
+      "sha256": "d33f8d23e85442147ec13892a44cdc265d9b38d61d5a931c94e2aafeae7cef62"
+    },
+    {
+      "path": "working/source-blobs/d3e50d88832929d16ba95e3ceb813bfade290b252aae5982d65f8b7cae4df66e",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d3e50d88832929d16ba95e3ceb813bfade290b252aae5982d65f8b7cae4df66e",
+      "bytes": 8271,
+      "sha256": "d3e50d88832929d16ba95e3ceb813bfade290b252aae5982d65f8b7cae4df66e"
+    },
+    {
+      "path": "working/source-blobs/d53b476b6e170749fccc8998997bf9eb51c49d3af82c6ac45b08a5a6c87f743e",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d53b476b6e170749fccc8998997bf9eb51c49d3af82c6ac45b08a5a6c87f743e",
+      "bytes": 23662,
+      "sha256": "d53b476b6e170749fccc8998997bf9eb51c49d3af82c6ac45b08a5a6c87f743e"
+    },
+    {
+      "path": "working/source-blobs/d5aa0334ef0c8a5d76e7f02d2e4d27709cc5675e4c63d2d0b6a9a8c36da02392",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d5aa0334ef0c8a5d76e7f02d2e4d27709cc5675e4c63d2d0b6a9a8c36da02392",
+      "bytes": 3595,
+      "sha256": "d5aa0334ef0c8a5d76e7f02d2e4d27709cc5675e4c63d2d0b6a9a8c36da02392"
+    },
+    {
+      "path": "working/source-blobs/d5c6f2b6f66e5d6bdfded985800340f56d7ca183a2edab20a50a5f3216570cf0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d5c6f2b6f66e5d6bdfded985800340f56d7ca183a2edab20a50a5f3216570cf0",
+      "bytes": 4757,
+      "sha256": "d5c6f2b6f66e5d6bdfded985800340f56d7ca183a2edab20a50a5f3216570cf0"
+    },
+    {
+      "path": "working/source-blobs/d67a9fae5e91ae814989ace83120f50efbc6abe7dc1ce8bdc8ac900d15b2fd4a",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d67a9fae5e91ae814989ace83120f50efbc6abe7dc1ce8bdc8ac900d15b2fd4a",
+      "bytes": 3478,
+      "sha256": "d67a9fae5e91ae814989ace83120f50efbc6abe7dc1ce8bdc8ac900d15b2fd4a"
+    },
+    {
+      "path": "working/source-blobs/d8e12e7864f7b3a05392842bc9ee03b0ec28471518250c30067933a3fca6dbb6",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/d8e12e7864f7b3a05392842bc9ee03b0ec28471518250c30067933a3fca6dbb6",
+      "bytes": 9701,
+      "sha256": "d8e12e7864f7b3a05392842bc9ee03b0ec28471518250c30067933a3fca6dbb6"
+    },
+    {
+      "path": "working/source-blobs/db1647e1f85206bb8456af5f6637df2fca4ed0a25bd6ac9276e3834f636d1326",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/db1647e1f85206bb8456af5f6637df2fca4ed0a25bd6ac9276e3834f636d1326",
+      "bytes": 7213,
+      "sha256": "db1647e1f85206bb8456af5f6637df2fca4ed0a25bd6ac9276e3834f636d1326"
+    },
+    {
+      "path": "working/source-blobs/dc4af6992696220b0ee9ae2a827557050c454d388b7c6fd36f67c0fa2a29c21d",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/dc4af6992696220b0ee9ae2a827557050c454d388b7c6fd36f67c0fa2a29c21d",
+      "bytes": 5181,
+      "sha256": "dc4af6992696220b0ee9ae2a827557050c454d388b7c6fd36f67c0fa2a29c21d"
+    },
+    {
+      "path": "working/source-blobs/e08238e92dd22261196373cddf827243f3dd7fda8f34bae153a147a4ab62fe1f",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/e08238e92dd22261196373cddf827243f3dd7fda8f34bae153a147a4ab62fe1f",
+      "bytes": 4984,
+      "sha256": "e08238e92dd22261196373cddf827243f3dd7fda8f34bae153a147a4ab62fe1f"
+    },
+    {
+      "path": "working/source-blobs/e3ea1b71eaf1864b4be2b05abc71c4ad1ae7e36b0356d4d768ae7c4b66f2edb0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/e3ea1b71eaf1864b4be2b05abc71c4ad1ae7e36b0356d4d768ae7c4b66f2edb0",
+      "bytes": 5706,
+      "sha256": "e3ea1b71eaf1864b4be2b05abc71c4ad1ae7e36b0356d4d768ae7c4b66f2edb0"
+    },
+    {
+      "path": "working/source-blobs/e4f17519bfc4a1f4b77b2df5df1784338e9b6a941c8fde05a5108402abb72125",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/e4f17519bfc4a1f4b77b2df5df1784338e9b6a941c8fde05a5108402abb72125",
+      "bytes": 4519,
+      "sha256": "e4f17519bfc4a1f4b77b2df5df1784338e9b6a941c8fde05a5108402abb72125"
+    },
+    {
+      "path": "working/source-blobs/e50732de7387ddc02868bffc15a4b5c1d223f1469f19d817a3c01995ba80031b",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/e50732de7387ddc02868bffc15a4b5c1d223f1469f19d817a3c01995ba80031b",
+      "bytes": 32939,
+      "sha256": "e50732de7387ddc02868bffc15a4b5c1d223f1469f19d817a3c01995ba80031b"
+    },
+    {
+      "path": "working/source-blobs/ed2c8134988a69582a131f918baceef4e47bac76de88bde732c051811b2e066c",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/ed2c8134988a69582a131f918baceef4e47bac76de88bde732c051811b2e066c",
+      "bytes": 68345,
+      "sha256": "ed2c8134988a69582a131f918baceef4e47bac76de88bde732c051811b2e066c"
+    },
+    {
+      "path": "working/source-blobs/ef88e4ac9dbd024580bacdd8e90a25e206836b723f954bf42e33574dcdd43ccd",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/ef88e4ac9dbd024580bacdd8e90a25e206836b723f954bf42e33574dcdd43ccd",
+      "bytes": 13890,
+      "sha256": "ef88e4ac9dbd024580bacdd8e90a25e206836b723f954bf42e33574dcdd43ccd"
+    },
+    {
+      "path": "working/source-blobs/ef8c22b41929d90f9e1e78cbfa1890936722956e920439a866088ef34e99f6d4",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/ef8c22b41929d90f9e1e78cbfa1890936722956e920439a866088ef34e99f6d4",
+      "bytes": 67113,
+      "sha256": "ef8c22b41929d90f9e1e78cbfa1890936722956e920439a866088ef34e99f6d4"
+    },
+    {
+      "path": "working/source-blobs/f0b65dc5f2bb7a98e809a353a93b3b765d463605b8bedecfac9a4b9969d0344a",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f0b65dc5f2bb7a98e809a353a93b3b765d463605b8bedecfac9a4b9969d0344a",
+      "bytes": 6047,
+      "sha256": "f0b65dc5f2bb7a98e809a353a93b3b765d463605b8bedecfac9a4b9969d0344a"
+    },
+    {
+      "path": "working/source-blobs/f165f22ab1479e8171ef6e77ac8639f95e468cafa3df6f8d325507880f86a04b",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f165f22ab1479e8171ef6e77ac8639f95e468cafa3df6f8d325507880f86a04b",
+      "bytes": 15932,
+      "sha256": "f165f22ab1479e8171ef6e77ac8639f95e468cafa3df6f8d325507880f86a04b"
+    },
+    {
+      "path": "working/source-blobs/f1aa0cd6c9f2ab7abd99fba0dae52da8299f0fc438de6d8f1b59926c0d55b71d",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f1aa0cd6c9f2ab7abd99fba0dae52da8299f0fc438de6d8f1b59926c0d55b71d",
+      "bytes": 4017,
+      "sha256": "f1aa0cd6c9f2ab7abd99fba0dae52da8299f0fc438de6d8f1b59926c0d55b71d"
+    },
+    {
+      "path": "working/source-blobs/f216f35f78b7bf101a884aeea56c9447512bad08c011bd3b1df1f89d4fbe7202",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f216f35f78b7bf101a884aeea56c9447512bad08c011bd3b1df1f89d4fbe7202",
+      "bytes": 2982,
+      "sha256": "f216f35f78b7bf101a884aeea56c9447512bad08c011bd3b1df1f89d4fbe7202"
+    },
+    {
+      "path": "working/source-blobs/f236ca65ee49ba6ff054b092932d11ae4cd1ff079b112d8a92e7665e3037591c",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f236ca65ee49ba6ff054b092932d11ae4cd1ff079b112d8a92e7665e3037591c",
+      "bytes": 6457,
+      "sha256": "f236ca65ee49ba6ff054b092932d11ae4cd1ff079b112d8a92e7665e3037591c"
+    },
+    {
+      "path": "working/source-blobs/f37797e1c8c4fcee5d513f9abb85a907ae1699b1b3cbaa12c98b9079b2dde90e",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f37797e1c8c4fcee5d513f9abb85a907ae1699b1b3cbaa12c98b9079b2dde90e",
+      "bytes": 9197,
+      "sha256": "f37797e1c8c4fcee5d513f9abb85a907ae1699b1b3cbaa12c98b9079b2dde90e"
+    },
+    {
+      "path": "working/source-blobs/f3dcabe341ba377c8eb03bfe6f82fb03fe3957ba198a87662a5b747e49f0b32c",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f3dcabe341ba377c8eb03bfe6f82fb03fe3957ba198a87662a5b747e49f0b32c",
+      "bytes": 3959,
+      "sha256": "f3dcabe341ba377c8eb03bfe6f82fb03fe3957ba198a87662a5b747e49f0b32c"
+    },
+    {
+      "path": "working/source-blobs/f3eee3b4f18d3fa12df5629bf74667929a6cd408dfe09f2c406811bb6fdf427e",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f3eee3b4f18d3fa12df5629bf74667929a6cd408dfe09f2c406811bb6fdf427e",
+      "bytes": 5706,
+      "sha256": "f3eee3b4f18d3fa12df5629bf74667929a6cd408dfe09f2c406811bb6fdf427e"
+    },
+    {
+      "path": "working/source-blobs/f7299e3c6b702426e65a9d262306f96a375233fd68c5718b9004a4a8867443fd",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f7299e3c6b702426e65a9d262306f96a375233fd68c5718b9004a4a8867443fd",
+      "bytes": 16239,
+      "sha256": "f7299e3c6b702426e65a9d262306f96a375233fd68c5718b9004a4a8867443fd"
+    },
+    {
+      "path": "working/source-blobs/f8bce274f6f79535ec37a9fffb21ee9894ec725154e8f18d4483a75c5530a9d0",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/f8bce274f6f79535ec37a9fffb21ee9894ec725154e8f18d4483a75c5530a9d0",
+      "bytes": 16011,
+      "sha256": "f8bce274f6f79535ec37a9fffb21ee9894ec725154e8f18d4483a75c5530a9d0"
+    },
+    {
+      "path": "working/source-blobs/fca550fe145a5609c89a63a24260c6dfd0a6b80f3460f5a90f4381c6f42672c2",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/fca550fe145a5609c89a63a24260c6dfd0a6b80f3460f5a90f4381c6f42672c2",
+      "bytes": 43735,
+      "sha256": "fca550fe145a5609c89a63a24260c6dfd0a6b80f3460f5a90f4381c6f42672c2"
+    },
+    {
+      "path": "working/source-blobs/fe70a7afdef724436e0a07af769a8ab3105a7fdef3db5753ba3825fc36008d18",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/fe70a7afdef724436e0a07af769a8ab3105a7fdef3db5753ba3825fc36008d18",
+      "bytes": 5421,
+      "sha256": "fe70a7afdef724436e0a07af769a8ab3105a7fdef3db5753ba3825fc36008d18"
+    },
+    {
+      "path": "working/source-blobs/ffffadfd4ed2add9ddff98a2723140d4d56864aca942b76a49652e3e5f089896",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/source-blobs/ffffadfd4ed2add9ddff98a2723140d4d56864aca942b76a49652e3e5f089896",
+      "bytes": 5787,
+      "sha256": "ffffadfd4ed2add9ddff98a2723140d4d56864aca942b76a49652e3e5f089896"
+    },
+    {
+      "path": "working/tool-bootstrap.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/tool-bootstrap.json",
+      "bytes": 433,
+      "sha256": "454872f3a1454efbef4529b65268e50ab3e90d146623dd515794e6fc1a45b534"
+    },
+    {
+      "path": "working/ui-accessibility.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/ui-accessibility.log",
+      "bytes": 366,
+      "sha256": "7d10342ee3147ead0a1d77ec0725abd08a20b2b48fa5c2ec7bd4fab9552c58e4"
+    },
+    {
+      "path": "working/ui-all-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/ui-all-green.log",
+      "bytes": 16200,
+      "sha256": "130941bfac2081c68a130555f73b248c97ef97292f5c5e4e4017ce8e354a0a83"
+    },
+    {
+      "path": "working/ui-consumer-receipt.json",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/ui-consumer-receipt.json",
+      "bytes": 1107,
+      "sha256": "cd8f722babf23243f6312a0bf42dc0037fa2c3be27e731ceca0af42fe4186e2f"
+    },
+    {
+      "path": "working/ui-green.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/ui-green.log",
+      "bytes": 319,
+      "sha256": "eec7c2a7855867d6c584434f937d6a7f695782755f533d552d894ad3e0d260a3"
+    },
+    {
+      "path": "working/ui-red.log",
+      "source": "/private/tmp/engram-native-evidence-consumer-20260911/ui-red.log",
+      "bytes": 1787,
+      "sha256": "0608f8128e5faf5f693c66dab12eb3a0da8b34882dc57ac103db1f60ff608e0d"
+    }
+  ]
+}

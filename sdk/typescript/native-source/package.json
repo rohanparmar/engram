@@ -1,0 +1,20 @@
+{
+  "name": "@engram/native-source",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Local draft client for current Engram native source explanations",
+  "exports": {
+    ".": {
+      "types": "./client.d.ts",
+      "import": "./client.js"
+    }
+  },
+  "bin": {
+    "engram-source": "./cli.mjs"
+  },
+  "engines": {
+    "node": ">=24.19.0 <25"
+  }
+}

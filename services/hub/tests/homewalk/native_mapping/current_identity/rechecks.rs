@@ -186,6 +186,7 @@ async fn prepared() -> (
         request,
         control,
         directory,
+        document_manifest: serde_json::to_vec(&manifest).unwrap(),
     };
     let receipt =
         HomewalkImportReceipt::decode(reconcile(&mut run).await.unwrap().as_slice()).unwrap();

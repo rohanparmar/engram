@@ -1,0 +1,127 @@
+"""Fresh-process commands for the private local native import client."""
+
+import argparse
+import json
+import os
+import stat
+import sys
+import time
+
+
+class _InputError(Exception):
+    pass
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise _InputError
+
+
+def _file(path, limit):
+    descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(descriptor, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or not 1 <= info.st_size <= limit:
+            raise _InputError
+        wire = stream.read(limit + 1)
+    if not 1 <= len(wire) <= limit:
+        raise _InputError
+    return wire
+
+
+def _error(code, outcome_unknown=False, status=None, failure=None):
+    error = {"code": code, "outcome_unknown": outcome_unknown}
+    if status is not None:
+        error["status"] = status
+    if failure is not None:
+        error["failure"] = {
+            "code": failure.code,
+            "reason": failure.reason,
+            "retryable": failure.retryable,
+        }
+    sys.stderr.write(json.dumps({"error": error}, separators=(",", ":")) + "\n")
+
+
+def _capability():
+    descriptor = sys.stdin.fileno()
+    was_blocking = os.get_blocking(descriptor)
+    data = bytearray()
+    deadline = time.monotonic() + 5
+    try:
+        os.set_blocking(descriptor, False)
+        while True:
+            if time.monotonic() >= deadline:
+                raise _InputError
+            try:
+                piece = os.read(descriptor, 259 - len(data))
+            except BlockingIOError:
+                time.sleep(0.01)
+                continue
+            if not piece:
+                break
+            data.extend(piece)
+            if len(data) > 258:
+                raise _InputError
+    finally:
+        os.set_blocking(descriptor, was_blocking)
+    if data.endswith(b"\r\n"):
+        del data[-2:]
+    elif data.endswith(b"\n"):
+        del data[-1:]
+    if not 32 <= len(data) <= 256 or any(byte < 33 or byte > 126 for byte in data):
+        raise _InputError
+    return data.decode("ascii")
+
+
+def main(argv=None):
+    parser = _Parser(prog="engram-import", allow_abbrev=False)
+    commands = parser.add_subparsers(dest="command_name", required=True)
+    for name in ("submit", "receipt"):
+        command = commands.add_parser(name, allow_abbrev=False)
+        command.add_argument("--api", required=True)
+        command.add_argument("--command", required=True)
+        command.add_argument("--scope", required=True)
+        command.add_argument("--key" if name == "submit" else "--import", required=True)
+    try:
+        arguments = parser.parse_args(argv)
+        from engram.homewalk_demo import _decode_closed
+        from engram.homewalk_client import (
+            ImportClientError,
+            get_verified_import,
+            reconcile_verified_import,
+        )
+        from engram.v1.common_pb2 import Scope
+
+        command_wire = _file(arguments.command, 1_048_576)
+        scope = _decode_closed(_file(arguments.scope, 1_048_576), Scope)
+        capability = _capability()
+    except (_InputError, OSError, ValueError):
+        _error("INVALID_INPUT")
+        return 2
+    try:
+        if arguments.command_name == "submit":
+            result = reconcile_verified_import(
+                arguments.api, capability, arguments.key, command_wire, scope
+            )
+        else:
+            result = get_verified_import(
+                arguments.api, capability, getattr(arguments, "import"), command_wire, scope
+            )
+    except ImportClientError as error:
+        _error(error.code, error.outcome_unknown, error.status, error.failure)
+        return 1
+    try:
+        sys.stdout.buffer.write(result.original_wire)
+        sys.stdout.buffer.flush()
+    except OSError:
+        # A receipt that cannot reach the caller cannot establish its outcome.
+        _error("OUTPUT_UNAVAILABLE", arguments.command_name == "submit")
+        # Avoid a second failed flush during interpreter shutdown.
+        with open(os.devnull, "wb") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

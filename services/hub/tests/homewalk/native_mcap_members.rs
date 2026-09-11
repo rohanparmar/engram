@@ -25,6 +25,9 @@ use uuid::Uuid;
 
 use super::fixture;
 
+#[path = "native_mcap_members/evidence_read.rs"]
+mod evidence_read;
+
 #[derive(Clone)]
 struct CatalogPolicy(fixture::DocumentPolicy, Arc<Control>);
 

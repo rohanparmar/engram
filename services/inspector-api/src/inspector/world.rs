@@ -1,4 +1,4 @@
-//! Internal buffered canonical world consumption; no HTTP or populated Homewalk DTO.
+//! Buffered canonical world consumption and separately scoped native identity reads.
 use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
@@ -10,7 +10,8 @@ use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_hub::claims::ClaimStoreContext;
 use engram_hub::homewalk::admission::{
     CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore, MeasurementProfile,
-    NativeImportOwner, NativeReadCandidates, NativeReadConsumption, NativeReviewQualification,
+    NativeEvidenceReadError, NativeEvidenceSelection, NativeImportOwner, NativeReadCandidates,
+    NativeReadConsumption, NativeReviewQualification, NativeSourceEvidence,
 };
 use engram_projection_engine::{
     read_world_memory, read_world_memory_diff, RebuildError, RebuildPoint, WorldDiffRequest,
@@ -25,6 +26,25 @@ use crate::ownership::OwnershipStore;
 
 pub(crate) type WorldReadFuture<'a> =
     Pin<Box<dyn Future<Output = Result<InspectorWorldView, InspectorWorldError>> + Send + 'a>>;
+pub(crate) type NativeIdentityReadFuture<'a> = Pin<
+    Box<
+        dyn Future<Output = Result<Vec<NativeReviewQualification>, InspectorWorldError>>
+            + Send
+            + 'a,
+    >,
+>;
+pub(crate) struct NativeMeasurementRead {
+    pub(super) report: NativeReviewQualification,
+    pub(super) artifacts: [engram_core::proto::HomewalkArtifactReference; 3],
+}
+pub(crate) type NativeMeasurementReadFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<NativeMeasurementRead, InspectorWorldError>> + Send + 'a>>;
+pub(crate) type NativeEvidenceReadFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<NativeSourceEvidence, InspectorWorldError>> + Send + 'a>>;
+type NativeExplanation = (
+    Vec<NativeReviewQualification>,
+    Option<[engram_core::proto::HomewalkArtifactReference; 3]>,
+);
 type WorldSourceDependencies = (Vec<(Uuid, Option<u32>)>, Vec<Uuid>);
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum InspectorWorldError {
@@ -256,6 +276,140 @@ impl InspectorWorldView {
     }
 }
 impl PostgresInspectorData {
+    pub(super) async fn read_native_evidence_inner(
+        &self,
+        selection: NativeEvidenceSelection,
+    ) -> Result<NativeSourceEvidence, InspectorWorldError> {
+        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+            let installed = self
+                .world
+                .as_ref()
+                .ok_or(InspectorWorldError::OwnerUnavailable)?;
+            let mut owner = installed.owner.lock().await;
+            let scope = self.ownership.context();
+            let context = ClaimStoreContext::new(
+                scope.tenant_id,
+                scope.site_id,
+                scope.actor_id,
+                scope.purpose.as_ref(),
+            )
+            .map_err(|_| InspectorWorldError::InvalidRequest)?;
+            let candidates = NativeReadCandidates::new(
+                context,
+                installed.scope.clone(),
+                owner.subject,
+                vec![selection.import_id()],
+            )
+            .map_err(map_admission)?;
+            let InstalledWorldReadOwner {
+                store,
+                secret,
+                profile,
+                native,
+                ..
+            } = &mut *owner;
+            let native = native
+                .as_mut()
+                .ok_or(InspectorWorldError::OwnerUnavailable)?;
+            store
+                .consume_current_native_evidence(secret, &candidates, profile, native, selection)
+                .await
+                .map_err(|error| match error {
+                    NativeEvidenceReadError::Admission(error) => map_admission(error),
+                    NativeEvidenceReadError::ResourceLimit => InspectorWorldError::ResourceLimit,
+                })
+        })
+        .await
+        .map_err(|_| InspectorWorldError::Database)?
+    }
+    pub(super) async fn read_native_identity_inner(
+        &self,
+        import: Uuid,
+    ) -> Result<Vec<NativeReviewQualification>, InspectorWorldError> {
+        self.read_native_explanation(import, false)
+            .await
+            .map(|(reports, _)| reports)
+    }
+
+    pub(super) async fn read_native_measurements_inner(
+        &self,
+        import: Uuid,
+    ) -> Result<NativeMeasurementRead, InspectorWorldError> {
+        let (mut reports, artifacts) = self.read_native_explanation(import, true).await?;
+        if reports.len() != 1 || reports[0].import_id() != import {
+            return Err(InspectorWorldError::InvalidStoredState);
+        }
+        Ok(NativeMeasurementRead {
+            report: reports.remove(0),
+            artifacts: artifacts.ok_or(InspectorWorldError::OwnerUnavailable)?,
+        })
+    }
+
+    async fn read_native_explanation(
+        &self,
+        import: Uuid,
+        require_measurements: bool,
+    ) -> Result<NativeExplanation, InspectorWorldError> {
+        // The deadline includes mutex queueing and both current-use checks.
+        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+            let installed = self
+                .world
+                .as_ref()
+                .ok_or(InspectorWorldError::OwnerUnavailable)?;
+            let mut owner = installed.owner.lock().await;
+            if require_measurements && owner.measurements.is_none() {
+                return Err(InspectorWorldError::OwnerUnavailable);
+            }
+            let artifacts = owner
+                .measurements
+                .as_ref()
+                .map(|profile| profile.artifact_references().clone());
+            let scope = self.ownership.context();
+            let context = ClaimStoreContext::new(
+                scope.tenant_id,
+                scope.site_id,
+                scope.actor_id,
+                scope.purpose.as_ref(),
+            )
+            .map_err(|_| InspectorWorldError::InvalidRequest)?;
+            let candidates = NativeReadCandidates::new(
+                context,
+                installed.scope.clone(),
+                owner.subject,
+                vec![import],
+            )
+            .map_err(map_admission)?;
+            let InstalledWorldReadOwner {
+                store,
+                secret,
+                profile,
+                native,
+                measurements,
+                ..
+            } = &mut *owner;
+            if native.is_none() {
+                return Err(InspectorWorldError::OwnerUnavailable);
+            }
+            let ((), reports) = store
+                .consume_current_native_read(
+                    secret,
+                    &candidates,
+                    profile,
+                    measurements.as_ref(),
+                    native.as_mut(),
+                    || async {
+                        // Import-scoped explanation: no unrelated entity key or canonical projection.
+                        Ok(NativeReadConsumption::new((), vec![], vec![]))
+                    },
+                )
+                .await
+                .map_err(map_admission)?;
+            Ok((reports, artifacts))
+        })
+        .await
+        .map_err(|_| InspectorWorldError::Database)?
+    }
+
     pub(crate) fn with_world_owner(
         ownership: Arc<OwnershipStore>,
         server_scope: ClaimScope,

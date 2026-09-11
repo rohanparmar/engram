@@ -14,6 +14,9 @@ source "$repo_root/tests/homewalk_demo/current_identity_cases.sh"
 
 test_target_for() {
   case "$1" in
+    native_import_python_cli_reconciles_lost_response_and_current_authority)
+      printf 'homewalk_import_client_postgres\n'
+      ;;
     native_mapping::current_identity::*)
       printf 'homewalk_native_import\n'
       ;;
@@ -75,6 +78,14 @@ test_target_for() {
       |native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata \
       |native_http::native_http_authorizes_and_validates_headers_before_polling_body \
       |native_http::native_http_rechecks_controller_after_body_read \
+      |native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals \
+      |native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants \
+      |native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io \
+      |native_mcap_members::evidence_read::native_evidence_read_preserves_selected_original_metadata \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_mismatched_import_and_non_member \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_current_native_withdrawal \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_catalog_revocation_during_original_io \
       |native_mcap_members::native_mcap_member_keeps_signed_selector_through_retry_and_reopen \
       |native_mcap_members::native_mcap_member_rechecks_catalog_policy_after_selector_io \
       |native_mcap_members::native_mcap_member_rechecks_catalog_policy_at_final_stage \
@@ -159,6 +170,7 @@ test_target_for() {
       |native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension \
       |native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source \
       |native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry \
+      |native_mapping::human_teaching_claims::read_only::native_read_only_owner_refuses_import_and_human_claim_mutations \
       |native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry \
       |native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired \
       |native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired \
@@ -329,6 +341,19 @@ test_target_for() {
     inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection \
       |inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_explanation_uses_retained_source_and_current_consent \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_profile_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_actor_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_candidate_substitution_refuses_whole_read \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_selector_substitution_refuses_whole_read \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured \
+      |inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner \
+      |inspector::world_tests::native::measured::inspector_native_measurement_cli_pinned_startup_consumes_current_owner \
+      |inspector::world_tests::native::measured::inspector_native_evidence_cli_pinned_startup_consumes_current_owner \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_refuses_oversized_retained_response \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_retained_coordinates_and_unknown_uncertainty \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_profile_stays_unknown \
@@ -338,6 +363,10 @@ test_target_for() {
       |inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing \
       |inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal \
       |inspector::world_tests::native::identity::inspector_world_native_identity_consumes_current_mapping_without_measurement_config \
+      |inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation \
+      |inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation \
+      |inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review \
+      |inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut \
       |inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping)
       printf 'inspector_native_world\n'
@@ -496,6 +525,7 @@ host_port="$(docker inspect \
 cd "$repo_root"
 
 default_tests=(
+  native_import_python_cli_reconciles_lost_response_and_current_authority
   inspector::world_tests::inspector_world_missing_projection_still_requires_current_memory_owner
   inspector::world_tests::populated::inspector_world_populated_legacy_projection_allows_current_model_subject
   inspector::world_tests::populated::inspector_world_populated_modes_preserve_exact_history_and_halfopen_time
@@ -505,6 +535,19 @@ default_tests=(
   inspector::world_tests::native::inspector_world_native_candidate_requires_current_consent_for_missing_projection
   inspector::world_tests::native::shared_session::inspector_world_shared_session_imports_preflight_before_consent_locks
   inspector::world_tests::native::measured::inspector_world_native_measurement_explanation_uses_retained_source_and_current_consent
+  inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_profile_stays_unknown
+  inspector::world_tests::native::measured::inspector_native_measurement_http_wrong_actor_stays_unknown
+  inspector::world_tests::native::measured::inspector_native_measurement_http_candidate_substitution_refuses_whole_read
+  inspector::world_tests::native::measured::inspector_native_measurement_http_selector_substitution_refuses_whole_read
+  inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured
+  inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner
+  inspector::world_tests::native::measured::inspector_native_measurement_cli_pinned_startup_consumes_current_owner
+  inspector::world_tests::native::measured::inspector_native_evidence_cli_pinned_startup_consumes_current_owner
+  inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events
+  inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown
+  inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields
+  inspector::world_tests::native::measured::inspector_native_measurement_http_refuses_oversized_retained_response
+  inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_retained_coordinates_and_unknown_uncertainty
   inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty
   inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown
   inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_profile_stays_unknown
@@ -514,6 +557,10 @@ default_tests=(
   inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing
   inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal
   inspector::world_tests::native::identity::inspector_world_native_identity_consumes_current_mapping_without_measurement_config
+  inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation
+  inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation
+  inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review
+  inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner
   inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut
   inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
@@ -570,6 +617,14 @@ default_tests=(
   native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata
   native_http::native_http_authorizes_and_validates_headers_before_polling_body
   native_http::native_http_rechecks_controller_after_body_read
+  native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals
+  native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io
+  native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants
+  native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io
+  native_mcap_members::evidence_read::native_evidence_read_preserves_selected_original_metadata
+  native_mcap_members::evidence_read::native_evidence_read_refuses_mismatched_import_and_non_member
+  native_mcap_members::evidence_read::native_evidence_read_refuses_current_native_withdrawal
+  native_mcap_members::evidence_read::native_evidence_read_refuses_catalog_revocation_during_original_io
   native_mcap_members::native_mcap_member_keeps_signed_selector_through_retry_and_reopen
   native_mcap_members::native_mcap_member_rechecks_catalog_policy_after_selector_io
   native_mcap_members::native_mcap_member_rechecks_catalog_policy_at_final_stage
@@ -654,6 +709,7 @@ default_tests=(
   native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension
   native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source
   native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry
+  native_mapping::human_teaching_claims::read_only::native_read_only_owner_refuses_import_and_human_claim_mutations
   native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry
   native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired
   native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired
@@ -812,7 +868,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   database_name="engram_m1_004_${test_index}"
   docker exec "$container" createdb \
     --username postgres --owner postgres --template engram "$database_name"
-  if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" || "$test_target" == "inspector_native_world" ]]; then
+  if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" || "$test_target" == "homewalk_import_client_postgres" || "$test_target" == "inspector_native_world" ]]; then
     # Extend only this fresh test database's synthetic site, never the shared
     # template or the scope of any existing acceptance case.
     docker exec "$container" psql \

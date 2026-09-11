@@ -439,3 +439,6 @@ async fn exact_human_zero_prior_creates_independent_proposed_claim() {
         )
     );
 }
+
+#[path = "human_teaching_claims/read_only.rs"]
+mod read_only;

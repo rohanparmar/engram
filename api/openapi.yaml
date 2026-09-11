@@ -6,6 +6,170 @@ info:
     Local-development candidate for EMP AppendEvents and capability-protected
     Inspector projections. It is not a released EMP v1 contract.
 paths:
+  /v1/homewalk/imports/{import_id}/evidence/{event_id}/{reference_ordinal}:
+    get:
+      operationId: getNativeImportSourceEvidence
+      summary: Resolve one retained native source selector under current consent
+      description: >-
+        Local draft metadata read. Both independent memory and evidence capabilities
+        are required before path or body parsing. The installed native owner also
+        verifies import membership, original bytes, source policy, MemoryRead grant
+        and current consent. No client-supplied EvidenceID, scope or locator is accepted.
+        Reject queries, Content-Encoding and nonempty bodies within two seconds.
+        The owner deadline is 30 seconds including mutex wait. Return at most 256
+        selected message metadata records and 1 MiB serialized JSON, without truncation.
+        Unavailable or non-MCAP selections refuse rather than selecting another source.
+        This operation neither decodes media nor qualifies canonical observations.
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        - name: event_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        - name: reference_ordinal
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/NativeEvidenceOrdinal" }
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            { type: string, minLength: 32, maxLength: 256, pattern: "^[!-~]+$" }
+        - name: X-Engram-Evidence-Capability
+          in: header
+          required: true
+          schema:
+            { type: string, minLength: 32, maxLength: 256, pattern: "^[!-~]+$" }
+      responses:
+        "200":
+          description: Exact admitted MCAP selector metadata, buffered through final current-use checks.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Vary:
+              schema:
+                {
+                  type: string,
+                  const: "X-Engram-Memory-Capability, X-Engram-Evidence-Capability",
+                }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NativeSourceEvidence" }
+        "400":
+          $ref: "#/components/responses/NativeEvidenceRefusal"
+        "403":
+          $ref: "#/components/responses/NativeEvidenceRefusal"
+        "413":
+          $ref: "#/components/responses/NativeEvidenceRefusal"
+        "500":
+          $ref: "#/components/responses/NativeEvidenceRefusal"
+        "503":
+          $ref: "#/components/responses/NativeEvidenceRefusal"
+  /v1/homewalk/imports/{import_id}/measurements:
+    get:
+      operationId: getNativeImportMeasurements
+      summary: Explain retained measurement inputs, source time and uncertainty for one import
+      description:
+        Local draft read with the same current MemoryRead/source/consent authority as
+        identity reads. Authorize capability before path/body parsing; reject queries, encoding
+        and nonempty body within two seconds. Owner deadline is 30 seconds including mutex. Require
+        an explicitly pinned installed measurement profile; absence is 503. Return at most 256 candidates,
+        256 measurement Events and 256 selectors per Event, with whole-response 1 MiB limit and
+        no truncation. No request chooses a profile, scope, clock, threshold or Entity. Missing
+        inputs or profile mismatch retain existing UNKNOWN reasons rather than inventing values.
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ModelProposalUuidV7"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: ^[!-~]+$
+      responses:
+        "200":
+          description: Complete retained measurement explanation, never a canonical observation.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NativeMeasurementExplanation"
+        "400":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "403":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "413":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "500":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "503":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+  /v1/homewalk/imports/{import_id}/identity:
+    get:
+      operationId: getNativeImportIdentity
+      summary: Explain current source identities and retained reviews in one import
+      description: >-
+        Local draft Inspector read, separate from canonical observations. The
+        local memory capability is authorized before semantic path or body
+        parsing. Query strings, Content-Encoding and nonempty bodies are
+        rejected; authenticated body ingestion has a two-second deadline.
+        The installed MemoryRead subject, exact source profile and current
+        consent owner authorize the import independently of the HTTP token.
+        The owner deadline is 30 seconds including mutex wait. At most 256
+        candidates and 1 MiB serialized JSON are returned, without truncation.
+        Retained review navigation never selects an Entity or grants Authority.
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ModelProposalUuidV7"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: Complete import-scoped source identity explanation.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Vary:
+              schema: { type: string, const: X-Engram-Memory-Capability }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NativeIdentityExplanation"
+        "400":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "403":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "413":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "500":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "503":
+          $ref: "#/components/responses/NativeIdentityRefusal"
   /v1/sync:
     get:
       operationId: listSync
@@ -744,7 +908,568 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppendEventsProblem"
 components:
+  responses:
+    NativeEvidenceRefusal:
+      description: >-
+        Generic refusal without private identifiers or credentials. Status 400
+        means invalid request, 403 denied current access or unavailable selection,
+        413 resource limit, 500 invalid stored state, and 503 unavailable installation/storage.
+      headers:
+        Cache-Control:
+          schema: { type: string, const: no-store }
+        Vary:
+          schema:
+            {
+              type: string,
+              const: "X-Engram-Memory-Capability, X-Engram-Evidence-Capability",
+            }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/InspectorProblemEnvelope" }
+    NativeIdentityRefusal:
+      description: >-
+        Generic refusal without private identifiers or credentials. Status 400
+        means invalid request, 403 denied current access, 413 resource limit,
+        500 invalid stored state, and 503 unavailable storage or installation.
+      headers:
+        Cache-Control:
+          schema: { type: string, const: no-store }
+        Vary:
+          schema: { type: string, const: X-Engram-Memory-Capability }
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/InspectorProblemEnvelope"
   schemas:
+    NativeEvidenceOrdinal:
+      type: string
+      pattern: "^(?:0|[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5])$"
+      description: Canonical decimal signed Event reference ordinal, zero through 255.
+    NativeEvidenceSelection:
+      type: object
+      additionalProperties: false
+      required:
+        [start_time_ns, end_time_exclusive_ns, frame_start, frame_end_exclusive]
+      allOf:
+        - if:
+            properties:
+              end_time_exclusive_ns: { type: string }
+          then:
+            properties:
+              start_time_ns: { type: string }
+        - if:
+            properties:
+              frame_end_exclusive: { type: string }
+          then:
+            properties:
+              frame_start: { type: string }
+      x-engram-invariants:
+        - id: increasing-selector-bounds
+          kind: cross-field-comparison
+          fields:
+            [
+              start_time_ns,
+              end_time_exclusive_ns,
+              frame_start,
+              frame_end_exclusive,
+            ]
+          rule: Each non-null exclusive end must be numerically greater than its corresponding start.
+      description: >-
+        Exact signed selector bounds. Null means no corresponding bound; a point
+        selection is not rewritten into a synthesized interval. Interpret using selector_profile.
+      properties:
+        start_time_ns:
+          anyOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        end_time_exclusive_ns:
+          anyOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        frame_start:
+          anyOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        frame_end_exclusive:
+          anyOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+    NativeEvidenceMessage:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          message_ordinal,
+          channel_message_ordinal,
+          channel_id,
+          log_time_ns,
+          publish_time_ns,
+        ]
+      properties:
+        message_ordinal: { $ref: "#/components/schemas/UInt64Decimal" }
+        channel_message_ordinal: { $ref: "#/components/schemas/UInt64Decimal" }
+        channel_id:
+          type: string
+          pattern: "^(?:0|[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+        log_time_ns: { $ref: "#/components/schemas/UInt64Decimal" }
+        publish_time_ns: { $ref: "#/components/schemas/UInt64Decimal" }
+    NativeSourceEvidence:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_version
+        - import_id
+        - checked_at
+        - canonical_observations_available
+        - semantic_media_decoded
+        - request_sha256
+        - source_policy_sha256
+        - event_id
+        - event_wire_sha256
+        - reference_ordinal
+        - evidence_id
+        - selector_profile
+        - content_sha256
+        - file_bytes
+        - privacy_class
+        - topic
+        - selection
+        - messages
+      properties:
+        contract_version: { const: engram.native-source-evidence/draft-v1 }
+        import_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        checked_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        canonical_observations_available: { const: false }
+        semantic_media_decoded: { const: false }
+        request_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        source_policy_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        event_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        event_wire_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        reference_ordinal:
+          { $ref: "#/components/schemas/NativeEvidenceOrdinal" }
+        evidence_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        selector_profile: { const: mcap-log-time-channel-order-half-open-v0 }
+        content_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        file_bytes: { $ref: "#/components/schemas/UInt64Decimal" }
+        privacy_class:
+          enum:
+            [
+              PUBLIC,
+              SITE_INTERNAL,
+              PERSONAL,
+              SENSITIVE_PERSONAL,
+              RESTRICTED_OPERATIONAL,
+              SAFETY_CRITICAL,
+            ]
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          not:
+            pattern: "[\u0000-\u001f\u007f-\u009f]"
+          description: Exact signed topic, at most 4096 UTF-8 bytes. No normalization.
+        selection: { $ref: "#/components/schemas/NativeEvidenceSelection" }
+        messages:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/NativeEvidenceMessage" }
+    NativeMeasurementArtifact:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - hash_profile
+        - artifact
+      properties:
+        kind:
+          enum:
+            - HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION
+            - HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION
+            - HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE
+        hash_profile:
+          const: HOMEWALK_HASH_PROFILE_SHA256_EXACT_BYTES
+        artifact:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - version
+            - content_hash
+          properties:
+            name: &id001
+              type: string
+              minLength: 1
+              maxLength: 256
+              pattern: ^[^\u0000-\u001f\u007f-\u009f]+$
+              description: Opaque retained value, at most 256 UTF-8 bytes.
+            version: *id001
+            content_hash:
+              $ref: "#/components/schemas/LowerSha256"
+    NativeMeasurementArtifacts:
+      type: object
+      additionalProperties: false
+      required:
+        - clock
+        - frame
+        - quality
+      properties:
+        clock:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION
+        frame:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION
+        quality:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE
+    NativeMeasurementCandidate:
+      type: object
+      additionalProperties: false
+      required:
+        - source_session_id
+        - source_package_sha256
+        - imported_revision
+        - candidate_batch_event_id
+        - candidate_batch_sha256
+        - external_candidate_id
+        - candidate_sha256
+      properties:
+        source_session_id: *id001
+        source_package_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        imported_revision:
+          $ref: "#/components/schemas/PositiveUInt64Decimal"
+        candidate_batch_event_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        candidate_batch_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        external_candidate_id: *id001
+        candidate_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+    NativeMeasurementRegion:
+      type: object
+      additionalProperties: false
+      required:
+        - coordinate_frame
+        - min_x_m
+        - min_y_m
+        - min_z_m
+        - max_x_m
+        - max_y_m
+        - max_z_m
+      properties:
+        coordinate_frame: *id001
+        min_x_m:
+          type: number
+        min_y_m:
+          type: number
+        min_z_m:
+          type: number
+        max_x_m:
+          type: number
+        max_y_m:
+          type: number
+        max_z_m:
+          type: number
+      description:
+        All coordinates finite; each minimum must not exceed its matching maximum. Coordinate
+        frame is retained exactly.
+    NativeMeasurementInterval:
+      type: object
+      additionalProperties: false
+      required:
+        - start
+        - end
+      properties:
+        start:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        end:
+          oneOf:
+            - $ref: "#/components/schemas/ExactInspectorTime"
+            - type: "null"
+      description: Retained half-open interval; present end must be strictly after start.
+    NativeMeasurementSource:
+      type: object
+      additionalProperties: false
+      required:
+        - event_id
+        - actor_id
+        - event_wire_sha256
+        - measurement_contract_version
+        - candidate
+        - source_evidence
+        - source_frame
+        - measured_at
+        - measurement_valid_time
+        - clock_uncertainty_ns
+        - subject_bounds
+        - reference_bounds
+        - subject_error_bound_m
+        - reference_error_bound_m
+        - clock_qualification
+        - frame_qualification
+        - quality_profile
+      properties:
+        event_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        actor_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        event_wire_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        measurement_contract_version:
+          const: engram.homewalk-observation-measurement/v1
+        candidate:
+          $ref: "#/components/schemas/NativeMeasurementCandidate"
+        source_evidence:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - event_id
+              - evidence_ref_ordinal
+            properties:
+              event_id:
+                $ref: "#/components/schemas/ModelProposalUuidV7"
+              evidence_ref_ordinal:
+                type: integer
+                minimum: 0
+                maximum: 255
+        source_frame: *id001
+        measured_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        measurement_valid_time:
+          $ref: "#/components/schemas/NativeMeasurementInterval"
+        clock_uncertainty_ns:
+          oneOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        subject_bounds:
+          oneOf:
+            - $ref: "#/components/schemas/NativeMeasurementRegion"
+            - type: "null"
+        reference_bounds:
+          oneOf:
+            - $ref: "#/components/schemas/NativeMeasurementRegion"
+            - type: "null"
+        subject_error_bound_m:
+          oneOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        reference_error_bound_m:
+          oneOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        clock_qualification:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_CLOCK_QUALIFICATION
+        frame_qualification:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_FRAME_QUALIFICATION
+        quality_profile:
+          allOf:
+            - $ref: "#/components/schemas/NativeMeasurementArtifact"
+            - properties:
+                kind:
+                  const: HOMEWALK_ARTIFACT_KIND_WORLD_PROFILE
+    NativeMeasurementExplanation:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_version
+        - import_id
+        - checked_at
+        - canonical_observations_available
+        - validator_version
+        - request_sha256
+        - world_profile_sha256
+        - source_policy_sha256
+        - installed_measurement_artifacts
+        - candidates
+        - measurement_sources
+      properties:
+        contract_version:
+          const: engram.native-measurement-explanation/draft-v1
+        import_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        checked_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        canonical_observations_available:
+          type: boolean
+          const: false
+        validator_version: *id001
+        request_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        world_profile_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        source_policy_sha256:
+          $ref: "#/components/schemas/LowerSha256"
+        installed_measurement_artifacts:
+          $ref: "#/components/schemas/NativeMeasurementArtifacts"
+        candidates:
+          type: array
+          minItems: 0
+          maxItems: 256
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - candidate_id
+              - verdict
+              - reasons
+            properties:
+              candidate_id: *id001
+              verdict:
+                enum:
+                  - SUPPORT
+                  - CONTRADICT
+                  - UNKNOWN
+              reasons:
+                type: array
+                minItems: 0
+                maxItems: 256
+                items:
+                  type: string
+                  minLength: 1
+                  pattern: ^[A-Z][A-Z0-9_]*$
+        measurement_sources:
+          type: array
+          minItems: 0
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/NativeMeasurementSource"
+      description:
+        Complete import-scoped source explanation, at most 1 MiB UTF-8. Candidates ordered
+        uniquely by candidate ID; sources by candidate ID and Event UUID, with unique Event IDs. All
+        retained reasons are preserved; verdict includes native/model/identity requirements, not only
+        measurement geometry. Unknown uncertainty is null; explicit zero remains decimal string zero.
+        Signed references remain distinct from installed references. These inputs are not canonical
+        observations or empirical qualification.
+    NativeIdentityExplanation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          contract_version,
+          import_id,
+          checked_at,
+          canonical_observations_available,
+          identity_checks,
+        ]
+      description: >-
+        At most 1 MiB serialized UTF-8 JSON. Candidate IDs are unique and
+        ordered by exact retained candidate ID. The current database checked_at
+        is not a historical world cut or an observation timestamp.
+      properties:
+        contract_version:
+          const: engram.native-identity-explanation/draft-v1
+        import_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        checked_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        canonical_observations_available:
+          type: boolean
+          const: false
+        identity_checks:
+          type: array
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/NativeIdentityCheck"
+    NativeIdentityCheck:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          candidate_id,
+          external_identity_id,
+          status,
+          observed_entity_id,
+          resolved_entity_id,
+          hypothesis_id,
+          review_hypothesis_id,
+        ]
+      description: >-
+        Current Entity fields come only from a current canonical mapping proof.
+        review_hypothesis_id separately names an owner-validated retained review
+        and may survive an unresolved, rejected or no-longer-current mapping.
+        Missing source/owner validation never manufactures a review link.
+        Navigation to that hypothesis requires its own current authorization.
+      x-engram-invariants:
+        - id: current-review-equality
+          kind: implication
+          fields: [status, hypothesis_id, review_hypothesis_id]
+          rule: When status is CURRENT, review_hypothesis_id equals hypothesis_id.
+        - id: opaque-id-utf8-bound
+          kind: byte-limit
+          fields: [candidate_id, external_identity_id]
+          rule: Each identifier is at most 256 UTF-8 bytes, not 256 Unicode code points.
+      properties:
+        candidate_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          pattern: "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+          description: Retained opaque candidate identifier, at most 256 UTF-8 bytes.
+        external_identity_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          pattern: "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+          description: Retained opaque source identity, at most 256 UTF-8 bytes; never parsed as an Entity UUID.
+        status:
+          enum: [CURRENT, UNAVAILABLE, NO_LONGER_CURRENT, REJECTED, UNRESOLVED]
+        observed_entity_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+        resolved_entity_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+        hypothesis_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+        review_hypothesis_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+      oneOf:
+        - properties:
+            status: { const: CURRENT }
+            observed_entity_id:
+              { $ref: "#/components/schemas/ModelProposalUuidV7" }
+            resolved_entity_id:
+              { $ref: "#/components/schemas/ModelProposalUuidV7" }
+            hypothesis_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+            review_hypothesis_id:
+              { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        - properties:
+            status: { enum: [NO_LONGER_CURRENT, REJECTED, UNRESOLVED] }
+            observed_entity_id: { type: "null" }
+            resolved_entity_id: { type: "null" }
+            hypothesis_id: { type: "null" }
+        - properties:
+            status: { const: UNAVAILABLE }
+            observed_entity_id: { type: "null" }
+            resolved_entity_id: { type: "null" }
+            hypothesis_id: { type: "null" }
+            review_hypothesis_id: { type: "null" }
+    NativeIdentityNullableUuid:
+      oneOf:
+        - $ref: "#/components/schemas/ModelProposalUuidV7"
+        - type: "null"
     Base64Bytes:
       type: string
       contentEncoding: base64

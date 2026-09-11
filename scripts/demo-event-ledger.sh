@@ -371,25 +371,15 @@ replay_ingest="$demo_dir/ingest-replay.json"
 run_ingest "$first_ingest"
 start_api
 
-"${python_command[@]}" - "$ui_port" "$repo_root/ui/inspector" \
-  >"$demo_dir/inspector.log" 2>&1 <<'PY' &
-import sys
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-
-port, root = sys.argv[1:]
-handler = partial(SimpleHTTPRequestHandler, directory=root)
-server = ThreadingHTTPServer(("127.0.0.1", int(port)), handler)
-print(f"listening=http://127.0.0.1:{port}/app/events/", flush=True)
-server.serve_forever()
-PY
+"${python_command[@]}" "$repo_root/scripts/inspector_ui.py" "$ui_port" \
+  >"$demo_dir/inspector.log" 2>&1 &
 ui_pid=$!
 
 wait_for_listener \
   "the Inspector server" \
   "$ui_pid" \
   "$demo_dir/inspector.log" \
-  "listening=$inspector_url"
+  "listening=http://127.0.0.1:$ui_port/"
 
 verify_demo before_restart "$first_ingest"
 stop_process "$api_pid"

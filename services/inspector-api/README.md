@@ -1496,3 +1496,32 @@ concurrency/fault/scale/security suites, root gates, hosted CI, and static UI
 hosting remain follow-up work. Compensation need, current assurance, evidence
 attachment, and any compensating or resumed Execution require separate accepted
 contracts; the present assessment Interface refines effect rows only.
+
+## Import-scoped native identity explanations
+
+See the [draft native identity explanation contract](../../specs/homewalk-demo/v1/native-identity-explanation.md) for the
+Inspector route, selected-import UI, server-installed MemoryRead startup settings,
+response limits and remaining acceptance boundaries. This addition does not change
+the historical proof or qualification status above.
+
+Native identity startup also requires the separately pinned
+`ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_FILE` /
+`ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_SHA256` descriptor, alongside the
+pre-issued native MemoryRead subject/secret. It installs a keyless reader and
+existing-only catalog; it does not change the receiving JSON or grant write
+authority. The linked contract lists exact fields and limits. Focused results
+through receipt24 are recorded in the task report; final gates remain pending.
+
+
+## Retained measurement explanations
+
+`GET /v1/homewalk/imports/{import_id}/measurements` exposes source times, optional
+uncertainty, exact source selectors and signed/installed artifact references via
+the current MemoryRead owner. The Entities page offers a separately cancellable
+measurement read. Missing uncertainty remains unavailable; the response never
+claims canonical observations. Install both
+`ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_FILE` and
+`ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_SHA256` alongside the existing native
+reader opt-ins. Partial settings refuse startup. See
+`specs/homewalk-demo/v1/native-measurement-explanation.md` for the closed draft
+contract, pinned descriptor, limits and rollback.

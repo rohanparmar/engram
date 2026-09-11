@@ -471,3 +471,27 @@ Exact retries never upgrade historical admission. Teaching remains separate
 from identity review; source admission creates no Claims, mappings or Beliefs.
 See `api/homewalk-sources-v2.openapi.yaml`. Native provenance, qualification,
 reviewed effects and actual Homewalk consumer acceptance remain separate gates.
+
+## Import-scoped native identity explanations
+
+See the [draft native identity explanation contract](native-identity-explanation.md) for the
+Inspector route, selected-import UI, server-installed MemoryRead startup settings,
+response limits and remaining acceptance boundaries. This addition does not change
+the historical proof or qualification status above.
+
+Native identity startup also requires the separately pinned
+`ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_FILE` /
+`ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_SHA256` descriptor, alongside the
+pre-issued native MemoryRead subject/secret. It installs a keyless reader and
+existing-only catalog; it does not change the receiving JSON or grant write
+authority. The linked contract lists exact fields and limits. Focused results
+through receipt24 are recorded in the task report; final gates remain pending.
+
+
+## Import-scoped measurement explanations
+
+The [native measurement explanation contract](native-measurement-explanation.md)
+adds an explicitly configured source-time/uncertainty consumer beside identity
+reads. Retained SERVICE measurements and conservative candidate reasons remain
+separate from canonical observations. Original source selectors, exact times and
+signed versus installed artifacts stay visible; missing uncertainty is not zero.

@@ -186,6 +186,60 @@
           </div>
         </div>
       </section>
+      <section class="query-panel" aria-labelledby="native-identity-title">
+        <h2 id="native-identity-title">
+          Check identities and measurements in a source import
+        </h2>
+        <p>
+          Use the import receipt ID. This checks that import's current source
+          reviews separately from the Entity above.
+        </p>
+        <form id="native-identity-form" class="query-form">
+          <label class="field"
+            ><span>Import ID</span
+            ><input
+              id="native-import-id"
+              autocomplete="off"
+              spellcheck="false"
+              required
+          /></label>
+          <button type="submit">Check source identities</button>
+          <button
+            id="native-measurements-button"
+            type="button"
+            aria-busy="false"
+          >
+            Check source measurements
+          </button>
+        </form>
+        <p id="native-identity-status" role="status">
+          Uses the API URL and Memory capability above.
+        </p>
+        <div id="native-identity-results" tabindex="-1"></div>
+        <p id="native-measurements-status" role="status" aria-live="polite">
+          Measurements use the same import and current Memory capability.
+        </p>
+        <div id="native-measurements-results" tabindex="-1"></div>
+        <label class="field"
+          ><span>Native source evidence capability</span>
+          <input
+            id="native-evidence-capability"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="native-evidence-help"
+          />
+        </label>
+        <p id="native-evidence-help">
+          Use the separately configured native source evidence credential. It
+          stays in page memory. Select Open evidence metadata after checking
+          measurements.
+        </p>
+        <p id="native-evidence-status" role="status" aria-live="polite">
+          No evidence metadata requested.
+        </p>
+        <div id="native-evidence-results" tabindex="-1" aria-busy="false"></div>
+      </section>
     </main>
     <script type="module" src="../memory-inspector.js"></script>
   </body>

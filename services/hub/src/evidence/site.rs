@@ -26,6 +26,7 @@ pub struct SiteMcapCatalog<Source, Policy> {
     source: Source,
     read_capability: ReadCapability,
     policy: Policy,
+    read_only: bool,
 }
 
 /// Local-filesystem specialization retained for existing callers.
@@ -56,7 +57,14 @@ impl<Source, Policy> SiteMcapCatalog<Source, Policy> {
             source,
             read_capability,
             policy,
+            read_only: false,
         })
+    }
+
+    /// Retain existing catalog/reference rows only; never index or bind on read.
+    pub(super) fn into_read_only(mut self) -> Self {
+        self.read_only = true;
+        self
     }
 }
 
@@ -103,6 +111,9 @@ where
         &self,
         request: &IndexMcap,
     ) -> Result<IndexReceipt, EvidenceCatalogError> {
+        if self.read_only {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
         let client = self.connect().await?;
         let store = PostgresMcapCatalogStore::new(client);
         let mut catalog =
@@ -265,7 +276,11 @@ where
             .cloned()
             .ok_or(EvidenceCatalogError::InvalidReference)?;
 
-        let store = PostgresMcapCatalogStore::new(client);
+        let store = if self.read_only {
+            PostgresMcapCatalogStore::new_read_only(client)
+        } else {
+            PostgresMcapCatalogStore::new(client)
+        };
         let mut catalog =
             EvidenceCatalog::with_policy_and_store(self.source.clone(), self.policy.clone(), store);
         let resolved = catalog

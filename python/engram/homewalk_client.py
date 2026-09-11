@@ -1,0 +1,344 @@
+"""One-shot native import transport; caller expectations never confer server scope."""
+
+from dataclasses import dataclass
+from http.client import HTTPConnection
+from io import BufferedReader, RawIOBase
+import math
+import re
+import socket
+import time
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from engram.homewalk_demo import _decode_closed, decode_import_failure
+from engram.homewalk_ingest import decode_verified_import_request, decode_verified_import_receipt
+from engram.homewalk_operations import _scope
+from engram.v1.common_pb2 import Scope
+from engram.v1.homewalk_demo_pb2 import HomewalkFailure, HomewalkImportReceipt
+
+
+@dataclass(frozen=True, repr=False)
+class VerifiedImportReceipt:
+    original_wire: bytes
+
+    @property
+    def receipt(self) -> HomewalkImportReceipt:
+        return HomewalkImportReceipt.FromString(self.original_wire)
+
+    def __repr__(self) -> str:
+        return "VerifiedImportReceipt(<redacted>)"
+
+
+class ImportClientError(Exception):
+    """Fixed diagnostics and optional typed failure; caller construction is not attestation."""
+
+    code: str
+    outcome_unknown: bool
+    status: int | None
+    _failure_wire: bytes | None
+
+    def __init__(
+        self,
+        code: str,
+        *,
+        outcome_unknown: bool = False,
+        status: int | None = None,
+        failure_wire: bytes | None = None,
+    ) -> None:
+        super().__init__(code)
+        self.code = code
+        self.outcome_unknown = outcome_unknown
+        self.status = status
+        self._failure_wire = None if failure_wire is None else bytes(failure_wire)
+
+    @property
+    def failure(self) -> HomewalkFailure | None:
+        """Fresh parsed scalars; transport attaches bytes only after contract/status validation."""
+        return (
+            None if self._failure_wire is None else HomewalkFailure.FromString(self._failure_wire)
+        )
+
+
+def _remaining(deadline):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError
+    return remaining
+
+
+class _DeadlineRead(RawIOBase):
+    def __init__(self, sock, deadline):
+        self.sock = sock
+        self.deadline = deadline
+        # Preserve makefile's ownership when HTTPConnection closes its reference.
+        self.raw = sock.makefile("rb", buffering=0)
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        self.sock.settimeout(_remaining(self.deadline))
+        size = self.raw.readinto(buffer)
+        _remaining(self.deadline)
+        return size
+
+    def close(self):
+        self.raw.close()
+        super().close()
+
+
+class _DeadlineSocket:
+    def __init__(self, sock, deadline):
+        self.sock = sock
+        self.deadline = deadline
+
+    def sendall(self, data):
+        self.sock.settimeout(_remaining(self.deadline))
+        self.sock.sendall(data)
+        _remaining(self.deadline)
+
+    def makefile(self, mode):
+        if mode != "rb":
+            raise ValueError
+        return BufferedReader(_DeadlineRead(self.sock, self.deadline))
+
+    def close(self):
+        self.sock.close()
+
+
+def _arguments(api_base, capability, command_bytes, expected_scope, timeout_seconds):
+    try:
+        if not isinstance(api_base, str) or any(ord(c) <= 32 for c in api_base):
+            raise ValueError
+        url = urlsplit(api_base)
+        if (
+            url.scheme != "http"
+            or url.hostname not in ("127.0.0.1", "::1", "localhost")
+            or url.username is not None
+            or url.password is not None
+            or url.path
+            or "?" in api_base
+            or "#" in api_base
+            or not re.fullmatch(
+                r"(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]+)?", url.netloc, re.IGNORECASE
+            )
+        ):
+            raise ValueError
+        port = 80 if url.port is None else url.port
+        if not 1 <= port <= 65535 or url.netloc.endswith(":"):
+            raise ValueError
+        if not isinstance(capability, str) or not re.fullmatch(r"[\x21-\x7e]{32,256}", capability):
+            raise ValueError
+        if (
+            isinstance(timeout_seconds, bool)
+            or not isinstance(timeout_seconds, (int, float))
+            or not math.isfinite(timeout_seconds)
+            or timeout_seconds <= 0
+            or timeout_seconds > 35
+        ):
+            raise ValueError
+        scope = Scope()
+        scope.CopyFrom(expected_scope)
+        scope = _decode_closed(scope.SerializeToString(deterministic=True), Scope)
+        _scope(scope)
+        expected = decode_verified_import_request(command_bytes)
+        return "127.0.0.1" if url.hostname == "localhost" else url.hostname, port, expected, scope
+    except Exception:
+        raise ImportClientError("INVALID_ARGUMENT") from None
+
+
+def reconcile_verified_import(
+    api_base: str,
+    capability: str,
+    idempotency_key: str,
+    command_bytes: bytes,
+    expected_scope: Scope,
+    *,
+    timeout_seconds: float = 35.0,
+) -> VerifiedImportReceipt:
+    if not isinstance(idempotency_key, str) or not re.fullmatch(
+        r"[A-Za-z0-9._:-]{1,128}", idempotency_key
+    ):
+        raise ImportClientError("INVALID_ARGUMENT")
+    return _exchange(
+        api_base,
+        capability,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        "POST",
+        "/v2/homewalk/imports",
+        idempotency_key,
+    )
+
+
+def get_verified_import(
+    api_base: str,
+    capability: str,
+    import_id: str,
+    command_bytes: bytes,
+    expected_scope: Scope,
+    *,
+    timeout_seconds: float = 35.0,
+) -> VerifiedImportReceipt:
+    try:
+        identity = UUID(import_id)
+        if identity.version != 7 or str(identity) != import_id:
+            raise ValueError
+    except Exception:
+        raise ImportClientError("INVALID_ARGUMENT") from None
+    return _exchange(
+        api_base,
+        capability,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        "GET",
+        "/v2/homewalk/imports/" + import_id,
+        None,
+        identity.bytes,
+    )
+
+
+def _response(response, method, expected, scope, import_id):
+    def one(name):
+        values = response.headers.get_all(name, [])
+        if len(values) != 1:
+            raise ValueError
+        return values[0]
+
+    allowed_statuses = (
+        (200, 400, 403, 404, 408, 503)
+        if method == "GET"
+        else (200, 400, 403, 408, 409, 413, 415, 503)
+    )
+    if response.status not in allowed_statuses:
+        raise ValueError
+    if one("Cache-Control") != "no-store" or one("Vary") != "X-Engram-Import-Capability":
+        raise ValueError
+    if response.headers.get_all("Content-Encoding"):
+        raise ValueError
+    lengths = response.headers.get_all("Content-Length", [])
+    transfers = response.headers.get_all("Transfer-Encoding", [])
+    if len(lengths) > 1 or len(transfers) > 1 or (lengths and transfers):
+        raise ValueError
+    if transfers and transfers[0].strip().lower() != "chunked":
+        raise ValueError
+    if transfers:
+        # CPython's detector lowercases but does not trim legal trailing OWS.
+        # Select its existing dechunker after validating the singleton coding.
+        response.chunked = True
+        response.chunk_left = None
+    limit = 1_048_576 if response.status == 200 else 1024
+    if (
+        not (response.status == 404 and method == "GET")
+        and one("Content-Type") != "application/x-protobuf"
+    ):
+        raise ValueError
+    length = None
+    if lengths:
+        text = lengths[0].strip()
+        if not re.fullmatch(r"[0-9]+", text) or len(text.lstrip("0")) > 7:
+            raise ValueError
+        length = int(text.lstrip("0") or "0")
+        if length > limit:
+            raise ValueError
+    # HTTPResponse owns dechunking and close-delimited EOF handling. The same
+    # raw-read deadline covers headers, chunk framing and the bounded body.
+    wire = response.read(limit + 1)
+    if len(wire) > limit or (length is not None and len(wire) != length):
+        raise ValueError
+    if response.status == 404 and method == "GET":
+        if wire:
+            raise ValueError
+        raise ImportClientError("NOT_VISIBLE", status=404)
+    if response.status == 200:
+        receipt = decode_verified_import_receipt(wire, expected, scope)
+        if import_id is not None and receipt.import_id != import_id:
+            raise ValueError
+        return VerifiedImportReceipt(wire)
+    failure = decode_import_failure(wire)
+    from engram.v1 import homewalk_demo_pb2 as p
+
+    allowed = {
+        400: (
+            p.HOMEWALK_FAILURE_REASON_INVALID_ARGUMENT,
+            p.HOMEWALK_FAILURE_REASON_UNSUPPORTED_CONTRACT,
+        ),
+        403: (p.HOMEWALK_FAILURE_REASON_UNTRUSTED_SOURCE,),
+        409: (p.HOMEWALK_FAILURE_REASON_DIGEST_CONFLICT,),
+        408: (p.HOMEWALK_FAILURE_REASON_RUNTIME_UNAVAILABLE,),
+        503: (p.HOMEWALK_FAILURE_REASON_RUNTIME_UNAVAILABLE,),
+        413: (p.HOMEWALK_FAILURE_REASON_INVALID_ARGUMENT,),
+        415: (p.HOMEWALK_FAILURE_REASON_INVALID_ARGUMENT,),
+    }
+    if failure.reason not in allowed.get(response.status, ()) or failure.retryable != (
+        response.status in (408, 503)
+    ):
+        raise ValueError
+    raise ImportClientError(
+        "REMOTE_FAILURE",
+        status=response.status,
+        outcome_unknown=method == "POST" and response.status in (408, 503),
+        failure_wire=wire,
+    )
+
+
+def _exchange(
+    api_base,
+    capability,
+    command_bytes,
+    expected_scope,
+    timeout_seconds,
+    method,
+    path,
+    key,
+    import_id=None,
+):
+    host, port, expected, scope = _arguments(
+        api_base, capability, command_bytes, expected_scope, timeout_seconds
+    )
+    connection = HTTPConnection(host, port, timeout=timeout_seconds)
+    status = None
+    dispatched = False
+    deadline = time.monotonic() + timeout_seconds
+    sock = None
+    try:
+        sock = socket.socket(
+            socket.AF_INET6 if host == "::1" else socket.AF_INET, socket.SOCK_STREAM
+        )
+        sock.settimeout(_remaining(deadline))
+        sock.connect((host, port))
+        connection.sock = _DeadlineSocket(sock, deadline)
+        headers = {
+            "Content-Type": "application/x-protobuf",
+            "Accept": "application/x-protobuf",
+            "X-Engram-Homewalk-Contract": "engram.homewalk-import/v2",
+            "X-Engram-Import-Capability": capability,
+        }
+        if key is not None:
+            headers["Idempotency-Key"] = key
+        dispatched = method == "POST"
+        connection.request(method, path, command_bytes if method == "POST" else None, headers)
+        response = connection.getresponse()
+        status = response.status
+        with response:
+            result = _response(response, method, expected, scope, import_id)
+            _remaining(deadline)
+            return result
+    except ImportClientError:
+        raise
+    except TimeoutError:
+        raise ImportClientError("TIMEOUT", status=status, outcome_unknown=dispatched) from None
+    except OSError:
+        raise ImportClientError(
+            "NETWORK_ERROR", status=status, outcome_unknown=dispatched
+        ) from None
+    except Exception:
+        raise ImportClientError(
+            "INVALID_RESPONSE", status=status, outcome_unknown=dispatched
+        ) from None
+    finally:
+        connection.close()
+        if sock is not None:
+            sock.close()

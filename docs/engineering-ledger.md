@@ -15573,6 +15573,183 @@ Clean d76e928 passed formatting, manifest verification, lint, complete tests (21
 Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and [planning report](task-reports/PLAN-r1-remaining-work-20260911.md) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
 
 
+## 2026-09-11 — Native identity consumer implementation checkpoint
+
+Implemented an import-scoped Inspector identity explanation and retained review
+navigation, with explicit pinned local startup and a keyless read-only mapping
+owner. Actual PostgreSQL receipt22 proves CURRENT through the configured loader
+with catalog INSERT permission removed, unchanged canonical/import inventory,
+mutation refusal and the existing Hub restart regression. Executable receipt26
+passes partial and non-UTF-8 configuration refusal; receipt24 passes all16 UI
+contract tests. Original failures remain in the
+[task report](task-reports/E-07-identity-consumer-20260911.md).
+Full formatting/lint/test, persistence, final review and signed delivery remain
+pending. This is a bounded E-07/IP-M02 implementation, not full campaign/native
+acceptance. Homewalk bridge ownership remains with the other Codex via Homewalk
+PR65; no producer, device, policy or real-site result is inferred.
+
+
+## 2026-09-11 — Native identity consumer terminal validation
+
+Clean add36b58 passed repository lint, the complete test gate (2242.721 seconds)
+and all seven explicit persistence tests (88.564 runner seconds). Added a verified
+archive, member manifest and terminal reconciliation in the
+[task report](task-reports/E-07-identity-consumer-20260911.md), preserving original
+failures, review evidence and historical reconstruction limitations. This change
+is documentation/evidence only; final delivery review and merge remain pending.
+Broader E-07/R1, real Homewalk capture, hardware and MinIO security acceptance
+remain open. Homewalk bridge implementation stays with the other laptop's Codex.
+
+
+## 2026-09-11 — Measurement consumer tracer checkpoint
+
+Started the bounded E-07/IP-M06 measurement explanation consumer from delivered
+aba1a92. Actual executable RED exposes ignored partial measurement configuration;
+actual PostgreSQL HTTP RED confirms the missing public route. Added closed wire
+examples preserving unknown uncertainty and exact source/artifact provenance.
+The [task report](task-reports/E-07-measurement-consumer-20260911.md) separates
+setup failures from product failures; implementation, gates and delivery remain
+pending. No positive canonical observations or Homewalk bridge work is claimed.
+
+
+## 2026-09-11 — Measurement consumer reviewed checkpoint
+
+Implemented the bounded measurement read, pinned executable startup and Inspector
+consumer. Real PostgreSQL/HTTP cases preserve provenance and uncertainty, refuse
+current withdrawal, and prove the whole-response byte bound. The bound test catches
+an isolated threshold mutation; the original guard was restored exactly. Formatting
+and lint pass; independent Standards and Spec reviews have zero open findings.
+The [task report](task-reports/E-07-measurement-consumer-20260911.md) retains original
+failures and browser replay limitations. Full tests, persistence and delivery remain
+pending. This does not close full E-07, native qualification or Homewalk bridge work.
+
+
+## 2026-09-11 — Measurement consumer terminal validation
+
+Clean84ce309 passed the complete test gate in2101.647 seconds and all seven explicit
+persistence tests in87.067 runner seconds. The
+[task report](task-reports/E-07-measurement-consumer-20260911.md) retains a verified306-member
+archive, exact command/log hashes, implementation-byte equivalence to lint34, two
+post-lint documentation appends, original failures and four historical body gaps.
+This is evidence/documentation only; final delivery review and merge remain pending.
+Full E-07/R1, positive qualification, Homewalk/device and MinIO acceptance stay open.
+
+
+## 2026-09-11 — Public explanation client in progress
+
+Started a bounded Engram SDK/fresh-process CLI on measurement candidate84ce309;
+parent PR213 is still validating. Existing Inspector validators now have one
+canonical SDK source shared through an explicit local static route. Typed declarations,
+recorded-response HTTP/CLI cases, capability input limits and actual deadlines
+have narrow passing evidence in the
+[task report](task-reports/E-15-explanation-client-20260911.md).
+A real configured-owner TCP/CLI test is prepared but unrun pending the shared
+runtime lease. Full E-15/R1, evidence resolution, root gates and delivery remain
+open. Homewalk bridge implementation stays with the other laptop.
+
+
+## 2026-09-11 — Public explanation client terminal validation
+
+Integrated clean4cfd927 passed default lint in 55.729 seconds, the full test gate
+in 1817.454 seconds, and all seven explicit persistence tests in 124.441 runner
+seconds, with unchanged source. The
+[task report](task-reports/E-15-explanation-client-20260911.md) retains exact
+commands/log hashes and the verified 242-member archive (SHA256
+`0f3346145529098b1e2c5b94ba2cf6cbc8d0468ea5865f9b2409b43deff18964`).
+Failed full16 and narrow17 exposed a reused property's embedded checkout path;
+package-only cache repair and a complete rerun passed without weakening checks.
+Historical attempts remain retained, with one hashed stale binary external.
+Documentation checks, final delivery review and PR214 merge remain pending.
+This bounded SDK/CLI acceptance does not close full E-15/R1, real Homewalk capture,
+positive native qualification or MinIO acceptance; bridge work stays on the other laptop.
+
+
+## 2026-09-11 — Native source evidence consumer in progress
+
+Implemented an additive import/Event/reference-ordinal metadata read through the
+current native owner, independent Inspector capabilities, typed public SDK/CLI
+and explicit Inspector action. Original-byte verification and final current-use
+checks precede buffered release; no canonical observation or qualification is
+created. The task report records boundary tests, exact-MCAP projection limits,
+source reviews and explicitly synthetic browser proof:
+[Native evidence consumer](task-reports/E-07-native-evidence-consumer-20260911.md).
+Actual configured-owner and grant/consent race tests compile but have not yet run
+under PostgreSQL. Root gates, full acceptance and merge remain pending. The SDK
+predecessor is still validating; Homewalk bridge implementation remains with the
+other laptop. Full E-07/E-15/R1 and decoded-media/positive qualification are open.
+
+
+## 2026-09-11 — Evidence owner runtime checkpoint and SDK delivery
+
+SDKPR214 is merged at16708dc2. The native evidence candidate now passes eight
+dedicated current-owner PostgreSQL cases plus a configured Inspector/fresh CLI
+case, including signed withdrawal and serialized grant revocation. The first
+attempt stopped at EvidencePending before reader execution; the diagnostic rerun
+passed with no production/deadline change, and the original cause remains
+unconfirmed. Full evidence-consumer gates and delivery are still pending.
+
+## 2026-09-11 — Native source evidence terminal runtime acceptance
+
+Clean unchanged candidatef849444 passed finalfmt37/lint38, full39 in2137.529s,
+and allseven explicitpersistence40tests withzeroskips in95.349runnerseconds.
+The full and persistence commands used defaultdatabase selection by explicitly
+unsettingENGRAM_DATABASE_TEST_IMAGE. Retained398member/2,054,942bytearchive
+SHA256f68bd2d62278705e22dfe448fa49b9ffc0502065eec908ae47209a749b6c6552
+contains59verifiedlogreceipts, exacthistoricalsourcebodies andalloriginalfailures.
+Assembler androot independently verifiedallmemberbytes/hashes. Fullskipindex
+1107raw/aggregatelines isnot auniqueskippedtestcount. Admission28cause remains
+unconfirmed; diagnosticpass doesnot eraseit. See terminaltaskreport forcommands,
+hashes, syntheticbrowser versusactualowner/CLIproof andremaininglimits. Final
+deliveryreviews/docschecks andPR215mergepending; Homewalkbridge staysotherlaptop.
+No decodedmedia, positivequalification, realcapture, fullE07/E15/R1 orMinIOclaim.
+
+## 2026-09-11 — Correction to formatting receipt provenance
+
+Independent delivery reviews found the preceding entry incorrectly grouped fmt37
+with clean f849444 acceptance. Formatting37 passed on unchanged precommit HEAD
+46a641d9b7bd7713f89673a50f34fc7e5450bc69 with two dirty files (task report and
+native evidence_read.rs). Their recorded bytes match f849444, but its later
+manifest update is not included. Lint38, full39 and persistence40 are the clean
+unchanged f849444 gates. The task report now preserves that precise distinction.
+No tests or archived receipts were rewritten, and no runtime rerun is needed to
+correct this documentation claim.
+
+## 2026-09-11 — E-15 private native import client candidate
+
+Engram-owned verified-import Python transport, fresh CLI, canonical bounded failure
+decoder and standard uv_build package added on delivered16708dc. Exact v2 request
+bytes/key, local expected scope, whole network deadline, unambiguous HTTP framing
+and typed correlated receipts/failures preserve existing server authority. No
+Homewalk bridge/outbox or task-state change; other-laptop ownership remains explicit.
+
+Actual RED/GREEN includes missing CLI, redacted inputs, TCP submit/receipt, framing,
+unknown scope, descriptor exhaustion and typed400profile preservation. Root12
+20selectedtestsPASS24.435s unchanged; transport31 12focusedtestsPASS15.546s unchanged.
+Offlinepackage06 passed wheel/sdist/isolatedinstall/help after exactlockedprotobuf
+wheel download05; earlier cache/invocation failures remain retained. Rootfmt10/15
+passed with expected edits. The actual configured Hub installed-client acceptance
+is registered but NOT_RUN while predecessorPR215 owns the PostgreSQL runtime.
+Fullfmt/lint/test/persistence, independentreviews and archive/delivery remainpending;
+see docs/task-reports/E-15-import-client-20260911.md. No E15/R1/realcapture/positive
+qualification, receiver/DBprocessrestart or MinIO completion is inferred.
+
+## 2026-09-11 — Native evidence delivery and import client integration
+
+PR215 is merged at93cae63b24162c6d330b9db815beeef9b74a14d1 with the E-07
+task prefix and DCO. Both final review axes have no remaining delivery blockers;
+the earlier formatting-provenance finding is corrected explicitly. The retained
+398-member archive preserves the tested source, failures and qualification limits.
+
+PR216 remains draft. Installed CLI against the actual configured Hub passed at
+clean55db946: lost postcommit response, same-key exact replay, correlated receipts,
+conflicts and current authority transitions. The first lint found two test-helper
+style issues; both were corrected without changing assertions or deadlines.
+Integration e8adba0 incorporates delivered PR215, preserves both ledger appends
+and canonical generator additions, and regenerates406 manifest entries. Final
+fmt/lint/test/persistence and reviewed archive delivery remain pending. Full E-15,
+R1, real Homewalk producer qualification and other-laptop bridge work remain open.
+
+
 ## 2026-09-11 — M0-011 Ruff compatibility candidate (pending delivery)
 
 Prepared isolated task/M0-011-ruff-20260911 at3a9ab62: Ruff0.16.6 with explicit prior59-rule baseline, actual26-diagnostic default RED, identical old/new enabled codes and hostile E4/E7/E9/F controls, telemetry31 tests plus33/7/5 contract controls PASS, canonical342-entry manifest regenerated. Exact report: docs/task-reports/M0-011-ruff-20260911.md. No application/test behavior edits, shared runtime, full gates, commit or merge; independent reviews and delivery pending.

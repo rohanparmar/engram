@@ -11,8 +11,9 @@ mod site;
 mod native_documents_tests;
 
 pub use local_manifest::{
-    load_local_site_mcap_catalog, LocalEvidenceManifestError, LocalManifestEvidencePolicy,
-    ManifestEvidencePolicy,
+    load_local_site_mcap_catalog, open_existing_local_site_mcap_catalog,
+    LocalEvidenceManifestError, LocalManifestEvidencePolicy, ManifestEvidencePolicy,
+    ManifestMcapSource,
 };
 pub use postgres::PostgresMcapCatalogStore;
 pub use presigned_manifest::{load_presigned_site_mcap_catalog, PresignedEvidenceManifestError};
