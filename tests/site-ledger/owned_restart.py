@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import socket
 import time
 
 LABEL = "org.engram.native-db-restart"
@@ -53,35 +54,43 @@ def owned(descriptor):
     return container
 
 
+def published_endpoint(container):
+    bindings = container["NetworkSettings"]["Ports"].get("5432/tcp")
+    if not isinstance(bindings, list) or len(bindings) != 1:
+        raise ValueError("expected one retained PostgreSQL port binding")
+    binding = bindings[0]
+    port = binding.get("HostPort")
+    if (
+        binding.get("HostIp") != "127.0.0.1"
+        or not isinstance(port, str)
+        or not port.isascii()
+        or not port.isdigit()
+        or not 1 <= int(port) <= 65535
+    ):
+        raise ValueError("PostgreSQL binding must be an exact loopback endpoint")
+    return ("127.0.0.1", int(port))
+
+
 def restart(descriptor):
     before = owned(descriptor)
     if not before["State"]["Running"]:
         raise ValueError("owned PostgreSQL was not running")
     container = descriptor["container"]
     endpoint = descriptor["endpoint"]
+    database_endpoint = published_endpoint(before)
+    with socket.create_connection(database_endpoint, timeout=2):
+        pass
     docker(["stop", "--time", "20", container], endpoint)
     stopped = inspect("container", container, endpoint)["State"]
     if stopped["Running"] or stopped["ExitCode"] != 0 or stopped["OOMKilled"]:
         raise ValueError("clean PostgreSQL stop was not observed")
-    probe = [
-        "exec",
-        container,
-        "psql",
-        "--no-psqlrc",
-        "--host=127.0.0.1",
-        "--username",
-        "postgres",
-        "--dbname",
-        "engram",
-        "--command",
-        "SELECT 1",
-    ]
     try:
-        docker(probe, endpoint)
-    except subprocess.CalledProcessError:
+        with socket.create_connection(database_endpoint, timeout=2):
+            pass
+    except ConnectionRefusedError:
         pass
     else:
-        raise ValueError("PostgreSQL unavailable interval was not observed")
+        raise ValueError("PostgreSQL public endpoint refusal was not observed")
     docker(["start", container], endpoint)
     deadline = time.monotonic() + 60
     while True:
@@ -110,8 +119,14 @@ def restart(descriptor):
     after = owned(descriptor)
     if not after["State"]["Running"]:
         raise ValueError("PostgreSQL did not remain running")
+    if published_endpoint(after) != database_endpoint:
+        raise ValueError("PostgreSQL public endpoint changed across restart")
+    with socket.create_connection(database_endpoint, timeout=2):
+        pass
     return {
         **descriptor,
+        "published_endpoint": list(database_endpoint),
+        "unavailable_observation": "connection_refused",
         "image": before.get("Image"),
         "stopped_state": stopped,
         "observed_stopped": True,

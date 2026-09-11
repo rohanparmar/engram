@@ -15853,3 +15853,14 @@ acceptance-support gaps; eight helper checks pass. Unknown/unverified resources
 remain undeleted and now fail the harness. No production behavior or actual
 DB/Hub runtime result is inferred; original evidence and first commit retained.
 See the E-03 native-db-restart report; final database acceptance remains pending.
+
+
+### E-03 database restart: correct public unavailability evidence
+
+Root Spec review found stopped-container Docker exec failure was not public
+endpoint refusal. Helper now binds the verified published loopback port, observes
+TCP reachable/refused/reachable on that identical endpoint, and rejects timeout
+as refusal. Public helper RED41/GREEN42 plus adversarial43 ten cases pass with
+mocked sockets/commands only; original false-probe evidence remains historical.
+No Rust, production or real DB runtime result changed. Actual acceptance remains
+pending; see E-03 native-db-restart task report.

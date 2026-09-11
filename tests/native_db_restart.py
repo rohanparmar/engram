@@ -5,7 +5,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 import subprocess
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock, call
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -29,6 +29,9 @@ class OwnershipTests(unittest.TestCase):
             "Mounts": [
                 {"Type": "volume", "Name": "test-volume", "Destination": "/var/lib/postgresql"}
             ],
+            "NetworkSettings": {
+                "Ports": {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": "35432"}]}
+            },
             "State": {"Running": True, "ExitCode": 0, "OOMKilled": False},
         }
         self.volume = {"Name": "test-volume", "Labels": {helper.LABEL: self.descriptor["owner"]}}
@@ -103,16 +106,55 @@ class OwnershipTests(unittest.TestCase):
             patch.object(
                 helper,
                 "docker",
-                side_effect=["", subprocess.CalledProcessError(1, ["docker", "exec"]), "", ""],
+                return_value="",
             ) as docker,
+            patch(
+                "socket.create_connection",
+                side_effect=[MagicMock(), ConnectionRefusedError(), MagicMock()],
+            ) as connect,
         ):
             result = helper.restart(self.descriptor)
         self.assertTrue(result["observed_stopped"])
         self.assertTrue(result["database_unavailable_observed"])
+        self.assertEqual(result["published_endpoint"], ["127.0.0.1", 35432])
+        self.assertEqual(result["unavailable_observation"], "connection_refused")
         self.assertEqual(
             docker.call_args_list[0].args[0], ["stop", "--time", "20", self.descriptor["container"]]
         )
-        self.assertEqual(docker.call_args_list[2].args[0], ["start", self.descriptor["container"]])
+        self.assertEqual(docker.call_args_list[1].args[0], ["start", self.descriptor["container"]])
+
+        self.assertEqual(connect.call_args_list, [call(("127.0.0.1", 35432), timeout=2)] * 3)
+
+    def test_untrusted_endpoint_never_reaches_stop_or_socket(self):
+        for binding in [
+            None,
+            [],
+            [{"HostIp": "0.0.0.0", "HostPort": "35432"}],
+            [{"HostIp": "127.0.0.1", "HostPort": "0"}],
+        ]:
+            container = copy.deepcopy(self.container)
+            container["NetworkSettings"]["Ports"]["5432/tcp"] = binding
+            with (
+                self.subTest(binding=binding),
+                patch.object(helper, "inspect", side_effect=[container, self.volume]),
+                patch.object(helper, "docker") as docker,
+                patch("socket.create_connection") as connect,
+            ):
+                with self.assertRaises(ValueError):
+                    helper.restart(self.descriptor)
+                docker.assert_not_called()
+                connect.assert_not_called()
+
+    def test_timeout_is_not_observed_endpoint_refusal(self):
+        stopped = {**self.container, "State": {"Running": False, "ExitCode": 0, "OOMKilled": False}}
+        with (
+            patch.object(helper, "inspect", side_effect=[self.container, self.volume, stopped]),
+            patch.object(helper, "docker", return_value="") as docker,
+            patch("socket.create_connection", side_effect=[MagicMock(), TimeoutError()]),
+        ):
+            with self.assertRaises(TimeoutError):
+                helper.restart(self.descriptor)
+        self.assertEqual(docker.call_count, 1)
 
     def test_database_still_available_while_stopped_refuses(self):
         states = [
@@ -125,6 +167,7 @@ class OwnershipTests(unittest.TestCase):
         with (
             patch.object(helper, "inspect", side_effect=states),
             patch.object(helper, "docker", return_value=""),
+            patch("socket.create_connection", return_value=MagicMock()),
         ):
             with self.assertRaises(ValueError):
                 helper.restart(self.descriptor)
@@ -141,6 +184,7 @@ class OwnershipTests(unittest.TestCase):
                 side_effect=[self.container, self.volume, stopped, self.container, self.volume],
             ),
             patch.object(helper, "docker"),
+            patch("socket.create_connection", return_value=MagicMock()),
         ):
             with self.assertRaises(ValueError):
                 helper.restart(self.descriptor)
@@ -151,6 +195,7 @@ class OwnershipTests(unittest.TestCase):
                 helper, "inspect", side_effect=[self.container, self.volume, self.container]
             ),
             patch.object(helper, "docker") as docker,
+            patch("socket.create_connection", return_value=MagicMock()),
         ):
             with self.assertRaises(ValueError):
                 helper.restart(self.descriptor)

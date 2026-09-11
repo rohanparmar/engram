@@ -76,3 +76,28 @@ Original failure logs/snapshots are retained; no Docker daemon or DB/Hub operati
 was run. Rust implementation is unchanged from compile27. Canonical formatting,
 manifest regeneration and a DCO successor follow these bounded corrections;
 actual DB proof and final integrated gates remain pending parent ownership.
+
+## Public database endpoint observation correction
+
+Root Spec review of signed33129d5 identified that `docker exec psql` fails before
+reaching SQL when its container is stopped. That historical probe was insufficient
+to establish public client endpoint unavailability, despite the earlier helper
+field name. The prior logs/assertions remain as historical preparation evidence;
+no actual DB restart had run and no production defect is claimed.
+
+The helper now retains exactly one verified container-published `127.0.0.1` port,
+observes an initial TCP connection, and requires `ConnectionRefusedError` from
+that same host/port while stopped before starting the container. A timeout or
+other daemon/network error cannot count as refusal. After readiness it verifies
+the port is identical and reachable again, recording the endpoint and explicit
+`connection_refused` observation. Docker exec remains only the existing positive
+SQL readiness check; it is no longer evidence of client endpoint unavailability.
+
+Actual no-runtime public helper contract RED41 found no endpoint connection calls;
+GREEN42 established the before/refused/after calls and receipt fields. Adversarial43
+passes ten cases including nonloopback/missing/invalid bindings (no socket or stop)
+and timeout (no start). Sockets and Docker commands are mocked in these checks;
+no actual endpoint, Docker daemon, database or Hub process was used. The Rust
+changed-postmaster/same-cluster/database-OID and canonical/caller/receipt/effect
+assertions remain unchanged. Final formatting/manifest and signed successor follow;
+actual DB and final broad gates remain pending.
