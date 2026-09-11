@@ -1,0 +1,117 @@
+{
+  "owner": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908",
+  "synthetic_only": true,
+  "server_generations": [
+    {
+      "name": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-minio",
+      "image_id": "sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4",
+      "container_id": "28d4fb6656c6b2d88128e6b855c4094bda61fbb586396fefa3a069667dcb70b1",
+      "pid": 89429,
+      "volume": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-source",
+      "endpoint": "https://127.0.0.1:58752",
+      "start_receipt": "c012-start-tls-server",
+      "tls_readiness": "verified caller CA; image HTTP-only healthcheck explicitly disabled for fixture"
+    },
+    {
+      "name": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-seaweed",
+      "image_id": "sha256:ef6596f027c59488ad780d9b9ae63381e0800ba741526ed477cd8de50dca6462",
+      "container_id": "c6e94c7fcdbf1a01121295cf80b88bbcbe2eeaac309598b74975f638e53b672b",
+      "pid": 89504,
+      "volume": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-target",
+      "endpoint": "https://127.0.0.1:58768",
+      "start_receipt": "c016-start-tls-server",
+      "tls_readiness": "verified caller CA; image HTTP-only healthcheck explicitly disabled for fixture"
+    }
+  ],
+  "cleanup": [
+    {
+      "container": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-minio",
+      "ownership_verified": true,
+      "removed": true
+    },
+    {
+      "container": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-seaweed",
+      "ownership_verified": true,
+      "removed": true
+    },
+    {
+      "volume": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-source",
+      "ownership_verified": true,
+      "removed": true
+    },
+    {
+      "volume": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-target",
+      "ownership_verified": true,
+      "removed": true
+    },
+    {
+      "network": "engram-mig-4473fa3b9ea84589ba8a78fb2d1f1908-net",
+      "ownership_verified": true,
+      "removed": true
+    }
+  ],
+  "result": "PASS",
+  "scope": "authenticated S3 GET bytes copied to separate volume via PUT; originals retained for rollback; no restart or production migration",
+  "objects": [
+    {
+      "key": "baseline.mcap",
+      "bytes": 857,
+      "sha256": "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187",
+      "content_type": "application/octet-stream",
+      "metadata": {
+        "x-amz-meta-fixture-index": "0",
+        "x-amz-meta-purpose": "bounded-migration",
+        "x-amz-meta-sha256": "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187"
+      },
+      "source_etag": "\"6de5be547851cb0526e01ce87be648fe\"",
+      "target_etag": "\"6de5be547851cb0526e01ce87be648fe\"",
+      "etag_equal": true,
+      "source_last_modified": "Fri, 11 Sep 2026 19:53:29 GMT",
+      "target_last_modified": "Fri, 11 Sep 2026 19:53:33 GMT"
+    },
+    {
+      "key": "opaque.txt",
+      "bytes": 32,
+      "sha256": "b91ffa603e09fae3d1cf83bc3b112439805f6d36676105ee53d3867e200324e6",
+      "content_type": "text/plain; charset=utf-8",
+      "metadata": {
+        "x-amz-meta-fixture-index": "1",
+        "x-amz-meta-purpose": "bounded-migration",
+        "x-amz-meta-sha256": "b91ffa603e09fae3d1cf83bc3b112439805f6d36676105ee53d3867e200324e6"
+      },
+      "source_etag": "\"a601697fa18722d0fd30e3b782deba47\"",
+      "target_etag": "\"a601697fa18722d0fd30e3b782deba47\"",
+      "etag_equal": true,
+      "source_last_modified": "Fri, 11 Sep 2026 19:53:29 GMT",
+      "target_last_modified": "Fri, 11 Sep 2026 19:53:33 GMT"
+    },
+    {
+      "key": "opaque.bin",
+      "bytes": 19,
+      "sha256": "6f641ab379a3a728b83d4eaae1884c1940fc0cf1e55d3d33aca3270bd633472a",
+      "content_type": "application/octet-stream",
+      "metadata": {
+        "x-amz-meta-fixture-index": "2",
+        "x-amz-meta-purpose": "bounded-migration",
+        "x-amz-meta-sha256": "6f641ab379a3a728b83d4eaae1884c1940fc0cf1e55d3d33aca3270bd633472a"
+      },
+      "source_etag": "\"35e9d0c9bf002c16bf7f9d30c69ec83b\"",
+      "target_etag": "\"35e9d0c9bf002c16bf7f9d30c69ec83b\"",
+      "etag_equal": true,
+      "source_last_modified": "Fri, 11 Sep 2026 19:53:30 GMT",
+      "target_last_modified": "Fri, 11 Sep 2026 19:53:33 GMT"
+    }
+  ],
+  "source_endpoint": "https://127.0.0.1:58752",
+  "target_endpoint": "https://127.0.0.1:58768",
+  "rollback_originals": "PASS unchanged original objects/endpoints; no deletion or rewriting",
+  "public_reader": {
+    "receipt": "c018-migrated-engram-reader",
+    "exit_code": 0,
+    "binary_sha256": "68ad5244102fbe1c66f2d7d6071b31da4baac91f4186cd2ffe66755eb2860b39"
+  },
+  "cleanup_errors": [],
+  "remaining_owned_container": [],
+  "remaining_owned_volume": [],
+  "remaining_owned_network": []
+}

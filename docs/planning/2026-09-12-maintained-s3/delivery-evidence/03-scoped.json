@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "scripts/check_secrets.py",
+    "docs/rfcs/proposed-maintained-s3-replacement.md",
+    "docs/planning/2026-09-12-maintained-s3",
+    "docs/task-reports/M0-011-storage-planning-20260912.md",
+    "docs/engineering-ledger.md"
+  ],
+  "exit_code": 1,
+  "elapsed_seconds": 0.03573024999059271,
+  "log_sha256": "12c99e5ec584c6ff4e64681ef71643b64349f7545bd16d1670655445529b2ce8"
+}

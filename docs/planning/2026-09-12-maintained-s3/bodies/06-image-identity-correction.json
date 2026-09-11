@@ -1,0 +1,6 @@
+{
+  "original_build_iid_config": "sha256:f812db776de43454680a92cb34448589e11034ebf8a820911f9da21abdf88838",
+  "actual_docker_image_id_manifest": "sha256:ef6596f027c59488ad780d9b9ae63381e0800ba741526ed477cd8de50dca6462",
+  "failure": "10 scan rejected config digest before analysis; 11 actual Docker inspect resolves immutable image manifest",
+  "no_rebuild": true
+}

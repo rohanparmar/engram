@@ -1,0 +1,12 @@
+{
+  "changed": [
+    "go.mod",
+    "go.sum"
+  ],
+  "unchanged_tracked_count": 4025,
+  "head": "d997fba1575583a89cf0cc50dc0150642286c86d",
+  "hashes": {
+    "go.mod": "473065eb71b9b86029bcb3dfe6045a4c320c83b086e961c69e3e043e6c66af99",
+    "go.sum": "6e8fe26a69fd3262170aadb045e10268e3217b224f71cf190c21e8cd9c3256c0"
+  }
+}

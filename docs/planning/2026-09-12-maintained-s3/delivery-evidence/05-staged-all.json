@@ -1,0 +1,10 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--cached",
+    "--check"
+  ],
+  "exit_code": 2,
+  "log_sha256": "8ca652f5a495e2c91584c93cb49d6a572362605a35917083d77b1dcf287a0527"
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "path": "handoff.md",
+    "sha256": "4f6aef2d98205e8c59096c84c1695d13ff048d7154f761165ab771a5234ea98b",
+    "bytes": 2450
+  },
+  {
+    "path": "inputs/dependencies.patch",
+    "sha256": "00df82400c349e93c571a27d3c05a8c2f934cb598e6ffdf26d26b15e0ef405a0",
+    "bytes": 11438
+  },
+  {
+    "path": "provenance/fix-source.json",
+    "sha256": "954247d9a60798a3a97592548eb5480b11da143074f567c7475d09f847745203",
+    "bytes": 473
+  },
+  {
+    "path": "provenance/mvs-delta.json",
+    "sha256": "dcc4b92667273740e0ecf3974a57a3c5de77ca44ca553f16253938e82c8e1695",
+    "bytes": 1188
+  },
+  {
+    "path": "provenance/binary.json",
+    "sha256": "6b0f8c77eae6fb9a8dfe3658d19b1a12de1d908eb0423d33a5ac1ad2527026c4",
+    "bytes": 196
+  },
+  {
+    "path": "provenance/final-source.json",
+    "sha256": "83ac129f95be77b7954f54245c6709a2e24f1d88831f025b65942b44058e296a",
+    "bytes": 321
+  },
+  {
+    "path": "provenance/changed-module-license-intake.json",
+    "sha256": "246ef8cab9649c46316ab3c7e5dadf73530b18ca3d219aee2fac5d67032216b2",
+    "bytes": 3322
+  },
+  {
+    "path": "provenance/binary-license-intake.json",
+    "sha256": "a1e1fa08e58cef0e0a835453c0a03eba5e3b04d376037152bcb9472b1fb03cbf",
+    "bytes": 112190
+  },
+  {
+    "path": "provenance/flatbuffers-parent-license.json",
+    "sha256": "f12f87e21e52053586a532682d2323a06c68c2075c44d50ab64df7b4946ce49e",
+    "bytes": 368
+  },
+  {
+    "path": "image-context/Dockerfile",
+    "sha256": "2bafb5ab2fed134db196131211657ba741bd38bfb1d51642c108223b64f5e655",
+    "bytes": 521
+  },
+  {
+    "path": "logs/05-native-build.log",
+    "sha256": "3eb31adebb09709305c416c2ed8b8b1c69b82e7ad3dc155631033280abfd2f5f",
+    "bytes": 10425
+  },
+  {
+    "path": "logs/12-diagnostic-scan.log",
+    "sha256": "4d303056712a77caa4fbeb74dcd01a063f6688785f25eaec10177a735681dad8",
+    "bytes": 754
+  },
+  {
+    "path": "reports/vulnerabilities.json",
+    "sha256": "684e3a0d546467d78d7df57f51c8ac69a1214f504d324d736496414a760f8ade",
+    "bytes": 212301
+  },
+  {
+    "path": "compatibility-corrected/RESULT.json",
+    "sha256": "636a2a6da14354b55b781ad6d45342520728498fb4718d8ff4675a0ebb7ce7b5",
+    "bytes": 2089
+  },
+  {
+    "path": "compatibility-corrected/logs/13-compatibility.log",
+    "sha256": "815359e9b42160c5812bd40bd01e892ee051d6f2eb04fc45d3305c7a320b3150",
+    "bytes": 3817
+  },
+  {
+    "path": "compatibility-corrected/logs/c021-server-logs.log",
+    "sha256": "c5a97d5cd123fa1c897d6b1210aee8193417b9d625fbaa1a7585c73da4371051",
+    "bytes": 17079
+  }
+]

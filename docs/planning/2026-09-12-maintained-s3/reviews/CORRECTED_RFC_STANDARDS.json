@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-09-11T20:17:22.497754+00:00",
+  "base": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+  "scope": "Bounded external planning wording correction only",
+  "reviewed_artifacts": [
+    {
+      "path": "/tmp/engram-storage-decision-20260912/proposed-maintained-s3-replacement.md",
+      "bytes": 12223,
+      "sha256": "9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe",
+      "original_sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95",
+      "history": "/tmp/engram-storage-decision-20260912/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+      "history_exact": true
+    },
+    {
+      "path": "/tmp/engram-storage-decision-20260912/maintained-s3-decision-brief.md",
+      "bytes": 2083,
+      "sha256": "f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0",
+      "original_sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8",
+      "history": "/tmp/engram-storage-decision-20260912/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+      "history_exact": true
+    },
+    {
+      "path": "/tmp/engram-storage-decision-20260912/replacement-rfc-artifact-index.json",
+      "bytes": 4682,
+      "sha256": "91c930fbf84bd7ba79599380f49a68f3934e5f2341ccd1cf29b4f88cdb0e44c2",
+      "original_sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "history": "/tmp/engram-storage-decision-20260912/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+      "history_exact": true
+    }
+  ],
+  "original_review_md_sha256": "401853eba3d2aa98a02a7d2394a57aad76e31a306e4a2b5b6d1b8a924b483703",
+  "original_review_json_sha256": "e4e6c90bbf13d3a6a3b4258ee0978850326ab27f5f9e78f5190a86552e4ac25f",
+  "corrected_finding": {
+    "id": "RFC-STD-01",
+    "priority": "P3",
+    "status": "CLOSED",
+    "verification": "Exact two prose corrections, derived index only; historical originals unchanged"
+  },
+  "open_findings": [],
+  "indexed_identities_verified": 19,
+  "historical_devfix_members_verified": 16,
+  "correction_receipt": {
+    "path": "/tmp/engram-storage-decision-20260912/build-terminology-correction.json",
+    "sha256": "1a99998504e567786fb5c350d079faf93014e4474aad5678b535d31e9a886402"
+  },
+  "diff_sha256": "b3ddb42deb54e32cb51bb54849939d4a0daf9895c10e8767c650723aebc69699",
+  "diffs": [
+    "--- original/proposed-maintained-s3-replacement.md\n+++ corrected/proposed-maintained-s3-replacement.md\n@@ -24,7 +24,7 @@\n \n Use Seaweed source `d997fba1575583a89cf0cc50dc0150642286c86d`, with only go.mod/go.sum changed and 4,025 other tracked inputs unchanged. The grpc version is explicitly prerelease `v1.85.0-dev.0.20260825072537-93e31b48545e`, identifying [maintainer commit 93e31b4](https://github.com/grpc/grpc-go/commit/93e31b48545e2a8aaeb6e06b47fb249f94e6297f). Its [owner advisory](https://github.com/grpc/grpc-go/security/advisories/GHSA-2v4p-qf9q-27wj) and source ancestry support the fix analysis, not full-image clearance. [Seaweed pinned source](https://github.com/seaweedfs/seaweedfs/tree/d997fba1575583a89cf0cc50dc0150642286c86d).\n \n-The resolved graph remains 1,160 modules: eight upgrades, no additions/removals/downgrades; rclone unchanged. Patch SHA256 is `00df82400c349e93c571a27d3c05a8c2f934cb598e6ffdf26d26b15e0ef405a0`. Native Linux ARM64 Go 1.26.7 build and module-integrity checks passed. Weed binary SHA256 is `0ae9d81347eb19cf9cfd1c49fda80f7e3040100ae6201457cf1c1497369ec392`. One successful build is not reproducibility qualification.\n+The resolved graph remains 1,160 modules: eight upgrades, no additions/removals/downgrades; rclone unchanged. Patch SHA256 is `00df82400c349e93c571a27d3c05a8c2f934cb598e6ffdf26d26b15e0ef405a0`. Go 1.26.7 cross-compilation on macOS ARM64 targeting Linux ARM64 and module-integrity checks passed. The resulting ELF aarch64 binary was separately exercised in the Linux ARM64 container. Weed binary SHA256 is `0ae9d81347eb19cf9cfd1c49fda80f7e3040100ae6201457cf1c1497369ec392`. One successful build is not reproducibility qualification.\n \n Candidate image identity is `sha256:ef6596f027c59488ad780d9b9ae63381e0800ba741526ed477cd8de50dca6462`, replacing weed and adding license/provenance over official ARM64 image `sha256:cc476c229cb2b7c86401070ed791ec6c5c1f3193b37db5a13f510e770a15dc6c`. The build\u2019s config digest `f812db\u2026` is not the runtime manifest identity: initial scan 10 refused it; inspected identity 11 and scan 12 correct this without rebuilding.\n \n",
+    "--- original/maintained-s3-decision-brief.md\n+++ corrected/maintained-s3-decision-brief.md\n@@ -2,7 +2,7 @@\n \n **Requested decision is not yet approved:** select `rfc_backed_maintained_s3_replacement` for a separately reviewed SeaweedFS qualification/adoption implementation. The RFC is DRAFT; current MinIO selection remains null. Route selection would not authorize release or waive the remaining acceptance work.\n \n-The concrete candidate is Seaweed 4.46 source `d997fba1575583a89cf0cc50dc0150642286c86d` with explicit grpc prerelease fix, image `sha256:ef6596f027c59488ad780d9b9ae63381e0800ba741526ed477cd8de50dca6462`. Observed evidence includes a native Linux ARM64 build, zero HIGH/CRITICAL diagnostic scan, successful original/dev crash-replacement readiness pair, and a three-object 908-byte authenticated S3 copy with unchanged originals and actual Engram reader/refusals. The earlier GET 500 remains retained and unexplained. These are bounded fixtures, not full security or production durability proof.\n+The concrete candidate is Seaweed 4.46 source `d997fba1575583a89cf0cc50dc0150642286c86d` with explicit grpc prerelease fix, image `sha256:ef6596f027c59488ad780d9b9ae63381e0800ba741526ed477cd8de50dca6462`. Observed evidence includes a Linux ARM64 cross-build from macOS ARM64 and separate Linux ARM64 container execution, zero HIGH/CRITICAL diagnostic scan, successful original/dev crash-replacement readiness pair, and a three-object 908-byte authenticated S3 copy with unchanged originals and actual Engram reader/refusals. The earlier GET 500 remains retained and unexplained. These are bounded fixtures, not full security or production durability proof.\n \n Before selection, humans must designate the accountable maintenance/sponsor and required acceptance reviewers, decide prerelease/support scope, and accept the RFC with rationale. No person is assigned here. Before operational/release admission, close integrated startup/ownership, applicable migration semantics, complete image/ancillary licenses, native amd64 or explicit reviewed support disposition, required hosted evidence and frozen zero-actionable ten-image/security gates. No ARM64-only product scope is presumed.\n \n",
+    "--- original/replacement-rfc-artifact-index.json\n+++ corrected/replacement-rfc-artifact-index.json\n@@ -104,15 +104,15 @@\n   {\n     \"packet\": \"engram-storage-decision-20260912\",\n     \"path\": \"/tmp/engram-storage-decision-20260912/proposed-maintained-s3-replacement.md\",\n-    \"bytes\": 12105,\n-    \"sha256\": \"2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95\",\n-    \"role\": \"final unaccepted planning draft after editorial correction\"\n+    \"bytes\": 12223,\n+    \"sha256\": \"9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe\",\n+    \"role\": \"final unaccepted planning draft after build terminology correction\"\n   },\n   {\n     \"packet\": \"engram-storage-decision-20260912\",\n     \"path\": \"/tmp/engram-storage-decision-20260912/maintained-s3-decision-brief.md\",\n-    \"bytes\": 2022,\n-    \"sha256\": \"e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8\",\n-    \"role\": \"final unaccepted planning draft after editorial correction\"\n+    \"bytes\": 2083,\n+    \"sha256\": \"f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0\",\n+    \"role\": \"final unaccepted planning draft after build terminology correction\"\n   }\n ]\n"
+  ],
+  "review_markdown_sha256": "7bea6929337597c06f1b7050d8688fef5c921a5ffeb3dc2e77696f9734b2af87",
+  "authorship": "Independent reviews only; no proposal/evidence/code/runtime authorship or edits",
+  "runtime_performed": false,
+  "acceptance": "UNACCEPTED; no route or release admission"
+}
