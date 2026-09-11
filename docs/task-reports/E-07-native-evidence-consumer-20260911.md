@@ -2,8 +2,9 @@
 
 Status: in progress, not delivered. Isolated branch
 `task/E-07-native-evidence-consumer-20260911` starts at SDK candidate
-`4cfd92762cc740994dda47a256de54c08fac3ee1`. Its prerequisite PR214 remains draft
-while full validation runs in a different frozen worktree.
+`4cfd92762cc740994dda47a256de54c08fac3ee1`. Its prerequisite PR214 was subsequently delivered at
+`16708dc2d02a61b226855c41af44a34f06ff83bc`; the integration merge retains that
+reviewed SDK evidence and the new consumer. Full consumer gates remain pending.
 
 ## Objective and source of truth
 
