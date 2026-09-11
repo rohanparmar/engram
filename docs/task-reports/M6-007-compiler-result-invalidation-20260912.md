@@ -77,3 +77,20 @@ were applied separately to UTF8 archive members, with binary scope explicit.
 
 GitHub Actions and all eight repository-owned workflows were observed disabled
 at this checkpoint. No hosted result is claimed; no workflow or policy was changed.
+
+
+## Final delivery review
+
+Independent Spec and Standards readback verified the 138-member archive, 18 raw
+receipt/log pairs, 64 indexed source references, selected-case counts and source/ledger
+preservation at `1e5600b7e13e381b47bb590b19d68b2f30fc608b`. Their sole shared P3
+finding was the report opening's clean-source qualification. The documentation-only
+correction at `c09db96fd4917e70f36c87b7a5f22348ffaa1d26` scopes that claim to root
+gates12/13/14 and preserves early Node/browser limits. Both targeted closures pass.
+
+The [final delivery packet](../campaigns/persistent-memory/evidence/compiler-invalidation-final-delivery-20260912/README.md)
+retains original/corrected reviews, exact readback metadata, the original report,
+correction and check receipts. An initial reviewer-only schema lookup error remains
+explicit; corrected inspection passed. Stored-tree22 and links23 passed on their
+original clean checkpoint. Final scans run after this documentation checkpoint;
+no repeated runtime suite is claimed or needed for this unchanged implementation.

@@ -16012,3 +16012,14 @@ Corrected stale compiled content after changed task/API/query inputs with the ex
 ### 2026-09-12 — M6-007 bounded compiler invalidation validation
 
 Existing compiler inputs now clear stale results and reject late response/status/busy updates through the shared generation guard. Six focused Node tests and actual fixture DOM proof pass; final fmt12/lint13/full14 pass on clean unchanged7daad1c. Delivered PR217 is integrated with source equality and exact ledger append preservation. Archive `engram-compiler-invalidation-validation-20260912.tar.gz` (3000938bytes, SHA256 756149584476f90eb3b48549b57bc24444d8e823b1209410b6e316a701695104) retains failures, source/review identities, 138members and 18matching receipt/log pairs. PREP-SPEC-01 parent-archive duplication was corrected before execution, with originals preserved. Native/context/qualification and full M6-007/E08/R1 remain open; no hosted or new explicit persistence result is claimed.
+
+
+### 2026-09-12 — M6-007 compiler delivery review closure
+
+Independent Spec/Standards archive and source review passed with one shared P3
+report wording finding. Clean c09db96 corrects its scope; both targeted closures
+pass without implementation or archive changes. Exact original/corrected reviews,
+readback metadata, report and check bodies are retained in
+`compiler-invalidation-final-delivery-20260912/`. The initial review-only schema
+lookup error is preserved. Root gates remain bound to clean7daad, early UI evidence
+retains its limits, and full M6-007/E08/R1/native/hosted acceptance remains open.
