@@ -22,7 +22,7 @@ scope/authority rule, migration, generated binding or locked decision is changed
 
 Public seams under test are the Python client over actual loopback HTTP, fresh
 CLI stdin/files/stdout, isolated installed package and configured Hub import owner.
-The [client contract](../../specs/homewalk-demo/v1/native-import-client.md) records
+The repository contract `specs/homewalk-demo/v1/native-import-client.md` records
 scope, ambiguity/reconciliation, credential and transport behavior.
 
 ## Current evidence
@@ -93,6 +93,10 @@ PYTHONPATH/PYTHONHOME removed. It is prepared, not yet executed. A TCP listener
 restart in that test retains the owner object; it is not a receiver/DB process
 restart or the cross-repository X-01 journey. Root formatting15 and final delivery
 gates provide subsequent evidence; no pending acceptance is silently promoted.
+
+Documentation16 failed MkDocs strict links because the contract resides outside
+the published docs tree. Its path is now recorded as repository code notation;
+no source file moved and no strict check was weakened. The failed receipt remains.
 
 ## Compatibility, security, provenance and rollback
 
