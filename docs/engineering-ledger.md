@@ -15732,3 +15732,19 @@ is registered but NOT_RUN while predecessorPR215 owns the PostgreSQL runtime.
 Fullfmt/lint/test/persistence, independentreviews and archive/delivery remainpending;
 see docs/task-reports/E-15-import-client-20260911.md. No E15/R1/realcapture/positive
 qualification, receiver/DBprocessrestart or MinIO completion is inferred.
+
+## 2026-09-11 — Native evidence delivery and import client integration
+
+PR215 is merged at93cae63b24162c6d330b9db815beeef9b74a14d1 with the E-07
+task prefix and DCO. Both final review axes have no remaining delivery blockers;
+the earlier formatting-provenance finding is corrected explicitly. The retained
+398-member archive preserves the tested source, failures and qualification limits.
+
+PR216 remains draft. Installed CLI against the actual configured Hub passed at
+clean55db946: lost postcommit response, same-key exact replay, correlated receipts,
+conflicts and current authority transitions. The first lint found two test-helper
+style issues; both were corrected without changing assertions or deadlines.
+Integration e8adba0 incorporates delivered PR215, preserves both ledger appends
+and canonical generator additions, and regenerates406 manifest entries. Final
+fmt/lint/test/persistence and reviewed archive delivery remain pending. Full E-15,
+R1, real Homewalk producer qualification and other-laptop bridge work remain open.

@@ -3,6 +3,8 @@
 Status: implementation and focused validation in progress; no delivered client
 pin or full E-15 acceptance. Branch `task/E-15-import-client-20260911` starts from
 delivered main `16708dc2d02a61b226855c41af44a34f06ff83bc`.
+It now incorporates delivered native evidence PR215 at
+`93cae63b24162c6d330b9db815beeef9b74a14d1` through integration e8adba0.
 
 ## Objective and source of authority
 
@@ -154,3 +156,18 @@ unconsumed owned tuple). The duration is unchanged; refusal helpers now borrow
 their results. No check or assertion was waived. Root22 formatting passed on the
 unchanged precommit snapshot in4.200seconds. The manifest and final integrated
 lint/test/persistence are still required; no broader completion is inferred.
+
+## Delivered prerequisite integration
+
+PR215 merged through an E-07-prefixed DCO-signed squash at
+`93cae63b24162c6d330b9db815beeef9b74a14d1`. Its tested source and independent
+delivery evidence remain retained on the original branch and in the verified
+archive. The import-client branch incorporates it at
+`e8adba0eb03b0ad2e79fce79e4a9175cf5657f0d`. Conflicts were limited to the append-only
+ledger, manifest generator's independent additions and generated manifest. Both
+complete ledger appends were retained, with delivered-main bytes first; all
+generator additions were preserved and its canonical function regenerated the
+406-file manifest. Non-file contract metadata matched exactly. Manifest, shell
+syntax and whitespace checks passed. No protocol, authorization or data semantic
+conflict was resolved by choosing one branch's policy. Root integrated gates
+remain the next required acceptance evidence.
