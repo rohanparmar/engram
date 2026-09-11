@@ -15874,3 +15874,17 @@ Both owned resources cleaned up successfully. Dedicated mode now uses one explic
 OS-selected loopback host port; bind contention fails closed. Ordinary publication
 and Rust assertions remain unchanged. The real50 failure is retained; corrected
 runtime acceptance remains pending. See the E-03 native-db-restart task report.
+
+
+### E-03 focused installed-client/database-process restart observed
+
+Focused55 PASS on clean unchanged876a876: one case, zero failed/ignored,
+6.36 test/14.525845458 runner seconds; log SHA256
+51316121d6aeeedf590b0cc77dd0f19ec03c73906c552bf226522fc22d433679.
+Actual postmaster changed; cluster ID/database OID and loopback endpoint retained;
+public connection refusal observed while stopped; canonical/caller/receipt/effect
+and current-authority assertions passed. Both owned container/volume cleaned up.
+Original focused50 dynamic-port failure and successful cleanup remain retained.
+This is synthetic graceful DB/receiver restart composition, not Homewalk producer,
+positive qualification or full E-03/IP-M01/R1. Future integrated broad gates remain
+pending. Exact report: docs/task-reports/E-03-native-db-restart-20260911.md.

@@ -122,3 +122,32 @@ source configuration, endpoint-equality and all Rust assertions stay unchanged.
 Formatting/syntax/canonical manifest checks cover the shell correction; no mirrored
 structural test or unchanged Rust recompilation is added. Actual rerun is pending
 root ownership. Original focused50 receipt/source/log/cleanup proof is retained.
+
+## Actual focused database/Hub/installed-client acceptance
+
+Root focused55 passed on clean unchanged
+`876a8765255a6b6c36bece4b6a61348de7d4456d`: exactly one selected case passed,
+zero failed/ignored, 6.36 test seconds and14.525845458 runner seconds. Raw log
+SHA256 `51316121d6aeeedf590b0cc77dd0f19ec03c73906c552bf226522fc22d433679`.
+This receipt remains attached to that implementation commit, not this subsequent
+documentation append or a future integrated candidate.
+
+Observed PostgreSQL postmaster start changed from
+`2026-09-11 17:54:58.868981+00` to `2026-09-11 17:55:09.838511+00`;
+cluster system identifier `7684337724006989851` and database OID `23314` remained
+equal. The retained endpoint `127.0.0.1:58747` was reachable, refused connections
+while stopped, and was reachable again. Container exit was0, OOMKilled=false.
+The structured proof and successful case cover unchanged cluster/database,
+originals, caller inputs, receipt/effect inventory and current-authority refusals.
+Both exact owned container and volume removal succeeded, as the raw log records.
+Derived parsing is retained externally as `55-observed-proof.json` alongside the
+original receipt/log. The actual image identity and owned resource IDs remain
+in those artifacts.
+
+Focused50 remains a real failed predecessor: its DB stop/start occurred, but
+Docker reassigned the dynamic port and the invariant refused; cleanup succeeded.
+The explicit-port correction followed that observed failure. This focused55
+success proves the corrected synthetic installed-client/receiver/database-process
+composition, not real Homewalk producer/outbox/capture, positive qualified memory,
+crash/power-loss durability, full E-03/IP-M01/R1 or future integrated full/persistence
+acceptance. No code, recompilation, formatter or runtime ran for this append.
