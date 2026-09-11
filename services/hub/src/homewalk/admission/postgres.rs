@@ -50,22 +50,32 @@ impl Debug for LocalHomewalkContext {
 }
 
 impl LocalHomewalkContext {
-    pub(crate) const fn tenant_id(&self) -> Uuid {
+    /// Trusted installed source-profile scope; not caller-supplied authorization.
+    #[must_use]
+    pub const fn tenant_id(&self) -> Uuid {
         self.tenant
     }
-    pub(crate) const fn site_id(&self) -> Uuid {
+    /// Trusted installed source-profile scope; not caller-supplied authorization.
+    #[must_use]
+    pub const fn site_id(&self) -> Uuid {
         self.site
     }
-    pub(crate) const fn operator_actor_id(&self) -> Uuid {
+    /// Trusted installed source-profile scope; not caller-supplied authorization.
+    #[must_use]
+    pub const fn operator_actor_id(&self) -> Uuid {
         self.operator
     }
-    pub(crate) fn purpose(&self) -> &str {
+    /// Trusted installed source-profile scope; not caller-supplied authorization.
+    #[must_use]
+    pub fn purpose(&self) -> &str {
         self.purpose.as_str()
     }
     pub(crate) fn producer_namespace(&self) -> &str {
         self.producer.as_str()
     }
-    pub(crate) const fn privacy_class(&self) -> PrivacyClass {
+    /// Trusted installed source-profile scope; not caller-supplied authorization.
+    #[must_use]
+    pub const fn privacy_class(&self) -> PrivacyClass {
         self.privacy
     }
     pub(crate) const fn profile_sha256(&self) -> &[u8; 32] {

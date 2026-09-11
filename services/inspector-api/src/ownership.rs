@@ -64,6 +64,10 @@ impl From<tokio_postgres::Error> for OwnershipStoreError {
 }
 
 impl OwnershipStore {
+    pub(crate) fn matches_database(&self, database: &str) -> bool {
+        self.database_url.as_ref() == database
+    }
+
     #[cfg(test)]
     pub(crate) fn test_candidate(
         database_url: &str,

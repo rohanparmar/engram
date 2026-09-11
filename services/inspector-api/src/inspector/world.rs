@@ -1,4 +1,4 @@
-//! Internal buffered canonical world consumption; no HTTP or populated Homewalk DTO.
+//! Buffered canonical world consumption and separately scoped native identity reads.
 use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
@@ -25,6 +25,13 @@ use crate::ownership::OwnershipStore;
 
 pub(crate) type WorldReadFuture<'a> =
     Pin<Box<dyn Future<Output = Result<InspectorWorldView, InspectorWorldError>> + Send + 'a>>;
+pub(crate) type NativeIdentityReadFuture<'a> = Pin<
+    Box<
+        dyn Future<Output = Result<Vec<NativeReviewQualification>, InspectorWorldError>>
+            + Send
+            + 'a,
+    >,
+>;
 type WorldSourceDependencies = (Vec<(Uuid, Option<u32>)>, Vec<Uuid>);
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum InspectorWorldError {
@@ -256,6 +263,63 @@ impl InspectorWorldView {
     }
 }
 impl PostgresInspectorData {
+    pub(super) async fn read_native_identity_inner(
+        &self,
+        import: Uuid,
+    ) -> Result<Vec<NativeReviewQualification>, InspectorWorldError> {
+        // The deadline includes mutex queueing and both current-use checks.
+        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+            let installed = self
+                .world
+                .as_ref()
+                .ok_or(InspectorWorldError::OwnerUnavailable)?;
+            let mut owner = installed.owner.lock().await;
+            let scope = self.ownership.context();
+            let context = ClaimStoreContext::new(
+                scope.tenant_id,
+                scope.site_id,
+                scope.actor_id,
+                scope.purpose.as_ref(),
+            )
+            .map_err(|_| InspectorWorldError::InvalidRequest)?;
+            let candidates = NativeReadCandidates::new(
+                context,
+                installed.scope.clone(),
+                owner.subject,
+                vec![import],
+            )
+            .map_err(map_admission)?;
+            let InstalledWorldReadOwner {
+                store,
+                secret,
+                profile,
+                native,
+                measurements,
+                ..
+            } = &mut *owner;
+            if native.is_none() {
+                return Err(InspectorWorldError::OwnerUnavailable);
+            }
+            let (_, reports) = store
+                .consume_current_native_read(
+                    secret,
+                    &candidates,
+                    profile,
+                    measurements.as_ref(),
+                    native.as_mut(),
+                    || async {
+                        // Import-scoped explanation: no unrelated entity key or canonical projection.
+                        Ok(NativeReadConsumption::new((), vec![], vec![]))
+                    },
+                )
+                .await
+                .map_err(map_admission)?;
+            Ok(reports)
+        })
+        .await
+        .map_err(|_| InspectorWorldError::Database)?
+    }
+
     pub(crate) fn with_world_owner(
         ownership: Arc<OwnershipStore>,
         server_scope: ClaimScope,

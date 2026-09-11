@@ -29,6 +29,7 @@ impl NativeImportOwner {
         verified: &mut NativeImportVerification,
         receipt: &mut HomewalkImportReceipt,
     ) -> Result<(), Error> {
+        self.require_writable()?;
         let Some(owner) = self.mappings.as_ref() else {
             return Ok(());
         };

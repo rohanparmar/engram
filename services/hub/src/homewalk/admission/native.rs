@@ -49,6 +49,7 @@ pub struct NativeImportOwner {
     consent: CurrentConsentJournal,
     limits: NativeMaterialLimits,
     mappings: Option<crate::homewalk::identities::NativeIdentityMappingOwner>,
+    read_only: bool,
 }
 
 impl fmt::Debug for NativeImportOwner {
@@ -59,13 +60,22 @@ impl fmt::Debug for NativeImportOwner {
 
 impl NativeImportOwner {
     /// Explicit immutable startup opt-in; does not activate policy or create keys.
+    /// Installing a read-only mapping owner permanently disables mutations on this owner.
     #[must_use]
     pub fn with_reviewed_mappings(
         mut self,
         owner: crate::homewalk::identities::NativeIdentityMappingOwner,
     ) -> Self {
+        self.read_only |= owner.is_read_only();
         self.mappings = Some(owner);
         self
+    }
+
+    pub(super) fn require_writable(&self) -> Result<(), Error> {
+        if self.read_only {
+            return Err(Error::AccessDenied);
+        }
+        Ok(())
     }
 
     /// Install the existing whole-DOCUMENT reader for one exact operator scope.
@@ -107,6 +117,7 @@ impl NativeImportOwner {
             consent,
             limits,
             mappings: None,
+            read_only: false,
         })
     }
 }
@@ -131,6 +142,7 @@ impl HomewalkAdmissionStore<'_> {
         profile: &WorldMemoryProfile,
         owner: &mut NativeImportOwner,
     ) -> Result<Vec<u8>, Error> {
+        owner.require_writable()?;
         tokio::time::timeout(
             Duration::from_secs(30),
             self.reconcile_versioned_import(secret, key, wire, true, Some((profile, owner))),

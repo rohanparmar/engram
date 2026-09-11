@@ -47,6 +47,7 @@ async fn retain(run: mapping::Run, all: &Value, expected_receipt: Vec<u8>) -> Re
         request,
         control,
         directory,
+        document_manifest: _,
     } = run;
     private_file(
         &directory.0,

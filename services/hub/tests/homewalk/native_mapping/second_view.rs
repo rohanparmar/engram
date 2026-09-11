@@ -22,7 +22,7 @@ use super::{
     prepare_with, reconcile, Run,
 };
 
-pub(super) fn two_anchor_fixture() -> Value {
+pub(crate) fn two_anchor_fixture() -> Value {
     serde_json::from_str(include_str!(
         "../../../../../specs/homewalk-demo/v1/fixtures/native-mapping-second-view.json"
     ))
@@ -209,7 +209,7 @@ async fn admit_second_declaration(
     ));
 }
 
-pub(super) async fn second_view(
+pub(crate) async fn second_view(
     run: &mut Run,
     all: &Value,
     target: Uuid,

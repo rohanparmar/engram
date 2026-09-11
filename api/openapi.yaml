@@ -6,6 +6,56 @@ info:
     Local-development candidate for EMP AppendEvents and capability-protected
     Inspector projections. It is not a released EMP v1 contract.
 paths:
+  /v1/homewalk/imports/{import_id}/identity:
+    get:
+      operationId: getNativeImportIdentity
+      summary: Explain current source identities and retained reviews in one import
+      description: >-
+        Local draft Inspector read, separate from canonical observations. The
+        local memory capability is authorized before semantic path or body
+        parsing. Query strings, Content-Encoding and nonempty bodies are
+        rejected; authenticated body ingestion has a two-second deadline.
+        The installed MemoryRead subject, exact source profile and current
+        consent owner authorize the import independently of the HTTP token.
+        The owner deadline is 30 seconds including mutex wait. At most 256
+        candidates and 1 MiB serialized JSON are returned, without truncation.
+        Retained review navigation never selects an Entity or grants Authority.
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ModelProposalUuidV7"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: Complete import-scoped source identity explanation.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Vary:
+              schema: { type: string, const: X-Engram-Memory-Capability }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NativeIdentityExplanation"
+        "400":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "403":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "413":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "500":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "503":
+          $ref: "#/components/responses/NativeIdentityRefusal"
   /v1/sync:
     get:
       operationId: listSync
@@ -744,7 +794,128 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppendEventsProblem"
 components:
+  responses:
+    NativeIdentityRefusal:
+      description: >-
+        Generic refusal without private identifiers or credentials. Status 400
+        means invalid request, 403 denied current access, 413 resource limit,
+        500 invalid stored state, and 503 unavailable storage or installation.
+      headers:
+        Cache-Control:
+          schema: { type: string, const: no-store }
+        Vary:
+          schema: { type: string, const: X-Engram-Memory-Capability }
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/InspectorProblemEnvelope"
   schemas:
+    NativeIdentityExplanation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          contract_version,
+          import_id,
+          checked_at,
+          canonical_observations_available,
+          identity_checks,
+        ]
+      description: >-
+        At most 1 MiB serialized UTF-8 JSON. Candidate IDs are unique and
+        ordered by exact retained candidate ID. The current database checked_at
+        is not a historical world cut or an observation timestamp.
+      properties:
+        contract_version:
+          const: engram.native-identity-explanation/draft-v1
+        import_id:
+          $ref: "#/components/schemas/ModelProposalUuidV7"
+        checked_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        canonical_observations_available:
+          type: boolean
+          const: false
+        identity_checks:
+          type: array
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/NativeIdentityCheck"
+    NativeIdentityCheck:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          candidate_id,
+          external_identity_id,
+          status,
+          observed_entity_id,
+          resolved_entity_id,
+          hypothesis_id,
+          review_hypothesis_id,
+        ]
+      description: >-
+        Current Entity fields come only from a current canonical mapping proof.
+        review_hypothesis_id separately names an owner-validated retained review
+        and may survive an unresolved, rejected or no-longer-current mapping.
+        Missing source/owner validation never manufactures a review link.
+        Navigation to that hypothesis requires its own current authorization.
+      x-engram-invariants:
+        - id: current-review-equality
+          kind: implication
+          fields: [status, hypothesis_id, review_hypothesis_id]
+          rule: When status is CURRENT, review_hypothesis_id equals hypothesis_id.
+        - id: opaque-id-utf8-bound
+          kind: byte-limit
+          fields: [candidate_id, external_identity_id]
+          rule: Each identifier is at most 256 UTF-8 bytes, not 256 Unicode code points.
+      properties:
+        candidate_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          pattern: "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+          description: Retained opaque candidate identifier, at most 256 UTF-8 bytes.
+        external_identity_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          pattern: "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+          description: Retained opaque source identity, at most 256 UTF-8 bytes; never parsed as an Entity UUID.
+        status:
+          enum: [CURRENT, UNAVAILABLE, NO_LONGER_CURRENT, REJECTED, UNRESOLVED]
+        observed_entity_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+        resolved_entity_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+        hypothesis_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+        review_hypothesis_id:
+          $ref: "#/components/schemas/NativeIdentityNullableUuid"
+      oneOf:
+        - properties:
+            status: { const: CURRENT }
+            observed_entity_id:
+              { $ref: "#/components/schemas/ModelProposalUuidV7" }
+            resolved_entity_id:
+              { $ref: "#/components/schemas/ModelProposalUuidV7" }
+            hypothesis_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+            review_hypothesis_id:
+              { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        - properties:
+            status: { enum: [NO_LONGER_CURRENT, REJECTED, UNRESOLVED] }
+            observed_entity_id: { type: "null" }
+            resolved_entity_id: { type: "null" }
+            hypothesis_id: { type: "null" }
+        - properties:
+            status: { const: UNAVAILABLE }
+            observed_entity_id: { type: "null" }
+            resolved_entity_id: { type: "null" }
+            hypothesis_id: { type: "null" }
+            review_hypothesis_id: { type: "null" }
+    NativeIdentityNullableUuid:
+      oneOf:
+        - $ref: "#/components/schemas/ModelProposalUuidV7"
+        - type: "null"
     Base64Bytes:
       type: string
       contentEncoding: base64

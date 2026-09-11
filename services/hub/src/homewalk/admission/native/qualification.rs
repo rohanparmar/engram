@@ -281,10 +281,11 @@ impl NativeImportOwner {
                 return Err(Error::AccessDenied);
             }
             let (parent, _) = selected_sources(verified, input)?;
+            let mut review_hypothesis = None;
             let (state, current) = if let (Some(owner), Some(observation)) =
                 (&self.mappings, normalized.and_then(|e| e.get(parent)))
             {
-                owner
+                let result = owner
                     .read_current_mapping(
                         attempt.tx,
                         attempt.policy,
@@ -293,7 +294,15 @@ impl NativeImportOwner {
                         &verified.retained,
                         mapping,
                     )
-                    .await?
+                    .await?;
+                if result.0 != IdentityCheckState::Unavailable {
+                    let retained = mapping.ok_or(Error::AccessDenied)?;
+                    review_hypothesis = Some(
+                        uuid::Uuid::from_slice(&retained.identity_hypothesis_id)
+                            .map_err(|_| Error::AccessDenied)?,
+                    );
+                }
+                result
             } else {
                 (
                     match engram_core::proto::HomewalkReviewDecision::try_from(
@@ -320,6 +329,7 @@ impl NativeImportOwner {
                 sources: input.declaration.observed_sources.clone(),
                 state,
                 current,
+                review_hypothesis,
             });
         }
         checks.sort_by(|a, b| a.candidate_id().cmp(b.candidate_id()));

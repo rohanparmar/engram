@@ -689,6 +689,154 @@ async function requestJson(fetcher, url, options) {
   return body;
 }
 
+function validateNativeIdentityReport(payload, expectedImport = null) {
+  if (
+    payload?.contract_version !==
+      "engram.native-identity-explanation/draft-v1" ||
+    payload.canonical_observations_available !== false
+  ) {
+    throw new Error(
+      "Native identity response is not a supported source explanation.",
+    );
+  }
+  const id = requireUuid(payload.import_id, "Import ID");
+  if (expectedImport && id !== expectedImport)
+    throw new Error("Native identity response names a different import.");
+  validateExactTime(payload.checked_at, "native identity checked_at");
+  const checks = array(payload.identity_checks, "identity_checks");
+  if (checks.length > 256)
+    throw new Error("Native identity response exceeds the candidate limit.");
+  const statuses = new Set([
+    "CURRENT",
+    "UNAVAILABLE",
+    "NO_LONGER_CURRENT",
+    "REJECTED",
+    "UNRESOLVED",
+  ]);
+  const candidates = new Set();
+  for (const check of checks) {
+    for (const field of ["candidate_id", "external_identity_id"]) {
+      if (
+        typeof check[field] !== "string" ||
+        !check[field].length ||
+        new TextEncoder().encode(check[field]).length > 256 ||
+        /[\u0000-\u001f\u007f-\u009f]/.test(check[field])
+      ) {
+        throw new Error(
+          "Native identity candidate identifiers must be bounded source values.",
+        );
+      }
+    }
+    if (!statuses.has(check.status) || candidates.has(check.candidate_id))
+      throw new Error("Native identity status or candidate is ambiguous.");
+    candidates.add(check.candidate_id);
+    if (check.review_hypothesis_id !== null)
+      requireUuid(check.review_hypothesis_id, "Review hypothesis ID");
+    if (
+      check.status === "CURRENT" &&
+      check.review_hypothesis_id !== check.hypothesis_id
+    ) {
+      throw new Error(
+        "Current identity must retain the same review hypothesis.",
+      );
+    }
+    if (check.status === "UNAVAILABLE" && check.review_hypothesis_id !== null) {
+      throw new Error(
+        "Unavailable source cannot supply retained review navigation.",
+      );
+    }
+    for (const field of [
+      "observed_entity_id",
+      "resolved_entity_id",
+      "hypothesis_id",
+    ]) {
+      if (check.status === "CURRENT")
+        requireUuid(check[field], `Current ${field}`);
+      else if (check[field] !== null)
+        throw new Error(
+          "An unresolved source cannot supply a current identity.",
+        );
+    }
+  }
+  return payload;
+}
+
+async function nativeIdentityJson(fetcher, url, options) {
+  const response = await fetcher(url, options);
+  if (!response.ok) {
+    response.body?.cancel().catch(() => {});
+    throw new Error(
+      "Native identity read is unavailable. Check current access and retry.",
+    );
+  }
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Native identity response is unavailable.");
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 1_048_576) {
+        reader.cancel().catch(() => {});
+        throw new Error(
+          "Native identity response exceeds its bounded byte limit.",
+        );
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw new Error("Native identity response is unavailable or invalid.");
+  }
+}
+
+export async function openNativeIdentityReport(
+  apiBase,
+  importId,
+  capability,
+  fetcher = globalThis.fetch,
+  signal = null,
+) {
+  const token = requireCapability(capability, "Memory Inspector");
+  const id = requireUuid(importId, "Import ID");
+  const url = apiUrl(
+    apiBase,
+    `/v1/homewalk/imports/${encodeURIComponent(id)}/identity`,
+  );
+  const options = {
+    headers: { Accept: "application/json", [MEMORY_CAPABILITY_HEADER]: token },
+    cache: "no-store",
+    redirect: "error",
+  };
+  const deadline = AbortSignal.timeout(35_000);
+  options.signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  return validateNativeIdentityReport(
+    await nativeIdentityJson(fetcher, url.href, options),
+    id,
+  );
+}
+
+export function renderNativeIdentityReport(payload) {
+  validateNativeIdentityReport(payload);
+  return `<section class="memory-section"><header class="section-heading"><div><p class="kicker">SOURCE IDENTITY</p><h2>Identities in the selected import</h2></div></header>
+    <p>Import <code>${escapeHtml(payload.import_id)}</code>. These source reviews do not establish qualified memory or associate every candidate with the Entity open above.</p>
+    ${exactTime(payload.checked_at, "Unavailable", "native identity checked_at")}
+    ${payload.identity_checks.length ? `<ol class="card-list">${payload.identity_checks.map((check) => `<li><article><header><strong>${escapeHtml(check.status)}</strong><code>${escapeHtml(check.candidate_id)}</code></header><p>${escapeHtml(check.external_identity_id)}</p>${check.status === "CURRENT" ? `<p>Current reviewed identity</p><a href="../entities/?id=${encodeURIComponent(check.resolved_entity_id)}">Open Entity</a> <a href="../identity/?id=${encodeURIComponent(check.hypothesis_id)}">Open identity workflow</a>` : `<p>No current identity selected.</p>${check.review_hypothesis_id ? `<a href="../identity/?id=${encodeURIComponent(check.review_hypothesis_id)}">Review alternatives</a>` : "<p>Alternatives require a separately scoped identity review; retain the source candidate ID.</p>"}`}</article></li>`).join("")}</ol>` : '<p class="quiet">No source identity checks returned.</p>'}
+    </section>`;
+}
+
 export async function openInspectorResource(
   apiBase,
   resourceKind,
@@ -1184,6 +1332,57 @@ function stateCard(title, detail, tone = "") {
   return `<div class="state-card ${escapeHtml(tone)}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
 }
 
+function setupNativeIdentity(apiBase, memoryCapability) {
+  const form = document.querySelector("#native-identity-form");
+  if (!form) return;
+  const importId = document.querySelector("#native-import-id");
+  const status = document.querySelector("#native-identity-status");
+  const results = document.querySelector("#native-identity-results");
+  const requests = createLatestRequestGate();
+  let controller = null;
+  function invalidate() {
+    controller?.abort();
+    requests.next();
+    results.innerHTML = "";
+    status.textContent =
+      "Check source identities again for the selected import and scope.";
+    form.setAttribute("aria-busy", "false");
+  }
+  for (const input of [apiBase, memoryCapability, importId])
+    input.addEventListener("input", invalidate);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    controller?.abort();
+    controller = new AbortController();
+    const sequence = requests.next();
+    results.innerHTML = "";
+    status.textContent = "Checking current source identities…";
+    form.setAttribute("aria-busy", "true");
+    try {
+      const payload = await openNativeIdentityReport(
+        apiBase.value,
+        importId.value,
+        memoryCapability.value,
+        fetch,
+        controller.signal,
+      );
+      if (!requests.isCurrent(sequence)) return;
+      results.innerHTML = renderNativeIdentityReport(payload);
+      status.textContent = `Returned ${payload.identity_checks.length} source identity checks. No candidate was automatically selected.`;
+    } catch (error) {
+      if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;
+      results.innerHTML = stateCard(
+        "Source identities unavailable",
+        error.message,
+        "error",
+      );
+      status.textContent = "No current identity result is available.";
+    } finally {
+      if (requests.isCurrent(sequence)) form.setAttribute("aria-busy", "false");
+    }
+  });
+}
+
 function setupInspector() {
   const resourceKind = document.body.dataset.resourceKind;
   if (!RESOURCE_KINDS.has(resourceKind)) return;
@@ -1191,6 +1390,7 @@ function setupInspector() {
   const apiBase = document.querySelector("#api-base");
   const memoryCapability = document.querySelector("#memory-capability");
   const evidenceCapability = document.querySelector("#evidence-capability");
+  setupNativeIdentity(apiBase, memoryCapability);
   const resourceId = document.querySelector("#resource-id");
   const worldAt = document.querySelector("#world-at");
   const recordedAsOf = document.querySelector("#recorded-as-of");

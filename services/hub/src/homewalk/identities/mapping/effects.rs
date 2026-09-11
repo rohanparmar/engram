@@ -36,6 +36,7 @@ impl NativeIdentityMappingOwner {
         retained: &RetainedReviews,
         evidence: Option<&crate::homewalk::identities::NormalizedIdentityEvidence>,
     ) -> Result<(HomewalkEntityMapping, Option<Uuid>), Error> {
+        self.require_writable()?;
         self.recheck(tx, policy, input.assessment_id).await?;
         if !input.review.supersedes_review_event_id.is_empty() {
             return Err(Error::AccessDenied);
@@ -154,7 +155,7 @@ impl NativeIdentityMappingOwner {
             &admission
                 .decode(&envelope.encode_to_vec())
                 .map_err(|_| Error::InvalidEnvelope)?,
-            &SigningKeyRecord::new(&self.key, self.validity),
+            &SigningKeyRecord::new(self.key.as_ref().ok_or(Error::AccessDenied)?, self.validity),
         )
         .map_err(|_| Error::AccessDenied)?;
         let context = SiteEventContext::new(
