@@ -8,6 +8,10 @@ use tower::ServiceExt;
 #[path = "../../../../hub/tests/homewalk/native_startup_material.rs"]
 mod material;
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "preserves one ordered startup, immutable inventory and capability revocation scenario"
+)]
 #[tokio::test]
 #[ignore = "actual native startup/current read owners through disposable PostgreSQL"]
 async fn inspector_native_identity_pinned_startup_consumes_current_owner() {

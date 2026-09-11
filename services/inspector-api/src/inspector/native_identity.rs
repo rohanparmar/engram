@@ -1,6 +1,10 @@
 //! Import-scoped current source identity explanations, never canonical observations.
-use super::*;
-use engram_hub::homewalk::admission::IdentityCheckState;
+use super::{
+    one_capability, parse_exact_uuid_path, to_bytes, world, ExactTime, HeaderMap,
+    InspectorHttpError, InspectorHttpState, InspectorReadError, IntoResponse, OriginalUri,
+    Response, Serialize, State, Uri, Uuid,
+};
+use engram_hub::homewalk::admission::{CurrentNativeIdentity, IdentityCheckState};
 
 #[derive(Serialize)]
 struct IdentityCheck {
@@ -96,9 +100,13 @@ async fn read(
                 IdentityCheckState::Rejected => "REJECTED",
                 IdentityCheckState::Unresolved => "UNRESOLVED",
             },
-            observed_entity_id: check.current().map(|v| v.observed_entity_id()),
-            resolved_entity_id: check.current().map(|v| v.resolved_entity_id()),
-            hypothesis_id: check.current().map(|v| v.hypothesis_id()),
+            observed_entity_id: check
+                .current()
+                .map(CurrentNativeIdentity::observed_entity_id),
+            resolved_entity_id: check
+                .current()
+                .map(CurrentNativeIdentity::resolved_entity_id),
+            hypothesis_id: check.current().map(CurrentNativeIdentity::hypothesis_id),
             review_hypothesis_id: check.review_hypothesis_id(),
         })
         .collect();

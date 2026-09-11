@@ -1,7 +1,10 @@
 //! Current canonical identity through the actual consuming `MemoryRead` owner.
 use super::*;
+use axum::body::{to_bytes, Body};
+use axum::http::Request;
 use engram_hub::homewalk::admission::IdentityCheckState;
 use engram_validators::homewalk_demo::{Reason, Verdict};
+use tower::ServiceExt;
 
 #[tokio::test]
 #[ignore = "run through disposable PostgreSQL with actual reviewed native mapping owners"]
@@ -173,9 +176,6 @@ async fn current_mapping_case(hide_declaration: bool, decision: i32, lookalike: 
         .unwrap()
         .get(0);
     // Actual installed MemoryRead owner must be reachable through the public consumer seam.
-    use axum::body::{to_bytes, Body};
-    use axum::http::Request;
-    use tower::ServiceExt;
     let capability = "native-identity-inspector-capability-0123456789";
     let http = crate::inspector::router(
         crate::inspector::InspectorHttpState::enabled(capability, inspector.clone()).unwrap(),
@@ -462,9 +462,6 @@ async fn inspector_world_native_identity_reversal_is_current_at_historical_cut()
         report.identities()[0].review_hypothesis_id(),
         Some(retained_hypothesis)
     );
-    use axum::body::{to_bytes, Body};
-    use axum::http::Request;
-    use tower::ServiceExt;
     let capability = "native-identity-inspector-capability-0123456789";
     let http = crate::inspector::router(
         crate::inspector::InspectorHttpState::enabled(capability, inspector.clone()).unwrap(),

@@ -300,7 +300,7 @@ impl PostgresInspectorData {
             if native.is_none() {
                 return Err(InspectorWorldError::OwnerUnavailable);
             }
-            let (_, reports) = store
+            let ((), reports) = store
                 .consume_current_native_read(
                     secret,
                     &candidates,

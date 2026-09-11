@@ -206,7 +206,7 @@ async fn prepare() -> Retained {
 async fn prepare_with(all: Value) -> Retained {
     let run = mapping::prepare_with(all.clone()).await;
     super::create_place(&all).await;
-    retain_success(run, &all).await
+    Box::pin(retain_success(run, &all)).await
 }
 
 async fn retain_success(mut run: mapping::Run, all: &Value) -> Retained {

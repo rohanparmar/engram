@@ -194,3 +194,13 @@ correction preserves the original writer transaction constructor and uses a
 local, reasoned length allowance to keep exact binding verification/publication
 in one transaction. Reader transactions remain explicitly READ ONLY. This also
 preserves the writer connection's transaction-mode defaults exactly.
+
+Receipt33 reached all-target test lint and found two oversized fixture futures.
+Those test calls are now boxed. Direct Rust lint receipts34/35 exposed remaining
+Inspector import/unit-pattern/closure and test import-placement/length
+diagnostics, corrected without changing assertions. The single ordered startup
+scenario has a reasoned test-length allowance. Receipt36, `./scripts/mise.sh
+exec -- cargo clippy --workspace --all-targets --locked -- -D warnings`, passed
+in 30.269 seconds on unchanged source; log SHA256
+`4541735ded26504371e00e40e586d8e68f88e83af2e6c994c43a033cf23fbcfc`.
+Full repository lint/test and persistence still require terminal receipts.
