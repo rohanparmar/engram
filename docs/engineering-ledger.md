@@ -15662,3 +15662,54 @@ Historical attempts remain retained, with one hashed stale binary external.
 Documentation checks, final delivery review and PR214 merge remain pending.
 This bounded SDK/CLI acceptance does not close full E-15/R1, real Homewalk capture,
 positive native qualification or MinIO acceptance; bridge work stays on the other laptop.
+
+
+## 2026-09-11 — Native source evidence consumer in progress
+
+Implemented an additive import/Event/reference-ordinal metadata read through the
+current native owner, independent Inspector capabilities, typed public SDK/CLI
+and explicit Inspector action. Original-byte verification and final current-use
+checks precede buffered release; no canonical observation or qualification is
+created. The task report records boundary tests, exact-MCAP projection limits,
+source reviews and explicitly synthetic browser proof:
+[Native evidence consumer](task-reports/E-07-native-evidence-consumer-20260911.md).
+Actual configured-owner and grant/consent race tests compile but have not yet run
+under PostgreSQL. Root gates, full acceptance and merge remain pending. The SDK
+predecessor is still validating; Homewalk bridge implementation remains with the
+other laptop. Full E-07/E-15/R1 and decoded-media/positive qualification are open.
+
+
+## 2026-09-11 — Evidence owner runtime checkpoint and SDK delivery
+
+SDKPR214 is merged at16708dc2. The native evidence candidate now passes eight
+dedicated current-owner PostgreSQL cases plus a configured Inspector/fresh CLI
+case, including signed withdrawal and serialized grant revocation. The first
+attempt stopped at EvidencePending before reader execution; the diagnostic rerun
+passed with no production/deadline change, and the original cause remains
+unconfirmed. Full evidence-consumer gates and delivery are still pending.
+
+## 2026-09-11 — Native source evidence terminal runtime acceptance
+
+Clean unchanged candidatef849444 passed finalfmt37/lint38, full39 in2137.529s,
+and allseven explicitpersistence40tests withzeroskips in95.349runnerseconds.
+The full and persistence commands used defaultdatabase selection by explicitly
+unsettingENGRAM_DATABASE_TEST_IMAGE. Retained398member/2,054,942bytearchive
+SHA256f68bd2d62278705e22dfe448fa49b9ffc0502065eec908ae47209a749b6c6552
+contains59verifiedlogreceipts, exacthistoricalsourcebodies andalloriginalfailures.
+Assembler androot independently verifiedallmemberbytes/hashes. Fullskipindex
+1107raw/aggregatelines isnot auniqueskippedtestcount. Admission28cause remains
+unconfirmed; diagnosticpass doesnot eraseit. See terminaltaskreport forcommands,
+hashes, syntheticbrowser versusactualowner/CLIproof andremaininglimits. Final
+deliveryreviews/docschecks andPR215mergepending; Homewalkbridge staysotherlaptop.
+No decodedmedia, positivequalification, realcapture, fullE07/E15/R1 orMinIOclaim.
+
+## 2026-09-11 — Correction to formatting receipt provenance
+
+Independent delivery reviews found the preceding entry incorrectly grouped fmt37
+with clean f849444 acceptance. Formatting37 passed on unchanged precommit HEAD
+46a641d9b7bd7713f89673a50f34fc7e5450bc69 with two dirty files (task report and
+native evidence_read.rs). Their recorded bytes match f849444, but its later
+manifest update is not included. Lint38, full39 and persistence40 are the clean
+unchanged f849444 gates. The task report now preserves that precise distinction.
+No tests or archived receipts were rewritten, and no runtime rerun is needed to
+correct this documentation claim.

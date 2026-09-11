@@ -1,0 +1,42 @@
+{
+  "archive": "/tmp/engram-native-evidence-delivery-20260911/engram-native-source-evidence-validation-20260911.tar.gz",
+  "archive_sha256": "f68bd2d62278705e22dfe448fa49b9ffc0502065eec908ae47209a749b6c6552",
+  "members": 398,
+  "bytes": 2054942,
+  "independently_verified_member_hashes": 398,
+  "verified_log_receipts": 59,
+  "historical_missing_bodies": 0,
+  "full_skip_matching_raw_lines": 1107,
+  "gate_log_sha256": {
+    "lint": "8a7338e1f8ed34f6292d5fa23160b9d34f571840a202a7dc5e37efab22060b27",
+    "full": "f091e0853a5a8881f4da165fed9d7eb157dc8f889eedf2dc83172c19900c9e5a",
+    "persistence": "29567f8493336209aef4bf4882b94109356f9c48b8c1d38edcc6007a001c493d"
+  },
+  "scope": "Frozen implementation validation only; browser synthetic replay and actual PG/CLI kept distinct; no full R1/decoded media/real Homewalk/MinIO acceptance. All failures preserved; admission28 cause unconfirmed.",
+  "exclusions": [
+    {
+      "path": "archive-inventory.json",
+      "reason": "Derived preparatory inventory; regenerated from current evidence at assembly.",
+      "bytes": 221842,
+      "sha256": "77c6d54d8b60cb2dc9f78abced0e11644e24849f56bc699d8b4615bd191ca159"
+    },
+    {
+      "path": "archive-inventory.md",
+      "reason": "Derived preparatory inventory; regenerated from current evidence at assembly.",
+      "bytes": 2687,
+      "sha256": "a4b66a787a8d991d53b4bd72db063ebd7d3e1a4a20d184c233d5197504a2bb4c"
+    },
+    {
+      "path": "next-import-client-audit.md",
+      "reason": "Future import-client planning, outside PR215 validation scope.",
+      "bytes": 8517,
+      "sha256": "f9d3826294b2b92baa8e303e87a8f52884b269a96b18c39c3be2f07706bbde01"
+    },
+    {
+      "path": "pr-body.md",
+      "reason": "Mutable PR presentation, not validation evidence.",
+      "bytes": 1592,
+      "sha256": "d502ac8fc1fe0eb583f0a7c7edbc2f60325a12aa56548b21652cfb212c1729ea"
+    }
+  ]
+}

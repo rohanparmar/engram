@@ -280,6 +280,7 @@ enum Consumer {
     Http,
     StartupHttp,
     CliProductionStartup,
+    CliEvidenceProductionStartup,
     MissingProfile,
 }
 
@@ -366,6 +367,16 @@ async fn inspector_native_measurement_cli_pinned_startup_consumes_current_owner(
     .await;
 }
 
+#[tokio::test]
+#[ignore = "actual configured Inspector TCP and fresh source evidence CLI through disposable PostgreSQL"]
+async fn inspector_native_evidence_cli_pinned_startup_consumes_current_owner() {
+    Box::pin(measured_case_using(
+        Case::AbsentUncertainty,
+        Consumer::CliEvidenceProductionStartup,
+    ))
+    .await;
+}
+
 #[derive(Clone, Copy)]
 enum Case {
     Valid,
@@ -418,7 +429,9 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     all["extra_bridge_event_types"] = serde_json::json!(["engram.homewalk.observation.measured"]);
     if matches!(
         consumer,
-        Consumer::StartupHttp | Consumer::CliProductionStartup
+        Consumer::StartupHttp
+            | Consumer::CliProductionStartup
+            | Consumer::CliEvidenceProductionStartup
     ) {
         all["extra_bridge_event_types"] = serde_json::json!([
             "engram.homewalk.observation.measured",
@@ -428,7 +441,9 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     let (request, mut payloads, mut measurement) = measured_inputs(&all);
     let model_inputs = if matches!(
         consumer,
-        Consumer::StartupHttp | Consumer::CliProductionStartup
+        Consumer::StartupHttp
+            | Consumer::CliProductionStartup
+            | Consumer::CliEvidenceProductionStartup
     ) {
         // The installed mapping reader independently checks all assessment provenance.
         // Retain a genuine registrar binding; it grants no model qualification.
@@ -762,7 +777,9 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     }
     let inspector = if matches!(
         consumer,
-        Consumer::StartupHttp | Consumer::CliProductionStartup
+        Consumer::StartupHttp
+            | Consumer::CliProductionStartup
+            | Consumer::CliEvidenceProductionStartup
     ) {
         http::startup::load(
             &all,
@@ -826,8 +843,15 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         }
         assert_eq!(canonical_and_import_rows(&admin).await, baseline);
     }
-    let cli_server = if matches!(consumer, Consumer::CliProductionStartup) {
-        let server = cli::Server::start(Arc::clone(&inspector)).await;
+    let cli_server = if matches!(
+        consumer,
+        Consumer::CliProductionStartup | Consumer::CliEvidenceProductionStartup
+    ) {
+        let server = cli::Server::start(
+            Arc::clone(&inspector),
+            matches!(consumer, Consumer::CliEvidenceProductionStartup),
+        )
+        .await;
         server
             .check_success(import_id, Arc::clone(&inspector))
             .await;
@@ -978,6 +1002,46 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         assert_eq!(root.content_sha256(), &digest);
         assert_eq!(root.log_time_ns(), 1_700_000_000_000_000_101);
     }
+    if matches!(consumer, Consumer::CliEvidenceProductionStartup) {
+        let event = Uuid::from_slice(&measurement.source_evidence[0].event_id).unwrap();
+        let frame = all
+            .get("selected_frames")
+            .and_then(|frames| frames.get(event.to_string()))
+            .map_or(0, |value| value.as_u64().unwrap());
+        assert!(
+            frame <= 1,
+            "immutable two-channel fixture has two front-camera records"
+        );
+        let expected = serde_json::json!({
+            "contract_version":"engram.native-source-evidence/draft-v1",
+            "import_id":import_id.to_string(),
+            "canonical_observations_available":false,
+            "semantic_media_decoded":false,
+            "request_sha256":crate::inspector::lower_hex(report.request_sha256()),
+            "source_policy_sha256":crate::inspector::lower_hex(report.policy_sha256()),
+            "event_id":event.to_string(),
+            "event_wire_sha256":crate::inspector::lower_hex(report.source_wire_sha256().get(event.as_bytes().as_slice()).unwrap()),
+            "reference_ordinal":"0",
+            "evidence_id":event.to_string(),
+            "selector_profile":"mcap-log-time-channel-order-half-open-v0",
+            "content_sha256":crate::inspector::lower_hex(&digest),
+            "file_bytes":original.len().to_string(),
+            "privacy_class":"SENSITIVE_PERSONAL",
+            "topic":"/camera/front/raw",
+            "selection":{"start_time_ns":null,"end_time_exclusive_ns":null,"frame_start":frame.to_string(),"frame_end_exclusive":(frame+1).to_string()},
+            "messages":[{"message_ordinal":(frame*2).to_string(),"channel_message_ordinal":frame.to_string(),"channel_id":"1","log_time_ns":"1700000000000000101","publish_time_ns":if frame==0 {"1700000000000000001"} else {"1700000000000000102"}}]
+        });
+        cli_server
+            .as_ref()
+            .unwrap()
+            .check_evidence_success(import_id, expected)
+            .await;
+        assert_eq!(
+            std::fs::read(directory.0.join("document-10.bin")).unwrap(),
+            original
+        );
+        assert_eq!(canonical_and_import_rows(&admin).await, baseline);
+    }
     if !matches!(case, Case::ConcurrentWithdrawal) {
         assert_eq!(canonical_and_import_rows(&admin).await, baseline);
         let mut withdrawal = fixture::withdrawal_receiver(&all).await;
@@ -998,6 +1062,14 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     }
     if let Some(server) = cli_server {
         server.check_denied(import_id).await;
+        if matches!(consumer, Consumer::CliEvidenceProductionStartup) {
+            server
+                .check_evidence_denied(
+                    import_id,
+                    Uuid::from_slice(&measurement.source_evidence[0].event_id).unwrap(),
+                )
+                .await;
+        }
         server.finish().await;
     }
     assert!(matches!(

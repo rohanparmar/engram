@@ -9,6 +9,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "services/hub/src/homewalk/admission/native_evidence/resource_tests.rs",
+    "services/hub/src/homewalk/admission/native_evidence.rs",
+    "services/hub/tests/homewalk/native_mcap_members/evidence_read.rs",
+    "services/inspector-api/src/inspector/native_evidence.rs",
+    "services/inspector-api/src/inspector/native_evidence_tests.rs",
+    "specs/homewalk-demo/v1/native-source-evidence.md",
+    "tests/openapi_native_evidence_contract.py",
+    "sdk/typescript/native-source/tests/evidence-cli.test.mjs",
+    "sdk/typescript/native-source/tests/evidence.test.mjs",
+    "ui/inspector/tests/native-evidence-consumer.test.mjs",
     "services/inspector-api/src/inspector/world_tests/measured/startup.rs",
     "services/inspector-api/Cargo.toml",
     "services/hub/src/homewalk/startup/measurement_read.rs",

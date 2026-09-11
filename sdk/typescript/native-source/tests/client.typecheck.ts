@@ -50,3 +50,28 @@ measurement.authority_evaluated;
 measurement.measurement_sources[0]!.clock_uncertainty_ns = undefined;
 // @ts-expect-error public SDK does not expose UI rendering
 import { renderNativeMeasurementReport } from "../client.js";
+
+import {
+  readNativeSourceEvidence,
+  validateNativeSourceEvidence,
+} from "../client.js";
+const evidence = validateNativeSourceEvidence(input);
+const evidenceRead: Promise<typeof evidence> = readNativeSourceEvidence(
+  "http://127.0.0.1",
+  "import",
+  "event",
+  "0",
+  "memory-capability",
+  "evidence-capability",
+);
+void evidenceRead;
+const ordinal: string = evidence.reference_ordinal;
+const decoded: false = evidence.semantic_media_decoded;
+const end: string | null = evidence.selection.end_time_exclusive_ns;
+void ordinal;
+void decoded;
+void end;
+// @ts-expect-error exact uint64 values never become JS numbers
+evidence.messages[0]!.log_time_ns = 123;
+// @ts-expect-error private source locators are not exposed
+evidence.locator;

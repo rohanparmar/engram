@@ -106,6 +106,9 @@ test("measurement explanation preserves exact retained source values and unavail
   assert.equal(request.options.redirect, "error");
   const html = inspector.renderNativeMeasurementReport(result);
   assert.match(html, /Uncertainty unavailable/);
+  assert.match(html, /Open evidence metadata/);
+  assert.match(html, /data-native-evidence-ordinal="0"/);
+  assert.match(html, new RegExp(`data-native-evidence-import="${IMPORT}"`));
   assert.match(html, /18446744073709551615/);
   assert.match(html, /000000101Z/);
   assert.match(html, /mug &lt;left&gt;/);

@@ -456,10 +456,23 @@ async fn local_memory_inspector(
     let ownership = ownership.ok_or_else(|| {
         format!("{MEMORY_CAPABILITY_ENV} requires the complete ENGRAM_DATABASE_URL and ENGRAM_* scope configuration")
     })?;
-    let data = native_identity_startup::load(ownership.clone())
-        .await?
-        .unwrap_or_else(|| PostgresInspectorData::new(ownership));
-    InspectorHttpState::enabled(&capability, Arc::new(data)).map_err(str::to_owned)
+    let native = native_identity_startup::load(ownership.clone()).await?;
+    let evidence = std::env::var_os(native_identity_startup::EVIDENCE_CAPABILITY);
+    if evidence.is_some() && native.is_none() {
+        return Err(native_identity_startup::unavailable());
+    }
+    let data = native.unwrap_or_else(|| PostgresInspectorData::new(ownership));
+    let state = InspectorHttpState::enabled(&capability, Arc::new(data)).map_err(str::to_owned)?;
+    match evidence {
+        None => Ok(state),
+        Some(token) => state
+            .with_native_evidence_capability(
+                &token
+                    .into_string()
+                    .map_err(|_| native_identity_startup::unavailable())?,
+            )
+            .map_err(|_| native_identity_startup::unavailable()),
+    }
 }
 
 fn local_rerun_inspector(

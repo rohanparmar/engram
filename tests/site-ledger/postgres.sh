@@ -75,6 +75,14 @@ test_target_for() {
       |native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata \
       |native_http::native_http_authorizes_and_validates_headers_before_polling_body \
       |native_http::native_http_rechecks_controller_after_body_read \
+      |native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals \
+      |native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants \
+      |native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io \
+      |native_mcap_members::evidence_read::native_evidence_read_preserves_selected_original_metadata \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_mismatched_import_and_non_member \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_current_native_withdrawal \
+      |native_mcap_members::evidence_read::native_evidence_read_refuses_catalog_revocation_during_original_io \
       |native_mcap_members::native_mcap_member_keeps_signed_selector_through_retry_and_reopen \
       |native_mcap_members::native_mcap_member_rechecks_catalog_policy_after_selector_io \
       |native_mcap_members::native_mcap_member_rechecks_catalog_policy_at_final_stage \
@@ -337,6 +345,7 @@ test_target_for() {
       |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured \
       |inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::measured::inspector_native_measurement_cli_pinned_startup_consumes_current_owner \
+      |inspector::world_tests::native::measured::inspector_native_evidence_cli_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields \
@@ -529,6 +538,7 @@ default_tests=(
   inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured
   inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner
   inspector::world_tests::native::measured::inspector_native_measurement_cli_pinned_startup_consumes_current_owner
+  inspector::world_tests::native::measured::inspector_native_evidence_cli_pinned_startup_consumes_current_owner
   inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events
   inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown
   inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields
@@ -603,6 +613,14 @@ default_tests=(
   native_http::native_http_withdrawal_denies_use_but_not_authorized_metadata
   native_http::native_http_authorizes_and_validates_headers_before_polling_body
   native_http::native_http_rechecks_controller_after_body_read
+  native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals
+  native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io
+  native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants
+  native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io
+  native_mcap_members::evidence_read::native_evidence_read_preserves_selected_original_metadata
+  native_mcap_members::evidence_read::native_evidence_read_refuses_mismatched_import_and_non_member
+  native_mcap_members::evidence_read::native_evidence_read_refuses_current_native_withdrawal
+  native_mcap_members::evidence_read::native_evidence_read_refuses_catalog_revocation_during_original_io
   native_mcap_members::native_mcap_member_keeps_signed_selector_through_retry_and_reopen
   native_mcap_members::native_mcap_member_rechecks_catalog_policy_after_selector_io
   native_mcap_members::native_mcap_member_rechecks_catalog_policy_at_final_stage
