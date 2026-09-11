@@ -53,3 +53,14 @@ them. Runtime receipts on an earlier source do not validate later archive layout
 ## Native installed client and restart validation — 2026-09-11
 
 The [storage index](engram-native-cold-client-validation-20260911.storage.json) reconstructs the exact 23,277,190-byte gzip stream from six ordered raw parts of at most 4 MiB. SHA256 `a0ad9f35ee831a7de2d3a170ec8d6179a691d70f92770dc9038acff15d64b144`; 1,195 regular members match the unchanged [manifest](engram-native-cold-client-validation-20260911.manifest.json). This preserves all observed gates and historical failure/source scopes. The complete incremental source bundle retains required new predecessor-storage Git blobs, explicitly listed in archive metadata; loose parent streams/parts are excluded. The canonical text scanner does not inspect compressed members.
+
+
+## Compiler invalidation validation — 12 September 2026
+
+`engram-compiler-invalidation-validation-20260912.tar.gz` is one 3000938-byte original stream, SHA256
+`756149584476f90eb3b48549b57bc24444d8e823b1209410b6e316a701695104`, below the unchanged tracked-file size limit.
+Its adjacent manifest records 138 verified regular members.
+The incremental tested-source bundle requires ef74630 ancestry from the cold-client
+source archive. Exact predecessor part hashes are referenced; parent bytes are not
+recopied. Auxiliary UTF8 member scanning and canonical stored-tree scanning retain
+their separate scope; neither claims inspection of all binary content.

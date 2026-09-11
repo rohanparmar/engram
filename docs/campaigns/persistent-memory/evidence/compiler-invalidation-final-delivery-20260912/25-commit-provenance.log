@@ -1,0 +1,2 @@
+[task/M6-007-compiler-result-invalidation-20260912 c09db96] M6-007: distinguish early UI checks from clean-source gates
+ 1 file changed, 6 insertions(+), 4 deletions(-)
