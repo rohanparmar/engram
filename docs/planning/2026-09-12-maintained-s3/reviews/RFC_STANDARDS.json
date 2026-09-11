@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-09-11T20:16:16.602391+00:00",
+  "review_axis": "Standards",
+  "scope": "External unaccepted planning draft only; no Git implementation diff or commits",
+  "base": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+  "repository": "/Users/rohanparmar/Desktop/engram",
+  "reviewed_artifacts": [
+    {
+      "path": "/tmp/engram-storage-decision-20260912/proposed-maintained-s3-replacement.md",
+      "reviewed_sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95",
+      "current_sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95",
+      "current_matches_reviewed": true
+    },
+    {
+      "path": "/tmp/engram-storage-decision-20260912/maintained-s3-decision-brief.md",
+      "reviewed_sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8",
+      "current_sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8",
+      "current_matches_reviewed": true
+    },
+    {
+      "path": "/tmp/engram-storage-decision-20260912/replacement-rfc-artifact-index.json",
+      "reviewed_sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "current_sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "current_matches_reviewed": true
+    }
+  ],
+  "source_files": [
+    {
+      "path": "AGENTS.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 3126,
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe",
+      "working_bytes_match": true
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 4490,
+      "sha256": "32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d",
+      "working_bytes_match": true
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 1555,
+      "sha256": "dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e",
+      "working_bytes_match": true
+    },
+    {
+      "path": ".agents/skills/code-review/SKILL.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 7271,
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad",
+      "working_bytes_match": true
+    },
+    {
+      "path": "docs/agents/issue-tracker.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 1166,
+      "sha256": "5201c5435bd4c8cdfd67707f433cda67d6061229e115e2bcf4392976e3e567d4",
+      "working_bytes_match": true
+    },
+    {
+      "path": "GOVERNANCE.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 6006,
+      "sha256": "cc62aac851a4e8df7a972a3be9ea44503807c14ae572687959ed939d7a901d8c",
+      "working_bytes_match": true
+    },
+    {
+      "path": "docs/rfcs/README.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 380,
+      "sha256": "7efe3ae59b3783ccec69d9fc143b7c504739891a2cab4c0c03c9438a54d8a133",
+      "working_bytes_match": true
+    },
+    {
+      "path": "docs/rfcs/0000-template.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 1260,
+      "sha256": "01e2b90516e661ff00b910da4d21845bba05bc14b1f99ebac3dac2e05743e3d0",
+      "working_bytes_match": true
+    },
+    {
+      "path": "Engram_Agent_Task_Graph_v1.0.yaml",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 185014,
+      "sha256": "e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b",
+      "working_bytes_match": true
+    },
+    {
+      "path": "Engram_Product_Spec_v1.0.md",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 227621,
+      "sha256": "d8782427a06463906bcadc0ca296aeb765be49e0e46fc48320a5f1359ccaf5c2",
+      "working_bytes_match": true
+    },
+    {
+      "path": "config/grafana-provenance.json",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 11502,
+      "sha256": "754b58bb56955d3d615c76670086bec015d1f2da09d7bd761ec9ca505dbc8c63",
+      "working_bytes_match": true
+    },
+    {
+      "path": "config/ci-source-gaps.json",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 9269,
+      "sha256": "33dc32f92e42105534d4dcb3eefb7ec2e20a1067a033103e6b9bb89642752339",
+      "working_bytes_match": true
+    },
+    {
+      "path": "config/license-policy.json",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 2804,
+      "sha256": "8909c75b1d682d57eb0b9f51992a73b7c6ad96bf1b6a26d384c1ef963a334e0a",
+      "working_bytes_match": true
+    },
+    {
+      "path": "scripts/verify_grafana_provenance.py",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 46825,
+      "sha256": "355aeb24245789d9b508c65d8f19f72cd25192cfb50d8d7ae42ab646a25ebdb7",
+      "working_bytes_match": true
+    },
+    {
+      "path": "scripts/verify_container_image_inventory.py",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 28988,
+      "sha256": "ea11e22e40fd69c087172fd3d27db102db87aa9b35875100d632e20a3e6b34c4",
+      "working_bytes_match": true
+    },
+    {
+      "path": "services/hub/src/evidence/remote.rs",
+      "commit": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+      "bytes": 9913,
+      "sha256": "e2d9437345dba4186377538d912d81e2b2cb14dee1f0a6d394426598312fcdcf",
+      "working_bytes_match": true
+    }
+  ],
+  "findings": [
+    {
+      "id": "RFC-STD-01",
+      "priority": "P3",
+      "status": "OPEN at reviewed draft",
+      "paths": [
+        {
+          "path": "proposed-maintained-s3-replacement.md",
+          "line": 27
+        },
+        {
+          "path": "maintained-s3-decision-brief.md",
+          "line": 5
+        }
+      ],
+      "issue": "Native Linux ARM64 build conflates macOS ARM64 compiler host with Linux ARM64 target",
+      "rule": [
+        "AGENTS.md:32-33",
+        "CONTRIBUTING.md:84-86"
+      ],
+      "remedy": "Correct new prose/index while retaining historical handoff and distinguishing later container execution."
+    }
+  ],
+  "smells": [],
+  "artifact_verifications": [
+    {
+      "path": "/tmp/engram-storage-decision-20260912/replacement-rfc-artifact-index.json",
+      "sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "references_checked": 19,
+      "mismatches": []
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/handoff-manifest.json",
+      "sha256": "75a98b9045f7548bbbe138fd8f694be57420b96005b8a37c2cb77ae372c03456",
+      "references_checked": 16,
+      "mismatches": []
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-readiness-20260912/member-sha256.json",
+      "sha256": "cffa072e614987dc485162ae6832b3c20f52fcc762ccbd92e638f1375bf48b23",
+      "references_checked": 214,
+      "mismatches": []
+    },
+    {
+      "path": "/tmp/engram-s3-migration-20260912/member-sha256.json",
+      "sha256": "9ec052f16d3d53a593572e10562ebb469a2645cde85f2d447998d79c8ca39c96",
+      "references_checked": 107,
+      "mismatches": []
+    },
+    {
+      "path": "/tmp/engram-storage-decision-20260912/member-index.json",
+      "sha256": "ebf3926e509ccaa53b1700ea8bc3fd4d8b686ec8647f96845453305dda1bfb5e",
+      "references_checked": 36,
+      "mismatches": []
+    }
+  ],
+  "receipt_verifications": [
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/receipts/05-native-build.json",
+      "sha256": "71f94fb46d60a458a6a78c437bfbc6c09e4d3accc551ee446b4357565ae8853b",
+      "exit_code": 0,
+      "seconds": 120.15141858300194,
+      "log": "/private/tmp/engram-seaweedfs-devfix-20260912/logs/05-native-build.log",
+      "log_sha256": "3eb31adebb09709305c416c2ed8b8b1c69b82e7ad3dc155631033280abfd2f5f",
+      "log_matches": true
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/receipts/09-module-integrity.json",
+      "sha256": "8fad08ee6145826223f620e86722f1eebcd7373e1e599730db80840471a9a148",
+      "exit_code": 0,
+      "seconds": 6.20509358299023,
+      "log": "/private/tmp/engram-seaweedfs-devfix-20260912/logs/09-module-integrity.log",
+      "log_sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd",
+      "log_matches": true
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/receipts/10-diagnostic-scan.json",
+      "sha256": "ecf1b23cc5a72f67f35f7e82fa5242f663daaf1c496d7f951051bda6a92879ee",
+      "exit_code": 1,
+      "seconds": 0.10313199998927303,
+      "log": "/private/tmp/engram-seaweedfs-devfix-20260912/logs/10-diagnostic-scan.log",
+      "log_sha256": "1d546e04c073f6cf8d105949b8809f43e9eb8008c1367c792a16cc21e31b45b5",
+      "log_matches": true
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/receipts/11-image-inspect.json",
+      "sha256": "d40a8b048af606be002b025c728c65fd621b7ca1514e697d6cdba93224d81ae0",
+      "exit_code": 0,
+      "seconds": 0.02866895799525082,
+      "log": "/private/tmp/engram-seaweedfs-devfix-20260912/logs/11-image-inspect.log",
+      "log_sha256": "65ee42e190ccc3e5ad1bb4b8c63ea8242aeba9fe1979f58b45f982a32d04ed23",
+      "log_matches": true
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/receipts/12-diagnostic-scan.json",
+      "sha256": "e4badb7434c5c4fb3a3df0cd444a5e6d01ed42646edfc23ab0f046fb24120c0b",
+      "exit_code": 0,
+      "seconds": 2.74145437500556,
+      "log": "/private/tmp/engram-seaweedfs-devfix-20260912/logs/12-diagnostic-scan.log",
+      "log_sha256": "4d303056712a77caa4fbeb74dcd01a063f6688785f25eaec10177a735681dad8",
+      "log_matches": true
+    }
+  ],
+  "additional_evidence": [
+    {
+      "path": "/tmp/engram-minio-source-candidate-20260911/toolchain/go/bin/go",
+      "bytes": 14516816,
+      "sha256": "9da68c657a8344623d37fc9dc048d845011736409249bc924dd9af47a61594e6"
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/build/weed",
+      "bytes": 203095819,
+      "sha256": "0ae9d81347eb19cf9cfd1c49fda80f7e3040100ae6201457cf1c1497369ec392"
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-remediation-20260912/provenance/toolchain.json",
+      "bytes": 355,
+      "sha256": "c7facd734be9bc12dd210b3d002429cde5c56707d84948f2660f60b6cf146a3a"
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-remediation-20260912/advisory/advisory.json",
+      "bytes": 5142,
+      "sha256": "d94fe3c89127878c2285e848d228ad64c31c128f2db9178bf605d715c67785df"
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/provenance/fix-source.json",
+      "bytes": 473,
+      "sha256": "954247d9a60798a3a97592548eb5480b11da143074f567c7475d09f847745203"
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/inputs/grpc-ancestry.json",
+      "bytes": 564073,
+      "sha256": "efae7db0b9f62d8bc32b9c48d0e90b028f1628128f1a938fc3220c7ff6040167"
+    },
+    {
+      "path": "/tmp/engram-seaweedfs-devfix-20260912/compatibility-corrected/RESULT.json",
+      "bytes": 2089,
+      "sha256": "636a2a6da14354b55b781ad6d45342520728498fb4718d8ff4675a0ebb7ce7b5"
+    }
+  ],
+  "read_only_file_identification": {
+    "tool": "Mach-O 64-bit executable arm64",
+    "output": "ELF 64-bit LSB executable ARM aarch64, statically linked"
+  },
+  "primary_sources": [
+    {
+      "url": "https://github.com/grpc/grpc-go/security/advisories/GHSA-2v4p-qf9q-27wj",
+      "observed": "Primary advisory fetched; describes xDS header validation issue and master/backport fix, not complete image clearance."
+    },
+    {
+      "url": "https://github.com/grpc/grpc-go/commit/93e31b48545e2a8aaeb6e06b47fb249f94e6297f",
+      "observed": "Primary fix fetched; transport rejection and defensive xDS authority check."
+    }
+  ],
+  "authorship": "Prior independent Standards/advisory review artifacts only; no proposal, source, implementation, runtime or packet authorship.",
+  "limitations": [
+    "No product tests, runtimes, builds, scans, image inspection or assembly performed. file only classified retained binary bytes.",
+    "No fresh exhaustive source/licensing intake; named draft evidence and referenced retained bodies checked.",
+    "No self-contained archive claimed; indexes retain their declared exclusions.",
+    "UI full14 and its PostgreSQL ownership untouched."
+  ],
+  "review_markdown_sha256": "401853eba3d2aa98a02a7d2394a57aad76e31a306e4a2b5b6d1b8a924b483703"
+}

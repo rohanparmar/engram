@@ -1,0 +1,13 @@
+{
+  "tool": "/tmp/engram-minio-image-candidate-20260911/tools/trivy",
+  "tool_sha256": "3122de2c39d6ae433c2355a87508fb18dca637cf7f149e0006b63ddefb0cdc52",
+  "db_sha256": "1fa7141ab2be96236603b6ccd1f7050075f238afe6fc27900390a87c42783306",
+  "metadata": {
+    "Version": 2,
+    "NextUpdate": "2026-09-12T07:00:51.617232311Z",
+    "UpdatedAt": "2026-09-11T07:00:51.617232631Z",
+    "DownloadedAt": "2026-09-11T18:12:16.599378Z"
+  },
+  "image": "sha256:f812db776de43454680a92cb34448589e11034ebf8a820911f9da21abdf88838",
+  "scope": "HIGH/CRITICAL vulnerability diagnostic only; no suppression; exit-code0 inventory"
+}

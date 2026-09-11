@@ -16003,3 +16003,8 @@ Frozen ef74630 passed final fmt37/lint38/full39 and seven/no-skip persistence40 
 ### 2026-09-12 — E-03 final delivery review closure
 
 Both independent delivery axes report no new blockers on clean c57471c against tested ef74630; exact reports, read-only verification and passing scan45/links46 raw receipts are retained under `docs/campaigns/persistent-memory/evidence/native-cold-client-final-delivery-20260912/`. The six archive parts reconstruct a0ad9f35ee831a7de2d3a170ec8d6179a691d70f92770dc9038acff15d64b144; all1195 members,128 log receipts and678 historical source references verify. Final37/38/39/40 retain their own clean ef identity: full402 selected passes and explicit persistence7 passes/0skips. This successor is documentation/evidence only; real Homewalk/qualification and whole E03/E15/R1 remain open. PR217 records actual subsequent delivery identity.
+
+
+## 2026-09-12 — M0-011 maintained S3 proposal retention
+
+Retained the reviewed unaccepted Seaweed replacement RFC, brief, exact19-body planning index and original/corrective reviews/history in a docs-only branch based on e865be7. Added a portable discovery-path mapping; explicitly not a complete runtime/security/license admission archive. Current MinIO route, policy, owners and task status remain unchanged. Prior GET500 and corrected cross-compilation terminology remain visible. Scoped checks follow in the task report/external receipts; broad/runtime/hosted gates and root integration are pending. No adoption approval or new compatibility result claimed.

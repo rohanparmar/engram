@@ -1,0 +1,462 @@
+{
+  "results": {
+    "official": {
+      "image": "sha256:cc476c229cb2b7c86401070ed791ec6c5c1f3193b37db5a13f510e770a15dc6c",
+      "receipt_seconds": 19.861057708010776,
+      "log_sha256": "0b0e660b57ca89bd6134beb0f5ea612e28d663d1904202fda2a5762121aa13e9",
+      "first_read": {
+        "result": "PASS",
+        "elapsed_seconds": 13.485762833006447
+      },
+      "registered_chunk_seconds": 13.743037833002745,
+      "reader_receipt": "c023-public-engram-tls-reader",
+      "cleanup": "allownedempty"
+    },
+    "fixed-dev": {
+      "image": "sha256:ef6596f027c59488ad780d9b9ae63381e0800ba741526ed477cd8de50dca6462",
+      "receipt_seconds": 18.89532979100477,
+      "log_sha256": "245f72a554b0bd95633024ebc8ca919269ff7da7fba821d8af5a5e36cd4d84b4",
+      "first_read": {
+        "result": "PASS",
+        "elapsed_seconds": 12.46371608300251
+      },
+      "registered_chunk_seconds": 12.71911416700459,
+      "reader_receipt": "c023-public-engram-tls-reader",
+      "cleanup": "allownedempty"
+    }
+  },
+  "verified_receipt_log_pairs": 86,
+  "receipts": [
+    {
+      "receipt": "official/receipts/01-tls.json",
+      "exit_code": 0,
+      "log_sha256": "ccd4c0ae5a0d9acdc83587684edec1a3c85196b56152db7c4a6515f08165f3ef"
+    },
+    {
+      "receipt": "official/receipts/02-readiness-case.json",
+      "exit_code": 0,
+      "log_sha256": "0b0e660b57ca89bd6134beb0f5ea612e28d663d1904202fda2a5762121aa13e9"
+    },
+    {
+      "receipt": "official/receipts/13-create-caller-ca.json",
+      "exit_code": 0,
+      "log_sha256": "0f17c945e2506901dbaa81c40ae863f8ab1617b5254cb9d8836eb00e044ef064"
+    },
+    {
+      "receipt": "official/receipts/14-create-server-csr.json",
+      "exit_code": 0,
+      "log_sha256": "c2ce94dc517847a0271d4c6f67c16591440d0fbbaf024b56ad870dc4fde70f6c"
+    },
+    {
+      "receipt": "official/receipts/15-sign-server-certificate.json",
+      "exit_code": 0,
+      "log_sha256": "d241cd490b8a5081c25f17f5316535192eda577de8c7246a9afa05e8ab1f8dff"
+    },
+    {
+      "receipt": "official/receipts/16-caller-ca-der.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "official/receipts/17-create-unrelated-ca.json",
+      "exit_code": 0,
+      "log_sha256": "a73a627027bc25a36145aeda146c9cea27111df9ab80462a4d678d93e48aed01"
+    },
+    {
+      "receipt": "official/receipts/18-unrelated-ca-der.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "official/receipts/19-verify-server-chain.json",
+      "exit_code": 0,
+      "log_sha256": "e81c62dc1a4c99bc1d3ca10033858fc8a909df4e8aece834ae530f6fae710f9a"
+    },
+    {
+      "receipt": "official/receipts/c001-volume-name-preflight.json",
+      "exit_code": 0,
+      "log_sha256": "84c8146fdda9bc6abd78227eaa8a9d03c478fb0b864ce1ea16167efbbc3f7e56"
+    },
+    {
+      "receipt": "official/receipts/c002-network-name-preflight.json",
+      "exit_code": 0,
+      "log_sha256": "e706cc853fea5bf8196cfbb244387b58334cd6a7ad4b1e9f7311ea0a5fa1672a"
+    },
+    {
+      "receipt": "official/receipts/c003-create-network.json",
+      "exit_code": 0,
+      "log_sha256": "a71756757e1ba274866029b448db99222f5dfb6e078bf1be215fee16c885b181"
+    },
+    {
+      "receipt": "official/receipts/c004-create-volume.json",
+      "exit_code": 0,
+      "log_sha256": "a87fc73e62435e20bee9e2bb876fc1df40123224da6d349bd14860be79c9cdd6"
+    },
+    {
+      "receipt": "official/receipts/c005-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "c7e8dcd04d6387bc0c126c9ce53349d2a0134c27a8dce3b564ae966741f3c714"
+    },
+    {
+      "receipt": "official/receipts/c006-initialize-new-empty-volume.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "official/receipts/c007-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "c7e8dcd04d6387bc0c126c9ce53349d2a0134c27a8dce3b564ae966741f3c714"
+    },
+    {
+      "receipt": "official/receipts/c008-network-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "f1fca5c5f672a854d79ef3c06ab95e55e6755a49123395fdf9db117a29f7bf15"
+    },
+    {
+      "receipt": "official/receipts/c009-start-tls-server.json",
+      "exit_code": 0,
+      "log_sha256": "55e450e30ae10276ae030f75cdfab023dc6eb9827a00b438310f45d2da121827"
+    },
+    {
+      "receipt": "official/receipts/c010-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "f1a14b44e7f42361defdcb1efc8347a530ded88c20f1f195b402c65b05d44aa3"
+    },
+    {
+      "receipt": "official/receipts/c011-retained-filer-metadata.json",
+      "exit_code": 0,
+      "log_sha256": "75b682e1f429ca787e43454f5f2f583d1c9aebec1b6377e1859f40a9c67f4633"
+    },
+    {
+      "receipt": "official/receipts/c012-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "f1a14b44e7f42361defdcb1efc8347a530ded88c20f1f195b402c65b05d44aa3"
+    },
+    {
+      "receipt": "official/receipts/c013-server-sigkill.json",
+      "exit_code": 0,
+      "log_sha256": "1455c7dd043130c79c3940d81fb40176c6eaac5b4e806f8b7cc30badcd0353f0"
+    },
+    {
+      "receipt": "official/receipts/c014-server-logs.json",
+      "exit_code": 0,
+      "log_sha256": "2f19a8d4e209f1c2155fe60003135701eda3855bcab34d0689cfbb46f50cfc9f"
+    },
+    {
+      "receipt": "official/receipts/c015-remove-server.json",
+      "exit_code": 0,
+      "log_sha256": "1455c7dd043130c79c3940d81fb40176c6eaac5b4e806f8b7cc30badcd0353f0"
+    },
+    {
+      "receipt": "official/receipts/c016-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "c7e8dcd04d6387bc0c126c9ce53349d2a0134c27a8dce3b564ae966741f3c714"
+    },
+    {
+      "receipt": "official/receipts/c017-network-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "f1fca5c5f672a854d79ef3c06ab95e55e6755a49123395fdf9db117a29f7bf15"
+    },
+    {
+      "receipt": "official/receipts/c018-start-tls-server.json",
+      "exit_code": 0,
+      "log_sha256": "6c37b63223762fed86a8c020622cec843da5ced37eed10f0acfe666e0311b0ae"
+    },
+    {
+      "receipt": "official/receipts/c019-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "9a8933d54ea3bd17529df89bfe7c9232d5d15522e6733580367350d04b1b6020"
+    },
+    {
+      "receipt": "official/receipts/c020-leader-readiness.json",
+      "exit_code": 0,
+      "log_sha256": "fc51e4b7a4316734e31533005e318a9f86b00cba4e39ff30c98700bcd0e94ff5"
+    },
+    {
+      "receipt": "official/receipts/c021-volume-readiness.json",
+      "exit_code": 0,
+      "log_sha256": "8dfee6344d760d6a6167ad10017e3d426db44cfd0a40d8bf6a20fc12cf3c3c3a"
+    },
+    {
+      "receipt": "official/receipts/c022-chunk-head-readiness.json",
+      "exit_code": 0,
+      "log_sha256": "2bd76e13bcd66532d501dea6b30a840328f37a09ce6bd90129413fd9a17b62ef"
+    },
+    {
+      "receipt": "official/receipts/c023-public-engram-tls-reader.json",
+      "exit_code": 0,
+      "log_sha256": "d1b0f6e63c2f948a48009335e600a4fb8939c33029ce11e8572801e0e5e9415a"
+    },
+    {
+      "receipt": "official/receipts/c024-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "d01c76b4e0e0fba8ad339505f13eafa4f69ea9d9c406cb73206c9f204496f2c9"
+    },
+    {
+      "receipt": "official/receipts/c025-server-sigkill.json",
+      "exit_code": 0,
+      "log_sha256": "8288e44abd49c077ea475e8174044a9692edc2862a7835b232178f5f74d3be18"
+    },
+    {
+      "receipt": "official/receipts/c026-server-logs.json",
+      "exit_code": 0,
+      "log_sha256": "acf26299c9f16b8f53bbe89e9d3c86f808d11031d00e75f98a9634a4f01b3cec"
+    },
+    {
+      "receipt": "official/receipts/c027-remove-server.json",
+      "exit_code": 0,
+      "log_sha256": "8288e44abd49c077ea475e8174044a9692edc2862a7835b232178f5f74d3be18"
+    },
+    {
+      "receipt": "official/receipts/c028-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "c7e8dcd04d6387bc0c126c9ce53349d2a0134c27a8dce3b564ae966741f3c714"
+    },
+    {
+      "receipt": "official/receipts/c029-remove-volume.json",
+      "exit_code": 0,
+      "log_sha256": "a87fc73e62435e20bee9e2bb876fc1df40123224da6d349bd14860be79c9cdd6"
+    },
+    {
+      "receipt": "official/receipts/c030-network-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "f1fca5c5f672a854d79ef3c06ab95e55e6755a49123395fdf9db117a29f7bf15"
+    },
+    {
+      "receipt": "official/receipts/c031-remove-network.json",
+      "exit_code": 0,
+      "log_sha256": "c472f4fb7238055afdf9b2994d1090d7a442449b8a9a0a74c340623f16b6d954"
+    },
+    {
+      "receipt": "official/receipts/c032-remaining-owned-container.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "official/receipts/c033-remaining-owned-volume.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "official/receipts/c034-remaining-owned-network.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "fixed-dev/receipts/01-tls.json",
+      "exit_code": 0,
+      "log_sha256": "ccd4c0ae5a0d9acdc83587684edec1a3c85196b56152db7c4a6515f08165f3ef"
+    },
+    {
+      "receipt": "fixed-dev/receipts/02-readiness-case.json",
+      "exit_code": 0,
+      "log_sha256": "245f72a554b0bd95633024ebc8ca919269ff7da7fba821d8af5a5e36cd4d84b4"
+    },
+    {
+      "receipt": "fixed-dev/receipts/13-create-caller-ca.json",
+      "exit_code": 0,
+      "log_sha256": "b836f979b08e4b6f2019a7db0e86a52e2ae9a2bcd473b352efc4848ef4e0266b"
+    },
+    {
+      "receipt": "fixed-dev/receipts/14-create-server-csr.json",
+      "exit_code": 0,
+      "log_sha256": "dbd9e01677fab450689df4f449b1d4ab2be0f23ef5eafa668f4a27f82e8a02a8"
+    },
+    {
+      "receipt": "fixed-dev/receipts/15-sign-server-certificate.json",
+      "exit_code": 0,
+      "log_sha256": "d241cd490b8a5081c25f17f5316535192eda577de8c7246a9afa05e8ab1f8dff"
+    },
+    {
+      "receipt": "fixed-dev/receipts/16-caller-ca-der.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "fixed-dev/receipts/17-create-unrelated-ca.json",
+      "exit_code": 0,
+      "log_sha256": "7189e0a32a4cf1f83f32d2a700dc7c3d8568636a79bc6646386707a33fbaf422"
+    },
+    {
+      "receipt": "fixed-dev/receipts/18-unrelated-ca-der.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "fixed-dev/receipts/19-verify-server-chain.json",
+      "exit_code": 0,
+      "log_sha256": "7cfd6671a97407b23fed2b38868beac6ed7ab0b39eb0f5745b8ca3d6385608bf"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c001-volume-name-preflight.json",
+      "exit_code": 0,
+      "log_sha256": "84c8146fdda9bc6abd78227eaa8a9d03c478fb0b864ce1ea16167efbbc3f7e56"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c002-network-name-preflight.json",
+      "exit_code": 0,
+      "log_sha256": "e706cc853fea5bf8196cfbb244387b58334cd6a7ad4b1e9f7311ea0a5fa1672a"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c003-create-network.json",
+      "exit_code": 0,
+      "log_sha256": "2265efbbdff538911853dc9638054b953aec3f29cf48752f63a40b616ac98219"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c004-create-volume.json",
+      "exit_code": 0,
+      "log_sha256": "13eaa0551abc760e7cf4fb152ce9ad307bea4f0f862af1f8f6df637853ab943f"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c005-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "3303289e7468c076cd54e35f7b5eb8ec4f915dfaa14c7fa0002c0d6c16f2136c"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c006-initialize-new-empty-volume.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c007-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "3303289e7468c076cd54e35f7b5eb8ec4f915dfaa14c7fa0002c0d6c16f2136c"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c008-network-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "d205551f367e7f30df96f1e70d24af2386870e4ebe5fe504eb4d35fb26289f46"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c009-start-tls-server.json",
+      "exit_code": 0,
+      "log_sha256": "bdcb9f782ea340bb826cc9585ed8f00f553d1077a79afe07b40a42bc05c9d7dd"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c010-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "2eafc1118c00ae18b29f21d76295afe0fb20c77678d00147bd9171713f6bc916"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c011-retained-filer-metadata.json",
+      "exit_code": 0,
+      "log_sha256": "a808f7acf3d2e28307ac5d8e1dd3051b5ad5ae5c8248354f62e736e1d73fd320"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c012-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "2eafc1118c00ae18b29f21d76295afe0fb20c77678d00147bd9171713f6bc916"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c013-server-sigkill.json",
+      "exit_code": 0,
+      "log_sha256": "b55d8b950b6e4c12eee281dcd8a3264f4293b7c26a63143ae777050ed1893032"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c014-server-logs.json",
+      "exit_code": 0,
+      "log_sha256": "466f0f8bccc45be0c908e8721ce699dd2a313c34983c9055f3af90b214ae1c80"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c015-remove-server.json",
+      "exit_code": 0,
+      "log_sha256": "b55d8b950b6e4c12eee281dcd8a3264f4293b7c26a63143ae777050ed1893032"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c016-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "3303289e7468c076cd54e35f7b5eb8ec4f915dfaa14c7fa0002c0d6c16f2136c"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c017-network-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "d205551f367e7f30df96f1e70d24af2386870e4ebe5fe504eb4d35fb26289f46"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c018-start-tls-server.json",
+      "exit_code": 0,
+      "log_sha256": "ed80af581d669c8fc328f4db688d4e2b29163f7d83c1c1a9f5696fad64813460"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c019-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "aecdd8765d96e37c1268a98838a2f541bff84fd5cd09fea901ad932ad5d09e2d"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c020-leader-readiness.json",
+      "exit_code": 0,
+      "log_sha256": "fc51e4b7a4316734e31533005e318a9f86b00cba4e39ff30c98700bcd0e94ff5"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c021-volume-readiness.json",
+      "exit_code": 0,
+      "log_sha256": "2a01350e52ac093b15c193fcc23d643a4b8bf7cd8b8b601dc72c7768279c4624"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c022-chunk-head-readiness.json",
+      "exit_code": 0,
+      "log_sha256": "b2f235d4d5585787c61bab3c37ca6bafc30182845c950e8976880a08396e1f2a"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c023-public-engram-tls-reader.json",
+      "exit_code": 0,
+      "log_sha256": "c61647e1b466bdf14a5b6710d347c713e70623c660c65f07737fbe00937ff5b8"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c024-container-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "8135c24e8e96e1a7712ae24396c64b323b7eef7dbb31b44aacf84e96fbe7958c"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c025-server-sigkill.json",
+      "exit_code": 0,
+      "log_sha256": "994598d5e65437cfd39744aebfdd6d7026c3daa9cf2443ff83c804bf02b7d61e"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c026-server-logs.json",
+      "exit_code": 0,
+      "log_sha256": "56d5f4dc69828c861c3fcf9b9b0b4d7f50aac7750e9e5b81e7cf1b7b2382c617"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c027-remove-server.json",
+      "exit_code": 0,
+      "log_sha256": "994598d5e65437cfd39744aebfdd6d7026c3daa9cf2443ff83c804bf02b7d61e"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c028-volume-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "3303289e7468c076cd54e35f7b5eb8ec4f915dfaa14c7fa0002c0d6c16f2136c"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c029-remove-volume.json",
+      "exit_code": 0,
+      "log_sha256": "13eaa0551abc760e7cf4fb152ce9ad307bea4f0f862af1f8f6df637853ab943f"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c030-network-inspect.json",
+      "exit_code": 0,
+      "log_sha256": "d205551f367e7f30df96f1e70d24af2386870e4ebe5fe504eb4d35fb26289f46"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c031-remove-network.json",
+      "exit_code": 0,
+      "log_sha256": "4ab3f7cc73be8b0b361b5e9ec9948806d244d327bc84b7034d34a6904925c83e"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c032-remaining-owned-container.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c033-remaining-owned-volume.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "receipt": "fixed-dev/receipts/c034-remaining-owned-network.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "limits": "one replacement per image; original prior failure not reproduced; independent diagnostic readiness not Engram retry; no scan or migration"
+}
