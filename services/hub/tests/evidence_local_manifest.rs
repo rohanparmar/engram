@@ -1,9 +1,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use engram_evidence::{ContentSha256, EvidenceId, LocalLocator, PrivacyClass, StableLocator};
 use engram_hub::append::TrustedEventScope;
 use engram_hub::evidence::{
-    load_local_site_mcap_catalog, EvidenceCatalogError, LocalEvidenceManifestError,
+    load_local_site_mcap_catalog, open_existing_local_site_mcap_catalog, EvidenceAccessContext,
+    EvidenceCatalogError, IndexMcap, LocalEvidenceManifestError,
 };
 use engram_mcap_adapter::IndexLimits;
 use uuid::Uuid;
@@ -13,6 +15,87 @@ const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
 const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const EVIDENCE_ID: &str = "01989abc-0000-7000-8000-000000000022";
+
+#[tokio::test]
+async fn existing_catalog_refuses_index_before_database_connection() {
+    let fixture = TempDirectory::new();
+    let context = EvidenceAccessContext::new(
+        uuid(TENANT_ID).into_bytes(),
+        uuid(SITE_ID).into_bytes(),
+        uuid(PRINCIPAL_ID).into_bytes(),
+        "fixture",
+    )
+    .unwrap();
+    let catalog = open_existing_local_site_mcap_catalog(
+        "postgresql://127.0.0.1:1/unused",
+        &context,
+        valid_manifest().as_bytes(),
+        fixture.path(),
+        limits(),
+    )
+    .unwrap();
+    let result = catalog
+        .index_mcap(&IndexMcap {
+            evidence_id: EvidenceId::new(uuid(EVIDENCE_ID).into_bytes()),
+            locator: StableLocator::Local(
+                LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
+            ),
+            expected_content: Some(ContentSha256::from_bytes([1; 32])),
+            privacy: PrivacyClass::SensitivePersonal,
+        })
+        .await;
+    assert!(matches!(result, Err(EvidenceCatalogError::PolicyDenied)));
+}
+
+#[test]
+fn existing_catalog_constructor_never_indexes_and_requires_exact_manifest_scope() {
+    let fixture = TempDirectory::new();
+    let context = EvidenceAccessContext::new(
+        uuid(TENANT_ID).into_bytes(),
+        uuid(SITE_ID).into_bytes(),
+        uuid(PRINCIPAL_ID).into_bytes(),
+        "fixture",
+    )
+    .unwrap();
+    // The database is unreachable and the MCAP file is absent: construction
+    // must neither index files nor manufacture missing catalog rows.
+    assert!(open_existing_local_site_mcap_catalog(
+        "postgresql://127.0.0.1:1/unused",
+        &context,
+        valid_manifest().as_bytes(),
+        fixture.path(),
+        limits(),
+    )
+    .is_ok());
+    for invalid in [
+        valid_manifest().replace("\"entries\":", "\"unexpected\":true,\"entries\":"),
+        valid_manifest().replace("]}", &format!(",{}]}}", valid_entry())),
+        " ".repeat(1_048_577),
+    ] {
+        assert_eq!(
+            open_existing_local_site_mcap_catalog(
+                "postgresql://127.0.0.1:1/unused",
+                &context,
+                invalid.as_bytes(),
+                fixture.path(),
+                limits(),
+            )
+            .manifest_error(),
+            LocalEvidenceManifestError::InvalidManifest
+        );
+    }
+    assert_eq!(
+        open_existing_local_site_mcap_catalog(
+            "postgresql://127.0.0.1:1/unused",
+            &context,
+            valid_manifest().replace(SITE_ID, ROBOT_ID).as_bytes(),
+            fixture.path(),
+            limits(),
+        )
+        .manifest_error(),
+        LocalEvidenceManifestError::Catalog(EvidenceCatalogError::ScopeMismatch)
+    );
+}
 
 struct TempDirectory(PathBuf);
 

@@ -159,6 +159,7 @@ test_target_for() {
       |native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension \
       |native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source \
       |native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry \
+      |native_mapping::human_teaching_claims::read_only::native_read_only_owner_refuses_import_and_human_claim_mutations \
       |native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry \
       |native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired \
       |native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired \
@@ -338,6 +339,10 @@ test_target_for() {
       |inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing \
       |inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal \
       |inspector::world_tests::native::identity::inspector_world_native_identity_consumes_current_mapping_without_measurement_config \
+      |inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation \
+      |inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation \
+      |inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review \
+      |inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut \
       |inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping)
       printf 'inspector_native_world\n'
@@ -514,6 +519,10 @@ default_tests=(
   inspector::world_tests::native::measured::inspector_world_native_measurement_missing_normalization_stays_missing
   inspector::world_tests::native::measured::inspector_world_native_measured_read_serializes_concurrent_withdrawal
   inspector::world_tests::native::identity::inspector_world_native_identity_consumes_current_mapping_without_measurement_config
+  inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation
+  inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation
+  inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review
+  inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner
   inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut
   inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
@@ -654,6 +663,7 @@ default_tests=(
   native_mapping::human_teaching_claims::hostile::human_rejects_scope_dimension
   native_mapping::human_teaching_claims::hostile::human_rejects_superseding_source
   native_mapping::human_teaching_claims::human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry
+  native_mapping::human_teaching_claims::read_only::native_read_only_owner_refuses_import_and_human_claim_mutations
   native_mapping::human_teaching_claims::human_negative_zero_is_preserved_by_canonical_postgres_and_retry
   native_mapping::human_teaching_claims::multiselector::human_missing_extra_event_association_is_not_repaired
   native_mapping::human_teaching_claims::multiselector::human_missing_extra_normalization_index_is_not_repaired

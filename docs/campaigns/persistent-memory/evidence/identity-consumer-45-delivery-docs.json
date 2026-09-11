@@ -1,0 +1,46 @@
+{
+  "command": [
+    "./scripts/mise.sh",
+    "exec",
+    "--",
+    "just",
+    "docs-check"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-identity-alternatives-consumer-20260911",
+  "environment_overrides": {
+    "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+    "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+    "CARGO_TARGET_DIR": "/Users/rohanparmar/Desktop/engram-e05-current-identity-report/.cache/target",
+    "CARGO_BUILD_JOBS": "2",
+    "ENGRAM_BUILD_GIT_SHA": "add36b58e8724b89529fecbf22886c8d40561b48",
+    "ENGRAM_BUILD_GIT_DIRTY": "1",
+    "SOURCE_DATE_EPOCH": "1789122478",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ENGRAM_DATABASE_TEST_IMAGE": "sha256:7b03c974aff38e7dfbdb4544b0f07e584d97b26c862fa8eb8285f75154853998",
+    "PATH": "/Users/rohanparmar/Desktop/engram-identity-alternatives-consumer-20260911/.venv/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0DSXZIJ:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin"
+  },
+  "before": {
+    "head": "add36b58e8724b89529fecbf22886c8d40561b48",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-07-identity-consumer-20260911.md\n?? docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.manifest.json\n?? docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.tar.gz\n",
+    "sha256": {
+      "docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.manifest.json": "fc2b9e83c0cb3d63938314f4d5bfcdf646de5d5a29580017fd41eab30dae3fce",
+      "docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.tar.gz": "843b2ef589be8c1d41e491cf91b37e03b2815f05efb5905b91f27dd62ad1c0f8",
+      "docs/engineering-ledger.md": "f1d6904bf7b6690ee3b01d6d5aada41d486c8cb5000c0e6c320fefbf11db369c",
+      "docs/task-reports/E-07-identity-consumer-20260911.md": "2bd96d2b27c5957dec601a7e204459aed07399a497fea5cc4d6f9f6a76c82fca"
+    }
+  },
+  "after": {
+    "head": "add36b58e8724b89529fecbf22886c8d40561b48",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-07-identity-consumer-20260911.md\n?? docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.manifest.json\n?? docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.tar.gz\n",
+    "sha256": {
+      "docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.manifest.json": "fc2b9e83c0cb3d63938314f4d5bfcdf646de5d5a29580017fd41eab30dae3fce",
+      "docs/campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.tar.gz": "843b2ef589be8c1d41e491cf91b37e03b2815f05efb5905b91f27dd62ad1c0f8",
+      "docs/engineering-ledger.md": "f1d6904bf7b6690ee3b01d6d5aada41d486c8cb5000c0e6c320fefbf11db369c",
+      "docs/task-reports/E-07-identity-consumer-20260911.md": "2bd96d2b27c5957dec601a7e204459aed07399a497fea5cc4d6f9f6a76c82fca"
+    }
+  },
+  "source_unchanged": true,
+  "exit_code": 0,
+  "elapsed_seconds": 3.0159597500023665,
+  "log_sha256": "903989b889fd0b1440ef30509de92c15b61cc6ce9e5619bce8f561587782fa01"
+}

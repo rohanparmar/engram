@@ -96,7 +96,7 @@ async fn native_claim_cold_expired_import_capability_denies_retry() {
         .unwrap();
     let deadline = grant.expires_at();
     run.grants[2] = grant;
-    let retained = super::retain_success(run, &all).await;
+    let retained = Box::pin(super::retain_success(run, &all)).await;
     drop(all);
     wait_until(deadline).await;
     let mut receiving = reconstruct::open(&retained.directory.0).await;

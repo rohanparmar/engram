@@ -178,3 +178,6 @@ mod identity;
 )]
 #[path = "../../../../hub/tests/homewalk/native_mapping.rs"]
 mod native_mapping;
+
+#[path = "native_identity_startup.rs"]
+mod native_identity_startup;

@@ -15571,3 +15571,31 @@ Clean d76e928 passed formatting, manifest verification, lint, complete tests (21
 ## 2026-09-11 — R1 remaining-work planning estimate
 
 Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and [planning report](task-reports/PLAN-r1-remaining-work-20260911.md) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
+
+
+## 2026-09-11 — Native identity consumer implementation checkpoint
+
+Implemented an import-scoped Inspector identity explanation and retained review
+navigation, with explicit pinned local startup and a keyless read-only mapping
+owner. Actual PostgreSQL receipt22 proves CURRENT through the configured loader
+with catalog INSERT permission removed, unchanged canonical/import inventory,
+mutation refusal and the existing Hub restart regression. Executable receipt26
+passes partial and non-UTF-8 configuration refusal; receipt24 passes all16 UI
+contract tests. Original failures remain in the
+[task report](task-reports/E-07-identity-consumer-20260911.md).
+Full formatting/lint/test, persistence, final review and signed delivery remain
+pending. This is a bounded E-07/IP-M02 implementation, not full campaign/native
+acceptance. Homewalk bridge ownership remains with the other Codex via Homewalk
+PR65; no producer, device, policy or real-site result is inferred.
+
+
+## 2026-09-11 — Native identity consumer terminal validation
+
+Clean add36b58 passed repository lint, the complete test gate (2242.721 seconds)
+and all seven explicit persistence tests (88.564 runner seconds). Added a verified
+archive, member manifest and terminal reconciliation in the
+[task report](task-reports/E-07-identity-consumer-20260911.md), preserving original
+failures, review evidence and historical reconstruction limitations. This change
+is documentation/evidence only; final delivery review and merge remain pending.
+Broader E-07/R1, real Homewalk capture, hardware and MinIO security acceptance
+remain open. Homewalk bridge implementation stays with the other laptop's Codex.

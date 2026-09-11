@@ -9,6 +9,7 @@ async fn cold(run: Run, all: &Value, identity_owner: bool) -> Run {
         request,
         control,
         directory,
+        document_manifest,
     } = run;
     drop((store, owner, control));
     let assertion = engram_core::proto::HomewalkSourceVerification::decode(
@@ -94,6 +95,7 @@ async fn cold(run: Run, all: &Value, identity_owner: bool) -> Run {
         request,
         control,
         directory,
+        document_manifest,
     }
 }
 

@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+mod native_identity_startup;
+
 mod actions;
 mod event_evidence;
 mod event_timeline;
@@ -172,7 +174,7 @@ async fn run() -> Result<(), String> {
     let ledger = EdgeLedger::open_local_candidate(&config.database, source_policy.as_ref())
         .map_err(|_| "ledger open failed".to_owned())?;
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
-    let inspector = local_memory_inspector(ownership.clone())?;
+    let inspector = local_memory_inspector(ownership.clone()).await?;
     let identity_state = local_identity_workflow(ownership.clone())?;
     let sync_control_state = local_sync_controls(ownership.clone())?;
     let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
@@ -442,17 +444,22 @@ fn assessment_workspace_from_environment(
         .map_err(|_| "assessment capability configuration is invalid".to_owned())
 }
 
-fn local_memory_inspector(
+async fn local_memory_inspector(
     ownership: Option<Arc<OwnershipStore>>,
 ) -> Result<InspectorHttpState, String> {
     let Some(capability) = std::env::var(MEMORY_CAPABILITY_ENV).ok() else {
+        if native_identity_startup::configured() {
+            return Err(native_identity_startup::unavailable());
+        }
         return Ok(InspectorHttpState::disabled());
     };
     let ownership = ownership.ok_or_else(|| {
         format!("{MEMORY_CAPABILITY_ENV} requires the complete ENGRAM_DATABASE_URL and ENGRAM_* scope configuration")
     })?;
-    InspectorHttpState::enabled(&capability, Arc::new(PostgresInspectorData::new(ownership)))
-        .map_err(str::to_owned)
+    let data = native_identity_startup::load(ownership.clone())
+        .await?
+        .unwrap_or_else(|| PostgresInspectorData::new(ownership));
+    InspectorHttpState::enabled(&capability, Arc::new(data)).map_err(str::to_owned)
 }
 
 fn local_rerun_inspector(
@@ -722,6 +729,7 @@ async fn cors(request: Request, next: Next) -> Response {
         "/v1/claims/",
         "/v1/beliefs/",
         "/v1/model-proposals/",
+        "/v1/homewalk/imports/",
         "/v1/robots/",
         "/v1/sync/",
     ]

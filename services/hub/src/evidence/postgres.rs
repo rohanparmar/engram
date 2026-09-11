@@ -20,12 +20,23 @@ use super::{
 /// Durable `PostgreSQL` implementation of the catalog store seam.
 pub struct PostgresMcapCatalogStore {
     client: Client,
+    read_only: bool,
 }
 
 impl PostgresMcapCatalogStore {
     #[must_use]
     pub const fn new(client: Client) -> Self {
-        Self { client }
+        Self {
+            client,
+            read_only: false,
+        }
+    }
+
+    pub(super) const fn new_read_only(client: Client) -> Self {
+        Self {
+            client,
+            read_only: true,
+        }
     }
 }
 
@@ -140,6 +151,9 @@ impl McapCatalogStore for PostgresMcapCatalogStore {
         raw: &RawMcapIndex,
         candidate: &CatalogedMcap,
     ) -> Result<bool, EvidenceCatalogError> {
+        if self.read_only {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
         let transaction = self.client.transaction().await.map_err(map_db_error)?;
         install_context(&transaction, context).await?;
         let tenant = scope_uuid(context.tenant_id());
@@ -233,13 +247,26 @@ impl McapCatalogStore for PostgresMcapCatalogStore {
         Ok(false)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keeps exact Event binding verification and optional publication in one transaction"
+    )]
     async fn bind_event_reference(
         &mut self,
         context: &EvidenceAccessContext,
         exact_event_wire: &[u8],
         reference: &CatalogEventReference,
     ) -> Result<(), EvidenceCatalogError> {
-        let transaction = self.client.transaction().await.map_err(map_db_error)?;
+        let transaction = if self.read_only {
+            self.client
+                .build_transaction()
+                .read_only(true)
+                .start()
+                .await
+        } else {
+            self.client.transaction().await
+        }
+        .map_err(map_db_error)?;
         install_context(&transaction, context).await?;
         let tenant = scope_uuid(context.tenant_id());
         let site = scope_uuid(context.site_id());
@@ -267,9 +294,14 @@ impl McapCatalogStore for PostgresMcapCatalogStore {
         let frame_end = reference.frame_end_exclusive.map(|value| value.to_string());
         let time_mode = time_mode_name(reference.time_mode);
         let ordinal = i32::from(reference.reference_ordinal);
-        let inserted = transaction
-            .query_opt(
-                "INSERT INTO engram.event_mcap_evidence_references (
+        // A reader requires the exact pre-existing binding. Even a no-op
+        // INSERT would require write authority and could repair a missing row.
+        let inserted = if self.read_only {
+            false
+        } else {
+            transaction
+                .query_opt(
+                    "INSERT INTO engram.event_mcap_evidence_references (
                     tenant_id, site_id, event_id, reference_ordinal, evidence_id,
                     selector_profile, channel_or_topic, time_mode, time_start_ns,
                     time_end_exclusive_ns, frame_start, frame_end_exclusive,
@@ -280,25 +312,26 @@ impl McapCatalogStore for PostgresMcapCatalogStore {
                     $12::text::numeric, $13
                  ) ON CONFLICT DO NOTHING
                  RETURNING event_id",
-                &[
-                    &tenant,
-                    &site,
-                    &event,
-                    &ordinal,
-                    &evidence,
-                    &MCAP_SELECTOR_PROFILE,
-                    &reference.topic,
-                    &time_mode,
-                    &time_start,
-                    &time_end,
-                    &frame_start,
-                    &frame_end,
-                    &purpose_scope,
-                ],
-            )
-            .await
-            .map_err(map_db_error)?
-            .is_some();
+                    &[
+                        &tenant,
+                        &site,
+                        &event,
+                        &ordinal,
+                        &evidence,
+                        &MCAP_SELECTOR_PROFILE,
+                        &reference.topic,
+                        &time_mode,
+                        &time_start,
+                        &time_end,
+                        &frame_start,
+                        &frame_end,
+                        &purpose_scope,
+                    ],
+                )
+                .await
+                .map_err(map_db_error)?
+                .is_some()
+        };
         if !inserted {
             let row = transaction
                 .query_one(

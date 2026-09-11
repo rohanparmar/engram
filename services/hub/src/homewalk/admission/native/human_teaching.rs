@@ -32,6 +32,7 @@ impl HomewalkAdmissionStore<'_> {
         profile: &WorldMemoryProfile,
         owner: &mut NativeImportOwner,
     ) -> Result<ClaimAppendReceipt, Error> {
+        owner.require_writable()?;
         tokio::time::timeout(
             std::time::Duration::from_secs(30),
             Box::pin(self.consume_human_source(

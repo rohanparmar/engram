@@ -88,7 +88,7 @@ impl NativePrivacyPair {
 pub struct NativeIdentityMappingOwner {
     context: LocalHomewalkContext,
     signer: Uuid,
-    key: SigningKey,
+    key: Option<SigningKey>,
     validity: KeyValidity,
     model: LocalModelBindingContext,
     receiving: NativeMappingPolicy,
@@ -111,18 +111,46 @@ impl NativeIdentityMappingOwner {
         model: LocalModelBindingContext,
         receiving: NativeMappingPolicy,
     ) -> Result<Self, Error> {
+        let mut owner =
+            Self::from_trusted_local_read_only(context, signer, validity, model, receiving)?;
+        owner.key = Some(key);
+        Ok(owner)
+    }
+
+    /// Reopen retained mappings without installing any private signing material.
+    /// Current scope, signer, validity, model and receiving checks remain required.
+    /// # Errors
+    /// Rejects an invalid trusted signer identity.
+    pub fn from_trusted_local_read_only(
+        context: &LocalHomewalkContext,
+        signer: Uuid,
+        validity: KeyValidity,
+        model: LocalModelBindingContext,
+        receiving: NativeMappingPolicy,
+    ) -> Result<Self, Error> {
         if signer.get_version_num() != 7 || signer.get_variant() != uuid::Variant::RFC4122 {
             return Err(Error::InvalidConfiguration);
         }
         Ok(Self {
             context: context.clone(),
             signer,
-            key,
+            key: None,
             validity,
             model,
             receiving,
             claims: None,
         })
+    }
+
+    pub(crate) fn is_read_only(&self) -> bool {
+        self.key.is_none()
+    }
+
+    pub(crate) fn require_writable(&self) -> Result<(), Error> {
+        if self.is_read_only() {
+            return Err(Error::AccessDenied);
+        }
+        Ok(())
     }
 
     pub(crate) fn check_scope(&self, context: &LocalHomewalkContext) -> Result<(), Error> {
