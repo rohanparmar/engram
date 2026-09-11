@@ -890,7 +890,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_import_client_postgres.rs",
-      "sha256": "905b078371c669b537103663daba8a4af9592e204b773042b985fbe4f8c17ff8"
+      "sha256": "13e8daed765428ff6e4ba05cbd4f4e13b1f33a6df8f0d334855eb0245a7c33b3"
     },
     {
       "path": "services/hub/tests/homewalk_native_import.rs",

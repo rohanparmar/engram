@@ -211,7 +211,7 @@ fn checked_setup(command: &mut Command) {
             .spawn()
             .unwrap(),
     );
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = Instant::now() + Duration::from_mins(1);
     loop {
         if let Some(status) = child.0.try_wait().unwrap() {
             assert!(
@@ -312,7 +312,7 @@ fn run_cli(
     }
     (status.success(), stdout, stderr)
 }
-fn remote_refusal(output: (bool, Vec<u8>, Vec<u8>), status: u16) {
+fn remote_refusal(output: &(bool, Vec<u8>, Vec<u8>), status: u16) {
     assert!(!output.0);
     assert!(output.1.is_empty());
     let (code, reason) = match status {
@@ -449,10 +449,10 @@ async fn native_import_python_cli_reconciles_lost_response_and_current_authority
         .source_session_id
         .push_str("-changed");
     std::fs::write(&cli.command, changed.encode_to_vec()).unwrap();
-    remote_refusal(cli.invoke(&server.base, &secret, None).await, 409);
+    remote_refusal(&cli.invoke(&server.base, &secret, None).await, 409);
     std::fs::write(&cli.command, &wire).unwrap();
     remote_refusal(
-        cli.invoke(&server.base, &grants[1].secret().expose_header(), None)
+        &cli.invoke(&server.base, &grants[1].secret().expose_header(), None)
             .await,
         403,
     );
@@ -466,7 +466,7 @@ async fn native_import_python_cli_reconciles_lost_response_and_current_authority
         .await
         .unwrap();
     let withdrawn = inventory(&admin).await;
-    remote_refusal(cli.invoke(&server.base, &secret, None).await, 403);
+    remote_refusal(&cli.invoke(&server.base, &secret, None).await, 403);
     let historical = cli.invoke(&server.base, &secret, Some(import)).await;
     assert!(historical.0);
     assert!(historical.2.is_empty());
@@ -479,7 +479,7 @@ async fn native_import_python_cli_reconciles_lost_response_and_current_authority
         .await
         .unwrap();
     let revoked = inventory(&admin).await;
-    remote_refusal(cli.invoke(&server.base, &secret, Some(import)).await, 403);
+    remote_refusal(&cli.invoke(&server.base, &secret, Some(import)).await, 403);
     assert_eq!(inventory(&admin).await, revoked);
     server.stop().await;
 }

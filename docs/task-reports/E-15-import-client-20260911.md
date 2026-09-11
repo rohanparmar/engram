@@ -116,3 +116,41 @@ Rollback removes the additive SDK/CLI from local installations and consumers.
 Preserve original request bytes, keys and retained server receipts; resolve any
 ambiguous in-flight imports through the unchanged public owner before replacing
 the producer's chosen client. No server migration or authority/data rewrite.
+
+## Actual installed client and configured-owner acceptance
+
+Draft PR216 is pushed at `55db946f6e4fb15d0acbc1fc7e6b4088bed90141`.
+Independent Spec review found no substantive issue in the bounded subset.
+Standards found no implementation defect and one P3 metadata finding: initial
+commit subjects lack the task prefix. The planned final DCO-signed E-15 squash
+delivery preserves the pushed review history; the remedy is pending actual merge.
+
+Root18 cloned the completed predecessor's dependency cache using APFS, then
+removed every workspace package's compiled artifacts in this new cache. This
+retains dependency work while preventing binaries from referring to the previous
+checkout through embedded source paths. The original cache is unchanged.
+Root19 compiled the actual owner target in28.440seconds, clean/unchanged, log
+SHA256 `989eb390c43208be877284a0107f8749d772cb596391b2bee4d27657ac2fe2cd`.
+
+Root20 ran
+`env -u ENGRAM_DATABASE_TEST_IMAGE ENGRAM_NATIVE_IMPORT_WHEELHOUSE=/tmp/engram-import-client-20260911/packaging/wheelhouse ./scripts/mise.sh exec -- bash tests/site-ledger/postgres.sh native_import_python_cli_reconciles_lost_response_and_current_authority`.
+It passed the ordered configured-Hub test in4.73testseconds/11.020runnerseconds,
+clean/unchanged55db946, log SHA256
+`6f348e1918ba76550e5b30dd399333f63ff874f0160ae22d253630dc61d2641d`.
+The installed CLI uses an isolated offline package/venv and fresh processes outside
+the checkout. A test-only response failure follows the actual owner's committed
+200 receipt; the client reports unknown outcome and sends no implicit retry.
+After listener recreation, same-key/exact-byte replay and GET return the exact
+retained ReviewPending receipt and unchanged inventories. Changed bytes conflict;
+MODEL control, signed native withdrawal for POST and revoked Import grant for GET
+refuse. Current authorized GET after native withdrawal can still read the retained
+receipt; this metadata is not current source-read authority. Exact canonical and
+import inventories remain unchanged across reads/retries/refusals except the
+explicit authority/consent mutations. This is synthetic original-source acceptance,
+not Homewalk bridge/X-01 or receiver/DB process restart proof.
+
+Root21 lint failed two test-helper rules (one-minute Duration spelling and an
+unconsumed owned tuple). The duration is unchanged; refusal helpers now borrow
+their results. No check or assertion was waived. Root22 formatting passed on the
+unchanged precommit snapshot in4.200seconds. The manifest and final integrated
+lint/test/persistence are still required; no broader completion is inferred.
