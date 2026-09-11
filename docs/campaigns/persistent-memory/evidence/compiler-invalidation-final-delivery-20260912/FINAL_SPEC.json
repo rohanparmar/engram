@@ -1,0 +1,119 @@
+{
+  "axis": "Spec",
+  "candidate": "1e5600b7e13e381b47bb590b19d68b2f30fc608b",
+  "base": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+  "tested_source": "7daad1cfd03495d5baf638a0ddabbdd87a87bfbd",
+  "verdict": "P3 documentation correction pending; no additional findings",
+  "findings": [
+    {
+      "id": "DELIVERY-SPEC-01",
+      "priority": "P3",
+      "path": "docs/task-reports/M6-007-compiler-result-invalidation-20260912.md",
+      "start_line": 6,
+      "end_line": 8,
+      "title": "Limit clean-source qualification to the root gates",
+      "description": "The opening sentence applies clean unchanged 7daad to earlier Node/browser checks, whose more limited provenance is correctly disclosed elsewhere.",
+      "requested_change": "Separate the Node/browser result statement from the exact clean-head claim for root gates 12/13/14.",
+      "duplicate_of": "Standards final review intro finding",
+      "status": "OPEN at frozen 1e560; parent plans documentation-only correction"
+    }
+  ],
+  "authorship": "Earlier independent Spec and preparation/correction reviews; no UI implementation, assembler or resolver authorship.",
+  "validation": "Read-only archive/Git/receipt/body verification and git bundle verify only; no product checks or gates executed.",
+  "summary_sha256": "c77e58f1b24984bebccd530916fc3d27e0f8f9208fc719716dbfc50a70c09dff",
+  "verification": {
+    "path": "/tmp/engram-compiler-delivery-20260912/reviews/final-spec-verification.json",
+    "bytes": 5862,
+    "sha256": "78fee7fa2986912fe794896d7d3bbd88b760018126c2aa24e5809d2703b90354"
+  },
+  "source_hashes": [
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/AGENTS.md",
+      "bytes": 3126,
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/.agents/skills/code-review/SKILL.md",
+      "bytes": 7271,
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/docs/task-reports/M6-007-compiler-result-invalidation-20260912.md",
+      "bytes": 6899,
+      "sha256": "cc91ec38bc418bc234e252ad1a099762d90936caa025ee20abb033f4af621846"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/docs/campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md",
+      "bytes": 3972,
+      "sha256": "b1159a2b4e717940b90e6ce824a4587fb64703361e339ec9c81e606d6f18991b"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/docs/campaigns/persistent-memory/evidence/engram-compiler-invalidation-validation-20260912.manifest.json",
+      "bytes": 40636,
+      "sha256": "a338c3b22d71efd2fc3ebdcbbcf05ae5705aa844b6577ae94ceaf48b4c570df6"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/docs/campaigns/persistent-memory/evidence/engram-compiler-invalidation-validation-20260912.tar.gz",
+      "bytes": 3000938,
+      "sha256": "756149584476f90eb3b48549b57bc24444d8e823b1209410b6e316a701695104"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/docs/engineering-ledger.md",
+      "bytes": 1112309,
+      "sha256": "07b5e8f28eda7225bc5fd91630b04b3d1796237ca6dc82f299d83d78008bd153"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/ui/inspector/app/compiler/app.js",
+      "bytes": 23375,
+      "sha256": "dfd3799a7c9628c7fa38b25cd345622566f09cea3c65544abe90aad733ec6e52"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/ui/inspector/tests/compiler-contract.test.mjs",
+      "bytes": 12066,
+      "sha256": "0a47ef827005770b372a6ac53a76102b880d0acecf1aba570690edeb379ec50b"
+    },
+    {
+      "path": "/tmp/engram-compiler-delivery-20260912/reviews/final-spec-verification.json",
+      "bytes": 5862,
+      "sha256": "78fee7fa2986912fe794896d7d3bbd88b760018126c2aa24e5809d2703b90354"
+    },
+    {
+      "path": "/tmp/engram-compiler-delivery-20260912/reviews/verify-final-spec.py",
+      "bytes": 8852,
+      "sha256": "1810d63e73ee6a062bbf932ff5b4895b42a73c5569f16d8f1cd59a48febd8d4f"
+    },
+    {
+      "path": "/tmp/engram-compiler-delivery-20260912/reviews/verify-final-spec-attempt1.json",
+      "bytes": 301,
+      "sha256": "b809ddcfd3d1aa69a64ac8f09626e78bff9f103eebf4fe3c54bbda13edc4043b"
+    },
+    {
+      "path": "/tmp/engram-compiler-invalidation-20260912/reviews/SPEC.md",
+      "bytes": 2123,
+      "sha256": "964e8e13a55cfdf837c8fd454544f9c66fe203dfcf3259a39d0e30e7a4136cd6"
+    },
+    {
+      "path": "/tmp/engram-compiler-invalidation-20260912/reviews/SPEC.json",
+      "bytes": 5510,
+      "sha256": "f0f945765dfca03e60b20256664bbb8936f4918fd849d28d018f5d4a37838932"
+    },
+    {
+      "path": "/tmp/engram-compiler-delivery-20260912/reviews/PREPARATION_SPEC.md",
+      "bytes": 1981,
+      "sha256": "4182d75dd24ac4758bb632bb194048e512c76fbca25add6db16e856b7985b248"
+    },
+    {
+      "path": "/tmp/engram-compiler-delivery-20260912/reviews/CORRECTION_SPEC.md",
+      "bytes": 1822,
+      "sha256": "e24414427f3dcb3e173dc24b0798559e8a3ce5edc98cd6b4fa4996ad884c74a6"
+    }
+  ],
+  "analysis_attempt_history": "Reviewer inspection attempt1 used the wrong parent-index JSON key; retained exact script and error; corrected schema readback passed. This was not a product or packaging gate failure.",
+  "scope_limitations": [
+    "Source references means the declared indexed set, not historical 02/03 complete snapshots.",
+    "Parent cold archive/source referenced, not revalidated.",
+    "Bundle16 was created read-only while full14 was active.",
+    "Additional explicit persistence and hosted qualification not claimed.",
+    "No M6-007/E-08/IP-M07/R1 completion inferred."
+  ]
+}

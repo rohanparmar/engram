@@ -1,0 +1,33 @@
+{
+  "command": [
+    "python3",
+    "/tmp/engram-compiler-delivery-20260912/correct-provenance.py"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912",
+  "environment_overrides": {
+    "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/.cache/engram-tools",
+    "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+    "CARGO_TARGET_DIR": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912/.cache/target",
+    "CARGO_BUILD_JOBS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ENGRAM_NATIVE_IMPORT_WHEELHOUSE": "/tmp/engram-import-client-20260911/packaging/wheelhouse"
+  },
+  "before": {
+    "head": "1e5600b7e13e381b47bb590b19d68b2f30fc608b",
+    "status": "",
+    "sha256": {},
+    "referenced_parent_storage": []
+  },
+  "after": {
+    "head": "1e5600b7e13e381b47bb590b19d68b2f30fc608b",
+    "status": " M docs/task-reports/M6-007-compiler-result-invalidation-20260912.md\n",
+    "sha256": {
+      "docs/task-reports/M6-007-compiler-result-invalidation-20260912.md": "408d2f8531a33625ea136cf32a58ee478f4f504b3a2387ebb1404142ce7f567d"
+    },
+    "referenced_parent_storage": []
+  },
+  "source_unchanged": false,
+  "exit_code": 0,
+  "elapsed_seconds": 0.1007344169775024,
+  "log_sha256": "d13698d7280d36e4af13a69713921bb12b27b6f2784dd9891fcd7511afb4ba5a"
+}

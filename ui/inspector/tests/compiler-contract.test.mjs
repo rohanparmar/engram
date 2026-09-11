@@ -288,3 +288,119 @@ test("disputed and unknown memory are never presented as actionable", () => {
     true,
   );
 });
+
+async function compilerPage(run) {
+  const values = {
+    "task-id": TASK_ID,
+    "entity-hints": SUBJECT_ID,
+    predicates: "owned_by",
+    "world-at": WORLD_AT,
+    "max-items": "12",
+    "max-text-bytes": "4096",
+    "api-base": "http://127.0.0.1:8080",
+  };
+  const elements = new Map();
+  for (const id of [
+    ...Object.keys(values),
+    "compiler-form",
+    "compile-memory",
+    "compiler-status",
+    "compiler-results",
+  ]) {
+    const listeners = {};
+    elements.set(id, {
+      value: values[id] ?? "",
+      innerHTML: "",
+      textContent: "",
+      dataset: {},
+      disabled: false,
+      addEventListener(type, callback) {
+        (listeners[type] ??= []).push(callback);
+      },
+      async fire(type) {
+        await Promise.all(
+          (listeners[type] ?? []).map((callback) =>
+            callback({ preventDefault() {} }),
+          ),
+        );
+      },
+    });
+  }
+  const previous = {
+    document: globalThis.document,
+    location: globalThis.location,
+    fetch: globalThis.fetch,
+  };
+  const requests = [];
+  globalThis.document = {
+    querySelector: (selector) => elements.get(selector.slice(1)),
+    querySelectorAll: () => [{ value: "STRUCTURED" }],
+  };
+  globalThis.location = { href: "http://127.0.0.1/app/compiler/" };
+  globalThis.fetch = (url, options) =>
+    new Promise((resolve, reject) =>
+      requests.push({ url, options, resolve, reject }),
+    );
+  try {
+    await import(`../app/compiler/app.js?lifecycle=${compilerPage.sequence++}`);
+    await run(elements, requests);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  }
+}
+compilerPage.sequence = 0;
+
+test("compiler clears displayed context when its submitted inputs change", async () => {
+  await compilerPage(async (elements, requests) => {
+    const submitted = elements.get("compiler-form").fire("submit");
+    requests[0].resolve(response(compiledMemory()));
+    await submitted;
+    assert.match(elements.get("compiler-results").innerHTML, /snapshot-v1/);
+    elements.get("task-id").value = "01920000-0000-7000-8000-000000000302";
+    await elements.get("compiler-form").fire("input");
+    assert.equal(elements.get("compiler-results").innerHTML, "");
+    assert.equal(requests.length, 1);
+  });
+});
+
+test("compiler ignores obsolete success and failure even when transport ignores abort", async () => {
+  await compilerPage(async (elements, requests) => {
+    const form = elements.get("compiler-form");
+    const first = form.fire("submit");
+    await elements.get("api-base").fire("input");
+    assert.equal(requests[0].options.signal.aborted, true);
+    assert.equal(elements.get("compile-memory").disabled, false);
+    const second = form.fire("submit");
+    requests[0].resolve(
+      response({ ...compiledMemory(), snapshot_version: "obsolete" }),
+    );
+    await first;
+    assert.equal(elements.get("compiler-results").innerHTML, "");
+    assert.equal(elements.get("compile-memory").disabled, true);
+    requests[1].resolve(
+      response({ ...compiledMemory(), snapshot_version: "current" }),
+    );
+    await second;
+    assert.match(elements.get("compiler-results").innerHTML, /current/);
+    const third = form.fire("submit");
+    assert.equal(elements.get("compiler-results").innerHTML, "");
+    await form.fire("change");
+    const fourth = form.fire("submit");
+    requests[2].reject(new Error("obsolete failure"));
+    await third;
+    assert.doesNotMatch(
+      elements.get("compiler-status").textContent,
+      /obsolete failure/,
+    );
+    assert.equal(elements.get("compile-memory").disabled, true);
+    requests[3].resolve(response(compiledMemory()));
+    await fourth;
+    assert.match(elements.get("compiler-results").innerHTML, /snapshot-v1/);
+    await elements.get("api-base").fire("change");
+    assert.equal(elements.get("compiler-results").innerHTML, "");
+    assert.equal(requests.length, 4);
+  });
+});

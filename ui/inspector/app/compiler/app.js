@@ -1,3 +1,4 @@
+import { createLatestRequestGate } from "../identity-workflow.js";
 import { compiledMemoryFixture, compilerFixtureInput } from "./fixture.js";
 
 const UUID_V7 =
@@ -184,11 +185,13 @@ export async function compileMemory(
   apiBase,
   input,
   fetcher = globalThis.fetch,
+  signal,
 ) {
   const request = createCompileRequest(input);
   const url = apiUrl(apiBase, "/v1/memory:compile");
   const compiled = validateCompiledMemory(
     await requestJson(fetcher, url.href, {
+      ...(signal ? { signal } : {}),
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -514,24 +517,49 @@ function setupCompilerInspector() {
     submit.textContent = busy ? "Compiling…" : "Compile memory";
   }
 
+  const requests = createLatestRequestGate();
+  let controller;
+  function invalidate() {
+    requests.next();
+    controller?.abort();
+    results.innerHTML = "";
+    setBusy(false);
+    announce("Inputs changed. Compile to load a matching snapshot.");
+  }
+  form.addEventListener("input", invalidate);
+  form.addEventListener("change", invalidate);
+  apiBase.addEventListener("input", invalidate);
+  apiBase.addEventListener("change", invalidate);
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    controller?.abort();
+    controller = new AbortController();
+    const sequence = requests.next();
+    results.innerHTML = "";
     setBusy(true);
     announce("Compiling one consumer-bounded memory snapshot…");
     try {
-      const result = await compileMemory(apiBase.value, formInput());
+      const result = await compileMemory(
+        apiBase.value,
+        formInput(),
+        globalThis.fetch,
+        controller.signal,
+      );
+      if (!requests.isCurrent(sequence)) return;
       results.innerHTML = renderCompiledMemory(result.compiled, result.request);
       announce(
         `Loaded snapshot ${result.compiled.snapshot_version} without flattening uncertainty.`,
         "success",
       );
     } catch (error) {
+      if (!requests.isCurrent(sequence)) return;
       const message =
         error instanceof Error ? error.message : "Memory compilation failed.";
       results.innerHTML = `<div class="state-card error"><strong>Compiled memory unavailable</strong><span>${escapeHtml(message)}</span></div>`;
       announce(message, "error");
     } finally {
-      setBusy(false);
+      if (requests.isCurrent(sequence)) setBusy(false);
     }
   });
 

@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-09-11T20:51:03.712550+00:00",
+  "axis": "Standards",
+  "repository": "/Users/rohanparmar/Desktop/engram-compiler-invalidation-20260912",
+  "base": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+  "candidate": "1e5600b7e13e381b47bb590b19d68b2f30fc608b",
+  "tested_source": "7daad1cfd03495d5baf638a0ddabbdd87a87bfbd",
+  "clean_reviewed_candidate": true,
+  "diff_command": "git diff e865be7c7142fd577fe3fdddd93b28295f6d36a3...1e5600b7e13e381b47bb590b19d68b2f30fc608b",
+  "diff_sha256": "d30f7c50915a82d323b2c1ebd6beaf4d950f0f47a51909121516683d3a84aa2f",
+  "changed_files": [
+    {
+      "path": "docs/campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md",
+      "bytes": 3972,
+      "sha256": "b1159a2b4e717940b90e6ce824a4587fb64703361e339ec9c81e606d6f18991b",
+      "git_blob": "cc37ebe3ca5f997f22ddab3f1f19f60f1e67c96e"
+    },
+    {
+      "path": "docs/campaigns/persistent-memory/evidence/engram-compiler-invalidation-validation-20260912.manifest.json",
+      "bytes": 40636,
+      "sha256": "a338c3b22d71efd2fc3ebdcbbcf05ae5705aa844b6577ae94ceaf48b4c570df6",
+      "git_blob": "78d0404ea836d86ed3c5dd2ba4982725d2d0eeae"
+    },
+    {
+      "path": "docs/campaigns/persistent-memory/evidence/engram-compiler-invalidation-validation-20260912.tar.gz",
+      "bytes": 3000938,
+      "sha256": "756149584476f90eb3b48549b57bc24444d8e823b1209410b6e316a701695104",
+      "git_blob": "d6f0045a4a32a913e13998667562ea22dd1e990b"
+    },
+    {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 1112309,
+      "sha256": "07b5e8f28eda7225bc5fd91630b04b3d1796237ca6dc82f299d83d78008bd153",
+      "git_blob": "697487fad985f0b9e4785b9e4b29c79eb1043b48"
+    },
+    {
+      "path": "docs/task-reports/M6-007-compiler-result-invalidation-20260912.md",
+      "bytes": 6899,
+      "sha256": "cc91ec38bc418bc234e252ad1a099762d90936caa025ee20abb033f4af621846",
+      "git_blob": "6e19f56f3bdde13ecf245945ba53d813b3c1e777"
+    },
+    {
+      "path": "ui/inspector/app/compiler/app.js",
+      "bytes": 23375,
+      "sha256": "dfd3799a7c9628c7fa38b25cd345622566f09cea3c65544abe90aad733ec6e52",
+      "git_blob": "baaaf93c8ba1b7675cfe66ae05d15d93173a38dc"
+    },
+    {
+      "path": "ui/inspector/tests/compiler-contract.test.mjs",
+      "bytes": 12066,
+      "sha256": "0a47ef827005770b372a6ac53a76102b880d0acecf1aba570690edeb379ec50b",
+      "git_blob": "7e911efb7937cd6aae6b0587fe603c9f19c0b15a"
+    }
+  ],
+  "standards_source_hashes": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe",
+      "git_blob": "e96bc6c8b25cf6db4dd478558ad10f16664053e6"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d",
+      "git_blob": "c7a99187d8b85435e6591650f66986800e6d48d0"
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "sha256": "dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e",
+      "git_blob": "cde3d45814377a135798b0aca13787db67cd5883"
+    },
+    {
+      "path": ".agents/skills/code-review/SKILL.md",
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad",
+      "git_blob": "61c2578173f010f350b2583a3c2c73020182df22"
+    },
+    {
+      "path": "docs/agents/issue-tracker.md",
+      "sha256": "5201c5435bd4c8cdfd67707f433cda67d6061229e115e2bcf4392976e3e567d4",
+      "git_blob": "3bf900c59dd5285014cb031906691e88631696b6"
+    },
+    {
+      "path": "Engram_Agent_Task_Graph_v1.0.yaml",
+      "sha256": "e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b",
+      "git_blob": "299ee05173c42066db35acdccc3b5cfafabf8175"
+    },
+    {
+      "path": "Engram_Requirements_v1.0.yaml",
+      "sha256": "d71ac039d487aa8b448d57f5de6fc70e38c0e988d1eb9b17aaa2a40e87bfdd57",
+      "git_blob": "f5a98bbbf366ffe320803cfd1932fe0cbe4399ac"
+    },
+    {
+      "path": "docs/planning/2026-09-10-integrated-product/PRODUCT_SPEC.md",
+      "sha256": "818a17e4deea70610e019f7e358bfe84f5c0b0042ad3211ed6a01343774d4133",
+      "git_blob": "d70821b0000a6870abe92733525121e5bff641a2"
+    }
+  ],
+  "delivery_commits": [
+    {
+      "sha": "7daad1cfd03495d5baf638a0ddabbdd87a87bfbd",
+      "subject": "M6-007: invalidate obsolete Inspector compiler results",
+      "message": "M6-007: invalidate obsolete Inspector compiler results\n\nSigned-off-by: Rohan Parmar <rohanxparmar@gmail.com>\n\n",
+      "dco_present": true
+    },
+    {
+      "sha": "2cd2d6200959380301038196c921f9f0fd2c0809",
+      "subject": "M6-007: integrate delivered import restart validation",
+      "message": "M6-007: integrate delivered import restart validation\n\nSigned-off-by: Rohan Parmar <rohanxparmar@gmail.com>\n\n",
+      "dco_present": true
+    },
+    {
+      "sha": "1e5600b7e13e381b47bb590b19d68b2f30fc608b",
+      "subject": "M6-007: retain validated compiler invalidation evidence",
+      "message": "M6-007: retain validated compiler invalidation evidence\n\nSigned-off-by: Rohan Parmar <rohanxparmar@gmail.com>\n\n",
+      "dco_present": true
+    }
+  ],
+  "findings": [
+    {
+      "id": "DEL-STD-01",
+      "priority": "P3",
+      "status": "OPEN at frozen1e560; root accepted correction",
+      "path": "docs/task-reports/M6-007-compiler-result-invalidation-20260912.md",
+      "lines": [
+        6,
+        7,
+        8
+      ],
+      "rule": [
+        "AGENTS.md:32-33",
+        "CONTRIBUTING.md:69-72",
+        "CONTRIBUTING.md:84-86"
+      ],
+      "finding": "Opening sentence overextends clean7daad root-gate receipt scope to early focused/browser observations",
+      "required_fix": "Scope clean unchanged7daad to12/13/14 only; retain early snapshot and pre-format browser limits.",
+      "rerun_required": false
+    }
+  ],
+  "implementation_or_integrity_blockers": [],
+  "smells": [],
+  "independent_readback": {
+    "path": "/tmp/engram-compiler-delivery-20260912/reviews/independent-readback.json",
+    "sha256": "28f1b150b6b9e114c1fd83dc49c398319257dbfaba9d282443e1547c0ea204a7"
+  },
+  "source_review_continuity": {
+    "prior_review": "/tmp/engram-compiler-invalidation-20260912/reviews/STANDARDS.md",
+    "sha256": "7848713d921c286daa52adf2cbc9084c0a922a38e9e487fabb27ac7730906173",
+    "same_two_ui_source_files": true
+  },
+  "authorship": "Independent Standards review artifacts only. No UI, assembler, integration, report, packet or runtime authorship.",
+  "limitations": [
+    "No tests, runtime, gates, image/DB operations or source mutations performed. Git bundle verify/list-heads were read-only artifact integrity checks.",
+    "No extra explicit persistence run; predecessor ef persistence remains a separate source-scoped observation.",
+    "Incomplete02/03 source snapshots and05 separate source binding remain explicit.",
+    "Bundle16 creation during full14 is parent-reported chronology; the receipt itself has clean source but no UTC timestamps.",
+    "Archive auxiliary UTF8 scan is separate from binary/full security admission; no scanner rerun.",
+    "No hosted/native producer/positive qualification or full M6-007/E08/IP-M07/R1 claim."
+  ],
+  "review_markdown_sha256": "249b0fe0e934c211fa9a11e6344035623da4f8ba553a455da116b0ed12aaa38f"
+}

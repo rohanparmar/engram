@@ -70,3 +70,8 @@ A source change restored entirely between observations cannot be discovered
 by boundary snapshots; builds still require controlled source ownership.
 Rollback is the bounded helper/wrapper/test registration/generator change;
 public version semantics remain unchanged throughout.
+
+
+## Delivered prerequisite integration
+
+Delivered UI commit `1f7ed9ea9e2456f9efef3e9af857cd0cf8a68b2d` is integrated before final validation. The six implementation/test/manifest paths retain the exact reviewed `7f7a393882f9ba36027afeea19aebc889d784a2b` bytes; the two UI files retain their delivered bytes. Both ledger histories are preserved. Independent source reviews found no implementation blockers. The integration commit uses the M0-002 task prefix and DCO; focused PostgreSQL, source-guard cost and root gates remain pending.

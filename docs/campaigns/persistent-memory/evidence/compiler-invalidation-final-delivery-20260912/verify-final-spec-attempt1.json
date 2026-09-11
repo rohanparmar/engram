@@ -1,0 +1,6 @@
+{
+  "kind": "review analysis, not product gate",
+  "source_sha256": "9846091fdd00474923371c4d57d946a4557ffdb5bacae8f162e478ecdfcefd5a",
+  "exit_code": 1,
+  "error": "KeyError: parts at reviewer script line40; actual parent storage schema nests parts under storage and uses sha256 for archive hash."
+}
