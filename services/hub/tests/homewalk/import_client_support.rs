@@ -45,6 +45,38 @@ impl Cli {
         import: Option<Uuid>,
         key: &str,
     ) -> (bool, Vec<u8>, Vec<u8>) {
+        self.invoke_operation(
+            base,
+            secret,
+            import,
+            key,
+            if import.is_some() {
+                "receipt"
+            } else {
+                "submit"
+            },
+        )
+        .await
+    }
+
+    pub(super) async fn status(
+        &self,
+        base: &str,
+        secret: &str,
+        import: Uuid,
+    ) -> (bool, Vec<u8>, Vec<u8>) {
+        self.invoke_operation(base, secret, Some(import), KEY, "status")
+            .await
+    }
+
+    async fn invoke_operation(
+        &self,
+        base: &str,
+        secret: &str,
+        import: Option<Uuid>,
+        key: &str,
+        operation: &'static str,
+    ) -> (bool, Vec<u8>, Vec<u8>) {
         let (base, secret, key) = (base.to_owned(), secret.to_owned(), key.to_owned());
         let (directory, executable, command, scope) = (
             self.installation.0.clone(),
@@ -62,6 +94,7 @@ impl Cli {
                 &secret,
                 import,
                 &key,
+                operation,
             )
         })
         .await
@@ -159,6 +192,7 @@ fn run_cli(
     secret: &str,
     import: Option<Uuid>,
     key: &str,
+    operation: &str,
 ) -> (bool, Vec<u8>, Vec<u8>) {
     let mut command = Command::new(executable);
     command
@@ -167,16 +201,7 @@ fn run_cli(
         .env_remove("ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR")
         .env_remove("PYTHONPATH")
         .env_remove("PYTHONHOME")
-        .args([
-            if import.is_some() {
-                "receipt"
-            } else {
-                "submit"
-            },
-            "--api",
-            base,
-            "--command",
-        ])
+        .args([operation, "--api", base, "--command"])
         .arg(command_file)
         .arg("--scope")
         .arg(scope);
@@ -258,4 +283,27 @@ pub(super) async fn inventory(admin: &tokio_postgres::Client) -> Vec<(String, Ve
         result.push((table, rows.into_iter().map(|row| row.get(0)).collect()));
     }
     result
+}
+
+pub(super) async fn assert_status(
+    cli: &Cli,
+    base: &str,
+    secret: &str,
+    receipt: &engram_core::proto::HomewalkImportReceipt,
+) {
+    let output = cli
+        .status(base, secret, Uuid::from_slice(&receipt.import_id).unwrap())
+        .await;
+    assert!(output.0 && output.2.is_empty());
+    let actual: serde_json::Value = serde_json::from_slice(&output.1).unwrap();
+    assert_eq!(
+        actual,
+        serde_json::json!({
+            "import_id": Uuid::from_slice(&receipt.import_id).unwrap().to_string(),
+            "phase": engram_core::proto::HomewalkImportPhase::try_from(receipt.phase).unwrap().as_str_name(),
+            "receipt_revision": receipt.receipt_revision.to_string(),
+            "counts": {"accepted_event_ids": receipt.accepted_event_ids.len(), "verified_evidence_ids": receipt.verified_evidence_ids.len(), "entity_mappings": receipt.entity_mappings.len(), "claim_ids": receipt.claim_ids.len(), "projection_receipt_ids": receipt.projection_receipt_ids.len()},
+            "failure": receipt.failure.as_ref().map(|failure| serde_json::json!({"code": failure.code, "reason": failure.reason, "retryable": failure.retryable})),
+        })
+    );
 }

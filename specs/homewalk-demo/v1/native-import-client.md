@@ -69,7 +69,7 @@ Expected scope is canonical protobuf, not JSON. Accepted command bytes are sent
 unchanged. This stdin/file implementation targets the repository's local POSIX
 runtime; Windows qualification is not supplied.
 
-Success writes only the validated binary receipt to stdout and exits zero.
+`submit` and `receipt` success writes only the validated binary receipt to stdout and exits zero.
 Input/file parsing errors exit two with fixed `INVALID_INPUT` JSON on stderr.
 Transport errors exit one with `{"error":{"code":"…","outcome_unknown":false}}`
 and optional `status` and `failure` (numeric `code`/`reason`, boolean `retryable`);
@@ -100,3 +100,25 @@ and [socket source](https://github.com/python/cpython/blob/v3.12.13/Lib/socket.p
 Packaging stages exact canonical bytes into an ordinary source project and invokes
 the pinned standard [uv 0.12.1 build backend](https://github.com/astral-sh/uv/blob/0.12.1/docs/concepts/build-backend.md).
 Actual build/install receipts record resolved artifact hashes separately.
+
+
+## Readable retained status
+
+`engram-import status` takes the same `--api`, `--command`, `--scope`, `--import`
+and bounded capability stdin as `receipt`. It performs exactly the existing
+verified receipt GET. Success writes one UTF-8 JSON object and newline: `import_id`
+is canonical UUID text; `phase` is the canonical generated HomewalkImportPhase
+name; `receipt_revision` is a decimal string preserving uint64 precision; `counts`
+contains the direct lengths of `accepted_event_ids`, `verified_evidence_ids`,
+`entity_mappings`, `claim_ids`, and `projection_receipt_ids`; `failure` is null or
+numeric accepted `code`/`reason` plus boolean `retryable`. No other receipt fields
+or arbitrary failure/source text are rendered. Zero counts are retained.
+
+This view is produced only after the existing request/scope/import/closed-profile
+validation. UNSPECIFIED0 or unknown phase values remain invalid; no UNKNOWN phase
+is invented. REVIEW_PENDING and counts do not establish qualified memory or
+MemoryRead permission. The view has no timestamps, progress percentage, inferred
+lineage or qualification. It never advances an import, polls, retries or resubmits.
+Failure diagnostics and output-error behavior remain the existing read-only CLI
+contract; output failure has outcome_unknown=false. `submit` and `receipt`
+continue to write the exact original binary receipt unchanged.

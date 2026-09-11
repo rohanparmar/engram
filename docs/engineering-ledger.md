@@ -15945,3 +15945,16 @@ no change. Product/test source matches e867db0 and Ruff config/lock matches main
 final combined fmt/lint/full/persistence and delivery follow on frozen source.
 No Homewalk producer/outbox, crash-durability, positive native qualification or
 whole campaign completion is claimed. See both E-03 task reports for exact scope.
+
+
+### E-15 installed import status preparation
+
+Added a readable status GET over the existing accepted receipt client: canonical
+phase, exact decimal revision, import identity, direct effect counts and typed
+failure fields only. Binary submit/receipt remain unchanged. Fresh CLI RED02/GREEN03
+and scoped adversarial/import tests pass; installed offline package status GET
+qualification passed after retaining/fixing a test-parent protobuf import setup
+failure. Actual-owner/cold/DB status hooks preserve original assertions and compile,
+but await parent's runtime lease. No new endpoint/validator/authority/lineage,
+Homewalk bridge, whole task completion or delivery claim. Exact report:
+`docs/task-reports/E-15-import-status-20260911.md`.

@@ -55,9 +55,10 @@ class NativeImportPackageTests(unittest.TestCase):
             outside = Path(temporary)
             output = outside / "package"
 
-            def run(*command):
+            def run(*command, input=None):
                 result = subprocess.run(
                     command,
+                    input=input,
                     cwd=outside,
                     env=environment,
                     check=False,
@@ -130,6 +131,50 @@ class NativeImportPackageTests(unittest.TestCase):
             self.assertEqual(result.stdout.strip(), "0.1.0.dev0")
             help_result = run(str(venv / "bin/engram-import"), "--help")
             self.assertIn("usage", help_result.stdout.lower())
+            # Actual installed executable outside checkout; peer supplies synthetic wire,
+            # separate from actual configured-owner/DB acceptance.
+            sys.path.insert(0, str(ROOT / "tests/homewalk_demo"))
+            from import_http_peer import peer
+
+            fixture = json.loads(
+                (ROOT / "specs/homewalk-demo/v1/fixtures/verified-responses.json").read_text()
+            )
+            wire = bytes.fromhex(
+                next(case["wire_hex"] for case in fixture["cases"] if not case["error"])
+            )
+            (outside / "command.pb").write_bytes(bytes.fromhex(fixture["request_wire_hex"]))
+            (outside / "scope.pb").write_bytes(bytes.fromhex(fixture["scope_wire_hex"]))
+            (outside / "receipt.pb").write_bytes(wire)
+            expected = json.loads(
+                run(
+                    str(python),
+                    "-I",
+                    "-c",
+                    "import json,sys; from pathlib import Path; from uuid import UUID; "
+                    "from engram.v1.homewalk_demo_pb2 import HomewalkImportReceipt,HomewalkImportPhase; "
+                    "r=HomewalkImportReceipt.FromString(Path(sys.argv[1]).read_bytes()); "
+                    "print(json.dumps({'id':str(UUID(bytes=r.import_id)),'phase':HomewalkImportPhase.Name(r.phase)}))",
+                    str(outside / "receipt.pb"),
+                ).stdout
+            )
+            with peer(wire) as (base, requests):
+                status = run(
+                    str(venv / "bin/engram-import"),
+                    "status",
+                    "--api",
+                    base,
+                    "--command",
+                    str(outside / "command.pb"),
+                    "--scope",
+                    str(outside / "scope.pb"),
+                    "--import",
+                    expected["id"],
+                    input="synthetic-import-capability-for-tests\n",
+                )
+            self.assertEqual(json.loads(status.stdout)["phase"], expected["phase"])
+            self.assertEqual(status.stderr, "")
+            self.assertEqual(len(requests), 1)
+            self.assertEqual(requests[0][0], "GET")
 
     def test_in_repository_destination_is_refused_before_creation(self):
         destination = ROOT / ".cache/native-import-forbidden-package"

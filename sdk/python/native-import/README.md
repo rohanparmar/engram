@@ -55,3 +55,10 @@ installation and installed help entry point. Use pinned Python 3.12/uv 0.12.1;
 `ENGRAM_NATIVE_IMPORT_UV` can name the uv binary and
 `ENGRAM_NATIVE_IMPORT_WHEELHOUSE` can name a preverified wheelhouse. This test does
 not exercise installed-client network behavior.
+
+For readable retained progress, use `engram-import status` with the same arguments
+and capability stdin as `receipt`. It issues one validated GET and prints JSON
+with canonical phase, decimal-string revision, import ID, direct effect counts
+and typed failure fields. REVIEW_PENDING is not complete/qualified memory, and a
+historical receipt does not grant MemoryRead authority. Existing submit/receipt
+binary output remains unchanged; no polling or automatic retry is added.
