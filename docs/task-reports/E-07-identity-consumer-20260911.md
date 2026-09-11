@@ -1,8 +1,10 @@
 # E-07 identity consumer — 2026-09-11
 
-Status: scoped implementation and focused checks complete through receipt24;
-non-UTF-8 partial-setting hardening in progress. Final validation, independent reviews and
-delivery evidence pending. Base: `3a9ab62c980054d65874d3bc42c70512cc35daea`.
+Status: scoped implementation, independent implementation reviews, full lint/test
+and explicit persistence complete on clean `add36b58e8724b89529fecbf22886c8d40561b48`.
+Documentation/evidence delivery review and merge remain pending. Historical
+checkpoints below retain their original pending statements; the terminal section
+supersedes them. Base: `3a9ab62c980054d65874d3bc42c70512cc35daea`.
 Branch: `task/E-07-identity-alternatives-consumer-20260911`.
 
 ## Objective and requirements
@@ -204,3 +206,76 @@ exec -- cargo clippy --workspace --all-targets --locked -- -D warnings`, passed
 in 30.269 seconds on unchanged source; log SHA256
 `4541735ded26504371e00e40e586d8e68f88e83af2e6c994c43a033cf23fbcfc`.
 Full repository lint/test and persistence still require terminal receipts.
+
+## Terminal validation and retained evidence
+
+Final lint38, full-test43 and persistence44 receipts identify clean implementation commit
+`add36b58e8724b89529fecbf22886c8d40561b48`, with unchanged before/after source.
+Precommit receipt37 `./scripts/mise.sh exec -- just fmt` passed in 3.188 seconds
+on dirty `82173561a717fe19b15ff90d785aeca82fe41d6d`;
+formatting and regenerated manifest were committed in that implementation head.
+Receipt38 `./scripts/mise.sh exec -- just lint` passed in 52.308 seconds.
+Receipt43 `env -u ENGRAM_DATABASE_TEST_IMAGE ./scripts/mise.sh exec -- just test`
+passed in 2242.721 seconds, ending with `Foundation test gate completed.`
+Receipt44 `env -u ENGRAM_DATABASE_TEST_IMAGE ./scripts/mise.sh exec -- just memory-demo-persistence-test`
+passed all seven tests with zero skips in 88.564 runner seconds.
+
+Log SHA256, respectively for lint, full tests and persistence:
+
+- `4713ad9621bcc103725ccab4ad65ab5e99d0232e406c68512763eea6bfaefe11`
+- `d5eb45a53ca767e03da74682a0923f94dd89ac3b8b8abf87a5f54089af50c801`
+- `004a61ec6459969131f6a374948d49a922062dc806be3a19f9695dcee0702068`
+
+Receipt39 failed because an inherited focused database image override was
+correctly rejected by security self-tests. Receipt40 failed because isolated CI
+fixtures needed the pinned mise executable in this checkout's ignored cache.
+Receipt41 copied and verified that pinned executable; receipt42 passed all four
+isolated CI fixtures. Receipt43 used the default database image and completed
+naturally, including a slow C++ dependency download, without restart or waiver.
+
+The full log contains 502 ignored Rust test lines and 378 explicit database case
+markers. These are observations, not evidence that every ignored case ran.
+`working/43-test-observations.json` retains exact lines/reasons. The default Python
+persistence skip is covered separately by receipt44. External pinned native
+source and official Rerun 0.36.0 binary qualification remain unavailable.
+Platform metadata and CMake configuration skips are distinct from failed tests.
+Four language conformance runners passed. Property smoke passed 256 histories,
+1024 arrival replays and three regression fixtures. UI Node tests are not browser
+interaction: browser execution was unavailable. Real Homewalk captures, devices,
+model qualification, physical dispatch and MinIO security acceptance remain open.
+
+The [archive](../campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.tar.gz)
+and [member manifest](../campaigns/persistent-memory/evidence/engram-native-identity-consumer-validation-20260911.manifest.json)
+retain original failures, terminal logs, source receipts, complete independent
+Standards/Spec reviews through the implementation head, conformance/property
+outputs, and the verified implementation Git bundle (requires the stated base).
+
+Archive SHA256: `843b2ef589be8c1d41e491cf91b37e03b2815f05efb5905b91f27dd62ad1c0f8`. Every one of its 327 members
+was read back against its byte count and SHA256 before repository inclusion.
+44 historical path/digest pairs lack exact retained bodies;
+`final/historical-reconstruction.json` identifies them. Final committed code is
+reconstructible; historical hash-only gaps are not claimed otherwise. The bounded
+credential-pattern scan found no matches and is not a universal secret detector.
+This successor changes only documentation and evidence, so prior runtime results
+apply by implementation-source equivalence; final documentation checks are separate.
+
+
+Delivery documentation check: receipt45 `./scripts/mise.sh exec -- just docs-check`
+passed in 3.016 seconds with source unchanged, including the strict documentation
+build and broken-link rejection checks. Log SHA256:
+`903989b889fd0b1440ef30509de92c15b61cc6ce9e5619bce8f561587782fa01`.
+An initial invocation without the existing runner environment refused untrusted
+mise configuration before checks ran; the recorded invocation used the established
+pinned tool environment. This receipt postdates the archived runtime evidence.
+
+
+## Delivery review closure
+
+Standards: zero unresolved blockers; Spec: zero unresolved blockers. Both reviewers
+identified the same receipt37 clean-head wording defect, now corrected. Original
+findings and closure are preserved separately from the immutable runtime archive.
+
+- [DELIVERY_SPEC_REVIEW.md](../campaigns/persistent-memory/evidence/identity-consumer-delivery_spec_review.md), SHA256 `dd8ff6dbf9a8d4f1424a2012d3daae4fb438906b56b2e6d2b9a56b68002244d6`.
+- [DELIVERY_STANDARDS_REVIEW.md](../campaigns/persistent-memory/evidence/identity-consumer-delivery_standards_review.md), SHA256 `f6c9a6275fa7cf68e58071b4bb49ef9aaae17f9a3e7683464c4fbd546b7458bc`.
+- [45-delivery-docs.json](../campaigns/persistent-memory/evidence/identity-consumer-45-delivery-docs.json), SHA256 `efb4326ec24e66850a8d36714c68a8c0eed76b490d1c1b3917edcb59d95c20a4`.
+- [45-delivery-docs.log](../campaigns/persistent-memory/evidence/identity-consumer-45-delivery-docs.log), SHA256 `903989b889fd0b1440ef30509de92c15b61cc6ce9e5619bce8f561587782fa01`.
