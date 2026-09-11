@@ -112,3 +112,9 @@ records the actual UI rendered from receipt21 bytes. Receipt23 passed both the
 same-payload/distinct-Event and missing-input cases in 16.283 seconds, unchanged
 source. Receipt24 `just fmt` passed in 6.117 seconds and applied formatting; it is
 not an unchanged-source validation receipt. Final gates remain pending.
+
+
+Final-gate receipt25 stopped before schema validation because the bare interpreter
+lacked the already-pinned conformance `jsonschema` dependency. The new schema check
+now runs through the existing frozen conformance/docs environment in both lint
+and tests. No dependency pin or requirement was removed.
