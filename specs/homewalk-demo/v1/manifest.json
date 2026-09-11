@@ -781,6 +781,10 @@
       "sha256": "76bfc523ffa3b67cb3aca1adc6d6bb3ace74ef9ce19255873c414ca7a89f76e7"
     },
     {
+      "path": "services/hub/tests/homewalk/import_client_support.rs",
+      "sha256": "1f5e71d5fb1642a6ef66719a4d03dd7c69c860b2c2d785c520075f63f3a77283"
+    },
+    {
       "path": "services/hub/tests/homewalk/native_http.rs",
       "sha256": "b634591baed295a52a37c75544d8ba620e98c463ad0f6f48b4e2ac7aa6766912"
     },
@@ -898,7 +902,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup.rs",
-      "sha256": "69a1d437c5e419ff66e22522cc018c1c6a11b3f5d2502cb53b36278f1bd1e3f3"
+      "sha256": "53c9539d28ca033d280a322ecdb292ae09c5fe36361f4bbc26655d838884efc2"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/cold_client.rs",
+      "sha256": "de3695083633439029ea9fad61e63fcd6fbd1e7f0ce69080555354f72fabb96b"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup_material.rs",
@@ -910,7 +918,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_import_client_postgres.rs",
-      "sha256": "13e8daed765428ff6e4ba05cbd4f4e13b1f33a6df8f0d334855eb0245a7c33b3"
+      "sha256": "2a3269e77419ce3e7411727af7ba9951f752303f8f559cd2c0c2db8f4fe1cfd4"
     },
     {
       "path": "services/hub/tests/homewalk_native_import.rs",
@@ -1374,7 +1382,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "e0e1a7baff21f24ea6c3f97533a8191db09d55de4e2c66a2ea3732e6fa5c845a"
+      "sha256": "fd59aa3cc37321dc13310b102ddc23ac80f4ff5fc62ec41b079b9689fa740f1b"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1606,7 +1614,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "a3122f2a26c3b1ad23ad1b060a77c4c551d4f9b10497a4b6b8db6e204095fb45"
+      "sha256": "4ef581e0b75e094626ca03cf176e6430a01bd6c742f39b19208e14562f7c2bf0"
     },
     {
       "path": "tests/version_contracts.py",

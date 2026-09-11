@@ -15748,3 +15748,24 @@ Integration e8adba0 incorporates delivered PR215, preserves both ledger appends
 and canonical generator additions, and regenerates406 manifest entries. Final
 fmt/lint/test/persistence and reviewed archive delivery remain pending. Full E-15,
 R1, real Homewalk producer qualification and other-laptop bridge work remain open.
+
+### 2026-09-11 — E-03 installed client and cold receiver preparation
+
+Prepared the Engram-only installed import CLI plus actual Hub process restart
+acceptance on branch `task/E-03-native-cold-client-20260911`, based on PR216
+candidate b548fc469. The old installed-owner test body is preserved while its
+bounded CLI helpers are shared with the new actual-process case. Exact caller
+inputs/receipts, committed-response loss, no reseeding and cold current-consent/
+grant refusals are required. The new harness selector and two source-manifest
+inputs are registered. No Homewalk implementation, task state or producer outbox
+changes were made.
+
+Root setup01–04 passed with independent worktree caches/environments; fmt05
+passed with expected formatting changes and manifest06 now records408 files.
+Compile07 passed both actual integration targets in39.074 runner seconds on the
+unchanged precommit source snapshot, log SHA256
+e94968cd9af88c8c9c44547452d768b4e9165acdf31053ff42ae6adf606e714b.
+Runtime, full gates, persistence, review and delivery remain pending. This is
+synthetic REVIEW_PENDING acceptance preparation, not DB/producer restart, X-01,
+positive qualification or completed E-03/E-15/R1. Details are in
+`docs/task-reports/E-03-native-cold-client-20260911.md`.

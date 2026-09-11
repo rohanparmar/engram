@@ -196,6 +196,7 @@ test_target_for() {
       |native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller \
       |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
+      |native_startup::cold_client::native_installed_client_reconciles_after_receiver_process_restart \
       |native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector \
       |native_startup::native_startup_default_process_keeps_native_owner_uninstalled \
       |native_startup::native_startup_rejects_ambiguous_receiver_endpoint \
@@ -526,6 +527,7 @@ cd "$repo_root"
 
 default_tests=(
   native_import_python_cli_reconciles_lost_response_and_current_authority
+  native_startup::cold_client::native_installed_client_reconciles_after_receiver_process_restart
   inspector::world_tests::inspector_world_missing_projection_still_requires_current_memory_owner
   inspector::world_tests::populated::inspector_world_populated_legacy_projection_allows_current_model_subject
   inspector::world_tests::populated::inspector_world_populated_modes_preserve_exact_history_and_halfopen_time
