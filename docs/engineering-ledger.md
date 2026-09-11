@@ -15766,3 +15766,13 @@ boundaries and limitations are in `docs/task-reports/E-15-import-client-20260911
 Final documentation review and DCO delivery follow separately. This does not
 complete E-15, R1, the other laptop's Homewalk bridge, real capture/positive native
 qualification or the separately failed MinIO security gate.
+
+### E-15 native import client: final delivery review
+
+Independent Standards and Spec reviews at2d5588b found zero new issues and
+verified the retained member/source/receipt/package evidence and preservation
+of the complete prior ledger. Documentation36 passed on the same clean unchanged
+checkpoint. The review and documentation supplement is retained alongside the
+validation archive; the task report records exact hashes and scope. Historical
+P3 commit-prefix closure still depends on actual E-15-prefixed DCO squash delivery.
+No implementation, protocol, policy or acceptance boundary changed in this append.

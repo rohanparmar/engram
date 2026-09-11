@@ -307,3 +307,29 @@ The source bundle includes candidate b548fc469 and declares prerequisites
 `16708dc2d02a61b226855c41af44a34f06ff83bc`; it is not standalone. The delivered
 93cae63 history contains both prerequisites. No final documentation check,
 independent delivery review or actual merge is inferred from archive assembly.
+
+## Final independent delivery review
+
+Both axes reviewed clean delivery checkpoint
+`2d5588be7c384dd38d6d949dca730368af7251e7`, whose delta from tested b548fc469
+contains only four documentation/evidence files. Standards: zero new findings;
+Spec: zero new findings. Both independently verified all 437 members, 66
+receipt/log pairs, 162 known historical path/hash pairs, final package bytes and
+licenses, exact ledger preservation, gates and qualification/skip boundaries.
+The reviewers did not author this implementation, package or assembler; their
+prior review/planning work is disclosed. The assembler author's separate
+self-audit is not treated as independent approval.
+
+Root36 `just docs-check` passed in 3.494606625 seconds on clean unchanged 2d5588b;
+log SHA256 `666ea4ace5b23b0a5c784608eb63e57b1eecf7a1a4b014c09db51c848fbafb5d`.
+Exact review text, structured hashes and this documentation receipt/log are
+retained in the [delivery supplement](../campaigns/persistent-memory/evidence/engram-native-import-client-delivery-20260911.json).
+The package count is 56 total ZIP members, including 52 files. Its sdist backend
+reformats the template's license-list whitespace without changing TOML semantics;
+canonical sources, generated bindings, licenses/provenance and rebuilt wheel
+members retain exact bytes. No all-sdist-byte-equality claim is made.
+
+The historical P3 task-prefix finding requires the actual E-15-prefixed,
+DCO-signed squash delivery. PR216 records that final transition; these prior
+reviews do not assert a merge that had not yet happened. No implementation or
+canonical contract changed while retaining this review supplement.
