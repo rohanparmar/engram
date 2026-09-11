@@ -15624,6 +15624,17 @@ failures and browser replay limitations. Full tests, persistence and delivery re
 pending. This does not close full E-07, native qualification or Homewalk bridge work.
 
 
+## 2026-09-11 — Measurement consumer terminal validation
+
+Clean84ce309 passed the complete test gate in2101.647 seconds and all seven explicit
+persistence tests in87.067 runner seconds. The
+[task report](task-reports/E-07-measurement-consumer-20260911.md) retains a verified306-member
+archive, exact command/log hashes, implementation-byte equivalence to lint34, two
+post-lint documentation appends, original failures and four historical body gaps.
+This is evidence/documentation only; final delivery review and merge remain pending.
+Full E-07/R1, positive qualification, Homewalk/device and MinIO acceptance stay open.
+
+
 ## 2026-09-11 — Public explanation client in progress
 
 Started a bounded Engram SDK/fresh-process CLI on measurement candidate84ce309;

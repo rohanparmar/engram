@@ -140,3 +140,55 @@ source changes. A manifest refresh initially saw stale entries from the discarde
 uncommitted generated-copy approach; restoring its committed input and regenerating
 from the current canonical additions removes those entries without hand-editing hashes.
 Root lint/full tests and real-owner execution remain pending the shared runtime lease.
+
+
+## Configured-owner acceptance and delivered prerequisite integration
+
+Real PostgreSQL/TCP/CLI receipt09 passed on clean8730e90 in46.684 seconds,
+unchanged source, log SHA256
+`233167978ff247f3949a7d3a45788cf1314d47b088e090faee06fe1fbfb87a0c`.
+Two fresh CLI processes consume the genuinely configured owner; a fresh process
+refuses after actual current withdrawal. Canonical/import inventory is unchanged.
+Exact report fields are compared; only JSON's equivalent integer/float spelling
+is normalized for the eight declared floating geometry/error fields. This is
+synthetic configured-owner evidence, not a real capture or server cold restart.
+
+Clean8730e90 `just lint` passed in133.444 seconds (receipt10), log SHA256
+`4262f790ba694ff102c622f1eb51b53d687d2047d8959be3ebb190981e9969b7`.
+Offline private-package pack/install and its installed bin/exports passed with
+unchanged source. Package includes synthetic test fixtures; no private artifact
+was found. The local file tarball ingestion is reported as downloaded1 by pnpm;
+no registry/network dependency retrieval was required under --offline.
+
+Measurement PR213 is now merged at79ae31a124f6e14105b2b58bfd3750655b33f506.
+Integration into this client branch conflicts only in the concurrent ledger append.
+Resolution retains the entire delivered main ledger as a byte-identical prefix,
+then the exact client append. No runtime or contract conflict exists. The merge
+resolution gates will run before the DCO merge commit; their source state must be
+reported as a frozen resolved merge, not a clean committed candidate. Full client
+suite and explicit persistence remain pending. No broader E-15/R1 completion follows.
+
+
+During pre-commit merge validation, receipt13 lint stopped at DCO ancestry because
+origin/main79ae31a is not yet an ancestor of HEAD8730e90. This is the expected
+uncommitted-merge topology, not an unsigned commit. Subsequent pre-commit gates use
+the supported explicit `DCO_BASE_REF=84ce30983c42f8095e0361840452319c77db0130`
+(the actual common ancestor). Incoming main contribution commits were separately
+checked against that same base. No DCO requirement or checker was changed.
+
+Merge formatter11 changed only the presentation of an existing delivered receipt.
+Decoded JSON was identical; exact delivered bytes were restored and that single
+immutable receipt path was added to the formatter exclusions. Formatter12 then
+passed in3.968 seconds with unchanged source. The literal source fixture exclusion
+remains separate; no general evidence-directory or source-code bypass was added.
+
+
+Receipt14 with explicit DCO base passed DCO and documentation, then stopped at the
+migration gate's independent requirement that current origin/main be an ancestor of
+HEAD. Both pre-commit attempts are retained as topology/setup failures, not product
+RED evidence. The resolved merge must therefore be committed before the repository's
+normal gates can validate it. The DCO merge commit will precede the final default-base
+lint/full test run; no migration or ancestry checker is changed or bypassed. This
+supersedes the planned pre-commit gate ordering above. Runtime sources remain identical
+to tested8730e90; only delivered documentation/evidence and the resolved ledger append
+are integrated, plus the exact immutable-receipt formatter exclusion.
