@@ -18,8 +18,8 @@ identity alternatives, reviewed mappings and compensating reversal; lookalikes
 must remain ambiguous when warranted. IP-M06/IP-M07 and the integrated acceptance
 matrix retain broader explanation and revocation obligations.
 
-The [API/startup contract](../../specs/homewalk-demo/v1/native-identity-explanation.md)
-documents the exact draft representation. Import scope is deliberate: the
+The API/startup contract at
+`specs/homewalk-demo/v1/native-identity-explanation.md` documents the exact draft representation. Import scope is deliberate: the
 existing owner does not establish an arbitrary requested Entity/import join.
 Current mapping fields come only from retained current proof. Unresolved,
 rejected, unavailable and no-longer-current results cannot become positive
