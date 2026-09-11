@@ -191,6 +191,7 @@ async fn native_installed_client_reconciles_after_receiver_process_restart() {
     drop((store, journal));
     let originals = retained_files(&configuration.root);
     let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let before_import = inventory(&admin).await;
     let mut receiver = Process::start(configuration.command());
     let oracle_receipt = cli.installation.0.join("undelivered-receipt-oracle.pb");
     let posts = Arc::new(Mutex::new(Vec::new()));
@@ -224,6 +225,27 @@ async fn native_installed_client_reconciles_after_receiver_process_restart() {
     assert!(receipt.entity_mappings.is_empty());
     assert!(receipt.claim_ids.is_empty() && receipt.projection_receipt_ids.is_empty());
     let committed = inventory(&admin).await;
+    // REVIEW_PENDING may retain admitted Events/evidence and its import journal,
+    // but the first dispatch must not create canonical memory or identity state.
+    for (table, rows) in &before_import {
+        if matches!(table.as_str(), "entities" | "homewalk_external_identities")
+            || [
+                "claim",
+                "belief",
+                "entity_",
+                "identity_",
+                "homewalk_identity_",
+            ]
+            .iter()
+            .any(|prefix| table.starts_with(prefix))
+        {
+            let after = committed.iter().find(|(name, _)| name == table).unwrap();
+            assert_eq!(
+                &after.1, rows,
+                "first import changed canonical table {table}"
+            );
+        }
+    }
     let first_pid = stop(&mut receiver, &configuration, &secret);
     receiver = Process::start(configuration.command());
     assert_ne!(receiver.child.id(), first_pid);

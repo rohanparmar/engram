@@ -906,7 +906,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/cold_client.rs",
-      "sha256": "de3695083633439029ea9fad61e63fcd6fbd1e7f0ce69080555354f72fabb96b"
+      "sha256": "98eb6c032997c12527bc0e2dfd91fedc33bde1bbad54a06fef04b02526aa9022"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup_material.rs",

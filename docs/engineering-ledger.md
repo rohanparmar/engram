@@ -15769,3 +15769,13 @@ Runtime, full gates, persistence, review and delivery remain pending. This is
 synthetic REVIEW_PENDING acceptance preparation, not DB/producer restart, X-01,
 positive qualification or completed E-03/E-15/R1. Details are in
 `docs/task-reports/E-03-native-cold-client-20260911.md`.
+
+### E-03 cold installed-client source review correction
+
+Candidate3130 passed clean unchanged lint09. Independent Standards found no
+distinct issue; Spec identified missing pre-import canonical-state evidence.
+The additive correction compares protected canonical row hashes before the
+first actual Hub launch with state after its committed REVIEW_PENDING import.
+It retains the original acceptance body and post-import retry/refusal inventory.
+Formatting10 and canonical manifest11 passed; runtime, corrected review and
+final delivery remain pending. See the E-03 native-cold-client task report.

@@ -91,3 +91,23 @@ snapshot unchanged. Log SHA-256:
 `e94968cd9af88c8c9c44547452d768b4e9165acdf31053ff42ae6adf606e714b`.
 This is compilation evidence only. Actual installed-client/Hub acceptance,
 repository lint/tests, explicit persistence and delivery remain pending.
+
+## Independent source review and canonical baseline correction
+
+Signed candidate `3130bd6ff0fa5253a3c4e501cec3c7a1f00b4fe9` passed root09
+`just lint` in 117.720525375 seconds on clean unchanged source; log SHA256
+`61131d91aa8cc976e4ed70c4e37f5c1fec2235d29620c26a1839098d1190e402`.
+Independent Standards review found no distinct defect and verified the original
+acceptance-body preservation, all 408 manifest hashes and nine receipt/log pairs.
+Independent Spec review found P2 SPEC-01: a post-import-only inventory could
+normalize forbidden canonical writes made by the first REVIEW_PENDING import.
+This was an acceptance coverage gap, not an observed production defect.
+
+The correction captures complete row hashes before launching the first receiving
+process. After its first committed receipt, Claim, Belief, entity/identity and
+Homewalk identity/mapping tables must match that pre-dispatch baseline exactly.
+The separate complete post-import inventory still proves retry/restart and
+current-authority refusal preservation. No production behavior or original
+acceptance body changes. Root10 formatting passed in 5.958339916 seconds with
+expected formatting edits; root11 regenerated the canonical 408-file manifest.
+Corrected source review and actual runtime acceptance remain pending.
