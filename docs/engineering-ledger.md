@@ -15662,3 +15662,22 @@ Historical attempts remain retained, with one hashed stale binary external.
 Documentation checks, final delivery review and PR214 merge remain pending.
 This bounded SDK/CLI acceptance does not close full E-15/R1, real Homewalk capture,
 positive native qualification or MinIO acceptance; bridge work stays on the other laptop.
+
+## 2026-09-11 — E-15 private native import client candidate
+
+Engram-owned verified-import Python transport, fresh CLI, canonical bounded failure
+decoder and standard uv_build package added on delivered16708dc. Exact v2 request
+bytes/key, local expected scope, whole network deadline, unambiguous HTTP framing
+and typed correlated receipts/failures preserve existing server authority. No
+Homewalk bridge/outbox or task-state change; other-laptop ownership remains explicit.
+
+Actual RED/GREEN includes missing CLI, redacted inputs, TCP submit/receipt, framing,
+unknown scope, descriptor exhaustion and typed400profile preservation. Root12
+20selectedtestsPASS24.435s unchanged; transport31 12focusedtestsPASS15.546s unchanged.
+Offlinepackage06 passed wheel/sdist/isolatedinstall/help after exactlockedprotobuf
+wheel download05; earlier cache/invocation failures remain retained. Rootfmt10/15
+passed with expected edits. The actual configured Hub installed-client acceptance
+is registered but NOT_RUN while predecessorPR215 owns the PostgreSQL runtime.
+Fullfmt/lint/test/persistence, independentreviews and archive/delivery remainpending;
+see docs/task-reports/E-15-import-client-20260911.md. No E15/R1/realcapture/positive
+qualification, receiver/DBprocessrestart or MinIO completion is inferred.
