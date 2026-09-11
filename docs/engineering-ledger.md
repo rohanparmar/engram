@@ -16003,3 +16003,23 @@ Frozen ef74630 passed final fmt37/lint38/full39 and seven/no-skip persistence40 
 ### 2026-09-12 — E-03 final delivery review closure
 
 Both independent delivery axes report no new blockers on clean c57471c against tested ef74630; exact reports, read-only verification and passing scan45/links46 raw receipts are retained under `docs/campaigns/persistent-memory/evidence/native-cold-client-final-delivery-20260912/`. The six archive parts reconstruct a0ad9f35ee831a7de2d3a170ec8d6179a691d70f92770dc9038acff15d64b144; all1195 members,128 log receipts and678 historical source references verify. Final37/38/39/40 retain their own clean ef identity: full402 selected passes and explicit persistence7 passes/0skips. This successor is documentation/evidence only; real Homewalk/qualification and whole E03/E15/R1 remain open. PR217 records actual subsequent delivery identity.
+
+## 2026-09-12 — Bounded compiler Inspector result invalidation
+
+Corrected stale compiled content after changed task/API/query inputs with the existing request-generation gate and abort signal. Actual Node lifecycle RED retained; six final compiler tests and real headed-browser fixture-edit clearing passed. Existing exact request assertion caught signal:undefined during preparation and remains unchanged. No native/authority/task promotion; broad root gates, independent review and delivery pending. See `docs/task-reports/M6-007-compiler-result-invalidation-20260912.md`; external evidence `/tmp/engram-compiler-invalidation-20260912/`.
+
+
+### 2026-09-12 — M6-007 bounded compiler invalidation validation
+
+Existing compiler inputs now clear stale results and reject late response/status/busy updates through the shared generation guard. Six focused Node tests and actual fixture DOM proof pass; final fmt12/lint13/full14 pass on clean unchanged7daad1c. Delivered PR217 is integrated with source equality and exact ledger append preservation. Archive `engram-compiler-invalidation-validation-20260912.tar.gz` (3000938bytes, SHA256 756149584476f90eb3b48549b57bc24444d8e823b1209410b6e316a701695104) retains failures, source/review identities, 138members and 18matching receipt/log pairs. PREP-SPEC-01 parent-archive duplication was corrected before execution, with originals preserved. Native/context/qualification and full M6-007/E08/R1 remain open; no hosted or new explicit persistence result is claimed.
+
+
+### 2026-09-12 — M6-007 compiler delivery review closure
+
+Independent Spec/Standards archive and source review passed with one shared P3
+report wording finding. Clean c09db96 corrects its scope; both targeted closures
+pass without implementation or archive changes. Exact original/corrected reviews,
+readback metadata, report and check bodies are retained in
+`compiler-invalidation-final-delivery-20260912/`. The initial review-only schema
+lookup error is preserved. Root gates remain bound to clean7daad, early UI evidence
+retains its limits, and full M6-007/E08/R1/native/hosted acceptance remains open.
