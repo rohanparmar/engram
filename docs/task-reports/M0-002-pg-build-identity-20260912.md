@@ -100,3 +100,34 @@ member identities, formatter/security policies and original evidence stay intact
 Canonical generation/check updates the 414-file manifest for actual Python inputs.
 No tests, PostgreSQL or broad gates were rerun for the repair. Root owns final
 review, clean-source unit/fmt/lint/full and persistence validation.
+
+
+## Final bounded harness validation
+
+Final21–24 pass on clean unchanged `e5fde900f35703150dd90c726132ad7c40c2602d`. Earlier pending statements above remain historical.
+
+| Gate | Runner seconds | Raw log SHA256 |
+|---|---:|---|
+|21-final-focused PASS|1.740255208|`b3b2ea6f18d68b80b8aa7b8fbd1e90c95e9ed6b8270ef258a45eee2ab0f3a34a`|
+|22-fmt PASS|4.317238875|`b688457fc7421255b35671dcf66a03c6ca9f029c29c1640d1659d2b038904260`|
+|23-lint PASS|90.832301833|`241724175718780c5dc5f82d80a1c4cc40e6c2be1d75b37e740aa67c83b147dd`|
+|24-full PASS|2603.083938250|`b7c75d8db472911f01d3d824b28d67371d3c9e08a6f458ad9c1690661b0be48f`|
+
+Full24 records {'site-ledger': 367, 'projection-guard': 35} named selected cases;
+526 ordinary ignored declarations and
+1114 raw skip matches remain separate populations.
+Observed Cargo compilation markers are retained, not a whole-suite speed claim.
+No additional explicit persistence suite was run. Historical7daad A/B, clean267
+source-cost16/actualPG17 and formatter18 stability failure remain distinct from
+finale5 validation; early raw-only receipt/source limitations remain visible.
+
+The [storage index](../campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.storage.json)
+references the exact 7964167-byte archive SHA256 `1ec899234d40306b8c7939df540179eed26fb40970b9415d4808a2778ac2180c` and
+290 verified regular members. Raw parts are used only if
+the actual compressed stream exceeds the unchanged5MiB file limit. The source
+bundle requires actual delivered5d806 ancestry; parent archives are not recopied.
+Auxiliary canonical UTF8 scanning and later stored-tree scanning are separate;
+binary content and full transitive storage admission are not claimed. Immutable
+loose review/Python/Markdown bodies use rawtext storage and portable hash indexes.
+No source-identity semantics, native qualification, Homewalk producer, wholeR1,
+hosted/security or hardware acceptance follows from this harness correction.

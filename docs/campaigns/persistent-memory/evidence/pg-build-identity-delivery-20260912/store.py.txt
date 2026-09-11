@@ -1,0 +1,123 @@
+"""Store a verified final archive and explicit raw review files; no gate execution."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import subprocess
+import tarfile
+
+ROOT = Path('/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912')
+WORK = Path('/tmp/engram-pg-build-identity-20260912')
+HEAD = 'e5fde900f35703150dd90c726132ad7c40c2602d'
+STEM = 'engram-pg-build-identity-validation-20260912'
+LIMIT = 5 * 1024 * 1024
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--artifacts', type=Path, required=True)
+parser.add_argument('--loose', type=Path, nargs='*', default=[])
+args = parser.parse_args()
+
+def sha(body):
+    return hashlib.sha256(body).hexdigest()
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT)
+
+assert git('rev-parse', 'HEAD').decode().strip() == HEAD and not git('status', '--porcelain')
+manifest_path = args.artifacts / (STEM + '.manifest.json')
+manifest_bytes = manifest_path.read_bytes()
+manifest = json.loads(manifest_bytes)
+assert manifest['mode'] == 'assemble' and manifest['candidate'] == HEAD and not manifest['pending']
+archive = args.artifacts / (STEM + '.tar.gz')
+body = archive.read_bytes()
+assert len(body) == manifest['archive_bytes'] and sha(body) == manifest['archive_sha256']
+expected = {member['path']: member for member in manifest['members']}
+assert len(expected) == len(manifest['members'])
+with tarfile.open(archive) as tar:
+    members = tar.getmembers()
+    assert len(members) == len(expected) == len({m.name for m in members})
+    for member in members:
+        assert member.isfile() and not member.name.startswith('/') and '..' not in Path(member.name).parts
+        actual = tar.extractfile(member).read()
+        assert member.name in expected and len(actual) == expected[member.name]['bytes']
+        assert sha(actual) == expected[member.name]['sha256']
+destination = ROOT / 'docs/campaigns/persistent-memory/evidence'
+packet = destination / 'pg-build-identity-delivery-20260912'
+assert not packet.exists()
+writes = {}
+
+def plan(path, data):
+    assert path not in writes and not path.exists() and len(data) <= LIMIT
+    writes[path] = data
+
+parts = []
+# Preserve one exact compressed stream. Parts are needed only if actually >5MiB.
+chunks = [body] if len(body) <= LIMIT else [body[i:i + 4 * 1024 * 1024] for i in range(0, len(body), 4 * 1024 * 1024)]
+for index, chunk in enumerate(chunks, 1):
+    name = STEM + '.tar.gz' if len(chunks) == 1 else STEM + f'.tar.gz.part{index:03d}'
+    plan(destination / name, chunk)
+    parts.append({'path': name, 'bytes': len(chunk), 'sha256': sha(chunk), 'order': index})
+assert b''.join(chunks) == body
+plan(destination / (STEM + '.manifest.json'), manifest_bytes)
+index = {'candidate': HEAD, 'prerequisite': manifest['prerequisite'], 'archive_bytes': len(body),
+         'archive_sha256': sha(body), 'storage_parts': parts,
+         'member_manifest': STEM + '.manifest.json', 'members': [],
+         'scope': 'Raw storage paths are portable; discovery source paths retain historical provenance. No new admission or parent archive qualification.'}
+for source in args.loose:
+    assert source.is_file() and not source.is_symlink()
+    data = source.read_bytes()
+    # Original Markdown and Python are evidence, not new docs links/executable input.
+    name = source.name + '.txt' if source.suffix in {'.py', '.md'} else source.name
+    target = packet / name
+    plan(target, data)
+    index['members'].append({'path': name, 'source': str(source), 'bytes': len(data), 'sha256': sha(data)})
+plan(destination / (STEM + '.storage.json'), (json.dumps(index, indent=2) + '\n').encode())
+plan(packet / 'INDEX.json', (json.dumps({'candidate': HEAD, 'members': index['members']}, indent=2) + '\n').encode())
+plan(packet / 'README.md', b'Exact review and tooling bodies use .py.txt and .md.txt raw storage names. INDEX.json maps each stored path to its original discovery path, byte count and SHA256. These historical bodies are not executable code, new authored Markdown, or new runtime acceptance.\n')
+
+gates = {label: json.loads((WORK / (label + '.json')).read_text()) for label in ['21-final-focused', '22-fmt', '23-lint', '24-full']}
+for gate in gates.values():
+    assert gate['exit_code'] == 0 and gate['source_unchanged'] and gate['before'] == gate['after']
+    assert gate['before']['head'] == HEAD and gate['before']['status'] == ''
+for label, gate in gates.items():
+    assert sha((WORK / (label + '.log')).read_bytes()) == gate['log_sha256']
+disposition = json.loads((WORK / 'full24-dispositions.json').read_text())
+assert disposition['source_log_sha256'] == gates['24-full']['log_sha256']
+append = '\n\n## Final bounded harness validation\n\n'
+append += f'Final21–24 pass on clean unchanged `{HEAD}`. Earlier pending statements above remain historical.\n\n'
+append += '| Gate | Runner seconds | Raw log SHA256 |\n|---|---:|---|\n'
+for name, gate in gates.items():
+    append += f"|{name} PASS|{gate['elapsed_seconds']:.9f}|`{gate['log_sha256']}`|\n"
+append += f'''
+Full24 records {disposition['selected_acceptance_counts']} named selected cases;
+{disposition['ordinary_ignored_count']} ordinary ignored declarations and
+{disposition['raw_skip_match_count']} raw skip matches remain separate populations.
+Observed Cargo compilation markers are retained, not a whole-suite speed claim.
+No additional explicit persistence suite was run. Historical7daad A/B, clean267
+source-cost16/actualPG17 and formatter18 stability failure remain distinct from
+finale5 validation; early raw-only receipt/source limitations remain visible.
+
+The [storage index](../campaigns/persistent-memory/evidence/{STEM}.storage.json)
+references the exact {len(body)}-byte archive SHA256 `{sha(body)}` and
+{len(manifest['members'])} verified regular members. Raw parts are used only if
+the actual compressed stream exceeds the unchanged5MiB file limit. The source
+bundle requires actual delivered5d806 ancestry; parent archives are not recopied.
+Auxiliary canonical UTF8 scanning and later stored-tree scanning are separate;
+binary content and full transitive storage admission are not claimed. Immutable
+loose review/Python/Markdown bodies use rawtext storage and portable hash indexes.
+No source-identity semantics, native qualification, Homewalk producer, wholeR1,
+hosted/security or hardware acceptance follows from this harness correction.
+'''
+report = ROOT / 'docs/task-reports/M0-002-pg-build-identity-20260912.md'
+ledger = ROOT / 'docs/engineering-ledger.md'
+# All input/readback checks precede mutations. Exclusive creates prevent reuse.
+for path, data in writes.items():
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as file:
+        file.write(data)
+    assert path.read_bytes() == data
+with report.open('a') as file:
+    file.write(append)
+with ledger.open('a') as file:
+    file.write(f'\n\n### 2026-09-12 — M0-002 final bounded PG harness validation\n\nClean unchanged {HEAD} passes focused21/fmt22/lint23/full24. Exact archive {sha(body)} retains {len(manifest["members"])} members, original raw failures/source limitations, formatter18 mutation, reviews and source integration. Historical7daad A/B and267 cost/PG proof remain separate; no whole-suite speed or new explicit persistence claim. Incremental source requires delivered5d806. Auxiliary text and final stored-tree scans retain separate scope. Stored review bodies use rawtext names; no formatter/policy/production authority change.\n')
+print(json.dumps({'candidate': HEAD, 'archive_sha256': sha(body), 'storage_parts': parts,
+                  'loose_raw_members': len(index['members']), 'stored_tree_scan': 'PENDING separate canonical gate'}))

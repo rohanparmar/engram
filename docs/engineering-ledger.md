@@ -16060,3 +16060,8 @@ restores every snapshot to its exact267/INDEX-bound bytes and stores it as
 failure evidence remain external. Canonical manifest is regenerated; no policy,
 formatter, selector, source-identity behavior or task state changes. Root final
 review/gates remain pending; no full-suite savings is extrapolated.
+
+
+### 2026-09-12 — M0-002 final bounded PG harness validation
+
+Clean unchanged e5fde900f35703150dd90c726132ad7c40c2602d passes focused21/fmt22/lint23/full24. Exact archive 1ec899234d40306b8c7939df540179eed26fb40970b9415d4808a2778ac2180c retains 290 members, original raw failures/source limitations, formatter18 mutation, reviews and source integration. Historical7daad A/B and267 cost/PG proof remain separate; no whole-suite speed or new explicit persistence claim. Incremental source requires delivered5d806. Auxiliary text and final stored-tree scans retain separate scope. Stored review bodies use rawtext names; no formatter/policy/production authority change.

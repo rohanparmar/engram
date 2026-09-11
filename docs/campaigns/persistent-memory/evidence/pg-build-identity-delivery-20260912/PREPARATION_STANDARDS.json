@@ -1,0 +1,120 @@
+{
+  "review_type": "bounded preparation Standards; not final archive/delivery review",
+  "candidate": "e5fde900f35703150dd90c726132ad7c40c2602d",
+  "prerequisite": "5d8065760b58aacefcc40e3177f4ece837d5ec1e",
+  "findings": [],
+  "material_smells": [],
+  "reviewed_files": {
+    "assemble.py": {
+      "bytes": 13449,
+      "sha256": "e0f846a7c76ef934fe0de45e7736b36c9ab762716046ca57693f42f3932975a7"
+    },
+    "store.py": {
+      "bytes": 7697,
+      "sha256": "c57f57928fbf52ee44299007a9312e11f37edd5d6db2c5ba4e9bfa4510c719ce"
+    },
+    "preparation-handoff.md": {
+      "bytes": 3349,
+      "sha256": "ff9ce84297035b85d6ddcde2bc2fc2ffef9ea65920fad9f7451105773447caaf"
+    },
+    "preparation-index.json": {
+      "bytes": 759,
+      "sha256": "cd61ff0c0b8d417f660d3f087e709a139047b9aa54004a6b7be0cd9febbc9c16"
+    },
+    "inventory-01/inventory.json": {
+      "bytes": 88693,
+      "sha256": "b7f7021eb7f545410a83dc4549c586b86a0d18c022f07a7606948c49942b3843"
+    },
+    "inventory-02/inventory.json": {
+      "bytes": 88693,
+      "sha256": "b7f7021eb7f545410a83dc4549c586b86a0d18c022f07a7606948c49942b3843"
+    },
+    "inventory-01/assembler-source.py.txt": {
+      "bytes": 12412,
+      "sha256": "0f18056552ca6ebb21a64a61faf9dbecbce68f29a654306fe3e65eef15853b75"
+    },
+    "assembler-pre-final.py.txt": {
+      "bytes": 13235,
+      "sha256": "7f528f29e62708f6c65fa05ac53988d01c6483c11eb950ace36c2c8885324681"
+    },
+    "inventory-01.log": {
+      "bytes": 1386,
+      "sha256": "390f3f5d0052d6e6e2a5321b05a43acbe3119389326fcaca1bb8d24b3675c582"
+    },
+    "inventory-02.log": {
+      "bytes": 1386,
+      "sha256": "390f3f5d0052d6e6e2a5321b05a43acbe3119389326fcaca1bb8d24b3675c582"
+    }
+  },
+  "standards_at_candidate": {
+    "AGENTS.md": {
+      "bytes": 3126,
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe"
+    },
+    "CONTRIBUTING.md": {
+      "bytes": 4490,
+      "sha256": "32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d"
+    },
+    ".github/pull_request_template.md": {
+      "bytes": 1555,
+      "sha256": "dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e"
+    },
+    ".agents/skills/code-review/SKILL.md": {
+      "bytes": 7271,
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad"
+    },
+    "scripts/check_secrets.py": {
+      "bytes": 9358,
+      "sha256": "67f44a0872e4bf625b420546ade38ee33b99269bff3ad8f00a5fcf25c1f1340c"
+    },
+    "docs/campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md": {
+      "bytes": 3972,
+      "sha256": "b1159a2b4e717940b90e6ce824a4587fb64703361e339ec9c81e606d6f18991b"
+    }
+  },
+  "inspection_record": {
+    "path": "preparation-standards-inspection.json",
+    "sha256": "71cc32b348942d398060fc2fecfcf5c4cd1fff60a17d021213b0e0c00c830b0a"
+  },
+  "inventory_verification": {
+    "manifest_entries": 268,
+    "source_backed_entries_verified": 267,
+    "source_backed_bytes": 25641629,
+    "derived_entries": 1,
+    "total_inventory_bytes": 25654666,
+    "receipt_pairs_verified": 29,
+    "ab_indexed_bodies_verified": 22,
+    "inventory01_equals_inventory02": true,
+    "all_source_backed_entries_regular_hash_and_length_matched": true,
+    "derived_entry_scope": "final/provenance.json is constructed in memory for inventory; not a historical source body gap",
+    "inventory01_source_recovery_scope": "Recovered body hash verified; handoff labels reconstruction, not contemporaneous source capture."
+  },
+  "gate_scope": {
+    "21-final-focused": "PASS clean unchanged e5, 1.740255208 seconds",
+    "22-fmt": "PASS clean unchanged e5, 4.317238875 seconds",
+    "23-lint": "PASS clean unchanged e5, 90.832301833 seconds",
+    "24-full": "RUNNING; no terminal receipt; growing log not read"
+  },
+  "pending": [
+    "terminal24 and finalized full dispositions",
+    "incremental source bundle creation and actual verification",
+    "archive assembly and actual member readback",
+    "repository storage and canonical stored-tree scan",
+    "final independent artifact review and delivery DCO"
+  ],
+  "authorship": "Reviewer authored prior independent review artifacts only. No PG implementation, repair, merge, runtime runner, assembler or store authorship.",
+  "actions_not_run": [
+    "reviewed scripts",
+    "product tests or gates",
+    "PG/Docker/Hub",
+    "build/install",
+    "bundle creation",
+    "archive assembly",
+    "storage or repo/cache mutation",
+    "secret scanning"
+  ],
+  "report": {
+    "path": "PREPARATION_STANDARDS.md",
+    "sha256": "9a34ee65495975056d80ee32fe324415251fd98a57f40a980bc284b8091d0cea"
+  }
+}
