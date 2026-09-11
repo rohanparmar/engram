@@ -1,0 +1,1 @@
+Final independent review records are retained as exact raw bytes. Python and original Markdown use .py.txt and .md.txt storage names. INDEX.json maps portable storage paths to original discovery paths and SHA256 identities. Original report text is historical; no relative-link reinterpretation or executable-source treatment is intended.

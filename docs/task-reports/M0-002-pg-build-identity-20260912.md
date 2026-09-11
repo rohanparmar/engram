@@ -131,3 +131,18 @@ binary content and full transitive storage admission are not claimed. Immutable
 loose review/Python/Markdown bodies use rawtext storage and portable hash indexes.
 No source-identity semantics, native qualification, Homewalk producer, wholeR1,
 hosted/security or hardware acceptance follows from this harness correction.
+
+
+## Final independent delivery review records
+
+Reviews identify documentation head `fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e`; non-documentation
+source remains exact tested `e5fde900f35703150dd90c726132ad7c40c2602d`. Their
+[portable raw-record index](../campaigns/persistent-memory/evidence/pg-build-identity-final-review-20260912/INDEX.json)
+retains both original reviews, supplied factual disposition and original report
+bytes. Review dates/heads and earlier validation receipts retain their own scope.
+
+Independent Spec and Standards delivery reviews at `fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e` have no findings. The seven focused tests and final fmt/lint/full receipts remain tied to clean unchanged `e5fde900f35703150dd90c726132ad7c40c2602d`; only documentation followed that tested source. Stored-tree secret check31 and canonical README/docs link check32 passed on unchanged fbb.
+
+The archive retains all 290 verified regular members, 30 receipt/log pairs and 22 indexed historical A/B bodies. Final reviewers separately verified the 367 site-ledger and 35 projection-guard nonignored successes, 526 ordinary ignored declarations and 1,114 raw skip matches. Original failed attempts, incomplete early snapshots and formatter18's stability failure remain explicit.
+
+Compilation markers describe log windows extending to the next selector; the final selector window includes later conformance output. They do not establish per-case compilation counts or costs, a complete compiler trace, or a whole-suite speed comparison. No additional explicit persistence suite or new Homewalk producer, native qualification, R1, hosted, security or hardware acceptance is claimed. Successor retention/readback and final checks are separate delivery operations.

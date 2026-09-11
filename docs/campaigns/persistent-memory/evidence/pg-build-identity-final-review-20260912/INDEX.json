@@ -1,0 +1,214 @@
+{
+  "reviewed_documentation_head": "fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e",
+  "tested_source": "e5fde900f35703150dd90c726132ad7c40c2602d",
+  "spec_review_sha256": "98096fb232f11a2842b835dfc3c110abee2b7311d761744ab59fcd5521a7a576",
+  "standards_review_sha256": "a4608e9d166061e7445a9bb8dfcd344cf710e74aef4b163462567c008a31d879",
+  "disposition_sha256": "b3b71cb65b089b2c0f9a9e6235e9bb9f5e63da8f6c3dec73f1a8af55eabaeea6",
+  "members": [
+    {
+      "path": "FINAL_SPEC.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/FINAL_SPEC.json",
+      "bytes": 8324,
+      "sha256": "98096fb232f11a2842b835dfc3c110abee2b7311d761744ab59fcd5521a7a576"
+    },
+    {
+      "path": "FINAL_STANDARDS.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/FINAL_STANDARDS.json",
+      "bytes": 15659,
+      "sha256": "a4608e9d166061e7445a9bb8dfcd344cf710e74aef4b163462567c008a31d879"
+    },
+    {
+      "path": "reviewed-original-task-report.md.txt",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviewed-original-task-report.md.txt",
+      "bytes": 8407,
+      "sha256": "b7d864e7430a46df9ee4c7b648fa10ecd2a37f9c207ee98163b80ac75cc495a0"
+    },
+    {
+      "path": "final-review-disposition.md.txt",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/final-review-disposition.md",
+      "bytes": 1249,
+      "sha256": "b3b71cb65b089b2c0f9a9e6235e9bb9f5e63da8f6c3dec73f1a8af55eabaeea6"
+    },
+    {
+      "path": "FINAL_SPEC.md.txt",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/FINAL_SPEC.md",
+      "bytes": 2597,
+      "sha256": "5cb64412f01bc4ddaf9a6a31b4194f15b7504c59f5f8b32999c922e512471955"
+    },
+    {
+      "path": "FINAL_STANDARDS.md.txt",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/FINAL_STANDARDS.md",
+      "bytes": 2636,
+      "sha256": "05eca2ea41a206c965e065d6bca2557e841701efd1374d00817f3564abdea89d"
+    },
+    {
+      "path": "final-spec-verification.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/final-spec-verification.json",
+      "bytes": 10848,
+      "sha256": "da08f0beeb91fb30169cab97e68f33e2bf54ceeb74cf29ab4811453dd54bea64"
+    },
+    {
+      "path": "final-standards-readback.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/final-standards-readback.json",
+      "bytes": 357521,
+      "sha256": "7ba21a0ed07671ad8aa16cf454e12acec38324ac1c8877e8a2e1840db0fc5cdc"
+    },
+    {
+      "path": "final-standards-source-and-counts.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/final-standards-source-and-counts.json",
+      "bytes": 8284,
+      "sha256": "7dadd60030587d298584ea817fd67bad0244ceae7171c7b8ac74faac8d6950fd"
+    },
+    {
+      "path": "preparation-spec-inspection.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/preparation-spec-inspection.json",
+      "bytes": 10897,
+      "sha256": "88ba4810ad88e1a7c1000bc9b858b6693abf942b7956dcbd566729b9f16d0c48"
+    },
+    {
+      "path": "preparation-standards-inspection.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/preparation-standards-inspection.json",
+      "bytes": 13727,
+      "sha256": "71cc32b348942d398060fc2fecfcf5c4cd1fff60a17d021213b0e0c00c830b0a"
+    },
+    {
+      "path": "verify-final-spec.py.txt",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/verify-final-spec.py",
+      "bytes": 11386,
+      "sha256": "833e35acdf65929020a267adec8a3c17148ba1efd8153609bc924d04104f45c3"
+    },
+    {
+      "path": "28-store-before.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/28-store-before.json",
+      "bytes": 238,
+      "sha256": "186c97eb5b4f12d4787f86798eeadc268a4af27b1270bba75d2d65ebb1442251"
+    },
+    {
+      "path": "28-store-after.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/28-store-after.json",
+      "bytes": 9725,
+      "sha256": "2f53e7b03b2fe8553a202cb87218c6ccbb0218616376d48cac855ec4a1c27930"
+    },
+    {
+      "path": "28-store.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/28-store.json",
+      "bytes": 13608,
+      "sha256": "ea30fd743886fdfbc4f50604022a8df73db521804ca5a48b29262d76bc7292e0"
+    },
+    {
+      "path": "28-store.log",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/28-store.log",
+      "bytes": 605,
+      "sha256": "a8ebc1ec68681fee220a7b9250177afb69f1532215b43e394e88cce75d6b4a0c"
+    },
+    {
+      "path": "29-stage-before.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/29-stage-before.json",
+      "bytes": 9725,
+      "sha256": "2f53e7b03b2fe8553a202cb87218c6ccbb0218616376d48cac855ec4a1c27930"
+    },
+    {
+      "path": "29-stage-after.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/29-stage-after.json",
+      "bytes": 12550,
+      "sha256": "70ed231bed820c0cef1d2a53c6139db90ef9492ce9af85f89be7196a1ef8e3af"
+    },
+    {
+      "path": "29-stage.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/29-stage.json",
+      "bytes": 24017,
+      "sha256": "bae7c5a784ebf3d90854aae71723e60280bb8be54299c52d10f537d9cc94a746"
+    },
+    {
+      "path": "29-stage.log",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/29-stage.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "30-documentation-checkpoint-before.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/30-documentation-checkpoint-before.json",
+      "bytes": 12550,
+      "sha256": "70ed231bed820c0cef1d2a53c6139db90ef9492ce9af85f89be7196a1ef8e3af"
+    },
+    {
+      "path": "30-documentation-checkpoint-after.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/30-documentation-checkpoint-after.json",
+      "bytes": 238,
+      "sha256": "8b1946a7a2408cb1a3677cfa9869a5ba12cc8b8a8b7e07dc34a173972a5cbd28"
+    },
+    {
+      "path": "30-documentation-checkpoint.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/30-documentation-checkpoint.json",
+      "bytes": 14181,
+      "sha256": "256b7c897787da3f711feb9c8d3f80182284aa1491e7d05e7352194169d53812"
+    },
+    {
+      "path": "30-documentation-checkpoint.log",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/30-documentation-checkpoint.log",
+      "bytes": 3981,
+      "sha256": "bf1e6f0230d085ab2ea822b4aee7d92df4e183b7381f54475470a490f6a415fd"
+    },
+    {
+      "path": "31-stored-secrets-before.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/31-stored-secrets-before.json",
+      "bytes": 238,
+      "sha256": "8b1946a7a2408cb1a3677cfa9869a5ba12cc8b8a8b7e07dc34a173972a5cbd28"
+    },
+    {
+      "path": "31-stored-secrets-after.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/31-stored-secrets-after.json",
+      "bytes": 238,
+      "sha256": "8b1946a7a2408cb1a3677cfa9869a5ba12cc8b8a8b7e07dc34a173972a5cbd28"
+    },
+    {
+      "path": "31-stored-secrets.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/31-stored-secrets.json",
+      "bytes": 1399,
+      "sha256": "15cc16e656e27f6657de1717ed44958115a89121ee4e3bdb28ad006388153970"
+    },
+    {
+      "path": "31-stored-secrets.log",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/31-stored-secrets.log",
+      "bytes": 60,
+      "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+    },
+    {
+      "path": "32-docs-links-before.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/32-docs-links-before.json",
+      "bytes": 238,
+      "sha256": "8b1946a7a2408cb1a3677cfa9869a5ba12cc8b8a8b7e07dc34a173972a5cbd28"
+    },
+    {
+      "path": "32-docs-links-after.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/32-docs-links-after.json",
+      "bytes": 238,
+      "sha256": "8b1946a7a2408cb1a3677cfa9869a5ba12cc8b8a8b7e07dc34a173972a5cbd28"
+    },
+    {
+      "path": "32-docs-links.json",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/32-docs-links.json",
+      "bytes": 1431,
+      "sha256": "af1f9784a69773f93609fe1602b010c50c66aad77ec6999ad9e6bef644c88e8f"
+    },
+    {
+      "path": "32-docs-links.log",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/commands/32-docs-links.log",
+      "bytes": 50,
+      "sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+    },
+    {
+      "path": "PR_BODY.md.txt",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/PR_BODY.md",
+      "bytes": 1419,
+      "sha256": "1160b36e0a4ab9ba1a44bc6eb3ef8c7969d71a34e21a4186fc3dff06a05edb60"
+    },
+    {
+      "path": "SQUASH_BODY.md.txt",
+      "source": "/tmp/engram-pg-build-identity-delivery-20260912/SQUASH_BODY.md",
+      "bytes": 1473,
+      "sha256": "cfb1ed071edb6ade2032c12af3985d4cb0a648287981f105abdf51b270815a8c"
+    }
+  ],
+  "scope": "Finalized explicit records only; discovery paths and exact original bytes retained. Not another runtime result."
+}

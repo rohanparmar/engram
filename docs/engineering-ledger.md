@@ -16065,3 +16065,14 @@ review/gates remain pending; no full-suite savings is extrapolated.
 ### 2026-09-12 — M0-002 final bounded PG harness validation
 
 Clean unchanged e5fde900f35703150dd90c726132ad7c40c2602d passes focused21/fmt22/lint23/full24. Exact archive 1ec899234d40306b8c7939df540179eed26fb40970b9415d4808a2778ac2180c retains 290 members, original raw failures/source limitations, formatter18 mutation, reviews and source integration. Historical7daad A/B and267 cost/PG proof remain separate; no whole-suite speed or new explicit persistence claim. Incremental source requires delivered5d806. Auxiliary text and final stored-tree scans retain separate scope. Stored review bodies use rawtext names; no formatter/policy/production authority change.
+
+
+### 2026-09-12 — M0-002 final independent review records
+
+Reviewed documentation head `fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e` retains exact non-documentation source `e5fde900f35703150dd90c726132ad7c40c2602d`. The final-review portable index preserves exact Spec/Standards inputs and original report as rawtext; no archive/preparation packet was rewritten.
+
+Independent Spec and Standards delivery reviews at `fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e` have no findings. The seven focused tests and final fmt/lint/full receipts remain tied to clean unchanged `e5fde900f35703150dd90c726132ad7c40c2602d`; only documentation followed that tested source. Stored-tree secret check31 and canonical README/docs link check32 passed on unchanged fbb.
+
+The archive retains all 290 verified regular members, 30 receipt/log pairs and 22 indexed historical A/B bodies. Final reviewers separately verified the 367 site-ledger and 35 projection-guard nonignored successes, 526 ordinary ignored declarations and 1,114 raw skip matches. Original failed attempts, incomplete early snapshots and formatter18's stability failure remain explicit.
+
+Compilation markers describe log windows extending to the next selector; the final selector window includes later conformance output. They do not establish per-case compilation counts or costs, a complete compiler trace, or a whole-suite speed comparison. No additional explicit persistence suite or new Homewalk producer, native qualification, R1, hosted, security or hardware acceptance is claimed. Successor retention/readback and final checks are separate delivery operations.

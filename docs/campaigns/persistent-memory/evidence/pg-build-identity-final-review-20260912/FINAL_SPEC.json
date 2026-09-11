@@ -1,0 +1,178 @@
+{
+  "axis": "Spec",
+  "candidate": "fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e",
+  "tested_source": "e5fde900f35703150dd90c726132ad7c40c2602d",
+  "prerequisite": "5d8065760b58aacefcc40e3177f4ece837d5ec1e",
+  "verdict": "PASS; no Spec findings",
+  "findings": [],
+  "summary_sha256": "5cb64412f01bc4ddaf9a6a31b4194f15b7504c59f5f8b32999c922e512471955",
+  "verification": {
+    "path": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/final-spec-verification.json",
+    "bytes": 10848,
+    "sha256": "da08f0beeb91fb30169cab97e68f33e2bf54ceeb74cf29ab4811453dd54bea64"
+  },
+  "source_hashes": [
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/AGENTS.md",
+      "bytes": 3126,
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/.agents/skills/code-review/SKILL.md",
+      "bytes": 7271,
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/Engram_Agent_Task_Graph_v1.0.yaml",
+      "bytes": 185014,
+      "sha256": "e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/docs/versioning.md",
+      "bytes": 7919,
+      "sha256": "fa29472ad9c03704c370958a63c1ac09eb159222c2c856ff7733290f086e9678"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/docs/task-reports/M0-002-pg-build-identity-20260912.md",
+      "bytes": 8407,
+      "sha256": "b7d864e7430a46df9ee4c7b648fa10ecd2a37f9c207ee98163b80ac75cc495a0"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/docs/engineering-ledger.md",
+      "bytes": 1116343,
+      "sha256": "ad5c42ae721ed7346d3ffcfc2222156c6c6e9115be356972ca994dc820ea7274"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.storage.json",
+      "bytes": 7447,
+      "sha256": "7f117e0b84d2d23a736f5ba5dc502bdfcd38580eba74355b7dec33dffe667d10"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.manifest.json",
+      "bytes": 94423,
+      "sha256": "012d56d497c4117da90f85d96c3564ce95009ac43f25349db7970ec3708afa4d"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.tar.gz.part001",
+      "bytes": 4194304,
+      "sha256": "20760493d4a3f66e1970b80e99b43039fa78437a759374f37a6b90722d00747b"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.tar.gz.part002",
+      "bytes": 3769863,
+      "sha256": "7d8b4e8668f0ef2180ef9b11484afcc575d493c937b89312efa22a0887922af1"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/tests/site-ledger/build_identity.py",
+      "bytes": 5727,
+      "sha256": "e8846ec282cf243d92551d9e1b210588b23ad480de26c0992e79cc8681023830"
+    },
+    {
+      "path": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/tests/pg_build_identity.py",
+      "bytes": 7381,
+      "sha256": "65fa973b04a9469508e249cad5e4e578bb61159a487db74f95e7c446c710a7b5"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/assemble.py",
+      "bytes": 13449,
+      "sha256": "e0f846a7c76ef934fe0de45e7736b36c9ab762716046ca57693f42f3932975a7"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/store.py",
+      "bytes": 7697,
+      "sha256": "c57f57928fbf52ee44299007a9312e11f37edd5d6db2c5ba4e9bfa4510c719ce"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/post.py",
+      "bytes": 2999,
+      "sha256": "d8b6fb94e197c346e4a1890b3b0bfe086567fe6ca50568f4f1dd326132275057"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/final-retention-prep.md",
+      "bytes": 2235,
+      "sha256": "e0cffc12189754567c9b2155acb59aa2897b0a1c32d0cafca1ea1b45a588df48"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/final-retention-prep.json",
+      "bytes": 547,
+      "sha256": "a26d12cde15879301622ee995c493f2abd1a695db92451ac84d2350d7eba171f"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/retain-final.py",
+      "bytes": 5217,
+      "sha256": "01a1dd6826248b3dce8565eff09b266f8086f36028b731f749e05e01161263e0"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/verify-final.py",
+      "bytes": 3982,
+      "sha256": "fe898799865110e41a4ac9c7fd1742a9b4505fe58a1448a5ec5067947d6c55fc"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/commands/26-source-bundle.json",
+      "bytes": 1522,
+      "sha256": "1182308644cef68061cb324cd689f4cdf6042e6f0206180eeb70104c45e8309c"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/commands/31-stored-secrets.json",
+      "bytes": 1399,
+      "sha256": "15cc16e656e27f6657de1717ed44958115a89121ee4e3bdb28ad006388153970"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/commands/32-docs-links.json",
+      "bytes": 1431,
+      "sha256": "af1f9784a69773f93609fe1602b010c50c66aad77ec6999ad9e6bef644c88e8f"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/PREPARATION_SPEC.md",
+      "bytes": 2691,
+      "sha256": "dd6edf237e6b8c449945493834ed8783c95b6f0a56d4e3c3deaf20c279baccdd"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/PREPARATION_SPEC.json",
+      "bytes": 6087,
+      "sha256": "9610b7c7b1a6687d0a5ef6fdfa07e4a5f9eae5e9c84632d99b8e63c12b06cd7f"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/final-spec-verification.json",
+      "bytes": 10848,
+      "sha256": "da08f0beeb91fb30169cab97e68f33e2bf54ceeb74cf29ab4811453dd54bea64"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-delivery-20260912/reviews/verify-final-spec.py",
+      "bytes": 11386,
+      "sha256": "833e35acdf65929020a267adec8a3c17148ba1efd8153609bc924d04104f45c3"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-20260912/reviews/REPAIR_SPEC.md",
+      "bytes": 2423,
+      "sha256": "f0d77878e1d321af2a0c4d7896824de60bc5288a01feb75b607151d3d8bfd75e"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-20260912/reviews/REPAIR_SPEC.json",
+      "bytes": 7698,
+      "sha256": "440c211b3ac25ee3a093e5218719aa26e6c658248b28fef4ebd4203162a9859e"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-20260912/24-full.json",
+      "bytes": 847008,
+      "sha256": "3e8d986bd6e52e9fcce3ca47f0e99800f422726143da2c971346ace0263d4009"
+    },
+    {
+      "path": "/tmp/engram-pg-build-identity-20260912/full24-dispositions.json",
+      "bytes": 623150,
+      "sha256": "ddc4e6d98a861df5687fcbea6b664a9556729537df341c1db868a3abc4a4ff38"
+    }
+  ],
+  "authorship": "Independent earlier Spec/preparation/repair reviews and some original historical verifier source; no PG helper or delivery assembler/store/retention implementation authorship.",
+  "validation": "Read-only Git/source/AST/hash/archive/receipt/log verification and git bundle verify. No product tests, runtime, scans or gates rerun.",
+  "scope_limitations": [
+    "Source-snapshot JSON and prepared scripts are not additional executed receipts.",
+    "Early01-04 incomplete contemporaneous snapshots and07 missing independent status remain explicit.",
+    "Formatter18 command0/source-stability2 remains a failed stability observation.",
+    "Compile-marker windows include later conformance in the last block; not per-selector compiler attribution.",
+    "A/B warm-repeat, three no-op guard pairs and full24 elapsed time do not establish overall speedup.",
+    "No extra explicit persistence or hosted/security/native/R1 acceptance.",
+    "Final retention and successor checks are still separate delivery work."
+  ],
+  "repo_clean_unchanged": true
+}
