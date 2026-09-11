@@ -261,3 +261,11 @@ real private captures or prove hardware/model qualification.
 Integrated lint33 failed only the new resource test's function-size rule. Its
 actual MCAP indexing setup was extracted into a test helper, preserving every
 boundary assertion and production ceiling. Final gates must validate this revision.
+
+Lint35 exposed two test-only Duration constructor style violations. Both remain
+exactly two minutes after using `Duration::from_mins(2)`. Workspace/all-target
+Clippy36 with `--keep-going` then passed in14.164seconds, source unchanged,
+log SHA256`d894d64156020d68b6339186f494b59b28239f773e8c008c1ab784403301836c`.
+This is a narrow Rust gate, not a substitute for the pending full lint/test gates.
+The Standards rollback/provenance finding is closed; source reviews have no
+remaining implementation blockers. Draft PR215 preserves these delivery limits.

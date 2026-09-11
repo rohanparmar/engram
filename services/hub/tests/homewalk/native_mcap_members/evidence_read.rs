@@ -34,7 +34,7 @@ async fn admitted() -> (Run, IssuedCapability, NativeReadCandidates, Uuid, Uuid)
             subject,
             SourceRole::Model,
             CapabilityKind::MemoryRead,
-            Duration::from_secs(120),
+            Duration::from_mins(2),
         )
         .await
         .unwrap();
@@ -331,7 +331,7 @@ async fn native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants() {
             fixture::id(&run.all["source_actors"]["model"]),
             SourceRole::Model,
             CapabilityKind::EvidenceRead,
-            Duration::from_secs(120),
+            Duration::from_mins(2),
         )
         .await
         .unwrap();
