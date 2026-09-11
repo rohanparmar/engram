@@ -4,7 +4,7 @@ The Inspector is a dependency-free browser UI for the functionality-first
 product spine. Serve it locally from the repository root:
 
 ```bash
-python3 -m http.server 4173 --bind 127.0.0.1 --directory ui/inspector
+python3 scripts/inspector_ui.py 4173
 ```
 
 Open `http://127.0.0.1:4173/` for the product-spine overview. It maps the

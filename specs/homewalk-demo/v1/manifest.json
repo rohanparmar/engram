@@ -417,8 +417,44 @@
       "sha256": "8d974b1ff26b4202a2768db005d469d80fe0bbbb45b7fbc9689ee6b4d07702c4"
     },
     {
+      "path": "scripts/inspector_ui.py",
+      "sha256": "ba2a47fa4d69a9d120b0613d0870cadc13ffe458af6b1214b1b200e9654c737f"
+    },
+    {
       "path": "scripts/test.sh",
-      "sha256": "9df192a3abd51a8a6afbc50bcc99190b30539b253f23eddd27eaf8b33a2ffd83"
+      "sha256": "190b23826dddbfbe78a794520548b0237da2e64152535dafb471e11af94c0897"
+    },
+    {
+      "path": "sdk/typescript/native-source/cli.mjs",
+      "sha256": "dc2ee5408cb1d7f8d4dc4a43d3eed3a500223c011ff3e637b2d1b58b30c6e3f0"
+    },
+    {
+      "path": "sdk/typescript/native-source/client.d.ts",
+      "sha256": "92dfd9d4db24f7544c93ba380aff3f1e6dc7936f66e1634ce19cf5e3d561606a"
+    },
+    {
+      "path": "sdk/typescript/native-source/client.js",
+      "sha256": "1f8e4eeb99c0ff379be1506a3f2a50b4c5a1cc7ce66a95976f6b5f3f70141c0f"
+    },
+    {
+      "path": "sdk/typescript/native-source/package.json",
+      "sha256": "483894bfa926c849f745393640250de25255d5c1125e438a2fb64ab294687bca"
+    },
+    {
+      "path": "sdk/typescript/native-source/tests/cli.test.mjs",
+      "sha256": "aa16c2bdbe74383b87b47fee878ac75a85253b8e289ad618a30ae019c0a44cfe"
+    },
+    {
+      "path": "sdk/typescript/native-source/tests/client.typecheck.ts",
+      "sha256": "971bfd55d15d4ff1d834b9b302d26e034615f98e9560fad62930edd85788572b"
+    },
+    {
+      "path": "sdk/typescript/native-source/tests/fixtures/measurement-response.json",
+      "sha256": "bb408798ff4b628fd54631bc020726f61cd915d9264ca9cef830e6ef75244eaf"
+    },
+    {
+      "path": "sdk/typescript/native-source/tests/identity-validation.test.mjs",
+      "sha256": "656d4f0d3d3137ac27115d9d54832213fb2a9bf97e51ed90346d8930d9540119"
     },
     {
       "path": "services/hub/Cargo.toml",
@@ -882,11 +918,15 @@
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured.rs",
-      "sha256": "d8e1716142e97dba3b03cc9ed8007be120a05f1704f426951c31e8c5128f3ba0"
+      "sha256": "85ec38b690549637f83e8c595e5412c6047f619e1ab437167d956bd5a1614192"
+    },
+    {
+      "path": "services/inspector-api/src/inspector/world_tests/measured/cli.rs",
+      "sha256": "cef7e7352880440a4da7e1122c2732d61c261f3714674aa045b12b6a779d6662"
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured/http.rs",
-      "sha256": "810cb05ab78a04fec0cc0c9e9c59ee413f4d8e949f918eab5e8a9b40d038d176"
+      "sha256": "fb899b2414e2ed8e30ce2c87ef955aa7e7b17db308bf3e5c268035224735f6ea"
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured/startup.rs",
@@ -1274,7 +1314,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "ab489138bc506239078318b37d9d6d3598da794f767d7e36aee70c3c233da780"
+      "sha256": "337bac42258aa4f2aada96676ab06a69c1bd35a3738793cbeda886d7288a5694"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1469,6 +1509,10 @@
       "sha256": "7db83dac4eb53e48dee737fe9751a82677669ad7fd34393cb3092d688f842cc1"
     },
     {
+      "path": "tests/inspector_ui.py",
+      "sha256": "15efbef2ca1a973f871334b09622857d0f5db94f3161ec4c579041c1b57b1ff8"
+    },
+    {
       "path": "tests/openapi_native_identity_contract.py",
       "sha256": "66c9fda170a45571ef101d13e7841d56c08f91972967b9f031709c83fa395ca6"
     },
@@ -1482,7 +1526,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "453652ecd52e6ba8e8c6f546f710b0a8a5456019e2c33e7c98c303d3c1f704e8"
+      "sha256": "b1db8a10f1fde6e6050bf223e55d72eae05951aedd08e866666ae8b833b1bd95"
     },
     {
       "path": "tests/version_contracts.py",
@@ -1494,7 +1538,7 @@
     },
     {
       "path": "ui/inspector/app/memory-inspector.js",
-      "sha256": "fe87cd5ee8b55011e40282b0851f2edea3d2cd0812fe92077677b8abe7eb5f6e"
+      "sha256": "88b191e5ca3e5b904533bf6105b4d83193bc34e7bd4c36951e5328856a54d89f"
     },
     {
       "path": "ui/inspector/tests/measurement-consumer-contract.test.mjs",
@@ -1502,7 +1546,7 @@
     },
     {
       "path": "ui/inspector/tests/memory-inspector-contract.test.mjs",
-      "sha256": "4e407325f7d01bb49458a11c3518aa9e276029f91b7aad87fd034b8069ea301d"
+      "sha256": "3c15b87ffcf28edba524056350de3efc9346b1b8948aa1174914ff960531abb0"
     },
     {
       "path": "uv.lock",

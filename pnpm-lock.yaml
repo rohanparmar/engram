@@ -16,6 +16,8 @@ importers:
         specifier: 3.9.6
         version: 3.9.6
 
+  sdk/typescript/native-source: {}
+
   tests/conformance/typescript:
     dependencies:
       '@bufbuild/protobuf':

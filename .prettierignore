@@ -1,0 +1,2 @@
+# Exact synthetic HTTP response bytes; provenance and digest are in the SDK README.
+sdk/typescript/native-source/tests/fixtures/measurement-response.json

@@ -1373,18 +1373,8 @@ start_api() {
 
 start_api postgres
 
-"${python_command[@]}" - "$ui_port" "$repo_root/ui/inspector" \
-  >"$demo_dir/inspector.log" 2>&1 <<'PY' &
-import sys
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-
-port, root = sys.argv[1:]
-handler = partial(SimpleHTTPRequestHandler, directory=root)
-server = ThreadingHTTPServer(("127.0.0.1", int(port)), handler)
-print(f"listening=http://127.0.0.1:{port}/app/ownership/", flush=True)
-server.serve_forever()
-PY
+"${python_command[@]}" "$repo_root/scripts/inspector_ui.py" "$ui_port" \
+  >"$demo_dir/inspector.log" 2>&1 &
 ui_pid=$!
 
 wait_for_listener \

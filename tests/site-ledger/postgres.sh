@@ -336,6 +336,7 @@ test_target_for() {
       |inspector::world_tests::native::measured::inspector_native_measurement_http_selector_substitution_refuses_whole_read \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured \
       |inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner \
+      |inspector::world_tests::native::measured::inspector_native_measurement_cli_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields \
@@ -527,6 +528,7 @@ default_tests=(
   inspector::world_tests::native::measured::inspector_native_measurement_http_selector_substitution_refuses_whole_read
   inspector::world_tests::native::measured::inspector_native_measurement_http_missing_profile_is_not_configured
   inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner
+  inspector::world_tests::native::measured::inspector_native_measurement_cli_pinned_startup_consumes_current_owner
   inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events
   inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown
   inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields

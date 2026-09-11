@@ -364,7 +364,10 @@ test("sync Inspector validates an explicit Goodbye and keeps prior heartbeat pro
   const value = runtimeGoodbyeFixture();
   assert.doesNotThrow(() => validateSyncIndex(value));
   const runtime = value.robots[0].runtime_observation;
-  assert.notEqual(runtime.lifecycle.observation_id, runtime.heartbeat.observation_id);
+  assert.notEqual(
+    runtime.lifecycle.observation_id,
+    runtime.heartbeat.observation_id,
+  );
   const html = renderSyncIndex(value);
   assert.match(html, /CONNECTIVITY OFFLINE/);
   assert.match(html, /GOODBYE/);
@@ -376,19 +379,28 @@ test("sync runtime validation rejects hostile, noncanonical, and contradictory s
   const newline = runtimeHeartbeatFixture();
   newline.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance =
     "safe\nunsafe";
-  assert.throws(() => validateSyncIndex(newline), /bounded ASCII runtime text/i);
+  assert.throws(
+    () => validateSyncIndex(newline),
+    /bounded ASCII runtime text/i,
+  );
 
   const duplicateArtifact = runtimeHeartbeatFixture();
   duplicateArtifact.robots[0].runtime_observation.heartbeat.artifacts.push({
     ...duplicateArtifact.robots[0].runtime_observation.heartbeat.artifacts[0],
     version: "1.2.4",
   });
-  assert.throws(() => validateSyncIndex(duplicateArtifact), /unique artifact names/i);
+  assert.throws(
+    () => validateSyncIndex(duplicateArtifact),
+    /unique artifact names/i,
+  );
 
   const badTransport = runtimeHeartbeatFixture();
   badTransport.robots[0].runtime_observation.heartbeat.transport.authentication =
     "LOCAL_DEVELOPMENT_ONLY";
-  assert.throws(() => validateSyncIndex(badTransport), /transport and authentication/i);
+  assert.throws(
+    () => validateSyncIndex(badTransport),
+    /transport and authentication/i,
+  );
 
   const badNanos = runtimeGoodbyeFixture();
   badNanos.robots[0].runtime_observation.heartbeat.recorded_at = {
@@ -405,12 +417,14 @@ test("sync runtime validation rejects hostile, noncanonical, and contradictory s
 test("sync runtime text accepts only printable ASCII and rejects boundary values", () => {
   for (const value of [" ", "~", " ~"]) {
     const valid = runtimeHeartbeatFixture();
-    valid.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance = value;
+    valid.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance =
+      value;
     assert.doesNotThrow(() => validateSyncIndex(valid));
   }
   for (const value of ["\t", "\x1f", "\x7f", "é", "", "a".repeat(1025)]) {
     const invalid = runtimeHeartbeatFixture();
-    invalid.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance = value;
+    invalid.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance =
+      value;
     assert.throws(
       () => validateSyncIndex(invalid),
       /bounded ASCII runtime text/i,
@@ -1082,7 +1096,10 @@ test("page copy does not overwrite persisted runtime facts with a global unknown
     readFile(new URL("../app/sync/app.js", import.meta.url), "utf8"),
   ]);
 
-  assert.doesNotMatch(html, /without inventing robot liveness\s+or Edge runtime state/);
+  assert.doesNotMatch(
+    html,
+    /without inventing robot liveness\s+or Edge runtime state/,
+  );
   assert.doesNotMatch(
     script,
     /Connectivity and Edge runtime state remain unknown/,

@@ -15622,3 +15622,16 @@ and lint pass; independent Standards and Spec reviews have zero open findings.
 The [task report](task-reports/E-07-measurement-consumer-20260911.md) retains original
 failures and browser replay limitations. Full tests, persistence and delivery remain
 pending. This does not close full E-07, native qualification or Homewalk bridge work.
+
+
+## 2026-09-11 — Public explanation client in progress
+
+Started a bounded Engram SDK/fresh-process CLI on measurement candidate84ce309;
+parent PR213 is still validating. Existing Inspector validators now have one
+canonical SDK source shared through an explicit local static route. Typed declarations,
+recorded-response HTTP/CLI cases, capability input limits and actual deadlines
+have narrow passing evidence in the
+[task report](task-reports/E-15-explanation-client-20260911.md).
+A real configured-owner TCP/CLI test is prepared but unrun pending the shared
+runtime lease. Full E-15/R1, evidence resolution, root gates and delivery remain
+open. Homewalk bridge implementation stays with the other laptop.

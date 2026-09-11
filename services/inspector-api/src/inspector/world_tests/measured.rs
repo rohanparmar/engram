@@ -1,6 +1,8 @@
 //! Synthetic SERVICE measurement through actual native admission and Inspector consumption.
 //! The deliberately long fixture age bound is configuration, never empirical freshness.
 use super::*;
+#[path = "measured/cli.rs"]
+mod cli;
 #[path = "measured/http.rs"]
 mod http;
 use crate::inspector::world::InspectorWorldView;
@@ -277,6 +279,7 @@ enum Consumer {
     World,
     Http,
     StartupHttp,
+    CliProductionStartup,
     MissingProfile,
 }
 
@@ -353,6 +356,16 @@ async fn inspector_native_measurement_http_refuses_oversized_retained_response()
     .await;
 }
 
+#[tokio::test]
+#[ignore = "actual configured Inspector TCP and fresh public Node CLI through disposable PostgreSQL"]
+async fn inspector_native_measurement_cli_pinned_startup_consumes_current_owner() {
+    Box::pin(measured_case_using(
+        Case::AbsentUncertainty,
+        Consumer::CliProductionStartup,
+    ))
+    .await;
+}
+
 #[derive(Clone, Copy)]
 enum Case {
     Valid,
@@ -403,14 +416,20 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     };
     let mut all = fixture::fixture();
     all["extra_bridge_event_types"] = serde_json::json!(["engram.homewalk.observation.measured"]);
-    if matches!(consumer, Consumer::StartupHttp) {
+    if matches!(
+        consumer,
+        Consumer::StartupHttp | Consumer::CliProductionStartup
+    ) {
         all["extra_bridge_event_types"] = serde_json::json!([
             "engram.homewalk.observation.measured",
             "engram.homewalk.model.binding.recorded"
         ]);
     }
     let (request, mut payloads, mut measurement) = measured_inputs(&all);
-    let model_inputs = if matches!(consumer, Consumer::StartupHttp) {
+    let model_inputs = if matches!(
+        consumer,
+        Consumer::StartupHttp | Consumer::CliProductionStartup
+    ) {
         // The installed mapping reader independently checks all assessment provenance.
         // Retain a genuine registrar binding; it grants no model qualification.
         let event = &request.candidate_assessment_event_ids[0];
@@ -741,7 +760,10 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
             "setup must leave normalization genuinely absent"
         );
     }
-    let inspector = if matches!(consumer, Consumer::StartupHttp) {
+    let inspector = if matches!(
+        consumer,
+        Consumer::StartupHttp | Consumer::CliProductionStartup
+    ) {
         http::startup::load(
             &all,
             &directory.0,
@@ -804,6 +826,16 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         }
         assert_eq!(canonical_and_import_rows(&admin).await, baseline);
     }
+    let cli_server = if matches!(consumer, Consumer::CliProductionStartup) {
+        let server = cli::Server::start(Arc::clone(&inspector)).await;
+        server
+            .check_success(import_id, Arc::clone(&inspector))
+            .await;
+        assert_eq!(canonical_and_import_rows(&admin).await, baseline);
+        Some(server)
+    } else {
+        None
+    };
     let read = if matches!(case, Case::ConcurrentWithdrawal) {
         read_while_withdrawal_waits(
             Arc::clone(&inspector),
@@ -963,6 +995,10 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
             http::read(Arc::clone(&inspector), import_id).await.status(),
             403
         );
+    }
+    if let Some(server) = cli_server {
+        server.check_denied(import_id).await;
+        server.finish().await;
     }
     assert!(matches!(
         inspector.read_world(query()).await,
