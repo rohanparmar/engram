@@ -15791,3 +15791,19 @@ parsed scope15 passed. The bounded five-path Ruff delta and 59-rule baseline are
 unchanged. Earlier clean f7 formatting10/lint11 passes retain their original
 source identity. Final integrated gates, explicit persistence and delivery remain
 pending; see `docs/task-reports/M0-011-ruff-20260911.md` and retained stage evidence.
+
+
+### M0-011 Ruff: terminal local gates and retained evidence
+
+Clean unchanged e2b5301 passed fmt16/lint17, full18 in2315.428011959s and all
+seven explicit persistence19 tests with no skips in94.918518917s. Full18 selected
+400 PostgreSQL cases and passed four-language conformance/property checks;
+ordinary ignored-test and raw skip populations retain their exact dispositions.
+The 764-member validation archive is retained under
+`docs/campaigns/persistent-memory/evidence/engram-ruff-validation-20260911.tar.gz`,
+SHA256 `0ac4500871cba178e6b58638fcb27cef5b50fd8ddcf1fee3bbba31abe3a2e528`.
+The report records exact source/tool/license/member identities, all failures,
+source recovery, prerequisite bundle boundaries and historical evidence limits.
+Packaging false-positive and derived-audit corrections did not rerun or change
+product gates. Final documentation review and DCO delivery remain separate;
+this does not complete M0-011, MinIO, Homewalk or R1.
