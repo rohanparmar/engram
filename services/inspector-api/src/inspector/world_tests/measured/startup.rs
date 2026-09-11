@@ -1,17 +1,13 @@
 //! Production loader over the exact already-admitted measured fixture.
+use super::super::super::native_identity_startup::material;
 use super::*;
 use engram_core::proto::{HomewalkArtifactKind, HomewalkHashProfile};
 use serde_json::{json, Value};
 use std::path::Path;
-#[allow(
-    dead_code,
-    reason = "reuse canonical startup fixture material without copying unused helpers"
-)]
-#[path = "../../../../../hub/tests/homewalk/native_startup_material.rs"]
-mod material;
 
 #[allow(
     clippy::too_many_arguments,
+    clippy::too_many_lines,
     reason = "exact existing fixture inputs, no alternate production configuration"
 )]
 pub(in super::super) async fn load(
@@ -147,7 +143,7 @@ fn measurement_reader(
             "kind": HomewalkArtifactKind::try_from(reference.kind).unwrap().as_str_name(),
             "hash_profile": HomewalkHashProfile::try_from(reference.hash_profile).unwrap().as_str_name(),
             "artifact": {"name": version.name, "version": version.version,
-                "content_hash": version.content_hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>()},
+                "content_hash": crate::inspector::lower_hex(&version.content_hash)},
         });
         descriptor[name] = artifact;
     }

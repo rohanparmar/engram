@@ -82,6 +82,10 @@ fn digest(text: &str) -> Result<[u8; 32], String> {
     Ok(output)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "keep pinned inputs and fail-closed owner assembly in one ordered startup sequence"
+)]
 async fn load_configured(
     ownership: Arc<OwnershipStore>,
     read: &impl Fn(&str) -> Option<String>,

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use tower::ServiceExt;
 
 #[path = "../../../../hub/tests/homewalk/native_startup_material.rs"]
-mod material;
+pub(super) mod material;
 
 #[allow(
     clippy::too_many_lines,

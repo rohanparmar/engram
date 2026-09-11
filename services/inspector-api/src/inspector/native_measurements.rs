@@ -22,23 +22,23 @@ struct Report<'a> {
     world_profile_sha256: String,
     source_policy_sha256: String,
     installed_measurement_artifacts: Artifacts<'a>,
-    candidates: Vec<Candidate<'a>>,
-    measurement_sources: Vec<Source<'a>>,
+    candidates: Vec<Assessment<'a>>,
+    measurement_sources: Vec<MeasurementEvidence<'a>>,
 }
 #[derive(Serialize)]
-struct Candidate<'a> {
+struct Assessment<'a> {
     candidate_id: &'a str,
     verdict: &'static str,
     reasons: Vec<&'static str>,
 }
 #[derive(Serialize)]
 struct Artifacts<'a> {
-    clock: Artifact<'a>,
-    frame: Artifact<'a>,
-    quality: Artifact<'a>,
+    clock: PinnedArtifact<'a>,
+    frame: PinnedArtifact<'a>,
+    quality: PinnedArtifact<'a>,
 }
 #[derive(Serialize)]
-struct Artifact<'a> {
+struct PinnedArtifact<'a> {
     kind: &'static str,
     hash_profile: &'static str,
     artifact: ArtifactVersion<'a>,
@@ -75,7 +75,7 @@ struct Bounds<'a> {
     max_z_m: f64,
 }
 #[derive(Serialize)]
-struct Source<'a> {
+struct MeasurementEvidence<'a> {
     event_id: Uuid,
     actor_id: Uuid,
     event_wire_sha256: String,
@@ -90,9 +90,9 @@ struct Source<'a> {
     reference_bounds: Option<Bounds<'a>>,
     subject_error_bound_m: Option<f64>,
     reference_error_bound_m: Option<f64>,
-    clock_qualification: Artifact<'a>,
-    frame_qualification: Artifact<'a>,
-    quality_profile: Artifact<'a>,
+    clock_qualification: PinnedArtifact<'a>,
+    frame_qualification: PinnedArtifact<'a>,
+    quality_profile: PinnedArtifact<'a>,
 }
 
 pub(super) async fn get(
@@ -183,14 +183,14 @@ fn timestamp(value: &prost_types::Timestamp) -> Result<ExactTime, InspectorReadE
 fn artifact(
     value: &HomewalkArtifactReference,
     expected: HomewalkArtifactKind,
-) -> Result<Artifact<'_>, InspectorReadError> {
+) -> Result<PinnedArtifact<'_>, InspectorReadError> {
     if value.kind != expected as i32
         || value.hash_profile != HomewalkHashProfile::Sha256ExactBytes as i32
     {
         return Err(invalid());
     }
     let version = value.artifact.as_ref().ok_or_else(invalid)?;
-    Ok(Artifact {
+    Ok(PinnedArtifact {
         kind: expected.as_str_name(),
         hash_profile: HomewalkHashProfile::Sha256ExactBytes.as_str_name(),
         artifact: ArtifactVersion {
@@ -238,7 +238,7 @@ fn bounds(value: &Region3D) -> Result<Bounds<'_>, InspectorReadError> {
 fn source<'a>(
     value: &'a RetainedMeasurementSource,
     report: &ReviewQualification,
-) -> Result<Source<'a>, InspectorReadError> {
+) -> Result<MeasurementEvidence<'a>, InspectorReadError> {
     let m: &HomewalkObservationMeasurement = value.measurement();
     bounded(m.source_evidence.len())?;
     if m.subject_error_bound_m.is_some_and(|v| !v.is_finite())
@@ -247,7 +247,7 @@ fn source<'a>(
         return Err(invalid());
     }
     let interval = m.measurement_valid_time.as_ref().ok_or_else(invalid)?;
-    Ok(Source {
+    Ok(MeasurementEvidence {
         event_id: value.event_id(),
         actor_id: value.actor_id(),
         event_wire_sha256: hash(
@@ -306,7 +306,7 @@ fn encode(read: &world::NativeMeasurementRead) -> Result<Vec<u8>, InspectorReadE
         .iter()
         .map(|c| {
             bounded(c.reasons().len())?;
-            Ok(Candidate {
+            Ok(Assessment {
                 candidate_id: c.candidate_id(),
                 verdict: match c.verdict() {
                     Verdict::Support => "SUPPORT",

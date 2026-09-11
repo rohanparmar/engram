@@ -4,6 +4,7 @@ use super::*;
 pub(super) mod startup;
 use axum::body::{to_bytes, Body};
 use axum::http::Request;
+use axum::response::IntoResponse;
 use tower::ServiceExt;
 
 const CAPABILITY: &str = "measurement-inspector-capability-0123456789";
@@ -26,6 +27,11 @@ pub(super) async fn read(
     .unwrap()
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "keep the complete public response assertions with their exact admitted fixture inputs"
+)]
 pub(super) async fn check(
     inspector: Arc<PostgresInspectorData>,
     import: Uuid,
@@ -157,10 +163,17 @@ pub(super) async fn check(
         source["measurement_valid_time"]["end"],
         serde_json::Value::Null
     );
-    assert_eq!(source["source_frame"], "map");
+    assert_eq!(source["source_frame"], measurement.source_frame);
+    if measurement.source_frame.len() == 256 {
+        let source_bytes = serde_json::to_vec(source).unwrap().len();
+        assert!(
+            source_bytes * 240 > 1_048_576,
+            "240 otherwise identical valid sources exceed the byte cap alone"
+        );
+    }
     assert_eq!(
         source["subject_bounds"],
-        serde_json::json!({"coordinate_frame":"map","min_x_m":1.0,"min_y_m":1.0,"min_z_m":1.0,"max_x_m":2.0,"max_y_m":2.0,"max_z_m":2.0})
+        serde_json::json!({"coordinate_frame":measurement.source_frame,"min_x_m":1.0,"min_y_m":1.0,"min_z_m":1.0,"max_x_m":2.0,"max_y_m":2.0,"max_z_m":2.0})
     );
     assert_eq!(source["reference_error_bound_m"], 0.01);
     for (index, (field, installed)) in [
@@ -171,7 +184,11 @@ pub(super) async fn check(
     .iter()
     .enumerate()
     {
-        let signed = &references()[index];
+        let signed = [
+            measurement.clock_qualification.as_ref().unwrap(),
+            measurement.frame_qualification.as_ref().unwrap(),
+            measurement.quality_profile.as_ref().unwrap(),
+        ][index];
         assert_artifact(&source[field], signed);
         assert_artifact(
             &body["installed_measurement_artifacts"][installed],
@@ -191,4 +208,28 @@ fn assert_artifact(actual: &serde_json::Value, expected: &HomewalkArtifactRefere
             "artifact":{"name":artifact.name,"version":artifact.version,"content_hash":crate::inspector::lower_hex(&artifact.content_hash)}
         })
     );
+}
+
+/// Exercise the real router and owner; no encoder seam or injected report.
+pub(super) async fn check_byte_refusal(inspector: Arc<PostgresInspectorData>, import: Uuid) {
+    let response = read(inspector, import).await;
+    assert_eq!(
+        response.status(),
+        413,
+        "valid retained sources must hit the whole-response byte cap"
+    );
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert_eq!(response.headers()["vary"], "X-Engram-Memory-Capability");
+    let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+    let actual: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let expected = crate::inspector::InspectorHttpError::from_read(
+        crate::inspector::InspectorReadError::ResourceLimit,
+    )
+    .into_response();
+    let expected = to_bytes(expected.into_body(), 4096).await.unwrap();
+    assert_eq!(
+        actual,
+        serde_json::from_slice::<serde_json::Value>(&expected).unwrap()
+    );
+    assert!(actual.get("measurement_sources").is_none());
 }

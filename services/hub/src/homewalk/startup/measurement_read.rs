@@ -36,12 +36,12 @@ struct ArtifactPin {
 struct Reference {
     kind: String,
     hash_profile: String,
-    artifact: Version,
+    artifact: ArtifactIdentity,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Version {
+struct ArtifactIdentity {
     name: String,
     version: String,
     content_hash: String,

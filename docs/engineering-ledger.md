@@ -15610,3 +15610,15 @@ examples preserving unknown uncertainty and exact source/artifact provenance.
 The [task report](task-reports/E-07-measurement-consumer-20260911.md) separates
 setup failures from product failures; implementation, gates and delivery remain
 pending. No positive canonical observations or Homewalk bridge work is claimed.
+
+
+## 2026-09-11 — Measurement consumer reviewed checkpoint
+
+Implemented the bounded measurement read, pinned executable startup and Inspector
+consumer. Real PostgreSQL/HTTP cases preserve provenance and uncertainty, refuse
+current withdrawal, and prove the whole-response byte bound. The bound test catches
+an isolated threshold mutation; the original guard was restored exactly. Formatting
+and lint pass; independent Standards and Spec reviews have zero open findings.
+The [task report](task-reports/E-07-measurement-consumer-20260911.md) retains original
+failures and browser replay limitations. Full tests, persistence and delivery remain
+pending. This does not close full E-07, native qualification or Homewalk bridge work.

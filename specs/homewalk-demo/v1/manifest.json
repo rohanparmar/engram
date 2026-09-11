@@ -418,7 +418,7 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "c1ae0a213b0c2e83fa2246981b2846c4e105225239f4f005672ca21bc416e843"
+      "sha256": "9df192a3abd51a8a6afbc50bcc99190b30539b253f23eddd27eaf8b33a2ffd83"
     },
     {
       "path": "services/hub/Cargo.toml",
@@ -622,7 +622,7 @@
     },
     {
       "path": "services/hub/src/homewalk/startup/measurement_read.rs",
-      "sha256": "75d783a639ac6c6afe1f473995c1f2a0beaf549749b40b9b60df82fc265c8708"
+      "sha256": "ca884da6c44a25b5f5f08d523decbe38c18a06517fcb3d3e12f6f11ffcdad8c9"
     },
     {
       "path": "services/hub/src/homewalk/startup/pins.rs",
@@ -826,7 +826,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup_material.rs",
-      "sha256": "2d2bb6a26e93754e51abd879e1d848e5a23f5a7c67b6938eada60412c99f46cb"
+      "sha256": "deb8d6a885c691d90c3d4a7f6e6c64f5a4c096b0d7ecdc7a96328f1961016727"
     },
     {
       "path": "services/hub/tests/homewalk_current_consent.rs",
@@ -866,7 +866,7 @@
     },
     {
       "path": "services/inspector-api/src/inspector/native_measurements.rs",
-      "sha256": "d5aff1fb80be2dc7f4ad21b10dc69dc0ddb7fe03bdfc6e1307fec5b79794e97b"
+      "sha256": "509ec975d75737af6af30c8346e2167a2f39cf79e90acd573898b404822bfb62"
     },
     {
       "path": "services/inspector-api/src/inspector/world.rs",
@@ -882,15 +882,15 @@
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured.rs",
-      "sha256": "c58556c213f08550864ac29e33e6f0b800b0887a27a4b25d52a71712ac11c951"
+      "sha256": "d8e1716142e97dba3b03cc9ed8007be120a05f1704f426951c31e8c5128f3ba0"
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured/http.rs",
-      "sha256": "002d814553f00081d63433d4fa85041a3c4b5a784ffac3a36f95a6364b8967e7"
+      "sha256": "810cb05ab78a04fec0cc0c9e9c59ee413f4d8e949f918eab5e8a9b40d038d176"
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured/startup.rs",
-      "sha256": "aee2bf9a15f2ebf8c255011cfc247bbd5ba9447b174cfd11487a3dd6a224ff31"
+      "sha256": "22405a8e727ebfcfe069804eed4d6f63376ac7752bc22f6eb0f41b8f43ab21e0"
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/native.rs",
@@ -898,7 +898,7 @@
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/native_identity_startup.rs",
-      "sha256": "cdda3f86c554d626e3961880a36b225feb17f194baac4a41dbdee4f4d273863f"
+      "sha256": "f1632d6877e4f8d3b11f9d5891d10ec213219a9cb67f6219f98f222e9e00e566"
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/populated.rs",
@@ -914,7 +914,7 @@
     },
     {
       "path": "services/inspector-api/src/native_identity_startup.rs",
-      "sha256": "2fdf87fce498c113eecccfa06bca0c479c1b1eec424eb82fa4941fb8b6b96387"
+      "sha256": "e485842366f497a603a6e66460e89ee128f644805d04643b50ecc0c6fc7d0e49"
     },
     {
       "path": "services/inspector-api/src/ownership.rs",
@@ -1482,7 +1482,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "f18395a429caad67aaa1850a3e302a8f59aeaa0ea52d999120cd3b249bd6e4b8"
+      "sha256": "453652ecd52e6ba8e8c6f546f710b0a8a5456019e2c33e7c98c303d3c1f704e8"
     },
     {
       "path": "tests/version_contracts.py",

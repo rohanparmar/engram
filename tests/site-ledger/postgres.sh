@@ -338,6 +338,8 @@ test_target_for() {
       |inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields \
+      |inspector::world_tests::native::measured::inspector_native_measurement_http_refuses_oversized_retained_response \
       |inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_retained_coordinates_and_unknown_uncertainty \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty \
       |inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown \
@@ -527,6 +529,8 @@ default_tests=(
   inspector::world_tests::native::measured::inspector_native_measurement_pinned_startup_consumes_current_owner
   inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_equal_payload_distinct_events
   inspector::world_tests::native::measured::inspector_native_measurement_http_missing_input_stays_unknown
+  inspector::world_tests::native::measured::inspector_native_measurement_http_accepts_bounded_large_fields
+  inspector::world_tests::native::measured::inspector_native_measurement_http_refuses_oversized_retained_response
   inspector::world_tests::native::measured::inspector_native_measurement_http_preserves_retained_coordinates_and_unknown_uncertainty
   inspector::world_tests::native::measured::inspector_world_native_measurement_coordinates_preserve_absent_uncertainty
   inspector::world_tests::native::measured::inspector_world_native_measurement_wrong_service_stays_unknown

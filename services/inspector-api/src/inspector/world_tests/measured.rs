@@ -338,10 +338,26 @@ async fn inspector_native_measurement_http_missing_input_stays_unknown() {
     Box::pin(measured_case_using(Case::MissingInput, Consumer::Http)).await;
 }
 
+#[tokio::test]
+#[ignore = "actual retained response byte limit through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_accepts_bounded_large_fields() {
+    Box::pin(measured_case_using(Case::ResponseBytes(1), Consumer::Http)).await;
+}
+#[tokio::test]
+#[ignore = "actual retained response byte limit through disposable PostgreSQL"]
+async fn inspector_native_measurement_http_refuses_oversized_retained_response() {
+    Box::pin(measured_case_using(
+        Case::ResponseBytes(240),
+        Consumer::Http,
+    ))
+    .await;
+}
+
 #[derive(Clone, Copy)]
 enum Case {
     Valid,
     DuplicateMeasurement,
+    ResponseBytes(usize),
     MissingInput,
     AbsentUncertainty,
     WrongService,
@@ -353,6 +369,15 @@ enum Case {
     ConcurrentWithdrawal,
 }
 impl Case {
+    const fn measurement_count(self) -> usize {
+        match self {
+            Self::MissingInput => 0,
+            Self::DuplicateMeasurement => 2,
+            Self::ResponseBytes(count) => count,
+            _ => 1,
+        }
+    }
+
     const fn invalid_binding(self) -> bool {
         matches!(
             self,
@@ -404,6 +429,30 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         None
     };
     measurement.clock_uncertainty_ns = uncertainty;
+    if matches!(case, Case::ResponseBytes(_)) {
+        // Valid bounded opaque identifiers make the public JSON large without
+        // malformed wire, extra selectors, or exceeding the retained Event cap.
+        measurement.source_frame = "f".repeat(256);
+        for bounds in [
+            &mut measurement.subject_bounds,
+            &mut measurement.reference_bounds,
+        ] {
+            bounds
+                .as_mut()
+                .unwrap()
+                .coordinate_frame
+                .clone_from(&measurement.source_frame);
+        }
+        for reference in [
+            &mut measurement.clock_qualification,
+            &mut measurement.frame_qualification,
+            &mut measurement.quality_profile,
+        ] {
+            let artifact = reference.as_mut().unwrap().artifact.as_mut().unwrap();
+            artifact.name = "n".repeat(256);
+            artifact.version = "v".repeat(256);
+        }
+    }
     if matches!(case, Case::WrongMessageTime) {
         measurement.measured_at.as_mut().unwrap().nanos = 100;
     }
@@ -457,11 +506,24 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         vec![],
     );
     if !matches!(case, Case::MissingInput) {
-        for event in if matches!(case, Case::DuplicateMeasurement) {
-            vec![measurement_id, id(0xb2)]
-        } else {
-            vec![measurement_id]
-        } {
+        assert!(
+            request
+                .import_request
+                .as_ref()
+                .unwrap()
+                .source_event_ids
+                .len()
+                + case.measurement_count()
+                <= 256
+        );
+        for index in 0..case.measurement_count() {
+            let event = if index == 0 {
+                measurement_id
+            } else if matches!(case, Case::DuplicateMeasurement) {
+                id(0xb2)
+            } else {
+                id(0x1000 + u64::try_from(index).unwrap())
+            };
             let wire = fixture::signed(
                 &all,
                 bridge,
@@ -541,6 +603,7 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
             .retain(|event| event != measurement_id.as_bytes());
     }
     let setup_reason = match case {
+        Case::ResponseBytes(_) => Reason::MeasurementProfileMismatch,
         Case::AbsentUncertainty => Reason::ClockInputUnavailable,
         Case::MissingInput => Reason::MeasurementInputUnavailable,
         Case::WrongMessageTime => Reason::MeasurementTimeMismatch,
@@ -710,7 +773,9 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         return;
     }
     if public_http {
-        if case.invalid_binding() {
+        if matches!(case, Case::ResponseBytes(count) if count > 1) {
+            http::check_byte_refusal(Arc::clone(&inspector), import_id).await;
+        } else if case.invalid_binding() {
             assert_eq!(
                 http::read(Arc::clone(&inspector), import_id).await.status(),
                 400
@@ -725,14 +790,11 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
                 &measurement_wire,
                 &artifacts,
                 &admin,
-                if matches!(case, Case::MissingInput) {
-                    0
-                } else if matches!(case, Case::DuplicateMeasurement) {
-                    2
-                } else {
-                    1
-                },
-                if matches!(case, Case::WrongProfile | Case::WrongService) {
+                case.measurement_count(),
+                if matches!(
+                    case,
+                    Case::WrongProfile | Case::WrongService | Case::ResponseBytes(_)
+                ) {
                     Reason::MeasurementProfileMismatch
                 } else {
                     setup_reason
@@ -818,7 +880,9 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
             .external_candidate_id
     );
     let expected_reason = match case {
-        Case::WrongService | Case::WrongProfile => Reason::MeasurementProfileMismatch,
+        Case::WrongService | Case::WrongProfile | Case::ResponseBytes(_) => {
+            Reason::MeasurementProfileMismatch
+        }
         _ => setup_reason,
     };
     assert!(candidate.reasons().contains(&expected_reason));
@@ -828,24 +892,11 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     ) {
         assert!(!candidate.reasons().contains(&Reason::GeometryContained));
     }
-    assert_eq!(
-        report.measurement_sources().len(),
-        if matches!(case, Case::MissingInput) {
-            0
-        } else if matches!(case, Case::DuplicateMeasurement) {
-            2
-        } else {
-            1
-        }
-    );
+    assert_eq!(report.measurement_sources().len(), case.measurement_count());
     if !matches!(case, Case::MissingInput) {
         assert_eq!(
             report.measurement_sources().len(),
-            if matches!(case, Case::DuplicateMeasurement) {
-                2
-            } else {
-                1
-            },
+            case.measurement_count(),
             "consuming explanation must expose the actual correlated measurement coordinates"
         );
         let source = &report.measurement_sources()[0];
@@ -866,10 +917,16 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
             })
         );
         assert_eq!(retained.clock_uncertainty_ns, uncertainty);
-        assert_eq!(retained.clock_qualification, Some(references()[0].clone()));
-        assert_eq!(retained.frame_qualification, Some(references()[1].clone()));
-        assert_eq!(retained.quality_profile, Some(references()[2].clone()));
-        assert_eq!(retained.source_frame, "map");
+        assert_eq!(
+            retained.clock_qualification,
+            measurement.clock_qualification
+        );
+        assert_eq!(
+            retained.frame_qualification,
+            measurement.frame_qualification
+        );
+        assert_eq!(retained.quality_profile, measurement.quality_profile);
+        assert_eq!(retained.source_frame, measurement.source_frame);
     }
     assert!(candidate
         .reasons()

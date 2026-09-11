@@ -118,3 +118,39 @@ Final-gate receipt25 stopped before schema validation because the bare interpret
 lacked the already-pinned conformance `jsonschema` dependency. The new schema check
 now runs through the existing frozen conformance/docs environment in both lint
 and tests. No dependency pin or requirement was removed.
+
+
+## Post-review response budget and lint corrections
+
+Independent Spec review found no blocking implementation issue. Standards review
+requested actual server evidence for the 1 MiB whole-response guard. The added
+public HTTP cases exercise bounded success and 240 retained measurement Events
+with large, valid fields. Required provenance Events also count toward the 256
+source limit; the initial 250-Event fixture stopped at its admission-bound assertion
+(receipt30). This setup failure did not exercise or establish the response guard.
+Receipt32 passed both real PostgreSQL/HTTP cases in 30.606 seconds with unchanged
+source, log SHA256 `aba30bd7b368baccfe43956d1d013392553773e86a332097a29d71102770f745`.
+The oversized case returns generic 413 with no-store/Vary and preserves canonical
+and import inventory. Bounded success retains the full source explanation.
+
+Mutation receipt31 deliberately raised only the response threshold to 2 MiB.
+The same oversized test failed with actual200 versus expected413, proving the
+1 MiB guard is load-bearing. It ran 21.087 seconds; log SHA256
+`ee9dc7e9b567ddff8ccaf4fc78ba8e3cc70258f5e6526f2f4ea1a28091a014f1`.
+The driver restored the original exact source SHA256
+`509ec975d75737af6af30c8346e2167a2f39cf79e90acd573898b404822bfb62`.
+No production threshold change remains. Original setup failures28/29/30 are kept.
+
+Lint26/27 exposed internal type naming, duplicated fixture inclusion and bounded
+startup/test function lint issues. Internal names and shared test helper visibility
+were corrected; ordered setup helpers retain narrow, reasoned lint allowances.
+No wire contract or global lint rule changed. Receipt33 just fmt passed in3.435
+seconds and applied formatting. Final lint/full tests/persistence remain pending.
+The checkout-local ignored mise cache was populated from an existing binary and
+verified against the repository SHA256 pin before the isolated full-suite fixtures.
+
+Receipt34 `just lint` passed in67.811 seconds with unchanged before/after source;
+log SHA256 `c715132159dced32540c55dd7164f0ca15640c1d746d5eeb12c2b5ddb11cbad1`.
+Independent post-fix Standards and Spec reviews each report zero open findings.
+The response-budget coverage finding is closed; full tests, persistence, durable
+delivery evidence and merge remain pending.

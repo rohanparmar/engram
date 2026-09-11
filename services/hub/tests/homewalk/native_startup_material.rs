@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 
-pub(super) fn pin(root: &Path, name: &str, bytes: &[u8]) -> Value {
+pub(crate) fn pin(root: &Path, name: &str, bytes: &[u8]) -> Value {
     let path = root.join(name);
     std::fs::write(&path, bytes).unwrap();
     #[cfg(unix)]
@@ -50,7 +50,7 @@ pub(super) fn material_limits() -> Value {
     })
 }
 
-pub(super) fn receiving(
+pub(crate) fn receiving(
     root: &Path,
     all: &Value,
     raw_manifest: &[u8],
@@ -89,7 +89,7 @@ pub(super) fn receiving(
     serde_json::to_vec(&receiving).unwrap()
 }
 
-pub(super) async fn receiver_only_login(admin: &tokio_postgres::Client) -> String {
+pub(crate) async fn receiver_only_login(admin: &tokio_postgres::Client) -> String {
     let name = format!("startup_receiver_{}", uuid::Uuid::now_v7().simple());
     let password = uuid::Uuid::now_v7().simple().to_string();
     admin.batch_execute(&format!("CREATE ROLE {name} LOGIN PASSWORD '{password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS; GRANT engram_consent_receiver TO {name}")).await.unwrap();
