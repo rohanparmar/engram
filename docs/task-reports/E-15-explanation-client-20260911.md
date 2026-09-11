@@ -1,9 +1,10 @@
 # E-15 explanation client — 11 September 2026
 
-Status: implementation in progress, not delivered. Branch
-`task/E-15-explanation-client-20260911` is stacked on measurement candidate
-`84ce30983c42f8095e0361840452319c77db0130`. Parent PR213 is still draft; this
-candidate cannot be merged before its prerequisite is delivered.
+Status: implementation, required runtime gates and delivery reviews complete;
+PR214 merge pending. Branch `task/E-15-explanation-client-20260911` is validated
+at `4cfd92762cc740994dda47a256de54c08fac3ee1`, incorporating delivered measurement
+PR213 at `79ae31a124f6e14105b2b58bfd3750655b33f506`. Historical checkpoints below
+retain their original pending statements; the terminal delivery section supersedes them.
 
 ## Bounded objective and authority
 
@@ -192,3 +193,62 @@ lint/full test run; no migration or ancestry checker is changed or bypassed. Thi
 supersedes the planned pre-commit gate ordering above. Runtime sources remain identical
 to tested8730e90; only delivered documentation/evidence and the resolved ledger append
 are integrated, plus the exact immutable-receipt formatter exclusion.
+
+
+## Terminal integrated validation and evidence retention
+
+The DCO prerequisite merge is committed as
+`4cfd92762cc740994dda47a256de54c08fac3ee1`; default `just lint` receipt15
+passed in 55.729 seconds on clean, unchanged source, log SHA256
+`e7e3c1dfdf6ff661e4444e39fcd729d4a19fdd450f3b0ffc9d36d5e558da2578`.
+The runtime implementation remains identical to reviewed8730e90.
+
+Full `just test` receipt20 passed in 1817.453880541 seconds on clean, unchanged
+4cfd927, log SHA256
+`95663fcec8813b07462451ad5554ed11b8f570276715497868e30b7f86d9b261`.
+The terminal log includes four-language conformance and successful property report
+verification. Explicit `just memory-demo-persistence-test` receipt21 passed all
+seven tests, with no skips, in 124.441399792 runner seconds (124.137 test seconds),
+also on clean, unchanged4cfd927. Its log SHA256 is
+`5af01e3e8a54781a2b88f41bdc9b6e7ed0e13ab4c5cfbd6ee43b0b926bc6ee42`.
+Both commands use `env -u ENGRAM_DATABASE_TEST_IMAGE ./scripts/mise.sh exec --`
+before `just`; exact environment, commands and source receipts are retained.
+
+Full16 remains a failed attempt: exit1 after 2188.584502250 seconds, log SHA256
+`6adee151e6890a9c45ca72e66626bf1bba63f1a43e934a08edac8c8a7d557130`.
+The reused property binary embedded another checkout's compile-time manifest root,
+so it wrote its passing report outside the active SDK checkout. Narrow17 reproduced
+the misplaced output; package-only cache repair18 and narrow19 passed before the
+complete20 rerun. No source, property validator, migration, ancestry or DCO guard
+was weakened. The precise internal Cargo freshness decision is not established.
+Future relocated/concurrent work uses checkout-specific build targets; the failed
+attempts and stale dependency information remain evidence rather than being erased.
+
+The retained
+[validation archive](../campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.tar.gz)
+and its
+[member manifest](../campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.manifest.json)
+contain 242 independently read-back verified members. Archive SHA256:
+`0f3346145529098b1e2c5b94ba2cf6cbc8d0468ea5865f9b2409b43deff18964`.
+The manifest records zero historical missing source bodies. One stale compiled
+property executable remains external under its recorded hash and location;
+its dependency information and misplaced report/log are archived. A bounded
+credential-pattern scan is not universal secret-proof certification.
+
+These terminal receipts supersede earlier pending gate status without rewriting
+its history. Final documentation checks, delivery review and PR214 merge remain
+pending. Installed-bin qualification proves packaging/executability; successful
+network reads used the direct fresh-process Node CLI. Synthetic configured-owner
+acceptance does not establish real Homewalk capture, server cold restart, positive
+native qualification, broader E-15/R1 completion or the MinIO security gate. The
+Homewalk producer bridge remains owned by the other laptop.
+
+## Final delivery review
+
+Final documentation check23 passed on unchanged delivery files in2.816seconds,
+log SHA256`e694fa6647714053cb1cf8f61fa7807cf581f634ba186e7f187e6d608b7a71b1`.
+Independent delivery Spec and Standards reviews found zero remaining blockers;
+the stale opening prerequisite status was corrected. Their exact reports and
+documentation receipt/log are retained alongside the archive. The raw skip index
+contains1087 matching log lines, not1087 distinct skipped tests. Only PR214 merge
+remains for this bounded delivery; broader product acceptance remains open.

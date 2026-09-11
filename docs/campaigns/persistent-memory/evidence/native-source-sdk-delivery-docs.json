@@ -1,0 +1,47 @@
+{
+  "command": [
+    "./scripts/mise.sh",
+    "exec",
+    "--",
+    "bash",
+    "-c",
+    "git diff --check && ./scripts/docs.sh links"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-explanation-client-20260911",
+  "environment_overrides": {
+    "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram/.cache/engram-tools",
+    "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+    "CARGO_TARGET_DIR": "/Users/rohanparmar/Desktop/engram-e05-current-identity-report/.cache/target",
+    "CARGO_BUILD_JOBS": "2",
+    "ENGRAM_BUILD_GIT_SHA": "4cfd92762cc740994dda47a256de54c08fac3ee1",
+    "ENGRAM_BUILD_GIT_DIRTY": "1",
+    "SOURCE_DATE_EPOCH": "1789131828",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ENGRAM_DATABASE_TEST_IMAGE": "sha256:7b03c974aff38e7dfbdb4544b0f07e584d97b26c862fa8eb8285f75154853998",
+    "PATH": "/Users/rohanparmar/Desktop/engram-explanation-client-20260911/.venv/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/rohanparmar/.codex/tmp/arg0/codex-arg0DSXZIJ:/Users/rohanparmar/.kimi-code/bin:/Users/rohanparmar/.grok/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/rohanparmar/.local/bin"
+  },
+  "before": {
+    "head": "4cfd92762cc740994dda47a256de54c08fac3ee1",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-15-explanation-client-20260911.md\n?? docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.manifest.json\n?? docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.tar.gz\n",
+    "sha256": {
+      "docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.manifest.json": "16e345b8f03d8e872ac2c83350ded1f22abf08e95de0d2c8349885a0b09c7b26",
+      "docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.tar.gz": "0f3346145529098b1e2c5b94ba2cf6cbc8d0468ea5865f9b2409b43deff18964",
+      "docs/engineering-ledger.md": "9c2c8d231cf3b65e95f9e04a9fea4207f8c778293c82ea150dd7e0f85b1fd3d2",
+      "docs/task-reports/E-15-explanation-client-20260911.md": "576f969c5de5202f88c20724c12c5546a04aa50b281a2c0ff56e3e91e7701d3e"
+    }
+  },
+  "after": {
+    "head": "4cfd92762cc740994dda47a256de54c08fac3ee1",
+    "status": " M docs/engineering-ledger.md\n M docs/task-reports/E-15-explanation-client-20260911.md\n?? docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.manifest.json\n?? docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.tar.gz\n",
+    "sha256": {
+      "docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.manifest.json": "16e345b8f03d8e872ac2c83350ded1f22abf08e95de0d2c8349885a0b09c7b26",
+      "docs/campaigns/persistent-memory/evidence/engram-native-source-sdk-validation-20260911.tar.gz": "0f3346145529098b1e2c5b94ba2cf6cbc8d0468ea5865f9b2409b43deff18964",
+      "docs/engineering-ledger.md": "9c2c8d231cf3b65e95f9e04a9fea4207f8c778293c82ea150dd7e0f85b1fd3d2",
+      "docs/task-reports/E-15-explanation-client-20260911.md": "576f969c5de5202f88c20724c12c5546a04aa50b281a2c0ff56e3e91e7701d3e"
+    }
+  },
+  "source_unchanged": true,
+  "exit_code": 0,
+  "elapsed_seconds": 2.8163744999910705,
+  "log_sha256": "e694fa6647714053cb1cf8f61fa7807cf581f634ba186e7f187e6d608b7a71b1"
+}

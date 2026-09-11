@@ -15646,3 +15646,19 @@ have narrow passing evidence in the
 A real configured-owner TCP/CLI test is prepared but unrun pending the shared
 runtime lease. Full E-15/R1, evidence resolution, root gates and delivery remain
 open. Homewalk bridge implementation stays with the other laptop.
+
+
+## 2026-09-11 — Public explanation client terminal validation
+
+Integrated clean4cfd927 passed default lint in 55.729 seconds, the full test gate
+in 1817.454 seconds, and all seven explicit persistence tests in 124.441 runner
+seconds, with unchanged source. The
+[task report](task-reports/E-15-explanation-client-20260911.md) retains exact
+commands/log hashes and the verified 242-member archive (SHA256
+`0f3346145529098b1e2c5b94ba2cf6cbc8d0468ea5865f9b2409b43deff18964`).
+Failed full16 and narrow17 exposed a reused property's embedded checkout path;
+package-only cache repair and a complete rerun passed without weakening checks.
+Historical attempts remain retained, with one hashed stale binary external.
+Documentation checks, final delivery review and PR214 merge remain pending.
+This bounded SDK/CLI acceptance does not close full E-15/R1, real Homewalk capture,
+positive native qualification or MinIO acceptance; bridge work stays on the other laptop.
