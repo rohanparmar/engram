@@ -51,10 +51,12 @@ current consent, retries/restart, real Homewalk capture or full R1 completion.
 The package test's fast path checks source staging and destination refusal.
 `ENGRAM_NATIVE_IMPORT_PACKAGE_INTEGRATION=1 python3 tests/native_import_package.py`
 additionally qualifies the offline build, self-contained sdist rebuild, isolated
-installation and installed help entry point. Use pinned Python 3.12/uv 0.12.1;
+installation, installed help entry point and one installed status GET against a
+synthetic loopback HTTP peer from outside the checkout. This proves that bounded
+package/network composition; configured Hub owner, process/database restart and
+real-site acceptance require their separate cases. Use pinned Python 3.12/uv 0.12.1;
 `ENGRAM_NATIVE_IMPORT_UV` can name the uv binary and
-`ENGRAM_NATIVE_IMPORT_WHEELHOUSE` can name a preverified wheelhouse. This test does
-not exercise installed-client network behavior.
+`ENGRAM_NATIVE_IMPORT_WHEELHOUSE` can name a preverified wheelhouse.
 
 For readable retained progress, use `engram-import status` with the same arguments
 and capability stdin as `receipt`. It issues one validated GET and prints JSON

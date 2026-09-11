@@ -92,3 +92,32 @@ binary-success sentence to submit/receipt; the canonical manifest is regenerated
 after that correction. All earlier source variants remain distinct. Actual three
 installed-owner/receiver/DB status selectors and final integrated gates remain
 pending; these focused results are not reassigned to a future merged head.
+
+
+## Actual combined owner and restart acceptance
+
+The combined source `3bd300c0b3e6e15f274131ad2966b91620558453` passed all
+three actual configured-owner/status cases, with clean unchanged receipts.
+Focused33 selects the original installed-owner and actual Hub restart journeys:
+each passes once with zero failures/ignores (126.88 and101.86 test seconds;
+251.933391584 runner seconds). Log SHA256
+`364a377f5fd35351c633a8b699794345fea0e83b7349fe8412acf01f7884fd9d`.
+These timings were slower than earlier predecessor runs; their cause remains
+unconfirmed and no comparative performance or deadlock-fix claim is made.
+
+Dedicated focused34 passes one installed-client/Hub/PostgreSQL restart case with
+zero ignores (33.95 test seconds;43.470774625 runner seconds), log SHA256
+`57ea13945c9b0147fdec6e46b4943ecf22155b28b4ea39441c315c8cbf78c5f8`.
+It observes a changed postmaster, unchanged database cluster/OID, actual public
+connection refusal while stopped, the restored original endpoint, exact retained
+receipt/status/effects and current-authority refusals. Both owned disposable
+container and volume were removed. Status remains a read-only view of the
+validated retained stage, not positive qualification or producer completion.
+
+Standards review identified one stale SDK README claim that package integration
+did not exercise installed networking. The documentation is corrected to name
+its single synthetic loopback GET and distinguish actual configured-owner and
+restart acceptance. No production/test behavior changes for that correction;
+canonical manifest is regenerated for the changed packaged README. Final
+combined gates, updated distributable package and delivery follow on the new
+frozen source. Earlier source/artifact receipts retain their exact identities.

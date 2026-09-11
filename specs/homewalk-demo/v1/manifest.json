@@ -438,7 +438,7 @@
     },
     {
       "path": "sdk/python/native-import/README.md",
-      "sha256": "39ed02e7b799e022e511d54a3fd359f543f22678276213c827f86a81e8fb35c8"
+      "sha256": "2a825a9e32187a14c72f2d69a2bc75bc06f593abefc70ae6085a13a6d10e2fe6"
     },
     {
       "path": "sdk/python/native-import/pyproject.toml",

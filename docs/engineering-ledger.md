@@ -15981,3 +15981,15 @@ binary commands and transport/authority semantics remain intact. Existing owner
 and both process-restart cases now assert exact status, unchanged inventories
 and revocation. Final combined gates are pending; one final suite covers this
 coherent installed progress/recovery slice and the exact evidence-storage fix.
+
+
+### E-03/E-15 installed status: actual combined restart proof
+
+Clean unchanged3bd300c passes focused33 original-owner+receiver cases (each1/0/0,
+251.933391584 runner seconds) and dedicated34 database restart (1/0/0,43.470774625s).
+Exact status/receipt/inventory, public refusal while PostgreSQL is stopped, same
+cluster/OID, changed postmaster and both owned cleanup confirmations are retained.
+Slow earlier-case timing remains unexplained; no performance result is inferred.
+The E-15 status report records hashes and source scope. Standards READMEP3 is
+corrected to describe actual package syntheticGET coverage; no runtime behavior
+changed. Canonical manifest/final gates and final-source distributable follow.
