@@ -235,3 +235,29 @@ canonical/import inventories. Synthetic MCAP is not real Homewalk capture.
 Predecessor SDKPR214 is now merged at
 `16708dc2d02a61b226855c41af44a34f06ff83bc`. Integrating that delivered base, frozen
 full lint/test/persistence and final reviews remain required for this slice.
+
+## Rollback and artifact provenance
+
+To disable this local draft reader, remove its separate
+`ENGRAM_LOCAL_NATIVE_EVIDENCE_CAPABILITY` setting and restart the Inspector; the
+route then refuses even if both headers are supplied. Existing identity and
+measurement reads keep their independent configuration. Coordinate clients on
+the pinned draft version before reverting the implementation commit; no migration
+or canonical data rewrite is needed. Preserve original evidence, retained imports,
+consent history and validation receipts. Disabling this read does not revoke or
+rewrite existing authority, change retention policy, or delete evidence.
+
+New source and tests use this repository's Apache-2.0 license. The resource test
+derives MCAP bytes at runtime from the existing pinned
+`adapters/mcap/fixtures/synthetic-two-channel.mcap`: it retains unchunked
+header/schema/channel/footer records and repeats the first synthetic message257
+times. The existing generator/provenance remains authoritative for that source;
+no external capture, checkpoint or new dependency is included. Browser artifacts
+record this repository's HTML/SDK/UI and explicitly synthetic replay responses.
+The cached Playwright CLI was executed as a tool, not redistributed as source or
+a package. Raw logs, fixture code and rendered evidence do not confer rights to
+real private captures or prove hardware/model qualification.
+
+Integrated lint33 failed only the new resource test's function-size rule. Its
+actual MCAP indexing setup was extracted into a test helper, preserving every
+boundary assertion and production ceiling. Final gates must validate this revision.

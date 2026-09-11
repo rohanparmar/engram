@@ -44,67 +44,9 @@ fn repeated_mcap(count: usize) -> Vec<u8> {
 fn native_evidence_preserves_256_selected_messages_and_refuses_257() {
     let bytes = repeated_mcap(257);
     let digest: [u8; 32] = Sha256::digest(&bytes).into();
-    let raw = index_bytes(
-        &bytes,
-        Some(AdapterByteSha256::from_bytes(digest)),
-        &IndexLimits {
-            max_file_bytes: 65_536,
-            max_record_bytes: 65_536,
-            max_chunks: 0,
-            max_decoded_chunk_bytes: 0,
-            max_total_decoded_chunk_bytes: 0,
-            max_schema_records: 1,
-            max_schema_bytes: 4096,
-            max_channel_records: 2,
-            max_message_records: 257,
-            max_message_bytes: 65_536,
-            max_metadata_records: 0,
-            max_metadata_bytes: 4096,
-            max_string_bytes: 4096,
-            max_attachment_records: 0,
-        },
-    )
-    .unwrap();
-    assert_eq!(raw.messages.len(), 257);
-    assert_eq!(raw.byte_integrity_sha256.as_bytes(), &digest);
     let event = Uuid::parse_str("01950000-0000-7000-8000-000000000002").unwrap();
     let content = ContentSha256::from_bytes(digest);
-    let channels = raw
-        .channels
-        .iter()
-        .map(|channel| {
-            McapChannel::new(
-                ChannelId::new(channel.id),
-                &channel.topic,
-                &channel.message_encoding,
-                channel.metadata.clone(),
-            )
-            .unwrap()
-        })
-        .collect();
-    let messages = raw
-        .messages
-        .iter()
-        .map(|message| {
-            McapMessage::new(
-                message.channel_id,
-                message.message_ordinal,
-                message.channel_message_ordinal,
-                message.log_time_ns,
-                message.publish_time_ns,
-            )
-        })
-        .collect();
-    let catalog = CatalogedMcap::new(
-        EvidenceId::new(*event.as_bytes()),
-        StableLocator::Local(LocalLocator::new("resource-test", "synthetic.mcap").unwrap()),
-        content,
-        raw.file_bytes,
-        PrivacyClass::SensitivePersonal,
-        channels,
-        messages,
-    )
-    .unwrap();
+    let catalog = indexed_catalog(&bytes, digest, event);
     let import = Uuid::parse_str("01950000-0000-7000-8000-000000000001").unwrap();
     let selection = NativeEvidenceSelection::new(import, event, 0).unwrap();
     for count in [256, 257] {
@@ -160,4 +102,67 @@ fn native_evidence_preserves_256_selected_messages_and_refuses_257() {
             }
         }
     }
+}
+
+fn indexed_catalog(bytes: &[u8], digest: [u8; 32], event: Uuid) -> CatalogedMcap {
+    let raw = index_bytes(
+        bytes,
+        Some(AdapterByteSha256::from_bytes(digest)),
+        &IndexLimits {
+            max_file_bytes: 65_536,
+            max_record_bytes: 65_536,
+            max_chunks: 0,
+            max_decoded_chunk_bytes: 0,
+            max_total_decoded_chunk_bytes: 0,
+            max_schema_records: 1,
+            max_schema_bytes: 4096,
+            max_channel_records: 2,
+            max_message_records: 257,
+            max_message_bytes: 65_536,
+            max_metadata_records: 0,
+            max_metadata_bytes: 4096,
+            max_string_bytes: 4096,
+            max_attachment_records: 0,
+        },
+    )
+    .unwrap();
+    assert_eq!(raw.messages.len(), 257);
+    assert_eq!(raw.byte_integrity_sha256.as_bytes(), &digest);
+    let content = ContentSha256::from_bytes(digest);
+    let channels = raw
+        .channels
+        .iter()
+        .map(|channel| {
+            McapChannel::new(
+                ChannelId::new(channel.id),
+                &channel.topic,
+                &channel.message_encoding,
+                channel.metadata.clone(),
+            )
+            .unwrap()
+        })
+        .collect();
+    let messages = raw
+        .messages
+        .iter()
+        .map(|message| {
+            McapMessage::new(
+                message.channel_id,
+                message.message_ordinal,
+                message.channel_message_ordinal,
+                message.log_time_ns,
+                message.publish_time_ns,
+            )
+        })
+        .collect();
+    CatalogedMcap::new(
+        EvidenceId::new(*event.as_bytes()),
+        StableLocator::Local(LocalLocator::new("resource-test", "synthetic.mcap").unwrap()),
+        content,
+        raw.file_bytes,
+        PrivacyClass::SensitivePersonal,
+        channels,
+        messages,
+    )
+    .unwrap()
 }
