@@ -154,3 +154,60 @@ log SHA256 `c715132159dced32540c55dd7164f0ca15640c1d746d5eeb12c2b5ddb11cbad1`.
 Independent post-fix Standards and Spec reviews each report zero open findings.
 The response-budget coverage finding is closed; full tests, persistence, durable
 delivery evidence and merge remain pending.
+
+
+## Terminal validation and retained delivery evidence
+
+Implementation candidate `84ce30983c42f8095e0361840452319c77db0130` passed the complete
+`env -u ENGRAM_DATABASE_TEST_IMAGE ./scripts/mise.sh exec -- just test` gate
+(receipt35,2101.647 seconds). Before and after were that same clean commit. Raw log
+SHA256: `a3e30a4bfa19528232b6bd2dd0216b58f5d0f7459ae6cd7a5ab98bc10d81e14d`.
+The terminal log records Foundation completion, four-language conformance and the
+256-case seeded property smoke PASS. Earlier phase summaries alone were not used
+as a substitute for this terminal result.
+
+Explicit `env -u ENGRAM_DATABASE_TEST_IMAGE ./scripts/mise.sh exec -- just memory-demo-persistence-test`
+then passed all seven tests (receipt36,87.067 runner seconds;86.839 test seconds),
+again clean/unchanged candidate. Raw log SHA256:
+`12a5c61c2abf5b1c97f9c8e8f20f99559aa38fd2eab3545231db84ee635a0799`.
+
+Lint34 was an unchanged dirty-source PASS, not a clean84ce309 run. Every implementation,
+gate and machine-contract byte matches the candidate. Exactly two subsequent
+append-only documentation changes—the task report and engineering ledger—are pinned
+by old/new hashes and retained bodies in the archive. No broader equivalence or
+clean-lint claim is made. Final delivery document validation remains separately
+recorded below when observed.
+
+The [evidence archive](../campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.tar.gz)
+and [member manifest](../campaigns/persistent-memory/evidence/engram-native-measurement-consumer-validation-20260911.manifest.json)
+retain completed command receipts/raw failures, source bodies, both review axes,
+browser replay artifacts, four-language outputs, property receipts and the verified
+implementation Git bundle. All306 regular members were read back byte-for-byte;
+archive SHA256 `8e30614a334b72a67307fa6f71bf11018b7a940354c52be98c83c74a8640aa10`.
+The bundle requires prerequisite `aba1a924e17df694625fbdff3c48ac76fec6365f`.
+
+Four historical intermediate dirty-file bodies are unavailable; their path/hash/receipt
+pairs remain explicitly listed in `final/historical-reconstruction.json`. Final
+committed code is reconstructible. Sampled before/after equality is not continuous
+source monitoring. `working/full-suite-skip-lines.json` indexes every raw line mentioning
+ignored/skipped cases, including aggregate summaries. Some general-run ignored DB
+cases ran earlier through explicit harness selectors; unobserved cases are not counted
+as executed. Raw logs preserve exact dispositions rather than inventing one total.
+An initial archive attempt stopped before creation because derived skip metadata used
+a runner-style key; the source-log key was clarified without changing any test evidence.
+
+Independent implementation Spec and Standards reviews have zero open findings; the
+response-budget finding is closed by actual HTTP and mutation evidence. This successor
+adds only documentation and evidence. Final delivery review/merge remain pending.
+These local synthetic/recorded tests do not close full E-07/R1, actual Homewalk capture,
+positive native/model qualification, physical dispatch or the separate MinIO security
+gate. Homewalk bridge ownership remains with the other laptop.
+
+
+Delivery documentation validation37 passed repository link checks, documentation
+self-tests and strict MkDocs in3.343 seconds with unchanged source. Its
+[receipt](../campaigns/persistent-memory/evidence/engram-native-measurement-consumer-delivery-docs-20260911.json)
+and [raw log](../campaigns/persistent-memory/evidence/engram-native-measurement-consumer-delivery-docs-20260911.log)
+postdate the immutable runtime archive. Log SHA256:
+`cbdcfc8c2146ce181724496af8979f8778a231bfcaaeeaeed043451391ef0500`.
+This validates delivery documentation, not additional runtime/native acceptance.
