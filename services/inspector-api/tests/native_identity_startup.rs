@@ -14,6 +14,17 @@ const MEASUREMENT_ENV: &[&str] = &[
 ];
 
 #[test]
+fn native_evidence_partial_configuration_refuses_startup_without_disclosing_values() {
+    startup_refuses_partial(false, &["ENGRAM_LOCAL_NATIVE_EVIDENCE_CAPABILITY"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn native_evidence_non_utf8_configuration_refuses_configured_inspector_startup() {
+    startup_refuses_partial(true, &["ENGRAM_LOCAL_NATIVE_EVIDENCE_CAPABILITY"]);
+}
+
+#[test]
 fn native_identity_partial_configuration_refuses_startup_without_disclosing_values() {
     startup_refuses_partial(false, IDENTITY_ENV);
 }

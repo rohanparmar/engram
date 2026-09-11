@@ -15646,3 +15646,18 @@ have narrow passing evidence in the
 A real configured-owner TCP/CLI test is prepared but unrun pending the shared
 runtime lease. Full E-15/R1, evidence resolution, root gates and delivery remain
 open. Homewalk bridge implementation stays with the other laptop.
+
+
+## 2026-09-11 — Native source evidence consumer in progress
+
+Implemented an additive import/Event/reference-ordinal metadata read through the
+current native owner, independent Inspector capabilities, typed public SDK/CLI
+and explicit Inspector action. Original-byte verification and final current-use
+checks precede buffered release; no canonical observation or qualification is
+created. The task report records boundary tests, exact-MCAP projection limits,
+source reviews and explicitly synthetic browser proof:
+[Native evidence consumer](task-reports/E-07-native-evidence-consumer-20260911.md).
+Actual configured-owner and grant/consent race tests compile but have not yet run
+under PostgreSQL. Root gates, full acceptance and merge remain pending. The SDK
+predecessor is still validating; Homewalk bridge implementation remains with the
+other laptop. Full E-07/E-15/R1 and decoded-media/positive qualification are open.

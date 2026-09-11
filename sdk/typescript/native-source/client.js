@@ -71,8 +71,7 @@ export function validateExactTime(value, label) {
   return value;
 }
 
-function identityTime(value) {
-  const label = "Native identity checked_at";
+function identityTime(value, label = "Native identity checked_at") {
   measurementObject(value, ["seconds", "nanos", "rfc3339"], label);
   if (typeof value.seconds !== "string" || typeof value.rfc3339 !== "string")
     throw new Error(`${label} must contain exact time strings.`);
@@ -616,5 +615,218 @@ export async function openNativeMeasurementReport(
   return validateNativeMeasurementReport(
     await nativeSourceJson(fetcher, url.href, options),
     id,
+  );
+}
+
+function evidenceOrdinal(value) {
+  if (
+    typeof value !== "string" ||
+    !/^(0|[1-9][0-9]{0,2})$/.test(value) ||
+    Number(value) > 255
+  )
+    throw new Error(
+      "Evidence reference ordinal must be canonical decimal zero through 255.",
+    );
+}
+
+export function validateNativeSourceEvidence(payload, expected = null) {
+  measurementObject(
+    payload,
+    [
+      "contract_version",
+      "import_id",
+      "checked_at",
+      "canonical_observations_available",
+      "semantic_media_decoded",
+      "request_sha256",
+      "source_policy_sha256",
+      "event_id",
+      "event_wire_sha256",
+      "reference_ordinal",
+      "evidence_id",
+      "selector_profile",
+      "content_sha256",
+      "file_bytes",
+      "privacy_class",
+      "topic",
+      "selection",
+      "messages",
+    ],
+    "Native source evidence",
+  );
+  if (
+    payload.contract_version !== "engram.native-source-evidence/draft-v1" ||
+    payload.canonical_observations_available !== false ||
+    payload.semantic_media_decoded !== false ||
+    payload.selector_profile !== "mcap-log-time-channel-order-half-open-v0"
+  )
+    throw new Error("Unsupported native source evidence contract.");
+  for (const field of ["import_id", "event_id", "evidence_id"])
+    measurementUuid(payload[field], field);
+  evidenceOrdinal(payload.reference_ordinal);
+  if (
+    expected &&
+    (payload.import_id !== expected.import_id ||
+      payload.event_id !== expected.event_id ||
+      payload.reference_ordinal !== expected.reference_ordinal)
+  )
+    throw new Error(
+      "Native source evidence names a different import or selector.",
+    );
+  identityTime(payload.checked_at, "Evidence checked at");
+  for (const field of [
+    "request_sha256",
+    "source_policy_sha256",
+    "event_wire_sha256",
+    "content_sha256",
+  ])
+    measurementHash(payload[field], field);
+  measurementU64(payload.file_bytes, "Evidence file bytes");
+  if (
+    ![
+      "PUBLIC",
+      "SITE_INTERNAL",
+      "PERSONAL",
+      "SENSITIVE_PERSONAL",
+      "RESTRICTED_OPERATIONAL",
+      "SAFETY_CRITICAL",
+    ].includes(payload.privacy_class)
+  )
+    throw new Error("Unsupported evidence privacy class.");
+  if (
+    typeof payload.topic !== "string" ||
+    payload.topic.length === 0 ||
+    !payload.topic.isWellFormed() ||
+    new TextEncoder().encode(payload.topic).length > 4096 ||
+    /[\u0000-\u001f\u007f-\u009f]/.test(payload.topic)
+  )
+    throw new Error("Evidence topic must retain bounded signed UTF-8 text.");
+  measurementObject(
+    payload.selection,
+    [
+      "start_time_ns",
+      "end_time_exclusive_ns",
+      "frame_start",
+      "frame_end_exclusive",
+    ],
+    "Evidence selection",
+  );
+  for (const [field, value] of Object.entries(payload.selection))
+    if (value !== null) measurementU64(value, field);
+  // Mirror the existing MCAP selector profile: no end-only or empty ranges.
+  for (const [start, end] of [
+    ["start_time_ns", "end_time_exclusive_ns"],
+    ["frame_start", "frame_end_exclusive"],
+  ]) {
+    const from = payload.selection[start],
+      to = payload.selection[end];
+    if (to !== null && (from === null || BigInt(to) <= BigInt(from)))
+      throw new Error(
+        "Evidence selector must contain increasing paired bounds.",
+      );
+  }
+  if (
+    payload.selection.frame_start === "18446744073709551615" &&
+    payload.selection.frame_end_exclusive === null
+  )
+    throw new Error(
+      "Evidence single-frame selector overflows its exclusive end.",
+    );
+  const withinSelection = (value, start, end) =>
+    start === null ||
+    (end === null
+      ? value === BigInt(start)
+      : value >= BigInt(start) && value < BigInt(end));
+  let previous = null,
+    channel = null;
+  const channelOrdinals = new Set();
+  const messages = array(payload.messages, "Evidence messages");
+  if (messages.length > 256)
+    throw new Error("Evidence message limit exceeded.");
+  for (const message of messages) {
+    measurementObject(
+      message,
+      [
+        "message_ordinal",
+        "channel_message_ordinal",
+        "channel_id",
+        "log_time_ns",
+        "publish_time_ns",
+      ],
+      "Evidence message",
+    );
+    for (const [field, value] of Object.entries(message))
+      measurementU64(value, field);
+    if (BigInt(message.channel_id) > 65535n)
+      throw new Error("Evidence channel ID exceeds uint16.");
+    const ordinal = BigInt(message.message_ordinal);
+    if (
+      (previous !== null && ordinal <= previous) ||
+      channelOrdinals.has(message.channel_message_ordinal) ||
+      (channel !== null && channel !== message.channel_id)
+    )
+      throw new Error(
+        "Evidence messages must retain unique physical order on one channel.",
+      );
+    if (
+      !withinSelection(
+        BigInt(message.log_time_ns),
+        payload.selection.start_time_ns,
+        payload.selection.end_time_exclusive_ns,
+      ) ||
+      !withinSelection(
+        BigInt(message.channel_message_ordinal),
+        payload.selection.frame_start,
+        payload.selection.frame_end_exclusive,
+      )
+    )
+      throw new Error("Evidence message lies outside its signed selector.");
+    previous = ordinal;
+    channel = message.channel_id;
+    channelOrdinals.add(message.channel_message_ordinal);
+  }
+  return payload;
+}
+
+export async function readNativeSourceEvidence(
+  apiBase,
+  importId,
+  eventId,
+  referenceOrdinal,
+  memoryCapability,
+  evidenceCapability,
+  fetcher = globalThis.fetch,
+  signal = null,
+) {
+  const memoryToken = requireCapability(memoryCapability, "Memory Inspector");
+  const evidenceToken = requireCapability(
+    evidenceCapability,
+    "Evidence Inspector",
+  );
+  measurementUuid(importId, "Import ID");
+  measurementUuid(eventId, "Event ID");
+  evidenceOrdinal(referenceOrdinal);
+  const url = apiUrl(
+    apiBase,
+    `/v1/homewalk/imports/${importId}/evidence/${eventId}/${referenceOrdinal}`,
+  );
+  const deadline = AbortSignal.timeout(35_000);
+  const options = {
+    headers: {
+      Accept: "application/json",
+      [MEMORY_CAPABILITY_HEADER]: memoryToken,
+      "X-Engram-Evidence-Capability": evidenceToken,
+    },
+    cache: "no-store",
+    redirect: "error",
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+  };
+  return validateNativeSourceEvidence(
+    await nativeSourceJson(fetcher, url.href, options),
+    {
+      import_id: importId,
+      event_id: eventId,
+      reference_ordinal: referenceOrdinal,
+    },
   );
 }

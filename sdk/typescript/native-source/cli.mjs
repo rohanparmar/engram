@@ -2,6 +2,7 @@
 import {
   openNativeIdentityReport,
   openNativeMeasurementReport,
+  readNativeSourceEvidence,
 } from "./client.js";
 
 class CliError extends Error {
@@ -13,16 +14,20 @@ class CliError extends Error {
 
 function argumentsForRead(args) {
   const [operation, ...options] = args;
+  const evidenceRead = operation === "evidence";
   if (
-    !["identity", "measurements"].includes(operation) ||
-    options.length !== 4
+    !["identity", "measurements", "evidence"].includes(operation) ||
+    options.length !== (evidenceRead ? 8 : 4)
   ) {
     throw new CliError("INVALID_ARGUMENTS");
   }
+  const allowed = evidenceRead
+    ? ["--api", "--import", "--event", "--ordinal"]
+    : ["--api", "--import"];
   const values = new Map();
   for (let index = 0; index < options.length; index += 2) {
     const key = options[index];
-    if (!["--api", "--import"].includes(key) || values.has(key)) {
+    if (!allowed.includes(key) || values.has(key)) {
       throw new CliError("INVALID_ARGUMENTS");
     }
     values.set(key, options[index + 1]);
@@ -55,10 +60,21 @@ function argumentsForRead(args) {
   ) {
     throw new CliError("INVALID_ARGUMENTS");
   }
-  return { operation, base: url.origin, importId };
+  const eventId = values.get("--event");
+  const ordinal = values.get("--ordinal");
+  if (
+    evidenceRead &&
+    (!/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      eventId ?? "",
+    ) ||
+      !/^(0|[1-9][0-9]{0,2})$/.test(ordinal ?? "") ||
+      Number(ordinal) > 255)
+  )
+    throw new CliError("INVALID_ARGUMENTS");
+  return { operation, base: url.origin, importId, eventId, ordinal };
 }
 
-async function readCapability() {
+async function readCapabilities(evidenceRead) {
   if (process.stdin.isTTY) throw new CliError("INVALID_CAPABILITY_INPUT");
   const chunks = [];
   let size = 0;
@@ -70,7 +86,7 @@ async function readCapability() {
   try {
     for await (const chunk of process.stdin) {
       size += chunk.length;
-      if (size > 258) {
+      if (size > (evidenceRead ? 516 : 258)) {
         chunk.fill(0);
         throw new CliError("INVALID_CAPABILITY_INPUT");
       }
@@ -78,10 +94,16 @@ async function readCapability() {
     }
     joined = Buffer.concat(chunks);
     const input = new TextDecoder("utf-8", { fatal: true }).decode(joined);
-    const token = input.replace(/\r?\n$/, "");
-    if (!/^[\x21-\x7e]{32,256}$/.test(token))
+    const content = input.replace(/\r?\n$/, "");
+    const tokens = evidenceRead ? content.split(/\r?\n/) : [content];
+    if (
+      tokens.length !== (evidenceRead ? 2 : 1) ||
+      tokens.some((token) => !/^[\x21-\x7e]{32,256}$/.test(token))
+    )
       throw new CliError("INVALID_CAPABILITY_INPUT");
-    return token;
+    if (evidenceRead && input.includes("\r\n") && /(?<!\r)\n/.test(input))
+      throw new CliError("INVALID_CAPABILITY_INPUT");
+    return tokens;
   } catch {
     throw new CliError("INVALID_CAPABILITY_INPUT");
   } finally {
@@ -93,15 +115,29 @@ async function readCapability() {
 }
 
 async function main() {
-  const { operation, base, importId } = argumentsForRead(process.argv.slice(2));
-  const token = await readCapability();
+  const { operation, base, importId, eventId, ordinal } = argumentsForRead(
+    process.argv.slice(2),
+  );
+  const [token, evidenceToken] = await readCapabilities(
+    operation === "evidence",
+  );
   let report;
   try {
     const read =
       operation === "identity"
         ? openNativeIdentityReport
         : openNativeMeasurementReport;
-    report = await read(base, importId, token);
+    report =
+      operation === "evidence"
+        ? await readNativeSourceEvidence(
+            base,
+            importId,
+            eventId,
+            ordinal,
+            token,
+            evidenceToken,
+          )
+        : await read(base, importId, token);
   } catch {
     // Upstream errors can contain URLs or response bytes. Never print them.
     throw new CliError("READ_UNAVAILABLE");

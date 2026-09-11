@@ -215,6 +215,108 @@ impl HomewalkAdmissionStore<'_> {
         .await
         .map_err(|_| Error::Database)?
     }
+
+    /// Resolve one admitted MCAP selector while preserving current native access.
+    /// All original-byte I/O completes before held consent locks; output is buffered.
+    /// # Errors
+    /// Refuses scope/selector/current-access mismatches, unavailable sources and bounded output overflow.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keep evidence preparation and final current-use checks in one ordered transaction"
+    )]
+    pub async fn consume_current_native_evidence(
+        &mut self,
+        secret: &CapabilitySecret,
+        candidates: &NativeReadCandidates,
+        profile: &WorldMemoryProfile,
+        native: &mut NativeImportOwner,
+        selection: super::NativeEvidenceSelection,
+    ) -> Result<super::NativeSourceEvidence, super::NativeEvidenceReadError> {
+        use super::NativeEvidenceReadError;
+        if candidates.imports.as_slice() != [selection.import] {
+            return Err(Error::AccessDenied.into());
+        }
+        tokio::time::timeout(Duration::from_secs(30), async {
+            let tx = self
+                .ledger
+                .client
+                .build_transaction()
+                .isolation_level(IsolationLevel::ReadCommitted)
+                .start()
+                .await
+                .map_err(|_| Error::Database)?;
+            let operator = self
+                .context
+                .event_context(self.context.operator_actor_id())?;
+            scope_transaction(&tx, &operator)
+                .await
+                .map_err(|_| Error::Database)?;
+            tx.batch_execute("SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='10s'")
+                .await
+                .map_err(|_| Error::Database)?;
+            let policy = self
+                .ledger
+                .local_candidate
+                .as_ref()
+                .ok_or(Error::InvalidConfiguration)?;
+            require_current_local_candidate(&tx, &operator, policy)
+                .await
+                .map_err(|_| Error::AccessDenied)?;
+            let before =
+                authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::MemoryRead)
+                    .await?;
+            if before.actor_id() != candidates.subject
+                || candidates.context.tenant_id() != self.context.tenant_id()
+                || candidates.context.site_id() != self.context.site_id()
+                || candidates.context.actor_id() != self.context.operator_actor_id()
+                || candidates.context.purpose() != self.context.purpose()
+                || Some(candidates.scope.privacy().as_str())
+                    != self
+                        .context
+                        .privacy_class()
+                        .as_str_name()
+                        .strip_prefix("PRIVACY_CLASS_")
+            {
+                return Err(NativeEvidenceReadError::Admission(Error::AccessDenied));
+            }
+            let sources = super::native::ReadSourceContext {
+                context: &self.context,
+                admission: &self.ledger.schema_admission,
+                policy,
+                secret,
+                profile,
+                evidence: self.evidence.as_deref(),
+            };
+            let mut prepared = native
+                .prepare_evidence_candidates(&tx, &sources, &candidates.imports, Some(selection))
+                .await?;
+            native
+                .recheck_read_candidates(&tx, &sources, &prepared)
+                .await?;
+            // No callback or new I/O: only the exact already-verified projection is returned.
+            let checked_at = super::native::database_time(&tx).await?;
+            native
+                .recheck_read_candidates(&tx, &sources, &prepared)
+                .await?;
+            require_current_local_candidate(&tx, &operator, policy)
+                .await
+                .map_err(|_| Error::AccessDenied)?;
+            let after =
+                authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::MemoryRead)
+                    .await?;
+            if before.actor_id() != after.actor_id()
+                || before.grant_id() != after.grant_id()
+                || before.role() != after.role()
+            {
+                return Err(NativeEvidenceReadError::Admission(Error::AccessDenied));
+            }
+            let evidence = prepared.take_evidence(checked_at, *policy.sha256())?;
+            tx.commit().await.map_err(|_| Error::Database)?;
+            Ok(evidence)
+        })
+        .await
+        .map_err(|_| Error::Database)?
+    }
 }
 
 // The canonical reader supplies coordinates, not permission. Reopen original

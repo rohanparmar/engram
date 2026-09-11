@@ -1,8 +1,8 @@
 //! Private native read batch. Preparation finishes receiver I/O before held locks.
 use super::mapping::mapping_inputs;
 use super::{
-    Error, HomewalkImportReceipt, LocalHomewalkContext, NativeImportAttempt, NativeImportFailure,
-    NativeImportOwner, NativeImportVerification, ReviewAccess, Uuid, WorldMemoryProfile,
+    Error, HomewalkImportReceipt, LocalHomewalkContext, NativeImportAttempt, NativeImportOwner,
+    NativeImportVerification, ReviewAccess, Uuid, WorldMemoryProfile,
 };
 use crate::events::scope_transaction;
 use crate::homewalk::admission::imports::{retained_native_import, ImportEvidenceVerifier};
@@ -49,6 +49,28 @@ struct PreparedImport {
     verified: NativeImportVerification,
     identities: Vec<ReviewedNativeIdentity>,
 }
+impl NativeReadBatch {
+    pub(in crate::homewalk::admission) fn take_evidence(
+        &mut self,
+        at: engram_core::claim::ExactTimestamp,
+        policy: [u8; 32],
+    ) -> Result<crate::homewalk::admission::NativeSourceEvidence, Error> {
+        if self.0.len() != 1 {
+            return Err(Error::AccessDenied);
+        }
+        let prepared = &mut self.0[0];
+        let evidence = prepared
+            .verified
+            .selected_evidence
+            .take()
+            .ok_or(Error::AccessDenied)?;
+        Ok(evidence.finish(
+            at,
+            *prepared.verified.retained.request().request_sha256(),
+            policy,
+        ))
+    }
+}
 impl NativeImportOwner {
     pub(in crate::homewalk::admission) async fn prepare_read_candidates(
         &mut self,
@@ -56,22 +78,33 @@ impl NativeImportOwner {
         context: &ReadSourceContext<'_, '_>,
         ids: &[Uuid],
     ) -> Result<NativeReadBatch, Error> {
+        self.prepare_evidence_candidates(tx, context, ids, None)
+            .await
+            .map_err(|error| match error {
+                crate::homewalk::admission::NativeEvidenceReadError::Admission(error) => error,
+                crate::homewalk::admission::NativeEvidenceReadError::ResourceLimit => {
+                    Error::AccessDenied
+                }
+            })
+    }
+
+    pub(in crate::homewalk::admission) async fn prepare_evidence_candidates(
+        &mut self,
+        tx: &Transaction<'_>,
+        context: &ReadSourceContext<'_, '_>,
+        ids: &[Uuid],
+        selected: Option<crate::homewalk::admission::NativeEvidenceSelection>,
+    ) -> Result<NativeReadBatch, crate::homewalk::admission::NativeEvidenceReadError> {
         if ids.len() > 32 || ids.windows(2).any(|pair| pair[0] >= pair[1]) {
-            return Err(Error::InvalidEnvelope);
+            return Err(Error::InvalidEnvelope.into());
         }
         let mut prepared = Vec::with_capacity(ids.len());
         for id in ids {
             let (wire, receipt) = retained_native_import(tx, context.context, *id).await?;
             let mut verified = self
-                .prepare_sources(&context.attempt(tx, &wire))
+                .prepare_sources_selected(&context.attempt(tx, &wire), selected)
                 .await
-                .map_err(|failure| match failure {
-                    NativeImportFailure::Admission(error) => error,
-                    NativeImportFailure::Evidence(
-                        super::EvidenceCatalogError::StorageUnavailable,
-                    ) => Error::Database,
-                    NativeImportFailure::Evidence(_) => Error::AccessDenied,
-                })?;
+                .map_err(crate::homewalk::admission::NativeEvidenceReadError::from)?;
             // A measurement-only native import has no identity obligation. Once
             // signed declarations or canonical mapping receipts exist, parsing
             // remains strict: missing/mismatched identity lineage is not absence.

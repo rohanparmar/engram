@@ -4,6 +4,8 @@ use axum::body::to_bytes;
 use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
 
+const EVIDENCE_CAPABILITY: &str = "native-source-evidence-cli-capability-0123456789";
+
 pub(super) struct Server {
     base: String,
     task: tokio::task::JoinHandle<()>,
@@ -14,14 +16,21 @@ impl Drop for Server {
     }
 }
 impl Server {
-    pub(super) async fn start(inspector: Arc<PostgresInspectorData>) -> Self {
+    pub(super) async fn start(inspector: Arc<PostgresInspectorData>, evidence: bool) -> Self {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
             .await
             .unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
-        let app = crate::inspector::router(
-            crate::inspector::InspectorHttpState::enabled(http::CAPABILITY, inspector).unwrap(),
-        );
+        let state =
+            crate::inspector::InspectorHttpState::enabled(http::CAPABILITY, inspector).unwrap();
+        let state = if evidence {
+            state
+                .with_native_evidence_capability(EVIDENCE_CAPABILITY)
+                .unwrap()
+        } else {
+            state
+        };
+        let app = crate::inspector::router(state);
         let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         Self { base, task }
     }
@@ -67,7 +76,62 @@ impl Server {
 
     async fn invoke(&self, import: Uuid) -> (bool, Vec<u8>, Vec<u8>) {
         let base = self.base.clone();
-        tokio::task::spawn_blocking(move || run(&base, import))
+        tokio::task::spawn_blocking(move || run(&base, import, None))
+            .await
+            .unwrap()
+    }
+
+    pub(super) async fn check_evidence_success(&self, import: Uuid, expected: serde_json::Value) {
+        let (success, stdout, stderr) = self.invoke(import).await;
+        assert!(success && stderr.is_empty());
+        let measurements: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+        let selector = &measurements["measurement_sources"][0]["source_evidence"][0];
+        let event = Uuid::parse_str(selector["event_id"].as_str().unwrap()).unwrap();
+        let ordinal = u8::try_from(selector["evidence_ref_ordinal"].as_u64().unwrap()).unwrap();
+        assert_eq!(expected["event_id"], event.to_string());
+        assert_eq!(expected["reference_ordinal"], ordinal.to_string());
+        for _ in 0..2 {
+            let before = chrono::Utc::now();
+            let (success, stdout, stderr) = self.invoke_evidence(import, event, ordinal).await;
+            let after = chrono::Utc::now();
+            assert!(
+                success,
+                "fresh evidence CLI must consume the genuinely configured owner"
+            );
+            assert!(stderr.is_empty());
+            let mut actual: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+            let time = actual
+                .as_object_mut()
+                .unwrap()
+                .remove("checked_at")
+                .unwrap();
+            let checked =
+                chrono::DateTime::parse_from_rfc3339(time["rfc3339"].as_str().unwrap()).unwrap();
+            assert!(before <= checked && checked <= after);
+            assert_eq!(time["seconds"], checked.timestamp().to_string());
+            assert_eq!(time["nanos"], checked.timestamp_subsec_nanos());
+            assert_eq!(
+                actual, expected,
+                "all metadata fields match original MCAP and admitted provenance"
+            );
+        }
+    }
+
+    pub(super) async fn check_evidence_denied(&self, import: Uuid, event: Uuid) {
+        let (success, stdout, stderr) = self.invoke_evidence(import, event, 0).await;
+        assert!(!success);
+        assert!(stdout.is_empty());
+        assert_eq!(stderr, b"{\"error\":{\"code\":\"READ_UNAVAILABLE\"}}\n");
+    }
+
+    async fn invoke_evidence(
+        &self,
+        import: Uuid,
+        event: Uuid,
+        ordinal: u8,
+    ) -> (bool, Vec<u8>, Vec<u8>) {
+        let base = self.base.clone();
+        tokio::task::spawn_blocking(move || run(&base, import, Some((event, ordinal))))
             .await
             .unwrap()
     }
@@ -100,22 +164,37 @@ fn bounded_output(reader: impl Read, limit: u64) -> Vec<u8> {
             .any(|value| value == http::CAPABILITY.as_bytes()),
         "CLI must not disclose its capability"
     );
+    assert!(!bytes
+        .windows(EVIDENCE_CAPABILITY.len())
+        .any(|value| value == EVIDENCE_CAPABILITY.as_bytes()));
     bytes
 }
 
-fn run(base: &str, import: Uuid) -> (bool, Vec<u8>, Vec<u8>) {
+fn run(base: &str, import: Uuid, evidence: Option<(Uuid, u8)>) -> (bool, Vec<u8>, Vec<u8>) {
     let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../sdk/typescript/native-source/cli.mjs");
+    let mut command = Command::new("node");
+    command.arg(script).args([
+        if evidence.is_some() {
+            "evidence"
+        } else {
+            "measurements"
+        },
+        "--api",
+        base,
+        "--import",
+        &import.to_string(),
+    ]);
+    if let Some((event, ordinal)) = evidence {
+        command.args([
+            "--event",
+            &event.to_string(),
+            "--ordinal",
+            &ordinal.to_string(),
+        ]);
+    }
     let mut child = OwnedChild(
-        Command::new("node")
-            .arg(script)
-            .args([
-                "measurements",
-                "--api",
-                base,
-                "--import",
-                &import.to_string(),
-            ])
+        command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -124,6 +203,10 @@ fn run(base: &str, import: Uuid) -> (bool, Vec<u8>, Vec<u8>) {
     );
     let mut input = child.0.stdin.take().unwrap();
     input.write_all(http::CAPABILITY.as_bytes()).unwrap();
+    if evidence.is_some() {
+        input.write_all(b"\n").unwrap();
+        input.write_all(EVIDENCE_CAPABILITY.as_bytes()).unwrap();
+    }
     drop(input);
     let stdout = child.0.stdout.take().unwrap();
     let stderr = child.0.stderr.take().unwrap();

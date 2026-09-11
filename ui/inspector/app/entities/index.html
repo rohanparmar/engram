@@ -220,6 +220,25 @@
           Measurements use the same import and current Memory capability.
         </p>
         <div id="native-measurements-results" tabindex="-1"></div>
+        <label class="field"
+          ><span>Native source evidence capability</span>
+          <input
+            id="native-evidence-capability"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="native-evidence-help"
+          />
+        </label>
+        <p id="native-evidence-help">
+          Use the separately configured native source evidence credential. It
+          stays in page memory. Select Open evidence metadata after checking
+          measurements.
+        </p>
+        <p id="native-evidence-status" role="status" aria-live="polite">
+          No evidence metadata requested.
+        </p>
+        <div id="native-evidence-results" tabindex="-1" aria-busy="false"></div>
       </section>
     </main>
     <script type="module" src="../memory-inspector.js"></script>

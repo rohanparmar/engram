@@ -165,3 +165,63 @@ export function openNativeMeasurementReport(
   fetcher?: typeof globalThis.fetch,
   signal?: AbortSignal | null,
 ): Promise<NativeMeasurementExplanation>;
+
+/** Exact current, import-scoped MCAP selector metadata; no private source locator. */
+export interface NativeSourceEvidence {
+  contract_version: "engram.native-source-evidence/draft-v1";
+  import_id: string;
+  checked_at: ExactInspectorTime;
+  canonical_observations_available: false;
+  semantic_media_decoded: false;
+  request_sha256: string;
+  source_policy_sha256: string;
+  event_id: string;
+  event_wire_sha256: string;
+  /** Canonical decimal zero through 255. */
+  reference_ordinal: string;
+  evidence_id: string;
+  selector_profile: "mcap-log-time-channel-order-half-open-v0";
+  content_sha256: string;
+  file_bytes: string;
+  privacy_class:
+    | "PUBLIC"
+    | "SITE_INTERNAL"
+    | "PERSONAL"
+    | "SENSITIVE_PERSONAL"
+    | "RESTRICTED_OPERATIONAL"
+    | "SAFETY_CRITICAL";
+  topic: string;
+  selection: {
+    start_time_ns: string | null;
+    end_time_exclusive_ns: string | null;
+    frame_start: string | null;
+    frame_end_exclusive: string | null;
+  };
+  messages: {
+    message_ordinal: string;
+    channel_message_ordinal: string;
+    channel_id: string;
+    log_time_ns: string;
+    publish_time_ns: string;
+  }[];
+}
+
+export function validateNativeSourceEvidence(
+  payload: unknown,
+  expected?: {
+    import_id: string;
+    event_id: string;
+    reference_ordinal: string;
+  } | null,
+): NativeSourceEvidence;
+/** Separate MemoryRead and evidence credentials, header-only; exact selector correlation. */
+export function readNativeSourceEvidence(
+  apiBase: string,
+  importId: string,
+  eventId: string,
+  referenceOrdinal: string,
+  memoryCapability: string,
+  evidenceCapability: string,
+  fetcher?: typeof globalThis.fetch,
+  signal?: AbortSignal | null,
+): Promise<NativeSourceEvidence>;
