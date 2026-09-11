@@ -1,0 +1,237 @@
+"""Inventory now; assemble only after exact terminal validation and source bundle."""
+from pathlib import Path
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import runpy
+import subprocess
+import tarfile
+
+ROOT = Path('/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912')
+WORK = Path('/tmp/engram-pg-build-identity-20260912')
+AB = Path('/tmp/engram-version-build-ab-20260912')
+OUT = Path(__file__).parent
+HEAD = 'e5fde900f35703150dd90c726132ad7c40c2602d'
+BASE = '5d8065760b58aacefcc40e3177f4ece837d5ec1e'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('mode', choices=('inventory', 'assemble'))
+parser.add_argument('--bundle', type=Path)
+parser.add_argument('--output', type=Path, required=True)
+args = parser.parse_args()
+assert not args.output.exists(), 'Output directory must be new'
+
+def sha(body):
+    return hashlib.sha256(body).hexdigest()
+
+def git(*argv):
+    return subprocess.check_output(['git', *argv], cwd=ROOT)
+
+def write_json(path, value):
+    with path.open('x') as file:
+        json.dump(value, file, indent=2)
+        file.write('\n')
+
+assert git('rev-parse', 'HEAD').decode().strip() == HEAD
+assert not git('status', '--porcelain')
+subprocess.run(['git', 'merge-base', '--is-ancestor', BASE, HEAD], cwd=ROOT, check=True)
+selected = {}
+excluded = []
+pending = []
+
+def add(name, origin, body):
+    assert name not in selected and not name.startswith('/') and '..' not in Path(name).parts
+    selected[name] = (str(origin), body)
+
+def derived(name, value):
+    add(name, 'derived evidence index', (json.dumps(value, indent=2) + '\n').encode())
+
+# Final gate labels and commands are explicit; copied JSON in source snapshots
+# is never recursively interpreted as a new run receipt.
+commands = {
+    '21-final-focused': ['env', '-u', 'ENGRAM_DATABASE_TEST_IMAGE', str(ROOT / '.venv/bin/python3'), 'tests/pg_build_identity.py'],
+    **{label: ['env', '-u', 'ENGRAM_DATABASE_TEST_IMAGE', './scripts/mise.sh', 'exec', '--', 'just', target]
+       for label, target in [('22-fmt', 'fmt'), ('23-lint', 'lint'), ('24-full', 'test')]},
+}
+gates = {}
+for label, command in commands.items():
+    receipt_path = WORK / (label + '.json')
+    if not receipt_path.exists() and label == '24-full' and args.mode == 'inventory':
+        pending.append('24-full terminal receipt; live raw log not opened')
+        continue
+    receipt = json.loads(receipt_path.read_bytes())
+    assert receipt['command'] == command
+    assert receipt['exit_code'] == 0 and receipt['source_unchanged'] is True
+    assert receipt['before'] == receipt['after']
+    assert receipt['before']['head'] == HEAD and receipt['before']['status'] == '' and receipt['before']['files']
+    assert sha((WORK / (label + '.log')).read_bytes()) == receipt['log_sha256']
+    gates[label] = receipt
+if '24-full' in gates:
+    assert 'Foundation test gate completed.' in (WORK / '24-full.log').read_text().splitlines()
+    disposition = json.loads((WORK / 'full24-dispositions.json').read_text())
+    assert disposition['tested_source'] == HEAD
+    assert disposition['source_log_sha256'] == gates['24-full']['log_sha256']
+    assert disposition['selected_cases'] and 'version_compilation_markers' in disposition['selected_cases'][0]
+else:
+    pending.append('source bundle and terminal full24 disposition remain required')
+
+# Fail closed on unexpected evidence directories; prune known caches before
+# any link inspection. No donor archives, cache trees or arbitrary tar allowance.
+def walk_error(error):
+    raise error
+
+for directory, dirs, files in os.walk(WORK, followlinks=False, onerror=walk_error):
+    for name in list(dirs):
+        path = Path(directory) / name
+        if name in {'.git', '.cache', '.venv', 'node_modules', 'target', '__pycache__'}:
+            excluded.append({'path': str(path.relative_to(WORK)), 'reason': 'owned cache/runtime tree; not evidence'})
+            dirs.remove(name)
+        else:
+            assert not path.is_symlink(), path
+    for name in files:
+        path = Path(directory) / name
+        relative = path.relative_to(WORK).as_posix()
+        assert not path.is_symlink() and path.is_file(), path
+        if relative == '24-full.log' and '24-full' not in gates:
+            continue
+        if args.bundle is not None and path == args.bundle:
+            continue  # Exact bundle is verified and added separately below.
+        assert not name.endswith(('.tar.gz', '.bundle', '.part')), ('unexpected archive input', path)
+        body = path.read_bytes()
+        if re.fullmatch('[0-9a-f]{64}', name):
+            assert sha(body) == name, ('hash-named source body mismatch', path)
+        add('working/' + relative, path, body)
+
+ab_index = json.loads((AB / 'member-sha256.json').read_text())
+assert len(ab_index) == 22 and len({m['path'] for m in ab_index}) == 22
+for member in ab_index:
+    relative = Path(member['path'])
+    assert not relative.is_absolute() and '..' not in relative.parts
+    path = AB / relative
+    assert path.is_file() and not path.is_symlink()
+    body = path.read_bytes()
+    assert len(body) == member['bytes'] and sha(body) == member['sha256']
+    add('historical-ab/' + relative.as_posix(), path, body)
+add('historical-ab/member-sha256.json', AB / 'member-sha256.json', (AB / 'member-sha256.json').read_bytes())
+
+pairs = []
+def receipt_pair(receipt_name, log_name, hash_key='log_sha256'):
+    record = json.loads(selected[receipt_name][1])
+    assert sha(selected[log_name][1]) == record[hash_key], receipt_name
+    pairs.append({'receipt': receipt_name, 'log': log_name, 'sha256': record[hash_key],
+                  'exit_code': record.get('exit_code'), 'commands': record.get('commands'),
+                  'scope': 'original receipt scope; final clean-head claims apply only to explicit final gates'})
+
+# Supported own schemas: command receipts;10 commands-array source proof;
+# integration receipts;19 generator receipts;20 merge's explicit log mapping;
+#16 source_log_sha256 reconciliation. Early raw checks have no manufactured receipts.
+labels = ['05-syntax', '06-focused', '08-manifest-write', '09-manifest-verify', '10-clean-phase',
+          '11-setup-cache', '12-setup-python', '13-setup-javascript', '14-setup-cargo-cache',
+          '17-focused-postgres', '18-fmt', *gates]
+for label in labels:
+    receipt_pair('working/' + label + '.json', 'working/' + label + '.log')
+for label in ['01-merge', '02-stage', '03-commit']:
+    prefix = 'working/15-delivered-integration/' + label
+    receipt_pair(prefix + '.json', prefix + '.log')
+for label in ['manifest-write', 'manifest-check']:
+    prefix = 'working/19-format-repair/' + label
+    receipt_pair(prefix + '.json', prefix + '.log')
+receipt_pair('working/20-planning-integration/merge-receipt.json', 'working/20-planning-integration/merge.log')
+receipt_pair('working/20-planning-integration/committed-delta-whitespace.json', 'working/20-planning-integration/committed-delta-whitespace.log')
+receipt_pair('working/16-guard-cost/result.json', 'working/16-guard-cost/probe.log', 'source_log_sha256')
+for member in ab_index:
+    if member['path'].startswith('receipts/'):
+        receipt_pair('historical-ab/' + member['path'], 'historical-ab/logs/' + Path(member['path']).stem + '.log')
+
+bundle_info = None
+if args.mode == 'assemble':
+    assert len(gates) == 4 and not pending and args.bundle is not None
+    assert args.bundle.is_file() and not args.bundle.is_symlink()
+    body = args.bundle.read_bytes()
+    verified = subprocess.run(['git', 'bundle', 'verify', str(args.bundle)], cwd=ROOT, capture_output=True, check=True)
+    heads = git('bundle', 'list-heads', str(args.bundle)).decode()
+    assert heads == HEAD + ' HEAD\n'
+    required = [line[1:].split(' ', 1)[0] for line in body.split(b'\n\n', 1)[0].decode().splitlines() if line.startswith('-')]
+    assert required
+    for revision in required:
+        subprocess.run(['git', 'merge-base', '--is-ancestor', revision, BASE], cwd=ROOT, check=True)
+    bundle_info = {'head': HEAD, 'prerequisite': BASE, 'actual_boundaries': required, 'advertisement': heads,
+                   'verification': (verified.stdout + verified.stderr).decode(), 'sha256': sha(body),
+                   'scope': 'Incremental source objects require actual delivered5d ancestry; parent archives not recopied.'}
+    add('final/tested-source.bundle', args.bundle, body)
+
+limitations = [
+    'Historical A/B is clean7daad, guard-cost16/PG17 are clean267, final21-24 are cleane5; never reassigned.',
+    'Early01 missing-helper RED and02 failing implementation are retained;03/04 are successful raw logs, not failures.',
+    'Early01-04 lack contemporaneous complete formal snapshots;07 default generator checker drift has raw output but no independently captured process status.',
+    'Formatter18 command0/stability2 mutations and exact original/restored bytes remain explicit.',
+    'Copied source JSON under final-source, frozen-source and hash bodies is historical source, not newly executed receipts or transitive storage admission.',
+    'Full-repository snapshot hashes reference their recorded Git source and prerequisites; this archive does not claim every parent source body is copied independently.',
+    'No additional explicit persistence gate. Selected full-suite cases, ordinary ignored tests and raw skip matches remain distinct.',
+    'Compile markers and three no-op pairs are observations, not a controlled full-suite speed comparison.',
+]
+derived('final/provenance.json', {'candidate': HEAD, 'prerequisite': BASE, 'bundle': bundle_info,
+                                'gate_log_sha256': {k: v['log_sha256'] for k, v in gates.items()},
+                                'receipt_pairs': pairs, 'ab_indexed_bodies': 22, 'excluded': excluded,
+                                'pending': pending, 'limitations': limitations})
+args.output.mkdir()
+manifest = {'candidate': HEAD, 'prerequisite': BASE, 'mode': args.mode, 'pending': pending,
+            'receipt_pairs': len(pairs), 'ab_indexed_bodies': 22, 'excluded': excluded, 'limitations': limitations,
+            'members': [{'path': name, 'source': source, 'bytes': len(body), 'sha256': sha(body)}
+                        for name, (source, body) in sorted(selected.items())]}
+if args.mode == 'inventory':
+    write_json(args.output / 'inventory.json', manifest)
+    print(json.dumps({k: v for k, v in manifest.items() if k != 'members'}))
+    raise SystemExit(0)
+
+# Tooling remains outside live working evidence; a frozen copy enters only now.
+for tooling_name in ['assemble.py', 'store.py', 'preparation-handoff.md', 'preparation-index.json',
+                     'inventory-01.log', 'inventory-01/inventory.json', 'inventory-01/assembler-source.py.txt',
+                     'inventory-02.log', 'inventory-02/inventory.json', 'assembler-pre-final.py.txt']:
+    tooling = OUT / tooling_name
+    add('final/tooling/' + tooling_name, tooling, tooling.read_bytes())
+# Finalized preparation reviews are retained without copying output archives.
+if (OUT / 'reviews').exists():
+    for directory, dirs, files in os.walk(OUT / 'reviews', followlinks=False, onerror=walk_error):
+        assert all(not (Path(directory) / name).is_symlink() for name in dirs)
+        for name in files:
+            path = Path(directory) / name
+            assert path.is_file() and not path.is_symlink()
+            add('final/preparation-reviews/' + path.relative_to(OUT / 'reviews').as_posix(), path, path.read_bytes())
+scanner_path = ROOT / 'scripts/check_secrets.py'
+scanner = runpy.run_path(str(scanner_path))
+text_members, binary_members = [], []
+for name, (_, body) in list(selected.items()):
+    try:
+        if b'\0' in body:
+            raise UnicodeError()
+        text = body.decode('utf-8')
+    except UnicodeError:
+        binary_members.append({'path': name, 'sha256': sha(body)})
+        continue
+    findings = scanner['scan_text'](name, text)
+    assert not findings, findings
+    text_members.append(name)
+derived('final/auxiliary-text-scan.json', {'scanner_sha256': sha(scanner_path.read_bytes()),
+    'text_members': text_members, 'binary_members': binary_members, 'findings': [],
+    'scope': 'Canonical UTF8 text rule scan only; stored-tree scan follows separately. Not binary inspection.'})
+assert git('rev-parse', 'HEAD').decode().strip() == HEAD and not git('status', '--porcelain')
+archive = args.output / 'engram-pg-build-identity-validation-20260912.tar.gz'
+with archive.open('xb') as file, tarfile.open(fileobj=file, mode='w:gz') as tar:
+    for name, (_, body) in sorted(selected.items()):
+        info = tarfile.TarInfo(name)
+        info.size, info.mode, info.mtime = len(body), 0o644, 0
+        tar.addfile(info, io.BytesIO(body))
+with tarfile.open(archive) as tar:
+    members = tar.getmembers()
+    assert len(members) == len(selected) == len({m.name for m in members})
+    for member in members:
+        assert member.isfile() and member.name in selected
+        assert tar.extractfile(member).read() == selected[member.name][1]
+manifest.update(archive_bytes=archive.stat().st_size, archive_sha256=sha(archive.read_bytes()),
+                members=[{'path': name, 'source': source, 'bytes': len(body), 'sha256': sha(body)}
+                         for name, (source, body) in sorted(selected.items())])
+write_json(archive.with_name(archive.name.replace('.tar.gz', '.manifest.json')), manifest)
+print(json.dumps({k: v for k, v in manifest.items() if k != 'members'}))

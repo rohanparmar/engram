@@ -1,0 +1,85 @@
+"""Retain explicit finalized review inputs; no scanning, tests or archive changes."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import subprocess
+
+ROOT = Path('/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912')
+TESTED = 'e5fde900f35703150dd90c726132ad7c40c2602d'
+LIMIT = 5 * 1024 * 1024
+REPORT = ROOT / 'docs/task-reports/M0-002-pg-build-identity-20260912.md'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--reviewed-head', required=True)
+parser.add_argument('--spec-review', type=Path, required=True)
+parser.add_argument('--standards-review', type=Path, required=True)
+parser.add_argument('--report-body', type=Path, required=True)
+parser.add_argument('--disposition', type=Path, required=True, help='Final factual review disposition, supplied explicitly')
+parser.add_argument('--files', type=Path, nargs='*', default=[])
+args = parser.parse_args()
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT)
+
+def sha(body):
+    return hashlib.sha256(body).hexdigest()
+
+assert git('rev-parse', 'HEAD').decode().strip() == args.reviewed_head
+assert not git('status', '--porcelain')
+subprocess.run(['git', 'merge-base', '--is-ancestor', TESTED, args.reviewed_head], cwd=ROOT, check=True)
+assert all(path.startswith('docs/') for path in git('diff', '--name-only', TESTED, args.reviewed_head).decode().splitlines())
+packet = ROOT / 'docs/campaigns/persistent-memory/evidence/pg-build-identity-final-review-20260912'
+assert not packet.exists()
+for path in [packet.parent, *packet.parent.parents]:
+    assert not path.is_symlink(), path
+inputs = [args.spec_review, args.standards_review, args.report_body, args.disposition, *args.files]
+prepared = {}
+members = []
+for source in inputs:
+    assert source.is_absolute() and source.is_file() and not source.is_symlink(), source
+    # macOS's system /tmp alias is the declared evidence root, not an input link.
+    assert all(not parent.is_symlink() or (parent == Path('/tmp') and parent.resolve() == Path('/private/tmp'))
+               for parent in source.parents), source
+    body = source.read_bytes()
+    assert len(body) <= LIMIT
+    name = source.name + '.txt' if source.suffix in {'.py', '.md'} else source.name
+    assert name not in {'INDEX.json', 'README.md'} and name not in prepared, name
+    assert '/' not in name and name not in {'.', '..'}
+    prepared[name] = body
+    members.append({'path': name, 'source': str(source), 'bytes': len(body), 'sha256': sha(body)})
+assert args.report_body.read_bytes() == REPORT.read_bytes(), 'Original report must match reviewed source exactly'
+for review in [args.spec_review, args.standards_review]:
+    assert args.reviewed_head.encode() in review.read_bytes(), 'Review must identify the exact reviewed head'
+disposition = args.disposition.read_text(encoding='utf-8').strip()
+assert disposition and len(disposition) <= 5000
+index = {'reviewed_documentation_head': args.reviewed_head, 'tested_source': TESTED,
+         'spec_review_sha256': sha(args.spec_review.read_bytes()),
+         'standards_review_sha256': sha(args.standards_review.read_bytes()),
+         'disposition_sha256': sha(args.disposition.read_bytes()), 'members': members,
+         'scope': 'Finalized explicit records only; discovery paths and exact original bytes retained. Not another runtime result.'}
+index_bytes = (json.dumps(index, indent=2) + '\n').encode()
+assert len(index_bytes) <= LIMIT
+prepared['INDEX.json'] = index_bytes
+prepared['README.md'] = b'Final independent review records are retained as exact raw bytes. Python and original Markdown use .py.txt and .md.txt storage names. INDEX.json maps portable storage paths to original discovery paths and SHA256 identities. Original report text is historical; no relative-link reinterpretation or executable-source treatment is intended.\n'
+append = f'''\n\n## Final independent delivery review records
+
+Reviews identify documentation head `{args.reviewed_head}`; non-documentation
+source remains exact tested `{TESTED}`. Their
+[portable raw-record index](../campaigns/persistent-memory/evidence/pg-build-identity-final-review-20260912/INDEX.json)
+retains both original reviews, supplied factual disposition and original report
+bytes. Review dates/heads and earlier validation receipts retain their own scope.
+
+{disposition}
+'''
+packet.mkdir()
+for name, body in prepared.items():
+    with (packet / name).open('xb') as file:
+        file.write(body)
+    assert (packet / name).read_bytes() == body
+with REPORT.open('a') as file:
+    file.write(append)
+with (ROOT / 'docs/engineering-ledger.md').open('a') as file:
+    file.write(f'\n\n### 2026-09-12 — M0-002 final independent review records\n\nReviewed documentation head `{args.reviewed_head}` retains exact non-documentation source `{TESTED}`. The final-review portable index preserves exact Spec/Standards inputs and original report as rawtext; no archive/preparation packet was rewritten.\n\n{disposition}\n')
+print(json.dumps({'reviewed_head': args.reviewed_head, 'tested_source': TESTED,
+                  'packet': str(packet), 'index_sha256': sha(index_bytes), 'members': len(members),
+                  'new_runtime_or_scanner_result': False}))

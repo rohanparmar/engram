@@ -1,0 +1,34 @@
+[task/M0-002-pg-build-identity-20260912 fbb64ba] M0-002: retain complete PG build identity validation
+ 34 files changed, 3348 insertions(+)
+ create mode 100644 docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.manifest.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.storage.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.tar.gz.part001
+ create mode 100644 docs/campaigns/persistent-memory/evidence/engram-pg-build-identity-validation-20260912.tar.gz.part002
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/25-dispositions-after.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/25-dispositions-before.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/25-dispositions.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/25-dispositions.log
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/26-source-bundle-after.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/26-source-bundle-before.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/26-source-bundle.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/26-source-bundle.log
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/27-assemble-after.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/27-assemble-before.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/27-assemble.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/27-assemble.log
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/INDEX.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/PREPARATION_SPEC.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/PREPARATION_SPEC.md.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/PREPARATION_STANDARDS.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/PREPARATION_STANDARDS.md.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/README.md
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/assemble.py.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/final-retention-prep.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/final-retention-prep.md.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/post.py.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/preparation-handoff.md.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/preparation-index.json
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/retain-final-initial.py.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/retain-final.py.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/store.py.txt
+ create mode 100644 docs/campaigns/persistent-memory/evidence/pg-build-identity-delivery-20260912/verify-final.py.txt

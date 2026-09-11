@@ -16033,3 +16033,46 @@ Retained the reviewed unaccepted Seaweed replacement RFC, brief, exact19-body pl
 ## 2026-09-12 — M0-011 planning retention review evidence
 
 Retained both zero-finding independent reviews of clean e7e9a4e and original scoped receipts/logs in the planning packet delivery-evidence manifest. Prior source and draft bytes are preserved; failures/patch-context whitespace remain explicit. Final narrow clean-head scans follow externally. No recursive snapshots, integration/runtime/hosted acceptance, owner designation or storage adoption is claimed.
+
+
+### 2026-09-12 — M0-002 bounded PostgreSQL selector identity preparation
+
+The user-authorized harness follow-up retains all existing selector commands and
+one-case assertions while scoping supported fixed build identity to initially
+clean, override-free phases. Public identity plus exact tracked bytes/path/mode
+checks run before and after every child; explicit overrides and initially dirty
+checkouts pass through unchanged. Seven focused no-PG tests and shell syntax
+pass; missing-helper RED and the corrected `/var` symlink setup defect remain
+in external receipts. The prior A/B's 4.128s repeat difference is not extrapolated
+to the full suite. PostgreSQL and final gates remain pending parent-owned
+validation; M0-002/task and production identity semantics remain unchanged.
+See `docs/task-reports/M0-002-pg-build-identity-20260912.md`.
+
+
+### 2026-09-12 — M0-002 formatter and immutable evidence storage repair
+
+Historical clean267 guard-cost16 and actual two-selector PostgreSQL17 pass remain
+bound to their original source. Formatter18 command exited0 but stability
+returned2 after changing two actual Python inputs plus seven immutable evidence
+snapshots. Repair19 preserves the actual inputs' AST-equivalent formatting,
+restores every snapshot to its exact267/INDEX-bound bytes and stores it as
+`.py.txt`, updating only storage mappings/link notes. Original mutated bytes and
+failure evidence remain external. Canonical manifest is regenerated; no policy,
+formatter, selector, source-identity behavior or task state changes. Root final
+review/gates remain pending; no full-suite savings is extrapolated.
+
+
+### 2026-09-12 — M0-002 final bounded PG harness validation
+
+Clean unchanged e5fde900f35703150dd90c726132ad7c40c2602d passes focused21/fmt22/lint23/full24. Exact archive 1ec899234d40306b8c7939df540179eed26fb40970b9415d4808a2778ac2180c retains 290 members, original raw failures/source limitations, formatter18 mutation, reviews and source integration. Historical7daad A/B and267 cost/PG proof remain separate; no whole-suite speed or new explicit persistence claim. Incremental source requires delivered5d806. Auxiliary text and final stored-tree scans retain separate scope. Stored review bodies use rawtext names; no formatter/policy/production authority change.
+
+
+### 2026-09-12 — M0-002 final independent review records
+
+Reviewed documentation head `fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e` retains exact non-documentation source `e5fde900f35703150dd90c726132ad7c40c2602d`. The final-review portable index preserves exact Spec/Standards inputs and original report as rawtext; no archive/preparation packet was rewritten.
+
+Independent Spec and Standards delivery reviews at `fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e` have no findings. The seven focused tests and final fmt/lint/full receipts remain tied to clean unchanged `e5fde900f35703150dd90c726132ad7c40c2602d`; only documentation followed that tested source. Stored-tree secret check31 and canonical README/docs link check32 passed on unchanged fbb.
+
+The archive retains all 290 verified regular members, 30 receipt/log pairs and 22 indexed historical A/B bodies. Final reviewers separately verified the 367 site-ledger and 35 projection-guard nonignored successes, 526 ordinary ignored declarations and 1,114 raw skip matches. Original failed attempts, incomplete early snapshots and formatter18's stability failure remain explicit.
+
+Compilation markers describe log windows extending to the next selector; the final selector window includes later conformance output. They do not establish per-case compilation counts or costs, a complete compiler trace, or a whole-suite speed comparison. No additional explicit persistence suite or new Homewalk producer, native qualification, R1, hosted, security or hardware acceptance is claimed. Successor retention/readback and final checks are separate delivery operations.

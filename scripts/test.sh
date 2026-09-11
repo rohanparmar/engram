@@ -6,6 +6,7 @@ cd "$repo_root"
 
 python3 tests/inspector_ui.py
 python3 tests/native_db_restart.py
+python3 tests/pg_build_identity.py
 
 
 ./tests/repository_structure.sh

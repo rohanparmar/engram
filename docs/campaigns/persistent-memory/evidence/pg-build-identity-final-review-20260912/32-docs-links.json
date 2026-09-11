@@ -1,0 +1,35 @@
+{
+  "command": [
+    "python3",
+    "scripts/check_docs_links.py",
+    "README.md",
+    "docs"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912",
+  "environment_overrides": {
+    "ENGRAM_MISE_NO_DOWNLOAD": "1",
+    "CARGO_NET_OFFLINE": "true",
+    "ENGRAM_TOOL_CACHE_DIR": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/.cache/engram-tools",
+    "ENGRAM_MISE_ROOT": "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64",
+    "CARGO_TARGET_DIR": "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/.cache/target",
+    "CARGO_BUILD_JOBS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ENGRAM_NATIVE_IMPORT_WHEELHOUSE": "/tmp/engram-import-client-20260911/packaging/wheelhouse"
+  },
+  "before": {
+    "head": "fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e",
+    "status": "",
+    "changed_files": {},
+    "scope": "Changed-file identities only. Bodies are referenced through delivered Git or explicit archives; not a complete source snapshot."
+  },
+  "after": {
+    "head": "fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e",
+    "status": "",
+    "changed_files": {},
+    "scope": "Changed-file identities only. Bodies are referenced through delivered Git or explicit archives; not a complete source snapshot."
+  },
+  "source_unchanged": true,
+  "exit_code": 0,
+  "elapsed_seconds": 0.2416281670157332,
+  "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+}

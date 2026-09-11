@@ -13,3 +13,10 @@ their original source identity. Later final scans are recorded externally withou
 recursively rewriting this packet. No runtime rerun or new acceptance scope is claimed.
 
 Final links29 detected that the relocated historical report used relative links from its original directory. Its exact bytes are now stored as `reviewed-original-task-report.md.txt`; the artifact contents are unchanged. The failed check and storage correction are retained, and final documentation checks follow this correction.
+
+
+Raw storage correction (M0-002, 2026-09-12): retained Python evidence bodies
+use `.py.txt` storage names so repository formatters do not reinterpret historical
+source. Their exact committed original bytes, SHA256 identities and discovery
+paths remain unchanged; only the packet member storage paths change. Formatter18
+mutated copies are retained externally as failed stability evidence.

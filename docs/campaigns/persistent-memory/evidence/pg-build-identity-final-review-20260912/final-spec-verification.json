@@ -1,0 +1,256 @@
+{
+  "candidate": "fbb64ba29bd5fe0f3c463ea1e1f7c65c4e020b2e",
+  "tested_source": "e5fde900f35703150dd90c726132ad7c40c2602d",
+  "prerequisite": "5d8065760b58aacefcc40e3177f4ece837d5ec1e",
+  "archive_sha256": "1ec899234d40306b8c7939df540179eed26fb40970b9415d4808a2778ac2180c",
+  "archive_bytes": 7964167,
+  "storage_parts": [
+    {
+      "path": "engram-pg-build-identity-validation-20260912.tar.gz.part001",
+      "bytes": 4194304,
+      "sha256": "20760493d4a3f66e1970b80e99b43039fa78437a759374f37a6b90722d00747b",
+      "order": 1
+    },
+    {
+      "path": "engram-pg-build-identity-validation-20260912.tar.gz.part002",
+      "bytes": 3769863,
+      "sha256": "7d8b4e8668f0ef2180ef9b11484afcc575d493c937b89312efa22a0887922af1",
+      "order": 2
+    }
+  ],
+  "safe_regular_members": 290,
+  "matching_receipt_pairs": 30,
+  "ab_indexed_bodies": 22,
+  "loose_raw_members": 26,
+  "full_source_snapshot_hashes_verified": 2078,
+  "docs_only_successor": true,
+  "ledger_append_sha256": "c1ab2c9f34725ccb2742bcf9c4e3c82e31263e357e6b0d5d3d063c3ee5de7aab",
+  "ledger_append_bytes": 669,
+  "gates": {
+    "21-final-focused": {
+      "command": [
+        "env",
+        "-u",
+        "ENGRAM_DATABASE_TEST_IMAGE",
+        "/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/.venv/bin/python3",
+        "tests/pg_build_identity.py"
+      ],
+      "elapsed_seconds": 1.740255208016606,
+      "log_sha256": "b3b2ea6f18d68b80b8aa7b8fbd1e90c95e9ed6b8270ef258a45eee2ab0f3a34a"
+    },
+    "22-fmt": {
+      "command": [
+        "env",
+        "-u",
+        "ENGRAM_DATABASE_TEST_IMAGE",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "elapsed_seconds": 4.3172388749953825,
+      "log_sha256": "b688457fc7421255b35671dcf66a03c6ca9f029c29c1640d1659d2b038904260"
+    },
+    "23-lint": {
+      "command": [
+        "env",
+        "-u",
+        "ENGRAM_DATABASE_TEST_IMAGE",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "lint"
+      ],
+      "elapsed_seconds": 90.83230183299747,
+      "log_sha256": "241724175718780c5dc5f82d80a1c4cc40e6c2be1d75b37e740aa67c83b147dd"
+    },
+    "24-full": {
+      "command": [
+        "env",
+        "-u",
+        "ENGRAM_DATABASE_TEST_IMAGE",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "test"
+      ],
+      "elapsed_seconds": 2603.083938249998,
+      "log_sha256": "b7c75d8db472911f01d3d824b28d67371d3c9e08a6f458ad9c1690661b0be48f"
+    }
+  },
+  "selected_counts": {
+    "site-ledger": 367,
+    "projection-guard": 35
+  },
+  "ordinary_ignored": 526,
+  "raw_skip_matches": 1114,
+  "compilation_marker_scope": "Exact selector-marker windows; final window includes later conformance. No per-test or whole-suite compiler-trace attribution.",
+  "later_conformance_marker_in_final_window": [
+    {
+      "line": 45960,
+      "text": "   Compiling engram-version v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912/crates/engram-version)"
+    }
+  ],
+  "bundle_sha256": "0d9eeda2a52dd2c96d641f5868a6ec5d28bc7c8d0ffb6d32390a615e57ffb1d6",
+  "bundle_boundaries": [
+    "5d8065760b58aacefcc40e3177f4ece837d5ec1e",
+    "1f7ed9ea9e2456f9efef3e9af857cd0cf8a68b2d",
+    "e865be7c7142fd577fe3fdddd93b28295f6d36a3"
+  ],
+  "bundle_verify_returncode": 0,
+  "original_and_formatter18_bodies_verified": 9,
+  "formatted_active_inputs_ast_equal": 2,
+  "historical_raw_body_restorations": 7,
+  "frozen_source_bodies_verified": 79,
+  "auxiliary_scan": {
+    "text_members": 288,
+    "binary_members": 1,
+    "scanner_sha256": "67f44a0872e4bf625b420546ade38ee33b99269bff3ad8f00a5fcf25c1f1340c",
+    "scope": "Canonical UTF8 text rule scan only; stored-tree scan follows separately. Not binary inspection."
+  },
+  "sidecars": {
+    "25-dispositions": {
+      "command": [
+        "python3",
+        "/tmp/engram-pg-build-identity-20260912/derive-dispositions.py",
+        "e5fde900f35703150dd90c726132ad7c40c2602d"
+      ],
+      "elapsed_seconds": 0.13920845798566006,
+      "log_sha256": "eff2f94fbf0b26ae60eb221940fff0e2218b31fcc1931e8935635ecb77525f07",
+      "source_unchanged": true
+    },
+    "26-source-bundle": {
+      "command": [
+        "git",
+        "bundle",
+        "create",
+        "/tmp/engram-pg-build-identity-delivery-20260912/tested-source.bundle",
+        "5d8065760b58aacefcc40e3177f4ece837d5ec1e..HEAD"
+      ],
+      "elapsed_seconds": 0.12481241702334955,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_unchanged": true
+    },
+    "27-assemble": {
+      "command": [
+        "python3",
+        "/tmp/engram-pg-build-identity-delivery-20260912/assemble.py",
+        "assemble",
+        "--bundle",
+        "/tmp/engram-pg-build-identity-delivery-20260912/tested-source.bundle",
+        "--output",
+        "/tmp/engram-pg-build-identity-delivery-20260912/final-01"
+      ],
+      "elapsed_seconds": 2.9429649999947287,
+      "log_sha256": "30691df2b44ba8f8cdbb70542c06a8dbd739168dfa4782348a699c8d86fcb7ee",
+      "source_unchanged": true
+    },
+    "28-store": {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "/tmp/engram-pg-build-identity-delivery-20260912/store.py",
+        "--artifacts",
+        "/tmp/engram-pg-build-identity-delivery-20260912/final-01",
+        "--loose",
+        "/tmp/engram-pg-build-identity-delivery-20260912/assemble.py",
+        "/tmp/engram-pg-build-identity-delivery-20260912/store.py",
+        "/tmp/engram-pg-build-identity-delivery-20260912/post.py",
+        "/tmp/engram-pg-build-identity-delivery-20260912/preparation-handoff.md",
+        "/tmp/engram-pg-build-identity-delivery-20260912/preparation-index.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/retain-final.py",
+        "/tmp/engram-pg-build-identity-delivery-20260912/retain-final-initial.py.txt",
+        "/tmp/engram-pg-build-identity-delivery-20260912/verify-final.py",
+        "/tmp/engram-pg-build-identity-delivery-20260912/final-retention-prep.md",
+        "/tmp/engram-pg-build-identity-delivery-20260912/final-retention-prep.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/reviews/PREPARATION_SPEC.md",
+        "/tmp/engram-pg-build-identity-delivery-20260912/reviews/PREPARATION_SPEC.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/reviews/PREPARATION_STANDARDS.md",
+        "/tmp/engram-pg-build-identity-delivery-20260912/reviews/PREPARATION_STANDARDS.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/25-dispositions-before.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/25-dispositions-after.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/25-dispositions.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/25-dispositions.log",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/26-source-bundle-before.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/26-source-bundle-after.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/26-source-bundle.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/26-source-bundle.log",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/27-assemble-before.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/27-assemble-after.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/27-assemble.json",
+        "/tmp/engram-pg-build-identity-delivery-20260912/commands/27-assemble.log"
+      ],
+      "elapsed_seconds": 0.22834908397635445,
+      "log_sha256": "a8ebc1ec68681fee220a7b9250177afb69f1532215b43e394e88cce75d6b4a0c",
+      "source_unchanged": false
+    },
+    "30-documentation-checkpoint": {
+      "command": [
+        "git",
+        "commit",
+        "-s",
+        "-m",
+        "M0-002: retain complete PG build identity validation"
+      ],
+      "elapsed_seconds": 0.09697712500928901,
+      "log_sha256": "bf1e6f0230d085ab2ea822b4aee7d92df4e183b7381f54475470a490f6a415fd",
+      "source_unchanged": false
+    },
+    "31-stored-secrets": {
+      "command": [
+        "python3",
+        "scripts/check_secrets.py"
+      ],
+      "elapsed_seconds": 2.9269290000083856,
+      "log_sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705",
+      "source_unchanged": true
+    },
+    "32-docs-links": {
+      "command": [
+        "python3",
+        "scripts/check_docs_links.py",
+        "README.md",
+        "docs"
+      ],
+      "elapsed_seconds": 0.2416281670157332,
+      "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6",
+      "source_unchanged": true
+    }
+  },
+  "limitations": [
+    "Historical A/B is clean7daad, guard-cost16/PG17 are clean267, final21-24 are cleane5; never reassigned.",
+    "Early01 missing-helper RED and02 failing implementation are retained;03/04 are successful raw logs, not failures.",
+    "Early01-04 lack contemporaneous complete formal snapshots;07 default generator checker drift has raw output but no independently captured process status.",
+    "Formatter18 command0/stability2 mutations and exact original/restored bytes remain explicit.",
+    "Copied source JSON under final-source, frozen-source and hash bodies is historical source, not newly executed receipts or transitive storage admission.",
+    "Full-repository snapshot hashes reference their recorded Git source and prerequisites; this archive does not claim every parent source body is copied independently.",
+    "No additional explicit persistence gate. Selected full-suite cases, ordinary ignored tests and raw skip matches remain distinct.",
+    "Compile markers and three no-op pairs are observations, not a controlled full-suite speed comparison."
+  ],
+  "runtime_tests_scans_rerun": false,
+  "prepared_retention_tooling": "Retain-final/verify-final source copied raw; no execution receipt or completed disposition inferred.",
+  "repo_unchanged": true,
+  "observed_external_file_order": {
+    "records": [
+      {
+        "path": "/tmp/engram-pg-build-identity-20260912/24-full.json",
+        "mtime_ns": 1789163856519768738
+      },
+      {
+        "path": "/tmp/engram-pg-build-identity-delivery-20260912/commands/25-dispositions.json",
+        "mtime_ns": 1789163889559463131
+      },
+      {
+        "path": "/tmp/engram-pg-build-identity-delivery-20260912/tested-source.bundle",
+        "mtime_ns": 1789163900131382537
+      },
+      {
+        "path": "/tmp/engram-pg-build-identity-delivery-20260912/commands/26-source-bundle.json",
+        "mtime_ns": 1789163900192051728
+      }
+    ],
+    "scope": "Current external filesystem modification-time order corroborates terminal24/disposition25/bundle26 sequence; receipts do not contain UTC start timestamps."
+  }
+}

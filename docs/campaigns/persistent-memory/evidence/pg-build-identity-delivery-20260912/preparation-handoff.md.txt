@@ -1,0 +1,48 @@
+# PG identity final-evidence preparation (not assembled)
+
+Frozen candidate e5fde900f35703150dd90c726132ad7c40c2602d; actual delivered
+prerequisite5d8065760b58aacefcc40e3177f4ece837d5ec1e. Full24 is live; no
+bundle, compressed archive, repository storage, scan, gate or product runtime
+was executed by this preparation. Inventory01 observes268 members/25,654,666
+uncompressed bytes,29 verified receipt/log pairs,22 exact indexed A/B artifacts
+plus their index. Its source script was recovered byte-exact against the hash
+captured at inventory time, not presented as a contemporaneous snapshot.
+
+`assemble.py inventory --output NEW_DIRECTORY` reads completed receipts and
+static evidence only; pending full24's log is not opened. Explicit receipt/log
+schemas cover command receipts,10 commands-array proof,16 source_log hash,
+integration/generator receipts and20 merge-receipt→merge.log mapping. Nested
+copied historicalJSON remains source, not another executed receipt.01/02 are
+actual failed preparation logs;03/04 successful logs;07 drift status lacked its
+own process capture.18 command0/stability2 and all nine mutated/original bodies
+remain retained. Original incomplete early source snapshots stay explicit.
+
+When root supplies terminal24 and finalized full24-dispositions.json, create
+READ-ONLY incremental bundle while HEAD remains exact e5:
+`git bundle create /tmp/engram-pg-build-identity-delivery-20260912/tested-source.bundle 5d8065760b58aacefcc40e3177f4ece837d5ec1e..HEAD`
+Then (only after review/authorization):
+`python3 assemble.py assemble --bundle ABSOLUTE_BUNDLE --output NEW_FINAL_DIRECTORY`
+The assembler verifies all21–24 exact commands/PASS/clean samehead/log hashes,
+Foundation completion, disposition source and compile-marker fields; bundle
+advertises onlye5HEAD and every actual boundary is covered by delivered5d.
+It retains exact work histories/reviews/integration/source bodies and only the
+22 A/B indexed artifacts, not donor caches/checkouts or parent archives. No
+claim of independently copied full transitive source bodies is made. Canonical
+UTF8 secret scanning is auxiliary; regular tar member count/names/bytes/hashes
+are completely read back. Preparation tooling/reviews enter only at pack close,
+not through recursive self-inclusion. Unexpected archives/links/walk errors fail.
+
+`python3 store.py --artifacts FINAL_DIRECTORY --loose EXPLICIT_REVIEW_FILES...`
+requires exact clean e5 and revalidates archive membership before any writes.
+It retains one stream below5MiB or ordered4MiB raw parts only if actually larger.
+Every loose .py/.md becomes .py.txt/.md.txt, preserving bytes and discovery paths
+in a portable index; no arbitrary historical Markdown links or Python execution.
+It appends report/ledger with final21–24 separate from historical7daad A/B and267
+cost/PG, full skip populations separate, no extra explicit persistence or
+whole-suite savings claim. Root must perform the distinct stored-tree scan and
+final delivery reviews later; this script does not claim those gates.
+
+Current scripts have AST syntax proof and read-only inventory only. No failures
+occurred during this preparation. Current hashes and observed scope are in
+preparation-index.json. Output directories/labels refuse overwrite. Root retains
+exclusive live full24/source ownership; preparation leaves checkout/cache intact.

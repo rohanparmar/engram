@@ -1,0 +1,1 @@
+Exact review and tooling bodies use .py.txt and .md.txt raw storage names. INDEX.json maps each stored path to its original discovery path, byte count and SHA256. These historical bodies are not executable code, new authored Markdown, or new runtime acceptance.

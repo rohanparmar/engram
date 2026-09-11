@@ -1,0 +1,69 @@
+"""Record bounded delivery commands; source bodies are retained in Git or explicit archives."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+
+root = Path('/Users/rohanparmar/Desktop/engram-pg-build-identity-20260912')
+out = Path(__file__).parent / 'commands'
+out.mkdir(exist_ok=True)
+label, *command = sys.argv[1:]
+assert label and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-_' for c in label)
+assert command
+paths = {kind: out / (label + suffix) for kind, suffix in
+         [('before', '-before.json'), ('after', '-after.json'), ('log', '.log'), ('receipt', '.json')]}
+assert not any(path.exists() for path in paths.values()), 'Refusing to overwrite evidence'
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=root)
+
+def state():
+    changed = set(git('diff', '--name-only', '-z', 'HEAD').split(b'\0'))
+    changed.update(git('ls-files', '--others', '--exclude-standard', '-z').split(b'\0'))
+    files = {}
+    for raw in sorted(changed):
+        if not raw:
+            continue
+        name = os.fsdecode(raw)
+        path = root / name
+        if path.is_symlink():
+            body = os.fsencode(os.readlink(path))
+        elif path.is_file():
+            body = path.read_bytes()
+        else:
+            files[name] = {'missing_or_unsupported': True}
+            continue
+        files[name] = {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest(),
+                       'mode': path.lstat().st_mode, 'symlink': path.is_symlink()}
+    return {'head': git('rev-parse', 'HEAD').decode().strip(),
+            'status': git('status', '--porcelain').decode(), 'changed_files': files,
+            'scope': 'Changed-file identities only. Bodies are referenced through delivered Git or explicit archives; not a complete source snapshot.'}
+
+def write(path, value):
+    with path.open('x') as file:
+        json.dump(value, file, indent=2)
+        file.write('\n')
+
+before = state()
+write(paths['before'], before)
+settings = json.loads(Path('/tmp/engram-pg-build-identity-20260912/setup-environment.json').read_text())
+env = os.environ.copy()
+env.update(settings)
+env.pop('ENGRAM_DATABASE_TEST_IMAGE', None)
+env['PYTHONDONTWRITEBYTECODE'] = '1'
+env['PATH'] = str(root / '.venv/bin') + os.pathsep + env['PATH']
+start = time.monotonic()
+with paths['log'].open('xb') as log:
+    result = subprocess.run(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT, check=False)
+after = state()
+write(paths['after'], after)
+receipt = {'command': command, 'cwd': str(root), 'environment_overrides': settings,
+           'before': before, 'after': after, 'source_unchanged': before == after,
+           'exit_code': result.returncode, 'elapsed_seconds': time.monotonic() - start,
+           'log_sha256': hashlib.sha256(paths['log'].read_bytes()).hexdigest()}
+write(paths['receipt'], receipt)
+print(json.dumps({k: v for k, v in receipt.items() if k not in ('before', 'after')}))
+sys.exit(result.returncode)
