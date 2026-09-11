@@ -1,0 +1,797 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-09-11T20:42:24.334733+00:00",
+  "axis": "Standards",
+  "scope": "Planning retention only; no proposal re-research or runtime qualification",
+  "repository": "/Users/rohanparmar/Desktop/engram-storage-planning-20260912",
+  "base": "e865be7c7142fd577fe3fdddd93b28295f6d36a3",
+  "head": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+  "status_clean": true,
+  "diff_sha256": "deabb971f01c9aa998afa7a7d9982a3eceb25982377eb8a96f677383766dd940",
+  "handoff_sha256": "d77b12220013482a1314cf804d17be29de807715126b1d0bd5cd3de707dcceca",
+  "files": [
+    {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 1111463,
+      "sha256": "18736252e01249f8c89d886d2a8d930d17334e7dac5c62edb8cfe9455822e1d0",
+      "git_blob": "2292f54f603eca0126e74376aee1ff0835368aff",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/README.md",
+      "bytes": 1572,
+      "sha256": "d5024f01caff75a583662104fcd90f8133c596a9c0e94707d72737d09dff725d",
+      "git_blob": "65e01872dead31bebdd5623cd88c676fb1e66905",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json",
+      "bytes": 2500,
+      "sha256": "75a98b9045f7548bbbe138fd8f694be57420b96005b8a37c2cb77ae372c03456",
+      "git_blob": "b3549d25c12838a2850956309d394505cb081c7d",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch",
+      "bytes": 11438,
+      "sha256": "00df82400c349e93c571a27d3c05a8c2f934cb598e6ffdf26d26b15e0ef405a0",
+      "git_blob": "0441123c87fb4b7d84ec49d039c72df9d3b6f511",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json",
+      "bytes": 196,
+      "sha256": "6b0f8c77eae6fb9a8dfe3658d19b1a12de1d908eb0423d33a5ac1ad2527026c4",
+      "git_blob": "0e25ae3e7b96ecaf1dd262833214e3b86e4616bc",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json",
+      "bytes": 321,
+      "sha256": "83ac129f95be77b7954f54245c6709a2e24f1d88831f025b65942b44058e296a",
+      "git_blob": "99e34de4e55ebb2e597bc234fc6ed43da219c8d5",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json",
+      "bytes": 1188,
+      "sha256": "dcc4b92667273740e0ecf3974a57a3c5de77ca44ca553f16253938e82c8e1695",
+      "git_blob": "1210fdfd1605e0cd7ef6ac422b918b7ed7ed956e",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json",
+      "bytes": 613,
+      "sha256": "1055a2d1348d700ae4fc7faec26d43f9490618d0e92e7e921a41560152b819dc",
+      "git_blob": "83939bb43479afef2390f729a10e541a64aad146",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json",
+      "bytes": 366,
+      "sha256": "af6380ae57d6934eff7bf7eb330c3f75416c66496f5698b0dfd1d2e2c3ccb92c",
+      "git_blob": "09ae5ceea0728e47e2183f95c57cd06efc3cba05",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json",
+      "bytes": 1997,
+      "sha256": "e4badb7434c5c4fb3a3df0cd444a5e6d01ed42646edfc23ab0f046fb24120c0b",
+      "git_blob": "68111c7fb9cd7ff821594a0ac9b2b5ae7a281206",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json",
+      "bytes": 112190,
+      "sha256": "a1e1fa08e58cef0e0a835453c0a03eba5e3b04d376037152bcb9472b1fb03cbf",
+      "git_blob": "b03ac35a598fc95eec1ca392499c1acf2c0a6276",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json",
+      "bytes": 368,
+      "sha256": "f12f87e21e52053586a532682d2323a06c68c2075c44d50ab64df7b4946ce49e",
+      "git_blob": "345d7bb9b82a41df577e421670e01e7f35e3910f",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md",
+      "bytes": 2771,
+      "sha256": "8f1bbff6cfcf3be1226775bbb8e7260e58d49130ee42c99629520597bbbf2678",
+      "git_blob": "107daad8c25017e0d8789aaf44e98d39d5f2fb59",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json",
+      "bytes": 17352,
+      "sha256": "69586fe3241f160ee2866e6a75a3d71a333c4dd51478314c24557cec1f97eddd",
+      "git_blob": "2a9607916a9c6eeb6acb8adc93210a1932650753",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json",
+      "bytes": 37614,
+      "sha256": "cffa072e614987dc485162ae6832b3c20f52fcc762ccbd92e638f1375bf48b23",
+      "git_blob": "a4dac0b93c7123b1eac1b72d33d114acc043e713",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md",
+      "bytes": 3023,
+      "sha256": "28d1dac63de040cda2af70250513155d23bd7746a9bc948371122e703d693843",
+      "git_blob": "9e56ee251f1eca326e07042665aca7980e312533",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json",
+      "bytes": 4671,
+      "sha256": "58e1187de55fc848c7025df057ef23d4f81429fd0b1d5d9532e3bf50ed6a3215",
+      "git_blob": "24e4a6d5f63135bc94219fce891fc46c9d608938",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json",
+      "bytes": 17774,
+      "sha256": "9ec052f16d3d53a593572e10562ebb469a2645cde85f2d447998d79c8ca39c96",
+      "git_blob": "63c27c11ac2193496e244133a29bdcca6078f502",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json",
+      "bytes": 7865,
+      "sha256": "4828bdf1800bfb676c2e98dd766eba0ea4cb78c00940a099be0c1fc0f45db6c4",
+      "git_blob": "52a99e3366fccefb45c442984ff30375fbc9d910",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md",
+      "bytes": 12223,
+      "sha256": "9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe",
+      "git_blob": "d590798f91fe6fa340ab2f1948ad977cb0dc0dce",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md",
+      "bytes": 2083,
+      "sha256": "f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0",
+      "git_blob": "6afff749a27e07eec293cff82171351cef5f6a53",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+      "bytes": 2022,
+      "sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8",
+      "git_blob": "0933252acde9350d4e97e7423f7838fdfff4b6a5",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+      "bytes": 12105,
+      "sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95",
+      "git_blob": "ece00f72dab29ba36b77a02de3fdb57e36898bc6",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+      "bytes": 4666,
+      "sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "git_blob": "0be52e2e97659ece058961761a772d683c7c904e",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+      "bytes": 2019,
+      "sha256": "da21865b82597877a44513fbc35d6149a6ff3c0be820bc5b3c6a16cdcdfed302",
+      "git_blob": "202c4fe1d53bf38e0363a2574d3bd07ef032cabf",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+      "bytes": 12118,
+      "sha256": "bc022dd607a2189b31d3d7b408079ef02ba92b8a7755dcb88118763c779fa9d6",
+      "git_blob": "668b6ac1f8630f5c3d29de4b2452f3605083ab17",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+      "bytes": 4023,
+      "sha256": "30f17ed2266861d1f04a355034a719e86a0bbbb12c74aa692f1b33dac8d6e791",
+      "git_blob": "5a22517109fa1e392bfad1ce915aa3f05eeeb14b",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/maintained-s3-decision-brief.md",
+      "bytes": 2083,
+      "sha256": "f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0",
+      "git_blob": "6afff749a27e07eec293cff82171351cef5f6a53",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/portable-artifact-map.json",
+      "bytes": 6133,
+      "sha256": "3bc6f6a16dcfa6844766883633e9658b2c96f8e424445a1f74bd5570c183fcb6",
+      "git_blob": "ed9372ecb330fea04f7863053d696211fa7be8b7",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/replacement-rfc-artifact-index.json",
+      "bytes": 4682,
+      "sha256": "91c930fbf84bd7ba79599380f49a68f3934e5f2341ccd1cf29b4f88cdb0e44c2",
+      "git_blob": "a1543bdb7c474d10539a9beb43656cc083d90896",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json",
+      "bytes": 8343,
+      "sha256": "ddaaa7dc2b9fd1da09c08fa21bc64fb43ccd76e8e4f8f02ccaafdc8703096aa6",
+      "git_blob": "f18bf3b31066af04a0c202d1f7bdf760096f194e",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md",
+      "bytes": 1265,
+      "sha256": "7bea6929337597c06f1b7050d8688fef5c921a5ffeb3dc2e77696f9734b2af87",
+      "git_blob": "4727bc7051542568a7e21215ae270c83db6e0e5d",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json",
+      "bytes": 9880,
+      "sha256": "42e08fedfbe78d25fc943ede0b69b2c159f26331ef8782daedbad39541fd18d9",
+      "git_blob": "5534ccbe256f4a3b61b273aed441e0d406f0599f",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md",
+      "bytes": 2419,
+      "sha256": "4f55a97ce492d9fb97f2234601455d01fef92d05740906442cf6c74602cabd67",
+      "git_blob": "355bf20374fcd6242d7a0824723b5b9d7f11293f",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json",
+      "bytes": 12301,
+      "sha256": "e4e6c90bbf13d3a6a3b4258ee0978850326ab27f5f9e78f5190a86552e4ac25f",
+      "git_blob": "350839c86bdf1586f89086d1ea076d741d5d32c7",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md",
+      "bytes": 2686,
+      "sha256": "401853eba3d2aa98a02a7d2394a57aad76e31a306e4a2b5b6d1b8a924b483703",
+      "git_blob": "974377d627de4afeb0567a10a24ebd1c646e5905",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md",
+      "bytes": 2022,
+      "sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8",
+      "git_blob": "0933252acde9350d4e97e7423f7838fdfff4b6a5",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md",
+      "bytes": 12105,
+      "sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95",
+      "git_blob": "ece00f72dab29ba36b77a02de3fdb57e36898bc6",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json",
+      "bytes": 4666,
+      "sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff",
+      "git_blob": "0be52e2e97659ece058961761a772d683c7c904e",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/rfcs/proposed-maintained-s3-replacement.md",
+      "bytes": 12223,
+      "sha256": "9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe",
+      "git_blob": "d590798f91fe6fa340ab2f1948ad977cb0dc0dce",
+      "git_mode": "100644"
+    },
+    {
+      "path": "docs/task-reports/M0-011-storage-planning-20260912.md",
+      "bytes": 3138,
+      "sha256": "34d24db23e223d2e2018b03314318871dbd04c311f3b2ddb11a74c3e16a0ed3e",
+      "git_blob": "b3381a9315beb85030bde17feadee002def2e357",
+      "git_mode": "100644"
+    }
+  ],
+  "standards": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d",
+      "unchanged_from_base": true
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "sha256": "dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e",
+      "unchanged_from_base": true
+    },
+    {
+      "path": ".agents/skills/code-review/SKILL.md",
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "docs/agents/issue-tracker.md",
+      "sha256": "5201c5435bd4c8cdfd67707f433cda67d6061229e115e2bcf4392976e3e567d4",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "GOVERNANCE.md",
+      "sha256": "cc62aac851a4e8df7a972a3be9ea44503807c14ae572687959ed939d7a901d8c",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "docs/rfcs/0000-template.md",
+      "sha256": "01e2b90516e661ff00b910da4d21845bba05bc14b1f99ebac3dac2e05743e3d0",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "Engram_Agent_Task_Graph_v1.0.yaml",
+      "sha256": "e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "config/grafana-provenance.json",
+      "sha256": "754b58bb56955d3d615c76670086bec015d1f2da09d7bd761ec9ca505dbc8c63",
+      "unchanged_from_base": true
+    }
+  ],
+  "portable_body_checks": [
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/handoff-manifest.json",
+      "bytes": 2500,
+      "sha256": "75a98b9045f7548bbbe138fd8f694be57420b96005b8a37c2cb77ae372c03456",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/inputs/dependencies.patch",
+      "bytes": 11438,
+      "sha256": "00df82400c349e93c571a27d3c05a8c2f934cb598e6ffdf26d26b15e0ef405a0",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/provenance/binary.json",
+      "bytes": 196,
+      "sha256": "6b0f8c77eae6fb9a8dfe3658d19b1a12de1d908eb0423d33a5ac1ad2527026c4",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/provenance/final-source.json",
+      "bytes": 321,
+      "sha256": "83ac129f95be77b7954f54245c6709a2e24f1d88831f025b65942b44058e296a",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/provenance/mvs-delta.json",
+      "bytes": 1188,
+      "sha256": "dcc4b92667273740e0ecf3974a57a3c5de77ca44ca553f16253938e82c8e1695",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/provenance/scanner-inputs.json",
+      "bytes": 613,
+      "sha256": "1055a2d1348d700ae4fc7faec26d43f9490618d0e92e7e921a41560152b819dc",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/provenance/image-identity-correction.json",
+      "bytes": 366,
+      "sha256": "af6380ae57d6934eff7bf7eb330c3f75416c66496f5698b0dfd1d2e2c3ccb92c",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/receipts/12-diagnostic-scan.json",
+      "bytes": 1997,
+      "sha256": "e4badb7434c5c4fb3a3df0cd444a5e6d01ed42646edfc23ab0f046fb24120c0b",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/provenance/binary-license-intake.json",
+      "bytes": 112190,
+      "sha256": "a1e1fa08e58cef0e0a835453c0a03eba5e3b04d376037152bcb9472b1fb03cbf",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json",
+      "source": "/tmp/engram-seaweedfs-devfix-20260912/provenance/flatbuffers-parent-license.json",
+      "bytes": 368,
+      "sha256": "f12f87e21e52053586a532682d2323a06c68c2075c44d50ab64df7b4946ce49e",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md",
+      "source": "/tmp/engram-seaweedfs-readiness-20260912/handoff.md",
+      "bytes": 2771,
+      "sha256": "8f1bbff6cfcf3be1226775bbb8e7260e58d49130ee42c99629520597bbbf2678",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json",
+      "source": "/tmp/engram-seaweedfs-readiness-20260912/pair-results.json",
+      "bytes": 17352,
+      "sha256": "69586fe3241f160ee2866e6a75a3d71a333c4dd51478314c24557cec1f97eddd",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json",
+      "source": "/tmp/engram-seaweedfs-readiness-20260912/member-sha256.json",
+      "bytes": 37614,
+      "sha256": "cffa072e614987dc485162ae6832b3c20f52fcc762ccbd92e638f1375bf48b23",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md",
+      "source": "/tmp/engram-s3-migration-20260912/handoff.md",
+      "bytes": 3023,
+      "sha256": "28d1dac63de040cda2af70250513155d23bd7746a9bc948371122e703d693843",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json",
+      "source": "/tmp/engram-s3-migration-20260912/RESULT.json",
+      "bytes": 4671,
+      "sha256": "58e1187de55fc848c7025df057ef23d4f81429fd0b1d5d9532e3bf50ed6a3215",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json",
+      "source": "/tmp/engram-s3-migration-20260912/member-sha256.json",
+      "bytes": 17774,
+      "sha256": "9ec052f16d3d53a593572e10562ebb469a2645cde85f2d447998d79c8ca39c96",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json",
+      "source": "/tmp/engram-s3-migration-20260912/receipt-verification.json",
+      "bytes": 7865,
+      "sha256": "4828bdf1800bfb676c2e98dd766eba0ea4cb78c00940a099be0c1fc0f45db6c4",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md",
+      "source": "/tmp/engram-storage-decision-20260912/proposed-maintained-s3-replacement.md",
+      "bytes": 12223,
+      "sha256": "9a0f959145c23880d095587651305312e0594710f88d07f4813f3ad89cda3dfe",
+      "source_body_matches": true
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md",
+      "source": "/tmp/engram-storage-decision-20260912/maintained-s3-decision-brief.md",
+      "bytes": 2083,
+      "sha256": "f14ed264d4eb5a263237d15cd433189b0420fa2512672ac951e4f8182e5920b0",
+      "source_body_matches": true
+    }
+  ],
+  "history_review_checks": [
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+      "source": "/tmp/engram-storage-decision-20260912/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+      "sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+      "source": "/tmp/engram-storage-decision-20260912/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+      "sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+      "source": "/tmp/engram-storage-decision-20260912/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+      "sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+      "source": "/tmp/engram-storage-decision-20260912/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+      "sha256": "da21865b82597877a44513fbc35d6149a6ff3c0be820bc5b3c6a16cdcdfed302"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+      "source": "/tmp/engram-storage-decision-20260912/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+      "sha256": "bc022dd607a2189b31d3d7b408079ef02ba92b8a7755dcb88118763c779fa9d6"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+      "source": "/tmp/engram-storage-decision-20260912/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+      "sha256": "30f17ed2266861d1f04a355034a719e86a0bbbb12c74aa692f1b33dac8d6e791"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/CORRECTED_RFC_STANDARDS.json",
+      "sha256": "ddaaa7dc2b9fd1da09c08fa21bc64fb43ccd76e8e4f8f02ccaafdc8703096aa6"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/CORRECTED_RFC_STANDARDS.md",
+      "sha256": "7bea6929337597c06f1b7050d8688fef5c921a5ffeb3dc2e77696f9734b2af87"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/RFC_SPEC.json",
+      "sha256": "42e08fedfbe78d25fc943ede0b69b2c159f26331ef8782daedbad39541fd18d9"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/RFC_SPEC.md",
+      "sha256": "4f55a97ce492d9fb97f2234601455d01fef92d05740906442cf6c74602cabd67"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/RFC_STANDARDS.json",
+      "sha256": "e4e6c90bbf13d3a6a3b4258ee0978850326ab27f5f9e78f5190a86552e4ac25f"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/RFC_STANDARDS.md",
+      "sha256": "401853eba3d2aa98a02a7d2394a57aad76e31a306e4a2b5b6d1b8a924b483703"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/reviewed-maintained-s3-decision-brief.md",
+      "sha256": "e647d36aa6946e9b25d430d2771158bf2ccfa9340f248073ff5ce55daf4799b8"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/reviewed-proposed-maintained-s3-replacement.md",
+      "sha256": "2ed05bc130b8bd82b1d0ddb390f0f89b126330cdd1ffd8d750e0c27c93a09e95"
+    },
+    {
+      "path": "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json",
+      "source": "/tmp/engram-storage-decision-20260912/reviews/reviewed-replacement-rfc-artifact-index.json",
+      "sha256": "d5cfebbd884f7fbe3ecf7751390417e05dbd4c90fcaa7af0cf929f16dcc13fff"
+    }
+  ],
+  "ledger": {
+    "prefix_bytes": 1110797,
+    "prefix_sha256": "e595c43067ae8d6e48ffc51fea018c13302cda120f1184e1fd578e1b986f7eac",
+    "preserved": true,
+    "append_bytes": 666
+  },
+  "receipts": [
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/01-scoped.json",
+      "sha256": "1ac710a27c1094fb44f4d41e1355655b2b03089ac1b52f5859f7094036c3f111",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "head": null,
+      "log": "/tmp/engram-storage-planning-delivery-20260912/01-scoped.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": 0.2169507920043543
+    },
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/02-scoped.json",
+      "sha256": "22b359f0532541642074e80f62b9761502e5702fad997e36ab68fbf104fecf29",
+      "command": [
+        "python3",
+        "scripts/check_docs_links.py",
+        "docs/rfcs/proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3",
+        "docs/task-reports/M0-011-storage-planning-20260912.md"
+      ],
+      "exit_code": 0,
+      "head": null,
+      "log": "/tmp/engram-storage-planning-delivery-20260912/02-scoped.log",
+      "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6",
+      "elapsed_seconds": 0.036654416006058455
+    },
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/03-scoped.json",
+      "sha256": "183653425f145c875f8045261c7d37c8c246d158fd12ef71859098893f9127cc",
+      "command": [
+        "python3",
+        "scripts/check_secrets.py",
+        "docs/rfcs/proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3",
+        "docs/task-reports/M0-011-storage-planning-20260912.md",
+        "docs/engineering-ledger.md"
+      ],
+      "exit_code": 1,
+      "head": null,
+      "log": "/tmp/engram-storage-planning-delivery-20260912/03-scoped.log",
+      "log_sha256": "12c99e5ec584c6ff4e64681ef71643b64349f7545bd16d1670655445529b2ce8",
+      "elapsed_seconds": 0.03573024999059271
+    },
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/04-scoped-secret.json",
+      "sha256": "60ecfd545484bc14b696e43139d21b1133080160f29065da323f11df5df249c6",
+      "command": [
+        "python3",
+        "scripts/check_secrets.py",
+        "docs/rfcs/proposed-maintained-s3-replacement.md",
+        "docs/task-reports/M0-011-storage-planning-20260912.md",
+        "docs/engineering-ledger.md",
+        "docs/planning/2026-09-12-maintained-s3/README.md",
+        "docs/planning/2026-09-12-maintained-s3/replacement-rfc-artifact-index.json",
+        "docs/planning/2026-09-12-maintained-s3/maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/portable-artifact-map.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch",
+        "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md"
+      ],
+      "exit_code": 0,
+      "head": null,
+      "log": "/tmp/engram-storage-planning-delivery-20260912/04-scoped-secret.log",
+      "log_sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705",
+      "elapsed_seconds": 0.14700458399602212
+    },
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/05-staged-all.json",
+      "sha256": "6d8cdda2f8eeea352f608b1cc0dbb99cf8bb63fc284d1604f0220fef4feec786",
+      "command": [
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ],
+      "exit_code": 2,
+      "head": null,
+      "log": "/tmp/engram-storage-planning-delivery-20260912/05-staged-all.log",
+      "log_sha256": "8ca652f5a495e2c91584c93cb49d6a572362605a35917083d77b1dcf287a0527",
+      "elapsed_seconds": null
+    },
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/06-staged-nonartifact.json",
+      "sha256": "42f9581604079c330b82317247902af189cd7173c9856851f6b3ba4eca77c4a7",
+      "command": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--",
+        ".",
+        ":(exclude)docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch"
+      ],
+      "exit_code": 0,
+      "head": null,
+      "log": "/tmp/engram-storage-planning-delivery-20260912/06-staged-nonartifact.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": null
+    },
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/07-final-links.json",
+      "sha256": "1a4f79ef3983e1d204144e3c765ff44d7c18b9cd180ede78f0dd347778af973f",
+      "command": [
+        "python3",
+        "scripts/check_docs_links.py",
+        "docs/rfcs/proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3",
+        "docs/task-reports/M0-011-storage-planning-20260912.md"
+      ],
+      "exit_code": 0,
+      "head": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+      "log": "/tmp/engram-storage-planning-delivery-20260912/07-final-links.log",
+      "log_sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6",
+      "elapsed_seconds": null
+    },
+    {
+      "path": "/tmp/engram-storage-planning-delivery-20260912/08-final-secret.json",
+      "sha256": "89ae9fcd8ee4a030e0773f93e0ec2db359716c565be142a9dfcb4a93654099f0",
+      "command": [
+        "python3",
+        "scripts/check_secrets.py",
+        "docs/engineering-ledger.md",
+        "docs/planning/2026-09-12-maintained-s3/README.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/00-handoff-manifest.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch",
+        "docs/planning/2026-09-12-maintained-s3/bodies/02-binary.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/03-final-source.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/04-mvs-delta.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/05-scanner-inputs.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/06-image-identity-correction.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/07-12-diagnostic-scan.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/08-binary-license-intake.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/09-flatbuffers-parent-license.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/10-handoff.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/11-pair-results.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/12-member-sha256.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/13-handoff.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/14-RESULT.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/15-member-sha256.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/16-receipt-verification.json",
+        "docs/planning/2026-09-12-maintained-s3/bodies/17-proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3/bodies/18-maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-build-terminology-correction/replacement-rfc-artifact-index.json",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3/history/rfc-before-editorial-correction/replacement-rfc-artifact-index.json",
+        "docs/planning/2026-09-12-maintained-s3/maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/portable-artifact-map.json",
+        "docs/planning/2026-09-12-maintained-s3/replacement-rfc-artifact-index.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/CORRECTED_RFC_STANDARDS.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_SPEC.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.json",
+        "docs/planning/2026-09-12-maintained-s3/reviews/RFC_STANDARDS.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-maintained-s3-decision-brief.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-proposed-maintained-s3-replacement.md",
+        "docs/planning/2026-09-12-maintained-s3/reviews/reviewed-replacement-rfc-artifact-index.json",
+        "docs/rfcs/proposed-maintained-s3-replacement.md",
+        "docs/task-reports/M0-011-storage-planning-20260912.md"
+      ],
+      "exit_code": 0,
+      "head": "e7e9a4e3f7df34f9716dca33067e76e77ed7c7aa",
+      "log": "/tmp/engram-storage-planning-delivery-20260912/08-final-secret.log",
+      "log_sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705",
+      "elapsed_seconds": null
+    }
+  ],
+  "exact_scanned_path_coverage": 41,
+  "whitespace_diagnostic": {
+    "receipt": "05-staged-all.json",
+    "exit_code": 2,
+    "only_path": [
+      "docs/planning/2026-09-12-maintained-s3/bodies/01-dependencies.patch"
+    ],
+    "context_space_tab_diagnostics": 40,
+    "context_blank_line_diagnostics": 1,
+    "immutable_patch_bytes_preserved": true,
+    "scoped06_excludes_only_that_path": true
+  },
+  "commit_subject": "M0-011: retain unaccepted maintained S3 replacement proposal",
+  "commit_message": "M0-011: retain unaccepted maintained S3 replacement proposal\n\nSigned-off-by: Rohan Parmar <rohanxparmar@gmail.com>\n\n",
+  "dco_present": true,
+  "findings": [],
+  "smells": [],
+  "authorship": "Authored prior retained Standards reviews only; no proposal/runtime/retention/map/delivery-evidence authorship. This is independent review of the retention delta, not independent re-authoring of those reviews.",
+  "limits": [
+    "Referenced transitive runtime, scan and license bodies are not all retained in this packet; exact admission archive remains pending.",
+    "Scoped preparation receipts lack complete before/after runtime source snapshots; none are inferred.",
+    "No tests, scanners, builds, DB, PG, dependency setup or external research rerun.",
+    "Root integration and final delivery gates remain separate."
+  ],
+  "review_markdown_sha256": "73ca85e80a01ff0760d7063e0dac239436da4a323e5578d6df6feaab3055d2b9"
+}
