@@ -11,3 +11,5 @@ The original report and an initial review-script schema lookup error are preserv
 that error was review analysis, not a product gate. Stored-tree22 and links23 retain
 their original source identity. Later final scans are recorded externally without
 recursively rewriting this packet. No runtime rerun or new acceptance scope is claimed.
+
+Final links29 detected that the relocated historical report used relative links from its original directory. Its exact bytes are now stored as `reviewed-original-task-report.md.txt`; the artifact contents are unchanged. The failed check and storage correction are retained, and final documentation checks follow this correction.

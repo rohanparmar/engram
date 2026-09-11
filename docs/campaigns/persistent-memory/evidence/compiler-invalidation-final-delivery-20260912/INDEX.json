@@ -70,10 +70,11 @@
       "sha256": "f34fcd7f634e3a6d60fbda2efb45ae00fddc7cb9653dbdd063541e60e5bec581"
     },
     {
-      "path": "reviewed-original-task-report.md",
+      "path": "reviewed-original-task-report.md.txt",
       "source": "/tmp/engram-compiler-delivery-20260912/reviews/reviewed-original-task-report.md",
       "bytes": 6899,
-      "sha256": "cc91ec38bc418bc234e252ad1a099762d90936caa025ee20abb033f4af621846"
+      "sha256": "cc91ec38bc418bc234e252ad1a099762d90936caa025ee20abb033f4af621846",
+      "storage_note": "Exact original Markdown bytes retained as a raw text artifact; relative links belong to its original report location."
     },
     {
       "path": "verify-final-spec-attempt1-9846091fdd00474923371c4d57d946a4557ffdb5bacae8f162e478ecdfcefd5a.py",
@@ -164,12 +165,31 @@
       "source": "/tmp/engram-compiler-invalidation-20260912/25-commit-provenance.log",
       "bytes": 169,
       "sha256": "a93012885dfef9561f865faf77e411d44d45512f8793de110ad0c7fa226440ac"
+    },
+    {
+      "path": "29-final-document-links.json",
+      "source": "/tmp/engram-compiler-invalidation-20260912/29-final-document-links.json",
+      "bytes": 1151,
+      "sha256": "6c82d019d2b33af063c7fddc1e17fdc1899e4269fd6cf297d86b051dd3ce7bc2"
+    },
+    {
+      "path": "29-final-document-links.log",
+      "source": "/tmp/engram-compiler-invalidation-20260912/29-final-document-links.log",
+      "bytes": 505,
+      "sha256": "b60a0baec29f05471a5ff1af675c1bb942908e33ed00d47f46e7a4cf7fb5ed83"
+    },
+    {
+      "path": "store-original-report-as-text.py",
+      "source": "/tmp/engram-compiler-delivery-20260912/store-original-report-as-text.py",
+      "bytes": 2966,
+      "sha256": "163e1505390f79704ee93befb4f59fb26032c83980cea89af18c47b690d31624"
     }
   ],
   "limits": [
     "Original reviews bind 1e560; targeted closures bind c09db96.",
     "22/23 checks bind their original clean candidate, not this later documentation successor.",
     "Initial reviewer script schema lookup failed; its exact script/error summary and corrected readback are retained.",
-    "Parent archives and early incomplete source snapshots retain the scopes recorded in the main validation archive."
+    "Parent archives and early incomplete source snapshots retain the scopes recorded in the main validation archive.",
+    "Final links29 failed on relocated historical Markdown links; the same body is now stored as raw text without changing its contents."
   ]
 }

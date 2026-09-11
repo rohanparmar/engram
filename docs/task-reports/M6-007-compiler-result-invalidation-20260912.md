@@ -94,3 +94,5 @@ correction and check receipts. An initial reviewer-only schema lookup error rema
 explicit; corrected inspection passed. Stored-tree22 and links23 passed on their
 original clean checkpoint. Final scans run after this documentation checkpoint;
 no repeated runtime suite is claimed or needed for this unchanged implementation.
+
+Final document check29 found two broken relative links inside the relocated, byte-exact historical report. Storing that preserved body as raw `.md.txt` fixes the documentation layout without rewriting evidence or changing code/archive bytes. The failed log/receipt and correction are retained in the delivery packet; narrow final checks follow.
