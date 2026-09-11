@@ -121,12 +121,8 @@ impl NativeImportOwner {
                 bytes: object.byte_size,
             });
         }
-        record_mapping_receipt(
-            verified,
-            receipt,
-            mappings,
-            owner.creates_claims().then_some(claims),
-        )?;
+        let retained_claims = owner.creates_claims().then_some(claims);
+        record_mapping_receipt(verified, receipt, mappings, retained_claims)?;
         self.recheck(attempt, verified).await
     }
 

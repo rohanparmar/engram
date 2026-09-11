@@ -220,12 +220,12 @@ pub fn open_existing_local_site_mcap_catalog(
     }
     let (mut policy, requests) = manifest_entries(&manifest, &installed)?;
     policy.read_only = true;
-    let mut content = HashMap::new();
+    let mut pinned_digests = HashMap::new();
     for request in requests {
         let expected = request
             .expected_content
             .ok_or(LocalEvidenceManifestError::InvalidManifest)?;
-        if content
+        if pinned_digests
             .insert(request.locator, expected)
             .is_some_and(|old| old != expected)
         {
@@ -234,7 +234,7 @@ pub fn open_existing_local_site_mcap_catalog(
     }
     let source = ManifestMcapSource {
         source: LocalMcapSource::new(&manifest.root_id, evidence_root, limits)?,
-        content,
+        content: pinned_digests,
     };
     SiteMcapCatalog::with_source(
         database_url,

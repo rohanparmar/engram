@@ -53,6 +53,10 @@ struct PrivacyPair {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+#[allow(
+    clippy::struct_field_names,
+    reason = "wire fields mirror canonical IndexLimits names for explicit MCAP budgets"
+)]
 struct McapLimits {
     max_file_bytes: u64,
     max_record_bytes: u64,
@@ -166,7 +170,7 @@ pub(super) async fn load(
         config
             .entity_privacy_scope
             .into_iter()
-            .map(|value| ScopeValue::new(value))
+            .map(ScopeValue::new)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| Error)?,
     )

@@ -146,3 +146,45 @@ tests in 3.706 seconds with source unchanged. Log SHA256:
 `e7e83f5ae7123e17cfd2882194aaa5b41435059d16b42c48fc5a6c42be19430e`.
 The regression supplies complete scoped Inspector configuration so an earlier
 missing-capability check cannot mask the failure. Final gates remain pending.
+
+## Compatibility, rollback and provenance
+
+This adds a draft import-scoped HTTP read and an opt-in local reader descriptor.
+Existing EMP/protobuf formats, generated clients, database schemas/migrations,
+receiving descriptor and default unconfigured Inspector behavior remain unchanged.
+The new JSON representation is closed and bounded; there is no protocol release
+or version negotiation change. The canonical Homewalk manifest is regenerated
+with `python3 tests/homewalk_demo/generate_manifest.py --write`.
+
+Rollback disables the four native reader opt-in variables together and restarts
+Inspector, or deploys the preceding binary/configuration together. This removes
+the new read endpoint capability without deleting retained imports, evidence or
+review receipts. No physical dispatch, canonical mutation, new consent/retention
+policy, signing key or model promotion is introduced. Current authorization and
+source checks remain authoritative at read time.
+
+Implementation and tests are original changes in this repository under its
+existing Apache-2.0 license. No external source code, dependencies, model weights,
+prompts, capture data or new third-party redistribution terms are introduced.
+Tests reuse repository-owned synthetic fixtures and existing pinned toolchains;
+fixture extraction preserves the original generators/source history. Generated
+manifest digests identify the exact participating files. Existing dependency
+licenses/notices are unchanged; this does not qualify real Homewalk media or
+resolve the separate MinIO security findings.
+
+## Final review and gate checkpoint
+
+Independent fixed-commit reviews at `9629bb8` found zero bounded Spec defects.
+Standards identified the missing impact/provenance/rollback account supplied
+above and a nonblocking typed-versus-raw registrar parsing heuristic. The latter
+is retained: the existing closed registrar decoder validates the same exact
+pinned bytes before a scope-only comparison; no second authority is created.
+Complete review texts remain in the working evidence directory pending archive.
+
+Receipt28 strict documentation lint failed on a link outside MkDocs' document
+root; signed documentation-only `37e5173` replaced it with the repository path.
+Receipt29 progressed to Rust lint and reported five local diagnostics. The
+correction simplifies transaction construction, names the digest map distinctly,
+names the retained claims before recording them, removes a redundant closure,
+and preserves canonical MCAP limit names with an explicitly reasoned local
+style allowance. No test or security rule is disabled. Final gates remain pending.
