@@ -17,7 +17,9 @@ engram-homewalk-operator issue-capability --file /absolute/private/grant-command
 engram-homewalk-operator revoke-capability --file /absolute/private/revoke-command.json --sha256 EXACT_LOWERCASE_SHA256
 ```
 
-Each command is bounded to fifteen seconds. The command file is a nonempty private
+Each mutation future has a fifteen-second deadline. The caller must drain stdout
+and stderr; delivery to a blocked output stream is outside this mutation deadline.
+The command file is a nonempty private
 regular file, at most 1 MiB, pinned by its complete-byte SHA-256. The exact closed
 schema is [`homewalk-local-operator-v1.schema.json`](../../../config/schema/homewalk-local-operator-v1.schema.json).
 Unknown and duplicate fields fail. All file pins have exactly `path` and `sha256`;
@@ -108,11 +110,19 @@ reads must recheck current authorization; cached answers are not a bypass.
 ## Failures and remaining prerequisites
 
 Successful invocations exit zero with one JSON receipt on stdout and empty
-stderr. Failure exits nonzero with empty stdout and exactly one stderr object:
+stderr. An operation failure exits nonzero with empty stdout and one stderr object
+when the diagnostic stream is writable:
 `{"error":{"code":"CODE","retryable":false}}`. Codes are
 INVALID_CONFIGURATION, ACCESS_DENIED and CONFLICT. STORAGE_UNAVAILABLE instead
 has `retryable:true`; this describes storage availability, not permission to mint
 a duplicate grant or change an immutable identity.
+
+Receipt-output failure instead reports OUTPUT_UNAVAILABLE with `retryable:false`
+and a nonzero exit, without a panic or receipt contents in stderr. A partial
+receipt may already have reached stdout, and the operation may have committed.
+Do not blindly reissue a capability: inspect its private file and retained scope,
+policy or grant receipt as applicable. Unwritable stderr may prevent diagnostic
+delivery; no command can guarantee a receipt through an unavailable output stream.
 
 The operator must still supply migrated persistent storage, separate database
 logins, actual source signing keys/policy, current participant-consent enrollment

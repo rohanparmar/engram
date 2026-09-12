@@ -10,10 +10,10 @@ The real receiver required canonical scope, installed source policy and durable
 grants, but the producer had no supported operator command for those steps.
 `engram-homewalk-operator` now exposes four explicit private-file operations:
 initialize-scope, install-source-policy, issue-capability and revoke-capability.
-The [local operator contract](../../specs/homewalk-demo/v1/local-operator.md) and
+The [local operator contract](https://github.com/rohanparmar/engram/blob/e2f228f9399e7f694e8a0426e8daaad038c046ab/specs/homewalk-demo/v1/local-operator.md) and
 its closed canonical JSON Schema give the exact command fields, limits, receipts,
 failure codes, file/credential boundary and recovery limits. The existing shared
-[consumer handoff](../../specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop)
+[consumer handoff](https://github.com/rohanparmar/engram/blob/e2f228f9399e7f694e8a0426e8daaad038c046ab/specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop)
 links this usable subset and keeps the other integration gaps explicit.
 
 Scope creation uses the canonical tenant/site/actor tables in one administrative
@@ -86,11 +86,47 @@ regenerated after final formatting and before the full gate.
 
 ## Standards review
 
-Pending independent review of the final fixed commit.
+At fixed `e2f228f`, one P2 recovery-evidence finding: the documented canonical
+revocation attempt after token write failure lacked a direct process test.
+The new resource-limited public-process scenario exposed an actual missing flush:
+Tokio `write_all` can queue a failing write, while `sync_all` retains that error
+for a later flush. Explicit `flush` now reports it before file synchronization,
+so the canonical revocation branch runs. The observed corrected case proves a
+zero-byte private file, value-free STORAGE_UNAVAILABLE output, durable grant and
+revocation rows, and zero unrevoked grants. No crash-atomicity claim is added.
+Follow-up review of this correction is pending.
 
 ## Spec review
 
-Pending independent review of the final fixed commit.
+At fixed `e2f228f`, two P2 findings: unchecked receipt output and inaccurate
+database failure classification. Invalid-password input reproduced retryable
+STORAGE_UNAVAILABLE instead of ACCESS_DENIED (1 failed, 1.18 s). The canonical
+database classifier now preserves that distinction. A trigger in the owned test
+database fails only the canonical policy INSERT after successful read-only
+preflight; this reproduced INVALID_CONFIGURATION instead of STORAGE_UNAVAILABLE
+(1 failed, 1.40 s). A private typed constructor now preserves canonical errors for
+the operator while the original public constructor retains its old mapping.
+
+Receipt writes are checked and report OUTPUT_UNAVAILABLE without a panic. The
+draft now accurately distinguishes the fifteen-second mutation-future deadline
+from caller-controlled output delivery, including partial output and committed
+state. The first process-test draft used Tokio `Command::output`, which replaces
+configured stdout with a pipe; switching to explicit spawn/wait preserves the
+limited regular-file sink. The corrected sink made the original unchecked output
+fail its typed JSON contract; the checked writer passes. Follow-up review is pending.
+
+Final affected runtime checks after these corrections passed all four scenarios:
+the complete operator flow, the delayed real receiver/teaching restart, unchanged
+signed source admission, and durable capability lifecycle. The operator scenario
+passed in 2.27 s. Logs: `/tmp/engram-provisioning-review-red.log`,
+`/tmp/engram-provisioning-output-real-red.log`,
+`/tmp/engram-provisioning-review-real-green.log` (retained missing-flush failure),
+`/tmp/engram-provisioning-review-flush-green.log`,
+`/tmp/engram-provisioning-post-preflight-red.log`,
+`/tmp/engram-provisioning-review-affected.log`. Final formatting passed in
+`/tmp/engram-provisioning-fmt-review.log`. The first merged full lint reached strict
+documentation and failed two relative links outside the published docs tree;
+these now point to their published checkpoint. Final lint/test remain pending.
 
 Separate operator work still must expose participant-consent enrollment/history
 and any missing model-registration composition. New native source adoption,

@@ -116,7 +116,10 @@ async fn issue(path: &Path, sha256: &str) -> Result<LocalCapabilityReceipt, Erro
         .await
         .map_err(admission_error)?;
     let token = grant.secret().expose_header();
-    if file.write_all(token.as_bytes()).await.is_err() || file.sync_all().await.is_err() {
+    if file.write_all(token.as_bytes()).await.is_err()
+        || file.flush().await.is_err()
+        || file.sync_all().await.is_err()
+    {
         let _ = store.revoke(grant.grant_id()).await;
         return Err(Error::Database);
     }
@@ -170,14 +173,14 @@ async fn open(pin: &Pin) -> Result<HomewalkAdmissionStore<'static>, Error> {
     let config = source_policy::load(&pin.path, &pin.sha256).await?;
     // This read-only check precedes the append-once canonical constructor.
     let _identity = database::app(&config.database, &config.context, &config.policy, true).await?;
-    HomewalkAdmissionStore::open_local_candidate(
+    HomewalkAdmissionStore::open_local_candidate_typed(
         &config.database,
         config.context,
         reviewed_source_schema_registrations(),
         config.policy,
     )
     .await
-    .map_err(admission_error)
+    .map_err(source_policy::ledger_error)
 }
 
 fn admission_error(error: HomewalkAdmissionError) -> Error {

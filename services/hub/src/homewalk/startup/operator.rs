@@ -117,7 +117,10 @@ async fn initialize(path: &Path, sha256: &str) -> Result<LocalScopeReceipt, Erro
     if database.get_dbname().is_none() {
         return Err(Error::InvalidConfiguration);
     }
-    let (mut client, connection) = database.connect(NoTls).await.map_err(|_| Error::Database)?;
+    let (mut client, connection) = database
+        .connect(NoTls)
+        .await
+        .map_err(database::ConnectionError::from)?;
     tokio::spawn(async move {
         let _ = connection.await;
     });

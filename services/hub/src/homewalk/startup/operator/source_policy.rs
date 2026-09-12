@@ -80,13 +80,17 @@ async fn install(path: &Path, sha256: &str) -> Result<LocalSourcePolicyReceipt, 
         policy,
     )
     .await
-    .map_err(|error| match error {
+    .map_err(ledger_error)?;
+    Ok(receipt)
+}
+
+pub(super) fn ledger_error(error: SiteEventLedgerError) -> Error {
+    match error {
         SiteEventLedgerError::InvalidStoredState => Error::Conflict,
         SiteEventLedgerError::PolicyAuthorityUnavailable => Error::AccessDenied,
         SiteEventLedgerError::Database => Error::Database,
         _ => Error::InvalidConfiguration,
-    })?;
-    Ok(receipt)
+    }
 }
 
 pub(super) async fn load(path: &Path, sha256: &str) -> Result<SourceConfiguration, Error> {

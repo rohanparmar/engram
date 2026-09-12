@@ -3,6 +3,7 @@
 use engram_hub::homewalk::startup::operator::{
     initialize_scope, install_source_policy, issue_capability, revoke_capability, OperatorError,
 };
+use std::io::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -16,8 +17,7 @@ async fn main() -> ExitCode {
         return failure(OperatorError::InvalidConfiguration);
     };
     if matches!(arguments.as_slice(), [help] if help=="--help") {
-        println!("engram-homewalk-operator initialize-scope|install-source-policy|issue-capability|revoke-capability --file ABSOLUTE_PRIVATE_JSON --sha256 LOWERCASE_SHA256");
-        return ExitCode::SUCCESS;
+        return write_output("engram-homewalk-operator initialize-scope|install-source-policy|issue-capability|revoke-capability --file ABSOLUTE_PRIVATE_JSON --sha256 LOWERCASE_SHA256");
     }
     let [operation, file_flag, file, hash_flag, hash] = arguments.as_slice() else {
         return failure(OperatorError::InvalidConfiguration);
@@ -36,13 +36,16 @@ async fn main() -> ExitCode {
 fn output<T: serde::Serialize>(result: Result<T, OperatorError>) -> ExitCode {
     match result {
         Ok(receipt) => match serde_json::to_string(&receipt) {
-            Ok(json) => {
-                println!("{json}");
-                ExitCode::SUCCESS
-            }
+            Ok(json) => write_output(&json),
             Err(_) => failure(OperatorError::Database),
         },
         Err(error) => failure(error),
+    }
+}
+fn write_output(value: &str) -> ExitCode {
+    match writeln!(std::io::stdout().lock(), "{value}") {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(_) => failure_code("OUTPUT_UNAVAILABLE", false),
     }
 }
 fn failure(error: OperatorError) -> ExitCode {
@@ -52,7 +55,13 @@ fn failure(error: OperatorError) -> ExitCode {
         OperatorError::Conflict => ("CONFLICT", false),
         OperatorError::Database => ("STORAGE_UNAVAILABLE", true),
     };
-    eprintln!(
+    failure_code(code, retryable)
+}
+fn failure_code(code: &str, retryable: bool) -> ExitCode {
+    // Diagnostic transport can itself be unavailable; never panic or include
+    // the underlying I/O error, path, receipt or command contents.
+    let _ = writeln!(
+        std::io::stderr().lock(),
         "{}",
         serde_json::json!({"error":{"code":code,"retryable":retryable}})
     );

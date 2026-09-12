@@ -626,19 +626,31 @@ impl Process {
             address: "127.0.0.1:0".parse().unwrap(),
             stdout: Some(stdout),
         };
-        for _ in 0..500 {
-            if let Ok(line) = receiver.recv_timeout(Duration::from_millis(20)) {
-                if let Some(address) = line.strip_prefix("http=http://") {
-                    process.address = address.parse().unwrap();
-                    return process;
+        // Native receiving and optional identity-writer setup each permit 15 s.
+        // The harness must allow both stages to complete or report their errors.
+        let deadline = std::time::Instant::now() + Duration::from_secs(45);
+        let mut reason = "readiness deadline elapsed".to_owned();
+        while std::time::Instant::now() < deadline {
+            match receiver.recv_timeout(Duration::from_millis(20)) {
+                Ok(line) => {
+                    if let Some(address) = line.strip_prefix("http=http://") {
+                        process.address = address.parse().unwrap();
+                        return process;
+                    }
                 }
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    "stdout closed before readiness".clone_into(&mut reason);
+                    break;
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
-            if process.child.try_wait().unwrap().is_some() {
+            if let Some(status) = process.child.try_wait().unwrap() {
+                reason = format!("process exited: {status}");
                 break;
             }
         }
         let diagnostics = process.stop();
-        panic!("local process failed before readiness: {diagnostics}");
+        panic!("local process failed before readiness ({reason}): {diagnostics}");
     }
 
     async fn post(&self, secret: &str, wire: &[u8]) -> (StatusCode, Vec<u8>) {

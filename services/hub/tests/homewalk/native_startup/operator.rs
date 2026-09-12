@@ -9,6 +9,8 @@ use engram_hub::homewalk::admission::{
 async fn operator_registers_explicit_local_scope_without_policy_or_consent() {
     let fixture = OperatorFixture::new().await;
     let first = fixture.register_scope().await;
+    fixture.refuse_invalid_admin_password().await;
+    fixture.refuse_receipt_write_failure().await;
     fixture.refuse_scope_changes(&first).await;
     let policy = fixture.policy();
     let grant = fixture.grant(&policy.pin);
@@ -19,10 +21,12 @@ async fn operator_registers_explicit_local_scope_without_policy_or_consent() {
     assert!(!grant.file.exists());
     assert_eq!(count(&fixture.admin, "site_event_local_policy").await, 0);
     let changed = fixture.install_policy(&policy).await;
+    fixture.refuse_storage_failure_after_preflight(&grant).await;
     let revoke = fixture.issue_and_revoke(&policy, &grant).await;
     fixture
         .refuse_capability_changes(&grant, &changed, &revoke)
         .await;
+    fixture.revoke_after_token_write_failure(&grant).await;
     for table in [
         "homewalk_consent_enrollments",
         "events",
@@ -58,6 +62,69 @@ struct Grant {
 }
 
 impl OperatorFixture {
+    async fn refuse_storage_failure_after_preflight(&self, grant: &Grant) {
+        // The read-only credential/policy preflight succeeds. Only the subsequent
+        // canonical owner's append-once INSERT is failed in this owned database.
+        self.admin.batch_execute(
+            "CREATE FUNCTION engram.operator_storage_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture storage unavailable' USING ERRCODE='58000'; END $$;
+             CREATE TRIGGER operator_storage_failure BEFORE INSERT ON engram.site_event_local_policy FOR EACH ROW EXECUTE FUNCTION engram.operator_storage_failure();"
+        ).await.unwrap();
+        let result = execute("issue-capability", &grant.pin).await;
+        assert_storage_failure(&result);
+        assert!(!grant.file.exists());
+        assert_eq!(count(&self.admin, "homewalk_capability_grants").await, 0);
+        self.admin
+            .batch_execute(
+                "DROP TRIGGER operator_storage_failure ON engram.site_event_local_policy;
+             DROP FUNCTION engram.operator_storage_failure();",
+            )
+            .await
+            .unwrap();
+    }
+
+    async fn refuse_invalid_admin_password(&self) {
+        let original = std::env::var("ENGRAM_CURRENT_CONSENT_ADMIN_URL").unwrap();
+        let invalid = original.replacen("postgres:postgres@", "postgres:invalid-password@", 1);
+        assert_ne!(original, invalid);
+        let mut command = self.scope.clone();
+        command["database"] = pin(
+            &self.directory.0,
+            "invalid-admin.private",
+            invalid.as_bytes(),
+        );
+        self.refused_scope(&command, "ACCESS_DENIED").await;
+        assert_eq!(self.actor_count().await, 3);
+    }
+
+    async fn refuse_receipt_write_failure(&self) {
+        let output_file =
+            std::fs::File::create(self.directory.0.join("receipt-output.json")).unwrap();
+        let result =
+            execute_with_file_limit("initialize-scope", &self.scope_pin, Some(output_file)).await;
+        assert_refusal(&result, "OUTPUT_UNAVAILABLE");
+        assert_eq!(self.actor_count().await, 3);
+    }
+
+    async fn revoke_after_token_write_failure(&self, grant: &Grant) {
+        let file = self.directory.0.join("failed-token.private");
+        let mut command = grant.command.clone();
+        command["capability_file"] = json!(file);
+        let pin = json_pin(&self.directory.0, "failed-grant.json", &command);
+        let result = execute_with_file_limit("issue-capability", &pin, None).await;
+        assert_eq!(std::fs::metadata(&file).unwrap().len(), 0);
+        assert_storage_failure(&result);
+        assert_eq!(count(&self.admin, "homewalk_capability_grants").await, 2);
+        assert_eq!(
+            count(&self.admin, "homewalk_capability_revocations").await,
+            2
+        );
+        let usable: i64 = self.admin.query_one(
+            "SELECT count(*) FROM engram.homewalk_capability_grants g WHERE NOT EXISTS (SELECT 1 FROM engram.homewalk_capability_revocations r WHERE r.grant_id=g.grant_id)",
+            &[],
+        ).await.unwrap().get(0);
+        assert_eq!(usable, 0);
+    }
+
     async fn new() -> Self {
         let root = std::env::temp_dir().join(format!("engram-operator-{}", Uuid::now_v7()));
         std::fs::create_dir(&root).unwrap();
@@ -411,7 +478,18 @@ fn assert_refusal(output: &std::process::Output, code: &str) {
         json!({"error":{"code":code,"retryable":false}})
     );
 }
+fn assert_storage_failure(output: &std::process::Output) {
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&output.stderr).unwrap(),
+        json!({"error":{"code":"STORAGE_UNAVAILABLE","retryable":true}})
+    );
+}
 async fn execute(operation: &str, pin: &Value) -> std::process::Output {
+    run(operator_command(operation, pin)).await
+}
+fn operator_command(operation: &str, pin: &Value) -> tokio::process::Command {
     let binary = Path::new(env!("CARGO_BIN_EXE_engram-hub-local"))
         .with_file_name("engram-homewalk-operator");
     let mut command = tokio::process::Command::new(binary);
@@ -422,9 +500,43 @@ async fn execute(operation: &str, pin: &Value) -> std::process::Output {
         "--sha256",
         pin["sha256"].as_str().unwrap(),
     ]);
-    command.env_clear().kill_on_drop(true);
-    tokio::time::timeout(Duration::from_secs(30), command.output())
-        .await
-        .unwrap()
-        .unwrap()
+    command
+        .env_clear()
+        .kill_on_drop(true)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    command
+}
+async fn execute_with_file_limit(
+    operation: &str,
+    pin: &Value,
+    stdout: Option<std::fs::File>,
+) -> std::process::Output {
+    let original = operator_command(operation, pin);
+    let mut command = tokio::process::Command::new("/bin/sh");
+    command
+        .args([
+            "-c",
+            "trap '' XFSZ; ulimit -f 0; exec \"$@\"",
+            "engram-operator-file-limit",
+        ])
+        .arg(original.as_std().get_program())
+        .args(original.as_std().get_args())
+        .env_clear()
+        .kill_on_drop(true)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    if let Some(stdout) = stdout {
+        command.stdout(stdout);
+    }
+    run(command).await
+}
+async fn run(mut command: tokio::process::Command) -> std::process::Output {
+    tokio::time::timeout(
+        Duration::from_secs(30),
+        command.spawn().unwrap().wait_with_output(),
+    )
+    .await
+    .unwrap()
+    .unwrap()
 }

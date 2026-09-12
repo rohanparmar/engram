@@ -1,6 +1,6 @@
 # E-05 native stream selection correction
 
-Status: implemented; required root gates and independent review pending.
+Status: implemented; full root test gate incomplete after a reproduced test deadline defect.
 Fixed base: `6f6406b9b90286327224bf0d952daf43e3114b57`.
 This is a bounded correction under the user-assigned Homewalk memory integration,
 not completion of campaign E-05 or producer acceptance.
@@ -45,9 +45,52 @@ hit pnpm's fresh-install ignored-build refusal; the repository's frozen
 enabling scripts or retaining pnpm's automatic workspace edit. The next `just fmt`
 passed (`/tmp/engram-stream-binding-fmt-2.log`).
 
+The affected Rust archive/index/material/AR-binding suites passed **33 tests**;
+the regenerated C-02 manifest suite passed **9 tests**, and `just lint` passed
+(`/tmp/engram-stream-binding-lint.log`). The first full test invocation needed the
+exact pinned mise binary in this worktree's local cache for four fixture-branch
+self-tests; their focused rerun passed all four in 16.355 s. The second full test
+invocation at `69600ee2ce98f4ce60a3bc35131c7fc45ebe5ee9` failed the configured
+receiver restart case while waiting for readiness, before any new stream-binding
+assertion. It is not recorded as a passing gate.
+
+The isolated unchanged restart case passed in 7.73 s. A controlled eleven-second
+delay before the actual receiver executable reproduced the same empty readiness
+failure (0 passed/1 failed, 14.02 s). The shared test helper allowed only ten
+seconds, although receiver construction and optional mapping construction each
+allow fifteen seconds. The helper now waits against a forty-five-second deadline
+and distinguishes timeout, exited process and closed stdout. Production limits
+are unchanged. The same delayed real-process test passed in 20.24 s, including
+canonical mapping/teaching and restart. This diagnoses a real harness defect; it
+does not claim a measured production startup latency or a stream regression.
+Logs: `/tmp/engram-stream-startup-repro-69600ee.log`,
+`/tmp/engram-stream-startup-deadline-red.log`,
+`/tmp/engram-stream-startup-deadline-green.log`.
+After the deadline fix, `just fmt` and `just lint` passed, and the regenerated
+manifest suite passed 9/9. Logs:
+`/tmp/engram-stream-binding-fmt-deadline-2.log`,
+`/tmp/engram-stream-binding-lint-deadline-2.log`,
+`/tmp/engram-stream-binding-manifest-deadline-2.log`.
+An initial lint run requested the standard allocation-preserving string update
+in the new diagnostic; that was corrected before the passing run.
+
+## Standards review
+
+Independent review at `69600ee` found **0 findings** against fixed base `6f6406b`.
+It verified exact native kind/null ID/digest/privacy binding, the independent
+fixture, 426 manifest pins, DCO, and no reported code smells. The subsequent test
+deadline correction requires follow-up review.
+
+## Spec review
+
+Independent review at `69600ee` found **0 findings** against fixed base `6f6406b`.
+It verified role-based binding, preservation of old fixture bytes, no equal-byte
+fallback, and no semantic scope expansion. The complete campaign remains open.
+The subsequent test deadline correction requires follow-up review.
+
 The regression proves supplied-material consistency, not shipping producer/native
-execution, current permission or populated memory. Homewalk is separately fixing
-the actual fixture's privacy downgrade. Its new sealed hashes and source adoption,
+execution, current permission or populated memory. Homewalk supplied a new
+restricted-privacy fixture at `aa9aad6`; its exact source adoption in Engram,
 public provisioning/PLACE/qualification/history/raw evidence and the actual
 Homewalk-owned LOOP-A/LOOP-B runner remain outstanding. The existing shared
 [integration contract](https://github.com/rohanparmar/engram/blob/main/specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop)

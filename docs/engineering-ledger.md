@@ -16149,3 +16149,15 @@ intact. Exact schema, commands, failure and interruption limits are published in
 specs/homewalk-demo/v1/local-operator.md and linked from the shared handoff.
 Task report: docs/task-reports/E-05-homewalk-provisioning-20260912.md.
 Final root gates and independent review remain pending; no joint-loop claim.
+
+### 2026-09-12 — E-05 native startup acceptance deadline
+
+The stream-binding full gate at 69600ee failed the configured receiver readiness
+wait; the unchanged isolated case passed. An eleven-second delay before the real
+receiver reproduced the empty ten-second harness failure. The test helper now
+allows the existing two fifteen-second construction stages within a forty-five-
+second test deadline and reports exit/closed-output/timeout distinctly. The same
+delayed process, canonical teaching and restart case passed in 20.24 seconds.
+Production deadlines, source validation, consent and qualification are unchanged.
+Full-gate failure and exact RED/GREEN logs are retained in the stream-binding task
+report. Required gates and follow-up independent review are still pending.
