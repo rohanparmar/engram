@@ -17,6 +17,7 @@ MODULES = (
     "homewalk_demo.py",
     "homewalk_operations.py",
     "homewalk_ingest.py",
+    "homewalk_source_import.py",
     "homewalk_client.py",
     "homewalk_client_cli.py",
 )

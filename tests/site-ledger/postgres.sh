@@ -231,6 +231,10 @@ test_target_for() {
       |native_startup::native_startup_rejects_nonregular_or_readable_private_files \
       |native_startup::native_startup_rejects_broad_or_shared_database_credentials \
       |native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile \
+      |native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart \
+      |native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles \
+      |source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation \
+      |source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal \
       |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
       |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
       |native_startup::native_startup_never_installs_missing_source_policy \
@@ -844,6 +848,10 @@ default_tests=(
   native_startup::native_startup_rejects_nonregular_or_readable_private_files
   native_startup::native_startup_rejects_broad_or_shared_database_credentials
   native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile
+  native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart
+  native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles
+  source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation
+  source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal
   native_startup::native_startup_human_route_requires_separate_explicit_opt_in
   native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
   native_startup::native_startup_never_installs_missing_source_policy

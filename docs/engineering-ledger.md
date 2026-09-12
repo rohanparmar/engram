@@ -16207,3 +16207,14 @@ wire bytes. Append-only draft 0015 records the new source identity with the same
 0014 descriptor digest. Historical registrations and signed receipts are unchanged.
 The final protocol/root gates and follow-up review remain pending; no native or
 joint memory acceptance is claimed.
+
+### 2026-09-13 — E-05 source-only aa9 import development
+
+Added the explicitly versioned source-only command/receipt, aa9 material and
+installation/consent profile composition, canonical journal POST/GET and public
+Python/CLI operations. Original v2 still requires MODEL/review correlation;
+SOURCE_VERIFIED has no identity, Claim, projection or observation semantics.
+Pinned generation and focused pure/profile/client/first PostgreSQL-owner checks
+pass. Configured process/lifecycle acceptance, independent reviews and final
+fmt/lint/test remain pending. No actual producer or joint loop is claimed. Exact
+scope, logs and setup failures: docs/task-reports/E-05-homewalk-source-import-20260913.md.

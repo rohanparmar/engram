@@ -156,10 +156,10 @@ The additive aa9 assertion receiver now recognizes Homewalk producer
 `homewalk-aa9aad6-native-verification/v1`, with outer schema version
 `homewalk-source-verification-aa9aad6-v1`. See the explicit v2 selection in
 [local receiving](local-receiving.md#explicit-aa9-source-assertion-profile).
-This is signed assertion admission only; the old native import's fceb selection
-is unchanged. A new source-only import/verification owner is still required for
-actual HUMAN input without MODEL candidates. Do not fabricate those candidates
-or relabel unsigned app exports as the aa9 HMAC fixture profile.
+The old native import's fceb selection is unchanged. The separate source-only
+owner below now verifies aa9 material without MODEL candidates. Its receipt
+does not create identities or teaching. Do not fabricate candidates or relabel
+unsigned app exports as the aa9 HMAC fixture profile.
 
 Acknowledged fixture report correction:
 `560e71420cc109f22b4e8f6d38cd5580535b1288` (95/95 inventory SHA-256 and Git blob
@@ -219,6 +219,7 @@ stop shared databases or delete retained data as part of a client restart.
 | --- | --- | --- |
 | Source admission | POST `/v2/homewalk/sources`, `/v2/homewalk/reviews`; `engram.homewalk-source-admission/v2` | Exact signed Events, nine-entry registry, separate current Import/Review grants |
 | aa9 source assertion | POST `/v1/homewalk/source-verifications/aa9aad6`; `engram.homewalk-aa9-source-admission/v1` | Explicit BRIDGE Import selection; exact signed source retention/retry, no native import or semantic effect |
+| Source-only import | POST `/v1/homewalk/source-imports`, GET `/v1/homewalk/source-imports/{import_id}`; `engram.homewalk-source-import/v1` | Explicit aa9 original-material verification, persistent SOURCE_VERIFIED receipt and exact-key retry; no MODEL/review inputs or semantic effects |
 | Import/reconcile | POST `/v2/homewalk/imports`, GET `/v2/homewalk/imports/{import_id}`; `engram.homewalk-import/v2` | Original-byte verification, persistent receipt, exact-key replay; startup stops at REVIEW_PENDING |
 | HUMAN assertion | POST `/v1/homewalk/human-teaching-assertions`; `engram.homewalk-human-teaching-admission/v1` | Opt-in signed Event admission; no Claim creation on this route |
 | HUMAN Claim append/read | POST on Hub, GET on Inspector at `/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}` | Existing canonical HUMAN owner; actual retained PROPOSED Claim, exact prior/times/evidence; see [transport contract](native-human-source-claims.md#public-append-and-current-read) |
@@ -242,6 +243,63 @@ correlated import/receipt hashes. After a lost POST response, reconcile the same
 command/key; a not-visible GET is not proof of absence. REVIEW_PENDING is not
 COMPLETE. Semantic work needs its real state; PROPOSED HUMAN teaching is not a
 qualified observation or a verified Belief.
+
+### Source-only import without MODEL input
+
+Use the separately versioned
+[source-only OpenAPI](../../../api/homewalk-source-import-v1.openapi.yaml) and
+generated `HomewalkSourceImportRequest` / `HomewalkSourceImportReceipt` in
+`proto/engram/v1/homewalk_source_import.proto`. The fixed source and built wheel
+hash in the working PR handoff identify the supported package; the private
+distribution version alone is insufficient.
+
+The request has eight required fields: exact contract; opaque source session;
+whole archive SHA-256; whole manifest-member SHA-256 (not its self-hash); sorted
+unique UUIDv7 source Event IDs; sorted signed Event/member ordinal selections;
+positive imported revision; and the admitted aa9 verification Event ID. The IDs
+must equal the exact union of all ten document sources, selected member sources
+and that assertion. The assertion's members must equal the selected list. An
+assertion cannot double as its own evidence source. No MODEL, candidate,
+assessment or HUMAN review is fabricated to satisfy an older request shape.
+
+The owner requires installed aa9 descriptor v2 and consent authority v2, both
+explicitly selected under receiving v2; see [startup profiles](local-receiving.md#source-only-aa9-native-receiving).
+It reuses exact retained source-policy/schema/integrity receipts, all original
+archive/tree/manifest/privacy/export checks, before/after-I/O consent and final
+transaction checks. A successful retry reopens material and checks current use.
+The original fceb constructor, registries, opaque artifact requirements and
+native authentication modes retain their exact meanings.
+
+The public Python operations are `reconcile_source_import(...)` and
+`get_source_import(...)` in `engram.homewalk_client`, using the same arguments
+and private capability handling as the existing functions. A separate receipt
+wrapper validates only the new contract and exposes fresh parsed copies. CLI:
+
+```sh
+engram-import source-submit --api http://127.0.0.1:8080 \
+  --command /absolute/private/source-command.pb --scope /absolute/private/scope.pb \
+  --key persisted-source-key < /absolute/private/import-capability.txt > /absolute/private/source-receipt.pb
+engram-import source-status --api http://127.0.0.1:8080 \
+  --command /absolute/private/source-command.pb --scope /absolute/private/scope.pb \
+  --import RECEIPT_IMPORT_UUID < /absolute/private/import-capability.txt
+```
+
+`source-receipt` takes the same arguments as `source-status` and emits exact
+binary receipt bytes. A lost POST response requires the identical command/key.
+The permanent namespace is shared with v1/v2 imports: changing bytes or contract
+conflicts, even under another key for the same session/revision. Dedicated hash
+domains are `ENGRAM\0HOMEWALK_SOURCE_IMPORT_REQUEST\0V1\0` over exact command bytes
+and `ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0` over the deterministic receipt
+with its receipt hash omitted.
+
+Phases are STARTED, EVIDENCE_PENDING, SOURCE_VERIFIED, QUARANTINED and FAILED.
+Missing material is retryable; corrupt material quarantines the import. The new
+receipt reserves all old semantic-effect field numbers and rejects those fields.
+GET/status returns historical receipt metadata under current Import authorization
+and policy, without protected source I/O or renewed evidence permission. The
+existing evidence reader still requires a reviewed v2 import; source-only
+evidence retrieval, image identity/teaching and observations are subsequent work.
+SOURCE_VERIFIED is not COMPLETE, a teaching, an observation or a Belief.
 
 ### Shared acceptance cases
 

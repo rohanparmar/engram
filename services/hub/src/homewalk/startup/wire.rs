@@ -15,6 +15,7 @@ use super::{
 };
 
 pub(super) struct Receiving {
+    pub allow_aa9_native: bool,
     pub human_teaching_assertions: bool,
     pub aa9_source_verification: bool,
     pub native_import: Option<Native>,
@@ -51,6 +52,7 @@ impl<'de> Deserialize<'de> for Receiving {
                 if value.contract_version == "engram.local-homewalk-receiving/v1" =>
             {
                 Ok(Self {
+                    allow_aa9_native: false,
                     human_teaching_assertions: value.human_teaching_assertions,
                     aa9_source_verification: false,
                     native_import: value.native_import,
@@ -60,6 +62,7 @@ impl<'de> Deserialize<'de> for Receiving {
                 if value.contract_version == "engram.local-homewalk-receiving/v2" =>
             {
                 Ok(Self {
+                    allow_aa9_native: true,
                     human_teaching_assertions: value.human_teaching_assertions,
                     aa9_source_verification: value.aa9_source_verification,
                     native_import: value.native_import,

@@ -18,6 +18,7 @@ use engram_core::event::MAX_EVENT_ENVELOPE_BYTES;
 use engram_core::homewalk_demo::IMPORT_VERSION;
 use engram_core::homewalk_ingest::VERIFIED_IMPORT_VERSION;
 use engram_core::homewalk_profiles::WorldMemoryProfile;
+use engram_core::homewalk_source_import::SOURCE_IMPORT_VERSION;
 use engram_core::proto::{EngramErrorCode, HomewalkFailure, HomewalkFailureReason};
 use prost::Message;
 use tokio::sync::Mutex;
@@ -87,8 +88,8 @@ pub fn router(store: Store) -> Router {
 }
 
 /// Mount the same routes with one explicitly installed native import owner.
-/// Only v2 import POST changes: it reuses the native owner's current source,
-/// evidence and consent checks. Metadata GET and every legacy route are unchanged.
+/// Native v2 and source-only POST reuse the owner's current source, evidence
+/// and consent checks. Metadata GET never conveys current evidence use.
 /// No installation, credential issuance or rotation endpoint is exposed.
 pub fn router_with_native_import(
     store: Store,
@@ -117,12 +118,21 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
         .route("/v1/homewalk/imports", post(reconcile_import))
         .route("/v1/homewalk/imports/{import_id}", get(get_import))
         .route("/v2/homewalk/imports", verified_import)
-        .route("/v2/homewalk/imports/{import_id}", get(get_verified_import));
-    if let Some(native) = native {
-        router = router.route(
-            "/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}",
-            post(human_claim::append).layer(Extension(native)),
+        .route("/v2/homewalk/imports/{import_id}", get(get_verified_import))
+        .route(
+            "/v1/homewalk/source-imports/{import_id}",
+            get(get_source_import),
         );
+    if let Some(native) = native {
+        router = router
+            .route(
+                "/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}",
+                post(human_claim::append).layer(Extension(Arc::clone(&native))),
+            )
+            .route(
+                "/v1/homewalk/source-imports",
+                post(reconcile_source_import).layer(Extension(native)),
+            );
     }
     router
         .with_state(store)
@@ -171,11 +181,11 @@ async fn append_predicate_teaching(State(store): State<Store>, request: Request)
 }
 
 async fn reconcile_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(import(&store, request, false, None).await)
+    import_response(import(&store, request, ImportRoute::V1, None).await)
 }
 
 async fn reconcile_verified_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(import(&store, request, true, None).await)
+    import_response(import(&store, request, ImportRoute::V2, None).await)
 }
 
 async fn reconcile_native_import(
@@ -183,13 +193,44 @@ async fn reconcile_native_import(
     Extension(native): Extension<Arc<Mutex<NativeHttpOwner>>>,
     request: Request,
 ) -> Response {
-    import_response(import(&store, request, true, Some(&native)).await)
+    import_response(import(&store, request, ImportRoute::V2, Some(&native)).await)
+}
+
+#[derive(Clone, Copy)]
+enum ImportRoute {
+    V1,
+    V2,
+    SourceOnly,
+}
+impl ImportRoute {
+    const fn version(self) -> &'static str {
+        match self {
+            Self::V1 => IMPORT_VERSION,
+            Self::V2 => VERIFIED_IMPORT_VERSION,
+            Self::SourceOnly => SOURCE_IMPORT_VERSION,
+        }
+    }
+    const fn prefix(self) -> &'static str {
+        match self {
+            Self::V1 => "/v1/homewalk/imports/",
+            Self::V2 => "/v2/homewalk/imports/",
+            Self::SourceOnly => "/v1/homewalk/source-imports/",
+        }
+    }
+}
+
+async fn reconcile_source_import(
+    State(store): State<Store>,
+    Extension(native): Extension<Arc<Mutex<NativeHttpOwner>>>,
+    request: Request,
+) -> Response {
+    import_response(import(&store, request, ImportRoute::SourceOnly, Some(&native)).await)
 }
 
 async fn import(
     store: &Store,
     request: Request,
-    verified: bool,
+    route: ImportRoute,
     native: Option<&Mutex<NativeHttpOwner>>,
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
@@ -197,7 +238,7 @@ async fn import(
     if request.uri().query().is_some() {
         return Err(StatusCode::BAD_REQUEST.into());
     }
-    import_version(request.headers(), verified)?;
+    import_version(request.headers(), route)?;
     let key = one_header(request.headers(), "idempotency-key")
         .ok_or(StatusCode::BAD_REQUEST)?
         .to_owned();
@@ -225,42 +266,54 @@ async fn import(
     let wire = if let Some(native) = native {
         let mut native = native.lock().await;
         let NativeHttpOwner { profile, owner } = &mut *native;
-        store
-            .reconcile_native_import(&secret, &key, &body, profile, owner)
-            .await
-    } else if verified {
-        store.reconcile_verified_import(&secret, &key, &body).await
+        match route {
+            ImportRoute::SourceOnly => {
+                store
+                    .reconcile_source_import(&secret, &key, &body, owner)
+                    .await
+            }
+            ImportRoute::V2 => {
+                store
+                    .reconcile_native_import(&secret, &key, &body, profile, owner)
+                    .await
+            }
+            ImportRoute::V1 => return Err(StatusCode::SERVICE_UNAVAILABLE.into()),
+        }
     } else {
-        store.reconcile_import(&secret, &key, &body).await
+        match route {
+            ImportRoute::V1 => store.reconcile_import(&secret, &key, &body).await,
+            ImportRoute::V2 => store.reconcile_verified_import(&secret, &key, &body).await,
+            ImportRoute::SourceOnly => return Err(StatusCode::SERVICE_UNAVAILABLE.into()),
+        }
     }
     .map_err(ImportFailure::from)?;
     Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
 }
 
 async fn get_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(read_import(&store, request, false).await)
+    import_response(read_import(&store, request, ImportRoute::V1).await)
 }
 
 async fn get_verified_import(State(store): State<Store>, request: Request) -> Response {
-    import_response(read_import(&store, request, true).await)
+    import_response(read_import(&store, request, ImportRoute::V2).await)
+}
+
+async fn get_source_import(State(store): State<Store>, request: Request) -> Response {
+    import_response(read_import(&store, request, ImportRoute::SourceOnly).await)
 }
 
 async fn read_import(
     store: &Store,
     request: Request,
-    verified: bool,
+    route: ImportRoute,
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     authorize_controller(store, &secret).await?;
     if request.uri().query().is_some() || request.headers().contains_key(header::CONTENT_ENCODING) {
         return Err(StatusCode::BAD_REQUEST.into());
     }
-    import_version(request.headers(), verified)?;
-    let prefix = if verified {
-        "/v2/homewalk/imports/"
-    } else {
-        "/v1/homewalk/imports/"
-    };
+    import_version(request.headers(), route)?;
+    let prefix = route.prefix();
     let raw_id = request
         .uri()
         .path()
@@ -281,10 +334,10 @@ async fn read_import(
         return Err(StatusCode::BAD_REQUEST.into());
     }
     let mut store = store.lock().await;
-    let wire = if verified {
-        store.get_verified_import(&secret, id).await
-    } else {
-        store.get_import(&secret, id).await
+    let wire = match route {
+        ImportRoute::V1 => store.get_import(&secret, id).await,
+        ImportRoute::V2 => store.get_verified_import(&secret, id).await,
+        ImportRoute::SourceOnly => store.get_source_import(&secret, id).await,
     }
     .map_err(ImportFailure::from)?
     .ok_or(StatusCode::NOT_FOUND)?;
@@ -327,12 +380,8 @@ impl From<HomewalkAdmissionError> for ImportFailure {
     }
 }
 
-fn import_version(headers: &HeaderMap, verified: bool) -> Result<(), ImportFailure> {
-    let expected = if verified {
-        VERIFIED_IMPORT_VERSION
-    } else {
-        IMPORT_VERSION
-    };
+fn import_version(headers: &HeaderMap, route: ImportRoute) -> Result<(), ImportFailure> {
+    let expected = route.version();
     match one_header(headers, "x-engram-homewalk-contract") {
         Some(actual) if actual == expected => Ok(()),
         Some(_) => Err(ImportFailure::UnsupportedContract),

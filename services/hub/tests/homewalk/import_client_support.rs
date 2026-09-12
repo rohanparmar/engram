@@ -69,7 +69,7 @@ impl Cli {
             .await
     }
 
-    async fn invoke_operation(
+    pub(super) async fn invoke_operation(
         &self,
         base: &str,
         secret: &str,

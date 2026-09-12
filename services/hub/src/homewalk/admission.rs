@@ -12,6 +12,7 @@ mod human_teaching;
 mod human_teaching_resolution;
 pub(crate) mod imports;
 mod native;
+pub(crate) mod native_sources;
 mod postgres;
 pub(crate) mod qualification;
 pub(crate) mod review;

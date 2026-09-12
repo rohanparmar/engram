@@ -1,8 +1,8 @@
 use engram_core::homewalk_ingest::decode_source_verification;
 use engram_core::homewalk_native_archive::NativeArchiveLimits;
 use engram_core::homewalk_native_material::{
-    verify_native_material, NativeMaterialConsistency, NativeMaterialError as Error,
-    NativeMaterialInputs, NativeMaterialLimits,
+    verify_aa9_native_material, verify_native_material, NativeMaterialConsistency,
+    NativeMaterialError as Error, NativeMaterialInputs, NativeMaterialLimits,
 };
 use engram_core::homewalk_native_seal::NativeSealAuthenticationInput;
 use engram_core::homewalk_native_tree::NativeTreeLimits;
@@ -400,4 +400,70 @@ fn native_evidence_stream_binds_manifest_identity_without_generic_artifact_dupli
         retained.manifest().artifacts()[0].artifact_id(),
         assertion.members[0].manifest_artifact_id
     );
+}
+
+#[test]
+fn aa9_material_is_explicit_and_preserves_complete_material_and_authentication_checks() {
+    // Synthetic profile-isolation regression, not a producer or capture result.
+    let vectors: Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+    ))
+    .unwrap();
+    for vector in vectors["cases"].as_array().unwrap() {
+        let mut case = Case::from_vector(vector);
+        let secret = vector["authentication"]["key_hex"].as_str().map(unhex);
+        let authentication = || {
+            secret
+                .as_ref()
+                .map_or(NativeSealAuthenticationInput::NotConfigured, |secret| {
+                    NativeSealAuthenticationInput::Hmac {
+                        expected_key_id: vector["authentication"]["key_id"].as_str().unwrap(),
+                        secret,
+                    }
+                })
+        };
+        let check_aa9 = |case: &Case| {
+            let members: Vec<_> = case.selected.iter().map(Vec::as_slice).collect();
+            verify_aa9_native_material(
+                NativeMaterialInputs {
+                    assertion_wire: &case.assertion,
+                    documents: std::array::from_fn(|i| case.documents[i].as_slice()),
+                    selected_members: &members,
+                    consent_corpus: &case.corpus,
+                    authentication: authentication(),
+                },
+                limits(),
+            )
+        };
+        assert_eq!(check_aa9(&case).unwrap_err(), Error::InvalidAssertion);
+        let mut assertion = decode_source_verification(&case.assertion).unwrap();
+        assertion.native_profile = "homewalk-aa9aad6-native-verification/v1".into();
+        case.assertion = assertion.encode_to_vec();
+        assert_eq!(check_aa9(&case).unwrap_err(), Error::InvalidAssertion);
+        assertion.contract_version = "engram.homewalk-source-verification/v2".into();
+        case.assertion = assertion.encode_to_vec();
+        assert_eq!(
+            case.check_authenticated(limits(), authentication())
+                .unwrap_err(),
+            Error::InvalidAssertion,
+        );
+        if let Some(error) = vector["expected_error"].as_str() {
+            assert_eq!(
+                format!("{:?}", check_aa9(&case).unwrap_err()),
+                error,
+                "{}",
+                vector["name"],
+            );
+        } else {
+            let material = check_aa9(&case).unwrap();
+            assert_eq!(
+                material.assertion().native_profile,
+                assertion.native_profile
+            );
+            assert_eq!(
+                material.assertion_sha256().as_slice(),
+                Sha256::digest(&case.assertion).as_slice()
+            );
+        }
+    }
 }

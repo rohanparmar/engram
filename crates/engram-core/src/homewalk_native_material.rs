@@ -8,7 +8,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::homewalk_demo::MAX_COMMAND_BYTES;
-use crate::homewalk_ingest::decode_source_verification;
+use crate::homewalk_ingest::{decode_aa9_source_verification, decode_source_verification};
 use crate::homewalk_native_access_receipts::{
     decode_consent_receipt, decode_export_receipt, NativeAccessReceiptError,
 };
@@ -143,6 +143,41 @@ pub fn verify_native_material(
     preflight(&inputs, limits)?;
     let assertion =
         decode_source_verification(inputs.assertion_wire).map_err(|_| Error::InvalidAssertion)?;
+    verify_material(
+        inputs,
+        limits,
+        assertion,
+        &ManifestValidationInputs::pinned_fceb11b(),
+    )
+}
+
+/// Explicit aa9 counterpart of [`verify_native_material`]. The same exact-byte,
+/// budget, archive, manifest, tree, authentication and historical-consent checks
+/// apply. This pure result authenticates no source and grants no current access.
+/// # Errors
+/// Rejects other assertion profiles and every material inconsistency or limit
+/// described by [`verify_native_material`].
+pub fn verify_aa9_native_material(
+    inputs: NativeMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+) -> Result<NativeMaterialConsistency, Error> {
+    preflight(&inputs, limits)?;
+    let assertion = decode_aa9_source_verification(inputs.assertion_wire)
+        .map_err(|_| Error::InvalidAssertion)?;
+    verify_material(
+        inputs,
+        limits,
+        assertion,
+        &ManifestValidationInputs::pinned_aa9aad6(),
+    )
+}
+
+fn verify_material(
+    inputs: NativeMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    assertion: HomewalkSourceVerification,
+    manifest_inputs: &ManifestValidationInputs,
+) -> Result<NativeMaterialConsistency, Error> {
     check(
         assertion.members.len() == inputs.selected_members.len(),
         Error::MemberMismatch,
@@ -160,7 +195,7 @@ pub fn verify_native_material(
                 _ => Error::InvalidDocument,
             },
         )?;
-    let manifest = checked_manifest(&inputs, &assertion, &archive, limits)?;
+    let manifest = checked_manifest(&inputs, &assertion, &archive, limits, manifest_inputs)?;
     check_members(&inputs, &assertion, &archive, &manifest)?;
     let members = archive
         .members()
@@ -283,6 +318,7 @@ fn checked_manifest(
     assertion: &HomewalkSourceVerification,
     archive: &NativeArchive<'_>,
     limits: NativeMaterialLimits,
+    manifest_inputs: &ManifestValidationInputs,
 ) -> Result<NativeSessionManifest, Error> {
     check(
         inputs.documents[2] == archive.index().exact_bytes()
@@ -308,16 +344,11 @@ fn checked_manifest(
             && manifest.manifest_sha256_hex() == hex(&assertion.manifest_self_sha256),
         Error::DigestMismatch,
     )?;
-    decode_manifest_validation_receipt(
-        inputs.documents[7],
-        &manifest,
-        &ManifestValidationInputs::pinned_fceb11b(),
-        parse,
-    )
-    .map_err(|error| match error {
-        NativeManifestError::InputLimit => Error::ResourceLimit,
-        _ => Error::ReceiptMismatch,
-    })?;
+    decode_manifest_validation_receipt(inputs.documents[7], &manifest, manifest_inputs, parse)
+        .map_err(|error| match error {
+            NativeManifestError::InputLimit => Error::ResourceLimit,
+            _ => Error::ReceiptMismatch,
+        })?;
     Ok(manifest)
 }
 

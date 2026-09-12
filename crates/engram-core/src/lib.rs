@@ -27,6 +27,7 @@ pub mod homewalk_operations;
 pub mod homewalk_profiles;
 pub mod homewalk_review;
 pub mod homewalk_review_inputs;
+pub mod homewalk_source_import;
 pub mod model_binding;
 pub mod robot_manifest;
 pub mod signature;

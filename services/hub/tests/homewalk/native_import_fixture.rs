@@ -93,10 +93,23 @@ fn reference(value: &Value) -> ArtifactVersion {
 }
 
 pub fn installation(all: &Value) -> NativeVerifierInstallation {
+    installed(all, false)
+}
+
+pub fn aa9_installation(all: &Value) -> NativeVerifierInstallation {
+    installed(all, true)
+}
+
+fn installed(all: &Value, aa9: bool) -> NativeVerifierInstallation {
     let retained = &all["installation"];
     let raw = retained["descriptor_utf8"].as_str().unwrap().as_bytes();
     let descriptor: Value = serde_json::from_slice(raw).unwrap();
-    NativeVerifierInstallation::from_retained(
+    let constructor = if aa9 {
+        NativeVerifierInstallation::from_aa9_retained
+    } else {
+        NativeVerifierInstallation::from_retained
+    };
+    constructor(
         RetainedNativeArtifact {
             reference: &reference(&retained["descriptor_reference"]),
             bytes: raw,
@@ -494,6 +507,20 @@ pub async fn reopen(all: &Value) -> HomewalkAdmissionStore<'static> {
 /// Admit the exact signed withdrawal corpus, without yet applying withdrawal.
 pub async fn withdrawal_receiver(all: &Value) -> CurrentConsentJournal {
     let raw = all["authority_profile_utf8"].as_str().unwrap().as_bytes();
+    withdrawal_receiver_with_authority(all, InstalledConsentAuthority::decode(raw).unwrap()).await
+}
+
+pub async fn aa9_withdrawal_receiver(all: &Value) -> CurrentConsentJournal {
+    let raw = all["authority_profile_utf8"].as_str().unwrap().as_bytes();
+    withdrawal_receiver_with_authority(all, InstalledConsentAuthority::decode_aa9(raw).unwrap())
+        .await
+}
+
+async fn withdrawal_receiver_with_authority(
+    all: &Value,
+    authority: InstalledConsentAuthority,
+) -> CurrentConsentJournal {
+    let raw = all["authority_profile_utf8"].as_str().unwrap().as_bytes();
     let p: Value = serde_json::from_slice(raw).unwrap();
     let update: Value =
         serde_json::from_str(all["consent"]["append_utf8"].as_str().unwrap()).unwrap();
@@ -529,7 +556,7 @@ pub async fn withdrawal_receiver(all: &Value) -> CurrentConsentJournal {
     ));
     CurrentConsentJournal::open_receiver(
         &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
-        InstalledConsentAuthority::decode(raw).unwrap(),
+        authority,
     )
     .await
     .unwrap()
@@ -700,12 +727,40 @@ pub async fn prepare_explicit_inputs(
     member_reference: Option<EvidenceReference>,
     (request, payloads): (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<u8>>),
 ) -> Prepared {
-    let mut journal = setup::receiver_with_policy(
-        all["authority_profile_utf8"].as_str().unwrap().as_bytes(),
-        &all["consent"],
-        source_policy(all),
-    )
-    .await;
+    Box::pin(prepare_inputs(
+        all,
+        member_reference,
+        (request, payloads),
+        false,
+    ))
+    .await
+}
+
+/// Synthetic material-only fixture. No MODEL or HUMAN payload is admitted.
+pub async fn prepare_source_inputs(all: &Value) -> Prepared {
+    let (request, mut payloads) = request_and_payloads(all);
+    payloads.retain(|id, _| *id == request.source_verification_event_id);
+    Box::pin(prepare_inputs(all, None, (request, payloads), true)).await
+}
+
+async fn prepare_inputs(
+    all: &Value,
+    member_reference: Option<EvidenceReference>,
+    (request, payloads): (HomewalkVerifiedImportRequest, BTreeMap<Vec<u8>, Vec<u8>>),
+    source_only: bool,
+) -> Prepared {
+    let authority_wire = all["authority_profile_utf8"].as_str().unwrap().as_bytes();
+    let mut journal = if source_only {
+        setup::receiver_with_installed_authority(
+            authority_wire,
+            &all["consent"],
+            source_policy(all),
+            InstalledConsentAuthority::decode_aa9(authority_wire).unwrap(),
+        )
+        .await
+    } else {
+        setup::receiver_with_policy(authority_wire, &all["consent"], source_policy(all)).await
+    };
     let consent = &all["consent"];
     let head = journal
         .enroll(
@@ -760,7 +815,17 @@ pub async fn prepare_explicit_inputs(
         member_reference,
     )
     .await;
-    admit_payloads(all, &mut store, &grants, &request, &payloads).await;
+    if source_only {
+        admit_aa9_source(
+            all,
+            &grants[2],
+            &request.source_verification_event_id,
+            &payloads[&request.source_verification_event_id],
+        )
+        .await;
+    } else {
+        admit_payloads(all, &mut store, &grants, &request, &payloads).await;
+    }
     let document_manifest = serde_json::to_vec(&json!({"profile":"engram.local-native-documents/v1","root_id":"native-import-fixture","tenant_id":p["tenant_id"],"site_id":p["site_id"],"actor_id":p["operator_actor_id"],"purpose":"fixture","maximum_document_bytes":1_048_576,"entries":entries.iter().map(|(id,path)|json!({"evidence_id":Uuid::from_bytes(*id).to_string(),"relative_path":path})).collect::<Vec<_>>()})).unwrap();
     let document_policy = DocumentPolicy {
         context: EvidenceAccessContext::new(
@@ -781,6 +846,38 @@ pub async fn prepare_explicit_inputs(
         document_manifest,
         document_policy,
     }
+}
+
+async fn admit_aa9_source(
+    all: &Value,
+    grant: &IssuedCapability,
+    assertion_id: &[u8],
+    payload: &[u8],
+) {
+    let registration =
+        engram_core::homewalk_admission::aa9_source_verification_schema_registrations()[0];
+    let wire = signed(
+        all,
+        id(&all["source_actors"]["bridge"]),
+        assertion_id,
+        registration,
+        payload.to_vec(),
+        vec![],
+    );
+    let mut aa9 = engram_hub::homewalk::admission::Aa9SourceAdmissionStore::open_local_candidate(
+        &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
+        context(all),
+        source_policy(all),
+    )
+    .await
+    .unwrap();
+    assert!(matches!(
+        aa9.append_source_verification(grant.secret(), &wire)
+            .await
+            .unwrap()
+            .disposition,
+        EventAppendDisposition::Accepted(_)
+    ));
 }
 
 async fn admit_documents(

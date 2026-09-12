@@ -410,9 +410,10 @@ fn record_mapping_receipt(
     });
     receipt.entity_mappings = mappings;
     for source in &verified.ancillary {
-        verified
-            .evidence_ids
-            .push(evidence_id(&verified.retained, &source.source)?);
+        verified.evidence_ids.push(evidence_id(
+            verified.retained.native_sources(),
+            &source.source,
+        )?);
     }
     verified.evidence_ids.sort();
     verified.evidence_ids.dedup();

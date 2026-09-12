@@ -308,6 +308,20 @@ impl ManifestValidationInputs {
             files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
         }
     }
+    /// Separately reviewed aa9 source pins; no caller-supplied digest constructor.
+    ///
+    /// # Panics
+    /// Only if the compiled, checked-in source-pin contract is malformed.
+    #[must_use]
+    pub fn pinned_aa9aad6() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-aa9aad6.json"
+        ))
+        .expect("compiled aa9 source pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
     #[must_use]
     pub fn files(&self) -> impl ExactSizeIterator<Item = (&str, &str)> {
         self.files

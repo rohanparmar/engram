@@ -121,6 +121,20 @@ pub async fn receiver_with_policy(
     vectors: &Value,
     policy: SourceAdmissionPolicySnapshot,
 ) -> CurrentConsentJournal {
+    let authority = InstalledConsentAuthority::decode(profile_wire).unwrap();
+    receiver_with_installed_authority(profile_wire, vectors, policy, authority).await
+}
+
+pub async fn receiver_with_installed_authority(
+    profile_wire: &[u8],
+    vectors: &Value,
+    policy: SourceAdmissionPolicySnapshot,
+    authority: InstalledConsentAuthority,
+) -> CurrentConsentJournal {
+    assert_eq!(
+        authority.sha256().as_slice(),
+        Sha256::digest(profile_wire).as_slice()
+    );
     let admin = connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let p: Value = serde_json::from_slice(profile_wire).unwrap();
     let tenant = uuid(p["tenant_id"].as_str().unwrap());
@@ -192,7 +206,7 @@ pub async fn receiver_with_policy(
     }
     CurrentConsentJournal::open_receiver(
         &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
-        InstalledConsentAuthority::decode(profile_wire).unwrap(),
+        authority,
     )
     .await
     .unwrap()

@@ -89,6 +89,10 @@ impl fmt::Debug for CurrentConsentJournal {
 }
 
 impl CurrentConsentJournal {
+    pub(crate) const fn native_profile(&self) -> crate::homewalk::native_profile::NativeProfile {
+        self.authority.native_profile()
+    }
+
     /// Recheck current journal state before protected I/O; this returns no permit.
     ///
     /// # Errors

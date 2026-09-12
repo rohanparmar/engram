@@ -32,11 +32,12 @@ use super::{fixture, setup, Process, StartupFiles};
 type PostedCommands = Vec<(String, Vec<u8>)>;
 
 #[derive(Clone)]
-struct Relay {
-    upstream: SocketAddr,
-    posts: Arc<Mutex<PostedCommands>>,
-    drop_success: Arc<AtomicBool>,
-    receipt_path: PathBuf,
+pub(super) struct Relay {
+    pub(super) upstream: SocketAddr,
+    pub(super) path: &'static str,
+    pub(super) posts: Arc<Mutex<PostedCommands>>,
+    pub(super) drop_success: Arc<AtomicBool>,
+    pub(super) receipt_path: PathBuf,
 }
 
 // Only the public HTTP transport is altered. The receipt must come from the
@@ -50,7 +51,7 @@ async fn forward(State(relay): State<Relay>, request: Request) -> Response {
             .to_owned();
         let bytes = to_bytes(body, 1_048_576).await.unwrap();
         relay.posts.lock().await.push((key, bytes.to_vec()));
-        parts.uri = format!("http://{}/v2/homewalk/imports", relay.upstream)
+        parts.uri = format!("http://{}{}", relay.upstream, relay.path)
             .parse()
             .unwrap();
         parts.headers.insert(
@@ -81,19 +82,19 @@ async fn forward(State(relay): State<Relay>, request: Request) -> Response {
     .expect("test HTTP forwarding must finish within the import deadline")
 }
 
-struct Forwarder {
-    base: String,
+pub(super) struct Forwarder {
+    pub(super) base: String,
     task: tokio::task::JoinHandle<()>,
 }
 
 impl Forwarder {
-    async fn start(relay: Relay) -> Self {
+    pub(super) async fn start(relay: Relay) -> Self {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
             .await
             .unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let app = Router::new()
-            .route("/v2/homewalk/imports", post(forward))
+            .route(relay.path, post(forward))
             .with_state(relay);
         Self {
             base,
@@ -101,7 +102,7 @@ impl Forwarder {
         }
     }
 
-    async fn stop(mut self) {
+    pub(super) async fn stop(mut self) {
         self.task.abort();
         assert!((&mut self.task).await.unwrap_err().is_cancelled());
     }
@@ -212,6 +213,7 @@ async fn journey(restart_database: bool) {
     let posts = Arc::new(Mutex::new(Vec::new()));
     let forwarder = Forwarder::start(Relay {
         upstream: receiver.address,
+        path: "/v2/homewalk/imports",
         posts: Arc::clone(&posts),
         drop_success: Arc::new(AtomicBool::new(true)),
         receipt_path: oracle_receipt.clone(),

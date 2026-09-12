@@ -6094,5 +6094,106 @@ pub struct HomewalkModelBinding {
     #[prost(bytes="vec", tag="3")]
     pub proposing_actor_id: ::prost::alloc::vec::Vec<u8>,
 }
+/// Bootstrap draft additive C-02 source-only import; not a released EMP contract.
+/// Exact Event admission, current source policy and participant consent remain
+/// separate requirements. No MODEL candidate or semantic effect is represented.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkSourceImportRequest {
+    /// Exactly "engram.homewalk-source-import/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    /// Original opaque Homewalk session, 1..256 UTF-8 bytes without controls.
+    #[prost(string, tag="2")]
+    pub source_session_id: ::prost::alloc::string::String,
+    /// Exact full archive and full manifest-member SHA-256, not self-digests.
+    #[prost(bytes="vec", tag="3")]
+    pub source_package_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// 1..256 distinct UUIDv7 IDs, strictly ordered. The receiver requires the
+    /// exact union of verification and document/member source Events.
+    #[prost(bytes="vec", repeated, tag="5")]
+    pub source_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// 1..256 ordered distinct signed Event/ordinal pairs; ordinal presence is
+    /// required, including zero. Every Event occurs in source_event_ids.
+    #[prost(message, repeated, tag="6")]
+    pub source_evidence: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    /// Positive immutable producer revision; never a floating-point number.
+    #[prost(uint64, tag="7")]
+    pub imported_revision: u64,
+    /// One retained BRIDGE assertion Event, present in source_event_ids.
+    #[prost(bytes="vec", tag="8")]
+    pub source_verification_event_id: ::prost::alloc::vec::Vec<u8>,
+}
+/// Exact source verification journal metadata, not Entity/Claim/Belief state,
+/// a physical observation, or permission to access retained evidence later.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkSourceImportReceipt {
+    /// Exactly "engram.homewalk-source-import/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub import_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="HomewalkSourceImportPhase", tag="3")]
+    pub phase: i32,
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub accepted_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="5")]
+    pub verified_evidence_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="9")]
+    pub failure: ::core::option::Option<HomewalkFailure>,
+    #[prost(bytes="vec", tag="10")]
+    pub source_package_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="11")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// SHA-256 of the source-import receipt domain and exact closed message with
+    /// this field omitted. It proves byte correlation, not receiver truth.
+    #[prost(bytes="vec", tag="12")]
+    pub receipt_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="13")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="14")]
+    pub receipt_revision: u64,
+}
+/// A distinct lifecycle: SOURCE_VERIFIED never means semantic import COMPLETE.
+/// Do not decode phase numbers without the owning command/receipt contract.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkSourceImportPhase {
+    Unspecified = 0,
+    Started = 1,
+    EvidencePending = 2,
+    SourceVerified = 3,
+    Quarantined = 6,
+    Failed = 7,
+}
+impl HomewalkSourceImportPhase {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_SOURCE_IMPORT_PHASE_UNSPECIFIED",
+            Self::Started => "HOMEWALK_SOURCE_IMPORT_PHASE_STARTED",
+            Self::EvidencePending => "HOMEWALK_SOURCE_IMPORT_PHASE_EVIDENCE_PENDING",
+            Self::SourceVerified => "HOMEWALK_SOURCE_IMPORT_PHASE_SOURCE_VERIFIED",
+            Self::Quarantined => "HOMEWALK_SOURCE_IMPORT_PHASE_QUARANTINED",
+            Self::Failed => "HOMEWALK_SOURCE_IMPORT_PHASE_FAILED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_SOURCE_IMPORT_PHASE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_STARTED" => Some(Self::Started),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_EVIDENCE_PENDING" => Some(Self::EvidencePending),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_SOURCE_VERIFIED" => Some(Self::SourceVerified),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_QUARANTINED" => Some(Self::Quarantined),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_FAILED" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+}
 include!("engram.v1.tonic.rs");
 // @@protoc_insertion_point(module)

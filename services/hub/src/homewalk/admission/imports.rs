@@ -1,6 +1,8 @@
 //! Durable staged import journal. Exact commands and immutable stage receipts
 //! are owned here; source admission is not evidence verification or projection.
 
+mod source_only;
+
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -102,6 +104,57 @@ impl ImportCommand {
             Self::V1(request) => decode_import_receipt(wire, request, scope),
             Self::V2(request) => decode_verified_import_receipt(wire, request, scope),
         }
+    }
+}
+
+// Journal identity is independent of semantic request/receipt fields. Each
+// implementation invokes only its own closed canonical receipt decoder.
+trait JournalRequest: Sync {
+    fn original_wire(&self) -> &[u8];
+    fn request_sha256(&self) -> &[u8; 32];
+    fn version(&self) -> &'static str;
+    fn source_session_id(&self) -> &str;
+    fn imported_revision(&self) -> u64;
+    fn receipt_metadata(
+        &self,
+        wire: &[u8],
+        scope: &Scope,
+    ) -> Result<ReceiptMetadata, ContractError>;
+}
+
+struct ReceiptMetadata {
+    import_id: Vec<u8>,
+    revision: u64,
+    phase: i32,
+}
+
+impl JournalRequest for ImportCommand {
+    fn original_wire(&self) -> &[u8] {
+        self.original_wire()
+    }
+    fn request_sha256(&self) -> &[u8; 32] {
+        self.request_sha256()
+    }
+    fn version(&self) -> &'static str {
+        self.version()
+    }
+    fn source_session_id(&self) -> &str {
+        &self.request().source_session_id
+    }
+    fn imported_revision(&self) -> u64 {
+        self.request().imported_revision
+    }
+    fn receipt_metadata(
+        &self,
+        wire: &[u8],
+        scope: &Scope,
+    ) -> Result<ReceiptMetadata, ContractError> {
+        let receipt = self.decode_receipt(wire, scope)?;
+        Ok(ReceiptMetadata {
+            import_id: receipt.import_id,
+            revision: receipt.receipt_revision,
+            phase: receipt.phase,
+        })
     }
 }
 
@@ -526,49 +579,42 @@ pub(super) fn evidence_failure(
     receipt: &mut HomewalkImportReceipt,
     error: EvidenceCatalogError,
 ) -> Result<(), Error> {
+    let failure = evidence_failure_value(error)?;
+    receipt.phase = if failure.retryable {
+        Phase::EvidencePending
+    } else {
+        Phase::Quarantined
+    } as i32;
+    receipt.failure = Some(failure);
+    Ok(())
+}
+
+pub(super) fn evidence_failure_value(
+    error: EvidenceCatalogError,
+) -> Result<HomewalkFailure, Error> {
     use EngramErrorCode as C;
     use EvidenceCatalogError as E;
     use HomewalkFailureReason as R;
-    let (phase, code, reason, retryable) = match error {
+    let (code, reason, retryable) = match error {
         E::PolicyDenied | E::InvalidCapability | E::InvalidContext | E::ScopeMismatch => {
             return Err(Error::AccessDenied)
         }
-        E::ContentChanged | E::Corrupt | E::CatalogConflict => (
-            Phase::Quarantined,
-            C::HashMismatch,
-            R::DigestConflict,
-            false,
-        ),
-        E::NotFound => (
-            Phase::EvidencePending,
-            C::EvidenceMissing,
-            R::MissingEvidence,
-            true,
-        ),
-        E::StorageUnavailable | E::LimitExceeded => (
-            Phase::EvidencePending,
-            C::Retryable,
-            R::RuntimeUnavailable,
-            true,
-        ),
+        E::ContentChanged | E::Corrupt | E::CatalogConflict => {
+            (C::HashMismatch, R::DigestConflict, false)
+        }
+        E::NotFound => (C::EvidenceMissing, R::MissingEvidence, true),
+        E::StorageUnavailable | E::LimitExceeded => (C::Retryable, R::RuntimeUnavailable, true),
         E::InvalidSource
         | E::InvalidReference
         | E::SelectionEmpty
         | E::SelectionAmbiguous
-        | E::UnsupportedSource => (
-            Phase::Quarantined,
-            C::InvalidArgument,
-            R::InvalidArgument,
-            false,
-        ),
+        | E::UnsupportedSource => (C::InvalidArgument, R::InvalidArgument, false),
     };
-    receipt.phase = phase as i32;
-    receipt.failure = Some(HomewalkFailure {
+    Ok(HomewalkFailure {
         code: code as i32,
         reason: reason as i32,
         retryable,
-    });
-    Ok(())
+    })
 }
 
 fn contract_error(error: ContractError) -> Error {
@@ -594,14 +640,14 @@ async fn reserve(
     context: &LocalHomewalkContext,
     actor: Uuid,
     key: &str,
-    request: &ImportCommand,
+    request: &impl JournalRequest,
 ) -> Result<Uuid, Error> {
-    let revision = request.request().imported_revision.to_string();
+    let revision = request.imported_revision().to_string();
     let rows = tx.query("SELECT i.import_id,i.request_sha256,i.request_wire,i.profile_sha256,i.contract_version FROM engram.homewalk_imports i
         WHERE i.tenant_id=$1 AND i.site_id=$2 AND i.producer_namespace=$3 AND
           ((i.source_session_id=$4 AND i.imported_revision=$5::text::numeric) OR EXISTS
             (SELECT 1 FROM engram.homewalk_import_keys k WHERE k.import_id=i.import_id AND k.caller_key=$6))",
-        &[&context.tenant,&context.site,&context.producer.as_str(),&request.request().source_session_id,&revision,&key]).await.map_err(database)?;
+        &[&context.tenant,&context.site,&context.producer.as_str(),&request.source_session_id(),&revision,&key]).await.map_err(database)?;
     if rows.len() > 1 {
         return Err(Error::Conflict);
     }
@@ -623,7 +669,7 @@ async fn reserve(
             (import_id,tenant_id,site_id,purpose,purpose_scope,profile_sha256,producer_namespace,source_session_id,imported_revision,request_wire,request_sha256,created_by_actor_id,contract_version)
             VALUES ($1,$2,$3,$4,ARRAY[$4]::text[],$5,$6,$7,$8::text::numeric,$9,$10,$11,$12)",
             &[&id,&context.tenant,&context.site,&context.purpose.as_str(),&&context.fingerprint[..],&context.producer.as_str(),
-              &request.request().source_session_id,&revision,&request.original_wire(),&&request.request_sha256()[..],&actor,&request.version()]).await.map_err(database)?;
+              &request.source_session_id(),&revision,&request.original_wire(),&&request.request_sha256()[..],&actor,&request.version()]).await.map_err(database)?;
         id
     };
     tx.execute("INSERT INTO engram.homewalk_import_keys (tenant_id,site_id,producer_namespace,caller_key,purpose,purpose_scope,import_id)
@@ -652,7 +698,7 @@ async fn current(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     id: Uuid,
-    request: &ImportCommand,
+    request: &impl JournalRequest,
 ) -> Result<Option<Vec<u8>>, Error> {
     let row = tx.query_opt("SELECT protobuf,wire_sha256,receipt_revision,phase FROM engram.homewalk_import_receipts WHERE import_id=$1 ORDER BY receipt_revision DESC LIMIT 1", &[&id]).await.map_err(database)?;
     let Some(row) = row else {
@@ -661,11 +707,11 @@ async fn current(
     let wire: Vec<u8> = row.get(0);
     let digest: Vec<u8> = row.get(1);
     let receipt = request
-        .decode_receipt(&wire, &receipt_scope(context))
+        .receipt_metadata(&wire, &receipt_scope(context))
         .map_err(|_| Error::Database)?;
     if Sha256::digest(&wire).as_slice() != digest
         || receipt.import_id != id.as_bytes()
-        || i64::try_from(receipt.receipt_revision).ok() != Some(row.get(2))
+        || i64::try_from(receipt.revision).ok() != Some(row.get(2))
         || receipt.phase != i32::from(row.get::<_, i16>(3))
     {
         return Err(Error::Database);
@@ -708,10 +754,23 @@ async fn append_receipt(
     hash.update(receipt.encode_to_vec());
     receipt.receipt_sha256 = hash.finalize().to_vec();
     let wire = receipt.encode_to_vec();
-    request
-        .decode_receipt(&wire, &receipt_scope(context))
+    store_receipt_wire(tx, context, id, wire, request).await
+}
+
+async fn store_receipt_wire(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    id: Uuid,
+    wire: Vec<u8>,
+    request: &impl JournalRequest,
+) -> Result<Vec<u8>, Error> {
+    let receipt = request
+        .receipt_metadata(&wire, &receipt_scope(context))
         .map_err(|_| Error::Database)?;
-    let revision = i64::try_from(receipt.receipt_revision).map_err(|_| Error::Database)?;
+    if receipt.import_id != id.as_bytes() {
+        return Err(Error::Database);
+    }
+    let revision = i64::try_from(receipt.revision).map_err(|_| Error::Database)?;
     let phase = i16::try_from(receipt.phase).map_err(|_| Error::Database)?;
     tx.execute("INSERT INTO engram.homewalk_import_receipts (import_id,receipt_revision,tenant_id,site_id,producer_namespace,purpose,purpose_scope,phase,protobuf,wire_sha256)
         VALUES ($1,$2,$3,$4,$5,$6,ARRAY[$6]::text[],$7,$8,$9)",

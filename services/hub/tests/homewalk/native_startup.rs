@@ -31,6 +31,8 @@ mod material;
 mod memory;
 #[path = "native_startup/operator.rs"]
 mod operator;
+#[path = "native_startup/source_import.rs"]
+mod source_import;
 use material::{pin, receiver_only_login};
 
 const RECEIVING_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_FILE";

@@ -1,0 +1,11 @@
+{
+  "contract_version": "engram.homewalk-manifest-inputs/v2",
+  "source_revision": "aa9aad6a476f25ed869e459bd1fc2b495bc46d0f",
+  "files": {
+    "docs/contracts/session-manifest.md": "b56bdd2dbc674f3ae6896146d5fc186ab512f0e90f1b8af762438873d4fc0cf0",
+    "examples/session-manifest.json": "5551dc29cff399f01d229043938f06cbe5425b5cde1d7529be1b083ad887b32a",
+    "proto/homewalk/v2/session.proto": "3186b6955a2197b5b60f44d7c61deaeeae420f0ac8ba7b7fb9f625c626baff26",
+    "schemas/privacy-label.schema.json": "f6321b64cea577c463ad4f0a613fd055792abecbfe51fe2e03f53816e6156c4f",
+    "schemas/session-manifest.schema.json": "83804eced27472409e89d759e1551c46698271f5b82adb8db63c9ab654406ee1"
+  }
+}

@@ -104,6 +104,31 @@ ceilings and the artifact cap; depth 64 and parent count 1024 preserve existing
 parser clamps. JSON nodes 4,000,000 and tree nodes 2,000,001 are conservative
 local receiving ceilings, not measured resource or native qualification evidence.
 
+## Source-only aa9 native receiving
+
+Receiving `engram.local-homewalk-receiving/v2` also permits an explicitly pinned
+`engram.homewalk-native-installation/v2` descriptor with exact Homewalk revision
+`aa9aad6a476f25ed869e459bd1fc2b495bc46d0f` and native profile
+`homewalk-aa9aad6-native-verification/v1`. It must be paired with
+`engram.current-consent-authority/v2` and the same native revision. The original
+v1 installation/authority pair remains supported; mixed pairs and installation
+v2 under receiving v1 are rejected before native evidence-reader construction.
+No existing authority bytes, enrollment hashes or retained receipts are rewritten.
+
+Use [installation v2](../../../config/schema/homewalk-native-installation-v2.schema.json)
+and [authority v2](../../../config/schema/homewalk-current-consent-authority-v2.schema.json).
+All other pinned configuration fields, source policy, opaque verifier/export
+artifacts, HMAC-versus-NOT_CONFIGURED mode, private credentials, consent commands,
+limits and startup checks are unchanged. New authority bytes require their own
+legitimate signed enrollment under that exact authority hash; startup does not
+create one. This does not grant consent or qualify a native executable.
+
+The resulting public [source-only import](native-import-client.md#source-only-import-without-model-input)
+verifies the exact source closure without invoking MODEL, identity or Claim
+owners. An old v2 semantic import cannot substitute an aa9 source-only request.
+The required world-profile pin remains a startup dependency of the existing
+combined native owner; it is not used to infer source-only qualification.
+
 ## Credential and file boundary
 
 Native mode requires distinct app-only and receiver-only PostgreSQL logins on

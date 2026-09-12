@@ -234,7 +234,7 @@ impl LocalReceivingStartup {
         .await
         .map_err(|_| Error)?;
         let native = if let Some(native) = config.native_import {
-            Some(native_owner(native, context, &identity).await?)
+            Some(native_owner(native, context, &identity, config.allow_aa9_native).await?)
         } else {
             None
         };
@@ -301,6 +301,7 @@ async fn native_owner(
     config: wire::Native,
     context: &LocalHomewalkContext,
     app: &database::Identity,
+    allow_aa9: bool,
 ) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
     let limits = config.limits.checked()?;
     pins::path(&config.document_root)?;
@@ -308,9 +309,17 @@ async fn native_owner(
     let policy = access::Policy::new(context, config.evidence_access)?;
     let profile = WorldMemoryProfile::decode_exact(config.world_profile.read(65_536, false).await?)
         .map_err(|_| Error)?;
-    let installation = installation(config.installation, context).await?;
+    let installation = installation(config.installation, context, allow_aa9).await?;
     let authority_wire = config.consent_authority.read(65_536, false).await?;
-    let authority = InstalledConsentAuthority::decode(&authority_wire).map_err(|_| Error)?;
+    let authority = match installation.native_profile() {
+        super::native_profile::NativeProfile::Fceb11b => {
+            InstalledConsentAuthority::decode(&authority_wire)
+        }
+        super::native_profile::NativeProfile::Aa9aad6 => {
+            InstalledConsentAuthority::decode_aa9(&authority_wire)
+        }
+    }
+    .map_err(|_| Error)?;
     // Only project an already canonically checked profile. The independent
     // source_purpose is not the Hub's import-use purpose or a native scope ID.
     let scope: serde_json::Value = serde_json::from_slice(&authority_wire).map_err(|_| Error)?;
@@ -341,6 +350,7 @@ async fn native_owner(
 async fn installation(
     config: wire::Installation,
     context: &LocalHomewalkContext,
+    allow_aa9: bool,
 ) -> Result<NativeVerifierInstallation, Error> {
     let maximum = wire::bounded(config.maximum_artifact_bytes, 67_108_864)?;
     let (descriptor_ref, descriptor) = config.descriptor.read(16_384).await?;
@@ -351,7 +361,15 @@ async fn installation(
     } else {
         None
     };
-    let installation = NativeVerifierInstallation::from_retained(
+    let scope: serde_json::Value = serde_json::from_slice(&descriptor).map_err(|_| Error)?;
+    let constructor = match scope["contract_version"].as_str() {
+        Some("engram.homewalk-native-installation/v1") => NativeVerifierInstallation::from_retained,
+        Some("engram.homewalk-native-installation/v2") if allow_aa9 => {
+            NativeVerifierInstallation::from_aa9_retained
+        }
+        _ => return Err(Error),
+    };
+    let installation = constructor(
         RetainedNativeArtifact {
             reference: &descriptor_ref,
             bytes: &descriptor,
@@ -370,7 +388,6 @@ async fn installation(
     .map_err(|_| Error)?;
     // Canonical descriptor already rejects unknown/duplicate fields and validates
     // native scope strings. Never convert those native strings into Engram UUIDs.
-    let scope: serde_json::Value = serde_json::from_slice(&descriptor).map_err(|_| Error)?;
     if scope["engram_tenant_id"].as_str() != Some(context.tenant_id().to_string().as_str())
         || scope["engram_site_id"].as_str() != Some(context.site_id().to_string().as_str())
         || scope["engram_purpose"].as_str() != Some(context.purpose())

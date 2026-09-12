@@ -1,13 +1,15 @@
 //! Retained Events must be decoded under their original complete registry.
 
 use engram_core::event::{SchemaAdmission, SchemaValidatedEventEnvelope};
-use engram_core::homewalk_admission::source_schema_registrations;
+use engram_core::homewalk_admission::{
+    aa9_source_verification_schema_registrations, source_schema_registrations,
+};
 use engram_core::homewalk_review_inputs::reviewed_source_schema_registrations;
 
 use super::HomewalkAdmissionError as Error;
 use crate::events::encode_schema_receipt;
 
-/// Resolve only the two explicitly supported source profiles by their complete
+/// Resolve only the explicitly supported source profiles by their complete
 /// immutable admission receipt. This is not an integrity or authorization check.
 pub(crate) fn decode_retained_source(
     wire: &[u8],
@@ -17,6 +19,7 @@ pub(crate) fn decode_retained_source(
     for registrations in [
         source_schema_registrations(),
         reviewed_source_schema_registrations(),
+        aa9_source_verification_schema_registrations(),
     ] {
         let admission = SchemaAdmission::new(registrations).map_err(|_| Error::Database)?;
         if let Ok(event) = admission.decode(wire) {

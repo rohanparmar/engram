@@ -12,9 +12,11 @@ from uuid import UUID
 
 from engram.homewalk_demo import _decode_closed, decode_import_failure
 from engram.homewalk_ingest import decode_verified_import_request, decode_verified_import_receipt
+from engram.homewalk_source_import import decode_source_import_request, decode_source_import_receipt
 from engram.homewalk_operations import _scope
 from engram.v1.common_pb2 import Scope
 from engram.v1.homewalk_demo_pb2 import HomewalkFailure, HomewalkImportReceipt
+from engram.v1.homewalk_source_import_pb2 import HomewalkSourceImportReceipt
 
 
 @dataclass(frozen=True, repr=False)
@@ -27,6 +29,18 @@ class VerifiedImportReceipt:
 
     def __repr__(self) -> str:
         return "VerifiedImportReceipt(<redacted>)"
+
+
+@dataclass(frozen=True, repr=False)
+class SourceImportReceipt:
+    original_wire: bytes
+
+    @property
+    def receipt(self) -> HomewalkSourceImportReceipt:
+        return HomewalkSourceImportReceipt.FromString(self.original_wire)
+
+    def __repr__(self) -> str:
+        return "SourceImportReceipt(<redacted>)"
 
 
 class ImportClientError(Exception):
@@ -106,7 +120,9 @@ class _DeadlineSocket:
         self.sock.close()
 
 
-def _arguments(api_base, capability, command_bytes, expected_scope, timeout_seconds):
+def _arguments(
+    api_base, capability, command_bytes, expected_scope, timeout_seconds, source_only=False
+):
     try:
         if not isinstance(api_base, str) or any(ord(c) <= 32 for c in api_base):
             raise ValueError
@@ -141,7 +157,8 @@ def _arguments(api_base, capability, command_bytes, expected_scope, timeout_seco
         scope.CopyFrom(expected_scope)
         scope = _decode_closed(scope.SerializeToString(deterministic=True), Scope)
         _scope(scope)
-        expected = decode_verified_import_request(command_bytes)
+        decoder = decode_source_import_request if source_only else decode_verified_import_request
+        expected = decoder(command_bytes)
         return "127.0.0.1" if url.hostname == "localhost" else url.hostname, port, expected, scope
     except Exception:
         raise ImportClientError("INVALID_ARGUMENT") from None
@@ -200,7 +217,64 @@ def get_verified_import(
     )
 
 
-def _response(response, method, expected, scope, import_id):
+def reconcile_source_import(
+    api_base: str,
+    capability: str,
+    idempotency_key: str,
+    command_bytes: bytes,
+    expected_scope: Scope,
+    *,
+    timeout_seconds: float = 35.0,
+) -> SourceImportReceipt:
+    """Submit the explicit source-only command; this never fabricates review fields."""
+    if not isinstance(idempotency_key, str) or not re.fullmatch(
+        r"[A-Za-z0-9._:-]{1,128}", idempotency_key
+    ):
+        raise ImportClientError("INVALID_ARGUMENT")
+    return _exchange(
+        api_base,
+        capability,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        "POST",
+        "/v1/homewalk/source-imports",
+        idempotency_key,
+        source_only=True,
+    )
+
+
+def get_source_import(
+    api_base: str,
+    capability: str,
+    import_id: str,
+    command_bytes: bytes,
+    expected_scope: Scope,
+    *,
+    timeout_seconds: float = 35.0,
+) -> SourceImportReceipt:
+    """Read correlated source-only receipt metadata, never present evidence permission."""
+    try:
+        identity = UUID(import_id)
+        if identity.version != 7 or str(identity) != import_id:
+            raise ValueError
+    except Exception:
+        raise ImportClientError("INVALID_ARGUMENT") from None
+    return _exchange(
+        api_base,
+        capability,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        "GET",
+        "/v1/homewalk/source-imports/" + import_id,
+        None,
+        identity.bytes,
+        source_only=True,
+    )
+
+
+def _response(response, method, expected, scope, import_id, source_only=False):
     def one(name):
         values = response.headers.get_all(name, [])
         if len(values) != 1:
@@ -253,10 +327,11 @@ def _response(response, method, expected, scope, import_id):
             raise ValueError
         raise ImportClientError("NOT_VISIBLE", status=404)
     if response.status == 200:
-        receipt = decode_verified_import_receipt(wire, expected, scope)
+        decoder = decode_source_import_receipt if source_only else decode_verified_import_receipt
+        receipt = decoder(wire, expected, scope)
         if import_id is not None and receipt.import_id != import_id:
             raise ValueError
-        return VerifiedImportReceipt(wire)
+        return SourceImportReceipt(wire) if source_only else VerifiedImportReceipt(wire)
     failure = decode_import_failure(wire)
     from engram.v1 import homewalk_demo_pb2 as p
 
@@ -294,9 +369,11 @@ def _exchange(
     path,
     key,
     import_id=None,
+    *,
+    source_only=False,
 ):
     host, port, expected, scope = _arguments(
-        api_base, capability, command_bytes, expected_scope, timeout_seconds
+        api_base, capability, command_bytes, expected_scope, timeout_seconds, source_only
     )
     connection = HTTPConnection(host, port, timeout=timeout_seconds)
     status = None
@@ -313,7 +390,9 @@ def _exchange(
         headers = {
             "Content-Type": "application/x-protobuf",
             "Accept": "application/x-protobuf",
-            "X-Engram-Homewalk-Contract": "engram.homewalk-import/v2",
+            "X-Engram-Homewalk-Contract": "engram.homewalk-source-import/v1"
+            if source_only
+            else "engram.homewalk-import/v2",
             "X-Engram-Import-Capability": capability,
         }
         if key is not None:
@@ -323,7 +402,7 @@ def _exchange(
         response = connection.getresponse()
         status = response.status
         with response:
-            result = _response(response, method, expected, scope, import_id)
+            result = _response(response, method, expected, scope, import_id, source_only)
             _remaining(deadline)
             return result
     except ImportClientError:

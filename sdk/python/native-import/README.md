@@ -64,3 +64,13 @@ with canonical phase, decimal-string revision, import ID, direct effect counts
 and typed failure fields. REVIEW_PENDING is not complete/qualified memory, and a
 historical receipt does not grant MemoryRead authority. Existing submit/receipt
 binary output remains unchanged; no polling or automatic retry is added.
+
+For the separately versioned source-only contract, use `source-submit`,
+`source-receipt` and `source-status` with a `HomewalkSourceImportRequest` file.
+Python exposes `reconcile_source_import` and `get_source_import` explicitly.
+These select `/v1/homewalk/source-imports` and `engram.homewalk-source-import/v1`;
+the old operations never switch versions automatically. SOURCE_VERIFIED certifies
+only the receiving attempt's exact material/consent checks. There are no Entity,
+Claim, projection or observation counts in this status response. See the shared
+[source-only contract](../../../specs/homewalk-demo/v1/native-import-client.md#source-only-import-without-model-input)
+for correlation, startup and remaining evidence/semantic limitations.
