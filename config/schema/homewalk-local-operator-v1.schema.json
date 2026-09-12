@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-operator-v1.schema.json",
+  "title": "Explicit local Homewalk operator commands v1",
+  "$comment": "Private, bounded, SHA256-pinned local configuration. Not a producer HTTP body, production policy activation, participant consent or physical Authority. Runtime also rejects duplicate keys, validates canonical source profile/policy, UTF8 byte bounds, exact registered scope, file privacy, literal loopback credentials and current owner permissions. Command selection must agree with contract_version. Receipts contain no bearer secret.",
+  "oneOf": [
+    { "$ref": "#/$defs/scope" },
+    { "$ref": "#/$defs/source_policy" },
+    { "$ref": "#/$defs/issue" },
+    { "$ref": "#/$defs/revoke" }
+  ],
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^/[^\\u0000\\r\\n]*$"
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "uuid7": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000\\r\\n]+$"
+    },
+    "purposes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "pattern": "^[!-~]+$",
+        "not": { "const": "*" }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_id", "actor_type", "display_name", "purposes"],
+      "properties": {
+        "actor_id": { "$ref": "#/$defs/uuid7" },
+        "actor_type": {
+          "enum": ["HUMAN", "SERVICE", "MODEL", "ADAPTER", "EXTERNAL_SYSTEM"]
+        },
+        "display_name": { "$ref": "#/$defs/name" },
+        "purposes": { "$ref": "#/$defs/purposes" }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "database",
+        "source_profile",
+        "tenant_display_name",
+        "site_display_name",
+        "site_purposes",
+        "actors"
+      ],
+      "properties": {
+        "contract_version": { "const": "engram.local-homewalk-scope/v1" },
+        "database": { "$ref": "#/$defs/pin" },
+        "source_profile": { "$ref": "#/$defs/pin" },
+        "tenant_display_name": { "$ref": "#/$defs/name" },
+        "site_display_name": { "$ref": "#/$defs/name" },
+        "site_purposes": { "$ref": "#/$defs/purposes" },
+        "actors": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/actor" }
+        }
+      }
+    },
+    "source_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "database",
+        "source_profile",
+        "source_policy"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-source-policy/v1"
+        },
+        "database": { "$ref": "#/$defs/pin" },
+        "source_profile": { "$ref": "#/$defs/pin" },
+        "source_policy": { "$ref": "#/$defs/pin" }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "source_configuration",
+        "actor_id",
+        "source_role",
+        "capability_kind",
+        "ttl_ms",
+        "capability_file"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-capability-issue/v1"
+        },
+        "source_configuration": { "$ref": "#/$defs/pin" },
+        "actor_id": { "$ref": "#/$defs/uuid7" },
+        "source_role": { "enum": ["CAPTURE", "HUMAN", "MODEL", "BRIDGE"] },
+        "capability_kind": {
+          "enum": ["IMPORT", "REVIEW", "EVIDENCE_READ", "MEMORY_READ"]
+        },
+        "ttl_ms": { "type": "integer", "minimum": 1, "maximum": 86400000 },
+        "capability_file": { "$ref": "#/$defs/path" }
+      }
+    },
+    "revoke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "source_configuration", "grant_id"],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-capability-revoke/v1"
+        },
+        "source_configuration": { "$ref": "#/$defs/pin" },
+        "grant_id": { "$ref": "#/$defs/uuid7" }
+      }
+    }
+  }
+}

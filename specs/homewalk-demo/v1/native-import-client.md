@@ -155,9 +155,13 @@ fixture from its actual sealer; physical capture/accuracy need separate evidence
 An Engram operator must provision canonical PostgreSQL migrations, tenant/site/
 actors, exact installed source policy, registered keys, separate app and
 consent-receiver logins, Import/Review/MemoryRead grants, and independent consent
-authority/journal. Startup creates none of these. Provisioning currently uses
-Engram library owners; a complete operator CLI remains missing. Homewalk must
-not provision through SQL or fabricate canonical object/place identities.
+authority/journal. Startup creates none of these. The public
+[`engram-homewalk-operator`](local-operator.md) supplies explicit scope/actor
+registration, append-once local source-policy installation, private-file
+capability issuance and current revocation. Separate database credentials,
+native artifacts and participant consent still require their Engram operator
+owners. Homewalk must not provision through SQL or fabricate canonical
+object/place identities.
 
 The private operator environment supplies required Hub settings
 `ENGRAM_HUB_LOCAL_DATABASE_URL`, `ENGRAM_HUB_LOCAL_GRPC_BIND`,

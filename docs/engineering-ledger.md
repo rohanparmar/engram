@@ -16136,3 +16136,16 @@ privacy, other-role explicit IDs and ambiguity refusal. Material Rust tests pass
 Task report: `docs/task-reports/E-05-homewalk-stream-binding-20260912.md`.
 No source-format, authority, consent or qualification change; producer and full
 memory-loop acceptance remain unclaimed.
+
+### 2026-09-12 — E-05 explicit local operator provisioning
+
+Added a public one-shot local CLI for explicit canonical tenant/site/source-actor
+registration, append-once supplied source policy, private-file capability issuance
+and current canonical revocation. Startup still provisions none of these. Focused
+real-process PostgreSQL tests pass scope rollback/exact retries, ADAPTER capture
+registration, current-policy and role/TTL/path boundaries, no duplicate grant and
+denial after revocation. The source/consent/Entity/Claim/Belief separation remains
+intact. Exact schema, commands, failure and interruption limits are published in
+specs/homewalk-demo/v1/local-operator.md and linked from the shared handoff.
+Task report: docs/task-reports/E-05-homewalk-provisioning-20260912.md.
+Final root gates and independent review remain pending; no joint-loop claim.
