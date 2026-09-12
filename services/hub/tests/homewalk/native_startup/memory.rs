@@ -33,7 +33,23 @@ async fn configured_native_receiver_creates_mapping_and_human_teaching_after_res
             );
         command
     };
-    let mut process = Process::start(command());
+    // The configured receiver and mapping stages each permit fifteen seconds.
+    // Exercise actual process readiness beyond the former ten-second test wait.
+    let initial = command();
+    let mut delayed = Command::new("/bin/sh");
+    delayed
+        .args(["-c", "sleep 11; exec \"$@\"", "engram-startup-delay"])
+        .arg(initial.get_program())
+        .args(initial.get_args())
+        .env_clear()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    for (key, value) in initial.get_envs() {
+        if let Some(value) = value {
+            delayed.env(key, value);
+        }
+    }
+    let mut process = Process::start(delayed);
     let secret = run.grants[2].secret().expose_header();
     let imported = process.post(&secret, &run.request.encode_to_vec()).await;
     assert_eq!(imported.0, StatusCode::OK);

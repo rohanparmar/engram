@@ -16136,3 +16136,15 @@ privacy, other-role explicit IDs and ambiguity refusal. Material Rust tests pass
 Task report: `docs/task-reports/E-05-homewalk-stream-binding-20260912.md`.
 No source-format, authority, consent or qualification change; producer and full
 memory-loop acceptance remain unclaimed.
+
+### 2026-09-12 — E-05 native startup acceptance deadline
+
+The stream-binding full gate at 69600ee failed the configured receiver readiness
+wait; the unchanged isolated case passed. An eleven-second delay before the real
+receiver reproduced the empty ten-second harness failure. The test helper now
+allows the existing two fifteen-second construction stages within a forty-five-
+second test deadline and reports exit/closed-output/timeout distinctly. The same
+delayed process, canonical teaching and restart case passed in 20.24 seconds.
+Production deadlines, source validation, consent and qualification are unchanged.
+Full-gate failure and exact RED/GREEN logs are retained in the stream-binding task
+report. Required gates and follow-up independent review are still pending.

@@ -930,7 +930,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup.rs",
-      "sha256": "905f51a73ec14a9e079c51d22d4a6686ce7a2c7a5d32e90bcf93b0bd96d63c08"
+      "sha256": "ab0160dd41e0e0d3b97fa1632311082fbe384d8de7063adb541cf43ede269260"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/cold_client.rs",
@@ -938,7 +938,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/memory.rs",
-      "sha256": "ee01deca94dad835c535bf899653cf357cd2d03e418b8497a7e6bdc43e673438"
+      "sha256": "4d0f7d06fb963757815b19ea7019188ff0e6c67c383a04eb96aec2c8ecf8c211"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup_material.rs",
