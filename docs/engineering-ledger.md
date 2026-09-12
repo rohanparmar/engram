@@ -16101,3 +16101,8 @@ See [retention addendum](task-reports/NP-GOV-01-voxel-review-20260912.md#2026-09
 ## 2026-09-12 - NP-GOV-01 source census preparation
 
 Added mapping 27, protocol 8 and artifact 120 source/pointer plans; prior216 rows remain exact. Combined 371/2513 leaves 2142 missing; checker 213/215 retain SOURCE_REVIEW_PLAN_BLOCKED with zero other issues. Consumer reference corrections and original histories are retained; 119 pointers are not payload qualification. See [task report](task-reports/NP-GOV-01-source-census-20260912.md). Full fmt/lint/test/runtime NOT_RUN; no task or approval promotion.
+
+
+## 2026-09-12 - NP-GOV-01 runtime and provider source census preparation
+
+Added 106 pinned whole-file source plans (core 49, control 17, WebRTC 11, models 29; 22,835 lines) to 371 unchanged prior rows. Corrected union 477/2513 leaves 2036 missing; operation 244 retains SOURCE_REVIEW_PLAN_BLOCKED with zero other issues. Initial 448 union/operation 243 core metadata failure, all author corrections and independent closures remain preserved. Source/plan metadata is not implementation or runtime qualification. See [task report](task-reports/NP-GOV-01-runtime-provider-census-20260912.md). Full fmt/lint/test/build/security/runtime NOT_RUN for this documentation-only preparation; final fixed-candidate review and merge gates remain open.
