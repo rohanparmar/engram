@@ -16184,3 +16184,16 @@ All four affected process/database cases, formatting and full lint pass. The
 full test gate remains pending. Token-file flush failure and post-preflight
 storage failure evidence are retained in the provisioning task report; source
 adoption, consent enrollment and joint LOOP-A/LOOP-B acceptance remain incomplete.
+
+### 2026-09-13 — E-05 public operator terminal gate
+
+Clean 6e3786d passed the complete `just test` gate, exit 0: 372 selected PostgreSQL
+cases, owned database restart, 35 fresh-database projection-guard cases,
+workspace/generated-language conformance and 256-case property smoke with both
+report checks PASS. The prior full run's committed-receipt phase mismatch and
+the unchanged isolated 6.94-second pass are retained alongside the successful
+unchanged rerun in docs/task-reports/E-05-homewalk-provisioning-20260912.md.
+No cause is inferred from the first failure and no deadline/assertion changed.
+Formatting, lint and both independent implementation reviews are complete.
+This documentation-only receipt does not claim actual producer, device, MODEL,
+or joint LOOP-A/LOOP-B acceptance; participant-consent and later memory work remain.

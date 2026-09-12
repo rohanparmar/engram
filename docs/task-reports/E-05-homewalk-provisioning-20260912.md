@@ -1,8 +1,7 @@
 # E-05 explicit local provisioning
 
-Status: implemented; affected checks, formatting and full lint passed. Full test
-gate and final publication verification pending. Independent implementation
-reviews are complete. Fixed base: `69600ee2ce98f4ce60a3bc35131c7fc45ebe5ee9`.
+Status: implemented; affected checks, formatting, full lint and the complete test
+gate passed. Independent implementation reviews have zero unresolved findings. Fixed base: `69600ee2ce98f4ce60a3bc35131c7fc45ebe5ee9`.
 The user assigned this bounded integration objective independently of the
 canonical task graph's dependency order. This does not mark campaign E-05 or
 LOOP-A/LOOP-B complete.
@@ -135,7 +134,7 @@ documentation and failed two relative links outside the published docs tree;
 these now point to the corrected published checkpoint. Full `just lint` passed at
 clean `51ff32646ee7b945fb83cbf26a83b075634d8991`, including strict documentation,
 workspace Clippy and Node typechecking, with exit 0 and `Static checks completed.`
-in `/tmp/engram-provisioning-lint-reviewed.log`. Full `just test` remains pending.
+in `/tmp/engram-provisioning-lint-reviewed.log`. Full test completion is recorded below.
 
 Separate operator work still must expose participant-consent enrollment/history
 and any missing model-registration composition. New native source adoption,
@@ -144,3 +143,35 @@ evidence, and the real producer-owned acceptance runner remain incomplete.
 Existing source policy, consent/retention, protocol release and physical deployment
 approval boundaries are preserved. This report is local synthetic process/SQL
 evidence, not native/device/model accuracy or joint acceptance.
+
+## Full gate terminal receipt, 2026-09-13
+
+The complete `just test` gate passed at clean
+`6e3786d34090ab1e8a9329b2a10290b550e1a0f7`, exit 0, with
+`Foundation test gate completed.` in
+`/tmp/engram-provisioning-test-6e3786d-2.log`. It ran 372 selected PostgreSQL
+cases, the owned database restart, 35 fresh-database projection-guard cases,
+workspace and generated-language conformance, and property smoke (256 cases,
+seed `a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3`)
+with report verify and require-pass both PASS.
+
+Exact command:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 \
+ENGRAM_TOOL_CACHE_DIR=/Users/rohanparmar/Desktop/engram/.cache/engram-tools \
+ENGRAM_MISE_ROOT=/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64 \
+ENGRAM_NATIVE_IMPORT_WHEELHOUSE=/tmp/engram-memory-wheelhouse-20260912 \
+./scripts/mise.sh exec -- uv run --frozen --group ci just test
+```
+
+The earlier unchanged full run exited 1 in
+`native_import_python_cli_reconciles_lost_response_and_current_authority`:
+its first committed receipt was EVIDENCE_PENDING (2), expected REVIEW_PENDING
+(3), after 61.67 s. The log did not establish the cause. The unchanged isolated
+case passed in 6.94 s (`/tmp/engram-provisioning-cli-isolated-6e3786d.log`), then
+the complete unchanged rerun above passed. The first failure remains in
+`/tmp/engram-provisioning-test-6e3786d.log`; no production deadline or test
+assertion was weakened. This terminal documentation update changes no tested
+implementation. The receiver and local operator proof does not complete either
+joint producer-memory-query loop.
