@@ -114,7 +114,8 @@ impl Files {
                 pin["sha256"].as_str().unwrap(),
             ])
             .env_clear()
-            .kill_on_drop(true);
+            .kill_on_drop(true)
+            .stdout(std::process::Stdio::piped());
         process
     }
     async fn run(&self, operation: &str, command: &Value) -> Output {
@@ -183,10 +184,14 @@ impl Files {
 }
 
 async fn run(mut process: Command) -> Output {
-    tokio::time::timeout(Duration::from_secs(35), process.output())
-        .await
-        .unwrap()
-        .unwrap()
+    process.stderr(std::process::Stdio::piped());
+    tokio::time::timeout(
+        Duration::from_secs(35),
+        process.spawn().unwrap().wait_with_output(),
+    )
+    .await
+    .unwrap()
+    .unwrap()
 }
 
 #[tokio::test]

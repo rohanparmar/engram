@@ -350,7 +350,7 @@
     },
     {
       "path": "db/schema.sql",
-      "sha256": "9b26088be9d35bba90b51fd3dcead22f089d3546f1014b974f4a811275d55ad8"
+      "sha256": "6859674ba96688ba45124a8c3fc22a2d0b6af9fd129332602b57e0cc808951ef"
     },
     {
       "path": "docs/rfcs/proposed-claim-edge-insertion-latch.md",
@@ -902,7 +902,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_operator.rs",
-      "sha256": "9ccf50cafcc692aa3d2cb1970c5b947c8d4c30cc4c3973df7152f9e0fccd207a"
+      "sha256": "0ddbf1bc3401e572c3a5006b8962a5ef500cec882bfb379ea44090102da6e543"
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_races.rs",
@@ -1562,7 +1562,7 @@
     },
     {
       "path": "tests/database_security.sql",
-      "sha256": "e10f091a89d241474a96fd2e184fcb2c1145a091c6d01203f5eead1c11b6cde0"
+      "sha256": "0eb0a0984c08def7b4e31c141690e8d9ea022fd7792811472a1bf10a772697a8"
     },
     {
       "path": "tests/homewalk_demo/current_consent_postgres.sh",

@@ -947,13 +947,19 @@ SELECT pg_temp.assert_true(
     'every ordinary scoped table needs a restrictive context guard and explicit operation policy'
 );
 
--- Consent is a distinct credential domain: no direct app/readonly access, even
--- to metadata. Keep its exact grant matrix separate from ordinary scoped tables.
+-- Consent is a distinct credential domain: no direct app/readonly access to
+-- private journal metadata. The receiver can also SELECT exactly five original
+-- source tables; it cannot mutate those sources or read unrelated state.
 WITH expected AS (
     SELECT table_name, privilege_type
     FROM expected_scoped_tables
     CROSS JOIN (VALUES ('SELECT'), ('INSERT')) AS grants(privilege_type)
     WHERE receiver_only
+    UNION ALL
+    SELECT table_name, 'SELECT' FROM (VALUES
+        ('events'), ('event_admission_records'), ('actors'),
+        ('evidence_objects'), ('site_event_local_policy')
+    ) AS sources(table_name)
 ), actual AS (
     SELECT relation.relname::text AS table_name, access.privilege_type
     FROM pg_class AS relation
@@ -976,7 +982,45 @@ SELECT pg_temp.assert_true(
             OR has_any_column_privilege('engram_readonly', 'engram.' || expected.table_name, 'SELECT,INSERT,UPDATE,REFERENCES')
         )
     ),
-    'only the consent receiver may select/append the six private consent tables'
+    'the receiver has only private journal select/append and five source SELECT grants; app/readonly cannot access private consent'
+);
+WITH expected AS (
+    SELECT source.table_name, rules.policyname, rules.permissive, rules.qual
+    FROM (VALUES
+        ('events'), ('event_admission_records'), ('actors'),
+        ('evidence_objects'), ('site_event_local_policy')
+    ) AS source(table_name)
+    CROSS JOIN (VALUES
+        ('consent_source_context_guard', 'RESTRICTIVE', 'context_matches(tenant_id, site_id, purpose_scope)'),
+        ('consent_source_read', 'PERMISSIVE', 'true')
+    ) AS rules(policyname, permissive, qual)
+), actual AS (
+    SELECT policy.tablename AS table_name, policy.policyname,
+           policy.permissive, replace(policy.qual, 'engram.', '') AS qual
+    FROM pg_policies AS policy
+    WHERE policy.schemaname = 'engram'
+      AND policy.roles @> ARRAY['engram_consent_receiver']::name[]
+      AND NOT EXISTS (
+          SELECT 1 FROM expected_scoped_tables AS scoped
+          WHERE scoped.receiver_only AND scoped.table_name = policy.tablename
+      )
+)
+SELECT pg_temp.assert_true(
+    NOT EXISTS ((SELECT * FROM actual) EXCEPT (SELECT * FROM expected))
+    AND NOT EXISTS ((SELECT * FROM expected) EXCEPT (SELECT * FROM actual))
+    AND NOT EXISTS (
+        SELECT 1 FROM pg_policies AS policy
+        JOIN expected ON expected.table_name = policy.tablename
+                     AND expected.policyname = policy.policyname
+        WHERE policy.schemaname = 'engram' AND (
+            policy.cmd <> 'SELECT' OR policy.with_check IS NOT NULL
+            OR policy.roles <> ARRAY['engram_consent_receiver']::name[]
+        )
+    )
+    AND has_function_privilege(
+        'engram_consent_receiver', 'engram.context_matches(uuid,uuid,text[])', 'EXECUTE'
+    ),
+    'receiver source reads have exactly the canonical restrictive context and SELECT-only operation policies'
 );
 SELECT pg_temp.assert_true(
     NOT EXISTS (

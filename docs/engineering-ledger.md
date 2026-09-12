@@ -16266,3 +16266,26 @@ output-loss/signature-replay and RLS-isolation assertions, canonical database
 snapshot, independent review and final gates remain pending. No consent semantics
 or joint acceptance is inferred. Exact logs and limits are in
 docs/task-reports/E-05-homewalk-consent-operator-20260913.md.
+
+### 2026-09-13 — E-05 consent operator review corrections and process proof
+
+Both independent reviews found a test launch helper overwrote the intended
+output-failure file sink, and an evidence-table sentence overstated actor RLS.
+The helper now preserves stdout with spawn/wait; canonical actor-presence
+semantics are described accurately. Actual operator loss/retry and forged-signature
+checks pass across enrollment/binding/append/suspension, aa9 replay passes, and
+receiver-only source SELECT isolation passes. Full formatting and lint pass.
+Canonical schema generation, final test and independent closure remain pending;
+no producer or joint-loop acceptance is claimed.
+
+### 2026-09-13 — E-05 consent source ACL and canonical snapshot proof
+
+The first migration snapshot run stopped at an obsolete security expectation
+that allowed receiver grants only on private consent tables. The exact matrix
+now also permits only the five intentional source SELECT grants and checks their
+complete restrictive context/SELECT policy inventory. Private journal isolation
+and source mutation refusals remain enforced. Canonical PostgreSQL generation
+and the complete migration suite pass, including snapshot restore/catalog
+equality, RLS/ACL/role checks and atomicity. Original migration bytes are unchanged.
+Exact failed and successful logs are in the consent operator task report; full
+test and independent review closure remain pending. Joint loops remain NOT_RUN.

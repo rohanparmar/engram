@@ -14396,6 +14396,76 @@ CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_sources TO e
 
 
 --
+-- Name: actors consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.actors AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: event_admission_records consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.event_admission_records AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: events consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.events AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: evidence_objects consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.evidence_objects AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: site_event_local_policy consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.site_event_local_policy AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: actors consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.actors FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: event_admission_records consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.event_admission_records FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: events consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.events FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: evidence_objects consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.evidence_objects FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: site_event_local_policy consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.site_event_local_policy FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
 -- Name: action_outcome_evidence engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -16934,6 +17004,7 @@ GRANT ALL ON FUNCTION engram.current_tenant_id() TO engram_consent_receiver;
 REVOKE ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) TO engram_app;
 GRANT ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) TO engram_readonly;
+GRANT ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) TO engram_consent_receiver;
 
 
 --
@@ -17396,6 +17467,7 @@ GRANT SELECT ON TABLE engram.action_proposals TO engram_readonly;
 
 GRANT SELECT ON TABLE engram.actors TO engram_app;
 GRANT SELECT ON TABLE engram.actors TO engram_readonly;
+GRANT SELECT ON TABLE engram.actors TO engram_consent_receiver;
 
 
 --
@@ -18112,6 +18184,7 @@ GRANT SELECT ON TABLE engram.entity_splits TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.event_admission_records TO engram_app;
 GRANT SELECT ON TABLE engram.event_admission_records TO engram_readonly;
+GRANT SELECT ON TABLE engram.event_admission_records TO engram_consent_receiver;
 
 
 --
@@ -18167,6 +18240,7 @@ GRANT SELECT,INSERT ON TABLE engram.event_quarantine TO engram_app;
 
 GRANT SELECT,INSERT ON TABLE engram.events TO engram_app;
 GRANT SELECT ON TABLE engram.events TO engram_readonly;
+GRANT SELECT ON TABLE engram.events TO engram_consent_receiver;
 
 
 --
@@ -18175,6 +18249,7 @@ GRANT SELECT ON TABLE engram.events TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.evidence_objects TO engram_app;
 GRANT SELECT ON TABLE engram.evidence_objects TO engram_readonly;
+GRANT SELECT ON TABLE engram.evidence_objects TO engram_consent_receiver;
 
 
 --
@@ -18691,6 +18766,7 @@ GRANT SELECT ON TABLE engram.robot_manifest_versions TO engram_readonly;
 --
 
 GRANT SELECT,INSERT ON TABLE engram.site_event_local_policy TO engram_app;
+GRANT SELECT ON TABLE engram.site_event_local_policy TO engram_consent_receiver;
 
 
 --
