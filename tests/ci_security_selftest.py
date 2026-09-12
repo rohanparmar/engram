@@ -433,6 +433,7 @@ class CiSecuritySelfTest(unittest.TestCase):
             state = root / "daemon-container.json"
             docker.write_text(
                 "#!" + sys.executable + "\n" + "import sys, os, json, pathlib, time\n"
+                "if sys.argv[1]=='ready': sys.exit(0)\n"
                 "state=pathlib.Path(os.environ['FIXTURE_DOCKER_STATE'])\n"
                 "if sys.argv[1]=='run':\n"
                 " state.write_text(json.dumps(sys.argv))\n"
@@ -447,6 +448,9 @@ class CiSecuritySelfTest(unittest.TestCase):
                 "else: sys.exit(2)\n"
             )
             docker.chmod(0o755)
+            # Check the temporary executable before measuring worker limits.
+            # A cold host launch may exceed the deliberately short test deadline.
+            subprocess.run([str(docker), "ready"], check=True, timeout=30)
             for mode, error in [
                 ("timeout", "timed out"),
                 ("output", "output exceeds"),

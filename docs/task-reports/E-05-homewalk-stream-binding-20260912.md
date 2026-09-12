@@ -74,19 +74,50 @@ manifest suite passed 9/9. Logs:
 An initial lint run requested the standard allocation-preserving string update
 in the new diagnostic; that was corrected before the passing run.
 
+Two full runs at `cf94ae6` then failed an existing CI security self-test before
+the native import tests. The output-limit subcase reached its one-second deadline
+before the temporary fake Docker executable started. The isolated base-Python
+command reproduced it; the virtual-environment invocation sometimes passed.
+A disposable timing probe measured first launch at 16.72 s and 17.11 s for the
+two interpreter paths, followed by launches of about 0.014–0.015 s; imports inside
+the script took only 0.004–0.006 s. This identifies cold fixture launch latency,
+not a measured cause inside macOS or a production security-limit defect.
+
+The test fixture now has a no-effect readiness invocation with a thirty-second
+setup deadline, before exercising the unchanged one-second worker deadline and
+output/exit/encoding cleanup checks. The focused case passed in 17.182 s and
+the complete 43-case security suite passed in 156.961 s under the same base
+interpreter as the failing gate. An initial readiness draft accessed the fixture
+state environment before its early exit; its observed KeyError was corrected
+before these passes. No production timeout, output bound or Docker cleanup code
+changed. Full `just fmt` and `just lint` passed for this correction; the final
+`just test` run remains pending. Logs:
+`/tmp/engram-stream-binding-fmt-security.log`,
+`/tmp/engram-stream-binding-lint-security.log`.
+Logs: `/tmp/engram-stream-binding-test-deadline-final.log`,
+`/tmp/engram-stream-binding-test-cf94ae6-rerun.log`,
+`/tmp/engram-stream-security-mise-isolated.log`,
+`/tmp/engram-stream-security-launch-probe.log`,
+`/tmp/engram-stream-security-ready-green-2.log`,
+`/tmp/engram-stream-security-all-ready.log`.
+
 ## Standards review
 
 Independent review at `69600ee` found **0 findings** against fixed base `6f6406b`.
 It verified exact native kind/null ID/digest/privacy binding, the independent
-fixture, 426 manifest pins, DCO, and no reported code smells. The subsequent test
-deadline correction requires follow-up review.
+fixture, 426 manifest pins, DCO, and no reported code smells. Follow-up review at
+`cf94ae6` found 0 new findings in the startup deadline correction. The subsequent
+CI fixture readiness follow-up also found 0 unresolved findings; it verified that
+the original security assertions and production limits remain unchanged.
 
 ## Spec review
 
 Independent review at `69600ee` found **0 findings** against fixed base `6f6406b`.
 It verified role-based binding, preservation of old fixture bytes, no equal-byte
 fallback, and no semantic scope expansion. The complete campaign remains open.
-The subsequent test deadline correction requires follow-up review.
+Follow-up review at `cf94ae6` found 0 new findings in the startup deadline
+correction. The subsequent CI fixture readiness follow-up also found 0 unresolved
+findings and confirmed the bounded necessary security-repair scope.
 
 The regression proves supplied-material consistency, not shipping producer/native
 execution, current permission or populated memory. Homewalk supplied a new
