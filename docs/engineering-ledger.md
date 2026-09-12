@@ -16112,3 +16112,13 @@ failures; the rerun passed 1 test in 11.58 s with exact value-free refusals and
 unchanged damaged row inventories. RFC compatibility scope is reconciled. Task
 report retains both attempts and separate reviews; corrected-source full gates,
 follow-up review and actual producer acceptance remain pending.
+
+### 2026-09-12 — E-05 contract inventory gate correction
+
+Both follow-up reviews at d95a298 report no unresolved findings; corrected-source
+fmt/lint passed. The full root test stopped at the C-02 exact contract manifest:
+the newly changed teaching OpenAPI still had its old recorded hash. Added the new
+interface files to the existing manifest generator and regenerated current file
+identities. This is a retained gate failure and mechanical inventory correction;
+later root acceptance suites were not reached by that run. Joint producer and
+full-goal acceptance remain unclaimed.

@@ -116,6 +116,16 @@ Review totals at `d02f602`: Standards 2 (worst P2 evidence gap), Spec 0 blocking
 slice findings. Follow-up review and final gates on the corrected source remain
 pending; the full integration goal remains active.
 
+Both follow-up reviewers inspected `d02f602...d95a298` and reported 0 unresolved
+Standards and 0 new Spec findings. Formatting and corrected-source root lint
+passed (`/tmp/engram-memory-fmt-4.log`, `/tmp/engram-memory-lint-4.log`). Full root
+test at clean `d95a298` stopped in the 139-test Homewalk Python group: the contract
+manifest still held the previous teaching OpenAPI hash. No later root gate is
+claimed from that attempt (`/tmp/engram-memory-test-d95a298.log`). Added the new
+interface files to the existing manifest generator and regenerated its exact file
+hashes; no immutable historical artifact or generated binding was hand-edited.
+The complete root test must run again on the corrected clean source.
+
 Compatibility/security: additive local draft HTTP/read/startup schema and SDK
 operations only. No generated bindings, canonical migration, immutable Claim
 artifact, registered source schema, model promotion, source-policy bundle,

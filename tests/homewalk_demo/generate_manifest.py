@@ -9,6 +9,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-local-native-identity-writer-v1.schema.json",
+    "sdk/typescript/native-source/README.md",
+    "sdk/typescript/native-source/tests/teaching.test.mjs",
+    "services/hub/src/homewalk/startup/identity.rs",
+    "services/hub/src/homewalk/startup/identity_writer.rs",
+    "services/hub/src/http/homewalk/human_claim.rs",
+    "services/hub/tests/homewalk/native_mapping/human_teaching_claims/http.rs",
+    "services/hub/tests/homewalk/native_startup/memory.rs",
+    "services/inspector-api/src/inspector/native_teaching.rs",
+    "services/inspector-api/src/inspector/world_tests/native_teaching.rs",
+    "tests/homewalk_demo/test_native_writer_schema.py",
+    "tests/openapi_native_teaching_contract.py",
     "tests/site-ledger/build_identity.py",
     "tests/pg_build_identity.py",
     "tests/homewalk_demo/import_http_peer.py",
