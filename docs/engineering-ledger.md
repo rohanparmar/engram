@@ -16304,3 +16304,16 @@ the full fixed-pin gate still required. No limits or authorization were weakened
 Full formatting, lint and offline wheel/sdist qualification pass; full test and
 both review axes remain pending. Joint LOOP-A/LOOP-B
 remain NOT_RUN; source bytes do not establish semantic or physical qualification.
+
+### 2026-09-13 — E-05 source evidence review corrections
+
+Standards review found missing publication-failure proof and incorrect failure
+status documentation. Spec review found overly broad SDK point-selector acceptance
+and the same documentation error. Actual negative responses reproduce the SDK
+defect; exact point, orphan-end and overflow validation now passes. Public CLI
+tests prove cleanup before publication and preservation after failed stdout.
+Seven focused client tests pass; the installed CLI/cold receiver case also passes
+with exact changed-original 403/UNAUTHORIZED/UNTRUSTED_SOURCE refusal and no file
+or canonical effects. The shared handoff and OpenAPI agree with that owner.
+Independent closure and the full root gate remain pending. Earlier failures and
+the unexplained transient pending result remain recorded in the task report.

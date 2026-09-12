@@ -199,12 +199,16 @@ def _report(wire, reference, expected_scope):
         ("start_time_ns", "end_time_exclusive_ns"),
         ("frame_start", "frame_end_exclusive"),
     ):
+        if bounds[start] is None and bounds[end] is not None:
+            raise ValueError
         if (
             bounds[start] is not None
             and bounds[end] is not None
             and int(bounds[start]) >= int(bounds[end])
         ):
             raise ValueError
+    if bounds["frame_start"] == str(2**64 - 1) and bounds["frame_end_exclusive"] is None:
+        raise ValueError
     messages = report["messages"]
     if not isinstance(messages, list) or not 1 <= len(messages) <= 256:
         raise ValueError
@@ -235,6 +239,10 @@ def _report(wire, reference, expected_scope):
             ("channel_message_ordinal", "frame_start", "frame_end_exclusive"),
         ):
             value = int(message[field])
+            # A present start with an absent end is the canonical exact point,
+            # not an open-ended range. Preserve the original null bound.
+            if bounds[start] is not None and bounds[end] is None and value != int(bounds[start]):
+                raise ValueError
             if (bounds[start] is not None and value < int(bounds[start])) or (
                 bounds[end] is not None and value >= int(bounds[end])
             ):

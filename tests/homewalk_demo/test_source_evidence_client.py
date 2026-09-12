@@ -185,6 +185,37 @@ class SourceEvidenceClientTests(unittest.TestCase):
                     "REMOTE_FAILURE" if second[0] == 403 else "INVALID_RESPONSE",
                 )
 
+    def test_point_selectors_remain_exact_and_orphan_ends_are_rejected(self):
+        reference, scope, original, raw = sample()
+        for field, start, end in (
+            ("log_time_ns", "start_time_ns", "end_time_exclusive_ns"),
+            ("channel_message_ordinal", "frame_start", "frame_end_exclusive"),
+        ):
+            report = copy.deepcopy(original)
+            point = report["messages"][0][field]
+            report["selection"][start] = point
+            with peer(success(report, raw)) as (base, _):
+                selected = get_source_evidence_metadata(base, MEMORY, EVIDENCE, reference, scope)
+                self.assertEqual(selected.report["selection"][start], point)
+                self.assertIsNone(selected.report["selection"][end])
+            later = copy.deepcopy(report)
+            later["messages"][0][field] = str(int(point) + 1)
+            orphan = copy.deepcopy(original)
+            orphan["selection"][end] = str(int(point) + 1)
+            invalid_reports = [later, orphan]
+            if field == "channel_message_ordinal":
+                overflow = copy.deepcopy(report)
+                overflow["selection"][start] = str(2**64 - 1)
+                overflow["messages"][0][field] = str(2**64 - 1)
+                invalid_reports.append(overflow)
+            for invalid in invalid_reports:
+                with self.subTest(field=field, selection=invalid["selection"]):
+                    with peer(success(invalid, raw)) as (base, received):
+                        with self.assertRaises(ImportClientError) as error:
+                            get_source_evidence_metadata(base, MEMORY, EVIDENCE, reference, scope)
+                        self.assertEqual(error.exception.code, "INVALID_RESPONSE")
+                        self.assertEqual(len(received), 1)
+
     def test_invalid_reference_or_capability_never_dispatches(self):
         reference, scope, report, raw = sample()
         for base, capability, ref in [
@@ -258,6 +289,95 @@ class SourceEvidenceClientTests(unittest.TestCase):
                 sorted(path.name for path in Path(directory).iterdir()),
                 ["scope.pb", "selected.mcap"],
             )
+
+    def test_cli_output_failures_cleanup_unpublished_bytes_and_preserve_published_file(self):
+        reference, scope, report, raw = sample()
+        environment = os.environ.copy()
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"
+        environment["PYTHONPATH"] = os.pathsep.join(
+            [str(ROOT / "python"), str(ROOT / "gen/python")]
+        )
+        credentials = json.dumps(
+            {"memory_capability": MEMORY, "evidence_capability": EVIDENCE}
+        ).encode()
+        for failure in ("storage", "stdout"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
+                scope_path = Path(directory) / "scope.pb"
+                scope_path.write_bytes(scope.SerializeToString())
+                output = Path(directory) / "selected.mcap"
+                with peer(success(report, raw)) as (base, received):
+                    command = [
+                        sys.executable,
+                        "-m",
+                        "engram.homewalk_source_evidence_cli",
+                        "mcap",
+                        "--api",
+                        base,
+                        "--scope",
+                        str(scope_path),
+                        "--import",
+                        reference.import_id,
+                        "--event",
+                        reference.event_id,
+                        "--ordinal",
+                        "0",
+                        "--request-sha256",
+                        reference.request_sha256,
+                        "--output",
+                        str(output),
+                    ]
+                    stdout = subprocess.PIPE
+                    if failure == "storage":
+                        # Only the child gets a zero regular-file write ceiling.
+                        # Pipes and HTTP still work; publication must fail and
+                        # remove the owned empty temporary file.
+                        command = [
+                            "/bin/sh",
+                            "-c",
+                            'ulimit -f 0; exec "$@"',
+                            "engram-output-loss",
+                            *command,
+                        ]
+                    else:
+                        # The selected file can publish normally. Its later
+                        # metadata output sees an actual pipe with no reader.
+                        reader, stdout = os.pipe()
+                        os.close(reader)
+                    try:
+                        result = subprocess.run(
+                            command,
+                            input=credentials,
+                            stdout=stdout,
+                            stderr=subprocess.PIPE,
+                            timeout=10,
+                            env=environment,
+                            cwd=ROOT,
+                            check=False,
+                        )
+                    finally:
+                        if failure == "stdout":
+                            os.close(stdout)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(
+                        json.loads(result.stderr),
+                        {"error": {"code": "OUTPUT_UNAVAILABLE", "outcome_unknown": False}},
+                    )
+                    self.assertFalse(result.stdout)
+                    self.assertEqual(len(received), 2)
+                    for secret in (MEMORY.encode(), EVIDENCE.encode()):
+                        self.assertNotIn(secret, result.stderr)
+                if failure == "storage":
+                    self.assertFalse(output.exists())
+                    self.assertEqual(
+                        sorted(p.name for p in Path(directory).iterdir()), ["scope.pb"]
+                    )
+                else:
+                    self.assertEqual(output.read_bytes(), raw)
+                    self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
+                    self.assertEqual(
+                        sorted(p.name for p in Path(directory).iterdir()),
+                        ["scope.pb", "selected.mcap"],
+                    )
 
 
 if __name__ == "__main__":

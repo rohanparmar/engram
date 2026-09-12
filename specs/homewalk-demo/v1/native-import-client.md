@@ -333,6 +333,10 @@ checked time, signed Event/evidence/selector identities, whole-original digest a
 size, original message ordinals/channel/sequence/timestamps/payload hashes, and
 derived MCAP digest/size. All loss-sensitive integers are decimal strings. These
 are evidence coordinates, not clock calibration or an observed-location record.
+An absent start and end selects all values; a present start with absent end
+selects that exact time or frame. A range requires both bounds with start before
+end; an end without a start is invalid. A point frame at uint64 maximum cannot
+form the canonical one-frame range and is rejected. Null bounds remain null.
 `/mcap` returns `application/mcap` containing only the selected original payloads
 and their required original schemas/channels. It omits unselected messages,
 attachments and other metadata. The representation explicitly identifies itself
@@ -342,11 +346,13 @@ messages, with bounded indexing and three concurrent blocking projection workers
 
 Both responses are no-store, nosniff and vary on both credentials. Singleton
 contract, request-SHA, receipt-SHA and projection-SHA headers bind the result.
-Typed failures reuse canonical `HomewalkFailure`: 400 invalid input, 403 denied
-or hidden/nonmember, 408 body timeout, 409 changed material, 413 representation
-limit, 415 unsupported contract/encoding, and 503 unavailable owner/material or
-deadline. Unconfigured native routes are absent. No failure exposes denied
-metadata or substitutes an unselected original.
+Typed failures reuse canonical `HomewalkFailure`: 400 invalid input or unsupported
+contract, 403 denied/hidden/nonmember or changed original evidence, 408 body
+timeout, 409 canonical owner conflict, 413 representation limit, 415 unsupported
+encoding, and 503 unavailable owner/material or deadline. In particular, changed
+original bytes map to the native reader's conservative AccessDenied response;
+they are not promised as a distinguishable 409. Unconfigured native routes are
+absent. No failure exposes denied metadata or substitutes an unselected original.
 
 The installed private Python distribution adds `engram-evidence`:
 

@@ -2,7 +2,7 @@
 
 Status: focused owner, HTTP, installed-client/cold-process, authorization and
 legacy regression checks PASS. Full formatting and lint pass; full test and
-independent review remain pending. Base: `1ada6ee55b032aa5a6a03fdc4da58eb71a9d54f0`
+independent review closure remain pending. Base: `1ada6ee55b032aa5a6a03fdc4da58eb71a9d54f0`
 (public consent operator PR227). The user assigned this bounded integration slice
 independently of campaign scheduling. Joint LOOP-A/LOOP-B remain NOT_RUN.
 
@@ -96,6 +96,39 @@ SHA-verified before CI fixtures. Frozen pnpm installation ignores scripts and
 preserves the lockfile/build policy.
 
 ## Compatibility, provenance and remaining acceptance
+
+Independent Standards and Spec reviews at `6d5597d89e1e16b4fba31d185aed7ac4fe8bf988`
+each found two issues; reports are `/tmp/engram-source-evidence-standards-6d5597d.md`
+and `/tmp/engram-source-evidence-spec-6d5597d.md`. The Standards axis identified
+missing CLI output-failure tests and inaccurate failure-status documentation;
+the Spec axis identified SDK point-selector acceptance and the same status error.
+No heuristic smells were reported. These corrections await independent closure:
+
+- Public SDK point-selector vectors first failed four negative subcases, then
+  passed with exact time/frame point semantics, orphan-end refusal and frame
+  overflow refusal; original null bounds remain unchanged. The complete focused
+  client suite passes seven tests in 15.404 s. Logs:
+  `/tmp/engram-source-evidence-point-selector-red.log` and
+  `/tmp/engram-source-evidence-review-client-green.log`.
+- Actual CLI subprocesses exercise zero file-write capacity before publication
+  and a closed stdout pipe after publication. Both return secret-free typed
+  OUTPUT_UNAVAILABLE; unpublished temporary bytes are removed, and a published
+  exact mode-0600 file survives stdout failure. The seven-test suite includes
+  these cases; the earlier six-test pass took 12.377 s in
+  `/tmp/engram-source-evidence-output-failures-green.log`.
+- The shared handoff now agrees with the canonical failures: unsupported
+  contracts are 400, changed originals are 403/UNAUTHORIZED/UNTRUSTED_SOURCE,
+  409 is a canonical owner conflict, and 415 is unsupported encoding. The actual
+  installed CLI/cold configured-receiver case passes in 6.89 s, including exact
+  changed-original 403/code/reason and no output file or canonical effects:
+  `/tmp/engram-source-evidence-process-review-green.log`. This run also reaches
+  SOURCE_VERIFIED directly; the earlier transient pending cause remains unknown.
+
+Full formatting and lint after these corrections pass in
+`/tmp/engram-source-evidence-review-fmt.log` and
+`/tmp/engram-source-evidence-review-lint.log`; the latter includes all-target
+Clippy and terminal Static checks completed. The canonical C-02 inventory remains
+490 files. Full testing and independent closure are still required.
 
 No dependency, canonical protobuf or migration changes. Exact retained source
 decoders, canonical MCAP indexing/projection, capability revocation latch, consent

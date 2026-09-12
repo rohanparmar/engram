@@ -1,6 +1,6 @@
 //! Fresh installed evidence CLI consumes a cold configured owner, never private reads.
 use super::*;
-use engram_core::proto::EvidenceReference;
+use engram_core::proto::{EngramErrorCode, EvidenceReference, HomewalkFailureReason};
 use engram_hub::homewalk::admission::{CapabilityKind, SourceRole};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -185,6 +185,25 @@ async fn source_only_installed_evidence_reads_after_cold_restart_and_refuses_mis
     let result = reader.read(&base, &restored).await;
     assert!(result.0 && result.2.is_empty(), "{result:?}");
     assert_eq!(std::fs::read(&restored).unwrap(), raw);
+    let original_bytes = std::fs::read(&original).unwrap();
+    let mut changed_bytes = original_bytes.clone();
+    changed_bytes[0] ^= 1;
+    std::fs::write(&original, changed_bytes).unwrap();
+    let corrupt_output = cli.installation.0.join("corrupt.mcap");
+    let corrupt = reader.read(&base, &corrupt_output).await;
+    std::fs::write(&original, original_bytes).unwrap();
+    remote_refusal(&corrupt, 403);
+    let error: serde_json::Value = serde_json::from_slice(&corrupt.2).unwrap();
+    assert_eq!(
+        error["error"]["failure"]["code"],
+        EngramErrorCode::Unauthorized as i32
+    );
+    assert_eq!(
+        error["error"]["failure"]["reason"],
+        HomewalkFailureReason::UntrustedSource as i32
+    );
+    assert!(!corrupt_output.exists());
+    assert_eq!(inventory(&admin).await, retained);
     let mut revoker = fixture::reopen(&all).await;
     revoker.revoke(evidence.grant_id()).await.unwrap();
     drop(revoker);

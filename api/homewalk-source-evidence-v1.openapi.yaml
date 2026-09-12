@@ -198,7 +198,7 @@ components:
       description: INVALID_ARGUMENT or PROTOCOL_VERSION_MISMATCH/UNSUPPORTED_CONTRACT; retryable false.
     Denied:
       $ref: "#/components/responses/Failure"
-      description: UNAUTHORIZED/UNTRUSTED_SOURCE; retryable false. Includes hidden/nonmember/unsupported import and current consent or source denial.
+      description: UNAUTHORIZED/UNTRUSTED_SOURCE; retryable false. Includes hidden/nonmember/unsupported import, changed original evidence and current consent or source denial.
     BodyDeadline:
       $ref: "#/components/responses/Failure"
       description: RETRYABLE/RUNTIME_UNAVAILABLE; retryable true. Two-second body intake exceeded.

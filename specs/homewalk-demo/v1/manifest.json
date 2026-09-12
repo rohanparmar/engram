@@ -38,7 +38,7 @@
     },
     {
       "path": "api/homewalk-source-evidence-v1.openapi.yaml",
-      "sha256": "3e28f08cf5f59373b5dd3dbccf0faf55cebe75d79e4ef6c9d748535643a8b917"
+      "sha256": "5824e79ffa0d3761a3432da4eee2ca835eac7e44a380f7379ce3fa4071ee4028"
     },
     {
       "path": "api/homewalk-source-import-v1.openapi.yaml",
@@ -506,7 +506,7 @@
     },
     {
       "path": "python/engram/homewalk_source_evidence_client.py",
-      "sha256": "c4d793a3d058bad36797825a3a1256d59893872d3dac17752538b8f643841592"
+      "sha256": "2f1fd72f2f4f5309496a457a9f3c083935d8165ad4e0f7f23d3e24a96da86438"
     },
     {
       "path": "python/engram/homewalk_source_import.py",
@@ -1122,7 +1122,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/evidence.rs",
-      "sha256": "e1c615ded702e40e81a37ca0fb5dba79e8ac804ecccbd09d653d4050989a6c6f"
+      "sha256": "0ae7bfc462b4758afc1aa87dc29cdc477bbf8b7bcdc707eb3e332c46064b5c4f"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup_material.rs",
@@ -1546,7 +1546,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "33316c8db65f1f5722f8a1b90da8914bc8e3dd1286c82ba14dad20f8e0934723"
+      "sha256": "c1d53d3a9610a686525926c2076c75937eab7d38e78ec3bbef96ff7d6676ef94"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -1882,7 +1882,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_source_evidence_client.py",
-      "sha256": "29f73f0e65733d7b6abeef572c837d453e9ef516cca42101346033b22ab19e92"
+      "sha256": "1e70d8931f8c8ea313a58d4d5be46caeb7e738ac966091820a67ec43c04d6197"
     },
     {
       "path": "tests/homewalk_demo/test_source_evidence_contract.py",
