@@ -175,6 +175,7 @@ test_target_for() {
       |native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping \
       |native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping \
       |native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim \
+      |native_mapping::human_teaching_claims::http::native_human_teaching_public_append_preserves_attribution_and_exact_retry \
       |native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim \
       |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event \
       |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash \
@@ -217,6 +218,8 @@ test_target_for() {
       |native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent \
       |native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller \
       |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
+      |native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart \
+      |native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::cold_client::native_installed_client_reconciles_after_receiver_process_restart \
       |native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart \
@@ -390,6 +393,7 @@ test_target_for() {
       |inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation \
       |inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation \
       |inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review \
+      |inspector::world_tests::native::native_teaching::inspector_native_teaching_reads_canonical_human_claim_with_current_access \
       |inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut \
       |inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping)
@@ -650,6 +654,7 @@ default_tests=(
   inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation
   inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation
   inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review
+  inspector::world_tests::native::native_teaching::inspector_native_teaching_reads_canonical_human_claim_with_current_access
   inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner
   inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut
   inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping
@@ -782,6 +787,7 @@ default_tests=(
   native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping
   native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping
   native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim
+  native_mapping::human_teaching_claims::http::native_human_teaching_public_append_preserves_attribution_and_exact_retry
   native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim
   native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event
   native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash
@@ -824,6 +830,8 @@ default_tests=(
   native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent
   native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller
   native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range
+  native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart
+  native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies
   native_startup::native_startup_process_preserves_review_pending_across_restart
   native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
   native_startup::native_startup_default_process_keeps_native_owner_uninstalled

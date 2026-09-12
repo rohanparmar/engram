@@ -123,6 +123,8 @@ Failure diagnostics and output-error behavior remain the existing read-only CLI
 contract; output failure has outcome_unknown=false. `submit` and `receipt`
 continue to write the exact original binary receipt unchanged.
 
+<a id="homewalk-memory-loop"></a>
+
 ## Shared producer-to-memory integration — 12 September 2026
 
 This is the Engram-owned LOOP-A/LOOP-B integration and acceptance entry point.
@@ -130,7 +132,9 @@ Homewalk owns its producer, bridge/outbox and cross-repository runner. The user
 assigned this objective independently of unfinished campaign dependencies;
 their acceptance, security and qualification requirements remain binding.
 
-Initial receiver/client source: `4c434a67f26f92a29d45c78b87ab7e7f858ea780`.
+Initial inspected receiver/client source: `4c434a67f26f92a29d45c78b87ab7e7f858ea780`.
+The interface changes below belong to PR222; use the immutable source pin in its
+consumer handoff when adopting them, not the initial inspected baseline.
 Packages: private `engram-native-import-client==0.1.0.dev0` and
 `@engram/native-source@0.1.0-dev.0`. Pin source and actual built artifact hashes;
 the earlier tested wheel belongs to `ef74630`, not a rebuild of this baseline.
@@ -187,18 +191,26 @@ Hub receiving; this baseline has no dedicated native health route. SIGINT gives
 the owned Hub graceful shutdown; retain handles and wait for termination. Never
 stop shared databases or delete retained data as part of a client restart.
 
-### Public operations at the initial pin
+### Public operations in this integration slice
 
 | Operation | Public surface | Implemented behavior / remaining gap |
 | --- | --- | --- |
 | Source admission | POST `/v2/homewalk/sources`, `/v2/homewalk/reviews`; `engram.homewalk-source-admission/v2` | Exact signed Events, nine-entry registry, separate current Import/Review grants |
 | Import/reconcile | POST `/v2/homewalk/imports`, GET `/v2/homewalk/imports/{import_id}`; `engram.homewalk-import/v2` | Original-byte verification, persistent receipt, exact-key replay; startup stops at REVIEW_PENDING |
-| HUMAN assertion | POST `/v1/homewalk/human-teaching-assertions`; `engram.homewalk-human-teaching-admission/v1` | Opt-in signed Event admission; public canonical teaching-Claim composition missing |
-| Identity review | GET `/v1/identity-hypotheses/{id}`, POST `/v1/identity-hypotheses/{id}:review`, POST `/v1/entity-merges/{id}:reverse` | Independent canonical review authority; native mapping writer startup and imported PLACE mapping missing |
+| HUMAN assertion | POST `/v1/homewalk/human-teaching-assertions`; `engram.homewalk-human-teaching-admission/v1` | Opt-in signed Event admission; no Claim creation on this route |
+| HUMAN Claim append/read | POST on Hub, GET on Inspector at `/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}` | Existing canonical HUMAN owner; actual retained PROPOSED Claim, exact prior/times/evidence; see [transport contract](native-human-source-claims.md#public-append-and-current-read) |
+| Identity review | GET `/v1/identity-hypotheses/{id}`, POST `/v1/identity-hypotheses/{id}:review`, POST `/v1/entity-merges/{id}:reverse` | Independent canonical review authority; [explicit native writer startup](native-reviewed-mapping.md#configured-local-writer) implemented; imported PLACE mapping remains missing |
 | Identity selection | GET `/v1/homewalk/imports/{import_id}/identity` | Current mappings or explicit unresolved/unavailable status; no inferred Entity-to-import association |
 | Measurements | GET `/v1/homewalk/imports/{import_id}/measurements` | Source times, null uncertainty and qualification reasons; no qualified observation record |
-| Evidence | GET `/v1/homewalk/imports/{import_id}/events/{event_id}/evidence/{reference_ordinal}` | Separate current memory/evidence capabilities; exact native metadata, raw media retrieval missing |
-| Memory/history | Existing canonical Claim/world owners | Complete native teaching/observation public query and fresh-agent wrapper missing |
+| Evidence | GET `/v1/homewalk/imports/{import_id}/evidence/{event_id}/{reference_ordinal}` | Separate current memory/evidence capabilities; exact native metadata, raw media retrieval missing |
+| Fresh consumer | `engram-source teaching --api … --import … --assertion …` | New process queries canonical teaching every time; capability on stdin; no answer/cache store |
+| Observation/history | Existing canonical Claim/world owners | Qualified native observations and joint object history query remain missing |
+
+The initial handoff accidentally included `/events/` in the evidence path; the
+correct existing public route is shown above. No server route changed for that
+correction. The teaching GET returns `evidence_path` coordinates for that route.
+Both object and place must ultimately come from legitimate identity mappings;
+this slice still requires an already canonical PLACE and cannot establish LOOP-A.
 
 Exact schemas/errors live in the linked OpenAPI/protobuf contracts and generated
 bindings; reuse their current validators. Retain original signed Event bytes.

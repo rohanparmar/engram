@@ -16086,3 +16086,16 @@ Homewalk handoff pin, missing semantic operations and joint acceptance cases in
 `specs/homewalk-demo/v1/native-import-client.md`. Task report:
 `docs/task-reports/E-05-homewalk-memory-loop-20260912.md`. Documentation checkpoint
 only; no acceptance or source qualification claimed.
+
+### 2026-09-12 — E-05 public canonical HUMAN teaching interface slice
+
+Implemented explicit pinned native mapping-writer startup, public canonical HUMAN
+Claim POST, current keyless Inspector teaching GET and fresh Node SDK/CLI reads.
+Four focused PostgreSQL cases passed individually, including actual Hub restart,
+exact retry, current grants/consent, unavailable originals and no canonical writes
+from reads; 32 Node tests passed. Source inputs are synthetic receiver fixtures.
+Task report `docs/task-reports/E-05-homewalk-memory-loop-20260912.md` retains exact
+selectors and intermediate failures. Required combined gates/review remain pending.
+No Claim/Belief promotion, source policy, consent, migration or immutable transform
+changed. PLACE mapping, qualified observations/history, raw evidence, provisioning
+and real Homewalk-owned acceptance remain unfinished; LOOP-A/LOOP-B are not claimed.

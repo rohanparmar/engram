@@ -1,7 +1,7 @@
 # Native source explanation client
 
-This local draft SDK reads current, import-scoped identity and measurement
-explanations through the public Inspector API. Pin the Engram commit used by both
+This local draft SDK reads canonical HUMAN teachings and current, import-scoped
+identity and measurement explanations through the public Inspector API. Pin the Engram commit used by both
 client and server. This package is private and is not a protocol release or the
 complete E-15 SDK. Homewalk owns its bridge and retry outbox.
 
@@ -52,6 +52,32 @@ prints no report, and emits one fixed JSON error to stderr:
 `OUTPUT_UNAVAILABLE`. Upstream errors/bodies are never echoed. There is no retry,
 cache or fallback to older memory. Rerunning creates a new process and performs a
 fresh authorized read.
+
+## Attributed HUMAN teaching
+
+```sh
+node sdk/typescript/native-source/cli.mjs teaching \
+  --api http://127.0.0.1:8766 --import IMPORT_UUID_V7 \
+  --assertion HUMAN_ASSERTION_EVENT_UUID_V7 < /protected/memory-capability
+```
+
+The library operation is
+`readNativeHumanTeaching(apiBase, importId, assertionEventId, memoryCapability)`;
+optional fetch and AbortSignal arguments follow. It reads the actual canonical
+HUMAN `PROPOSED` Claim through the
+[public teaching owner](../../../specs/homewalk-demo/v1/native-human-source-claims.md#public-append-and-current-read).
+The response carries subject/PLACE/Claim/source/actor IDs, valid and record times,
+the attributed prior and its exact IEEE-754 hex bits, and original evidence
+selections. `independently_observed` remains false. JSON numeric zero can lose its
+sign; the hex field preserves it. A query cannot create a missing Claim.
+
+A fresh conversational agent can call this tool and the `identity` and `evidence`
+operations to consume structured authorized facts. Describe this result as a
+teaching with its declared status; do not use it as current physical location.
+Use a fresh read for each answer and evidence access. The wrapper retains no
+summary or answer state. A failed or revoked read supplies no fallback memory.
+The local Inspector HTTP token and its server-installed MemoryRead grant/subject
+are separate current checks.
 
 ## Scope and evidence
 

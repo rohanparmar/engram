@@ -6,7 +6,7 @@ remote main matches. Open PR221 at `c3a9a8e` owns hosted validation repairs; its
 branch/worktree is preserved and not folded into this integration.
 
 The shared executable handoff and acceptance cases live in the existing
-[native import client contract](../../specs/homewalk-demo/v1/native-import-client.md#shared-producer-to-memory-integration--12-september-2026).
+[native import client contract](https://github.com/rohanparmar/engram/blob/main/specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop).
 Homewalk coordination source `f4dee5c` is acknowledged. No producer return fixture
 or cross-repository runner result is available in the inspected handoffs.
 
@@ -24,3 +24,75 @@ acceptance and independent fixed-point review. Joint cases remain NOT_RUN.
 Initial compatibility/safety/provenance: documentation only; no contract, generated
 binding, policy, consent, migration, physical dispatch, model promotion, dependency
 or capture redistribution change.
+
+## Implemented interface slice
+
+The explicit configured SERVICE mapping writer reuses the canonical identity
+configuration validators and existing native SUBJECT/OBJECT owner. Private
+descriptor/key pins are mandatory; no registration, source policy or consent is
+created at startup. Keyless Inspector configuration remains keyless and uses its
+existing-only MCAP catalog.
+
+The public Hub POST consumes an existing import and separately admitted signed
+HUMAN assertion through the existing canonical Claim owner. The public Inspector
+GET reads the exact stored Claim and complete DERIVED_FROM edges while original
+files, identity, source policy, MemoryRead and consent remain current. It cannot
+create a missing Claim or repair missing canonical rows. The original immutable
+transformation artifact is unchanged. A fresh Node SDK/CLI consumer preserves
+PROPOSED/HUMAN attribution, exact times, prior bits and evidence selections;
+revocation returns no cached answer.
+
+Synthetic fixture evidence through actual owners (not Homewalk producer acceptance):
+
+| Command (`bash tests/site-ledger/postgres.sh SELECTOR`) | Observed result |
+| --- | --- |
+| `native_mapping::human_teaching_claims::http::native_human_teaching_public_append_preserves_attribution_and_exact_retry` | RED missing route 404; GREEN 1 passed, 3.49 s |
+| `native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart` | RED zero mappings; GREEN 1 passed, 5.91 s; actual Hub process restart and exact POST retry |
+| `inspector::world_tests::native::native_teaching::inspector_native_teaching_reads_canonical_human_claim_with_current_access` | RED missing GET/CLI; final GREEN 1 passed, 6.82 s; actual PostgreSQL, keyless loader, HTTP and fresh Node process |
+| `native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies` | 1 passed, 3.08 s; private keys/pins, closed fields, scope, explicit dependencies |
+
+`./scripts/mise.sh exec -- node --test sdk/typescript/native-source/tests/*.test.mjs`:
+32 passed, 0 failed/skipped, 40.81 s. Teaching SDK first failed because the
+operation was absent. OpenAPI teaching validation passed 2 positive/8 negative
+examples; the writer schema's closed-field and bounds test passed.
+
+The read scenario also checks missing Claim, corrupt evidence (403), missing
+evidence (503), actual grant revocation (403), separate fresh reader, and signed
+consent withdrawal (403). Full canonical/import row inventories prove successful
+and refused reads write no memory state. Consent-read operational audit rows are
+excluded by the existing oracle; actual withdrawal is sampled separately.
+
+Intermediate attempts retained in `/tmp/engram-memory-*.log`: a writer extraction
+compile error (`config` versus `self`), missing `IntoFuture` test import, a test
+expecting 403 for unavailable evidence (correct owner result 503), and serde's
+distinction between JSON `0` and `0.0` were corrected. Exact prior bits accompany
+the numeric value to preserve signed zero through JSON consumers.
+
+Required combined gates and fixed-point independent review are pending at this
+checkpoint. Initial `just fmt` exited 127 because the installed pinned
+`clang-format` was outside PATH. Initial `just lint` reached documentation checks
+and failed the handoff heading anchor; the shared entry now has an explicit ID.
+The second lint attempt reached the strict documentation build and refused the
+new task report's link outside the published docs tree; the standard repository
+URL fixes that warning. `./scripts/mise.sh exec -- uv run --frozen --group ci just fmt`
+and `./scripts/mise.sh exec -- ./scripts/docs.sh build` then passed.
+The focused all-target Hub/Inspector clippy check passed with `-D warnings` after
+correcting a doc backtick, keeping the ordered transaction's explicit length
+rationale, and boxing the enlarged Hub startup future. Full `just lint` and
+`just test` remain pending; these focused checks are not replacements.
+
+Compatibility/security: additive local draft HTTP/read/startup schema and SDK
+operations only. No generated bindings, canonical migration, immutable Claim
+artifact, registered source schema, model promotion, source-policy bundle,
+consent rule or physical dispatch changed. Caller capability and HUMAN source
+attribution remain separate. Generic projection guards remain unchanged.
+
+## Remaining objective and acceptance
+
+LOOP-A and LOOP-B remain NOT_RUN on actual producer inputs. PLACE mapping still
+requires implementation; current teaching supports an existing active canonical
+PLACE and original CONFIRM_NEW OBJECT mapping. SAME, ambiguity/correction/reversal
+history, qualified observation composition, combined object history query, raw
+evidence retrieval, supported operator provisioning and the joint producer runner
+remain unfinished. A Hub process restart here is not the required real producer
+teaching/database cold restart acceptance. All shared joint cases remain NOT_RUN.

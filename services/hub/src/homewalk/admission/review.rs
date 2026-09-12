@@ -263,7 +263,7 @@ pub(crate) async fn recheck_review_controller(
     recheck_review_access(tx, context, policy, ReviewAccess::Import(secret)).await
 }
 
-async fn recheck_review_access(
+pub(super) async fn recheck_review_access(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     policy: &SourceAdmissionPolicySnapshot,

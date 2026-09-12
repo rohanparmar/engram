@@ -1,6 +1,7 @@
 //! Actual native-source owner; current checks are never detachable permits.
 
 mod human_teaching;
+pub use human_teaching::NativeHumanTeaching;
 mod human_teaching_claim;
 mod human_teaching_sources;
 mod mapping;

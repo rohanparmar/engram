@@ -2,7 +2,9 @@
 
 mod access;
 mod database;
+mod identity;
 mod identity_read;
+mod identity_writer;
 mod measurement_read;
 mod pins;
 mod wire;
@@ -44,6 +46,29 @@ pub struct LocalReceivingStartup {
 }
 
 impl LocalReceivingStartup {
+    /// Install an explicitly pinned existing SERVICE signer for reviewed mappings.
+    /// Construction never registers actors, keys, models, policy or consent.
+    /// Current canonical owner checks remain mandatory on every mutation.
+    ///
+    /// # Errors
+    /// Refuses absent native receiving, invalid pins or unavailable private key material.
+    pub async fn with_native_identity_writer(
+        mut self,
+        path: &Path,
+        sha256: &str,
+        context: &LocalHomewalkContext,
+    ) -> Result<Self, LocalReceivingStartupError> {
+        let (profile, owner) = self.native.take().ok_or(Error)?;
+        let mapping = tokio::time::timeout(
+            Duration::from_secs(15),
+            identity_writer::load(path, sha256, context),
+        )
+        .await
+        .map_err(|_| Error)??;
+        self.native = Some((profile, owner.with_reviewed_mappings(mapping)));
+        Ok(self)
+    }
+
     /// Reopen pinned measurement limits for trusted startup, never qualification or promotion.
     /// This reads only the descriptor and original artifact files; no database is opened.
     ///

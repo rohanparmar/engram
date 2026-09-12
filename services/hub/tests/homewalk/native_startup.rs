@@ -25,6 +25,8 @@ mod client;
 mod cold_client;
 #[path = "native_startup_material.rs"]
 mod material;
+#[path = "native_startup/memory.rs"]
+mod memory;
 use material::{pin, receiver_only_login};
 
 const RECEIVING_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_FILE";
@@ -469,7 +471,10 @@ impl StartupFiles {
     }
 
     async fn new(all: &Value, prepared: &fixture::Prepared) -> Self {
-        let root = &prepared.directory.0;
+        Self::from_material(all, &prepared.directory.0, &prepared.document_manifest).await
+    }
+
+    async fn from_material(all: &Value, root: &Path, document_manifest: &[u8]) -> Self {
         let raw_profile = all["source_profile_utf8"].as_str().unwrap().as_bytes();
         let profile: Value = serde_json::from_slice(raw_profile).unwrap();
         let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
@@ -482,8 +487,7 @@ impl StartupFiles {
             .unwrap()
             .get(0);
         let receiver_database = receiver_only_login(&admin).await;
-        let receiving =
-            material::receiving(root, all, &prepared.document_manifest, &receiver_database);
+        let receiving = material::receiving(root, all, document_manifest, &receiver_database);
         Self {
             app_database: std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
             profile,
@@ -491,7 +495,7 @@ impl StartupFiles {
             policy_pin: pin(root, "policy.json", &policy),
             receiving_pin: pin(root, "receiving.json", &receiving),
             receiver_database,
-            root: root.clone(),
+            root: root.to_path_buf(),
         }
     }
 

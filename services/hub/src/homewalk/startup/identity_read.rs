@@ -2,13 +2,10 @@
 use std::path::{Path, PathBuf};
 
 use crate::evidence::EvidenceAccessContext;
-use engram_core::entity::{MergePolicy, PrivacyScope, ProbabilityTolerance, ScopeValue};
-use engram_core::proto::PrivacyClass;
-use engram_core::signature::KeyValidity;
 use engram_mcap_adapter::IndexLimits;
 use serde::Deserialize;
-use uuid::Uuid;
 
+use super::identity::{IdentityConfiguration, PrivacyPair};
 use super::{
     pins::{self, Pin},
     Error,
@@ -18,10 +15,7 @@ use crate::evidence::{
     SiteMcapCatalog,
 };
 use crate::homewalk::admission::LocalHomewalkContext;
-use crate::homewalk::identities::mapping::{
-    NativeIdentityMappingOwner, NativeMappingPolicy, NativePrivacyPair,
-};
-use crate::homewalk::model_bindings::LocalModelBindingContext;
+use crate::homewalk::identities::mapping::NativeIdentityMappingOwner;
 
 pub(super) type Catalog = SiteMcapCatalog<ManifestMcapSource, LocalManifestEvidencePolicy>;
 
@@ -44,13 +38,6 @@ struct Configuration {
     evidence_root: PathBuf,
     mcap_limits: McapLimits,
 }
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PrivacyPair {
-    native: String,
-    engram: String,
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 #[allow(
@@ -133,62 +120,20 @@ pub(super) async fn load(
     {
         return Err(Error);
     }
-    let signer = Uuid::parse_str(&config.signer_actor_id).map_err(|_| Error)?;
-    if signer.to_string() != config.signer_actor_id {
-        return Err(Error);
+    let owner = IdentityConfiguration {
+        signer_actor_id: config.signer_actor_id,
+        valid_from_seconds: config.valid_from_seconds,
+        valid_from_nanos: config.valid_from_nanos,
+        valid_until_seconds: config.valid_until_seconds,
+        valid_until_nanos: config.valid_until_nanos,
+        model_registrar_profile: config.model_registrar_profile,
+        privacy_pairs: config.privacy_pairs,
+        entity_privacy_scope: config.entity_privacy_scope,
+        merge_minimum_probability: config.merge_minimum_probability,
+        merge_probability_tolerance: config.merge_probability_tolerance,
     }
-    let validity = KeyValidity::new(
-        config.valid_from_seconds,
-        config.valid_from_nanos,
-        config.valid_until_seconds,
-        config.valid_until_nanos,
-    )
-    .map_err(|_| Error)?;
-    let model_bytes = config.model_registrar_profile.read(4_096, false).await?;
-    let model = LocalModelBindingContext::decode_profile(&model_bytes).map_err(|_| Error)?;
-    // Project only already canonically decoded fields; never infer a registrar from a request.
-    let model_scope: serde_json::Value = serde_json::from_slice(&model_bytes).map_err(|_| Error)?;
-    if model_scope["tenant_id"].as_str() != Some(context.tenant_id().to_string().as_str())
-        || model_scope["site_id"].as_str() != Some(context.site_id().to_string().as_str())
-        || model_scope["purpose"].as_str() != Some(context.purpose())
-        || model_scope["privacy_class"].as_str() != Some(context.privacy_class().as_str_name())
-    {
-        return Err(Error);
-    }
-    let pairs = config
-        .privacy_pairs
-        .into_iter()
-        .map(|pair| {
-            NativePrivacyPair::new(
-                &pair.native,
-                PrivacyClass::from_str_name(&pair.engram).ok_or(Error)?,
-            )
-            .map_err(|_| Error)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let entity_scope = PrivacyScope::new(
-        config
-            .entity_privacy_scope
-            .into_iter()
-            .map(ScopeValue::new)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|_| Error)?,
-    )
-    .map_err(|_| Error)?;
-    let receiving = NativeMappingPolicy::new(
-        pairs,
-        entity_scope,
-        MergePolicy::new(
-            config.merge_minimum_probability,
-            ProbabilityTolerance::new(config.merge_probability_tolerance).map_err(|_| Error)?,
-        )
-        .map_err(|_| Error)?,
-    )
-    .map_err(|_| Error)?;
-    let owner = NativeIdentityMappingOwner::from_trusted_local_read_only(
-        context, signer, validity, model, receiving,
-    )
-    .map_err(|_| Error)?;
+    .build(context, None)
+    .await?;
     let access = EvidenceAccessContext::new(
         *context.tenant_id().as_bytes(),
         *context.site_id().as_bytes(),

@@ -16,7 +16,7 @@ pub(crate) mod qualification;
 pub(crate) mod review;
 mod schemas;
 pub use human_teaching::HumanTeachingAdmissionStore;
-pub use native::NativeImportOwner;
+pub use native::{NativeHumanTeaching, NativeImportOwner};
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
 };

@@ -65,3 +65,32 @@ semantics but its joined second-anchor scenario remains NOT_RUN at this
 checkpoint. Superseding reviews/correction/reversal fail closed until their
 canonical compensation and downstream Claim lineage are composed and tested.
 Other slots and identity kinds remain unsupported, not coerced to OBJECT.
+
+## Configured local writer
+
+`engram-hub-local` accepts the explicit pair
+`ENGRAM_HUB_LOCAL_NATIVE_IDENTITY_WRITER_FILE` and
+`ENGRAM_HUB_LOCAL_NATIVE_IDENTITY_WRITER_SHA256`, in addition to
+[native receiving](local-receiving.md). An explicit local MCAP catalog/root and
+catalog capability are required; writer configuration without native receiving
+or that evidence owner fails before listeners open.
+
+The closed [writer schema](../../../config/schema/homewalk-local-native-identity-writer-v1.schema.json)
+is `engram.local-native-identity-writer/v1`. It contains the canonical
+`LocalHomewalkContext` source-profile fingerprint (not the raw profile file
+SHA-256), an `identity` object, and a separate pinned `signing_key` file. The
+`identity` fields match the canonical settings used by the
+[keyless reader](native-identity-explanation.md#local-startup): SERVICE signer
+actor, finite key-validity seconds/nanos, model-registrar profile pin, exact
+privacy pairs, Entity privacy scope, and merge threshold/tolerance. This reuses
+the same canonical validators. The descriptor and raw 32-byte Ed25519 secret
+must each be regular private files (0600), without symlinks, and match their
+SHA-256 pins. Do not put private material in Git or process arguments.
+
+Startup only composes the existing owner. The SERVICE actor/key, registrar,
+source policy, HUMAN review, consent and capability grants must already be
+legitimately installed. No defaults provision these prerequisites. Installing
+the writer does not opt into MODEL Claim creation or upgrade qualification.
+Import retries can create the reviewed SUBJECT/OBJECT mapping through the
+existing canonical owners; PLACE and superseding identity operations still
+need their own supported composition.

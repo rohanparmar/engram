@@ -1,5 +1,7 @@
 //! Additive signed-source HTTP boundary. Legacy robot append is unchanged.
 
+mod human_claim;
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -99,13 +101,12 @@ struct NativeHttpOwner {
 }
 
 fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
-    let verified_import = match native {
-        Some(native) => {
-            post(reconcile_native_import).layer(Extension(Arc::new(Mutex::new(native))))
-        }
+    let native = native.map(|owner| Arc::new(Mutex::new(owner)));
+    let verified_import = match native.as_ref() {
+        Some(native) => post(reconcile_native_import).layer(Extension(Arc::clone(native))),
         None => post(reconcile_verified_import),
     };
-    Router::new()
+    let mut router = Router::new()
         .route("/v1/homewalk/sources", post(append_source))
         .route("/v1/homewalk/reviews", post(append_review))
         .route("/v2/homewalk/sources", post(append_reviewed_source))
@@ -113,7 +114,14 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
         .route("/v1/homewalk/imports", post(reconcile_import))
         .route("/v1/homewalk/imports/{import_id}", get(get_import))
         .route("/v2/homewalk/imports", verified_import)
-        .route("/v2/homewalk/imports/{import_id}", get(get_verified_import))
+        .route("/v2/homewalk/imports/{import_id}", get(get_verified_import));
+    if let Some(native) = native {
+        router = router.route(
+            "/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}",
+            post(human_claim::append).layer(Extension(native)),
+        );
+    }
+    router
         .with_state(store)
         .layer(axum::middleware::map_response(private_response))
 }

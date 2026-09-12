@@ -181,3 +181,5 @@ mod native_mapping;
 
 #[path = "native_identity_startup.rs"]
 mod native_identity_startup;
+#[path = "native_teaching.rs"]
+mod native_teaching;

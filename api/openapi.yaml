@@ -170,6 +170,61 @@ paths:
           $ref: "#/components/responses/NativeIdentityRefusal"
         "503":
           $ref: "#/components/responses/NativeIdentityRefusal"
+  /v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}:
+    get:
+      operationId: getNativeHumanTeaching
+      summary: Read one retained canonical HUMAN teaching under current access
+      description: >-
+        Local draft, actual canonical Claim read. The HTTP memory capability
+        precedes path/body parsing; query, Content-Encoding and nonempty bodies
+        refuse. The keyless installed owner independently checks its MemoryRead
+        subject, original native files, current source policy, consent and reviewed
+        identity before and after consumption. The 30-second owner deadline
+        includes mutex wait. The read never creates a Claim or repairs evidence
+        bindings. Missing or changed Claim/source/mapping refuses, without a
+        cached answer. The existing original CONFIRM_NEW OBJECT and active
+        canonical PLACE restrictions apply. At most 256 evidence selections
+        and 1 MiB of buffered JSON. A HUMAN PROPOSED claim is not a Belief or an
+        independently qualified observation. Evidence paths select the separate
+        current-authorized metadata operation; they are not access grants.
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ModelProposalUuidV7"
+        - name: assertion_event_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ModelProposalUuidV7"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            { type: string, minLength: 32, maxLength: 256, pattern: "^[!-~]+$" }
+      responses:
+        "200":
+          description: The retained HUMAN Claim, exact times, prior and evidence selections.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Vary:
+              schema: { type: string, const: X-Engram-Memory-Capability }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NativeHumanTeaching"
+        "400":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "403":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "413":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "500":
+          $ref: "#/components/responses/NativeIdentityRefusal"
+        "503":
+          $ref: "#/components/responses/NativeIdentityRefusal"
   /v1/sync:
     get:
       operationId: listSync
@@ -1364,6 +1419,76 @@ components:
         measurement geometry. Unknown uncertainty is null; explicit zero remains decimal string zero.
         Signed references remain distinct from installed references. These inputs are not canonical
         observations or empirical qualification.
+    NativeHumanTeaching:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          contract_version,
+          import_id,
+          assertion_event_id,
+          claim_id,
+          subject_entity_id,
+          predicate,
+          place_entity_id,
+          claim_status,
+          proposer_type,
+          source_event_id,
+          proposed_by_actor_id,
+          valid_from,
+          valid_until,
+          recorded_at,
+          initial_confidence,
+          initial_confidence_ieee754_hex,
+          independently_observed,
+          source_evidence,
+        ]
+      properties:
+        contract_version: { const: engram.native-human-teaching-read/draft-v1 }
+        import_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        assertion_event_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        claim_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        subject_entity_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        predicate: { const: normal_location }
+        place_entity_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        claim_status: { const: PROPOSED }
+        proposer_type: { const: HUMAN }
+        source_event_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        proposed_by_actor_id:
+          { $ref: "#/components/schemas/ModelProposalUuidV7" }
+        valid_from: { $ref: "#/components/schemas/ExactInspectorTime" }
+        valid_until:
+          anyOf:
+            - { $ref: "#/components/schemas/ExactInspectorTime" }
+            - { type: "null" }
+        recorded_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        initial_confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Attributed HUMAN prior, not calibrated probability; exact zero sign is in the hex field.
+        initial_confidence_ieee754_hex:
+          type: string
+          pattern: "^[0-9a-f]{16}$"
+          description: Exact original binary64 bits; must agree numerically with initial_confidence.
+        independently_observed: { type: boolean, const: false }
+        source_evidence:
+          type: array
+          minItems: 1
+          maxItems: 256
+          uniqueItems: true
+          items:
+            type: object
+            additionalProperties: false
+            required: [event_id, reference_ordinal, evidence_path]
+            properties:
+              event_id: { $ref: "#/components/schemas/ModelProposalUuidV7" }
+              reference_ordinal: { type: integer, minimum: 0, maximum: 255 }
+              evidence_path:
+                type: string
+                maxLength: 128
+                pattern: "^/v1/homewalk/imports/[0-9a-f-]{36}/evidence/[0-9a-f-]{36}/[0-9]{1,3}$"
+                description: Must exactly match this import_id, event_id and canonical decimal ordinal.
     NativeIdentityExplanation:
       type: object
       additionalProperties: false

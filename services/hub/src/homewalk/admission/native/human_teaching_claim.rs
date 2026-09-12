@@ -5,7 +5,7 @@
 mod builder_vectors;
 
 use engram_core::claim::{
-    ClaimProposition, ClaimProvenance, ClaimScope, ClaimStatus, EmbodimentConstraints,
+    Claim, ClaimProposition, ClaimProvenance, ClaimScope, ClaimStatus, EmbodimentConstraints,
     ExactTimestamp, NewClaim, Predicate, PrivacyClass, Proposer, ProposerVersion, ScalarValue,
     ScopeDimensions, ScopeId, StructuredValue, WorldValidInterval,
 };
@@ -238,6 +238,90 @@ impl HumanClaimAppend<'_> {
         tx: &Transaction<'_>,
         evidence: &NormalizedIdentityEvidence,
     ) -> Result<ClaimAppendReceipt, Error> {
+        let existing = self.existing_id(tx).await?;
+        let id = match existing {
+            Some(id) => id,
+            None => new_id(tx).await?,
+        };
+        let claim = self.candidate(id)?;
+        let context = self.claim_context()?;
+        let edges = retained_edges(tx, id).await?;
+        let selected = self.selections()?;
+        if (existing.is_none() && !edges.is_empty())
+            || (existing.is_some() && edges.len() != selected.len())
+        {
+            return Err(Error::Conflict);
+        }
+        let receipt = ClaimStore::append_claim_in_transaction(tx, &context, &claim)
+            .await
+            .map_err(claim_error)?;
+        for selection in selected {
+            let reference = evidence_reference(evidence, selection)?;
+            let prior = edges
+                .iter()
+                .find(|edge| edge.evidence_reference() == reference);
+            let edge_id = if let Some(prior) = prior {
+                prior.edge_id()
+            } else if existing.is_none() {
+                EdgeId::from_bytes(*new_id(tx).await?.as_bytes()).map_err(|_| Error::Database)?
+            } else {
+                return Err(Error::Conflict);
+            };
+            let edge = derived_edge(edge_id, &claim, reference);
+            if prior.is_some_and(|prior| prior.append_content() != &edge) {
+                return Err(Error::Conflict);
+            }
+            append_claim_evidence_relation_in_transaction(tx, &context, &edge)
+                .await
+                .map_err(claim_error)?;
+        }
+        Ok(receipt)
+    }
+
+    /// Exact retained content and complete lineage only; never append or repair.
+    pub(super) async fn read_existing(
+        &self,
+        tx: &Transaction<'_>,
+        evidence: &NormalizedIdentityEvidence,
+    ) -> Result<Claim, Error> {
+        let id = self.existing_id(tx).await?.ok_or(Error::AccessDenied)?;
+        let expected = self.candidate(id)?;
+        let claim = ClaimStore::get_canonical_claim_in_transaction(tx, expected.claim_id())
+            .await
+            .map_err(claim_error)?
+            .ok_or(Error::AccessDenied)?;
+        if claim.append_content() != &expected {
+            return Err(Error::Conflict);
+        }
+        let edges = retained_edges(tx, id).await?;
+        let selected = self.selections()?;
+        if edges.len() != selected.len() {
+            return Err(Error::Conflict);
+        }
+        for selection in selected {
+            let reference = evidence_reference(evidence, selection)?;
+            let prior = edges
+                .iter()
+                .find(|edge| edge.evidence_reference() == reference)
+                .ok_or(Error::Conflict)?;
+            if prior.append_content() != &derived_edge(prior.edge_id(), &expected, reference) {
+                return Err(Error::Conflict);
+            }
+        }
+        Ok(claim)
+    }
+
+    fn selections(&self) -> Result<&[engram_core::proto::HomewalkSourceSelection], Error> {
+        Ok(&self
+            .source
+            .assertion
+            .teaching
+            .as_ref()
+            .ok_or(Error::InvalidEnvelope)?
+            .source_evidence)
+    }
+
+    async fn existing_id(&self, tx: &Transaction<'_>) -> Result<Option<Uuid>, Error> {
         let source_id =
             Uuid::from_slice(&self.source.event.event_id).map_err(|_| Error::InvalidEnvelope)?;
         let existing = tx
@@ -256,80 +340,52 @@ impl HumanClaimAppend<'_> {
         if existing.len() > 1 {
             return Err(Error::Conflict);
         }
-        let id = if let Some(row) = existing.first() {
-            row.get(0)
-        } else {
-            new_id(tx).await?
-        };
-        let claim = self.candidate(id)?;
-        let context = self.claim_context()?;
-        let edges = retained_edges(tx, id).await?;
-        let selected = &self
-            .source
-            .assertion
-            .teaching
-            .as_ref()
-            .ok_or(Error::InvalidEnvelope)?
-            .source_evidence;
-        if (existing.is_empty() && !edges.is_empty())
-            || (!existing.is_empty() && edges.len() != selected.len())
-        {
-            return Err(Error::Conflict);
-        }
-        let receipt = ClaimStore::append_claim_in_transaction(tx, &context, &claim)
-            .await
-            .map_err(claim_error)?;
-        for selection in selected {
-            let actual = evidence.get(selection).ok_or(Error::AccessDenied)?;
-            if actual.source() != selection {
-                return Err(Error::AccessDenied);
-            }
-            let reference = EventEvidenceReferenceKey::new(
-                EventId::from_bytes(
-                    selection
-                        .event_id
-                        .as_slice()
-                        .try_into()
-                        .map_err(|_| Error::InvalidEnvelope)?,
-                )
-                .map_err(|_| Error::InvalidEnvelope)?,
-                selection
-                    .evidence_ref_ordinal
-                    .ok_or(Error::InvalidEnvelope)?,
-            )
-            .map_err(|_| Error::InvalidEnvelope)?;
-            let prior = edges
-                .iter()
-                .find(|edge| edge.evidence_reference() == reference);
-            let edge_id = if let Some(prior) = prior {
-                prior.edge_id()
-            } else if existing.is_empty() {
-                EdgeId::from_bytes(*new_id(tx).await?.as_bytes()).map_err(|_| Error::Database)?
-            } else {
-                return Err(Error::Conflict);
-            };
-            let edge = NewClaimEvidenceRelation::new(
-                edge_id,
-                claim.claim_id(),
-                reference,
-                EvidenceRelationKind::DerivedFrom,
-                EdgeProvenance::new(claim.provenance().clone(), None),
-                EdgeScope::new(
-                    claim.scope().tenant_id(),
-                    claim.scope().site_id(),
-                    claim.scope().purpose().clone(),
-                ),
-                StructuredValue::empty(),
-            );
-            if prior.is_some_and(|prior| prior.append_content() != &edge) {
-                return Err(Error::Conflict);
-            }
-            append_claim_evidence_relation_in_transaction(tx, &context, &edge)
-                .await
-                .map_err(claim_error)?;
-        }
-        Ok(receipt)
+        Ok(existing.first().map(|row| row.get(0)))
     }
+}
+
+fn evidence_reference(
+    evidence: &NormalizedIdentityEvidence,
+    selection: &engram_core::proto::HomewalkSourceSelection,
+) -> Result<EventEvidenceReferenceKey, Error> {
+    let actual = evidence.get(selection).ok_or(Error::AccessDenied)?;
+    if actual.source() != selection {
+        return Err(Error::AccessDenied);
+    }
+    EventEvidenceReferenceKey::new(
+        EventId::from_bytes(
+            selection
+                .event_id
+                .as_slice()
+                .try_into()
+                .map_err(|_| Error::InvalidEnvelope)?,
+        )
+        .map_err(|_| Error::InvalidEnvelope)?,
+        selection
+            .evidence_ref_ordinal
+            .ok_or(Error::InvalidEnvelope)?,
+    )
+    .map_err(|_| Error::InvalidEnvelope)
+}
+
+fn derived_edge(
+    edge_id: EdgeId,
+    claim: &NewClaim,
+    reference: EventEvidenceReferenceKey,
+) -> NewClaimEvidenceRelation {
+    NewClaimEvidenceRelation::new(
+        edge_id,
+        claim.claim_id(),
+        reference,
+        EvidenceRelationKind::DerivedFrom,
+        EdgeProvenance::new(claim.provenance().clone(), None),
+        EdgeScope::new(
+            claim.scope().tenant_id(),
+            claim.scope().site_id(),
+            claim.scope().purpose().clone(),
+        ),
+        StructuredValue::empty(),
+    )
 }
 
 fn claim_error(error: crate::claims::ClaimStoreError) -> Error {
