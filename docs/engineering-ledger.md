@@ -16076,3 +16076,14 @@ Independent Spec and Standards delivery reviews at `fbb64ba29bd5fe0f3c463ea1e1f7
 The archive retains all 290 verified regular members, 30 receipt/log pairs and 22 indexed historical A/B bodies. Final reviewers separately verified the 367 site-ledger and 35 projection-guard nonignored successes, 526 ordinary ignored declarations and 1,114 raw skip matches. Original failed attempts, incomplete early snapshots and formatter18's stability failure remain explicit.
 
 Compilation markers describe log windows extending to the next selector; the final selector window includes later conformance output. They do not establish per-case compilation counts or costs, a complete compiler trace, or a whole-suite speed comparison. No additional explicit persistence suite or new Homewalk producer, native qualification, R1, hosted, security or hardware acceptance is claimed. Successor retention/readback and final checks are separate delivery operations.
+
+
+## 2026-09-12 - NP-GOV-01 voxel source review increment
+
+Five pinned voxel mapping files (522 lines) add source plans to the unchanged
+211-row baseline: 216 of 2,513 reviewed, 2,297 missing. Existing checker remains
+SOURCE_REVIEW_PLAN_BLOCKED; no implementation or runtime qualification. Initial
+timestamp wording and its correction remain retained. See the
+[task report](task-reports/NP-GOV-01-voxel-review-20260912.md).
+Full gates/runtime NOT_RUN for this documentation-only slice; independent
+delivery review remains pending. No native architecture approval inferred.
