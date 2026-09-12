@@ -738,9 +738,16 @@ pub async fn prepare_explicit_inputs(
 
 /// Synthetic material-only fixture. No MODEL or HUMAN payload is admitted.
 pub async fn prepare_source_inputs(all: &Value) -> Prepared {
+    prepare_source_inputs_with_reference(all, None).await
+}
+
+pub async fn prepare_source_inputs_with_reference(
+    all: &Value,
+    reference: Option<EvidenceReference>,
+) -> Prepared {
     let (request, mut payloads) = request_and_payloads(all);
     payloads.retain(|id, _| *id == request.source_verification_event_id);
-    Box::pin(prepare_inputs(all, None, (request, payloads), true)).await
+    Box::pin(prepare_inputs(all, reference, (request, payloads), true)).await
 }
 
 async fn prepare_inputs(

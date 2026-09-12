@@ -353,6 +353,25 @@ async fn identity_evidence_normalization_rejects_stale_transaction_snapshots() {
 
 struct NeverVerify(EvidenceAccessContext);
 impl crate::homewalk::admission::imports::ImportEvidenceVerifier for NeverVerify {
+    fn verify_existing<'a>(
+        &'a self,
+        event: Uuid,
+        ordinal: usize,
+        wire: &'a [u8],
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = Result<
+                        engram_evidence::ResolvedEvidence,
+                        crate::evidence::EvidenceCatalogError,
+                    >,
+                > + Send
+                + 'a,
+        >,
+    > {
+        self.verify(event, ordinal, wire)
+    }
+
     fn access_context(&self) -> &EvidenceAccessContext {
         &self.0
     }

@@ -42,7 +42,7 @@ def _error(code, outcome_unknown=False, status=None, failure=None):
     sys.stderr.write(json.dumps({"error": error}, separators=(",", ":")) + "\n")
 
 
-def _capability():
+def _stdin(maximum):
     descriptor = sys.stdin.fileno()
     was_blocking = os.get_blocking(descriptor)
     data = bytearray()
@@ -53,17 +53,22 @@ def _capability():
             if time.monotonic() >= deadline:
                 raise _InputError
             try:
-                piece = os.read(descriptor, 259 - len(data))
+                piece = os.read(descriptor, maximum + 1 - len(data))
             except BlockingIOError:
                 time.sleep(0.01)
                 continue
             if not piece:
                 break
             data.extend(piece)
-            if len(data) > 258:
+            if len(data) > maximum:
                 raise _InputError
     finally:
         os.set_blocking(descriptor, was_blocking)
+    return bytes(data)
+
+
+def _capability():
+    data = bytearray(_stdin(258))
     if data.endswith(b"\r\n"):
         del data[-2:]
     elif data.endswith(b"\n"):

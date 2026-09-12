@@ -2,6 +2,7 @@
 //! are owned here; source admission is not evidence verification or projection.
 
 mod source_only;
+pub(super) use source_only::retained_source_import;
 
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -177,6 +178,13 @@ pub(crate) trait ImportEvidenceVerifier: Send + Sync {
         ordinal: usize,
         exact_wire: &'a [u8],
     ) -> Pin<Box<dyn Future<Output = Result<ResolvedEvidence, EvidenceCatalogError>> + Send + 'a>>;
+
+    fn verify_existing<'a>(
+        &'a self,
+        event_id: Uuid,
+        ordinal: usize,
+        exact_wire: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Result<ResolvedEvidence, EvidenceCatalogError>> + Send + 'a>>;
 }
 
 impl<S, P> ImportEvidenceVerifier for SiteMcapCatalog<S, P>
@@ -206,6 +214,16 @@ where
     ) -> Pin<Box<dyn Future<Output = Result<ResolvedEvidence, EvidenceCatalogError>> + Send + 'a>>
     {
         Box::pin(self.open_exact_event_reference(event_id, ordinal, exact_wire))
+    }
+
+    fn verify_existing<'a>(
+        &'a self,
+        event_id: Uuid,
+        ordinal: usize,
+        exact_wire: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Result<ResolvedEvidence, EvidenceCatalogError>> + Send + 'a>>
+    {
+        Box::pin(self.open_existing_exact_event_reference(event_id, ordinal, exact_wire))
     }
 }
 

@@ -20,6 +20,8 @@ MODULES = (
     "homewalk_source_import.py",
     "homewalk_client.py",
     "homewalk_client_cli.py",
+    "homewalk_source_evidence_client.py",
+    "homewalk_source_evidence_cli.py",
 )
 
 

@@ -14,6 +14,9 @@ use uuid::Uuid;
 const PATH: &str = "/v1/homewalk/source-imports";
 const KEY: &str = "installed-source-only-permanent-key";
 
+#[path = "source_import/evidence.rs"]
+mod evidence;
+
 async fn configuration(all: &serde_json::Value, prepared: &fixture::Prepared) -> StartupFiles {
     let mut files = StartupFiles::new(all, prepared).await;
     let mut body = files.receiving();

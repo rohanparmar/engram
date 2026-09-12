@@ -104,6 +104,15 @@ test_target_for() {
       |native_http::native_http_authorizes_and_validates_headers_before_polling_body \
       |native_http::native_http_rechecks_controller_after_body_read \
       |native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals \
+      |native_mcap_members::source_evidence::source_only_evidence_returns_exact_selected_messages_after_store_reopen \
+      |native_mcap_members::source_evidence::source_only_evidence_http_returns_correlated_metadata_and_selected_mcap \
+      |native_mcap_members::source_evidence::authorization::source_only_evidence_http_checks_both_current_grants_and_policy_before_input \
+      |native_mcap_members::source_evidence::authorization::source_only_evidence_http_rejects_unsupported_or_unbounded_input_and_nonmembers \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_reopens_every_original_and_never_repairs_missing_binding \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_catalog_revocation_during_original_io \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_signed_withdrawal_during_original_io \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_serializes_evidence_revocation_during_original_io \
+      |native_startup::source_import::evidence::source_only_installed_evidence_reads_after_cold_restart_and_refuses_missing_or_revoked \
       |native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io \
       |native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants \
       |native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io \
@@ -727,6 +736,15 @@ default_tests=(
   native_http::native_http_authorizes_and_validates_headers_before_polling_body
   native_http::native_http_rechecks_controller_after_body_read
   native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals
+  native_mcap_members::source_evidence::source_only_evidence_returns_exact_selected_messages_after_store_reopen
+  native_mcap_members::source_evidence::source_only_evidence_http_returns_correlated_metadata_and_selected_mcap
+  native_mcap_members::source_evidence::authorization::source_only_evidence_http_checks_both_current_grants_and_policy_before_input
+  native_mcap_members::source_evidence::authorization::source_only_evidence_http_rejects_unsupported_or_unbounded_input_and_nonmembers
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_reopens_every_original_and_never_repairs_missing_binding
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_catalog_revocation_during_original_io
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_signed_withdrawal_during_original_io
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_serializes_evidence_revocation_during_original_io
+  native_startup::source_import::evidence::source_only_installed_evidence_reads_after_cold_restart_and_refuses_missing_or_revoked
   native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io
   native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants
   native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io

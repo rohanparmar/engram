@@ -2,6 +2,7 @@
 
 mod aa9_source;
 mod human_claim;
+mod source_evidence;
 
 pub use aa9_source::{aa9_source_router, AA9_SOURCE_CONTRACT};
 
@@ -89,7 +90,8 @@ pub fn router(store: Store) -> Router {
 
 /// Mount the same routes with one explicitly installed native import owner.
 /// Native v2 and source-only POST reuse the owner's current source, evidence
-/// and consent checks. Metadata GET never conveys current evidence use.
+/// and consent checks. Receipt GET is historical metadata; source evidence GET
+/// performs a fresh dual-capability read before releasing selected bytes.
 /// No installation, credential issuance or rotation endpoint is exposed.
 pub fn router_with_native_import(
     store: Store,
@@ -131,7 +133,15 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
             )
             .route(
                 "/v1/homewalk/source-imports",
-                post(reconcile_source_import).layer(Extension(native)),
+                post(reconcile_source_import).layer(Extension(Arc::clone(&native))),
+            )
+            .route(
+                "/v1/homewalk/source-imports/{import_id}/evidence/{event_id}/{reference_ordinal}",
+                get(source_evidence::metadata).layer(Extension(Arc::clone(&native))),
+            )
+            .route(
+                "/v1/homewalk/source-imports/{import_id}/evidence/{event_id}/{reference_ordinal}/mcap",
+                get(source_evidence::mcap).layer(Extension(native)),
             );
     }
     router

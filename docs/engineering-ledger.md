@@ -16289,3 +16289,18 @@ and the complete migration suite pass, including snapshot restore/catalog
 equality, RLS/ACL/role checks and atomicity. Original migration bytes are unchanged.
 Exact failed and successful logs are in the consent operator task report; full
 test and independent review closure remain pending. Joint loops remain NOT_RUN.
+
+### 2026-09-13 — E-05 source-only selected evidence checkpoint
+
+The source-only canonical owner now composes fresh current dual-capability
+metadata and selected-MCAP reads without MODEL inputs or catalog/journal effects.
+An installed Python CLI retrieves the exact derived selection after configured
+receiver restart and refuses missing originals and revoked access. HTTP policy/
+grant ordering, all-original rechecks, withdrawal during I/O, public revocation
+serialization, strict SDK correlations and eight existing v2 read regressions
+pass. The task report preserves the first offline installation failure and a
+transient EVIDENCE_PENDING result; an unchanged functional retry passes, with
+the full fixed-pin gate still required. No limits or authorization were weakened.
+Full formatting, lint and offline wheel/sdist qualification pass; full test and
+both review axes remain pending. Joint LOOP-A/LOOP-B
+remain NOT_RUN; source bytes do not establish semantic or physical qualification.

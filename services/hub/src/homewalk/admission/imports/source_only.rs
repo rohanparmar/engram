@@ -278,3 +278,27 @@ async fn append(
     receipt.receipt_sha256 = hash.finalize().to_vec();
     store_receipt_wire(tx, context, id, receipt.encode_to_vec(), request).await
 }
+
+/// Read-only consumer loader; a source receipt never resumes native verification.
+pub(in crate::homewalk::admission) async fn retained_source_import(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    id: Uuid,
+) -> Result<(Vec<u8>, HomewalkSourceImportReceipt), Error> {
+    let row = tx.query_opt("SELECT request_wire,request_sha256 FROM engram.homewalk_imports WHERE import_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND contract_version=$5",
+        &[&id, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str(), &SOURCE_IMPORT_VERSION]).await.map_err(database)?.ok_or(Error::AccessDenied)?;
+    let wire: Vec<u8> = row.get(0);
+    let request = decode_source_import_request(&wire).map_err(|_| Error::Database)?;
+    if row.get::<_, Vec<u8>>(1) != request.request_sha256() {
+        return Err(Error::Database);
+    }
+    let receipt_wire = current(tx, context, id, &request)
+        .await?
+        .ok_or(Error::Database)?;
+    let receipt = decode_source_import_receipt(&receipt_wire, &request, &receipt_scope(context))
+        .map_err(|_| Error::Database)?;
+    if receipt.phase != Phase::SourceVerified as i32 {
+        return Err(Error::AccessDenied);
+    }
+    Ok((wire, receipt))
+}

@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json",
+  "title": "Authorized source-only selected MCAP evidence",
+  "$comment": "An unreleased local read representation, never a grant or qualified observation. Runtime also enforces UTF-8 byte limits, exact request/scope/header correlation, ordered distinct message coordinates and conjunctive half-open signed selector bounds. Original source coordinates refer to the original whole MCAP, not the derived container's offsets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "representation",
+    "import_id",
+    "checked_at",
+    "request_sha256",
+    "receipt_revision",
+    "receipt_sha256",
+    "scope",
+    "source_policy_sha256",
+    "event_id",
+    "event_wire_sha256",
+    "reference_ordinal",
+    "evidence_id",
+    "selector_profile",
+    "content_sha256",
+    "file_bytes",
+    "privacy_class",
+    "topic",
+    "selection",
+    "messages",
+    "projection_sha256",
+    "projection_bytes"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-source-evidence/v1"
+    },
+    "representation": {
+      "const": "SELECTED_ORIGINAL_MESSAGES_IN_DERIVED_MCAP"
+    },
+    "import_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "checked_at": {
+      "$ref": "#/$defs/time"
+    },
+    "request_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "receipt_revision": {
+      "$ref": "#/$defs/revision"
+    },
+    "receipt_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "source_policy_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "event_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "event_wire_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "reference_ordinal": {
+      "$ref": "#/$defs/ordinal"
+    },
+    "evidence_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "selector_profile": {
+      "const": "mcap-log-time-channel-order-half-open-v0"
+    },
+    "content_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "file_bytes": {
+      "$ref": "#/$defs/byte_count"
+    },
+    "privacy_class": {
+      "enum": [
+        "PUBLIC",
+        "SITE_INTERNAL",
+        "PERSONAL",
+        "SENSITIVE_PERSONAL",
+        "RESTRICTED_OPERATIONAL",
+        "SAFETY_CRITICAL"
+      ]
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "selection": {
+      "$ref": "#/$defs/bounds"
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    },
+    "projection_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "projection_bytes": {
+      "$ref": "#/$defs/byte_count"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "uint64": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^(?:[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$"
+    },
+    "ordinal": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]{0,1}|1[0-9]{2}|2[0-4][0-9]|25[0-4]|255)$"
+    },
+    "byte_count": {
+      "type": "string",
+      "pattern": "^(?:[1-9][0-9]{0,6}|[1-5][0-9]{7}|6[0-6][0-9]{6}|670[0-9]{5}|6710[0-7][0-9]{3}|67108[0-7][0-9]{2}|671088[0-5][0-9]|6710886[0-3]|67108864)$"
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "nanos"],
+      "properties": {
+        "seconds": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,10}|1[0-9]{11}|2[0-4][0-9]{10}|25[0-2][0-9]{9}|253[0-3][0-9]{8}|25340[0-1][0-9]{6}|253402[0-2][0-9]{5}|253402300[0-6][0-9]{2}|2534023007[0-8][0-9]|25340230079[0-8]|253402300799|-(?:[1-9][0-9]{0,9}|[1-5][0-9]{10}|6[0-1][0-9]{9}|620[0-9]{8}|621[0-2][0-9]{7}|6213[0-4][0-9]{6}|62135[0-4][0-9]{5}|621355[0-8][0-9]{4}|6213559[0-5][0-9]{3}|62135596[0-7][0-9]{2}|62135596800))$"
+        },
+        "nanos": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,7}|[1-8][0-9]{8}|9[0-8][0-9]{7}|99[0-8][0-9]{6}|999[0-8][0-9]{5}|9999[0-8][0-9]{4}|99999[0-8][0-9]{3}|999999[0-8][0-9]{2}|9999999[0-8][0-9]|99999999[0-8]|999999999)$"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenant_id", "site_id", "purpose", "privacy_class"],
+      "properties": {
+        "tenant_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "site_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "privacy_class": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_time_ns",
+        "end_time_exclusive_ns",
+        "frame_start",
+        "frame_end_exclusive"
+      ],
+      "properties": {
+        "start_time_ns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_time_exclusive_ns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frame_start": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frame_end_exclusive": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_ordinal",
+        "message_ordinal",
+        "channel_message_ordinal",
+        "channel_id",
+        "sequence",
+        "log_time_ns",
+        "publish_time_ns",
+        "data_bytes",
+        "data_sha256"
+      ],
+      "properties": {
+        "record_ordinal": {
+          "$ref": "#/$defs/uint64"
+        },
+        "message_ordinal": {
+          "$ref": "#/$defs/uint64"
+        },
+        "channel_message_ordinal": {
+          "$ref": "#/$defs/uint64"
+        },
+        "channel_id": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-4]|65535)$"
+        },
+        "sequence": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[0-1][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[0-1][0-9]{2}|42949672[0-8][0-9]|429496729[0-4]|4294967295)$"
+        },
+        "log_time_ns": {
+          "$ref": "#/$defs/uint64"
+        },
+        "publish_time_ns": {
+          "$ref": "#/$defs/uint64"
+        },
+        "data_bytes": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,6}|[1-5][0-9]{7}|6[0-6][0-9]{6}|670[0-9]{5}|6710[0-7][0-9]{3}|67108[0-7][0-9]{2}|671088[0-5][0-9]|6710886[0-3]|67108864)$"
+        },
+        "data_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

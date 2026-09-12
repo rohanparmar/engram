@@ -173,6 +173,7 @@ pub(super) struct NativeImportAttempt<'a, 'tx, 'registry> {
 pub(super) struct NativeSourceIo<'a, 'tx> {
     pub tx: &'a Transaction<'tx>,
     pub evidence: Option<&'a dyn super::imports::ImportEvidenceVerifier>,
+    pub read_only: bool,
 }
 
 impl NativeImportAttempt<'_, '_, '_> {
@@ -180,6 +181,7 @@ impl NativeImportAttempt<'_, '_, '_> {
         NativeSourceIo {
             tx: self.tx,
             evidence: self.evidence,
+            read_only: matches!(self.access, ReviewAccess::MemoryRead(_)),
         }
     }
 
@@ -583,14 +585,15 @@ impl NativeImportOwner {
                 if verifier.access_context() != &self.context {
                     return Err(Error::AccessDenied.into());
                 }
-                let resolved = verifier
-                    .verify(
-                        Uuid::from_slice(&source.event_id).map_err(|_| Error::InvalidEnvelope)?,
-                        source.evidence_ref_ordinal.ok_or(Error::InvalidEnvelope)? as usize,
-                        exact,
-                    )
-                    .await
-                    .map_err(NativeImportFailure::Evidence)?;
+                let event =
+                    Uuid::from_slice(&source.event_id).map_err(|_| Error::InvalidEnvelope)?;
+                let ordinal = source.evidence_ref_ordinal.ok_or(Error::InvalidEnvelope)? as usize;
+                let resolved = if attempt.read_only {
+                    verifier.verify_existing(event, ordinal, exact).await
+                } else {
+                    verifier.verify(event, ordinal, exact).await
+                }
+                .map_err(NativeImportFailure::Evidence)?;
                 if resolved.evidence_id().as_bytes().as_slice() != evidence_id(retained, source)?
                     || resolved.content().as_bytes() != member.sha256()
                     || resolved.file_bytes() != member.byte_count()

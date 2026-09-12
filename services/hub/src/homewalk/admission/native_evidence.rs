@@ -6,6 +6,9 @@ use engram_evidence::{McapMessage, PrivacyClass, ResolvedEvidence};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
+mod projection;
+pub use projection::SourceImportEvidence;
+
 /// Exact import-bound selector, never a grant.
 #[derive(Clone, Copy, Debug)]
 pub struct NativeEvidenceSelection {
