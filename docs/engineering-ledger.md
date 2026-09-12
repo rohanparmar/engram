@@ -16161,3 +16161,16 @@ delayed process, canonical teaching and restart case passed in 20.24 seconds.
 Production deadlines, source validation, consent and qualification are unchanged.
 Full-gate failure and exact RED/GREEN logs are retained in the stream-binding task
 report. Required gates and follow-up independent review are still pending.
+
+### 2026-09-12 — E-05 security fixture readiness
+
+Two stream-binding full gates failed an existing subprocess security self-test
+because its temporary executable had not started before the one-second worker
+deadline. A timing probe observed about seventeen seconds for first launch and
+about fifteen milliseconds afterward. The fake executable now performs a checked,
+no-effect readiness invocation before the unchanged four security cases. The
+focused case and all 43 security tests pass; production time/output/cleanup limits
+are untouched. Independent Standards and Spec follow-ups each found zero unresolved
+findings. Formatting and lint pass; the final full test gate is pending. Exact
+failures, corrected readiness draft and test logs are retained in
+docs/task-reports/E-05-homewalk-stream-binding-20260912.md.
