@@ -16161,3 +16161,12 @@ are untouched. Independent Standards and Spec follow-ups each found zero unresol
 findings. Formatting and lint pass; the final full test gate is pending. Exact
 failures, corrected readiness draft and test logs are retained in
 docs/task-reports/E-05-homewalk-stream-binding-20260912.md.
+
+### 2026-09-13 — E-05 stream correction terminal gate
+
+Clean unchanged 4aeb3b8 passed the complete just test gate with exit 0: 371 selected
+PostgreSQL cases, owned restart, 35 fresh-database projection cases, cross-language
+conformance and property smoke 256 all pass. Formatting, lint and both independent
+reviews had already passed. The stream-binding report retains exact commands,
+the terminal log and all earlier failures. This documentation receipt does not
+establish aa9 import, physical/model qualification or either joint memory loop.

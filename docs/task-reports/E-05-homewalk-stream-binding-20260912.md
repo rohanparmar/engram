@@ -1,6 +1,7 @@
 # E-05 native stream selection correction
 
-Status: implemented; full root test gate incomplete after a reproduced test deadline defect.
+Status: implemented; affected checks, formatting, full lint/test and independent
+reviews pass at the final implementation checkpoint recorded below.
 Fixed base: `6f6406b9b90286327224bf0d952daf43e3114b57`.
 This is a bounded correction under the user-assigned Homewalk memory integration,
 not completion of campaign E-05 or producer acceptance.
@@ -91,7 +92,7 @@ interpreter as the failing gate. An initial readiness draft accessed the fixture
 state environment before its early exit; its observed KeyError was corrected
 before these passes. No production timeout, output bound or Docker cleanup code
 changed. Full `just fmt` and `just lint` passed for this correction; the final
-`just test` run remains pending. Logs:
+`just test` run was pending at that checkpoint. Its terminal result follows. Logs:
 `/tmp/engram-stream-binding-fmt-security.log`,
 `/tmp/engram-stream-binding-lint-security.log`.
 Logs: `/tmp/engram-stream-binding-test-deadline-final.log`,
@@ -100,6 +101,29 @@ Logs: `/tmp/engram-stream-binding-test-deadline-final.log`,
 `/tmp/engram-stream-security-launch-probe.log`,
 `/tmp/engram-stream-security-ready-green-2.log`,
 `/tmp/engram-stream-security-all-ready.log`.
+
+## Final full-gate receipt
+
+The clean, unchanged implementation pin
+`4aeb3b8d764e21537b0a8961d32bc3c94bf93424` passed `just test` with exit 0 and
+`Foundation test gate completed.` in `/tmp/engram-stream-binding-test-4aeb3b8.log`.
+This includes 371 selected PostgreSQL cases, the owned database restart path,
+35 fresh-database projection-guard cases, workspace/generated-language conformance,
+and the 256-case property smoke with seed
+`a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3`.
+Both property report verification and require-pass succeeded. The command was:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 \
+ENGRAM_MISE_ROOT=/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64 \
+ENGRAM_NATIVE_IMPORT_WHEELHOUSE=/tmp/engram-memory-wheelhouse-20260912 \
+./scripts/mise.sh exec -- uv run --frozen --group ci just test
+```
+
+The current receipt-only documentation commit is not a new tested implementation.
+Earlier failed attempts remain recorded above; no production or test assertion
+was disabled to obtain this result. Actual Homewalk producer/native/device and
+joint memory-loop acceptance remain unclaimed.
 
 ## Standards review
 
@@ -124,5 +148,5 @@ execution, current permission or populated memory. Homewalk supplied a new
 restricted-privacy fixture at `aa9aad6`; its exact source adoption in Engram,
 public provisioning/PLACE/qualification/history/raw evidence and the actual
 Homewalk-owned LOOP-A/LOOP-B runner remain outstanding. The existing shared
-[integration contract](https://github.com/rohanparmar/engram/blob/main/specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop)
+[integration contract](https://github.com/rohanparmar/engram/blob/4aeb3b8d764e21537b0a8961d32bc3c94bf93424/specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop)
 remains the consumer handoff and acceptance source of truth.
