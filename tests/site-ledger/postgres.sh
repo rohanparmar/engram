@@ -71,7 +71,10 @@ test_target_for() {
       |current_consent_empty_baseline \
       |current_consent_empty_baseline_unknown_basis \
       |current_consent_empty_baseline_unknown_method \
-      |current_consent_empty_baseline_malformed_authority)
+      |current_consent_empty_baseline_malformed_authority \
+      |operator::current_consent_public_operator \
+      |operator::current_consent_public_operator_aa9 \
+      |source_scope::current_consent_source_reader_has_only_scoped_select)
       printf 'homewalk_current_consent\n'
       ;;
     native_import_retains_verified_stage_across_retry_and_reopen \
@@ -584,7 +587,7 @@ docker exec "$container" psql \
       NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
     CREATE ROLE engram_consent_import_test LOGIN PASSWORD 'synthetic-import-only'
       NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-    GRANT engram_app,engram_consent_receiver TO engram_consent_test;
+    GRANT engram_consent_receiver TO engram_consent_test;
     GRANT engram_app TO engram_consent_import_test;
     ALTER ROLE engram_consent_import_test SET default_transaction_isolation='repeatable read';
 
@@ -694,6 +697,9 @@ default_tests=(
   current_consent_empty_baseline_unknown_basis
   current_consent_empty_baseline_unknown_method
   current_consent_empty_baseline_malformed_authority
+  operator::current_consent_public_operator
+  operator::current_consent_public_operator_aa9
+  source_scope::current_consent_source_reader_has_only_scoped_select
   native_import_retains_verified_stage_across_retry_and_reopen
   native_import_rechecks_every_original_file_after_verified_staging
   native_import_observes_withdrawal_committed_during_document_io

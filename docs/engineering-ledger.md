@@ -16252,3 +16252,17 @@ branch. The full migration suite passes, including restore/catalog equality,
 RLS/ACL checks and atomicity. Existing migration bytes and guards are unchanged.
 Final source-import root testing and both joint loops remain pending; exact
 failure and generation logs are recorded in the source-only task report.
+
+### 2026-09-13 — E-05 public consent operator development
+
+Added five explicit local operations for original signed consent source admission,
+enrollment, cumulative append, manifest binding and terminal suspension through
+the existing canonical owners. Receiver-only testing reproduced the hidden app-role
+switch; additive migration 0041 supplies scoped source SELECT without app
+membership or source writes. All three test harnesses now separate receiver and
+app credentials. The canonical receiver lifecycle, two actual operator process
+cases and closed input/schema checks pass with synthetic authority. Added
+output-loss/signature-replay and RLS-isolation assertions, canonical database
+snapshot, independent review and final gates remain pending. No consent semantics
+or joint acceptance is inferred. Exact logs and limits are in
+docs/task-reports/E-05-homewalk-consent-operator-20260913.md.

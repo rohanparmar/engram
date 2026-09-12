@@ -12,10 +12,14 @@ mod history;
 mod lifecycle;
 #[path = "homewalk/current_consent_limits.rs"]
 mod limits;
+#[path = "homewalk/current_consent_operator.rs"]
+mod operator;
 #[path = "homewalk/current_consent_races.rs"]
 mod races;
 #[path = "homewalk/current_consent_setup.rs"]
 mod setup;
+#[path = "homewalk/current_consent_source_scope.rs"]
+mod source_scope;
 #[path = "homewalk/current_consent_tickets.rs"]
 mod tickets;
 #[path = "homewalk/current_consent_transactions.rs"]
@@ -31,6 +35,10 @@ fn installed_consent_keys_are_explicit_without_enrolling_authority() {
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
 async fn current_consent_receiver() {
+    let receiver = setup::connect("ENGRAM_CURRENT_CONSENT_OWNER_URL").await;
+    let roles = receiver.query_one("SELECT pg_has_role(session_user,'engram_app','MEMBER'),pg_has_role(session_user,'engram_consent_receiver','MEMBER')", &[]).await.unwrap();
+    assert!(!roles.get::<_, bool>(0));
+    assert!(roles.get::<_, bool>(1));
     let mut journal = defaults::receiver().await;
     let fixture = defaults::fixture();
     let head = journal

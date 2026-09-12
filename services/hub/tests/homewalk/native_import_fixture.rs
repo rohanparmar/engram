@@ -526,7 +526,7 @@ async fn withdrawal_receiver_with_authority(
         serde_json::from_str(all["consent"]["append_utf8"].as_str().unwrap()).unwrap();
     let registrations = [evidence_object_schema_registration()];
     let mut ledger = SiteEventLedger::open_local_candidate(
-        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
+        &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
         SiteEventContext::new(
             id(&p["tenant_id"]),
             id(&p["site_id"]),

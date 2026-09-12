@@ -112,6 +112,16 @@ impl InstalledConsentAuthority {
         &self.sha256
     }
 
+    pub(crate) fn matches_source_context(
+        &self,
+        context: &super::admission::LocalHomewalkContext,
+    ) -> bool {
+        self.profile.tenant_id == context.tenant_id().to_string()
+            && self.profile.site_id == context.site_id().to_string()
+            && self.profile.receiver_actor_id == context.operator_actor_id().to_string()
+            && self.profile.source_purpose == context.purpose()
+    }
+
     pub(crate) const fn native_profile(&self) -> NativeProfile {
         self.native_profile
     }

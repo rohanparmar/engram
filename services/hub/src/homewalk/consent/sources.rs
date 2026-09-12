@@ -18,7 +18,6 @@ use uuid::Uuid;
 use super::{validation, wire, ConsentError as Error, InstalledConsentAuthority};
 use crate::events::{
     encode_integrity_receipt, encode_schema_receipt, encode_source_policy_receipt,
-    scope_transaction, SiteEventContext,
 };
 
 pub(super) struct RetainedSource {
@@ -80,18 +79,7 @@ pub(super) async fn resolve_known(
     source: &wire::Source,
 ) -> Result<RetainedSource, Error> {
     let p = &authority.profile;
-    scope_transaction(
-        tx,
-        &SiteEventContext::new(
-            super::uuid(&p.tenant_id)?,
-            super::uuid(&p.site_id)?,
-            super::uuid(&p.receiver_actor_id)?,
-            &p.source_purpose,
-        )
-        .map_err(|_| Error::InvalidConfiguration)?,
-    )
-    .await
-    .map_err(|_| Error::Database)?;
+    source_scope(tx, authority).await?;
     let row = tx
         .query_opt(
             "SELECT protobuf,schema_receipt FROM engram.event_admission_records WHERE event_id=$1",
@@ -147,19 +135,18 @@ fn verify_source(
     .map_err(|_| Error::AccessDenied)
 }
 
-async fn source_scope(tx: &Transaction<'_>, p: &wire::Profile) -> Result<(), Error> {
-    scope_transaction(
-        tx,
-        &SiteEventContext::new(
-            super::uuid(&p.tenant_id)?,
-            super::uuid(&p.site_id)?,
-            super::uuid(&p.receiver_actor_id)?,
-            &p.source_purpose,
-        )
-        .map_err(|_| Error::InvalidConfiguration)?,
+async fn source_scope(
+    tx: &Transaction<'_>,
+    authority: &InstalledConsentAuthority,
+) -> Result<(), Error> {
+    super::journal::owner_scope(tx, authority).await?;
+    tx.query_one(
+        "SELECT set_config('engram.purpose',$1,true)",
+        &[&authority.profile.source_purpose],
     )
     .await
-    .map_err(|_| Error::Database)
+    .map_err(|_| Error::Database)?;
+    Ok(())
 }
 
 pub(super) async fn resolve(
@@ -172,7 +159,7 @@ pub(super) async fn resolve(
     let p = &authority.profile;
     let tenant = super::uuid(&p.tenant_id)?;
     let site = super::uuid(&p.site_id)?;
-    source_scope(tx, p).await?;
+    source_scope(tx, authority).await?;
     let bytes = validation::source_bytes(source, maximum)?;
     let event_id = super::uuid(&source.event_id)?;
     let evidence_id = super::uuid(&source.evidence_id)?;

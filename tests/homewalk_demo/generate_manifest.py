@@ -9,6 +9,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-local-consent-operator-v1.schema.json",
+    "db/migrations/0041_homewalk_consent_source_reads.sql",
+    "services/hub/src/homewalk/startup/operator/consent.rs",
+    "services/hub/tests/homewalk/current_consent_operator.rs",
+    "services/hub/tests/homewalk/current_consent_source_scope.rs",
+    "services/hub/tests/homewalk_consent_operator_contract.rs",
+    "tests/homewalk_demo/test_consent_operator_schema.py",
     "api/homewalk-source-import-v1.openapi.yaml",
     "config/schema/homewalk-current-consent-authority-v2.schema.json",
     "config/schema/homewalk-native-installation-v2.schema.json",

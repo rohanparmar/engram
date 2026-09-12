@@ -73,6 +73,11 @@ separate enrollment/verifier actors, Ed25519 keys and exclusive key-validity
 intervals, the receiver actor, native source revision and the protected
 `source_purpose`. The receiver is local-only until separately qualified TLS and
 real deployment exist. No profile can turn itself into an enrolled authority.
+The explicit `engram.current-consent-authority/v2` selection pins the aa9 native
+revision while retaining these v1 signed command shapes. The public one-shot
+[consent operator](local-operator.md#original-consent-sources-and-signed-journal-commands)
+admits original signed source Events and submits exact enrollment, append, binding
+and suspension commands. It performs no signing or automatic enrollment.
 
 Enrollment, cumulative append and later manifest-binding commands retain exact
 UTF-8 JSON bytes. Detached Ed25519 signatures cover domain-separated command
@@ -171,6 +176,14 @@ token or purpose requests use. This is a separate owner scope, not a wildcard or
 broadening of ordinary Event/evidence/import RLS. Canonical source resolution still
 uses its exact independently provisioned consent-source purpose. Immutable guards
 prohibit UPDATE, DELETE and TRUNCATE. No owner/superuser bypass is used by runtime.
+
+Migration 0041 gives this receiver role SELECT on exactly `events`,
+`event_admission_records`, `actors`, `evidence_objects` and
+`site_event_local_policy`, with restrictive canonical `context_matches` RLS and
+the required context-function EXECUTE. The source-read transaction retains the
+receiver role and sets the authority's source purpose; it restores journal owner
+scope before writes. No app membership, source write or other canonical table
+access is granted. Source admission uses a separately validated app-only login.
 
 ## Source provenance and limits
 

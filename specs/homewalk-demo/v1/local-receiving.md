@@ -151,6 +151,10 @@ policy bytes** before either append-once store constructor can run. Missing or
 different policy is an error. Startup creates no role, actor, source key, grant,
 policy, participant enrollment or consent history. Authorized provisioning must
 precede launch through the existing owners; this contract does not authorize it.
+The public [local consent operator](local-operator.md#original-consent-sources-and-signed-journal-commands)
+provides the source/journal composition with original signed inputs. Migration
+0041 supplies scoped source SELECT to the receiver role; never add app membership
+to work around missing source access.
 
 New pinned files are bounded, nonempty regular files; final-component symlinks
 and FIFOs are refused. Paths are at most 4096 UTF-8 bytes, without NUL/CR/LF.

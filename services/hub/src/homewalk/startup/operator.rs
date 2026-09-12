@@ -1,8 +1,13 @@
 //! Explicit local operator commands. Never invoked by receiver startup.
 mod capability;
+mod consent;
 mod source_policy;
 pub use capability::{
     issue_capability, revoke_capability, LocalCapabilityReceipt, LocalRevocationReceipt,
+};
+pub use consent::{
+    admit_consent_source, change_consent, ConsentOperation, LocalConsentReceipt,
+    LocalConsentSourceReceipt,
 };
 pub use source_policy::{install_source_policy, LocalSourcePolicyReceipt};
 
@@ -22,9 +27,11 @@ use crate::homewalk::admission::LocalHomewalkContext;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OperatorError {
     InvalidConfiguration,
+    InvalidCommand,
     AccessDenied,
     Conflict,
     Database,
+    OutcomeUnknown,
 }
 impl std::fmt::Display for OperatorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

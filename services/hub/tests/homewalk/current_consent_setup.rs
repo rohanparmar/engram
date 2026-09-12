@@ -158,7 +158,7 @@ pub async fn receiver_with_installed_authority(
         .unwrap();
     let registrations = [evidence_object_schema_registration()];
     let mut ledger = SiteEventLedger::open_local_candidate(
-        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
+        &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
         SiteEventContext::new(
             tenant,
             site,

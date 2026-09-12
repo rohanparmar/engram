@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-consent-operator-v1.schema.json",
+  "title": "Explicit local signed consent operator v1",
+  "$comment": "Commands pin original bytes; runtime enforces exact authority pairing, file privacy, role separation, current source policy and canonical signed journal semantics. COMMITTED is a journal identity, never present-use permission. New operations report OUTCOME_UNKNOWN for ambiguous dispatch or receipt output failures.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/source"
+    },
+    {
+      "$ref": "#/$defs/command"
+    }
+  ],
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^/[^\\u0000\\r\\n]*$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "source_configuration",
+        "authority_contract",
+        "authority_profile",
+        "event"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-consent-source/v1"
+        },
+        "source_configuration": {
+          "$ref": "#/$defs/pin"
+        },
+        "authority_contract": {
+          "enum": [
+            "engram.current-consent-authority/v1",
+            "engram.current-consent-authority/v2"
+          ]
+        },
+        "authority_profile": {
+          "$ref": "#/$defs/pin"
+        },
+        "event": {
+          "$ref": "#/$defs/pin"
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "operation",
+        "database",
+        "authority_contract",
+        "authority_profile",
+        "command",
+        "signature"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-consent-command/v1"
+        },
+        "operation": {
+          "enum": ["ENROLL", "APPEND", "BIND_MANIFEST", "SUSPEND"]
+        },
+        "database": {
+          "$ref": "#/$defs/pin"
+        },
+        "authority_contract": {
+          "enum": [
+            "engram.current-consent-authority/v1",
+            "engram.current-consent-authority/v2"
+          ]
+        },
+        "authority_profile": {
+          "$ref": "#/$defs/pin"
+        },
+        "command": {
+          "$ref": "#/$defs/pin"
+        },
+        "signature": {
+          "$ref": "#/$defs/pin"
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "status",
+        "operation",
+        "authority_sha256",
+        "command_sha256",
+        "journal_revision",
+        "journal_head_sha256"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-consent-receipt/v1"
+        },
+        "status": {
+          "const": "COMMITTED"
+        },
+        "operation": {
+          "enum": ["ENROLL", "APPEND", "BIND_MANIFEST", "SUSPEND"]
+        },
+        "authority_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "command_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "journal_revision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "journal_head_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "source_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "status",
+        "reason",
+        "event_id",
+        "event_sha256",
+        "authority_sha256"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-consent-source-receipt/v1"
+        },
+        "status": {
+          "enum": ["ACCEPTED", "DUPLICATE", "REJECTED", "QUARANTINED"]
+        },
+        "reason": {
+          "enum": [
+            null,
+            "INVALID_ENVELOPE",
+            "UNKNOWN_SCHEMA",
+            "INTEGRITY_OR_SOURCE_REJECTED",
+            "SCOPE_MISMATCH",
+            "STALE_POLICY_MATCH",
+            "IDENTITY_CONFLICT"
+          ]
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "authority_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": ["ACCEPTED", "DUPLICATE"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              },
+              "event_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "retryable"],
+          "properties": {
+            "code": {
+              "enum": [
+                "INVALID_CONFIGURATION",
+                "INVALID_COMMAND",
+                "ACCESS_DENIED",
+                "CONFLICT",
+                "STORAGE_UNAVAILABLE",
+                "OUTCOME_UNKNOWN"
+              ]
+            },
+            "retryable": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

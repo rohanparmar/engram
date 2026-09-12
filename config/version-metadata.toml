@@ -1,6 +1,6 @@
 schema_version = 1
 release_version = "0.1.0-dev.0"
-database_schema_version = 40
+database_schema_version = 41
 model_versions = []
 policy_versions = []
 

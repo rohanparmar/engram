@@ -1,7 +1,8 @@
 #![forbid(unsafe_code)]
 //! Explicit local administration; no listener or automatic trust bootstrap.
 use engram_hub::homewalk::startup::operator::{
-    initialize_scope, install_source_policy, issue_capability, revoke_capability, OperatorError,
+    admit_consent_source, change_consent, initialize_scope, install_source_policy,
+    issue_capability, revoke_capability, ConsentOperation, OperatorError,
 };
 use std::io::Write as _;
 use std::path::Path;
@@ -17,7 +18,7 @@ async fn main() -> ExitCode {
         return failure(OperatorError::InvalidConfiguration);
     };
     if matches!(arguments.as_slice(), [help] if help=="--help") {
-        return write_output("engram-homewalk-operator initialize-scope|install-source-policy|issue-capability|revoke-capability --file ABSOLUTE_PRIVATE_JSON --sha256 LOWERCASE_SHA256");
+        return write_output("engram-homewalk-operator initialize-scope|install-source-policy|issue-capability|revoke-capability|consent-admit-source|consent-enroll|consent-append|consent-bind-manifest|consent-suspend --file ABSOLUTE_PRIVATE_JSON --sha256 LOWERCASE_SHA256");
     }
     let [operation, file_flag, file, hash_flag, hash] = arguments.as_slice() else {
         return failure(OperatorError::InvalidConfiguration);
@@ -30,7 +31,33 @@ async fn main() -> ExitCode {
         "install-source-policy" => output(install_source_policy(Path::new(file), hash).await),
         "issue-capability" => output(issue_capability(Path::new(file), hash).await),
         "revoke-capability" => output(revoke_capability(Path::new(file), hash).await),
+        "consent-admit-source" => consent_output(admit_consent_source(Path::new(file), hash).await),
+        "consent-enroll" => {
+            consent_output(change_consent(Path::new(file), hash, ConsentOperation::Enroll).await)
+        }
+        "consent-append" => {
+            consent_output(change_consent(Path::new(file), hash, ConsentOperation::Append).await)
+        }
+        "consent-bind-manifest" => consent_output(
+            change_consent(Path::new(file), hash, ConsentOperation::BindManifest).await,
+        ),
+        "consent-suspend" => {
+            consent_output(change_consent(Path::new(file), hash, ConsentOperation::Suspend).await)
+        }
         _ => failure(OperatorError::InvalidConfiguration),
+    }
+}
+fn consent_output<T: serde::Serialize>(result: Result<T, OperatorError>) -> ExitCode {
+    let receipt = match result {
+        Ok(receipt) => receipt,
+        Err(error) => return failure(error),
+    };
+    let Ok(json) = serde_json::to_string(&receipt) else {
+        return failure(OperatorError::OutcomeUnknown);
+    };
+    match writeln!(std::io::stdout().lock(), "{json}") {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(_) => failure(OperatorError::OutcomeUnknown),
     }
 }
 fn output<T: serde::Serialize>(result: Result<T, OperatorError>) -> ExitCode {
@@ -51,9 +78,11 @@ fn write_output(value: &str) -> ExitCode {
 fn failure(error: OperatorError) -> ExitCode {
     let (code, retryable) = match error {
         OperatorError::InvalidConfiguration => ("INVALID_CONFIGURATION", false),
+        OperatorError::InvalidCommand => ("INVALID_COMMAND", false),
         OperatorError::AccessDenied => ("ACCESS_DENIED", false),
         OperatorError::Conflict => ("CONFLICT", false),
         OperatorError::Database => ("STORAGE_UNAVAILABLE", true),
+        OperatorError::OutcomeUnknown => ("OUTCOME_UNKNOWN", true),
     };
     failure_code(code, retryable)
 }

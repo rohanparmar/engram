@@ -176,9 +176,12 @@ consent-receiver logins, Import/Review/MemoryRead grants, and independent consen
 authority/journal. Startup creates none of these. The public
 [`engram-homewalk-operator`](local-operator.md) supplies explicit scope/actor
 registration, append-once local source-policy installation, private-file
-capability issuance and current revocation. Separate database credentials,
-native artifacts and participant consent still require their Engram operator
-owners. Homewalk must not provision through SQL or fabricate canonical
+capability issuance and current revocation. Its
+[consent commands](local-operator.md#original-consent-sources-and-signed-journal-commands)
+also admit original signed consent sources and submit enrollment, cumulative
+append, manifest binding and terminal suspension through the existing journal.
+Separate database credentials, native artifacts and legitimate signed participant
+consent inputs still require their owners. Homewalk must not provision through SQL or fabricate canonical
 object/place identities.
 
 The private operator environment supplies required Hub settings
@@ -217,6 +220,7 @@ stop shared databases or delete retained data as part of a client restart.
 
 | Operation | Public surface | Implemented behavior / remaining gap |
 | --- | --- | --- |
+| Consent operator | `engram-homewalk-operator consent-admit-source`, `consent-enroll`, `consent-append`, `consent-bind-manifest`, `consent-suspend` | Explicit original signed inputs and receiver-only journal; COMMITTED records a head, never present-use permission; no automatic trust bootstrap |
 | Source admission | POST `/v2/homewalk/sources`, `/v2/homewalk/reviews`; `engram.homewalk-source-admission/v2` | Exact signed Events, nine-entry registry, separate current Import/Review grants |
 | aa9 source assertion | POST `/v1/homewalk/source-verifications/aa9aad6`; `engram.homewalk-aa9-source-admission/v1` | Explicit BRIDGE Import selection; exact signed source retention/retry, no native import or semantic effect |
 | Source-only import | POST `/v1/homewalk/source-imports`, GET `/v1/homewalk/source-imports/{import_id}`; `engram.homewalk-source-import/v1` | Explicit aa9 original-material verification, persistent SOURCE_VERIFIED receipt and exact-key retry; no MODEL/review inputs or semantic effects |
