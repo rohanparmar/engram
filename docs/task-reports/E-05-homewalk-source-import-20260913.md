@@ -84,6 +84,27 @@ is `/tmp/engram-source-import-review-green.log`. No refusal or assertion was
 removed. Final preflight uses the existing current-policy/controller owner and
 does not issue a reusable authorization permit; transactional rechecks remain.
 
+At clean f1b722d2d90bae265d250191073c03381b865e67, both independent review
+axes closed with zero unresolved findings and full lint passed
+(`/tmp/engram-source-import-lint-f1b722d.log`). Draft PR226 publishes that
+implementation and the clean offline SDK. The first full test invocation
+stopped at four CI fixture branches: those explicitly require a worktree-local
+cached mise executable. Copying the existing SHA-verified pinned binary into
+that ignored cache fixed setup; all four unchanged cases passed in 16.640 s
+(`/tmp/engram-source-import-ci-fixture-retry.log`).
+
+The second full run passed 150 of 151 Homewalk Python tests but failed the new
+fresh-CLI test because its subprocess inherited no package search path. Its
+earlier focused invocation had supplied PYTHONPATH externally. The test now
+bootstraps its own canonical source paths and explicitly supplies them to each
+fresh subprocess, as the existing CLI tests do. Standalone discovery without
+ambient PYTHONPATH passes all three tests
+(`/tmp/engram-source-import-cli-environment-green-2.log`); the first isolated
+attempt also exposed and corrected the parent test module's missing bootstrap.
+Runtime client/package behavior is unchanged. Failed full logs are
+`/tmp/engram-source-import-test-f1b722d.log` and
+`/tmp/engram-source-import-test-f1b722d-2.log`; the final full gate remains pending.
+
 Independent reports: `/tmp/engram-source-import-standards-4be824e.md` and
 `/tmp/engram-source-import-spec-4be824e.md`. Initial successful gate logs:
 `/tmp/engram-source-import-fmt.log` and

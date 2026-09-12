@@ -1,6 +1,7 @@
 """Source-only public client through a loopback peer; synthetic protocol evidence."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -9,16 +10,19 @@ import unittest
 from uuid import UUID
 
 from import_http_peer import peer
-from engram.homewalk_client import (
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "python"), str(ROOT / "gen/python")]
+
+from engram.homewalk_client import (  # noqa: E402
     ImportClientError,
     get_source_import,
     reconcile_source_import,
     reconcile_verified_import,
 )
-from engram.v1.common_pb2 import Scope
-from engram.v1.homewalk_source_import_pb2 import HomewalkSourceImportReceipt
+from engram.v1.common_pb2 import Scope  # noqa: E402
+from engram.v1.homewalk_source_import_pb2 import HomewalkSourceImportReceipt  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
 CAPABILITY = "synthetic-source-import-capability-0123456789"
 
 
@@ -83,6 +87,10 @@ class SourceImportClientTests(unittest.TestCase):
                     )
 
     def test_fresh_cli_has_source_phase_and_only_source_counts(self):
+        environment = os.environ.copy()
+        environment["PYTHONPATH"] = os.pathsep.join(
+            [str(ROOT / "python"), str(ROOT / "gen/python")]
+        )
         value, command, scope = corpus()
         wire = bytes.fromhex(value["receipts"][0]["wire_hex"])
         identity = str(UUID(bytes=HomewalkSourceImportReceipt.FromString(wire).import_id))
@@ -112,6 +120,8 @@ class SourceImportClientTests(unittest.TestCase):
                     input=CAPABILITY.encode(),
                     capture_output=True,
                     timeout=10,
+                    env=environment,
+                    cwd=ROOT,
                     check=False,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)

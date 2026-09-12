@@ -16231,3 +16231,14 @@ head; recomputing its new signed predecessor fixes the fixture without changing
 production conflict guards. All missing/corrupt/terminal-quarantine/withdrawal
 assertions pass. Independent closure and final full gates remain pending; joint
 LOOP-A/LOOP-B remain NOT_RUN. Exact logs are in the source-only task report.
+
+### 2026-09-13 — E-05 source-only clean checkpoint and gate failures
+
+Published f1b722d on draft PR226 after both review axes closed and full lint
+passed. The offline SDK embeds the clean source pin. The first full run stopped
+at a missing worktree-local mise cache; the exact pinned executable restored it,
+and all four unchanged CI branch cases passed. The next run passed 150/151
+Homewalk Python tests but exposed ambient PYTHONPATH reliance in the new CLI
+test. Explicit canonical paths for parent and fresh subprocesses make standalone
+discovery pass. No runtime/package behavior or acceptance assertion changed.
+Final full testing remains pending; both joint loops remain NOT_RUN.

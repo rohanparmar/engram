@@ -1806,7 +1806,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_source_import_client.py",
-      "sha256": "09ca28c6323eec755d90ccd301326fb253c1bcd663260ee8b22f24784b62a13c"
+      "sha256": "617b9c7ac71b1a10fd5d238ac1f71a63b74d1c35cefb7de371e2dcac103d8487"
     },
     {
       "path": "tests/inspector_ui.py",
