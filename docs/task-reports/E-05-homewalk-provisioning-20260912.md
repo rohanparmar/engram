@@ -1,7 +1,8 @@
 # E-05 explicit local provisioning
 
-Status: implemented and focused checks passed; final root gates and independent
-review pending. Fixed base: `69600ee2ce98f4ce60a3bc35131c7fc45ebe5ee9`.
+Status: implemented; affected checks, formatting and full lint passed. Full test
+gate and final publication verification pending. Independent implementation
+reviews are complete. Fixed base: `69600ee2ce98f4ce60a3bc35131c7fc45ebe5ee9`.
 The user assigned this bounded integration objective independently of the
 canonical task graph's dependency order. This does not mark campaign E-05 or
 LOOP-A/LOOP-B complete.
@@ -10,10 +11,10 @@ The real receiver required canonical scope, installed source policy and durable
 grants, but the producer had no supported operator command for those steps.
 `engram-homewalk-operator` now exposes four explicit private-file operations:
 initialize-scope, install-source-policy, issue-capability and revoke-capability.
-The [local operator contract](https://github.com/rohanparmar/engram/blob/e2f228f9399e7f694e8a0426e8daaad038c046ab/specs/homewalk-demo/v1/local-operator.md) and
+The [local operator contract](https://github.com/rohanparmar/engram/blob/51ff32646ee7b945fb83cbf26a83b075634d8991/specs/homewalk-demo/v1/local-operator.md) and
 its closed canonical JSON Schema give the exact command fields, limits, receipts,
 failure codes, file/credential boundary and recovery limits. The existing shared
-[consumer handoff](https://github.com/rohanparmar/engram/blob/e2f228f9399e7f694e8a0426e8daaad038c046ab/specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop)
+[consumer handoff](https://github.com/rohanparmar/engram/blob/51ff32646ee7b945fb83cbf26a83b075634d8991/specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop)
 links this usable subset and keeps the other integration gaps explicit.
 
 Scope creation uses the canonical tenant/site/actor tables in one administrative
@@ -94,7 +95,10 @@ for a later flush. Explicit `flush` now reports it before file synchronization,
 so the canonical revocation branch runs. The observed corrected case proves a
 zero-byte private file, value-free STORAGE_UNAVAILABLE output, durable grant and
 revocation rows, and zero unrevoked grants. No crash-atomicity claim is added.
-Follow-up review of this correction is pending.
+Independent follow-up at `51ff32646ee7b945fb83cbf26a83b075634d8991`
+closed this P2 with no further runtime finding. Its remaining P3 identified the
+superseded opening contract links; both now use that corrected published pin.
+Review record: `/tmp/engram-provisioning-standards-51ff326.md`.
 
 ## Spec review
 
@@ -113,7 +117,9 @@ from caller-controlled output delivery, including partial output and committed
 state. The first process-test draft used Tokio `Command::output`, which replaces
 configured stdout with a pipe; switching to explicit spawn/wait preserves the
 limited regular-file sink. The corrected sink made the original unchecked output
-fail its typed JSON contract; the checked writer passes. Follow-up review is pending.
+fail its typed JSON contract; the checked writer passes. Independent Spec follow-up
+at `51ff32646ee7b945fb83cbf26a83b075634d8991` closed both P2s with zero unresolved
+findings; record: `/tmp/engram-provisioning-spec-51ff326.md`.
 
 Final affected runtime checks after these corrections passed all four scenarios:
 the complete operator flow, the delayed real receiver/teaching restart, unchanged
@@ -126,7 +132,10 @@ passed in 2.27 s. Logs: `/tmp/engram-provisioning-review-red.log`,
 `/tmp/engram-provisioning-review-affected.log`. Final formatting passed in
 `/tmp/engram-provisioning-fmt-review.log`. The first merged full lint reached strict
 documentation and failed two relative links outside the published docs tree;
-these now point to their published checkpoint. Final lint/test remain pending.
+these now point to the corrected published checkpoint. Full `just lint` passed at
+clean `51ff32646ee7b945fb83cbf26a83b075634d8991`, including strict documentation,
+workspace Clippy and Node typechecking, with exit 0 and `Static checks completed.`
+in `/tmp/engram-provisioning-lint-reviewed.log`. Full `just test` remains pending.
 
 Separate operator work still must expose participant-consent enrollment/history
 and any missing model-registration composition. New native source adoption,

@@ -16174,3 +16174,13 @@ are untouched. Independent Standards and Spec follow-ups each found zero unresol
 findings. Formatting and lint pass; the final full test gate is pending. Exact
 failures, corrected readiness draft and test logs are retained in
 docs/task-reports/E-05-homewalk-stream-binding-20260912.md.
+
+### 2026-09-13 — E-05 operator review closure and current contract
+
+At 51ff326, independent follow-ups closed the operator recovery, receipt-output
+and database-classification P2s. Standards retained one P3 for superseded contract
+links; the task report now pins the corrected published contract and handoff.
+All four affected process/database cases, formatting and full lint pass. The
+full test gate remains pending. Token-file flush failure and post-preflight
+storage failure evidence are retained in the provisioning task report; source
+adoption, consent enrollment and joint LOOP-A/LOOP-B acceptance remain incomplete.
