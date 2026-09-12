@@ -342,7 +342,7 @@
     },
     {
       "path": "db/schema.sql",
-      "sha256": "a24ebd83cd15affa7195122d272d39d2f09a9a648a288a56cc64c48b83370c4e"
+      "sha256": "9b26088be9d35bba90b51fd3dcead22f089d3546f1014b974f4a811275d55ad8"
     },
     {
       "path": "docs/rfcs/proposed-claim-edge-insertion-latch.md",

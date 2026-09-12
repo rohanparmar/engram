@@ -16242,3 +16242,13 @@ Homewalk Python tests but exposed ambient PYTHONPATH reliance in the new CLI
 test. Explicit canonical paths for parent and fresh subprocesses make standalone
 discovery pass. No runtime/package behavior or acceptance assertion changed.
 Final full testing remains pending; both joint loops remain NOT_RUN.
+
+### 2026-09-13 — E-05 source-only canonical database snapshot
+
+The 3a004d3 full gate reached database validation and found the source-only
+journal migration was absent from the committed schema snapshot. Regenerating
+from a fresh migrated PostgreSQL database adds only the new contract and hash
+branch. The full migration suite passes, including restore/catalog equality,
+RLS/ACL checks and atomicity. Existing migration bytes and guards are unchanged.
+Final source-import root testing and both joint loops remain pending; exact
+failure and generation logs are recorded in the source-only task report.

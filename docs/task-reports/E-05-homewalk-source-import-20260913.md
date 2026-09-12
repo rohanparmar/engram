@@ -105,6 +105,19 @@ Runtime client/package behavior is unchanged. Failed full logs are
 `/tmp/engram-source-import-test-f1b722d.log` and
 `/tmp/engram-source-import-test-f1b722d-2.log`; the final full gate remains pending.
 
+Both reviews again closed at 3a004d395b0e0858978145478272d9bdf16259b0, and
+full lint passed (`/tmp/engram-source-import-lint-3a004d3.log`). Its full test
+run reached database migration validation and found `db/schema.sql` still
+described only the two historical import contracts. The canonical snapshot was
+regenerated from a fresh disposable PostgreSQL database with
+`bash tests/database_migrations.sh --update-snapshot`; the complete migration
+suite passed, including snapshot restore/catalog equality and adversarial
+RLS/ACL/append-only/atomicity cases
+(`/tmp/engram-source-import-schema-snapshot-green.log`, exit 0).
+The generated diff contains only migration 0040's contract allowlist entry and
+new hash-domain branch. No migration bytes, defaults or refusal rules changed.
+The preceding full failure is `/tmp/engram-source-import-test-3a004d3.log`.
+
 Independent reports: `/tmp/engram-source-import-standards-4be824e.md` and
 `/tmp/engram-source-import-spec-4be824e.md`. Initial successful gate logs:
 `/tmp/engram-source-import-fmt.log` and
