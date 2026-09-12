@@ -1,9 +1,9 @@
 # E-05 public consent operator
 
-Status: focused receiver/operator/RLS and contract checks pass, including the
-review-corrected output-loss probe. Canonical snapshot generation and the complete
-migration/security suite pass. Independent review closure and the final full test
-gate are pending.
+Status: focused receiver/operator/RLS and contract checks, canonical migration/
+security suite, full formatting, lint and test gates PASS. Independent Standards
+and Spec closure each has zero unresolved findings at tested runtime commit
+`1ada6ee55b032aa5a6a03fdc4da58eb71a9d54f0`.
 Base: `641d4a6093f39629aa179766905bde639c09fbec` (source-only PR226).
 The user assigned this bounded integration objective independently of unfinished
 campaign dependency order. Joint LOOP-A/LOOP-B remain NOT_RUN.
@@ -61,8 +61,8 @@ receipt schemas do not replace the existing signed consent command schemas.
 | Latest affected Clippy | PASS: Hub all targets, 5.09 s; `/tmp/engram-consent-operator-clippy-3.log` |
 | Added output-loss and signature replay checks | PASS: actual process enrollment with lost receipt returns OUTCOME_UNKNOWN; exact fresh retries retain the head; forged signatures fail before replay across all operations. 12.39 s, `/tmp/engram-consent-operator-output-retry-green.log`. aa9 fresh/signature replay PASS, 9.64 s, `/tmp/engram-consent-operator-aa9-replay-green.log` |
 | Source SELECT isolation matrix | PASS, 4.77 s: exact context positive; wrong tenant/site, missing actor and empty/wrong purpose denied; no source writes or unrelated canonical SELECT. `/tmp/engram-consent-source-scope-green.log` |
-| Migration snapshot / full fmt / lint / test | Review-fix formatting and full lint PASS (`/tmp/engram-consent-operator-review-fmt.log`, `/tmp/engram-consent-operator-review-lint.log`). Canonical snapshot and full migration/security suite PASS (`/tmp/engram-consent-schema-snapshot-green-2.log`); full test pending. Database revision metadata is 41 and historical migrations are unchanged |
-| Standards / Spec review | Both reviewed e76e2c8 against 641d4a6; each found the same P2 output-loss helper defect and P3 actor-coverage wording. Corrections have targeted runtime proof; independent closure pending |
+| Migration snapshot / full fmt / lint / test | Final full formatting/lint PASS (`/tmp/engram-consent-operator-final-fmt-lint.log`). Canonical snapshot and full migration/security suite PASS (`/tmp/engram-consent-schema-snapshot-green-2.log`). Full test at 1ada6ee PASS, exit 0 and terminal Foundation test gate completed (`/tmp/engram-consent-operator-test-1ada6ee.log`): 382 site-ledger cases, 35 projection-guard cases, owned database/receiver restart, Python/Rust/TypeScript/C++ conformance and property smoke PASS. Database revision metadata is 41; historical migrations are unchanged |
+| Standards / Spec review | Both reviewed e76e2c8 against 641d4a6; each found the same P2 output-loss helper defect and P3 actor-coverage wording. Independent closure at 1ada6ee: zero unresolved findings on each axis; Standards heuristic smells zero. Reports: `/tmp/engram-consent-operator-standards-e76e2c8.md`, `/tmp/engram-consent-operator-spec-e76e2c8.md` |
 
 The test seams are the supported operator process/receipt, canonical consent
 owner and PostgreSQL RLS/ACL boundary. Explicit synthetic authorities supply the
@@ -119,9 +119,17 @@ Read-only research traced the existing owner/source/credential contracts at
 4be824e and audited every consent test credential use. No third-party source or
 fixture bytes were copied; Engram remains Apache-2.0. No generated protobuf files
 change. The canonical migration snapshot and C-02 inventory are mechanically
-regenerated; final full testing and review closure remain required.
+regenerated. Final full testing and independent review closure pass at the exact
+runtime commit above. The terminal test uses pinned ci/docs/conformance groups
+with `UV_FIND_LINKS=/tmp/engram-memory-wheelhouse-20260912` and `just test`.
 
 This subset makes legitimate consent inputs executable; their real owners still
 must provide them. Source-only selected evidence retrieval, candidate-free HUMAN
 image identity/teaching, populated qualified observation/history and fresh-agent
 consumption remain required downstream work. Both joint loops remain NOT_RUN.
+
+The actual Homewalk runner also identified a missing public operation to provision
+the distinct runtime PostgreSQL LOGINs. This PR requires legitimate pre-provisioned
+credentials; a bounded login/health-audit owner is a separate Engram follow-up.
+No private SQL or dual-role workaround is assigned to Homewalk. The adopted SDK
+remains its actual f1b722d build; no new SDK runtime was published by this slice.

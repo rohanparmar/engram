@@ -16289,3 +16289,16 @@ and the complete migration suite pass, including snapshot restore/catalog
 equality, RLS/ACL/role checks and atomicity. Original migration bytes are unchanged.
 Exact failed and successful logs are in the consent operator task report; full
 test and independent review closure remain pending. Joint loops remain NOT_RUN.
+
+### 2026-09-13 — E-05 consent operator terminal gate and review closure
+
+Runtime commit `1ada6ee55b032aa5a6a03fdc4da58eb71a9d54f0` completes the full
+foundation gate with exit 0: 382 site-ledger cases, 35 projection-guard cases,
+owned database/receiver restart, four-language conformance and property smoke
+PASS. Exact terminal log: `/tmp/engram-consent-operator-test-1ada6ee.log`.
+Formatting and lint pass; independent Standards and Spec closure each reports
+zero unresolved findings. The task report retains initial failures, exact commands
+and review corrections. This is synthetic receiver/operator proof, not actual
+participant authorization or producer acceptance. Public runtime-login provisioning
+is a confirmed follow-up; source-evidence and semantic integration continue.
+Joint LOOP-A/LOOP-B remain NOT_RUN.
