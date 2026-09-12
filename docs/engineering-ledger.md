@@ -16096,3 +16096,8 @@ prior-builder alias already present in the211 archive, plus finalized initial
 and corrected Spec reviews. Alias/source and predecessor hashes are bound in
 the supplement manifest. No new source/runtime acceptance or task promotion.
 See [retention addendum](task-reports/NP-GOV-01-voxel-review-20260912.md#2026-09-12-retention-supplement).
+
+
+## 2026-09-12 - NP-GOV-01 source census preparation
+
+Added mapping 27, protocol 8 and artifact 120 source/pointer plans; prior216 rows remain exact. Combined 371/2513 leaves 2142 missing; checker 213/215 retain SOURCE_REVIEW_PLAN_BLOCKED with zero other issues. Consumer reference corrections and original histories are retained; 119 pointers are not payload qualification. See [task report](task-reports/NP-GOV-01-source-census-20260912.md). Full fmt/lint/test/runtime NOT_RUN; no task or approval promotion.
