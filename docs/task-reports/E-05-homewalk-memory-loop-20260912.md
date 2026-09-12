@@ -81,6 +81,41 @@ correcting a doc backtick, keeping the ordered transaction's explicit length
 rationale, and boxing the enlarged Hub startup future. Full `just lint` and
 `just test` remain pending; these focused checks are not replacements.
 
+### Fixed-point review and integrity follow-up
+
+Both reviewers inspected `git diff 4c434a6...d02f602` independently. The full
+root lint at clean `d02f602` subsequently passed (`/tmp/engram-memory-lint-3.log`).
+The required full test gate is still pending.
+
+#### Standards
+
+Two findings: P2 missing public-read refusal coverage for damaged canonical Claim
+content and incomplete/substituted DERIVED_FROM lineage; P3 the linked draft RFC
+still described the original owner-only checkpoint as making no route changes.
+No other trust-boundary, generated-code, DCO or baseline-smell finding was reported.
+
+The follow-up extends the actual public GET scenario with altered prior, substituted
+edge kind and missing edge cases. Each checks the entire value-free refusal,
+`no-store`, unchanged damaged row inventory, and successful exact read after the
+test administrator restores its own baseline. The first run failed: the existing
+lineage decoder translated malformed canonical content into retryable storage
+failure (503). It now uses the existing Claim error mapping: malformed content is
+a conflict, database errors remain unavailable. The rerun passed 1 test, 0 failures,
+0 ignored, 325 filtered, 11.58 s (`/tmp/engram-memory-integrity-review-2.log`);
+the initial failure is retained in `/tmp/engram-memory-integrity-review.log`.
+The RFC now distinguishes the historical checkpoint from the additive public slice.
+
+#### Spec
+
+No blocking defect was reported for this bounded usable subset. The reviewer
+separately retained the overall goal's missing imported PLACE/raw evidence,
+positive observation/history/identity lifecycle, operator provisioning and joint
+cold-restart acceptance. These remain required work, not accepted exceptions.
+
+Review totals at `d02f602`: Standards 2 (worst P2 evidence gap), Spec 0 blocking
+slice findings. Follow-up review and final gates on the corrected source remain
+pending; the full integration goal remains active.
+
 Compatibility/security: additive local draft HTTP/read/startup schema and SDK
 operations only. No generated bindings, canonical migration, immutable Claim
 artifact, registered source schema, model promotion, source-policy bundle,

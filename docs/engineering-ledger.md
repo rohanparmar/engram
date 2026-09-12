@@ -16099,3 +16099,16 @@ selectors and intermediate failures. Required combined gates/review remain pendi
 No Claim/Belief promotion, source policy, consent, migration or immutable transform
 changed. PLACE mapping, qualified observations/history, raw evidence, provisioning
 and real Homewalk-owned acceptance remain unfinished; LOOP-A/LOOP-B are not claimed.
+
+### 2026-09-12 — E-05 teaching-read integrity review follow-up
+
+Independent fixed-point reviews covered `4c434a6...d02f602`: Standards found missing
+canonical-corruption refusal evidence and stale RFC route wording; Spec found no
+blocking defect in the published bounded subset and retained the full integration
+gaps. Root lint passed at clean d02f602. Added public GET Claim/lineage corruption
+cases; the initial run exposed malformed lineage being reported as retryable
+storage failure. Reused canonical Claim error mapping, preserving actual database
+failures; the rerun passed 1 test in 11.58 s with exact value-free refusals and
+unchanged damaged row inventories. RFC compatibility scope is reconciled. Task
+report retains both attempts and separate reviews; corrected-source full gates,
+follow-up review and actual producer acceptance remain pending.

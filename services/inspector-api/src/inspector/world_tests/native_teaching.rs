@@ -100,6 +100,12 @@ async fn inspector_native_teaching_reads_canonical_human_claim_with_current_acce
     );
     assert_eq!(teaching["independently_observed"], false);
     assert!(!teaching["source_evidence"].as_array().unwrap().is_empty());
+    refuses_damaged_memory(
+        &http,
+        &query,
+        Uuid::from_bytes(claim.claim().claim_id().into_bytes()),
+    )
+    .await;
     let source = run.directory.0.join("document-10.bin");
     let original = std::fs::read(&source).unwrap();
     std::fs::write(&source, b"corrupt exact evidence").unwrap();
@@ -187,6 +193,90 @@ async fn inspector_native_teaching_reads_canonical_human_claim_with_current_acce
         StatusCode::FORBIDDEN
     );
     assert_eq!(withdrawn, canonical_and_import_rows(&admin).await);
+}
+
+async fn refuses_damaged_memory(
+    http: &axum::Router,
+    query: &impl Fn() -> Request<Body>,
+    claim: Uuid,
+) {
+    // Only the disposable test administrator can simulate damaged append-only
+    // storage. Public GET must refuse each state without repairing any row.
+    let mut admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let original = canonical_and_import_rows(&admin).await;
+    for (table, column, backup) in [
+        ("claims", "claim_id", "teaching_claim_baseline"),
+        ("claim_edges", "from_claim_id", "teaching_edge_baseline"),
+    ] {
+        assert_eq!(
+            admin
+                .execute(
+                    &format!("CREATE TEMP TABLE {backup} AS SELECT * FROM engram.{table} WHERE {column}=$1"),
+                    &[&claim],
+                )
+                .await
+                .unwrap(),
+            1
+        );
+    }
+    for (table, damage, restore) in [
+        (
+            "claims",
+            "UPDATE engram.claims SET initial_confidence=0.75 WHERE claim_id=$1",
+            "UPDATE engram.claims c SET initial_confidence=b.initial_confidence FROM teaching_claim_baseline b WHERE c.claim_id=b.claim_id",
+        ),
+        (
+            "claim_edges",
+            "UPDATE engram.claim_edges SET edge_kind='SUPPORTS' WHERE from_claim_id=$1",
+            "UPDATE engram.claim_edges c SET edge_kind=b.edge_kind FROM teaching_edge_baseline b WHERE c.edge_id=b.edge_id",
+        ),
+        (
+            "claim_edges",
+            "DELETE FROM engram.claim_edges WHERE from_claim_id=$1",
+            "INSERT INTO engram.claim_edges SELECT * FROM teaching_edge_baseline",
+        ),
+    ] {
+        let tx = admin.transaction().await.unwrap();
+        tx.batch_execute(&format!("ALTER TABLE engram.{table} DISABLE TRIGGER USER"))
+            .await
+            .unwrap();
+        assert_eq!(tx.execute(damage, &[&claim]).await.unwrap(), 1);
+        tx.batch_execute(&format!("ALTER TABLE engram.{table} ENABLE TRIGGER USER"))
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        let damaged = canonical_and_import_rows(&admin).await;
+        assert_ne!(original, damaged);
+        let response = http.clone().oneshot(query()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{damage}");
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        let body: serde_json::Value =
+            serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(
+            body,
+            serde_json::json!({"error": {
+                "code": "ENGRAM_MEMORY_ACCESS_DENIED",
+                "message": "memory Inspector access was denied",
+                "retryable": false,
+                "trace_id": null,
+                "related_object_ids": [],
+                "reason_code": null,
+                "suggested_recovery": "Present the configured local memory capability."
+            }})
+        );
+        assert_eq!(damaged, canonical_and_import_rows(&admin).await);
+        let tx = admin.transaction().await.unwrap();
+        tx.batch_execute(&format!("ALTER TABLE engram.{table} DISABLE TRIGGER USER"))
+            .await
+            .unwrap();
+        assert_eq!(tx.execute(restore, &[]).await.unwrap(), 1);
+        tx.batch_execute(&format!("ALTER TABLE engram.{table} ENABLE TRIGGER USER"))
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        assert_eq!(original, canonical_and_import_rows(&admin).await);
+        assert_eq!(http.clone().oneshot(query()).await.unwrap().status(), StatusCode::OK);
+    }
 }
 
 async fn cli(base: &str, import: Uuid, assertion: Uuid, capability: &str) -> std::process::Output {

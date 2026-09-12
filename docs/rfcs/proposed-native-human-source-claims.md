@@ -32,8 +32,14 @@ transaction. Internal actor scoping is not caller-selected Review authority.
 ## Compatibility
 
 The operation is separate and opt-in by invocation. Preserve old requests,
-receipts, five/nine/one-entry registries, accepted migrations, schema/proto and
-canonical statuses. No route, generated client or protocol negotiation changes.
+receipts, five/nine/one-entry registries, accepted migrations, canonical
+schema/proto and statuses. The original 8 September owner-only checkpoint made
+no route or client changes. The bounded 12 September
+[public interface slice](../task-reports/E-05-homewalk-memory-loop-20260912.md)
+adds a configured Hub POST, keyless Inspector GET, and Node SDK/CLI operation
+through that same canonical owner. Its additive draft OpenAPI/startup schemas
+do not change generated protocol bindings or protocol negotiation. The exact
+operations and current restrictions are in the source contract linked above.
 
 ## Security, privacy, and safety
 

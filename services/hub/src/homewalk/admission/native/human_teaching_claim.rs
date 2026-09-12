@@ -426,7 +426,7 @@ async fn retained_edges(
         .map_err(|_| Error::Database)?;
     rows.iter()
         .map(
-            |row| match canonical_v1_lineage_from_row(row).map_err(|_| Error::Database)? {
+            |row| match canonical_v1_lineage_from_row(row).map_err(claim_error)? {
                 CanonicalV1LineageEntry::Evidence(edge)
                     if edge.claim_id().as_bytes() == id.as_bytes() =>
                 {
