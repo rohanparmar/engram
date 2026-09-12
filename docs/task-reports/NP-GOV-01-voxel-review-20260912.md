@@ -53,3 +53,21 @@ identify Apache-2.0; they do not approve all external dependencies or distributi
 D-01/D-02, native APIs, qualification policy and physical permission are unchanged.
 Independent source review correction is retained; final delivery review remains
 pending. No task promotion, native activation, commit or publication is claimed.
+
+
+## 2026-09-12 retention supplement
+
+The signed 29-member increment and its manifest remain byte-identical. Its
+initial-history selection omitted the alias `prior-builder-reference.py.txt`;
+the exact 12,493-byte body was already retained as `vendor-15/build_review.py`
+in the referenced 211 archive, so the source was not lost. A new
+[supplement](../campaigns/native-runtime/evidence/native-source-reviews-216-supplement-20260912.tar.gz) and
+[manifest](../campaigns/native-runtime/evidence/native-source-reviews-216-supplement-20260912.manifest.json)
+retain that exact alias plus the four finalized original/corrected Spec review
+records. The manifest binds both predecessor archives and the alias equality.
+
+The source review's timestamp finding is closed in the corrected review; this
+addendum retains its history and does not imply new source or runtime evidence.
+All five supplementary bodies and safe archive entries verified exactly.
+The earlier report remains the historical delivery preparation account; full
+census is still incomplete and proposed runtime tests remain NOT_RUN.

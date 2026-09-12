@@ -1,0 +1,44 @@
+{
+  "schema_version": "engram.native-review-archive/v1",
+  "archive": "native-source-reviews-216-supplement-20260912.tar.gz",
+  "sha256": "598a8f17940fc73ff7db14a8f7a832d2d9293b4a5a3ed13b9bc30d6b68581c42",
+  "predecessors": {
+    "native-source-reviews-211-increment-20260910": {
+      "archive_sha256": "01190b206e850e3f734bd6a97a6240cf1920605da850c8222d399102e6632ab7",
+      "manifest_sha256": "8d99c8638e2eb6d396e671a2729e2619c4bd2dbb0e56cfebbad1797793a6f208"
+    },
+    "native-source-reviews-216-increment-20260912": {
+      "archive_sha256": "e3a67d0e82b9063135083c70378046549e5249cf4a1394bb3d57792913f66136",
+      "manifest_sha256": "5dd079ad75cfdd0fedc9ff6db90eaa9856ec0fbe6a000bee39d53a26b0f879ef"
+    }
+  },
+  "alias_relationship": {
+    "supplement_member": "initial/prior-builder-reference.py.txt",
+    "original211_member": "vendor-15/build_review.py",
+    "sha256": "9d748cc851239108ac68c977dadb5b78c4336a7aaeafe7bcd13109d4904caad0",
+    "bytes": 12493,
+    "initial_alias_source": "/tmp/engram-native-voxel-census-20260912/revisions/initial/prior-builder-reference.py.txt"
+  },
+  "members": {
+    "initial/prior-builder-reference.py.txt": {
+      "bytes": 12493,
+      "sha256": "9d748cc851239108ac68c977dadb5b78c4336a7aaeafe7bcd13109d4904caad0"
+    },
+    "reviews/CORRECTED_SPEC_REVIEW.json": {
+      "bytes": 6801,
+      "sha256": "5d3557c49b9cf9fac5e5ffabb0932a9eb4af80f4af4ba45de1602d010b5025e1"
+    },
+    "reviews/CORRECTED_SPEC_REVIEW.md": {
+      "bytes": 1509,
+      "sha256": "b417cc7e5191c056de218967505dfbf7db88cd4064a95d95532875ec0f7a0f6f"
+    },
+    "reviews/SPEC_REVIEW.json": {
+      "bytes": 10122,
+      "sha256": "9592396becaf85361b0f2219ec30eab75649e5bc12116400c37c904ff7870aec"
+    },
+    "reviews/SPEC_REVIEW.md": {
+      "bytes": 2129,
+      "sha256": "33f1cb4c30b1f7b302e04248dcdb15c5463378bf79b9abd021a967601bd28b44"
+    }
+  }
+}

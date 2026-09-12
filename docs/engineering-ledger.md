@@ -16087,3 +16087,12 @@ timestamp wording and its correction remain retained. See the
 [task report](task-reports/NP-GOV-01-voxel-review-20260912.md).
 Full gates/runtime NOT_RUN for this documentation-only slice; independent
 delivery review remains pending. No native architecture approval inferred.
+
+
+## 2026-09-12 - NP-GOV-01 voxel review retention supplement
+
+Preserve signed increment bytes and append five exact evidence bodies: the
+prior-builder alias already present in the211 archive, plus finalized initial
+and corrected Spec reviews. Alias/source and predecessor hashes are bound in
+the supplement manifest. No new source/runtime acceptance or task promotion.
+See [retention addendum](task-reports/NP-GOV-01-voxel-review-20260912.md#2026-09-12-retention-supplement).
