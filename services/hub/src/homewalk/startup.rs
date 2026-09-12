@@ -19,8 +19,8 @@ use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio::sync::Mutex;
 
 use super::admission::{
-    HomewalkAdmissionStore, HumanTeachingAdmissionStore, LocalHomewalkContext, MeasurementProfile,
-    NativeImportOwner,
+    Aa9SourceAdmissionStore, HomewalkAdmissionStore, HumanTeachingAdmissionStore,
+    LocalHomewalkContext, MeasurementProfile, NativeImportOwner,
 };
 use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
@@ -43,6 +43,7 @@ impl std::error::Error for LocalReceivingStartupError {}
 pub struct LocalReceivingStartup {
     native: Option<(WorldMemoryProfile, NativeImportOwner)>,
     human: Option<HumanTeachingAdmissionStore>,
+    aa9: Option<Aa9SourceAdmissionStore>,
 }
 
 impl LocalReceivingStartup {
@@ -215,8 +216,9 @@ impl LocalReceivingStartup {
         .read(1_048_576, true)
         .await?;
         let config: wire::Receiving = serde_json::from_slice(&exact).map_err(|_| Error)?;
-        if config.contract_version != "engram.local-homewalk-receiving/v1"
-            || (!config.human_teaching_assertions && config.native_import.is_none())
+        if (!config.human_teaching_assertions
+            && !config.aa9_source_verification
+            && config.native_import.is_none())
             || (native_read_only && config.native_import.is_none())
         {
             return Err(Error);
@@ -251,7 +253,24 @@ impl LocalReceivingStartup {
         } else {
             None
         };
-        Ok(Self { native, human })
+        let aa9 = if config.aa9_source_verification && !native_read_only {
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                policy.exact_bytes().to_vec().into_boxed_slice(),
+            )
+            .map_err(|_| Error)?;
+            Some(
+                Aa9SourceAdmissionStore::open_local_candidate(
+                    app_database,
+                    context.clone(),
+                    policy,
+                )
+                .await
+                .map_err(|_| Error)?,
+            )
+        } else {
+            None
+        };
+        Ok(Self { native, human, aa9 })
     }
 
     /// Mount already-constructed owners without changing the original routes.
@@ -265,6 +284,11 @@ impl LocalReceivingStartup {
         if let Some(human) = self.human {
             router = router.merge(crate::http::homewalk::human_teaching_router(Arc::new(
                 Mutex::new(human),
+            )));
+        }
+        if let Some(aa9) = self.aa9 {
+            router = router.merge(crate::http::homewalk::aa9_source_router(Arc::new(
+                Mutex::new(aa9),
             )));
         }
         router

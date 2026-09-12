@@ -14,12 +14,62 @@ use super::{
     Error,
 };
 
+pub(super) struct Receiving {
+    pub human_teaching_assertions: bool,
+    pub aa9_source_verification: bool,
+    pub native_import: Option<Native>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ReceivingVersion {
+    Original(OriginalReceiving),
+    Aa9(Aa9Receiving),
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Receiving {
-    pub contract_version: String,
-    pub human_teaching_assertions: bool,
-    pub native_import: Option<Native>,
+struct OriginalReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    native_import: Option<Native>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Aa9Receiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    aa9_source_verification: bool,
+    native_import: Option<Native>,
+}
+
+impl<'de> Deserialize<'de> for Receiving {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        match ReceivingVersion::deserialize(deserializer)? {
+            ReceivingVersion::Original(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v1" =>
+            {
+                Ok(Self {
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: false,
+                    native_import: value.native_import,
+                })
+            }
+            ReceivingVersion::Aa9(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v2" =>
+            {
+                Ok(Self {
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: value.aa9_source_verification,
+                    native_import: value.native_import,
+                })
+            }
+            _ => Err(serde::de::Error::custom(
+                "unsupported local receiving profile",
+            )),
+        }
+    }
 }
 
 #[derive(Deserialize)]

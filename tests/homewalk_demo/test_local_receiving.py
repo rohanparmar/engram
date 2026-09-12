@@ -6,6 +6,7 @@ from pathlib import Path
 import unittest
 
 import jsonschema
+from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -90,6 +91,40 @@ class LocalReceivingSchema(unittest.TestCase):
         )
         jsonschema.Draft202012Validator.check_schema(schema)
         cls.validator = jsonschema.Draft202012Validator(schema)
+        aa9_schema = json.loads(
+            (ROOT / "config/schema/homewalk-local-receiving-v2.schema.json").read_text()
+        )
+        jsonschema.Draft202012Validator.check_schema(aa9_schema)
+        registry = Registry().with_resource(schema["$id"], Resource.from_contents(schema))
+        cls.aa9_validator = jsonschema.Draft202012Validator(aa9_schema, registry=registry)
+
+    def test_aa9_profile_is_explicit_and_retains_the_native_shape(self):
+        aa9 = {
+            "contract_version": "engram.local-homewalk-receiving/v2",
+            "human_teaching_assertions": False,
+            "aa9_source_verification": True,
+        }
+        for additions in ({}, {"native_import": None}, {"human_teaching_assertions": True}):
+            self.aa9_validator.validate(aa9 | additions)
+        self.aa9_validator.validate(configuration() | aa9 | {"aa9_source_verification": False})
+        for invalid in (
+            aa9 | {"aa9_source_verification": False},
+            aa9 | {"contract_version": "engram.local-homewalk-receiving/v1"},
+            aa9 | {"aa9_source_verification": 1},
+            aa9 | {"unknown_critical_field": False},
+            {key: value for key, value in aa9.items() if key != "aa9_source_verification"},
+        ):
+            with self.subTest(invalid=invalid):
+                self.assertFalse(self.aa9_validator.is_valid(invalid))
+        for enabled in (False, True):
+            self.assertFalse(
+                self.validator.is_valid(configuration() | {"aa9_source_verification": enabled})
+            )
+        for field in ("world_profile", "receiver_connection", "consent_authority"):
+            invalid = configuration() | aa9
+            del invalid["native_import"][field]
+            with self.subTest(missing_native_field=field):
+                self.assertFalse(self.aa9_validator.is_valid(invalid))
 
     def test_native_human_and_combined_are_explicit_separate_shapes(self):
         self.validator.validate(configuration())

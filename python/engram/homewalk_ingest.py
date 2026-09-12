@@ -24,6 +24,8 @@ from engram.homewalk_operations import _canonical_artifact
 ASSESSMENT_VERSION = "engram.homewalk-assessment/v1"
 VERIFICATION_VERSION = "engram.homewalk-source-verification/v1"
 NATIVE_PROFILE = "homewalk-fceb11b-native-verification/v1"
+AA9_VERIFICATION_VERSION = "engram.homewalk-source-verification/v2"
+AA9_NATIVE_PROFILE = "homewalk-aa9aad6-native-verification/v1"
 VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
 VERIFIED_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
 
@@ -141,9 +143,20 @@ def decode_candidate_assessment(wire: bytes) -> HomewalkCandidateAssessment:
 
 def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
     """Decode a native producer assertion, not a qualified verification result."""
+    return _decode_verification_profile(wire, VERIFICATION_VERSION, NATIVE_PROFILE)
+
+
+def decode_aa9_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode only explicit aa9 assertion shape, not native execution or permission."""
+    return _decode_verification_profile(wire, AA9_VERIFICATION_VERSION, AA9_NATIVE_PROFILE)
+
+
+def _decode_verification_profile(
+    wire: bytes, version: str, profile: str
+) -> HomewalkSourceVerification:
     value = _decode_closed(wire, HomewalkSourceVerification)
     _require(
-        value.contract_version == VERIFICATION_VERSION and value.native_profile == NATIVE_PROFILE,
+        value.contract_version == version and value.native_profile == profile,
         "unsupported_contract",
     )
     _require(_opaque_id(value.source_session_id) and value.imported_revision > 0)

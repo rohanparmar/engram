@@ -229,6 +229,7 @@ test_target_for() {
       |native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration \
       |native_startup::native_startup_rejects_nonregular_or_readable_private_files \
       |native_startup::native_startup_rejects_broad_or_shared_database_credentials \
+      |native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile \
       |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
       |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
       |native_startup::native_startup_never_installs_missing_source_policy \
@@ -274,6 +275,7 @@ test_target_for() {
       ;;
     verified_import_cases::verified_import_retains_outer_command_across_restart_and_version_collisions \
       |reviewed_source_cases::reviewed_source_routes_authorize_before_polling_untrusted_body \
+      |aa9_sources::aa9_source_admission_retains_exact_receipts_and_current_authorization \
       |reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts \
       |reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts \
       |reviewed_source_cases::reviewed_source_http_round_trips_exact_v2_and_rejects_implicit_upgrade \
@@ -839,6 +841,7 @@ default_tests=(
   native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration
   native_startup::native_startup_rejects_nonregular_or_readable_private_files
   native_startup::native_startup_rejects_broad_or_shared_database_credentials
+  native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile
   native_startup::native_startup_human_route_requires_separate_explicit_opt_in
   native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
   native_startup::native_startup_never_installs_missing_source_policy
@@ -872,6 +875,7 @@ default_tests=(
   review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments
   review_cases::qualification_cases::retained_containment_uses_verified_measurements
   review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit
+  aa9_sources::aa9_source_admission_retains_exact_receipts_and_current_authorization
   reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts
   reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts
   reviewed_source_cases::reviewed_source_http_round_trips_exact_v2_and_rejects_implicit_upgrade

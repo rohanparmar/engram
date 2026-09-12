@@ -150,6 +150,24 @@ combination. The installed native profile still requires Homewalk
 revision. Homewalk must return its adopted build/profile and valid manifest/MCAP
 fixture from its actual sealer; physical capture/accuracy need separate evidence.
 
+The additive aa9 assertion receiver now recognizes Homewalk producer
+`aa9aad6a476f25ed869e459bd1fc2b495bc46d0f` under the exact pair
+`engram.homewalk-source-verification/v2` /
+`homewalk-aa9aad6-native-verification/v1`, with outer schema version
+`homewalk-source-verification-aa9aad6-v1`. See the explicit v2 selection in
+[local receiving](local-receiving.md#explicit-aa9-source-assertion-profile).
+This is signed assertion admission only; the old native import's fceb selection
+is unchanged. A new source-only import/verification owner is still required for
+actual HUMAN input without MODEL candidates. Do not fabricate those candidates
+or relabel unsigned app exports as the aa9 HMAC fixture profile.
+
+Acknowledged fixture report correction:
+`560e71420cc109f22b4e8f6d38cd5580535b1288` (95/95 inventory SHA-256 and Git blob
+identities independently verified; both archives unchanged). Separate app
+checkpoint `f474e5ce922d31e04517fc6d333ed396c44d91fa` retains application source
+`4ae7a87481256d6c2b7da13213a6b68211b6b952`. These are distinct provenance pins;
+the inventory check is not native/device execution or receiver acceptance.
+
 ### Existing startup and prerequisites
 
 An Engram operator must provision canonical PostgreSQL migrations, tenant/site/
@@ -196,6 +214,7 @@ stop shared databases or delete retained data as part of a client restart.
 | Operation | Public surface | Implemented behavior / remaining gap |
 | --- | --- | --- |
 | Source admission | POST `/v2/homewalk/sources`, `/v2/homewalk/reviews`; `engram.homewalk-source-admission/v2` | Exact signed Events, nine-entry registry, separate current Import/Review grants |
+| aa9 source assertion | POST `/v1/homewalk/source-verifications/aa9aad6`; `engram.homewalk-aa9-source-admission/v1` | Explicit BRIDGE Import selection; exact signed source retention/retry, no native import or semantic effect |
 | Import/reconcile | POST `/v2/homewalk/imports`, GET `/v2/homewalk/imports/{import_id}`; `engram.homewalk-import/v2` | Original-byte verification, persistent receipt, exact-key replay; startup stops at REVIEW_PENDING |
 | HUMAN assertion | POST `/v1/homewalk/human-teaching-assertions`; `engram.homewalk-human-teaching-admission/v1` | Opt-in signed Event admission; no Claim creation on this route |
 | HUMAN Claim append/read | POST on Hub, GET on Inspector at `/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}` | Existing canonical HUMAN owner; actual retained PROPOSED Claim, exact prior/times/evidence; see [transport contract](native-human-source-claims.md#public-append-and-current-read) |

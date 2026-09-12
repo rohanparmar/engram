@@ -16148,3 +16148,15 @@ delayed process, canonical teaching and restart case passed in 20.24 seconds.
 Production deadlines, source validation, consent and qualification are unchanged.
 Full-gate failure and exact RED/GREEN logs are retained in the stream-binding task
 report. Required gates and follow-up independent review are still pending.
+
+### 2026-09-13 — E-05 explicit aa9 assertion admission
+
+Added a distinct one-entry aa9 signed-source registry and closed receiving v2
+selection. The public route retains exact BRIDGE Events through canonical source
+admission and current Import authority. Old fceb registries, validator identities
+and native import behavior remain unchanged. Focused Rust/Python checks and the
+actual configured binary's signed append/restart/replay pass; no native material,
+consent, identity or memory effect is inferred from source retention. Formatting,
+lint, full test and independent review remain pending. The corrected Homewalk
+report inventory verifies 95/95 entries with unchanged archives, separately from
+receiver evidence. Details: docs/task-reports/E-05-homewalk-aa9-source-20260912.md.

@@ -7,6 +7,7 @@ mod current_read;
 mod native_evidence;
 pub use current_read::{NativeReadCandidates, NativeReadConsumption};
 pub use native_evidence::{NativeEvidenceReadError, NativeEvidenceSelection, NativeSourceEvidence};
+mod aa9_source;
 mod human_teaching;
 mod human_teaching_resolution;
 pub(crate) mod imports;
@@ -15,6 +16,7 @@ mod postgres;
 pub(crate) mod qualification;
 pub(crate) mod review;
 mod schemas;
+pub use aa9_source::Aa9SourceAdmissionStore;
 pub use human_teaching::HumanTeachingAdmissionStore;
 pub use native::{NativeHumanTeaching, NativeImportOwner};
 pub use postgres::{

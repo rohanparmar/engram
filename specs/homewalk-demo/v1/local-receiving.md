@@ -1,4 +1,4 @@
-# Explicit local receiving startup v1
+# Explicit local receiving startup
 
 Status: proposed, local-only, not released. This is Engram-owned trusted startup
 configuration, not a producer payload, source policy, participant consent,
@@ -34,6 +34,45 @@ Optional `native_import` may be absent/null. At least one receiver must be chose
 - Both may be selected. HUMAN-only startup needs no native artifacts or receiver
   database credential. No issuance, rotation or consent administration route is
   exposed by this configuration.
+
+### Explicit aa9 source assertion profile
+
+The additive closed schema `config/schema/homewalk-local-receiving-v2.schema.json`
+requires `contract_version: "engram.local-homewalk-receiving/v2"` and both Boolean
+fields `human_teaching_assertions` and `aa9_source_verification`. The original v1
+schema and parser reject the new field even when false. V2 never defaults a missing
+selection. Optional `native_import` retains the complete original nested schema;
+at least one of these three receivers must be selected. For aa9 assertions alone:
+
+```json
+{
+  "contract_version": "engram.local-homewalk-receiving/v2",
+  "human_teaching_assertions": false,
+  "aa9_source_verification": true
+}
+```
+
+Pin this private file with the same receiving environment pair. App credentials,
+canonical scope, exact installed source policy and a current BRIDGE Import grant
+are still required; aa9-only startup needs no native artifact or consent-receiver
+credential. The keyless Inspector never opens this append owner. The route is
+`POST /v1/homewalk/source-verifications/aa9aad6`, contract header
+`engram.homewalk-aa9-source-admission/v1`, media type `application/x-protobuf`,
+and the existing `X-Engram-Import-Capability` header. Send the original complete
+signed Event bytes, bounded to 1 MiB. Exact Event-ID/byte replay returns DUPLICATE.
+Wrong or revoked actor roles are refused before polling the body and canonical
+append rechecks current authorization. Responses are value-free on failure and
+`no-store`; exact receipts, headers and status codes are in
+`api/homewalk-aa9-source-v1.openapi.yaml`.
+
+The one-entry registry requires the exact Event triple and assertion profile
+pair in `config/schema-registry/homewalk-aa9-source-verification-v1-validator.json`.
+It reuses the unchanged `HomewalkSourceVerification` descriptor, with a distinct
+outer schema version and immutable validator identity. Historical five/nine-entry
+registries, signed Events, policy and 161-byte schema receipts are not rewritten.
+This retains an aa9 BRIDGE assertion; native material verification, installed
+verifier/export authentication, current participant consent and memory semantics
+remain separate. Existing native v2 import still requires fceb and refuses aa9.
 
 ## Native installation fields
 

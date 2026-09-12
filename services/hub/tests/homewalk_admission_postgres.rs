@@ -30,6 +30,9 @@ mod reviewed_source_cases;
 #[path = "homewalk/human_teaching.rs"]
 mod human_teaching_cases;
 
+#[path = "homewalk/aa9_sources.rs"]
+mod aa9_sources;
+
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap()
 }

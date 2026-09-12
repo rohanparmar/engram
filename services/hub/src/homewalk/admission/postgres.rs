@@ -502,6 +502,9 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             SourceProfile::HumanTeaching => {
                 super::human_teaching::allows_payload(source.role, kind, event)
             }
+            SourceProfile::Aa9Verification => {
+                super::aa9_source::allows_payload(source.role, kind, event)
+            }
         };
         if !allowed {
             return Err(Error::AccessDenied);
@@ -617,6 +620,7 @@ pub(super) enum SourceProfile {
     Original,
     Reviewed,
     HumanTeaching,
+    Aa9Verification,
 }
 
 // One closed role ceiling for new ingress and retained source reads. This does

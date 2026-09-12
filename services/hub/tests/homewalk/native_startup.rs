@@ -19,6 +19,8 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::{fixture, setup};
+#[path = "native_startup/aa9.rs"]
+mod aa9;
 #[path = "import_client_support.rs"]
 mod client;
 #[path = "native_startup/cold_client.rs"]

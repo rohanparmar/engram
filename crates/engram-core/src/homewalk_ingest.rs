@@ -23,6 +23,10 @@ pub const ASSESSMENT_VERSION: &str = "engram.homewalk-assessment/v1";
 pub const VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v1";
 /// Exact original producer contract set; see the immutable full pin in C-02.
 pub const NATIVE_PROFILE: &str = "homewalk-fceb11b-native-verification/v1";
+/// Explicit additive source assertion version for the aa9 native profile.
+pub const AA9_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v2";
+/// Exact aa9 producer contract set; it does not upgrade the original decoder.
+pub const AA9_NATIVE_PROFILE: &str = "homewalk-aa9aad6-native-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
 /// SHA-256 prefix for the unchanged receipt message with its digest omitted.
@@ -145,9 +149,28 @@ pub fn decode_verified_import_request(
 pub fn decode_source_verification(
     wire: &[u8],
 ) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_verification_profile(wire, VERIFICATION_VERSION, NATIVE_PROFILE)
+}
+
+/// Decode only the explicitly selected aa9 assertion profile. Shape validity
+/// conveys no source authentication, native execution or current permission.
+///
+/// # Errors
+/// Rejects unknown wire, incomplete identities and any other profile pairing.
+pub fn decode_aa9_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_verification_profile(wire, AA9_VERIFICATION_VERSION, AA9_NATIVE_PROFILE)
+}
+
+fn decode_verification_profile(
+    wire: &[u8],
+    version: &str,
+    profile: &str,
+) -> Result<HomewalkSourceVerification, ContractError> {
     let value: HomewalkSourceVerification = decode_closed(wire)?;
     require(
-        value.contract_version == VERIFICATION_VERSION && value.native_profile == NATIVE_PROFILE,
+        value.contract_version == version && value.native_profile == profile,
         ContractError::UnsupportedContract,
     )?;
     check(opaque_id(&value.source_session_id) && value.imported_revision > 0)?;
