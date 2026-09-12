@@ -3,6 +3,21 @@
 Status: implemented with focused synthetic checks, formatting and affected
 Clippy passing; full lint/test, independent review and fixed consumer publication
 remain pending.
+
+Full `just lint` passed at clean `125f4ccb5712d4ec5c4d60c3a9e99117e48ddd73`
+(exit 0, `Static checks completed.`), log `/tmp/engram-aa9-lint-125f4cc.log`.
+Independent Spec review reports zero unresolved findings. Standards found one
+P3: the canonical protobuf field comments still unconditionally named v1/fceb.
+The comments now qualify each exact pair by its registered outer Event schema;
+the original registry behavior is unchanged. Pinned `just proto` regenerated
+Rust/TypeScript comments and the generated inventory; no generated files were
+hand-edited. New append-only draft 0015 records the changed source-tree hash
+with descriptor bytes identical to 0014 (SHA-256
+`de2d6a22152b9f6f996cd31fcaa0e3647ad9b116cf3a7a13473126c5bd4283cd`). All earlier
+descriptor and validator identities remain untouched. Generation passed in
+`/tmp/engram-aa9-proto-comments.log`; protocol gate, follow-up review and final
+root gates remain pending. Reviews: `/tmp/engram-aa9-standards-125f4cc.md` and
+`/tmp/engram-aa9-spec-125f4cc.md`.
 Initial base: `cf94ae65eb6d45085057ae67c1a083470ec7136e`. The user assigned this
 bounded integration objective independently of task-graph dependency order.
 This is one usable ingress slice, not campaign or LOOP-A/LOOP-B completion.

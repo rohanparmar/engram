@@ -240,14 +240,20 @@ export const HomewalkNativeMemberBindingSchema: GenMessage<HomewalkNativeMemberB
  */
 export type HomewalkSourceVerification = Message<"engram.v1.HomewalkSourceVerification"> & {
   /**
-   * Exactly "engram.homewalk-source-verification/v1".
+   * The registered outer Event schema selects one exact version/profile pair:
+   * original homewalk-source-verification-v1 requires
+   * "engram.homewalk-source-verification/v1"; the separate
+   * homewalk-source-verification-aa9aad6-v1 requires
+   * "engram.homewalk-source-verification/v2". Neither permits fallback.
    *
    * @generated from field: string contract_version = 1;
    */
   contractVersion: string;
 
   /**
-   * Exactly "homewalk-fceb11b-native-verification/v1"; full pin in C-02 profile.
+   * Original pair: "homewalk-fceb11b-native-verification/v1".
+   * aa9 pair: "homewalk-aa9aad6-native-verification/v1". Full revision and
+   * validator identities are fixed by the separately registered C-02 profile.
    *
    * @generated from field: string native_profile = 2;
    */

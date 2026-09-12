@@ -5582,10 +5582,16 @@ pub struct HomewalkNativeMemberBinding {
 /// Native verify_package alone does not rebuild the tree at the pinned source.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HomewalkSourceVerification {
-    /// Exactly "engram.homewalk-source-verification/v1".
+    /// The registered outer Event schema selects one exact version/profile pair:
+    /// original homewalk-source-verification-v1 requires
+    /// "engram.homewalk-source-verification/v1"; the separate
+    /// homewalk-source-verification-aa9aad6-v1 requires
+    /// "engram.homewalk-source-verification/v2". Neither permits fallback.
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
-    /// Exactly "homewalk-fceb11b-native-verification/v1"; full pin in C-02 profile.
+    /// Original pair: "homewalk-fceb11b-native-verification/v1".
+    /// aa9 pair: "homewalk-aa9aad6-native-verification/v1". Full revision and
+    /// validator identities are fixed by the separately registered C-02 profile.
     #[prost(string, tag="2")]
     pub native_profile: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]

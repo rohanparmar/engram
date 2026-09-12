@@ -16196,3 +16196,14 @@ All four affected process/database cases, formatting and full lint pass. The
 full test gate remains pending. Token-file flush failure and post-preflight
 storage failure evidence are retained in the provisioning task report; source
 adoption, consent enrollment and joint LOOP-A/LOOP-B acceptance remain incomplete.
+
+### 2026-09-13 — E-05 aa9 canonical profile comment correction
+
+Full lint passed at 125f4cc and Spec review found zero unresolved findings.
+Standards identified unconditional v1/fceb canonical field comments despite the
+new explicit aa9 registration. Profile-qualified comments now name both exact
+pairs; pinned regeneration updated generated comments without changing descriptor
+wire bytes. Append-only draft 0015 records the new source identity with the same
+0014 descriptor digest. Historical registrations and signed receipts are unchanged.
+The final protocol/root gates and follow-up review remain pending; no native or
+joint memory acceptance is claimed.
