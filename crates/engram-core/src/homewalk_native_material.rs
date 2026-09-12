@@ -18,7 +18,7 @@ use crate::homewalk_native_archive::{
 use crate::homewalk_native_consent::{
     decode_consent_corpus, evaluate_consistency, ConsentRequest, NativeConsentError,
 };
-use crate::homewalk_native_index::PackageIndex;
+use crate::homewalk_native_index::{EntryKind, PackageIndex};
 use crate::homewalk_native_manifest::{
     decode_manifest_validation_receipt, decode_session_manifest, ManifestParseLimits,
     ManifestValidationInputs, NativeManifestError, NativeSessionManifest,
@@ -333,16 +333,25 @@ fn check_members(
             .iter()
             .find(|a| a.artifact_id() == declared.manifest_artifact_id)
             .ok_or(Error::NotManifestArtifact)?;
-        let member = archive
-            .member_by_artifact_id(artifact.artifact_id())
-            .map_err(|_| Error::MemberMismatch)?
-            .ok_or(Error::MemberMismatch)?;
+        // Native EVIDENCE_LOG entries deliberately have no artifact ID. The
+        // validated manifest owns the identity; its role and exact digest bind
+        // the canonical stream path, never a generic digest/filename fallback.
+        let stream = artifact.role() == "EVIDENCE_LOG";
+        let member = if stream {
+            archive.member_by_path(&format!("evidence/streams/{}.mcap", artifact.sha256_hex()))
+        } else {
+            archive
+                .member_by_artifact_id(artifact.artifact_id())
+                .map_err(|_| Error::MemberMismatch)?
+        }
+        .ok_or(Error::MemberMismatch)?;
         let entry = archive
             .index()
             .entry_by_path(member.path())
             .ok_or(Error::MemberMismatch)?;
         check(
-            *original == member.decoded_bytes()
+            (!stream || (entry.kind() == EntryKind::EvidenceLog && entry.artifact_id().is_none()))
+                && *original == member.decoded_bytes()
                 && declared.exact_sha256 == sha(original)
                 && declared.byte_count == original.len() as u64
                 && artifact.sha256_hex() == hex(&declared.exact_sha256)

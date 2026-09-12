@@ -170,7 +170,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_material.rs",
-      "sha256": "037faaa39eb39eb75e2a7b4b4153321caec7cac8970021f4858289c1e0878f09"
+      "sha256": "395a596717d7e9f13204e70f20adea4fb6155ad2cdea968fa9c159540289737b"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_material/observed_binding.rs",
@@ -250,7 +250,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_material.rs",
-      "sha256": "e66e55767d83e6d4d28ff13bea5a930396d46171b4f97cfc22393d36564ebf0b"
+      "sha256": "f5a10e20245bfc57c06a13950ff350f24e0445bc3acf2ef2177973c5730a4943"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_observations.rs",
@@ -1226,7 +1226,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-material.json",
-      "sha256": "3d07dbf3df148cbcdfba34c879c9ed26ec2ac18420239396363d9988b5b2f7c8"
+      "sha256": "3d4eb8511d1fbc31003896158e71eec34d0cef8400d87263a377108664c8c241"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/native-observations.json",
@@ -1354,7 +1354,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-material.md",
-      "sha256": "8ced085ac46889343fd03fc2eb72487173edb9e2c850708656728dfd0a9de724"
+      "sha256": "9173565e8f5810380a8be21ac402688fcfc8f80c51244c2b50a7aae831aa6bb4"
     },
     {
       "path": "specs/homewalk-demo/v1/native-measurement-explanation.md",
@@ -1438,7 +1438,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_native_composition.py",
-      "sha256": "8dbd852647a5852e85f4c70fb2ce465c4f3ab32f51a413de48268e576ff49144"
+      "sha256": "ca56cadb2861f4eac61bf0a989387e95b63bbed1f6d279366561aa7e844cb2e9"
     },
     {
       "path": "tests/homewalk_demo/generate_native_consent.py",
@@ -1470,7 +1470,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_native_material.py",
-      "sha256": "baf7d9982d3ee162671de4a8166c92bc57ee1442321cf86bbdb302ba0628ae69"
+      "sha256": "2979ff50a1cd51086c54607c61c9184abc02d3fbda040c8d578a8406c9f13cb0"
     },
     {
       "path": "tests/homewalk_demo/generate_native_observations.py",
@@ -1610,7 +1610,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_native_material.py",
-      "sha256": "fccac8b455089054c81bfcf9a0dd091cc4ce10c48b33273f8d2514ea9f5be755"
+      "sha256": "fb322ec16e0d6f5e5acdcc2d0e00e9bfdb78911e549feaac694e357461a4f904"
     },
     {
       "path": "tests/homewalk_demo/test_native_observations.py",

@@ -16122,3 +16122,17 @@ interface files to the existing manifest generator and regenerated current file
 identities. This is a retained gate failure and mechanical inventory correction;
 later root acceptance suites were not reached by that run. Joint producer and
 full-goal acceptance remain unclaimed.
+
+### 2026-09-12 — E-05 native EVIDENCE_LOG composition correction
+
+Actual Homewalk fixture inspection exposed an Engram artifact-ID-only lookup
+that conflicts with the frozen native EVIDENCE_LOG null-ID rule. Corrected the
+producer-facing instruction and added a public material-verifier regression
+without the synthetic duplicate generic MCAP artifact. It failed with
+MemberMismatch before the fix. The receiver now follows the validated manifest
+role and exact digest to the canonical stream, preserving exact bytes/count,
+privacy, other-role explicit IDs and ambiguity refusal. Material Rust tests pass
+10/10 and independent Python oracles 6/6; root gates/review remain pending.
+Task report: `docs/task-reports/E-05-homewalk-stream-binding-20260912.md`.
+No source-format, authority, consent or qualification change; producer and full
+memory-loop acceptance remain unclaimed.

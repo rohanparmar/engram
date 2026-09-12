@@ -370,3 +370,34 @@ fn manifest_artifact_privacy_cannot_be_downgraded_by_a_fully_rehashed_index() {
         Error::MemberMismatch
     );
 }
+
+#[test]
+fn native_evidence_stream_binds_manifest_identity_without_generic_artifact_duplicate() {
+    let vectors: Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+    ))
+    .unwrap();
+    let case = Case::from_vector(
+        vectors["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["name"] == "native-evidence-log-without-artifact-duplicate")
+            .unwrap(),
+    );
+    let assertion = decode_source_verification(&case.assertion).unwrap();
+    let archive = engram_core::homewalk_native_archive::decode_native_archive(
+        &case.documents[0],
+        limits().archive,
+    )
+    .unwrap();
+    assert!(archive
+        .member_by_artifact_id(&assertion.members[0].manifest_artifact_id)
+        .unwrap()
+        .is_none());
+    let retained = case.check(limits()).unwrap();
+    assert_eq!(
+        retained.manifest().artifacts()[0].artifact_id(),
+        assertion.members[0].manifest_artifact_id
+    );
+}

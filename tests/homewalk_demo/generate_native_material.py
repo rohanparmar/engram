@@ -10,7 +10,7 @@ import zipfile
 
 from generate_fixtures import message, uuid
 from generate_ingest import verification
-from generate_native_composition import document, fixtures, sha
+from generate_native_composition import build, document, fixtures, sha
 from generate_native_access_receipts import rehash
 from generate_native_seal import receipts
 from generate_native_archive import archive as encode_archive, fixed_literals
@@ -34,6 +34,16 @@ def assertion(bundle, artifact_path=None):
     verified = json.loads(docs["PACKAGE_VERIFICATION_RECEIPT"])
     path = artifact_path or bundle["member_paths"]["evidence"]
     entry = next(entry for entry in index["entries"] if entry["path"] == path)
+    artifact_id = entry["artifact_id"]
+    if entry["kind"] == "EVIDENCE_LOG":
+        (artifact,) = (
+            item
+            for item in manifest["artifacts"]
+            if item["role"] == "EVIDENCE_LOG"
+            and item["sha256"] == entry["content_sha256"]
+            and item["size_bytes"] == entry["uncompressed_size_bytes"]
+        )
+        artifact_id = artifact["artifact_id"]
     fields = verification() | {
         4: [manifest["session_id"]],
         6: [bytes.fromhex(sha(docs["ARCHIVE"]))],
@@ -61,7 +71,7 @@ def assertion(bundle, artifact_path=None):
             message(
                 {
                     1: [message({1: [uuid(1)], 2: [0]})],
-                    2: [entry["artifact_id"]],
+                    2: [artifact_id],
                     3: [bytes.fromhex(entry["content_sha256"])],
                     4: [entry["uncompressed_size_bytes"]],
                 }
@@ -107,9 +117,7 @@ def changed_privacy(bundle, path, replacement, *, indexed_artifact_privacy=None)
         index["privacy_label"] = "CONFIDENTIAL"
         projection["build_request"]["privacy_label"] = "CONFIDENTIAL"
         selected_entry = next(
-            entry
-            for entry in index["entries"]
-            if entry["path"] == bundle["member_paths"]["evidence"]
+            entry for entry in index["entries"] if entry["path"] == bundle["member_paths"]["stream"]
         )
         selected_entry["privacy_label"] = indexed_artifact_privacy
     leaves = tree["leaves"]
@@ -222,6 +230,7 @@ def cases(base):
 
     fields, member = assertion(base)
     add("base", base)
+    add("native-evidence-log-without-artifact-duplicate", build(duplicate_stream_artifact=False))
     other = copy.deepcopy(base["other_scope"])
     other["scope_name"] = "other"
     add("independent-other-scope", other)
