@@ -1,8 +1,9 @@
 # E-05 source-only aa9 import
 
-Status: implemented; focused pure/client, configured-process and material
-lifecycle checks pass. Both review findings are corrected with targeted runtime
-proof; review closure and the final full test gate are pending.
+Status: implemented and independently reviewed. Focused pure/client,
+configured-process and material lifecycle checks pass; both review axes have zero
+unresolved findings. Full fmt, lint and test pass at the tested source pin
+`641d4a6093f39629aa179766905bde639c09fbec`.
 Base: `82436c62e849cb189fab655db55cb3b3537de35f` (PR225).
 The user assigned this bounded vertical integration slice independently of
 campaign dependency order. Joint LOOP-A/LOOP-B remain NOT_RUN.
@@ -62,8 +63,8 @@ fixture archive is vendored; synthetic variants are labeled as such.
 | Configured source-only receiver/client | PASS at 4be824e: installed CLI with lost-response retry/cold receiver restart, 15.11 s; legacy/mixed startup refusal, 4.10 s; owner retry/reopen/revocation, 7.18 s |
 | Missing/corrupt material and withdrawal | Initial withdrawal failed Conflict after all 11 missing-material retries and corruption/quarantine assertions passed. Corrected synthetic predecessor head; unchanged lifecycle assertions PASS, 8.04 s |
 | Current policy before input | RED: 400 instead of 403. GREEN: POST/GET deny before body polling, direct owner denies before malformed key/command, and import/key/receipt inventories remain empty; 0.51 s |
-| Full fmt / lint / test | Formatting passed; full lint PASS at clean 4be824e. Final review-fix gates pending |
-| Standards / Spec review | Each found one P2: policy denial order / omitted documented HTTP 415. Both corrected; independent closure pending. Three stale inventory hashes also regenerated |
+| Full fmt / lint / test | PASS at tested 641d4a6; full test terminated with Foundation test gate completed, including 379 site-ledger and 35 projection-guard cases, four-language conformance and property smoke |
+| Standards / Spec review | Both independently closed at 641d4a6 with zero unresolved findings. Earlier P2 policy denial order / omitted documented HTTP 415 and stale inventory hashes are corrected |
 
 Configured-process results are in `/tmp/engram-source-import-affected-4be824e.log`.
 The material lifecycle failure was a synthetic-fixture error: selecting the new
@@ -103,7 +104,8 @@ ambient PYTHONPATH passes all three tests
 attempt also exposed and corrected the parent test module's missing bootstrap.
 Runtime client/package behavior is unchanged. Failed full logs are
 `/tmp/engram-source-import-test-f1b722d.log` and
-`/tmp/engram-source-import-test-f1b722d-2.log`; the final full gate remains pending.
+`/tmp/engram-source-import-test-f1b722d-2.log`; the final full gate subsequently
+passed at 641d4a6.
 
 Both reviews again closed at 3a004d395b0e0858978145478272d9bdf16259b0, and
 full lint passed (`/tmp/engram-source-import-lint-3a004d3.log`). Its full test
@@ -122,6 +124,17 @@ Independent reports: `/tmp/engram-source-import-standards-4be824e.md` and
 `/tmp/engram-source-import-spec-4be824e.md`. Initial successful gate logs:
 `/tmp/engram-source-import-fmt.log` and
 `/tmp/engram-source-import-lint-4be824e.log`.
+
+The final full lint and test ran on clean
+`641d4a6093f39629aa179766905bde639c09fbec` and both exited 0. Logs:
+`/tmp/engram-source-import-lint-641d4a6.log` and
+`/tmp/engram-source-import-test-641d4a6.log`. The full test includes 379
+site-ledger cases with the owned restart path, 35 separate projection-guard
+cases, Python/Rust/TypeScript/C++ golden Event conformance and property smoke.
+It ends with `Foundation test gate completed.` No required check was skipped.
+The later documentation-only receipt does not relabel the offline SDK: its
+embedded clean source remains f1b722d, with wheel SHA-256
+`5b2100ba8740f6eb3aa171a08d6bed808da6eb932d37d4ed3234f72f983aa163`.
 
 Logs use `/tmp/engram-source-import-`: `proto.log`, `rust-red.log`,
 `rust-green.log`, `python-red.log`, `python-green.log`, `material-red.log`,
@@ -163,8 +176,9 @@ The executable contract remains the existing shared
 `specs/homewalk-demo/v1/native-import-client.md#homewalk-memory-loop`,
 with linked OpenAPI/protobuf/startup and Python package instructions. Source and
 wheel hashes must be pinned together; the private package version alone does not
-identify these bytes. Final clean source/check receipts will be published on the
-working PR. A source-only receipt is not a memory answer or evidence click-through.
+identify these bytes. The working PR publishes the tested 641d4a6 source and
+separately pinned f1b722d SDK. A source-only receipt is not a memory answer or
+evidence click-through.
 
 Homewalk aa9 archives/report inventory were inspected separately. New app privacy
 `fdd3bd558b021478040827699292b9bf734bc37b` and acquisition-clock

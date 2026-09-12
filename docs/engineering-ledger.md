@@ -16252,3 +16252,16 @@ branch. The full migration suite passes, including restore/catalog equality,
 RLS/ACL checks and atomicity. Existing migration bytes and guards are unchanged.
 Final source-import root testing and both joint loops remain pending; exact
 failure and generation logs are recorded in the source-only task report.
+
+### 2026-09-13 — E-05 source-only terminal gate receipt
+
+At clean 641d4a6093f39629aa179766905bde639c09fbec, both independent review
+axes have zero unresolved findings and full formatting, lint and test pass.
+The terminal test receipt includes 379 site-ledger cases with owned restart,
+35 projection-guard cases, four-language golden Event conformance and property
+smoke. The test log ends with Foundation test gate completed. No required check
+was skipped. The published SDK remains pinned to its actual clean f1b722d source;
+later test/schema/documentation corrections changed no packaged runtime. Exact
+logs and earlier failed gates are retained in the source-only task report.
+This completes the source-only subset, not either joint memory loop: LOOP-A and
+LOOP-B remain NOT_RUN, and selected evidence and semantic owners remain required.
