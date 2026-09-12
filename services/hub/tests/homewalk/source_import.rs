@@ -15,6 +15,9 @@ use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 use uuid::Uuid;
 
+#[path = "source_import/policy.rs"]
+mod policy;
+
 fn hex(bytes: &[u8]) -> String {
     bytes
         .iter()
@@ -47,7 +50,39 @@ pub fn inputs() -> Value {
     authority["contract_version"] = "engram.current-consent-authority/v2".into();
     authority["native_revision"] = "aa9aad6a476f25ed869e459bd1fc2b495bc46d0f".into();
     let authority_wire = serde_json::to_string(&authority).unwrap();
+    resign_consent(&mut all, authority_wire.as_bytes());
+    all["authority_profile_utf8"] = authority_wire.into();
+    all
+}
+
+fn resign_consent(all: &mut Value, authority_wire: &[u8]) {
     for (command, signer) in [("enrollment", "enrollment"), ("append", "participant")] {
+        if command == "append" {
+            // The new synthetic authority and enrollment signature change the
+            // first head. Derive the withdrawal's predecessor independently
+            // from exact signed bytes; do not modify the original fixture.
+            let wire = all["consent"]["enrollment_utf8"].as_str().unwrap();
+            let enrollment: Value = serde_json::from_str(wire).unwrap();
+            let mut head = Sha256::new();
+            head.update(b"ENGRAM\0CURRENT_CONSENT_HEAD\0V1\0");
+            head.update(Sha256::digest(authority_wire));
+            head.update(
+                Uuid::parse_str(enrollment["enrollment_id"].as_str().unwrap())
+                    .unwrap()
+                    .as_bytes(),
+            );
+            head.update(1_u64.to_be_bytes());
+            head.update([0; 32]);
+            head.update((wire.len() as u64).to_be_bytes());
+            head.update(wire.as_bytes());
+            head.update(setup::unhex(
+                all["consent"]["enrollment_signature_hex"].as_str().unwrap(),
+            ));
+            let mut append: Value =
+                serde_json::from_str(all["consent"]["append_utf8"].as_str().unwrap()).unwrap();
+            append["expected_head_sha256"] = hex(&head.finalize()).into();
+            all["consent"]["append_utf8"] = serde_json::to_string(&append).unwrap().into();
+        }
         let body = all["consent"][format!("{command}_utf8")]
             .as_str()
             .unwrap()
@@ -58,7 +93,7 @@ pub fn inputs() -> Value {
                 .unwrap(),
         );
         let mut signed = b"ENGRAM\0CURRENT_CONSENT_COMMAND\0V1\0".to_vec();
-        signed.extend(Sha256::digest(authority_wire.as_bytes()));
+        signed.extend(Sha256::digest(authority_wire));
         signed.extend((body.len() as u64).to_be_bytes());
         signed.extend(body);
         all["consent"][format!("{command}_signature_hex")] =
@@ -67,8 +102,6 @@ pub fn inputs() -> Value {
                 .to_bytes())
             .into();
     }
-    all["authority_profile_utf8"] = authority_wire.into();
-    all
 }
 
 pub fn request(all: &Value, assertion_id: Vec<u8>) -> HomewalkSourceImportRequest {

@@ -23,6 +23,7 @@ ADDITIONS = (
     "services/hub/src/homewalk/admission/native_sources.rs",
     "services/hub/src/homewalk/native_profile.rs",
     "services/hub/tests/homewalk/source_import.rs",
+    "services/hub/tests/homewalk/source_import/policy.rs",
     "services/hub/tests/homewalk/native_startup/source_import.rs",
     "services/hub/tests/homewalk_native_profiles.rs",
     "specs/homewalk-demo/v1/fixtures/source-import.json",

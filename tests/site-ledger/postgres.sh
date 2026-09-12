@@ -235,6 +235,7 @@ test_target_for() {
       |native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles \
       |source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation \
       |source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal \
+      |source_import::policy::source_only_current_policy_denial_precedes_body_and_key_or_command_decoding \
       |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
       |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
       |native_startup::native_startup_never_installs_missing_source_policy \
@@ -852,6 +853,7 @@ default_tests=(
   native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles
   source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation
   source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal
+  source_import::policy::source_only_current_policy_denial_precedes_body_and_key_or_command_decoding
   native_startup::native_startup_human_route_requires_separate_explicit_opt_in
   native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
   native_startup::native_startup_never_installs_missing_source_policy

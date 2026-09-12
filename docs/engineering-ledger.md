@@ -16218,3 +16218,16 @@ Pinned generation and focused pure/profile/client/first PostgreSQL-owner checks
 pass. Configured process/lifecycle acceptance, independent reviews and final
 fmt/lint/test remain pending. No actual producer or joint loop is claimed. Exact
 scope, logs and setup failures: docs/task-reports/E-05-homewalk-source-import-20260913.md.
+
+### 2026-09-13 — E-05 source-only review and runtime corrections
+
+Configured source-only receiver/installed-client cold restart, lost-response
+reconciliation and revoked access checks pass. Standards review found current
+policy was checked after body/key interpretation; a failing PostgreSQL test now
+passes with current-policy preflight and transactional checks preserved. Spec
+review's missing HTTP 415 response is documented. The material withdrawal test
+exposed a derived synthetic command referencing the original authority's journal
+head; recomputing its new signed predecessor fixes the fixture without changing
+production conflict guards. All missing/corrupt/terminal-quarantine/withdrawal
+assertions pass. Independent closure and final full gates remain pending; joint
+LOOP-A/LOOP-B remain NOT_RUN. Exact logs are in the source-only task report.

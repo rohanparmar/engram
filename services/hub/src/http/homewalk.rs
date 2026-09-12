@@ -234,7 +234,7 @@ async fn import(
     native: Option<&Mutex<NativeHttpOwner>>,
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
-    authorize_controller(store, &secret).await?;
+    authorize_controller(store, &secret, route).await?;
     if request.uri().query().is_some() {
         return Err(StatusCode::BAD_REQUEST.into());
     }
@@ -308,7 +308,7 @@ async fn read_import(
     route: ImportRoute,
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
-    authorize_controller(store, &secret).await?;
+    authorize_controller(store, &secret, route).await?;
     if request.uri().query().is_some() || request.headers().contains_key(header::CONTENT_ENCODING) {
         return Err(StatusCode::BAD_REQUEST.into());
     }
@@ -344,10 +344,16 @@ async fn read_import(
     Ok(([(header::CONTENT_TYPE, "application/x-protobuf")], wire).into_response())
 }
 
-async fn authorize_controller(store: &Store, secret: &CapabilitySecret) -> Result<(), StatusCode> {
+async fn authorize_controller(
+    store: &Store,
+    secret: &CapabilitySecret,
+    route: ImportRoute,
+) -> Result<(), StatusCode> {
+    let mut store = store.lock().await;
+    if matches!(route, ImportRoute::SourceOnly) {
+        return store.authorize_source_import(secret).await.map_err(status);
+    }
     let source = store
-        .lock()
-        .await
         .authorize(secret, CapabilityKind::Import)
         .await
         .map_err(status)?;

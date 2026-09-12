@@ -8,7 +8,7 @@ use super::{
     Scope, Transaction, Uuid,
 };
 use crate::homewalk::admission::native::SourceImportAttempt;
-use crate::homewalk::admission::review::ReviewAccess;
+use crate::homewalk::admission::review::{recheck_review_controller, ReviewAccess};
 use engram_core::homewalk_source_import::{
     decode_source_import_receipt, decode_source_import_request, ValidatedSourceImportRequest,
     SOURCE_IMPORT_RECEIPT_DOMAIN, SOURCE_IMPORT_VERSION,
@@ -49,6 +49,32 @@ impl JournalRequest for ValidatedSourceImportRequest {
 }
 
 impl HomewalkAdmissionStore<'_> {
+    /// Preflight current source policy and controller before HTTP input reads.
+    /// The operation itself must recheck; this returns no reusable permit.
+    pub(crate) async fn authorize_source_import(
+        &mut self,
+        secret: &CapabilitySecret,
+    ) -> Result<(), Error> {
+        let tx = self
+            .ledger
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .map_err(database)?;
+        scope_transaction(&tx, &self.context.event_context(self.context.operator)?)
+            .await
+            .map_err(|_| Error::Database)?;
+        let policy = self
+            .ledger
+            .local_candidate
+            .as_ref()
+            .ok_or(Error::InvalidConfiguration)?;
+        recheck_review_controller(&tx, &self.context, policy, secret).await?;
+        tx.commit().await.map_err(database)
+    }
+
     /// Verify exact aa9 source material without MODEL, identity or Claim effects.
     /// Every successful retry reopens bytes and rechecks current provenance and
     /// consent. Permanent keys are shared with both historical import versions.
@@ -90,6 +116,12 @@ impl HomewalkAdmissionStore<'_> {
         scope_transaction(&tx, &self.context.event_context(self.context.operator)?)
             .await
             .map_err(|_| Error::Database)?;
+        let policy = self
+            .ledger
+            .local_candidate
+            .as_ref()
+            .ok_or(Error::InvalidConfiguration)?;
+        recheck_review_controller(&tx, &self.context, policy, secret).await?;
         let caller =
             authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
         controller(caller.role())?;
@@ -126,11 +158,7 @@ impl HomewalkAdmissionStore<'_> {
             tx: &tx,
             context: &self.context,
             admission: &self.ledger.schema_admission,
-            policy: self
-                .ledger
-                .local_candidate
-                .as_ref()
-                .ok_or(Error::InvalidConfiguration)?,
+            policy,
             access: ReviewAccess::Import(secret),
             wire,
             evidence: self.evidence.as_deref(),

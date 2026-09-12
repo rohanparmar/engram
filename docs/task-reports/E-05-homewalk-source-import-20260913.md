@@ -1,8 +1,9 @@
 # E-05 source-only aa9 import
 
-Status: implemented; focused pure/client and first owner checks pass. New
-configured-process/material lifecycle tests, independent review and final root
-gates are pending. Base: `82436c62e849cb189fab655db55cb3b3537de35f` (PR225).
+Status: implemented; focused pure/client, configured-process and material
+lifecycle checks pass. Both review findings are corrected with targeted runtime
+proof; review closure and the final full test gate are pending.
+Base: `82436c62e849cb189fab655db55cb3b3537de35f` (PR225).
 The user assigned this bounded vertical integration slice independently of
 campaign dependency order. Joint LOOP-A/LOOP-B remain NOT_RUN.
 
@@ -58,10 +59,35 @@ fixture archive is vendored; synthetic variants are labeled as such.
 | Python client/CLI | RED missing public method; GREEN 22 combined new/original client and CLI tests, 37.921 s |
 | Source/profile schema | PASS five tests, 0.027 s, with explicit docs/conformance dependencies |
 | Latest affected all-target Clippy | PASS, 6.73 s, `/tmp/engram-source-import-clippy-7.log` |
-| Configured source-only receiver/client | Compiles; execution pending |
-| Missing/corrupt material and withdrawal | Implemented; execution pending |
-| Full fmt / lint / test | Pending |
-| Standards / Spec review | Pending |
+| Configured source-only receiver/client | PASS at 4be824e: installed CLI with lost-response retry/cold receiver restart, 15.11 s; legacy/mixed startup refusal, 4.10 s; owner retry/reopen/revocation, 7.18 s |
+| Missing/corrupt material and withdrawal | Initial withdrawal failed Conflict after all 11 missing-material retries and corruption/quarantine assertions passed. Corrected synthetic predecessor head; unchanged lifecycle assertions PASS, 8.04 s |
+| Current policy before input | RED: 400 instead of 403. GREEN: POST/GET deny before body polling, direct owner denies before malformed key/command, and import/key/receipt inventories remain empty; 0.51 s |
+| Full fmt / lint / test | Formatting passed; full lint PASS at clean 4be824e. Final review-fix gates pending |
+| Standards / Spec review | Each found one P2: policy denial order / omitted documented HTTP 415. Both corrected; independent closure pending. Three stale inventory hashes also regenerated |
+
+Configured-process results are in `/tmp/engram-source-import-affected-4be824e.log`.
+The material lifecycle failure was a synthetic-fixture error: selecting the new
+authority and re-signing enrollment changes the canonical first journal head,
+but the derived withdrawal still named the old head. The aa9 test now derives
+its exact predecessor from the new authority, original enrollment wire and new
+signature before signing withdrawal. The original fixture and production
+conflict guard are unchanged.
+
+The current-policy regression is in
+`/tmp/engram-source-import-policy-red-2.log`; its first direct script invocation
+did not run because the harness is non-executable and needs `bash`. Review-fix
+validation initially did not compile because a sibling v2 HUMAN route still used
+the old helper arity. Its explicit v2 selection preserves existing behavior.
+Both targeted PostgreSQL cases then passed in
+`/tmp/engram-source-import-review-green-2.log` (exit 0). The earlier compile log
+is `/tmp/engram-source-import-review-green.log`. No refusal or assertion was
+removed. Final preflight uses the existing current-policy/controller owner and
+does not issue a reusable authorization permit; transactional rechecks remain.
+
+Independent reports: `/tmp/engram-source-import-standards-4be824e.md` and
+`/tmp/engram-source-import-spec-4be824e.md`. Initial successful gate logs:
+`/tmp/engram-source-import-fmt.log` and
+`/tmp/engram-source-import-lint-4be824e.log`.
 
 Logs use `/tmp/engram-source-import-`: `proto.log`, `rust-red.log`,
 `rust-green.log`, `python-red.log`, `python-green.log`, `material-red.log`,
@@ -81,6 +107,13 @@ local retained-source value reduced inline size and preserved every assertion.
 Other enforced formatting/import/test-shape issues were corrected. No lint or
 security threshold was raised. Frozen pnpm setup completed with scripts ignored;
 it changed no lockfile or build policy.
+
+The first review-fix formatting invocation lacked `clang-format` after the
+PostgreSQL harness selected only the CI dependency group. Rerunning `just fmt`
+inside the locked CI/docs/conformance environment passed; no formatter version
+changed. Logs: `/tmp/engram-source-import-review-fmt.log` and
+`/tmp/engram-source-import-review-fmt-2.log`. The Homewalk inventory was regenerated
+after formatting (`/tmp/engram-source-import-review-manifest.log`).
 
 ```sh
 ENGRAM_TOOL_CACHE_DIR=/Users/rohanparmar/Desktop/engram/.cache/engram-tools \

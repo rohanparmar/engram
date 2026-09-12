@@ -55,6 +55,8 @@ paths:
           $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Conflict"
         "413":
           $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/TooLarge"
+        "415":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/MediaType"
         "503":
           $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable"
   /v1/homewalk/source-imports/{import_id}:

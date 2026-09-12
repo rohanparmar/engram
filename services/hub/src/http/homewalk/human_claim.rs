@@ -1,8 +1,8 @@
 //! Transport for the existing canonical native HUMAN teaching owner.
 use super::{
     authorize_controller, header, header_secret, import_response, one_header, to_bytes, Arc,
-    CapabilityKind, Duration, Extension, ImportFailure, IntoResponse, Json, Mutex, NativeHttpOwner,
-    Request, Response, State, StatusCode, Store,
+    CapabilityKind, Duration, Extension, ImportFailure, ImportRoute, IntoResponse, Json, Mutex,
+    NativeHttpOwner, Request, Response, State, StatusCode, Store,
 };
 use uuid::Uuid;
 
@@ -22,7 +22,7 @@ async fn consume(
     request: Request,
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
-    authorize_controller(store, &secret).await?;
+    authorize_controller(store, &secret, ImportRoute::V2).await?;
     if request.uri().query().is_some() || request.headers().contains_key(header::CONTENT_ENCODING) {
         return Err(StatusCode::BAD_REQUEST.into());
     }
