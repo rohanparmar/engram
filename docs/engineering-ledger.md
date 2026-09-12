@@ -16076,3 +16076,13 @@ Independent Spec and Standards delivery reviews at `fbb64ba29bd5fe0f3c463ea1e1f7
 The archive retains all 290 verified regular members, 30 receipt/log pairs and 22 indexed historical A/B bodies. Final reviewers separately verified the 367 site-ledger and 35 projection-guard nonignored successes, 526 ordinary ignored declarations and 1,114 raw skip matches. Original failed attempts, incomplete early snapshots and formatter18's stability failure remain explicit.
 
 Compilation markers describe log windows extending to the next selector; the final selector window includes later conformance output. They do not establish per-case compilation counts or costs, a complete compiler trace, or a whole-suite speed comparison. No additional explicit persistence suite or new Homewalk producer, native qualification, R1, hosted, security or hardware acceptance is claimed. Successor retention/readback and final checks are separate delivery operations.
+
+### 2026-09-12 — E-05 producer-to-memory integration resumed
+
+User assigned the complete Homewalk producer-to-memory path. Clean base and remote
+main `4c434a6` are preserved; open hosted-validation PR221 remains independently
+owned. Published the initial usable receiver/SDK subset, exact acknowledged
+Homewalk handoff pin, missing semantic operations and joint acceptance cases in
+`specs/homewalk-demo/v1/native-import-client.md`. Task report:
+`docs/task-reports/E-05-homewalk-memory-loop-20260912.md`. Documentation checkpoint
+only; no acceptance or source qualification claimed.

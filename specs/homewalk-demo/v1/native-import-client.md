@@ -122,3 +122,111 @@ lineage or qualification. It never advances an import, polls, retries or resubmi
 Failure diagnostics and output-error behavior remain the existing read-only CLI
 contract; output failure has outcome_unknown=false. `submit` and `receipt`
 continue to write the exact original binary receipt unchanged.
+
+## Shared producer-to-memory integration — 12 September 2026
+
+This is the Engram-owned LOOP-A/LOOP-B integration and acceptance entry point.
+Homewalk owns its producer, bridge/outbox and cross-repository runner. The user
+assigned this objective independently of unfinished campaign dependencies;
+their acceptance, security and qualification requirements remain binding.
+
+Initial receiver/client source: `4c434a67f26f92a29d45c78b87ab7e7f858ea780`.
+Packages: private `engram-native-import-client==0.1.0.dev0` and
+`@engram/native-source@0.1.0-dev.0`. Pin source and actual built artifact hashes;
+the earlier tested wheel belongs to `ef74630`, not a rebuild of this baseline.
+Use the [Python install instructions](../../../sdk/python/native-import/README.md)
+and [Node public calls](../../../sdk/typescript/native-source/README.md).
+
+Acknowledged Homewalk handoff source:
+`f4dee5cd8d2053c0528912c9fec2c833402e7d98`, including its integration and
+acquisition/clock notes. This is a coordination pin, not a tested producer
+combination. The installed native profile still requires Homewalk
+`fceb11b0879f276d4a7094dfaada74a9c7df1810` and
+`homewalk-fceb11b-native-verification/v1`. Never relabel a later build as that
+revision. Homewalk must return its adopted build/profile and valid manifest/MCAP
+fixture from its actual sealer; physical capture/accuracy need separate evidence.
+
+### Existing startup and prerequisites
+
+An Engram operator must provision canonical PostgreSQL migrations, tenant/site/
+actors, exact installed source policy, registered keys, separate app and
+consent-receiver logins, Import/Review/MemoryRead grants, and independent consent
+authority/journal. Startup creates none of these. Provisioning currently uses
+Engram library owners; a complete operator CLI remains missing. Homewalk must
+not provision through SQL or fabricate canonical object/place identities.
+
+The private operator environment supplies required Hub settings
+`ENGRAM_HUB_LOCAL_DATABASE_URL`, `ENGRAM_HUB_LOCAL_GRPC_BIND`,
+`ENGRAM_HUB_LOCAL_HTTP_BIND`, `ENGRAM_HUB_LOCAL_TENANT_ID`,
+`ENGRAM_HUB_LOCAL_SITE_ID`, `ENGRAM_HUB_LOCAL_PRINCIPAL_ID`,
+`ENGRAM_HUB_LOCAL_ROBOT_ID`, `ENGRAM_HUB_LOCAL_ROBOT_BOOT_ID`,
+`ENGRAM_HUB_LOCAL_PURPOSE`, plus the pinned source/receiving/policy files and
+MCAP catalog in [local receiving](local-receiving.md). Legacy sync IDs are
+operator-provisioned service context, not producer-selected object/place IDs.
+Use literal loopback binds, for example HTTP 127.0.0.1:8080 and gRPC :8082.
+With that environment already loaded:
+
+```sh
+./scripts/mise.sh exec -- cargo build --locked -p engram-hub -p engram-inspector-api --bins
+./scripts/mise.sh exec -- cargo run --locked -p engram-hub --bin engram-hub-local
+```
+
+In another process configure the distinct Inspector scope, capabilities and
+keyless reader pins in [native startup](native-identity-explanation.md#local-startup).
+The runner owns the private SQLite path/evidence root:
+
+```sh
+./scripts/mise.sh exec -- cargo run --locked -p engram-inspector-api -- \
+  --listen 127.0.0.1:8766 --database /absolute/private/inspector.sqlite \
+  --evidence-root /absolute/private/evidence
+curl --fail --silent http://127.0.0.1:8766/healthz
+```
+
+Inspector health is process readiness. Use an authorized receipt GET to verify
+Hub receiving; this baseline has no dedicated native health route. SIGINT gives
+the owned Hub graceful shutdown; retain handles and wait for termination. Never
+stop shared databases or delete retained data as part of a client restart.
+
+### Public operations at the initial pin
+
+| Operation | Public surface | Implemented behavior / remaining gap |
+| --- | --- | --- |
+| Source admission | POST `/v2/homewalk/sources`, `/v2/homewalk/reviews`; `engram.homewalk-source-admission/v2` | Exact signed Events, nine-entry registry, separate current Import/Review grants |
+| Import/reconcile | POST `/v2/homewalk/imports`, GET `/v2/homewalk/imports/{import_id}`; `engram.homewalk-import/v2` | Original-byte verification, persistent receipt, exact-key replay; startup stops at REVIEW_PENDING |
+| HUMAN assertion | POST `/v1/homewalk/human-teaching-assertions`; `engram.homewalk-human-teaching-admission/v1` | Opt-in signed Event admission; public canonical teaching-Claim composition missing |
+| Identity review | GET `/v1/identity-hypotheses/{id}`, POST `/v1/identity-hypotheses/{id}:review`, POST `/v1/entity-merges/{id}:reverse` | Independent canonical review authority; native mapping writer startup and imported PLACE mapping missing |
+| Identity selection | GET `/v1/homewalk/imports/{import_id}/identity` | Current mappings or explicit unresolved/unavailable status; no inferred Entity-to-import association |
+| Measurements | GET `/v1/homewalk/imports/{import_id}/measurements` | Source times, null uncertainty and qualification reasons; no qualified observation record |
+| Evidence | GET `/v1/homewalk/imports/{import_id}/events/{event_id}/evidence/{reference_ordinal}` | Separate current memory/evidence capabilities; exact native metadata, raw media retrieval missing |
+| Memory/history | Existing canonical Claim/world owners | Complete native teaching/observation public query and fresh-agent wrapper missing |
+
+Exact schemas/errors live in the linked OpenAPI/protobuf contracts and generated
+bindings; reuse their current validators. Retain original signed Event bytes.
+Persist exact command/key, expected Scope, source/build/package identities and
+correlated import/receipt hashes. After a lost POST response, reconcile the same
+command/key; a not-visible GET is not proof of absence. REVIEW_PENDING is not
+COMPLETE. Semantic work needs its real state; PROPOSED HUMAN teaching is not a
+qualified observation or a verified Belief.
+
+### Shared acceptance cases
+
+All cases are **NOT_RUN jointly** at this initial pin. The Homewalk-owned runner
+must retain exact source/package/config pins, commands, exit statuses and evidence
+hashes. Keep credentials/private captures outside Git. Receiver synthetic tests
+remain separately labeled.
+
+| Case | Required public proof |
+| --- | --- |
+| LOOP-A | Real producer export → admission/import → reviewed OBJECT and PLACE → HUMAN Claim → fresh teaching query → original evidence |
+| Cold restart | Receiver/database restart; fresh installed client retrieves the same teaching/evidence without reseeding |
+| Lost response | Replay persisted exact command/key after lost POST response; one import and one set of semantic effects |
+| LOOP-B | Same reviewed object in second capture; usual-location teaching and prior observation survive; latest observation includes source time/uncertainty/evidence |
+| Identity | Lookalikes remain separate/unresolved; correction/reversal retains history and withdraws invalid current associations |
+| Refusals | Corrupt/missing evidence, revoked access and withdrawn consent refuse through public tools with no cached answer fallback |
+| Generality | Second arbitrary object/place; fresh client prompt contains no fixture identity, answer or prior chat history |
+
+Original acquisition lineage, same-frame correlation, source clock uncertainty,
+frames/units/transforms and empirical measurement limitations remain required.
+Missing/unbounded uncertainty is not zero. The lineage RFC remains unaccepted;
+installation hashes do not establish accuracy. Completion requires the agreed
+producer → memory → fresh public query → evidence journey on adopted versions.
