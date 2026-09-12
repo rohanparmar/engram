@@ -220,6 +220,7 @@ test_target_for() {
       |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
       |native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart \
       |native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies \
+      |native_startup::operator::operator_registers_explicit_local_scope_without_policy_or_consent \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::cold_client::native_installed_client_reconciles_after_receiver_process_restart \
       |native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart \
@@ -834,6 +835,7 @@ default_tests=(
   native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range
   native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart
   native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies
+  native_startup::operator::operator_registers_explicit_local_scope_without_policy_or_consent
   native_startup::native_startup_process_preserves_review_pending_across_restart
   native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
   native_startup::native_startup_default_process_keeps_native_owner_uninstalled

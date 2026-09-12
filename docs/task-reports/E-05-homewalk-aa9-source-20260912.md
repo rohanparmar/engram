@@ -7,6 +7,14 @@ Initial base: `cf94ae65eb6d45085057ae67c1a083470ec7136e`. The user assigned this
 bounded integration objective independently of task-graph dependency order.
 This is one usable ingress slice, not campaign or LOOP-A/LOOP-B completion.
 
+The initial aa9 checkpoint is `d7158d0`; the combined slice incorporates operator
+checkpoint `6e3786d34090ab1e8a9329b2a10290b550e1a0f7`, which is its review base.
+Merge conflicts were confined to append-only ledger entries and generated
+inventory/list additions: both lane entries and both file lists are preserved,
+then the inventory is regenerated. The operator's 6e3786d full gate separately
+failed its first Python CLI import phase assertion (EVIDENCE_PENDING versus
+required REVIEW_PENDING); that failure is not claimed resolved by this merge.
+
 Homewalk's resealed producer uses an explicit aa9 assertion/profile pair while
 Engram's original five/nine-entry registries intentionally accept only fceb.
 The new one-entry registry reuses the unchanged canonical protobuf descriptor

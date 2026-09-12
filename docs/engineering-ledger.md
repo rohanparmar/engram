@@ -16137,6 +16137,19 @@ Task report: `docs/task-reports/E-05-homewalk-stream-binding-20260912.md`.
 No source-format, authority, consent or qualification change; producer and full
 memory-loop acceptance remain unclaimed.
 
+### 2026-09-12 — E-05 explicit local operator provisioning
+
+Added a public one-shot local CLI for explicit canonical tenant/site/source-actor
+registration, append-once supplied source policy, private-file capability issuance
+and current canonical revocation. Startup still provisions none of these. Focused
+real-process PostgreSQL tests pass scope rollback/exact retries, ADAPTER capture
+registration, current-policy and role/TTL/path boundaries, no duplicate grant and
+denial after revocation. The source/consent/Entity/Claim/Belief separation remains
+intact. Exact schema, commands, failure and interruption limits are published in
+specs/homewalk-demo/v1/local-operator.md and linked from the shared handoff.
+Task report: docs/task-reports/E-05-homewalk-provisioning-20260912.md.
+Final root gates and independent review remain pending; no joint-loop claim.
+
 ### 2026-09-12 — E-05 native startup acceptance deadline
 
 The stream-binding full gate at 69600ee failed the configured receiver readiness
@@ -16160,3 +16173,26 @@ consent, identity or memory effect is inferred from source retention. Formatting
 lint, full test and independent review remain pending. The corrected Homewalk
 report inventory verifies 95/95 entries with unchanged archives, separately from
 receiver evidence. Details: docs/task-reports/E-05-homewalk-aa9-source-20260912.md.
+
+### 2026-09-12 — E-05 security fixture readiness
+
+Two stream-binding full gates failed an existing subprocess security self-test
+because its temporary executable had not started before the one-second worker
+deadline. A timing probe observed about seventeen seconds for first launch and
+about fifteen milliseconds afterward. The fake executable now performs a checked,
+no-effect readiness invocation before the unchanged four security cases. The
+focused case and all 43 security tests pass; production time/output/cleanup limits
+are untouched. Independent Standards and Spec follow-ups each found zero unresolved
+findings. Formatting and lint pass; the final full test gate is pending. Exact
+failures, corrected readiness draft and test logs are retained in
+docs/task-reports/E-05-homewalk-stream-binding-20260912.md.
+
+### 2026-09-13 — E-05 operator review closure and current contract
+
+At 51ff326, independent follow-ups closed the operator recovery, receipt-output
+and database-classification P2s. Standards retained one P3 for superseded contract
+links; the task report now pins the corrected published contract and handoff.
+All four affected process/database cases, formatting and full lint pass. The
+full test gate remains pending. Token-file flush failure and post-preflight
+storage failure evidence are retained in the provisioning task report; source
+adoption, consent enrollment and joint LOOP-A/LOOP-B acceptance remain incomplete.

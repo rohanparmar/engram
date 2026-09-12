@@ -6,6 +6,7 @@ mod identity;
 mod identity_read;
 mod identity_writer;
 mod measurement_read;
+pub mod operator;
 mod pins;
 mod wire;
 
@@ -230,7 +231,8 @@ impl LocalReceivingStartup {
             policy,
             config.native_import.is_some(),
         )
-        .await?;
+        .await
+        .map_err(|_| Error)?;
         let native = if let Some(native) = config.native_import {
             Some(native_owner(native, context, &identity).await?)
         } else {

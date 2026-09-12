@@ -27,7 +27,7 @@ use uuid::Uuid;
 use super::{CapabilityKind, CapabilitySecret, HomewalkAdmissionError as Error, SourceRole};
 use crate::events::{
     append_local_candidate_event_in_transaction, scope_transaction, EventAppendDisposition,
-    EventAppendResult, SiteEventContext, SiteEventLedger,
+    EventAppendResult, SiteEventContext, SiteEventLedger, SiteEventLedgerError,
 };
 
 /// Trusted local composition dimensions, never accepted from an HTTP body.
@@ -297,14 +297,28 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         registry: &'registry [EventSchemaRegistration<'registry>],
         policy: SourceAdmissionPolicySnapshot,
     ) -> Result<Self, Error> {
+        Self::open_local_candidate_typed(database_url, context, registry, policy)
+            .await
+            .map_err(|_| Error::InvalidConfiguration)
+    }
+
+    /// Preserve canonical construction errors for explicit local operator output.
+    /// The original public constructor retains its existing failure mapping.
+    pub(crate) async fn open_local_candidate_typed(
+        database_url: &str,
+        context: LocalHomewalkContext,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        policy: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, SiteEventLedgerError> {
         let ledger = SiteEventLedger::open_local_candidate(
             database_url,
-            context.event_context(context.operator)?,
+            context
+                .event_context(context.operator)
+                .map_err(|_| SiteEventLedgerError::InvalidContext)?,
             registry,
             policy,
         )
-        .await
-        .map_err(|_| Error::InvalidConfiguration)?;
+        .await?;
         Ok(Self {
             ledger,
             context,
