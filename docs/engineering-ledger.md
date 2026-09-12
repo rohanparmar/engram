@@ -16122,3 +16122,15 @@ interface files to the existing manifest generator and regenerated current file
 identities. This is a retained gate failure and mechanical inventory correction;
 later root acceptance suites were not reached by that run. Joint producer and
 full-goal acceptance remain unclaimed.
+
+### 2026-09-12 — E-05 configured receiver terminal gate receipt
+
+Clean source 6f6406b9b90286327224bf0d952daf43e3114b57 passed the full required
+foundation test gate, including 371 selected PostgreSQL cases, owned restart,
+conformance and the 256-case property smoke with PASS verification. Final fmt/lint
+also passed, and independent Standards/Spec follow-ups have no unresolved findings.
+The task report records the exact command, local wheelhouse pin, reversible
+bytecode quarantine and terminal log. No test invariant was disabled. This closes
+the receiver-slice gate receipt only; actual producer adoption and the HUMAN image
+identity/teaching, positive observation/history and joint LOOP-A/LOOP-B work remain
+unfinished. Task report: docs/task-reports/E-05-homewalk-memory-loop-20260912.md.
