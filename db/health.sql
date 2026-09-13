@@ -70,7 +70,7 @@ BEGIN
     END IF;
 
     IF (SELECT count(*) FROM pg_roles
-        WHERE rolname IN ('engram_owner', 'engram_app', 'engram_readonly')) <> 3 THEN
+        WHERE rolname IN ('engram_owner', 'engram_app', 'engram_readonly', 'engram_consent_receiver')) <> 4 THEN
         RAISE EXCEPTION 'one or more required Engram roles are missing';
     END IF;
 
@@ -117,7 +117,7 @@ BEGIN
     IF EXISTS (
         SELECT 1
         FROM pg_roles
-        WHERE rolname IN ('engram_owner', 'engram_app', 'engram_readonly')
+        WHERE rolname IN ('engram_owner', 'engram_app', 'engram_readonly', 'engram_consent_receiver')
           AND (
               rolcanlogin OR rolsuper OR rolinherit OR rolcreatedb OR rolcreaterole
               OR rolreplication OR rolbypassrls
@@ -126,23 +126,8 @@ BEGIN
         RAISE EXCEPTION 'an Engram role has unsafe attributes';
     END IF;
 
-    IF EXISTS (
-        SELECT 1
-        FROM pg_auth_members AS membership
-        JOIN pg_roles AS granted_role ON granted_role.oid = membership.roleid
-        JOIN pg_roles AS member_role ON member_role.oid = membership.member
-        WHERE granted_role.rolname IN (
-                  'engram_owner',
-                  'engram_app',
-                  'engram_readonly'
-              )
-           OR member_role.rolname IN (
-                  'engram_owner',
-                  'engram_app',
-                  'engram_readonly'
-              )
-    ) THEN
-        RAISE EXCEPTION 'Engram capability roles must not participate in role membership';
+    IF NOT engram_meta.homewalk_runtime_logins_valid() THEN
+        RAISE EXCEPTION 'Engram roles must match the exact private runtime login audit';
     END IF;
 END
 $health$;

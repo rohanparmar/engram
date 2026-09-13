@@ -5947,6 +5947,73 @@ $$;
 
 ALTER FUNCTION engram.verify_belief_projection_revision() OWNER TO engram_owner;
 
+--
+-- Name: homewalk_runtime_logins_valid(boolean); Type: FUNCTION; Schema: engram_meta; Owner: engram_owner
+--
+
+CREATE FUNCTION engram_meta.homewalk_runtime_logins_valid(require_dedicated boolean DEFAULT false) RETURNS boolean
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'engram_meta', 'public'
+    AS $_$
+DECLARE
+    retained engram_meta.homewalk_runtime_logins%ROWTYPE;
+    capabilities oid[];
+    runtime oid[] := ARRAY[]::oid[];
+    protected oid[];
+    database_id oid := (SELECT oid FROM pg_database WHERE datname=current_database());
+BEGIN
+    SELECT array_agg(oid) INTO capabilities FROM pg_roles
+        WHERE rolname IN ('engram_owner','engram_app','engram_readonly','engram_consent_receiver')
+          AND NOT (rolcanlogin OR rolsuper OR rolinherit OR rolcreatedb
+                   OR rolcreaterole OR rolreplication OR rolbypassrls);
+    IF cardinality(capabilities) IS DISTINCT FROM 4 THEN RETURN false; END IF;
+    SELECT * INTO retained FROM engram_meta.homewalk_runtime_logins;
+    IF FOUND THEN
+        runtime := ARRAY[retained.app_login_oid,retained.consent_login_oid];
+        IF retained.database_oid<>database_id OR retained.database_name<>current_database()
+            OR retained.cluster_identifier<>(SELECT system_identifier::text FROM pg_control_system())
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.app_role_oid AND rolname='engram_app')
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.consent_role_oid AND rolname='engram_consent_receiver')
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.grantor_oid AND rolsuper)
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.provisioner_oid AND rolsuper)
+        THEN RETURN false; END IF;
+        IF (SELECT count(*) FROM pg_authid r WHERE r.oid=ANY(runtime)
+            AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolinherit OR r.rolcreatedb
+                OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls)
+            AND r.rolconnlimit=-1 AND r.rolvaliduntil IS NULL
+            AND left(r.rolpassword,14)='SCRAM-SHA-256$'
+            AND ((r.oid=retained.app_login_oid AND r.rolname=retained.app_login
+                    AND digest(r.rolpassword,'sha256')=retained.app_verifier_sha256)
+              OR (r.oid=retained.consent_login_oid AND r.rolname=retained.consent_login
+                    AND digest(r.rolpassword,'sha256')=retained.consent_verifier_sha256)))<>2
+        THEN RETURN false; END IF;
+        IF (SELECT count(*) FROM pg_auth_members m
+            WHERE NOT m.admin_option AND NOT m.inherit_option AND m.set_option
+              AND m.grantor=retained.grantor_oid
+              AND ((m.oid=retained.app_membership_oid AND m.roleid=retained.app_role_oid AND m.member=retained.app_login_oid)
+                OR (m.oid=retained.consent_membership_oid AND m.roleid=retained.consent_role_oid AND m.member=retained.consent_login_oid)))<>2
+        THEN RETURN false; END IF;
+    END IF;
+    protected := capabilities || runtime;
+    IF EXISTS (SELECT FROM pg_auth_members m
+        WHERE (m.roleid=ANY(protected) OR m.member=ANY(protected) OR m.grantor=ANY(protected))
+          AND NOT (retained.singleton IS TRUE AND NOT m.admin_option AND NOT m.inherit_option
+            AND m.set_option AND m.grantor=retained.grantor_oid
+            AND ((m.oid=retained.app_membership_oid AND m.roleid=retained.app_role_oid AND m.member=retained.app_login_oid)
+              OR (m.oid=retained.consent_membership_oid AND m.roleid=retained.consent_role_oid AND m.member=retained.consent_login_oid))))
+        OR EXISTS (SELECT FROM pg_db_role_setting WHERE setrole=ANY(protected))
+        OR EXISTS (SELECT FROM pg_shdepend d WHERE d.refclassid='pg_authid'::regclass
+            AND d.refobjid=ANY(protected) AND (d.refobjid=ANY(runtime)
+              OR ((retained.singleton IS TRUE OR require_dedicated)
+                AND d.dbid<>database_id)))
+    THEN RETURN false; END IF;
+    RETURN true;
+END
+$_$;
+
+
+ALTER FUNCTION engram_meta.homewalk_runtime_logins_valid(require_dedicated boolean) OWNER TO engram_owner;
+
 SET default_table_access_method = heap;
 
 --
@@ -9097,6 +9164,48 @@ CREATE TABLE engram.tenants (
 ALTER TABLE engram.tenants OWNER TO engram_owner;
 
 --
+-- Name: homewalk_runtime_logins; Type: TABLE; Schema: engram_meta; Owner: engram_owner
+--
+
+CREATE TABLE engram_meta.homewalk_runtime_logins (
+    singleton boolean DEFAULT true NOT NULL,
+    provisioning_id uuid NOT NULL,
+    request_sha256 bytea NOT NULL,
+    app_credential_sha256 bytea NOT NULL,
+    consent_credential_sha256 bytea NOT NULL,
+    database_oid oid NOT NULL,
+    database_name name NOT NULL,
+    cluster_identifier text NOT NULL,
+    app_login_oid oid NOT NULL,
+    app_login name NOT NULL,
+    consent_login_oid oid NOT NULL,
+    consent_login name NOT NULL,
+    app_role_oid oid NOT NULL,
+    consent_role_oid oid NOT NULL,
+    app_membership_oid oid NOT NULL,
+    consent_membership_oid oid NOT NULL,
+    grantor_oid oid NOT NULL,
+    provisioner_oid oid NOT NULL,
+    app_verifier_sha256 bytea NOT NULL,
+    consent_verifier_sha256 bytea NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_runtime_logins_app_credential_sha256_check CHECK ((octet_length(app_credential_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_app_verifier_sha256_check CHECK ((octet_length(app_verifier_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_check CHECK ((consent_login_oid <> app_login_oid)),
+    CONSTRAINT homewalk_runtime_logins_check1 CHECK ((consent_login <> app_login)),
+    CONSTRAINT homewalk_runtime_logins_check2 CHECK ((consent_role_oid <> app_role_oid)),
+    CONSTRAINT homewalk_runtime_logins_check3 CHECK ((consent_membership_oid <> app_membership_oid)),
+    CONSTRAINT homewalk_runtime_logins_consent_credential_sha256_check CHECK ((octet_length(consent_credential_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_consent_verifier_sha256_check CHECK ((octet_length(consent_verifier_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_provisioning_id_check CHECK ((NOT (uuid_extract_version(provisioning_id) IS DISTINCT FROM 7))),
+    CONSTRAINT homewalk_runtime_logins_request_sha256_check CHECK ((octet_length(request_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_singleton_check CHECK (singleton)
+);
+
+
+ALTER TABLE engram_meta.homewalk_runtime_logins OWNER TO engram_owner;
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: engram_meta; Owner: engram_owner
 --
 
@@ -10609,6 +10718,22 @@ ALTER TABLE ONLY engram.sync_control_requests
 
 ALTER TABLE ONLY engram.tenants
     ADD CONSTRAINT tenants_pkey PRIMARY KEY (tenant_id);
+
+
+--
+-- Name: homewalk_runtime_logins homewalk_runtime_logins_pkey; Type: CONSTRAINT; Schema: engram_meta; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram_meta.homewalk_runtime_logins
+    ADD CONSTRAINT homewalk_runtime_logins_pkey PRIMARY KEY (singleton);
+
+
+--
+-- Name: homewalk_runtime_logins homewalk_runtime_logins_provisioning_id_key; Type: CONSTRAINT; Schema: engram_meta; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram_meta.homewalk_runtime_logins
+    ADD CONSTRAINT homewalk_runtime_logins_provisioning_id_key UNIQUE (provisioning_id);
 
 
 --
@@ -12438,6 +12563,13 @@ CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engr
 --
 
 CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT OR DELETE OR UPDATE ON engram.beliefs_current DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: homewalk_runtime_logins reject_runtime_login_audit_mutation; Type: TRIGGER; Schema: engram_meta; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_runtime_login_audit_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram_meta.homewalk_runtime_logins FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -17419,6 +17551,13 @@ REVOKE ALL ON FUNCTION engram.sync_control_request_hash(request_control_request_
 --
 
 REVOKE ALL ON FUNCTION engram.verify_belief_projection_revision() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION homewalk_runtime_logins_valid(require_dedicated boolean); Type: ACL; Schema: engram_meta; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram_meta.homewalk_runtime_logins_valid(require_dedicated boolean) FROM PUBLIC;
 
 
 --

@@ -63,6 +63,7 @@ python3 tests/remove_temp_dir_selftest.py
 python3 tests/postgres_readiness_contract.py
 ./tests/migration_safety_selftest.sh
 ./tests/database_migrations.sh
+bash tests/homewalk_demo/runtime_logins_postgres.sh
 ./tests/site-ledger/postgres.sh
 ./tests/site-ledger/postgres.sh native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart
 bash tests/homewalk_demo/projection_guard_suite.sh

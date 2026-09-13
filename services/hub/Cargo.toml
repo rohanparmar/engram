@@ -26,6 +26,7 @@ http-body-util = "=0.1.5"
 hyper-rustls = { version = "=0.27.9", default-features = false, features = ["http1", "ring", "tls12"] }
 hyper-util = { version = "=0.1.20", default-features = false, features = ["client-legacy", "http1", "tokio"] }
 opentelemetry = { version = "=0.32.0", default-features = false, features = ["trace"] }
+postgres-protocol = "=0.6.12"
 prost = "=0.14.1"
 prost-types = "=0.14.1"
 serde = { version = "=1.0.229", features = ["derive"] }

@@ -181,8 +181,13 @@ capability issuance and current revocation. Its
 also admit original signed consent sources and submit enrollment, cumulative
 append, manifest binding and terminal suspension through the existing journal.
 Separate database credentials, native artifacts and legitimate signed participant
-consent inputs still require their owners. Homewalk must not provision through SQL or fabricate canonical
-object/place identities.
+consent inputs require their owners. The administrative
+[`provision-runtime-logins` command](local-operator.md#runtime-credentials), after
+canonical migration 0042, creates and verifies one exact private-audited app/
+receiver credential pair in a dedicated local cluster. Its closed wrapper pins
+the existing administrative DSN and both desired runtime DSNs. It grants no scope,
+source policy, participant consent or memory capability. Homewalk must not
+provision through SQL or fabricate canonical object/place identities.
 
 The private operator environment supplies required Hub settings
 `ENGRAM_HUB_LOCAL_DATABASE_URL`, `ENGRAM_HUB_LOCAL_GRPC_BIND`,
@@ -220,6 +225,7 @@ stop shared databases or delete retained data as part of a client restart.
 
 | Operation | Public surface | Implemented behavior / remaining gap |
 | --- | --- | --- |
+| Runtime credentials | `engram-homewalk-operator provision-runtime-logins --file ABSOLUTE_PRIVATE_JSON --sha256 EXACT` | Schema 42, direct local administrator, two exact audited service logins, actual password authentication and exact retry; no trust bootstrap |
 | Consent operator | `engram-homewalk-operator consent-admit-source`, `consent-enroll`, `consent-append`, `consent-bind-manifest`, `consent-suspend` | Explicit original signed inputs and receiver-only journal; COMMITTED records a head, never present-use permission; no automatic trust bootstrap |
 | Source admission | POST `/v2/homewalk/sources`, `/v2/homewalk/reviews`; `engram.homewalk-source-admission/v2` | Exact signed Events, nine-entry registry, separate current Import/Review grants |
 | aa9 source assertion | POST `/v1/homewalk/source-verifications/aa9aad6`; `engram.homewalk-aa9-source-admission/v1` | Explicit BRIDGE Import selection; exact signed source retention/retry, no native import or semantic effect |

@@ -2,7 +2,7 @@
 //! Explicit local administration; no listener or automatic trust bootstrap.
 use engram_hub::homewalk::startup::operator::{
     admit_consent_source, change_consent, initialize_scope, install_source_policy,
-    issue_capability, revoke_capability, ConsentOperation, OperatorError,
+    issue_capability, provision_runtime_logins, revoke_capability, ConsentOperation, OperatorError,
 };
 use std::io::Write as _;
 use std::path::Path;
@@ -18,7 +18,7 @@ async fn main() -> ExitCode {
         return failure(OperatorError::InvalidConfiguration);
     };
     if matches!(arguments.as_slice(), [help] if help=="--help") {
-        return write_output("engram-homewalk-operator initialize-scope|install-source-policy|issue-capability|revoke-capability|consent-admit-source|consent-enroll|consent-append|consent-bind-manifest|consent-suspend --file ABSOLUTE_PRIVATE_JSON --sha256 LOWERCASE_SHA256");
+        return write_output("engram-homewalk-operator provision-runtime-logins|initialize-scope|install-source-policy|issue-capability|revoke-capability|consent-admit-source|consent-enroll|consent-append|consent-bind-manifest|consent-suspend --file ABSOLUTE_PRIVATE_JSON --sha256 LOWERCASE_SHA256");
     }
     let [operation, file_flag, file, hash_flag, hash] = arguments.as_slice() else {
         return failure(OperatorError::InvalidConfiguration);
@@ -27,6 +27,9 @@ async fn main() -> ExitCode {
         return failure(OperatorError::InvalidConfiguration);
     }
     match operation.as_str() {
+        "provision-runtime-logins" => {
+            consent_output(provision_runtime_logins(Path::new(file), hash).await)
+        }
         "initialize-scope" => output(initialize_scope(Path::new(file), hash).await),
         "install-source-policy" => output(install_source_policy(Path::new(file), hash).await),
         "issue-capability" => output(issue_capability(Path::new(file), hash).await),

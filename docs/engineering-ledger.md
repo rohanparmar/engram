@@ -16302,3 +16302,25 @@ and review corrections. This is synthetic receiver/operator proof, not actual
 participant authorization or producer acceptance. Public runtime-login provisioning
 is a confirmed follow-up; source-evidence and semantic integration continue.
 Joint LOOP-A/LOOP-B remain NOT_RUN.
+
+### 2026-09-13 — E-05 public runtime credential provisioning
+
+An explicit administrative operator now creates one private-audited pair of
+distinct app/consent service logins, verifies actual password authentication and
+reconciles exact retries. Migration 0042 supplies the immutable private audit and
+the exact health exception; no product trust is granted. Six actual process cases
+pass through canonical db-up/health and owned disposable clusters, including
+rollback, output-loss recovery, verbose-log secrecy, unsafe-input/admin/collision
+refusal, privilege/identity drift and trust-only HBA refusal. Root registration
+includes all six cases. Clippy and initial formatting pass; schema snapshot, final
+gates and independent review remain pending. The task report preserves initial
+RED and harness failures. Joint LOOP-A/LOOP-B remain NOT_RUN.
+
+### 2026-09-13 — E-05 runtime credential schema proof
+
+Canonical generation of schema 42 and the full migration/security suite pass:
+fresh apply/no-op rerun, snapshot/catalog equality, historical upgrade and checksum
+guards, concurrent bootstrap/migration behavior, RLS/ACL/role/immutability checks
+and failed-migration atomicity. No historical migration changed. Exact receipt is
+`/tmp/engram-runtime-logins-schema-snapshot.log`. Final lint/test and independent
+review remain pending; credential proof does not establish joint-loop acceptance.

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-runtime-logins-v1.schema.json",
+  "title": "Explicit local Homewalk runtime credential provisioning v1",
+  "$comment": "Private administrative input, not a producer HTTP protocol or product authorization. Runtime enforces exact private-file hashes and bounds, duplicate-key refusal, identical literal loopback endpoint/database, distinct explicit logins/passwords, direct superuser, audited safe catalogs and actual password authentication. No adoption, rotation or repair. Request is at most 64 KiB; each credential file at most 8 KiB.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "database",
+    "app_database",
+    "consent_database"
+  ],
+  "properties": {
+    "contract_version": { "const": "engram.local-homewalk-runtime-logins/v1" },
+    "database": { "$ref": "#/$defs/pin" },
+    "app_database": { "$ref": "#/$defs/pin" },
+    "consent_database": { "$ref": "#/$defs/pin" }
+  },
+  "$defs": {
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^/[^\\u0000\\r\\n]*$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "status", "provisioning_id"],
+      "properties": {
+        "contract_version": {
+          "const": "engram.local-homewalk-runtime-logins-receipt/v1"
+        },
+        "status": { "const": "PROVISIONED" },
+        "provisioning_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      }
+    }
+  }
+}

@@ -28,6 +28,73 @@ FIFOs fail. Existing bounded startup readers check the referenced bytes. Unix
 private files must have no group/other permission bits; unsupported private-file
 platforms fail closed. No DSN, source value, path or bearer appears in errors.
 
+## Runtime credentials
+
+Before scope/policy/consent setup, an explicitly authorized local administrator
+can create the two runtime logins without issuing any product trust:
+
+```sh
+engram-homewalk-operator provision-runtime-logins --file /absolute/private/runtime-logins.json --sha256 EXACT_LOWERCASE_SHA256
+```
+
+The closed [runtime-login schema](../../../config/schema/homewalk-local-runtime-logins-v1.schema.json)
+requires `contract_version:engram.local-homewalk-runtime-logins/v1` and three
+private file pins: `database` is the existing administrator DSN, `app_database`
+and `consent_database` are the exact desired new runtime DSNs. The operator reads
+the supplied passwords from these files; it does not generate a different secret
+or write credentials to stdout. Use those same runtime files in subsequent
+operator and receiver configurations. The wrapper is at most 64 KiB, each DSN at
+most 8 KiB. All normal pin privacy/no-symlink/hash rules apply.
+
+Run canonical `just db-up` first with the existing explicit administrator
+credential. Schema revision 42 is required. All three DSNs must name the same
+explicit database and identical literal loopback IP/nonzero port, with distinct
+administrator/app/receiver login names. Names match `[a-z][a-z0-9_]{0,62}` and
+exclude the `pg_` prefix and Engram capability names. Passwords are explicit, nonempty,
+at most 1024 bytes without NUL; the two runtime passwords must differ. DSN
+`options` are forbidden. The administrator must be a direct SUPERUSER session;
+CREATEROLE alone is insufficient.
+
+This bounded operation supports one Engram database in a dedicated trusted local
+cluster with quiescent administrative role/HBA configuration and no additional
+query-audit hooks. It refuses foreign-database or shared-object references of
+canonical capabilities, direct runtime object privileges/ownership, role settings,
+unsafe attributes and extra memberships. It preserves same-database canonical
+ownership, including the consent receiver's existing private consent function.
+PUBLIC privileges and network/HBA deployment remain administrator-owned; the
+operator does not rewrite or reload HBA. Both actual credentials must reconnect,
+and wrong-password attempts must be refused by authentication. Trust-only HBA
+cannot produce a successful provisioning receipt.
+
+One transaction creates two new LOGIN/NOSUPERUSER/NOCREATEDB/NOCREATEROLE/
+NOINHERIT/NOREPLICATION/NOBYPASSRLS roles and grants each exactly its existing
+`engram_app` or `engram_consent_receiver` capability with ADMIN FALSE, INHERIT
+FALSE, SET TRUE. The immutable private audit records cluster/database, exact role
+and membership OIDs, actual grantor/provisioner and private input/verifier hashes.
+No app/receiver/PUBLIC access to that audit is granted. Unregistered collisions
+are conflicts; no existing role or password is adopted, altered or rotated.
+Exact retries compare the original command and live catalog identities, including
+password verifier and membership identity; they never repair drift. Canonical
+`just db-health` accepts only these exact audited service memberships.
+
+The existing locked PostgreSQL SCRAM helper supplies the salted verifier. Plain
+passwords never enter SQL. The operator suppresses ordinary statement, duration,
+error/parameter logging and activity text on its dedicated administrator session
+before BEGIN; the binary installs no driver logger. This is not protection from
+the trusted superuser, extra audit extensions or crash dumps.
+
+The whole operation has a thirty-second deadline. Success is the closed receipt
+`engram.local-homewalk-runtime-logins-receipt/v1`, `status:PROVISIONED`, and an
+opaque UUIDv7 `provisioning_id`. It means credential provisioning and checks
+completed at that operation, not current consent, receiver readiness or memory
+authorization. Commit/reconnect/output ambiguity returns `OUTCOME_UNKNOWN`;
+retry the same exact private wrapper and credential bytes. Invalid input,
+unprivileged administration and live collision/drift return INVALID_CONFIGURATION,
+ACCESS_DENIED and CONFLICT respectively; unavailable storage returns
+STORAGE_UNAVAILABLE. The caller must drain output; output backpressure is outside
+the mutation deadline. No scope, actor, Event, consent, grant, Entity, Claim or
+Belief is created by this command.
+
 ## Explicit scope and policy
 
 `initialize-scope` consumes contract `engram.local-homewalk-scope/v1` with:

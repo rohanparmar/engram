@@ -125,6 +125,17 @@ could `SET ROLE` then choose trusted GUC context. Future identity provisioning
 must deliberately revise this invariant in an append migration before granting
 an explicit, audited service membership.
 
+Migration `0042` adds that narrow local exception: the public
+[`provision-runtime-logins` operator](../specs/homewalk-demo/v1/local-operator.md#runtime-credentials)
+creates one exact, private-audited app/consent runtime pair in a dedicated local
+cluster. All capabilities remain NOLOGIN with safe attributes; new service
+memberships have ADMIN FALSE, INHERIT FALSE and SET TRUE. Health accepts only the
+immutable recorded role/membership identities, verifier fingerprints and exact
+live catalog conditions. Without that receipt all service membership remains
+forbidden. This does not allow arbitrary shared-cluster adoption, password
+rotation, silent startup provisioning, consent grants or product authorization.
+Historical migrations are unchanged.
+
 Because PostgreSQL roles are cluster-global, an existing same-name role is
 reused only when it already has the exact safe boolean attributes and no
 membership edges. Unsafe collisions fail before any role alteration or product

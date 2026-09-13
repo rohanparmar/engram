@@ -138,6 +138,12 @@ for this new native mode. The observed database name, server address and port
 must also match. Merely matching Docker-internal server values is insufficient.
 HUMAN-only app connections retain the existing local-host validation.
 
+The explicitly administered [runtime-login operator](local-operator.md#runtime-credentials)
+provides the supported creation path after canonical migration 0042. It creates
+one exact private-audited app/receiver pair in a dedicated local cluster, checks
+real credentials and password refusal, and leaves scope/policy/consent/grant
+provisioning to their existing owners. Startup itself remains read-only.
+
 The app login must be a member of `engram_app` and not the receiver role; the
 receiver must be a member of `engram_consent_receiver` and not the app role.
 Actual session/current user must agree. Direct or inherited SUPERUSER, CREATEDB,

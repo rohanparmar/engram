@@ -693,6 +693,7 @@ dependencies = [
  "hyper-util",
  "opentelemetry",
  "opentelemetry_sdk",
+ "postgres-protocol",
  "prost",
  "prost-types",
  "rcgen",

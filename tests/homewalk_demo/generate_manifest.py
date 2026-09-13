@@ -9,6 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-local-runtime-logins-v1.schema.json",
+    "db/migrations/0042_homewalk_runtime_logins.sql",
+    "services/hub/src/homewalk/startup/operator/runtime_logins.rs",
+    "services/hub/tests/homewalk_runtime_logins.rs",
+    "tests/homewalk_demo/runtime_logins_postgres.sh",
+    "tests/homewalk_demo/runtime_logins_psql.sh",
     "config/schema/homewalk-local-consent-operator-v1.schema.json",
     "db/migrations/0041_homewalk_consent_source_reads.sql",
     "services/hub/src/homewalk/startup/operator/consent.rs",

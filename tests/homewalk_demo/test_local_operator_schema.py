@@ -10,6 +10,43 @@ from test_local_receiving import at, objects
 
 
 class LocalOperatorSchema(unittest.TestCase):
+    def test_runtime_login_request_and_nonsecret_receipt_are_closed(self):
+        root = Path(__file__).resolve().parents[2]
+        schema = json.loads(
+            (root / "config/schema/homewalk-local-runtime-logins-v1.schema.json").read_text()
+        )
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema)
+        pin = {"path": "/run/engram/explicit.private", "sha256": "ab" * 32}
+        request = {
+            "contract_version": "engram.local-homewalk-runtime-logins/v1",
+            "database": pin,
+            "app_database": pin,
+            "consent_database": pin,
+        }
+        validator.validate(request)
+        for path, fields in objects(request):
+            changed = copy.deepcopy(request)
+            at(changed, path)["grant_consent"] = True
+            self.assertFalse(validator.is_valid(changed))
+            for field in fields:
+                changed = copy.deepcopy(request)
+                del at(changed, path)[field]
+                self.assertFalse(validator.is_valid(changed))
+        for field, value in (("path", "relative"), ("path", "/bad\npath"), ("sha256", "AB" * 32)):
+            changed = copy.deepcopy(request)
+            changed["database"][field] = value
+            self.assertFalse(validator.is_valid(changed))
+        receipt = {
+            "contract_version": "engram.local-homewalk-runtime-logins-receipt/v1",
+            "status": "PROVISIONED",
+            "provisioning_id": "01950000-0000-7000-8000-000000000601",
+        }
+        receipt_validator = Draft202012Validator(schema["$defs"]["receipt"])
+        receipt_validator.validate(receipt)
+        for field in ("password", "dsn", "request_sha256", "verifier_sha256", "scope"):
+            self.assertFalse(receipt_validator.is_valid(receipt | {field: "private"}))
+
     def test_explicit_commands_without_implicit_trust(self):
         root = Path(__file__).resolve().parents[2]
         schema = json.loads(

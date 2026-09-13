@@ -1,6 +1,7 @@
 //! Explicit local operator commands. Never invoked by receiver startup.
 mod capability;
 mod consent;
+mod runtime_logins;
 mod source_policy;
 pub use capability::{
     issue_capability, revoke_capability, LocalCapabilityReceipt, LocalRevocationReceipt,
@@ -9,6 +10,7 @@ pub use consent::{
     admit_consent_source, change_consent, ConsentOperation, LocalConsentReceipt,
     LocalConsentSourceReceipt,
 };
+pub use runtime_logins::{provision_runtime_logins, LocalRuntimeLoginsReceipt};
 pub use source_policy::{install_source_policy, LocalSourcePolicyReceipt};
 
 use std::collections::BTreeSet;
