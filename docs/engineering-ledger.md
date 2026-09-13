@@ -16605,3 +16605,19 @@ after public withdrawal. Capability expiry and canonical inventory are checked;
 no retained summary or alternate retrieval store is added. Actual conversational
 proof, root gates and independent reviews are pending. No producer source,
 production contract, qualification, policy or joint acceptance changes.
+
+- The first full Homewalk Python run passes 187 tests in 75.142 s. Standards
+  review identifies a host stdout shutdown failure, reproduced for query and
+  evidence as exit 120 with an untyped BrokenPipeError (two subcase failures,
+  1.131 s). Reusing the command's stdout redirection gives three passing host
+  tests in 2.927 s. Completed authorized evidence survives post-publication
+  output loss; task-report wording now preserves that distinction. Full root
+  gates and the actual conversational run remain pending.
+
+- Spec review also identifies a checkpoint publication race and unbounded special
+  file read. A real partial-nonce read reproduces rejection; atomic ready
+  publication and bounded nonblocking regular-file reads fix the handoff.
+  Two compiled tests pass in 0.01 s, including FIFO/symlink refusal. The initial
+  attempt used a rustix FIFO creator unavailable on macOS; the host's observed
+  `mkfifo` utility creates the test FIFO instead. No new production dependency.
+  Fixed correction review, configured model proof and full gates remain pending.

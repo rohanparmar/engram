@@ -128,7 +128,7 @@ an installed command test alone does not prove fresh-agent or joint acceptance.
 
 The existing configured image-history case accepts the optional
 `ENGRAM_MEMORY_CONSUMER_CONTROL` environment variable, an absolute, empty,
-operator-owned mode-0700 directory. Run only
+operator-owned local mode-0700 directory. Run only
 `native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history`
 through `tests/site-ledger/postgres.sh` with the normal pinned test environment.
 Without this variable the case remains automated and opens no consumer host.
@@ -149,12 +149,18 @@ PYTHON -I LAUNCHER evidence RETURNED_OBJECT_UUID RETURNED_ASSERTION_EVENT_UUID
 private credentials and new evidence output paths. Query output remains the
 existing JSON; successful evidence output contains `teaching` (the existing
 selected item) and `evidence_file` (the private completed MCAP). The consumer
+must treat host output loss as a failed call; an MCAP already published by the
+successful child read remains a historical artifact. The consumer
 must use only these calls, with no fixture, private context or direct database
 reads. This instruction-bound test is not an adversarial filesystem sandbox.
 
 The runner retains the exact empty prompt, new conversation identity, tool
 calls/results and attributed answer separately. It then writes the exact ready
-file's `completion_nonce` bytes, without a newline, to `authorized-done`. The
+file's `completion_nonce` bytes, without a newline, to the regular file
+`authorized-done`. Ready JSON is published atomically. Completion reads are
+nonblocking/no-follow and limited to the nonce length plus one; a matching
+incomplete write waits within the phase deadline. Other bytes or special files
+fail the checkpoint. The
 case rechecks a public read, performs the public participant withdrawal and
 verifies query/evidence denial with no new artifact. At `withdrawn-ready.json`,
 start another empty conversation with no previous protected outputs or summary.

@@ -43,7 +43,7 @@ def prepare_context(directory, scope, base):
     return context
 
 
-def invoke(context, *arguments):
+def invoke(context, *arguments, stdout=subprocess.PIPE):
     environment = os.environ.copy()
     environment["PYTHONPATH"] = os.pathsep.join((str(ROOT / "python"), str(ROOT / "gen/python")))
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -60,13 +60,55 @@ def invoke(context, *arguments):
         ],
         cwd=context.parent,
         env=environment,
-        capture_output=True,
+        stdout=stdout,
+        stderr=subprocess.PIPE,
         timeout=50,
         check=False,
     )
 
 
 class FreshMemoryToolTests(unittest.TestCase):
+    def test_output_loss_is_typed_and_preserves_completed_evidence(self):
+        scope, report, source, raw = sample()
+        item = report["items"][0]
+        for operation in ("query", "evidence"):
+            replies = [reply(report)]
+            vary = [MEMORY_VARY]
+            arguments = ["query", "camera / α"]
+            if operation == "evidence":
+                replies += success(source, raw)
+                vary += [EVIDENCE_VARY, EVIDENCE_VARY]
+                arguments = [
+                    "evidence",
+                    item["effects"]["object_entity_id"],
+                    item["effects"]["assertion_event_id"],
+                ]
+            with (
+                self.subTest(operation=operation),
+                tempfile.TemporaryDirectory() as temporary,
+                peer(replies, vary=vary) as (base, requests),
+            ):
+                directory = Path(temporary)
+                context = prepare_context(directory, scope, base)
+                reader, writer = os.pipe()
+                os.close(reader)
+                try:
+                    result = invoke(context, *arguments, stdout=writer)
+                finally:
+                    os.close(writer)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIsNone(result.stdout)
+                self.assertEqual(
+                    json.loads(result.stderr),
+                    {"error": {"code": "OUTPUT_UNAVAILABLE", "outcome_unknown": False}},
+                )
+                self.assertEqual(len(requests), len(replies))
+                artifacts = list(directory.glob("*.mcap"))
+                self.assertEqual(len(artifacts), int(operation == "evidence"))
+                if artifacts:
+                    self.assertEqual(artifacts[0].read_bytes(), raw)
+                    self.assertEqual(artifacts[0].stat().st_mode & 0o777, 0o600)
+
     def test_fixed_private_context_and_fresh_denial_without_cached_facts(self):
         scope, report, _, _ = sample()
         denied = HomewalkFailure(code=ENGRAM_ERROR_CODE_UNAUTHORIZED, reason=3).SerializeToString()

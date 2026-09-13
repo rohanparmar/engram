@@ -98,4 +98,6 @@ def run_tool(context_path, arguments):
         sys.stdout.buffer.flush()
         return 0
     except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
+        with open(os.devnull, "wb") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
         return failure("OUTPUT_UNAVAILABLE", 1)

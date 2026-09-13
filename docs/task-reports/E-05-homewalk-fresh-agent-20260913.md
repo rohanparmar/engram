@@ -28,7 +28,9 @@ The per-run host uses the existing `engram-memory` command in a fresh bounded
 process. Its private operator context fixes executable/API/Scope/credentials;
 model arguments can select only query name/ID or evidence IDs. Query JSON is
 unchanged. Evidence returns the existing item plus a new private MCAP path only
-after all current public reads succeed. Failures return no facts or new artifact.
+after all current public reads succeed. Denied or unavailable public reads return
+no facts or new artifact. Host output failure after an authorized evidence read
+retains the completed private artifact, as the installed command contract requires.
 
 Synthetic HTTP host tests: query RED (missing host, 1 failure in 0.508 s) then
 GREEN (1 pass in 0.754 s); evidence RED (unsupported operation, two subcase
@@ -62,3 +64,47 @@ placeholder was removed, and `pnpm install --frozen-lockfile --ignore-scripts`
 passes using the cached pinned packages. No lifecycle script or dependency
 policy was approved or changed. Lint, compiled receiver proof and full test
 remain pending while the base PR234 full database gate runs alone.
+
+## Review correction: host output loss
+
+At fixed candidate `1a6bcc4bec6ed07b8b85d2d3d9f07f14c1955d0a`, all 187
+Homewalk Python tests pass in 75.142 s
+(`/tmp/engram-fresh-agent-python-1a6bcc4.log`). Standards review then identified
+the host's own closed-stdout boundary: both real subprocess query/evidence
+subcases return exit 120 with an untyped interpreter-shutdown diagnostic instead
+of the intended typed exit 1. This RED is observed in 1.131 s in
+`/tmp/engram-fresh-agent-output-loss-red.log`.
+
+The host now uses the existing installed command's stdout redirection on its
+error path, preventing the second flush. All three host tests pass in 2.927 s
+(`/tmp/engram-fresh-agent-output-loss-green.log`), including exact typed failure
+and preservation of the already authorized mode-0600 evidence artifact after
+host output loss. The report and shared guide explicitly distinguish this from
+denied/unavailable public reads, which create no new artifact. No production
+SDK or receiver behavior changed.
+
+## Review correction: bounded checkpoint publication
+
+Spec review at 1a6bcc4 also identified blocking/unlimited completion reads and
+ordinary partial-publication races. The real filesystem regression reproduces
+rejection of a valid incomplete nonce (one failure, 0.00 s after the initial
+80-second single-job compile) in
+`/tmp/engram-fresh-agent-completion-partial-red.log`. Ready JSON is now published
+atomically, and the existing rustix dependency opens completion files with
+nonblocking/no-follow flags, requires a regular file, reads at most nonce length
+plus one, and waits through a matching partial prefix within the phase timeout.
+
+Both compiled handoff tests pass in 0.01 s after a 12.52-second build:
+`/tmp/engram-fresh-agent-completion-green-2.log`. They cover missing/partial/full/
+wrong completion bytes and real FIFO/symlink rejection without a writer. The
+first GREEN attempt did not compile because rustix's `mkfifoat` is unavailable
+on macOS; the test now uses the observed `/usr/bin/mkfifo` host utility. That
+compile failure is retained in `/tmp/engram-fresh-agent-completion-green.log`.
+Production dependencies and behavior remain unchanged. Database gates are
+serialized; this focused compile/test uses one build job and no database.
+
+Initial fixed-point reports are
+`/tmp/engram-fresh-agent-standards-1a6bcc4.md` (P2 output loss, P3 artifact wording)
+and `/tmp/engram-fresh-agent-spec-1a6bcc4.md` (P2 output loss, P2 file handoff).
+Correction review closure, full gates and actual conversational evidence remain
+pending. The completion nonce alone is still not a model receipt.

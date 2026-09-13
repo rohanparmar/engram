@@ -2,10 +2,11 @@
 //! A completed barrier is not proof that a model ran; retain its tool transcript.
 use engram_core::proto::Scope;
 use prost::Message;
+use rustix::fs::{Mode, OFlags};
 use serde_json::json;
 use std::{
     fs::{self, OpenOptions},
-    io::Write,
+    io::{Read, Write},
     os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     time::Duration,
@@ -27,6 +28,32 @@ fn write_new(path: &Path, bytes: &[u8]) {
         .unwrap();
     file.write_all(bytes).unwrap();
     file.sync_all().unwrap();
+}
+
+fn completed(path: &Path, nonce: &str) -> bool {
+    let descriptor = match rustix::fs::open(
+        path,
+        OFlags::RDONLY | OFlags::NONBLOCK | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        Mode::empty(),
+    ) {
+        Ok(descriptor) => descriptor,
+        Err(rustix::io::Errno::NOENT) => return false,
+        Err(error) => panic!("consumer completion unavailable: {error}"),
+    };
+    let file = fs::File::from(descriptor);
+    assert!(
+        file.metadata().unwrap().is_file(),
+        "completion must be a regular file"
+    );
+    let mut bytes = Vec::new();
+    file.take(u64::try_from(nonce.len()).unwrap() + 1)
+        .read_to_end(&mut bytes)
+        .unwrap();
+    assert!(
+        nonce.as_bytes().starts_with(&bytes),
+        "exact per-phase completion nonce"
+    );
+    bytes.len() == nonce.len()
 }
 
 impl Consumer {
@@ -81,28 +108,59 @@ impl Consumer {
             "python": self.python,
             "launcher": self.directory.join("tool.py"),
         });
-        write_new(
-            &self.directory.join(format!("{phase}-ready.json")),
-            &serde_json::to_vec(&ready).unwrap(),
-        );
+        let staged = self.directory.join(format!("{phase}-ready.partial"));
+        write_new(&staged, &serde_json::to_vec(&ready).unwrap());
+        fs::hard_link(&staged, self.directory.join(format!("{phase}-ready.json"))).unwrap();
+        fs::remove_file(staged).unwrap();
         println!("External consumer checkpoint ready: {phase}");
         tokio::time::timeout(Duration::from_secs(90), async {
             loop {
-                match fs::read(self.directory.join(format!("{phase}-done"))) {
-                    Ok(bytes) => {
-                        assert_eq!(bytes, nonce.as_bytes(), "exact per-phase completion nonce");
-                        break;
-                    }
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                        tokio::time::sleep(Duration::from_millis(250)).await;
-                    }
-                    Err(error) => panic!("consumer completion unavailable: {error}"),
+                if completed(&self.directory.join(format!("{phase}-done")), &nonce) {
+                    break;
                 }
+                tokio::time::sleep(Duration::from_millis(250)).await;
             }
         })
         .await
         .expect("external consumer must finish within its 90-second phase");
     }
+}
+
+#[test]
+fn consumer_completion_tolerates_partial_publication_without_accepting_other_bytes() {
+    let directory =
+        std::env::temp_dir().join(format!("engram-consumer-publish-{}", Uuid::now_v7()));
+    fs::create_dir(&directory).unwrap();
+    let owned = super::fixture::Directory(directory);
+    let path = owned.0.join("done");
+    let nonce = "00000000-0000-7000-8000-000000000001";
+    assert!(!completed(&path, nonce));
+    write_new(&path, &nonce.as_bytes()[..8]);
+    assert!(!completed(&path, nonce));
+    fs::write(&path, nonce).unwrap();
+    assert!(completed(&path, nonce));
+    fs::write(&path, format!("{nonce}x")).unwrap();
+    assert!(std::panic::catch_unwind(|| completed(&path, nonce)).is_err());
+}
+
+#[test]
+fn consumer_completion_refuses_fifo_and_symlink_without_waiting_for_a_writer() {
+    let directory =
+        std::env::temp_dir().join(format!("engram-consumer-special-{}", Uuid::now_v7()));
+    fs::create_dir(&directory).unwrap();
+    let owned = super::fixture::Directory(directory);
+    let path = owned.0.join("fifo");
+    assert!(std::process::Command::new("mkfifo")
+        .arg(&path)
+        .status()
+        .unwrap()
+        .success());
+    assert!(std::panic::catch_unwind(|| completed(&path, "nonce")).is_err());
+    let target = owned.0.join("target");
+    write_new(&target, b"nonce");
+    let link = owned.0.join("link");
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    assert!(std::panic::catch_unwind(|| completed(&link, "nonce")).is_err());
 }
 
 impl Drop for Consumer {

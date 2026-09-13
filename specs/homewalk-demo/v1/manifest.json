@@ -1402,7 +1402,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/consumer.rs",
-      "sha256": "3181e2d728b82de3607473cf11ab21281e275c7f3664067212c6017e4e21aaa4"
+      "sha256": "a79ae515b93ec640a196163fa2b6fb38f2e0bc27d93c8111a3d7b3dfbd320dbb"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/original.rs",
@@ -1958,7 +1958,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "e2fed7da9a04cbf3b90cbcda3f5bec5cc66bc01035cd8895f0f593ff0629e658"
+      "sha256": "07cccf8e2113c59b2ce29c88304c9e116ebdaf3977a4944674ad6f06d62bebac"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -2050,7 +2050,7 @@
     },
     {
       "path": "tests/homewalk_demo/fresh_memory_tool.py",
-      "sha256": "0f79012db1493825337decce95d103253da87b1fadb69ad4ae21a9b4aca7c9c2"
+      "sha256": "a64f88bcc4776097dbd0c04b2d855f294fad20ec9e6da9baa45426cc639f59b5"
     },
     {
       "path": "tests/homewalk_demo/generate_current_consent.py",
@@ -2226,7 +2226,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_fresh_memory_tool.py",
-      "sha256": "3ec0c1ab86fbaa05f40db77515c29b4cf757aac01d576686f3a2c5917d2bba47"
+      "sha256": "5d16e547f0bc21bb146905b9e5f2990e5ab132b0b1c74c13b53494487895838d"
     },
     {
       "path": "tests/homewalk_demo/test_human_teaching.py",
