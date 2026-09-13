@@ -58,7 +58,7 @@ impl View<'_, '_> {
         let common = self.attachment(self.role("STREAM_INDEX")?.0)?;
         let build = &metadata["build"];
         let runtime = &metadata["runtime_manifest"];
-        check_build(build, true)?;
+        check_build(build, Some(self.projector_revision))?;
         check(
             runtime
                 == &json!({"schema_version":"homewalk.package-projection-runtime/v1",
@@ -246,7 +246,7 @@ impl View<'_, '_> {
     }
 }
 
-pub(super) fn check_build(build: &Value, projector: bool) -> Result<(), Error> {
+pub(super) fn check_build(build: &Value, projector_revision: Option<&str>) -> Result<(), Error> {
     let revision = text(&build["vcsRevision"])?;
     check(
         revision.len() == 40
@@ -254,8 +254,8 @@ pub(super) fn check_build(build: &Value, projector: bool) -> Result<(), Error> {
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
     )?;
-    if projector {
-        check(revision == "8f16d1ba6fe126491ec7607e3101cafb6a4f423d")?;
+    if let Some(expected) = projector_revision {
+        check(revision == expected)?;
     }
     check(
         build

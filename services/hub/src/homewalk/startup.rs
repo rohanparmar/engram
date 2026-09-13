@@ -46,6 +46,7 @@ pub struct LocalReceivingStartup {
     human: Option<HumanTeachingAdmissionStore>,
     aa9: Option<Aa9SourceAdmissionStore>,
     app: Option<AppSourceAdmissionStore>,
+    app_2271d48: Option<AppSourceAdmissionStore>,
 }
 
 impl LocalReceivingStartup {
@@ -225,6 +226,7 @@ impl LocalReceivingStartup {
         if (!config.human_teaching_assertions
             && !config.aa9_source_verification
             && !config.app_source_verification
+            && !config.app_2271d48_source_verification
             && config.native_import.is_none())
             || (native_read_only && config.native_import.is_none())
         {
@@ -247,6 +249,7 @@ impl LocalReceivingStartup {
                     &identity,
                     config.allow_aa9_native,
                     config.allow_app_native,
+                    config.allow_app_2271d48_native,
                 )
                 .await?,
             )
@@ -304,11 +307,29 @@ impl LocalReceivingStartup {
         } else {
             None
         };
+        let app_2271d48 = if config.app_2271d48_source_verification && !native_read_only {
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                policy.exact_bytes().to_vec().into_boxed_slice(),
+            )
+            .map_err(|_| Error)?;
+            Some(
+                AppSourceAdmissionStore::open_local_2271d48_candidate(
+                    app_database,
+                    context.clone(),
+                    policy,
+                )
+                .await
+                .map_err(|_| Error)?,
+            )
+        } else {
+            None
+        };
         Ok(Self {
             native,
             human,
             aa9,
             app,
+            app_2271d48,
         })
     }
 
@@ -335,6 +356,11 @@ impl LocalReceivingStartup {
                 Mutex::new(app),
             )));
         }
+        if let Some(app) = self.app_2271d48 {
+            router = router.merge(crate::http::homewalk::app_2271d48_source_router(Arc::new(
+                Mutex::new(app),
+            )));
+        }
         router
     }
 }
@@ -345,6 +371,7 @@ async fn native_owner(
     app: &database::Identity,
     allow_aa9: bool,
     allow_app: bool,
+    allow_app_2271d48: bool,
 ) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
     let limits = config.limits.checked()?;
     pins::path(&config.document_root)?;
@@ -352,7 +379,14 @@ async fn native_owner(
     let policy = access::Policy::new(context, config.evidence_access)?;
     let profile = WorldMemoryProfile::decode_exact(config.world_profile.read(65_536, false).await?)
         .map_err(|_| Error)?;
-    let installation = installation(config.installation, context, allow_aa9, allow_app).await?;
+    let installation = installation(
+        config.installation,
+        context,
+        allow_aa9,
+        allow_app,
+        allow_app_2271d48,
+    )
+    .await?;
     let authority_wire = config.consent_authority.read(65_536, false).await?;
     let authority = match installation.native_profile() {
         super::native_profile::NativeProfile::Fceb11b => {
@@ -363,6 +397,9 @@ async fn native_owner(
         }
         super::native_profile::NativeProfile::App8f16d1b => {
             InstalledConsentAuthority::decode_app(&authority_wire)
+        }
+        super::native_profile::NativeProfile::App2271d48 => {
+            InstalledConsentAuthority::decode_app_2271d48(&authority_wire)
         }
     }
     .map_err(|_| Error)?;
@@ -398,6 +435,7 @@ async fn installation(
     context: &LocalHomewalkContext,
     allow_aa9: bool,
     allow_app: bool,
+    allow_app_2271d48: bool,
 ) -> Result<NativeVerifierInstallation, Error> {
     let maximum = wire::bounded(config.maximum_artifact_bytes, 67_108_864)?;
     let (descriptor_ref, descriptor) = config.descriptor.read(16_384).await?;
@@ -416,6 +454,9 @@ async fn installation(
         }
         Some("engram.homewalk-native-installation/v3") if allow_app => {
             NativeVerifierInstallation::from_app_retained
+        }
+        Some("engram.homewalk-native-installation/v4") if allow_app_2271d48 => {
+            NativeVerifierInstallation::from_app_2271d48_retained
         }
         _ => return Err(Error),
     };

@@ -110,7 +110,7 @@ fn aa9_consent_authority_has_a_distinct_exact_hash_and_refuses_mixed_versions() 
 }
 
 #[test]
-fn app_installation_and_current_authority_require_their_exact_unsigned_profile() {
+fn app_installations_require_their_exact_unsigned_profile() {
     let fixture: Value = serde_json::from_str(include_str!(
         "../../../specs/homewalk-demo/v1/fixtures/native-installation.json"
     ))
@@ -126,17 +126,17 @@ fn app_installation_and_current_authority_require_their_exact_unsigned_profile()
     };
     let verifier_reference = reference(&original["verifier_artifact"]);
     let policy_reference = reference(&original["export_policy"]);
-    let install = |body: &Value, app: bool, hmac: bool| {
+    let install = |body: &Value, profile: u8, hmac: bool| {
         let wire = serde_json::to_vec(body).unwrap();
         let descriptor = ArtifactVersion {
             name: body["name"].as_str().unwrap().into(),
             version: body["version"].as_str().unwrap().into(),
             content_hash: Sha256::digest(&wire).to_vec(),
         };
-        let constructor = if app {
-            NativeVerifierInstallation::from_app_retained
-        } else {
-            NativeVerifierInstallation::from_retained
+        let constructor = match profile {
+            3 => NativeVerifierInstallation::from_app_retained,
+            4 => NativeVerifierInstallation::from_app_2271d48_retained,
+            _ => NativeVerifierInstallation::from_retained,
         };
         constructor(
             RetainedNativeArtifact {
@@ -155,23 +155,46 @@ fn app_installation_and_current_authority_require_their_exact_unsigned_profile()
             1_048_576,
         )
     };
-    assert!(install(&original, true, false).is_err());
+    assert!(install(&original, 3, false).is_err());
     let mut app = original.clone();
     app["contract_version"] = "engram.homewalk-native-installation/v3".into();
     app["homewalk_revision"] = "8f16d1ba6fe126491ec7607e3101cafb6a4f423d".into();
     app["native_profile"] = "homewalk-8f16d1b-app-verification/v1".into();
-    let installed = install(&app, true, false).unwrap();
+    let installed = install(&app, 3, false).unwrap();
     assert_eq!(installed.verifier_bytes(), verifier);
     assert_eq!(installed.export_policy_bytes(), policy);
-    assert!(install(&app, false, false).is_err());
-    assert!(install(&app, true, true).is_err());
+    assert!(install(&app, 1, false).is_err());
+    assert!(install(&app, 3, true).is_err());
     for key in ["contract_version", "homewalk_revision", "native_profile"] {
         let mut mixed = app.clone();
         mixed[key] = original[key].clone();
-        assert!(install(&mixed, true, false).is_err());
+        assert!(install(&mixed, 3, false).is_err());
     }
+    let mut current = app.clone();
+    current["contract_version"] = "engram.homewalk-native-installation/v4".into();
+    current["homewalk_revision"] = "2271d4846bd3dd2ddcad544d68ef7118fefadfe2".into();
+    current["native_profile"] = "homewalk-2271d48-app-verification/v1".into();
+    let installed = install(&current, 4, false).unwrap();
+    assert_eq!(installed.verifier_bytes(), verifier);
+    assert_eq!(installed.export_policy_bytes(), policy);
+    assert!(install(&current, 3, false).is_err());
+    assert!(install(&app, 4, false).is_err());
+    assert!(install(&current, 4, true).is_err());
+    for key in ["contract_version", "homewalk_revision", "native_profile"] {
+        let mut mixed = current.clone();
+        mixed[key] = app[key].clone();
+        assert!(install(&mixed, 4, false).is_err(), "{key}");
+    }
+    current["authentication"] =
+        serde_json::json!({"mode":"HMAC_SHA256_V1","key_id":"synthetic-key"});
+    assert!(install(&current, 4, true).is_err());
+    assert!(install(&current, 4, false).is_err());
     app["authentication"] = serde_json::json!({"mode":"HMAC_SHA256_V1","key_id":"synthetic-key"});
-    assert!(install(&app, true, true).is_err());
+    assert!(install(&app, 3, true).is_err());
+}
+
+#[test]
+fn app_current_authorities_require_separate_hashes_and_exact_profiles() {
     let original: Value = serde_json::from_str(include_str!(
         "../../../specs/homewalk-demo/v1/fixtures/current-consent-profile.json"
     ))
@@ -191,6 +214,34 @@ fn app_installation_and_current_authority_require_their_exact_unsigned_profile()
         mixed[key] = original[key].clone();
         assert!(
             InstalledConsentAuthority::decode_app(&serde_json::to_vec(&mixed).unwrap()).is_err()
+        );
+    }
+    let mut current = app.clone();
+    current["contract_version"] = "engram.current-consent-authority/v4".into();
+    current["native_revision"] = "2271d4846bd3dd2ddcad544d68ef7118fefadfe2".into();
+    let current_wire = serde_json::to_vec(&current).unwrap();
+    let authority = InstalledConsentAuthority::decode_app_2271d48(&current_wire).unwrap();
+    assert_eq!(
+        authority.sha256().as_slice(),
+        Sha256::digest(&current_wire).as_slice()
+    );
+    assert_ne!(
+        authority.sha256(),
+        InstalledConsentAuthority::decode_app(&wire)
+            .unwrap()
+            .sha256()
+    );
+    assert!(InstalledConsentAuthority::decode_app_2271d48(&wire).is_err());
+    assert!(InstalledConsentAuthority::decode_app(&current_wire).is_err());
+    assert!(InstalledConsentAuthority::decode_aa9(&current_wire).is_err());
+    assert!(InstalledConsentAuthority::decode(&current_wire).is_err());
+    for key in ["contract_version", "native_revision"] {
+        let mut mixed = current.clone();
+        mixed[key] = app[key].clone();
+        assert!(
+            InstalledConsentAuthority::decode_app_2271d48(&serde_json::to_vec(&mixed).unwrap())
+                .is_err(),
+            "{key}"
         );
     }
 }

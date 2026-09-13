@@ -21,9 +21,11 @@ use super::{
 pub(super) struct Receiving {
     pub allow_aa9_native: bool,
     pub allow_app_native: bool,
+    pub allow_app_2271d48_native: bool,
     pub human_teaching_assertions: bool,
     pub aa9_source_verification: bool,
     pub app_source_verification: bool,
+    pub app_2271d48_source_verification: bool,
     pub native_import: Option<Native>,
 }
 
@@ -33,6 +35,7 @@ enum ReceivingVersion {
     Original(OriginalReceiving),
     Aa9(Aa9Receiving),
     App(AppReceiving),
+    App2271d48(App2271d48Receiving),
 }
 
 #[derive(Deserialize)]
@@ -62,6 +65,21 @@ struct AppReceiving {
     native_import: Option<Native>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "four independent explicit admission opt-ins are required by the closed receiving/v4 contract"
+)]
+struct App2271d48Receiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    aa9_source_verification: bool,
+    app_source_verification: bool,
+    app_2271d48_source_verification: bool,
+    native_import: Option<Native>,
+}
+
 impl<'de> Deserialize<'de> for Receiving {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         match ReceivingVersion::deserialize(deserializer)? {
@@ -71,9 +89,11 @@ impl<'de> Deserialize<'de> for Receiving {
                 Ok(Self {
                     allow_aa9_native: false,
                     allow_app_native: false,
+                    allow_app_2271d48_native: false,
                     human_teaching_assertions: value.human_teaching_assertions,
                     aa9_source_verification: false,
                     app_source_verification: false,
+                    app_2271d48_source_verification: false,
                     native_import: value.native_import,
                 })
             }
@@ -83,9 +103,11 @@ impl<'de> Deserialize<'de> for Receiving {
                 Ok(Self {
                     allow_aa9_native: true,
                     allow_app_native: false,
+                    allow_app_2271d48_native: false,
                     human_teaching_assertions: value.human_teaching_assertions,
                     aa9_source_verification: value.aa9_source_verification,
                     app_source_verification: false,
+                    app_2271d48_source_verification: false,
                     native_import: value.native_import,
                 })
             }
@@ -95,9 +117,25 @@ impl<'de> Deserialize<'de> for Receiving {
                 Ok(Self {
                     allow_aa9_native: true,
                     allow_app_native: true,
+                    allow_app_2271d48_native: false,
                     human_teaching_assertions: value.human_teaching_assertions,
                     aa9_source_verification: value.aa9_source_verification,
                     app_source_verification: value.app_source_verification,
+                    app_2271d48_source_verification: false,
+                    native_import: value.native_import,
+                })
+            }
+            ReceivingVersion::App2271d48(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v4" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: true,
+                    allow_app_native: true,
+                    allow_app_2271d48_native: true,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: value.aa9_source_verification,
+                    app_source_verification: value.app_source_verification,
+                    app_2271d48_source_verification: value.app_2271d48_source_verification,
                     native_import: value.native_import,
                 })
             }

@@ -76,6 +76,14 @@ impl InstalledConsentAuthority {
         Self::decode_profile(wire, NativeProfile::App8f16d1b)
     }
 
+    /// Decode only the separately installed 2271d48 authority/v4 profile.
+    /// Existing enrollments retain their exact prior authority identity.
+    /// # Errors
+    /// Rejects other profiles and all invalid configurations rejected by `decode`.
+    pub fn decode_app_2271d48(wire: &[u8]) -> Result<Self, ConsentError> {
+        Self::decode_profile(wire, NativeProfile::App2271d48)
+    }
+
     fn decode_profile(wire: &[u8], native_profile: NativeProfile) -> Result<Self, ConsentError> {
         if wire.is_empty() || wire.len() > 65_536 {
             return Err(ConsentError::InvalidConfiguration);

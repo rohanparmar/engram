@@ -11,28 +11,37 @@ from test_local_receiving import at, objects
 
 class ConsentOperatorSchema(unittest.TestCase):
     def test_app_commands_require_v2_wrappers_and_v3_authority(self):
+        self.check_app_commands(2, 3)
+
+    def test_2271d48_commands_require_v3_wrappers_and_v4_authority(self):
+        self.check_app_commands(3, 4)
+
+    def check_app_commands(self, wrapper_version, authority_version):
         root = Path(__file__).resolve().parents[2]
         schema = json.loads(
-            (root / "config/schema/homewalk-local-consent-operator-v2.schema.json").read_text()
+            (
+                root
+                / f"config/schema/homewalk-local-consent-operator-v{wrapper_version}.schema.json"
+            ).read_text()
         )
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema)
         pin = {"path": "/run/engram/original.private", "sha256": "ab" * 32}
         commands = [
             {
-                "contract_version": "engram.local-homewalk-consent-source/v2",
+                "contract_version": f"engram.local-homewalk-consent-source/v{wrapper_version}",
                 "source_configuration": pin,
-                "authority_contract": "engram.current-consent-authority/v3",
+                "authority_contract": f"engram.current-consent-authority/v{authority_version}",
                 "authority_profile": pin,
                 "event": pin,
             }
         ]
         commands.extend(
             {
-                "contract_version": "engram.local-homewalk-consent-command/v2",
+                "contract_version": f"engram.local-homewalk-consent-command/v{wrapper_version}",
                 "operation": operation,
                 "database": pin,
-                "authority_contract": "engram.current-consent-authority/v3",
+                "authority_contract": f"engram.current-consent-authority/v{authority_version}",
                 "authority_profile": pin,
                 "command": pin,
                 "signature": pin,
@@ -49,7 +58,7 @@ class ConsentOperatorSchema(unittest.TestCase):
                     changed = copy.deepcopy(command)
                     del at(changed, path)[field]
                     self.assertFalse(validator.is_valid(changed))
-            for version in (1, 2, 4):
+            for version in {1, 2, 3, 4} - {authority_version}:
                 self.assertFalse(
                     validator.is_valid(
                         command
@@ -59,7 +68,11 @@ class ConsentOperatorSchema(unittest.TestCase):
             self.assertFalse(
                 validator.is_valid(
                     command
-                    | {"contract_version": command["contract_version"].replace("/v2", "/v1")}
+                    | {
+                        "contract_version": command["contract_version"].replace(
+                            f"/v{wrapper_version}", "/v1"
+                        )
+                    }
                 )
             )
 

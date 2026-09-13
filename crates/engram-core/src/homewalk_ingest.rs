@@ -31,6 +31,10 @@ pub const AA9_NATIVE_PROFILE: &str = "homewalk-aa9aad6-native-verification/v1";
 pub const APP_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v3";
 /// Fixed app producer contract set, not a claim of source or physical qualification.
 pub const APP_NATIVE_PROFILE: &str = "homewalk-8f16d1b-app-verification/v1";
+/// Explicit unsigned assertion for the separately installed 2271d48 app profile.
+pub const APP_2271D48_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v4";
+/// Fixed 2271d48 producer pairing; the original app decoder remains unchanged.
+pub const APP_2271D48_NATIVE_PROFILE: &str = "homewalk-2271d48-app-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
 /// SHA-256 prefix for the unchanged receipt message with its digest omitted.
@@ -175,6 +179,23 @@ pub fn decode_app_source_verification(
     wire: &[u8],
 ) -> Result<HomewalkSourceVerification, ContractError> {
     let value = decode_verification_profile(wire, APP_VERIFICATION_VERSION, APP_NATIVE_PROFILE)?;
+    check(
+        value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
+    )?;
+    Ok(value)
+}
+
+/// Decode only the explicit unsigned 2271d48 pairing, without source authority.
+/// # Errors
+/// Rejects other profile pairs, native authentication substitution and invalid wire.
+pub fn decode_app_2271d48_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_verification_profile(
+        wire,
+        APP_2271D48_VERIFICATION_VERSION,
+        APP_2271D48_NATIVE_PROFILE,
+    )?;
     check(
         value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
     )?;

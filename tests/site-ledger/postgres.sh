@@ -74,6 +74,7 @@ test_target_for() {
       |current_consent_empty_baseline_malformed_authority \
       |operator::current_consent_public_operator \
       |operator::current_consent_public_operator_aa9 \
+      |operator::current_consent_public_operator_app_2271d48 \
       |operator::current_consent_public_operator_app \
       |source_scope::current_consent_source_reader_has_only_scoped_select)
       printf 'homewalk_current_consent\n'
@@ -244,7 +245,9 @@ test_target_for() {
       |native_startup::native_startup_rejects_nonregular_or_readable_private_files \
       |native_startup::native_startup_rejects_broad_or_shared_database_credentials \
       |native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile \
+      |native_startup::app::app_2271d48_source_route_requires_its_explicit_receiving_profile \
       |native_startup::app::app_source_route_requires_its_explicit_receiving_profile \
+      |native_startup::app::app_2271d48_source_import_rechecks_exact_profiles_before_missing_original_io \
       |native_startup::app::app_source_import_rechecks_exact_profiles_before_missing_original_io \
       |native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart \
       |native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles \
@@ -297,6 +300,7 @@ test_target_for() {
     verified_import_cases::verified_import_retains_outer_command_across_restart_and_version_collisions \
       |reviewed_source_cases::reviewed_source_routes_authorize_before_polling_untrusted_body \
       |aa9_sources::aa9_source_admission_retains_exact_receipts_and_current_authorization \
+      |app_sources::app_2271d48_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization \
       |app_sources::app_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization \
       |reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts \
       |reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts \
@@ -712,6 +716,7 @@ default_tests=(
   current_consent_empty_baseline_malformed_authority
   operator::current_consent_public_operator
   operator::current_consent_public_operator_aa9
+  operator::current_consent_public_operator_app_2271d48
   operator::current_consent_public_operator_app
   source_scope::current_consent_source_reader_has_only_scoped_select
   native_import_retains_verified_stage_across_retry_and_reopen
@@ -878,7 +883,9 @@ default_tests=(
   native_startup::native_startup_rejects_nonregular_or_readable_private_files
   native_startup::native_startup_rejects_broad_or_shared_database_credentials
   native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile
+  native_startup::app::app_2271d48_source_route_requires_its_explicit_receiving_profile
   native_startup::app::app_source_route_requires_its_explicit_receiving_profile
+  native_startup::app::app_2271d48_source_import_rechecks_exact_profiles_before_missing_original_io
   native_startup::app::app_source_import_rechecks_exact_profiles_before_missing_original_io
   native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart
   native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles
@@ -919,6 +926,7 @@ default_tests=(
   review_cases::qualification_cases::retained_containment_uses_verified_measurements
   review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit
   aa9_sources::aa9_source_admission_retains_exact_receipts_and_current_authorization
+  app_sources::app_2271d48_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization
   app_sources::app_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization
   reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts
   reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts

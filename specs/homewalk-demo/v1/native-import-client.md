@@ -290,6 +290,14 @@ Material verification preserves unsigned native status and checks the complete
 retained inventory/MCAP/control closure. A SOURCE_VERIFIED receipt still has no
 Entity, HUMAN Claim, qualified observation or Belief effect.
 
+The [explicit 2271d48 profile](local-receiving.md#explicit-2271d48-app-source)
+uses the same source-only operations with v4 installation/current authority.
+`decode_app_2271d48_source_verification` and
+`decode_app_2271d48_source_import_verification` decode only its v4 assertion pair;
+the old app and aa9 decoders remain unchanged. The current historical-corpus
+binding limitation is recorded in that receiving section. A shape-valid decoder
+result or an original material test does not establish current import permission.
+
 The public Python operations are `reconcile_source_import(...)` and
 `get_source_import(...)` in `engram.homewalk_client`, using the same arguments
 and private capability handling as the existing functions. A separate receipt

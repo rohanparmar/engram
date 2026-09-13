@@ -11,7 +11,9 @@ use crate::homewalk::admission::imports::{evidence_failure_value, ImportEvidence
 use crate::homewalk::admission::native_evidence::{PreparedEvidence, SOURCE_INDEX_LIMITS};
 use crate::homewalk::admission::native_sources::resolve_source_import_for_access;
 use crate::homewalk::admission::{NativeEvidenceSelection, SourceImportEvidence};
-use crate::homewalk::app_source_material::verify_app_source_material;
+use crate::homewalk::app_source_material::{
+    verify_app_2271d48_source_material, verify_app_source_material,
+};
 use crate::homewalk::native_profile::NativeProfile;
 use engram_core::homewalk_native_material::verify_aa9_native_material;
 use engram_core::proto::{HomewalkSourceImportPhase as Phase, HomewalkSourceImportReceipt};
@@ -155,7 +157,11 @@ impl NativeImportOwner {
             }
         }
         // The permit survives cancellation inside blocking material/projection work.
-        let permit = if selected.is_some() || retained.profile() == NativeProfile::App8f16d1b {
+        let permit = if selected.is_some()
+            || matches!(
+                retained.profile(),
+                NativeProfile::App8f16d1b | NativeProfile::App2271d48
+            ) {
             Some(EVIDENCE_WORK.acquire().await.map_err(|_| Error::Database)?)
         } else {
             None
@@ -233,6 +239,9 @@ impl NativeImportOwner {
                 NativeProfile::Aa9aad6 => verify_aa9_native_material(inputs, limits),
                 NativeProfile::App8f16d1b => {
                     verify_app_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
+                }
+                NativeProfile::App2271d48 => {
+                    verify_app_2271d48_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
                 }
                 NativeProfile::Fceb11b => return Err(Error::AccessDenied.into()),
             }?;

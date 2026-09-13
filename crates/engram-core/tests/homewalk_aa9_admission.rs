@@ -34,6 +34,95 @@ fn verification() -> HomewalkSourceVerification {
 }
 
 #[test]
+fn app_2271d48_requires_its_exact_unsigned_pair_without_widening_older_profiles() {
+    use engram_core::homewalk_ingest::decode_app_2271d48_source_verification;
+    let mut value = verification();
+    value.contract_version = "engram.homewalk-source-verification/v4".into();
+    value.native_profile = "homewalk-2271d48-app-verification/v1".into();
+    value.authentication = 1;
+    let wire = value.encode_to_vec();
+    assert_eq!(
+        decode_app_2271d48_source_verification(&wire).unwrap(),
+        value
+    );
+    assert!(decode_source_verification(&wire).is_err());
+    assert!(decode_aa9_source_verification(&wire).is_err());
+    assert!(decode_app_source_verification(&wire).is_err());
+    for field in 0..5 {
+        let mut changed = value.clone();
+        match field {
+            0 => changed.contract_version = "engram.homewalk-source-verification/v3".into(),
+            1 => changed.native_profile = "homewalk-8f16d1b-app-verification/v1".into(),
+            2 => changed.authentication = 2,
+            3 => {
+                changed.documents.pop().unwrap();
+            }
+            _ => changed.archive_byte_count = 0,
+        }
+        assert!(decode_app_2271d48_source_verification(&changed.encode_to_vec()).is_err());
+    }
+    assert!(decode_app_2271d48_source_verification(&verification().encode_to_vec()).is_err());
+    let mut unknown = wire;
+    unknown.extend([0xa2, 0x06, 0x00]);
+    assert!(decode_app_2271d48_source_verification(&unknown).is_err());
+}
+
+#[test]
+fn app_2271d48_registration_preserves_original_wire_and_previous_registry_identities() {
+    use engram_core::homewalk_admission::app_2271d48_source_verification_schema_registrations;
+    let registry = app_2271d48_source_verification_schema_registrations();
+    assert_eq!(registry.len(), 1);
+    let new = registry[0];
+    let old = app_source_verification_schema_registrations()[0];
+    assert_eq!(
+        new.schema_version,
+        "homewalk-source-verification-2271d48-v1"
+    );
+    assert_eq!(new.event_type, old.event_type);
+    assert_eq!(new.payload_type_url, old.payload_type_url);
+    assert_eq!(new.descriptor_sha256, old.descriptor_sha256);
+    assert_ne!(new.validator_manifest_sha256, old.validator_manifest_sha256);
+    let mut value = verification();
+    value.contract_version = "engram.homewalk-source-verification/v4".into();
+    value.native_profile = "homewalk-2271d48-app-verification/v1".into();
+    value.authentication = 1;
+    let mut event =
+        EventEnvelope::decode(include_bytes!("../../../tests/fixtures/golden_event.pb").as_slice())
+            .unwrap();
+    event.event_type = new.event_type.into();
+    event.schema_version = new.schema_version.into();
+    event.payload = Some(prost_types::Any {
+        type_url: new.payload_type_url.into(),
+        value: value.encode_to_vec(),
+    });
+    let envelope = event.encode_to_vec();
+    let admission = SchemaAdmission::new(registry).unwrap();
+    assert_eq!(
+        admission.decode(&envelope).unwrap().original_wire(),
+        envelope
+    );
+    for previous in [
+        source_schema_registrations(),
+        reviewed_source_schema_registrations(),
+        aa9_source_verification_schema_registrations(),
+        app_source_verification_schema_registrations(),
+    ] {
+        assert!(SchemaAdmission::new(previous)
+            .unwrap()
+            .decode(&envelope)
+            .is_err());
+    }
+    event.schema_version = old.schema_version.into();
+    assert!(admission.decode(&event.encode_to_vec()).is_err());
+    assert!(
+        SchemaAdmission::new(app_source_verification_schema_registrations())
+            .unwrap()
+            .decode(&event.encode_to_vec())
+            .is_err()
+    );
+}
+
+#[test]
 fn aa9_profile_is_explicit_and_preserves_old_registry_acceptance() {
     let old = source_verification_schema_registration();
     let registry = aa9_source_verification_schema_registrations();

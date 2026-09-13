@@ -193,6 +193,37 @@ Later Homewalk source commits need their own accepted pin; changing a build
 string is not an upgrade path. Candidate-free teaching, qualified observation
 and joint LOOP-A/B remain unfinished.
 
+### Explicit 2271d48 app source
+
+The separately registered source is
+`2271d4846bd3dd2ddcad544d68ef7118fefadfe2`, with original publication report
+`4a8a6596fa4e9e11d238d3d0c3646a6e484a05e7`. Use
+[receiving v4](../../../config/schema/homewalk-local-receiving-v4.schema.json)
+with all four required booleans. The new `app_2271d48_source_verification` flag
+enables `POST /v1/homewalk/source-verifications/2271d48`; the three prior flags
+retain their meanings. The transport remains `engram.homewalk-app-source-admission/v1`.
+Its signed Event uses outer schema `homewalk-source-verification-2271d48-v1`,
+payload `engram.homewalk-source-verification/v4`, native profile
+`homewalk-2271d48-app-verification/v1`, and native NOT_CONFIGURED (1).
+
+Source import requires [installation v4](../../../config/schema/homewalk-native-installation-v4.schema.json)
+and [authority v4](../../../config/schema/homewalk-current-consent-authority-v4.schema.json)
+with that exact full revision. Previous receiving versions cannot select this
+installation. The same source-only command, evidence reads, bounded full material
+composition and current access rechecks apply. The projector revision is checked
+against the selected profile; relabeling original 2271 bytes as 8f is refused even
+though the manifest input hashes are unchanged. Inspector still mounts no source
+mutation route. The old catalog discrepancy, unknown uncertainty and qualification
+limits above remain explicit; this profile does not accept a later catalog fix.
+
+The retained fixture is an original **SYNTHETIC** producer publication, with
+separately labeled Engram corpus wrapper and synthetic assertion references.
+Its pure material test is not positive configured import acceptance. The current
+journal's historical-delegation/prior-head requirement does not yet accept its
+original corpus; a separate authenticated current-controller binding is required.
+Do not rewrite that corpus, use its repository receipt as current permission, or
+invent artifact bytes for the pure fixture's synthetic assertion hashes.
+
 ## Credential and file boundary
 
 Native mode requires distinct app-only and receiver-only PostgreSQL logins on

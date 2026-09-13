@@ -5588,12 +5588,15 @@ pub struct HomewalkSourceVerification {
     /// homewalk-source-verification-aa9aad6-v1 requires
     /// "engram.homewalk-source-verification/v2"; the separate
     /// homewalk-source-verification-8f16d1b-v1 requires
-    /// "engram.homewalk-source-verification/v3". None permits fallback.
+    /// "engram.homewalk-source-verification/v3"; the separate
+    /// homewalk-source-verification-2271d48-v1 requires
+    /// "engram.homewalk-source-verification/v4". None permits fallback.
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
     /// Original pair: "homewalk-fceb11b-native-verification/v1".
     /// aa9 pair: "homewalk-aa9aad6-native-verification/v1".
-    /// Unsigned app pair: "homewalk-8f16d1b-app-verification/v1". Full revision and
+    /// Unsigned app pairs: "homewalk-8f16d1b-app-verification/v1" and
+    /// "homewalk-2271d48-app-verification/v1" respectively. Full revision and
     /// validator identities are fixed by the separately registered C-02 profile.
     #[prost(string, tag="2")]
     pub native_profile: ::prost::alloc::string::String,

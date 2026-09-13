@@ -776,6 +776,9 @@ async fn prepare_inputs(
                 "engram.current-consent-authority/v3" => {
                     InstalledConsentAuthority::decode_app(authority_wire)
                 }
+                "engram.current-consent-authority/v4" => {
+                    InstalledConsentAuthority::decode_app_2271d48(authority_wire)
+                }
                 _ => panic!("unexpected synthetic source authority"),
             }
             .unwrap(),
@@ -877,11 +880,14 @@ async fn admit_versioned_source(
     assertion_id: &[u8],
     payload: &[u8],
 ) {
-    let app = HomewalkSourceVerification::decode(payload)
+    let profile = HomewalkSourceVerification::decode(payload)
         .unwrap()
-        .native_profile
-        == "homewalk-8f16d1b-app-verification/v1";
-    let registration = if app {
+        .native_profile;
+    let current = profile == "homewalk-2271d48-app-verification/v1";
+    let app = profile == "homewalk-8f16d1b-app-verification/v1";
+    let registration = if current {
+        engram_core::homewalk_admission::app_2271d48_source_verification_schema_registrations()[0]
+    } else if app {
         engram_core::homewalk_admission::app_source_verification_schema_registrations()[0]
     } else {
         engram_core::homewalk_admission::aa9_source_verification_schema_registrations()[0]
@@ -894,7 +900,18 @@ async fn admit_versioned_source(
         payload.to_vec(),
         vec![],
     );
-    let receipt = if app {
+    let receipt = if current {
+        engram_hub::homewalk::admission::AppSourceAdmissionStore::open_local_2271d48_candidate(
+            &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
+            context(all),
+            source_policy(all),
+        )
+        .await
+        .unwrap()
+        .append_source_verification(grant.secret(), &wire)
+        .await
+        .unwrap()
+    } else if app {
         engram_hub::homewalk::admission::AppSourceAdmissionStore::open_local_candidate(
             &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
             context(all),

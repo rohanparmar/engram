@@ -36,6 +36,9 @@ impl Files {
                 "engram.current-consent-authority/v3" => {
                     InstalledConsentAuthority::decode_app(&wire)
                 }
+                "engram.current-consent-authority/v4" => {
+                    InstalledConsentAuthority::decode_app_2271d48(&wire)
+                }
                 _ => panic!("unexpected synthetic authority"),
             }
         } else {
@@ -87,10 +90,10 @@ impl Files {
         self.pin(&serde_json::to_vec(value).unwrap())
     }
     fn wrapper(&self, kind: &str) -> String {
-        let version = if self.profile["contract_version"] == "engram.current-consent-authority/v3" {
-            2
-        } else {
-            1
+        let version = match self.profile["contract_version"].as_str().unwrap() {
+            "engram.current-consent-authority/v4" => 3,
+            "engram.current-consent-authority/v3" => 2,
+            _ => 1,
         };
         format!("engram.local-homewalk-consent-{kind}/v{version}")
     }
@@ -347,11 +350,31 @@ async fn current_consent_public_operator_aa9() {
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
 async fn current_consent_public_operator_app() {
+    app_operator(false).await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_public_operator_app_2271d48() {
+    app_operator(true).await;
+}
+
+async fn app_operator(current_2271d48: bool) {
     use ed25519_dalek::Signer as _;
     use std::fmt::Write as _;
     let mut profile = defaults::profile();
-    profile["contract_version"] = "engram.current-consent-authority/v3".into();
-    profile["native_revision"] = "8f16d1ba6fe126491ec7607e3101cafb6a4f423d".into();
+    profile["contract_version"] = (if current_2271d48 {
+        "engram.current-consent-authority/v4"
+    } else {
+        "engram.current-consent-authority/v3"
+    })
+    .into();
+    profile["native_revision"] = (if current_2271d48 {
+        "2271d4846bd3dd2ddcad544d68ef7118fefadfe2"
+    } else {
+        "8f16d1ba6fe126491ec7607e3101cafb6a4f423d"
+    })
+    .into();
     let mut vectors = defaults::fixture();
     let exact = vectors["enrollment_utf8"].as_str().unwrap().as_bytes();
     let mut framed = b"ENGRAM\0CURRENT_CONSENT_COMMAND\0V1\0".to_vec();

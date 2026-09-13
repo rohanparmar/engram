@@ -14,7 +14,7 @@
   "files": [
     {
       "path": ".prettierignore",
-      "sha256": "a551f69a3d6fcbc41c34d07b97b85b02094d5d76cb7229939a12bcded0c2f179"
+      "sha256": "1acd0cdebceb7142b77c431410d1fe10c0c2e45e84d508aee8d3885a6617635f"
     },
     {
       "path": "Cargo.lock",
@@ -30,7 +30,7 @@
     },
     {
       "path": "api/homewalk-app-source-v1.openapi.yaml",
-      "sha256": "93a6d9eda9519bbce605564819207b0d7012c20417bf0fdcb44b02684d23eb7f"
+      "sha256": "fe09c8d5f3cf6652696d0bc1c841d235f82e054ec8bf47226e60c2f19ba16b6f"
     },
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
@@ -77,6 +77,10 @@
       "sha256": "faaa63a199ad00d6e7dd7c55875214b707496b606aa4af6608148efa655fde0c"
     },
     {
+      "path": "config/schema-registry/homewalk-app-2271d48-source-verification-v1-validator.json",
+      "sha256": "e8f7a0e81e4b460d3a0b5778d3da7effcf673cf5ce29d590822bc7bffb7a4970"
+    },
+    {
       "path": "config/schema-registry/homewalk-app-source-verification-v1-validator.json",
       "sha256": "270a4b75d2cadfaff5edd5a41f889f030578570e6796ee11d74bead4f730d2cb"
     },
@@ -113,6 +117,10 @@
       "sha256": "cd4d0e12938a23d5f8250743e17e2f440d0ae16c46a697ab980a2b27a8481431"
     },
     {
+      "path": "config/schema/homewalk-current-consent-authority-v4.schema.json",
+      "sha256": "757821414555d58c253204458be43965013605f263bc4d545506b2d6828b5e59"
+    },
+    {
       "path": "config/schema/homewalk-current-consent-v1.schema.json",
       "sha256": "ee6bc6468f72f9a43b039967a243a01e12a570d9497940b3cb80b54124f188fa"
     },
@@ -123,6 +131,10 @@
     {
       "path": "config/schema/homewalk-local-consent-operator-v2.schema.json",
       "sha256": "1ba278d5c43f96ed4da343ba2c1ce9b547235e106bd38efa603b26a2efe2b52e"
+    },
+    {
+      "path": "config/schema/homewalk-local-consent-operator-v3.schema.json",
+      "sha256": "f0ae7137522fd57b530d492201c659257dab43a9498734bf0fddf6aa6fce79e6"
     },
     {
       "path": "config/schema/homewalk-local-native-identity-writer-v1.schema.json",
@@ -143,6 +155,10 @@
     {
       "path": "config/schema/homewalk-local-receiving-v3.schema.json",
       "sha256": "9ebcf0811227696d5c844b844ab79642368ef5dbc1a1fdaf535ce8cd2bd07bf1"
+    },
+    {
+      "path": "config/schema/homewalk-local-receiving-v4.schema.json",
+      "sha256": "26a649adb9aff0029ea20f691da585db9ad7fe7cdb66699217f03c0856783b56"
     },
     {
       "path": "config/schema/homewalk-local-runtime-logins-v1.schema.json",
@@ -169,6 +185,10 @@
       "sha256": "4556797a9705948ed0da458ac9d8e60754621dd38d4b7066251bf61615658993"
     },
     {
+      "path": "config/schema/homewalk-native-installation-v4.schema.json",
+      "sha256": "1bc7bb0fe955d702fb8b5171bb9e00dfab51536ba0a87d712854d2f8bc2f0818"
+    },
+    {
       "path": "config/schema/homewalk-package-receipts-v1.schema.json",
       "sha256": "9ac65fa8be1f0a6d842bc79ff064478ccedac0a78e1191dae4844f961e029c19"
     },
@@ -190,7 +210,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_admission.rs",
-      "sha256": "29f23462fa01d6c4b861c849d106c87086bc5e7026e9fec07542ed940bca5a56"
+      "sha256": "09dcd164f84c16f0c725235b136d115aa80137e48b0f5e3862dc6ecffbc2c35c"
     },
     {
       "path": "crates/engram-core/src/homewalk_app_inventory.rs",
@@ -226,7 +246,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_ingest.rs",
-      "sha256": "a96b47f757f20e2989554d07a962e7a17d66730a9f102e640ba646135b026726"
+      "sha256": "d6ceb6d3d3d88f85d1581c0f5b7e4687f83380f89ab8929cd5b1882827d87698"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_access_receipts.rs",
@@ -262,7 +282,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_manifest.rs",
-      "sha256": "c5e7eab17087a523b4b515e0ffaa0931780ec425599f3a6fbdf872dada56be58"
+      "sha256": "10e420b9b9601650ddee6e4fb27e80a12970a298908b8e89eaaca369cd939776"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_manifest/validation.rs",
@@ -270,7 +290,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_material.rs",
-      "sha256": "581f53c4cc5a40a78f9bc878a91fba7d9e4ae54e553c54d205f19b62536e3071"
+      "sha256": "b5f3b8a562e6c159859a26e3e78fba3e78550792fdc18feae9c797c22eadb560"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_material/observed_binding.rs",
@@ -318,7 +338,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_source_import.rs",
-      "sha256": "e4b4593f2caa48a0d3e69e6775755d574d7d6761e8bd79ce4e9d978938cda12a"
+      "sha256": "2083cd3a119e789fa359ca147d4ece8db9c8ca6e109fbf2186ef8675332608ae"
     },
     {
       "path": "crates/engram-core/src/model_binding.rs",
@@ -330,7 +350,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_aa9_admission.rs",
-      "sha256": "98f643b179b5fb4243598874307b9922dd18ff4c5c5c34d966a692c28d0a75bf"
+      "sha256": "aa2a11bc07be7770c2a458d85f911ed828c4e9c40ffe727eaf9e275a4e0b60c0"
     },
     {
       "path": "crates/engram-core/tests/homewalk_app_checkpoints.rs",
@@ -390,7 +410,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_source_import.rs",
-      "sha256": "2b6829a019f7ed3cb95c13be289df8fb10936dd4bcd178a1138c90de17a5d326"
+      "sha256": "8ea8e6dfe1ed767c970d58b1ed4d70e905776dc41620005d100e51accbd22221"
     },
     {
       "path": "crates/engram-core/tests/key_validity_current_time.rs",
@@ -474,7 +494,7 @@
     },
     {
       "path": "gen/manifest.sha256",
-      "sha256": "6bee28933d51ab3aa00fe7dd06deee2b085ea6f0a13025fcc63c6f503113be30"
+      "sha256": "ab9312dc5210c6efb638ce121eea86ade996da3aab03545154dbe26ffebdbbc2"
     },
     {
       "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
@@ -517,6 +537,10 @@
       "sha256": "88ee16ab623387e47bda1ad4b60a5f5919189a635d6dcae593412eac4b9874e5"
     },
     {
+      "path": "proto/compatibility/draft-baselines/0018-homewalk-app-2271d48-profile-comments.binpb",
+      "sha256": "88ee16ab623387e47bda1ad4b60a5f5919189a635d6dcae593412eac4b9874e5"
+    },
+    {
       "path": "proto/engram/v1/homewalk_demo.proto",
       "sha256": "29483e47ea55c672e28cf78c62df79209e20cb588b873d6243fb977b6c12faa2"
     },
@@ -526,7 +550,7 @@
     },
     {
       "path": "proto/engram/v1/homewalk_ingest.proto",
-      "sha256": "27b97409d0f259d4ce73bbd81aa5224844555415f9d1ad0dd61ebb7dc95f2d60"
+      "sha256": "307f1ee208b287231828a91683a3242f9d41df754b24a3d34d34e3e18c0607ef"
     },
     {
       "path": "proto/engram/v1/homewalk_model_binding.proto",
@@ -566,7 +590,7 @@
     },
     {
       "path": "python/engram/homewalk_ingest.py",
-      "sha256": "53cb051a614655161b8113222ef0e2bcaf4a2367f94fada01c2c05d1df1e1323"
+      "sha256": "2ba04e23529f0f2b9406da0f7a780259d65c488cebe9ecbcdcfa10246be0a2b5"
     },
     {
       "path": "python/engram/homewalk_model_binding.py",
@@ -590,7 +614,7 @@
     },
     {
       "path": "python/engram/homewalk_source_import.py",
-      "sha256": "d0cf3cff548246c75f742eef9545cbd87e58589f8ffe2213138851f4604fe85b"
+      "sha256": "e6ce0d41b81e5c3372bbe566c278f0fe7902b037b35a64168905d99a75af84cf"
     },
     {
       "path": "scripts/build_native_import_client.py",
@@ -706,7 +730,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/app_source.rs",
-      "sha256": "38409de039fde2a63d58ff1cb482af4ab8de1bf04a0e365c18dd30c27977c75c"
+      "sha256": "23bbca3c1203e0d48496cbace04e30fcd99d606c9221ce98cabf347f9749a197"
     },
     {
       "path": "services/hub/src/homewalk/admission/current_read.rs",
@@ -766,7 +790,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native/source_import.rs",
-      "sha256": "955668a49e8842f2da9de59eae28803f6ead117a8c706d68d51214f0dbc9195e"
+      "sha256": "7c8af373699e0c9af92347366ac3400e73dd740cbb743c9f75f9775b96591d70"
     },
     {
       "path": "services/hub/src/homewalk/admission/native_evidence.rs",
@@ -782,7 +806,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native_sources.rs",
-      "sha256": "24dcf04f187377417e205855e400cf423d82082416cae43b9621705905ad26c0"
+      "sha256": "c09cc190436a77417feac6887f40756c867625dc97cdbb16c9129b767a69f16d"
     },
     {
       "path": "services/hub/src/homewalk/admission/postgres.rs",
@@ -802,15 +826,15 @@
     },
     {
       "path": "services/hub/src/homewalk/app_source_material.rs",
-      "sha256": "0e2515a4a0d156368228661fde4348cc604fd781edd5a676cb1729350edc55b3"
+      "sha256": "36831d5bb6e7034377941e6f3e78ae90c17c708e534611895d3d04abd0541255"
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/archive.rs",
-      "sha256": "e8eab58f53989fac9bc9b4f309542c1403619183f7f96eee6e78237a707ba5ec"
+      "sha256": "4faa37cabf48aed06283d13de4c135ccd6ebc11d7473a066b17ff6cf90c35ae2"
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/attachments.rs",
-      "sha256": "53771418c4bc47836ae3d8b4a156a09ddde77759f1eaa3398bb8262f2c7c494f"
+      "sha256": "0696f68d6c6c17eec5d21d030fe741b7a66ccc803c61118ca644fa8ca40aa8da"
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/context.rs",
@@ -818,7 +842,7 @@
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/controls.rs",
-      "sha256": "adee78f19d152d10fbbe6b4286535c16c753afe7639e47a97c866ba5c78d855d"
+      "sha256": "aec8dd50f77880f182ba5138d7e5b51faf270643f04e2e9280f2b69a96e6dfa5"
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/mcap.rs",
@@ -830,7 +854,7 @@
     },
     {
       "path": "services/hub/src/homewalk/consent.rs",
-      "sha256": "afd1d3a994247b7e15d85423283ef1d85c0a47e84d2e419384c832343495a9f3"
+      "sha256": "708a9e13f04cc343fce40a40653d5f251eddad079fad26340dbd1fa1e20d2088"
     },
     {
       "path": "services/hub/src/homewalk/consent/bridge.rs",
@@ -910,15 +934,15 @@
     },
     {
       "path": "services/hub/src/homewalk/native_installation.rs",
-      "sha256": "9f551013767581e9516c498bab3171eeb73e5fe974da1da0c7200c994ef7a4cc"
+      "sha256": "5aba69bffbf2e4d0a72797d6feb22642a46e2cafb03e7e67773c7c36989e2789"
     },
     {
       "path": "services/hub/src/homewalk/native_profile.rs",
-      "sha256": "24b14d6167eaddb30ffdd130395f4254382d4636cf93d12a4164c2c507f0e4ff"
+      "sha256": "26450053164efb9b7d141dd5f47ffb62a8e0d1d2271cb605cc2123005ddfc745"
     },
     {
       "path": "services/hub/src/homewalk/startup.rs",
-      "sha256": "ae54b56389c029e3de9a635f0c4f4b7bcc9742f46440da315ccd92559568e4c7"
+      "sha256": "38b6fee3115bc112a77a1759c301d562d64674a26e45d0b4a6a5a528a3a413a1"
     },
     {
       "path": "services/hub/src/homewalk/startup/access.rs",
@@ -954,7 +978,7 @@
     },
     {
       "path": "services/hub/src/homewalk/startup/operator/consent.rs",
-      "sha256": "37baf5191ab4748358e5e032ef85573f290e94168a760d9df88b3e773ddaa21c"
+      "sha256": "7af7f72a27f1b50dd1820e3525521630aff087682c82bd774907cc47ee35f2ef"
     },
     {
       "path": "services/hub/src/homewalk/startup/operator/runtime_logins.rs",
@@ -970,11 +994,11 @@
     },
     {
       "path": "services/hub/src/homewalk/startup/wire.rs",
-      "sha256": "a4282c7fa06168c7057a992c37e62205119190d8b5a90673609dcc0d904e4cf6"
+      "sha256": "0af09e6a821286d05e2f3bf8da66c89e8456adc7afbfdeaa79d693b5d518b87c"
     },
     {
       "path": "services/hub/src/http/homewalk.rs",
-      "sha256": "b39a893e001b5fcfb9768410aa56ca38bbbc74c8f43c583bfad162452ea1e28f"
+      "sha256": "9c8645340a83ffb9c5cbfa54e9bdb2af2f176b1cba6a0fc0c908b1d80d05abf9"
     },
     {
       "path": "services/hub/src/http/homewalk/aa9_source.rs",
@@ -982,7 +1006,7 @@
     },
     {
       "path": "services/hub/src/http/homewalk/app_source.rs",
-      "sha256": "cc496895e33c65de62e70a4c7e15f475eee5803c51725169374076380e8f21d0"
+      "sha256": "45094ca607082dd1ad361e4144d65b43da36c422c7b599d8c730f4b5d3d01fa8"
     },
     {
       "path": "services/hub/src/http/homewalk/human_claim.rs",
@@ -1014,7 +1038,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/app_sources.rs",
-      "sha256": "1b47d4bf19cd0a0b7835ff7d5605b162576aa67754335793ac95347ea93aa843"
+      "sha256": "9e426d3532b1b5cf3133f32720a8a2f3daad3e172069288f0080bfed4e033ac3"
     },
     {
       "path": "services/hub/tests/homewalk/controller_revocation.rs",
@@ -1058,7 +1082,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_operator.rs",
-      "sha256": "aff3e66656a5340ef050fd3d793512f004376941b29969f7848459350dbeb254"
+      "sha256": "e35839f915cca4748e4d4b027189e9d0a8e33b2691e2b9060bd0853f087f0747"
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_races.rs",
@@ -1094,7 +1118,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_import_fixture.rs",
-      "sha256": "5c14d8f58acb6691ba5aafae6015ebc83ab893ea3ca65488fbfb77fdc7809b74"
+      "sha256": "fe29cf4b5ac1bca66b794372f44dd09a0f9446d93b5bb70fc7b0bd8f1143268e"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping.rs",
@@ -1230,7 +1254,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/app.rs",
-      "sha256": "1d13fe3968348301e0be6a216842e02073988baad285e09a1a611fac06e508ff"
+      "sha256": "1dbb4d9bd8264887381d5ed53b5120a070b8c3192f9b6fa0f00db7c3b053b9be"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/cold_client.rs",
@@ -1258,7 +1282,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/source_import.rs",
-      "sha256": "23432aa37b9bad22aa7c7fe032c8eab09ae588e639aefaeea0f0ed97d77beac7"
+      "sha256": "e73268338412237316290ff63b079fa3d7e29d5262bebca62565b181e2acdd56"
     },
     {
       "path": "services/hub/tests/homewalk/source_import/policy.rs",
@@ -1266,7 +1290,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_app_source_material.rs",
-      "sha256": "7af68d25cda25365a2f6c1f624636379ad7db1d5d9975c4146872801a9c7bbdb"
+      "sha256": "4c6bda7d62e8234fc679d6ef10556a52b32a86e2b2d45cc96e4513e70e35d819"
     },
     {
       "path": "services/hub/tests/homewalk_consent_operator_contract.rs",
@@ -1290,7 +1314,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_native_profiles.rs",
-      "sha256": "b7fc8064898c1bb59faecd000a5a4d63bd40a785b6bb3e01f780674cea508592"
+      "sha256": "a8714280c85e8115de3d8426592723dc8cc562dad4ead984b6f94f42327c8b94"
     },
     {
       "path": "services/hub/tests/homewalk_runtime_logins.rs",
@@ -1479,6 +1503,58 @@
     {
       "path": "specs/homewalk-demo/v1/fixtures/Homewalk-LICENSE.txt",
       "sha256": "cce11ce38941803d2fcaeb6d128ed8d7fbe41ae5d0aea91925f2c1a0df002341"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/capture.homewalk",
+      "sha256": "c2d677609551a4a11c170dfa3a7c266b4968acb29434f156541735633d682c7f"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/consent-export-receipt.json",
+      "sha256": "3b0f20aff756985a6423ff2204410c18e3187c8914815fc77ce76d4b81e3c6ff"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/hash-tree.json",
+      "sha256": "9f6a0f6392463a17badacee3f3b08152289d37c0387afdb8f1746fd5fb47f5fb"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/historical-corpus.json",
+      "sha256": "ba4358b15651c09f8b96f74b36c508b98dd3eb8f7f15e964120e68db1aaf80a9"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/manifest-validation.json",
+      "sha256": "e25d03b2edc90c67ff781aa2c06dc70af339930f935fa82e457bb36e989d6a6d"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/package-index.json",
+      "sha256": "2277084c35a7034a88895c053104365949599ca51db9f35325fa50c07d14778b"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/package-seal.json",
+      "sha256": "c80dbb70a819aa150c5ca84d5f4521eafde2016d9a88e9eeac4079b837ce6d9b"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/package-verification.json",
+      "sha256": "392bb0e0079e5d5c67a422071cc67bcd4dfd433c64eab3ccd9225a220dbdac21"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/privacy-export-receipt.json",
+      "sha256": "8d681dc4638665cf25b8f215880d249a2af17edeaeb23f53461b2720033b7193"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/provenance.json",
+      "sha256": "d07bb2ad2243f5a1193778ce3d1fb9db0995d62b99b4be3eba00ff3a0ae08bed"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/session-manifest.json",
+      "sha256": "be55403de78783d2f6636db7802eec97819093645d25026b85357800347320a0"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/synthetic-assertion.binpb",
+      "sha256": "335afc1747a8a11c83703ebd0993bb724abea6adb8516ed8f92c5251d922ec92"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/fixtures/app-source-2271d48/tree-verification.json",
+      "sha256": "0a7627bcf1dd2944cbd96d83aeaacaa7bb4df23775ab8e66bdb699fdf98714f9"
     },
     {
       "path": "specs/homewalk-demo/v1/fixtures/app-source-8f16d1b/capture.homewalk",
@@ -1682,11 +1758,11 @@
     },
     {
       "path": "specs/homewalk-demo/v1/local-operator.md",
-      "sha256": "d53d38d038636b6a173e2a07bf073ec191a269871f55af9db49479b951d2d4a8"
+      "sha256": "c5ff465d850ace6a41859d41401de0cbe24b3de8b18de6e80675565404786842"
     },
     {
       "path": "specs/homewalk-demo/v1/local-receiving.md",
-      "sha256": "ae0661eac08a2a5dcc93ef0202be02849d7bb6d2c0c9b1499c338eda6aa9af6e"
+      "sha256": "fbd8fdd8b5906487d43a05df9e88b2551cecb9a75c706684bd5a83b003ebafb9"
     },
     {
       "path": "specs/homewalk-demo/v1/manifest-validation-receipt-v1.schema.json",
@@ -1707,6 +1783,10 @@
     {
       "path": "specs/homewalk-demo/v1/native-consent-corpus.md",
       "sha256": "812191b42b0bb7e2fca448765fadac967aaf15af94673d363738f64749d9074c"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/native-consent-sources-2271d48.json",
+      "sha256": "cd1764426185d55cb01d293c5ab852964e40dff9cfdebd5686bedc18df8a522a"
     },
     {
       "path": "specs/homewalk-demo/v1/native-consent-sources-8f16d1b.json",
@@ -1738,7 +1818,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "74ac0bc8f59368af5df3b40d6172c62adbc617458f4c7b57de1589c91d28610d"
+      "sha256": "7f0034cce60c1a9a8e9da03e65d7324e0b307d3458ede2f71d6001dcab2edd76"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -1747,6 +1827,10 @@
     {
       "path": "specs/homewalk-demo/v1/native-installation.md",
       "sha256": "82996b5df21188b7f4fb14a29675814c934841c925bac12956b7e5bcff80b3f7"
+    },
+    {
+      "path": "specs/homewalk-demo/v1/native-manifest-inputs-2271d48.json",
+      "sha256": "5714d0b2935d6f61e9b06d677b7e41380c65ded456e5c8f21c2bec9c42b68d9e"
     },
     {
       "path": "specs/homewalk-demo/v1/native-manifest-inputs-8f16d1b.json",
@@ -1838,7 +1922,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "bfafa94400e9dd1d34dd692188802ad90e7e0a9e75818534e699efdd57e8114c"
+      "sha256": "dc0f4b3fb73900a4d7a1c715db80bd5e7fd3d2bd4f3d4395f0b18c8c1d587a90"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1974,11 +2058,11 @@
     },
     {
       "path": "tests/homewalk_demo/test_app_source_profile.py",
-      "sha256": "b3a5fc20293e3e1e83c5a94c344f5bb4c43ec254335f739cb07065cb8c05a00e"
+      "sha256": "bfeb32f7e4d90a6c01dda249b9cc9aa55dccecc7294218aa0b9fc7a30918673a"
     },
     {
       "path": "tests/homewalk_demo/test_consent_operator_schema.py",
-      "sha256": "f408d8b2703c13590e35dda4b752edf04bc4c5869195ad0977f5d0cd49c53fc8"
+      "sha256": "c19b5f7563c1de12db79c8a05f2476153a1f0a0d3290e4a0164acf8ab4bac8d9"
     },
     {
       "path": "tests/homewalk_demo/test_current_consent_authority.py",
@@ -2102,7 +2186,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_source_import.py",
-      "sha256": "eb1e9b619c962db37d826de689db1ba3789cce3fc3ff850835cc3b83897a16bb"
+      "sha256": "073212fd8c982bb96f98d30c2903968713a55c15ba1a2204b05ca4882dd71854"
     },
     {
       "path": "tests/homewalk_demo/test_source_import_client.py",
@@ -2154,7 +2238,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "a22b937de00449443341c2cc7d786291ca802ec32e74798dc2c1cbcf20e6c44e"
+      "sha256": "7323bcede1749962a61324e7f38400cfd7d4f923142e3f4e3fa9460997f1466e"
     },
     {
       "path": "tests/version_contracts.py",

@@ -335,6 +335,19 @@ impl ManifestValidationInputs {
             files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
         }
     }
+    /// Independently audited 2271d48 pins; equal input bytes retain distinct provenance.
+    /// # Panics
+    /// Only if the compiled, checked-in source-pin contract is malformed.
+    #[must_use]
+    pub fn pinned_2271d48() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-2271d48.json"
+        ))
+        .expect("compiled 2271d48 source pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
     #[must_use]
     pub fn files(&self) -> impl ExactSizeIterator<Item = (&str, &str)> {
         self.files

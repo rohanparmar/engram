@@ -19,17 +19,38 @@ pub fn app_source_router(store: AppStore) -> Router {
 }
 
 async fn append(State(store): State<AppStore>, request: Request) -> Response {
-    checked_append(&store, request)
+    checked_append(&store, request, false)
         .await
         .unwrap_or_else(IntoResponse::into_response)
 }
 
-async fn checked_append(store: &AppStore, request: Request) -> Result<Response, StatusCode> {
+/// Mount only the explicitly constructed 2271d48 app source owner.
+pub fn app_2271d48_source_router(store: AppStore) -> Router {
+    Router::new()
+        .route(
+            "/v1/homewalk/source-verifications/2271d48",
+            post(append_2271d48),
+        )
+        .with_state(store)
+        .layer(axum::middleware::map_response(private_response))
+}
+
+async fn append_2271d48(State(store): State<AppStore>, request: Request) -> Response {
+    checked_append(&store, request, true)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
+async fn checked_append(
+    store: &AppStore,
+    request: Request,
+    current_2271d48: bool,
+) -> Result<Response, StatusCode> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     store
         .lock()
         .await
-        .authorize(&secret)
+        .authorize(&secret, current_2271d48)
         .await
         .map_err(status)?;
     let wire = source_body(request, APP_SOURCE_CONTRACT).await?;

@@ -9,7 +9,8 @@ use sha2::{Digest, Sha256};
 
 use crate::homewalk_demo::MAX_COMMAND_BYTES;
 use crate::homewalk_ingest::{
-    decode_aa9_source_verification, decode_app_source_verification, decode_source_verification,
+    decode_aa9_source_verification, decode_app_2271d48_source_verification,
+    decode_app_source_verification, decode_source_verification,
 };
 use crate::homewalk_native_access_receipts::{
     decode_consent_receipt, decode_export_receipt, NativeAccessReceiptError,
@@ -187,18 +188,46 @@ pub fn verify_app_native_material(
     preflight(&inputs, limits)?;
     let assertion = decode_app_source_verification(inputs.assertion_wire)
         .map_err(|_| Error::InvalidAssertion)?;
+    verify_unsigned_app_material(
+        inputs,
+        limits,
+        assertion,
+        &ManifestValidationInputs::pinned_8f16d1b(),
+    )
+}
+
+/// Check only the explicitly paired 2271d48 original native documents and members.
+/// Complete app composition, source authentication and current consent remain separate.
+/// # Errors
+/// Rejects other profiles, HMAC input and all ordinary material inconsistencies.
+pub fn verify_app_2271d48_native_material(
+    inputs: NativeMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+) -> Result<NativeMaterialConsistency, Error> {
+    preflight(&inputs, limits)?;
+    let assertion = decode_app_2271d48_source_verification(inputs.assertion_wire)
+        .map_err(|_| Error::InvalidAssertion)?;
+    verify_unsigned_app_material(
+        inputs,
+        limits,
+        assertion,
+        &ManifestValidationInputs::pinned_2271d48(),
+    )
+}
+
+fn verify_unsigned_app_material(
+    inputs: NativeMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    assertion: HomewalkSourceVerification,
+    manifest_inputs: &ManifestValidationInputs,
+) -> Result<NativeMaterialConsistency, Error> {
     if !matches!(
         inputs.authentication,
         NativeSealAuthenticationInput::NotConfigured
     ) {
         return Err(Error::AuthenticationMismatch);
     }
-    verify_material(
-        inputs,
-        limits,
-        assertion,
-        &ManifestValidationInputs::pinned_8f16d1b(),
-    )
+    verify_material(inputs, limits, assertion, manifest_inputs)
 }
 
 fn verify_material(

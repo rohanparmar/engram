@@ -9,6 +9,7 @@ pub(super) struct View<'a, 'wire> {
     pub archive: &'a NativeArchive<'wire>,
     pub manifest: &'a Value,
     pub artifacts: BTreeMap<&'a str, &'a Value>,
+    pub projector_revision: &'static str,
 }
 impl<'a, 'wire> View<'a, 'wire> {
     pub fn original_bytes(
@@ -38,7 +39,11 @@ impl<'a, 'wire> View<'a, 'wire> {
         check(super::canonical(&value)? == raw)?;
         Ok(value)
     }
-    pub fn new(archive: &'a NativeArchive<'wire>, manifest: &'a Value) -> Result<Self, Error> {
+    pub fn new(
+        archive: &'a NativeArchive<'wire>,
+        manifest: &'a Value,
+        projector_revision: &'static str,
+    ) -> Result<Self, Error> {
         let mut artifacts = BTreeMap::new();
         for artifact in array(&manifest["artifacts"])? {
             check(
@@ -51,6 +56,7 @@ impl<'a, 'wire> View<'a, 'wire> {
             archive,
             manifest,
             artifacts,
+            projector_revision,
         })
     }
     pub fn artifact(&self, id: &str) -> Result<(&Value, &[u8]), Error> {

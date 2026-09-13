@@ -3,7 +3,7 @@ info:
   title: Engram local Homewalk unsigned-app source admission
   version: 0.0.1-local-unreleased
   description: >-
-    Explicit BRIDGE assertion profile for Homewalk 8f16d1b. Retains an exact
+    Explicit separate BRIDGE assertion profiles for Homewalk 8f16d1b and 2271d48. Retains an exact
     signed Event through the canonical source owner. Native package status is
     NOT_CONFIGURED; source signatures and current consent remain separate.
     Admission does not verify material, qualify observations or create memory.
@@ -72,6 +72,45 @@ paths:
           $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/415
         "503":
           $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/503
+  /v1/homewalk/source-verifications/2271d48:
+    post:
+      operationId: appendHomewalkApp2271d48SourceVerification
+      description: >-
+        Requires receiving v4 app_2271d48_source_verification opt-in and its
+        separately constructed source owner. The signed BRIDGE Event uses
+        event_type engram.homewalk.source.verification.recorded, schema_version
+        homewalk-source-verification-2271d48-v1, and payload type URL
+        type.googleapis.com/engram.v1.HomewalkSourceVerification. Payload version
+        engram.homewalk-source-verification/v4 pairs only with
+        homewalk-2271d48-app-verification/v1 and native authentication 1.
+        Current capability/policy/signature, exact retry, bounded body and
+        failure semantics are identical to the original app transport.
+        Source import requires separately installed native/current-authority v4.
+        Original 2271 historical corpus current-controller binding remains an
+        unimplemented receiver requirement; admission is not native verification.
+      security:
+        - ImportCapability: []
+      parameters:
+        - $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/parameters/0"
+      requestBody:
+        $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/requestBody"
+      responses:
+        "200":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/200"
+        "400":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/400"
+        "403":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/403"
+        "408":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/408"
+        "409":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/409"
+        "413":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/413"
+        "415":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/415"
+        "503":
+          $ref: "#/paths/~1v1~1homewalk~1source-verifications~18f16d1b/post/responses/503"
 components:
   securitySchemes:
     ImportCapability:

@@ -16372,3 +16372,28 @@ valid rebuilt control pass. Four Rust tests, three provenance/schema tests,
 existing synthetic fixture reproduction and root formatting/lint pass. Original source
 files and dependency/build policy remain unchanged. Corrected full gates and
 independent review closure remain pending; both joint loops remain NOT_RUN.
+
+### 2026-09-13 — E-05 explicit 2271d48 app source composition
+
+Added the exact 2271d48 unsigned assertion/registration, v4 receiving and installed
+native/current-authority selection, and v3 consent operator wrappers. Prior
+profiles and signed source-only command/receipt domains stay unchanged. The
+public source owner retains exact signed bytes with current capability/policy
+rechecks; full material composition additionally fixes the expected projector
+revision. The original 2271 publication passes complete inventory/MCAP/control
+composition, while relabeling it as 8f fails. Both original publications and
+previous resealed negative cases remain covered; original JSON is excluded from
+formatting and checked by exact provenance. Source/manifest-input audits retain
+explicit producer/preparer/report identities and the historical catalog gap.
+
+Focused assertion/registry, correlation, material, installation/schema, actual
+PostgreSQL admission and configured-process route/missing-I/O/revocation checks
+pass. Consent operator/schema tests pass for new and previous app profiles.
+Setup/compiler failures remain recorded in the task report. Canonical comment
+bindings were regenerated with append-only draft baseline 18 and unchanged wire
+descriptor; no dependency, migration, production trust or protocol release changed.
+Full gates and independent fixed-pin review remain pending. Actual original-source
+current enrollment exposes a separate historical/current delegation binding gap;
+its proofs cannot be rewritten or fabricated. This receiver owner remains to be
+implemented before positive original SOURCE_VERIFIED acceptance. Candidate-free
+HUMAN semantics, qualified observations and joint LOOP-A/B remain unfinished.

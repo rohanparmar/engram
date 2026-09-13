@@ -211,6 +211,17 @@ retains the same fields, private-file pins, signed command bytes and operations.
 The existing v1 wrappers refuse this authority. Original journal/receipt domains
 remain v1; no signature, historical record or enrollment is migrated implicitly.
 
+For source `2271d4846bd3dd2ddcad544d68ef7118fefadfe2`, use the separate
+[v3 wrapper schema](../../../config/schema/homewalk-local-consent-operator-v3.schema.json):
+`engram.local-homewalk-consent-source/v3` or
+`engram.local-homewalk-consent-command/v3`, with
+`authority_contract:engram.current-consent-authority/v4`. All exact private pins,
+operations and signed journal commands retain their existing requirements.
+Earlier wrappers refuse this authority. This selection alone does not make an
+original Homewalk historical corpus eligible for enrollment; the
+[current original-input limitation](local-receiving.md#explicit-2271d48-app-source)
+remains enforced.
+
 `consent-admit-source` uses `engram.local-homewalk-consent-source/v1` with
 `source_configuration`, `authority_contract`, `authority_profile` and `event`.
 The first pin is the existing source-policy command with the **app-only** DSN.

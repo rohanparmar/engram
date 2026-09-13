@@ -21,6 +21,8 @@ enum AuthorityContract {
     Aa9,
     #[serde(rename = "engram.current-consent-authority/v3")]
     App,
+    #[serde(rename = "engram.current-consent-authority/v4")]
+    App2271d48,
 }
 
 /// Selects one existing signed command; never infers or signs participant input.
@@ -101,6 +103,7 @@ async fn authority(
         AuthorityContract::Original => InstalledConsentAuthority::decode(&wire),
         AuthorityContract::Aa9 => InstalledConsentAuthority::decode_aa9(&wire),
         AuthorityContract::App => InstalledConsentAuthority::decode_app(&wire),
+        AuthorityContract::App2271d48 => InstalledConsentAuthority::decode_app_2271d48(&wire),
     }
     .map_err(|_| Error::InvalidConfiguration)
 }
@@ -126,6 +129,7 @@ async fn admit(path: &Path, sha256: &str) -> Result<LocalConsentSourceReceipt, E
     let config: SourceCommand = configuration(path, sha256).await?;
     let expected_contract = match config.authority_contract {
         AuthorityContract::App => "engram.local-homewalk-consent-source/v2",
+        AuthorityContract::App2271d48 => "engram.local-homewalk-consent-source/v3",
         AuthorityContract::Original | AuthorityContract::Aa9 => {
             "engram.local-homewalk-consent-source/v1"
         }
@@ -257,6 +261,7 @@ async fn change(
     let config: JournalCommand = configuration(path, sha256).await?;
     let expected_contract = match config.authority_contract {
         AuthorityContract::App => "engram.local-homewalk-consent-command/v2",
+        AuthorityContract::App2271d48 => "engram.local-homewalk-consent-command/v3",
         AuthorityContract::Original | AuthorityContract::Aa9 => {
             "engram.local-homewalk-consent-command/v1"
         }

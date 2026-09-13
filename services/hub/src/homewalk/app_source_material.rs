@@ -10,8 +10,8 @@ mod terminal;
 use engram_core::homewalk_app_inventory::{decode_app_source_inventory, AppInventoryError};
 use engram_core::homewalk_native_archive::{decode_native_archive, NativeArchiveError};
 use engram_core::homewalk_native_material::{
-    verify_app_native_material, NativeMaterialConsistency, NativeMaterialError as Error,
-    NativeMaterialInputs, NativeMaterialLimits,
+    verify_app_2271d48_native_material, verify_app_native_material, NativeMaterialConsistency,
+    NativeMaterialError as Error, NativeMaterialInputs, NativeMaterialLimits,
 };
 use engram_mcap_adapter::IndexLimits;
 use serde_json::Value;
@@ -30,10 +30,49 @@ pub fn verify_app_source_material(
     limits: NativeMaterialLimits,
     mcap_limits: &IndexLimits,
 ) -> Result<NativeMaterialConsistency, Error> {
+    verify_app_material(
+        inputs,
+        limits,
+        mcap_limits,
+        verify_app_native_material,
+        "8f16d1ba6fe126491ec7607e3101cafb6a4f423d",
+    )
+}
+
+/// Verify the explicitly paired 2271d48 app publication with the same complete
+/// source, acquisition, inventory and MCAP checks as the earlier app profile.
+/// This pure result grants no source authority, current consent or qualification.
+/// # Errors
+/// Rejects a different assertion or projector revision and all inconsistencies
+/// or exceeded budgets described by [`verify_app_source_material`].
+pub fn verify_app_2271d48_source_material(
+    inputs: NativeMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    mcap_limits: &IndexLimits,
+) -> Result<NativeMaterialConsistency, Error> {
+    verify_app_material(
+        inputs,
+        limits,
+        mcap_limits,
+        verify_app_2271d48_native_material,
+        "2271d4846bd3dd2ddcad544d68ef7118fefadfe2",
+    )
+}
+
+fn verify_app_material(
+    inputs: NativeMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    mcap_limits: &IndexLimits,
+    verify_native: fn(
+        NativeMaterialInputs<'_>,
+        NativeMaterialLimits,
+    ) -> Result<NativeMaterialConsistency, Error>,
+    projector_revision: &'static str,
+) -> Result<NativeMaterialConsistency, Error> {
     let archive_wire = inputs.documents[0];
     let manifest_wire = inputs.documents[1];
     let corpus_wire = inputs.consent_corpus;
-    let material = verify_app_native_material(inputs, limits)?;
+    let material = verify_native(inputs, limits)?;
     let archive =
         decode_native_archive(archive_wire, limits.archive).map_err(|error| match error {
             NativeArchiveError::ResourceLimit => Error::ResourceLimit,
@@ -43,7 +82,7 @@ pub fn verify_app_source_material(
     let manifest: Value =
         serde_json::from_slice(manifest_wire).map_err(|_| Error::InvalidDocument)?;
     check(sha(manifest_wire) == material.manifest().raw_sha256_hex())?;
-    let view = archive::View::new(&archive, &manifest)?;
+    let view = archive::View::new(&archive, &manifest, projector_revision)?;
     let inventory =
         decode_app_source_inventory(view.inventory_bytes()?, 1_048_576).map_err(inventory_error)?;
     view.check_inventory(inventory.document())?;

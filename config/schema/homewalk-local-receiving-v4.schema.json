@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v4.schema.json",
+  "title": "Explicit local Homewalk receiving startup v4",
+  "$comment": "Explicit 2271d48 source admission and native installation. Requires all four admission flags; prior flags retain their previous profile meanings. Existing registries, policies, current-consent ownership and qualification are unchanged.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "human_teaching_assertions",
+    "aa9_source_verification",
+    "app_source_verification",
+    "app_2271d48_source_verification"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.local-homewalk-receiving/v4"
+    },
+    "human_teaching_assertions": {
+      "type": "boolean"
+    },
+    "aa9_source_verification": {
+      "type": "boolean"
+    },
+    "native_import": {
+      "anyOf": [
+        {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/native"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "app_source_verification": {
+      "type": "boolean"
+    },
+    "app_2271d48_source_verification": {
+      "type": "boolean"
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "human_teaching_assertions": {
+          "const": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "aa9_source_verification": {
+          "const": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "app_source_verification": {
+          "const": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "app_2271d48_source_verification": {
+          "const": true
+        }
+      }
+    },
+    {
+      "required": ["native_import"],
+      "properties": {
+        "native_import": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/native"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-current-consent-authority-v4.schema.json",
+  "title": "Engram app current-consent authority v4 (2271d48)",
+  "$comment": "Explicit app startup authority. Existing current-consent/v1 signed journal rules are unchanged. Exact authority bytes establish a distinct enrollment hash; old enrollments are never rewritten. Native installation and retained source profiles must match before protected I/O. Historical export records do not grant current permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "native_revision",
+    "tenant_id",
+    "site_id",
+    "receiver_actor_id",
+    "source_purpose",
+    "maximum_corpus_bytes",
+    "enrollment_key",
+    "verifier_key"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.current-consent-authority/v4"
+    },
+    "native_revision": {
+      "const": "2271d4846bd3dd2ddcad544d68ef7118fefadfe2"
+    },
+    "tenant_id": {
+      "$ref": "homewalk-current-consent-v1.schema.json#/$defs/uuid7"
+    },
+    "site_id": {
+      "$ref": "homewalk-current-consent-v1.schema.json#/$defs/uuid7"
+    },
+    "receiver_actor_id": {
+      "$ref": "homewalk-current-consent-v1.schema.json#/$defs/uuid7"
+    },
+    "source_purpose": {
+      "$ref": "homewalk-current-consent-v1.schema.json#/$defs/token"
+    },
+    "maximum_corpus_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 67108864
+    },
+    "enrollment_key": {
+      "$ref": "homewalk-current-consent-v1.schema.json#/$defs/key"
+    },
+    "verifier_key": {
+      "$ref": "homewalk-current-consent-v1.schema.json#/$defs/key"
+    }
+  }
+}

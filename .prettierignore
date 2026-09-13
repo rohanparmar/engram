@@ -13,3 +13,13 @@ specs/homewalk-demo/v1/fixtures/app-source-8f16d1b/tree-verification.json
 specs/homewalk-demo/v1/fixtures/app-source-8f16d1b/manifest-validation.json
 specs/homewalk-demo/v1/fixtures/app-source-8f16d1b/*-export-receipt.json
 specs/homewalk-demo/v1/fixtures/app-source-8f16d1b/historical-corpus.json
+
+# Exact new synthetic producer publication; original bytes are not reformatted.
+# Digests/origin classes: app-source-2271d48/provenance.json.
+specs/homewalk-demo/v1/fixtures/app-source-2271d48/*-manifest.json
+specs/homewalk-demo/v1/fixtures/app-source-2271d48/package-*.json
+specs/homewalk-demo/v1/fixtures/app-source-2271d48/*-tree.json
+specs/homewalk-demo/v1/fixtures/app-source-2271d48/tree-verification.json
+specs/homewalk-demo/v1/fixtures/app-source-2271d48/manifest-validation.json
+specs/homewalk-demo/v1/fixtures/app-source-2271d48/*-export-receipt.json
+specs/homewalk-demo/v1/fixtures/app-source-2271d48/historical-corpus.json

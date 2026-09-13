@@ -10,9 +10,13 @@ use engram_mcap_adapter::IndexLimits;
 use sha2::{Digest as _, Sha256};
 
 fn original(name: &str) -> Vec<u8> {
+    publication_file("app-source-8f16d1b", name)
+}
+fn publication_file(profile: &str, name: &str) -> Vec<u8> {
     std::fs::read(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../specs/homewalk-demo/v1/fixtures/app-source-8f16d1b")
+            .join("../../specs/homewalk-demo/v1/fixtures")
+            .join(profile)
             .join(name),
     )
     .unwrap()
@@ -57,6 +61,64 @@ fn mcap_limits() -> IndexLimits {
         max_string_bytes: 4096,
         max_attachment_records: 65_536,
     }
+}
+
+#[test]
+fn original_2271d48_publication_requires_its_own_source_and_projector_pair() {
+    use engram_core::homewalk_native_material::{verify_app_native_material, NativeMaterialError};
+    use engram_core::proto::HomewalkSourceVerification;
+    use engram_hub::homewalk::app_source_material::verify_app_2271d48_source_material;
+    use prost::Message;
+    let fixture = |name| publication_file("app-source-2271d48", name);
+    let documents = [
+        "capture.homewalk",
+        "session-manifest.json",
+        "package-index.json",
+        "package-seal.json",
+        "package-verification.json",
+        "hash-tree.json",
+        "tree-verification.json",
+        "manifest-validation.json",
+        "consent-export-receipt.json",
+        "privacy-export-receipt.json",
+    ]
+    .map(fixture);
+    let archive = decode_native_archive(&documents[0], limits().archive).unwrap();
+    let mcap = archive.member_by_path("evidence/streams/9b1679089fe7cb4545c8f4fed5b9482151d6ecbe9cd3de4ebaef671c552a6363.mcap").unwrap().decoded_bytes();
+    let assertion = fixture("synthetic-assertion.binpb");
+    let corpus = fixture("historical-corpus.json");
+    let selected = [mcap];
+    let inputs = |wire| NativeMaterialInputs {
+        assertion_wire: wire,
+        documents: std::array::from_fn(|i| documents[i].as_slice()),
+        selected_members: &selected,
+        consent_corpus: &corpus,
+        authentication: NativeSealAuthenticationInput::NotConfigured,
+    };
+    let verified =
+        verify_app_2271d48_source_material(inputs(&assertion), limits(), &mcap_limits()).unwrap();
+    assert_eq!(
+        verified.assertion().native_profile,
+        "homewalk-2271d48-app-verification/v1"
+    );
+    assert_eq!(
+        verified.manifest().raw_sha256_hex(),
+        "be55403de78783d2f6636db7802eec97819093645d25026b85357800347320a0"
+    );
+    assert_eq!(
+        verify_app_source_material(inputs(&assertion), limits(), &mcap_limits()).err(),
+        Some(NativeMaterialError::InvalidAssertion)
+    );
+    let mut relabeled = HomewalkSourceVerification::decode(assertion.as_slice()).unwrap();
+    relabeled.contract_version = "engram.homewalk-source-verification/v3".into();
+    relabeled.native_profile = "homewalk-8f16d1b-app-verification/v1".into();
+    let old_pair = relabeled.encode_to_vec();
+    // The manifest input hashes are unchanged; build provenance still is not 8f.
+    verify_app_native_material(inputs(&old_pair), limits()).unwrap();
+    assert_eq!(
+        verify_app_source_material(inputs(&old_pair), limits(), &mcap_limits()).err(),
+        Some(NativeMaterialError::InvalidDocument)
+    );
 }
 
 #[test]

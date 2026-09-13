@@ -6,7 +6,7 @@ mod human_claim;
 mod source_evidence;
 
 pub use aa9_source::{aa9_source_router, AA9_SOURCE_CONTRACT};
-pub use app_source::{app_source_router, APP_SOURCE_CONTRACT};
+pub use app_source::{app_2271d48_source_router, app_source_router, APP_SOURCE_CONTRACT};
 
 use std::sync::Arc;
 use std::time::Duration;

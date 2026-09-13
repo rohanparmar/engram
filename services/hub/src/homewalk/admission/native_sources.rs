@@ -4,12 +4,13 @@ use std::collections::BTreeMap;
 
 use engram_core::event::SchemaAdmission;
 use engram_core::homewalk_admission::{
-    aa9_source_verification_schema_registrations, app_source_verification_schema_registrations,
-    source_verification_schema_registration,
+    aa9_source_verification_schema_registrations,
+    app_2271d48_source_verification_schema_registrations,
+    app_source_verification_schema_registrations, source_verification_schema_registration,
 };
 use engram_core::homewalk_source_import::{
-    decode_app_source_import_verification, decode_source_import_request,
-    decode_source_import_verification,
+    decode_app_2271d48_source_import_verification, decode_app_source_import_verification,
+    decode_source_import_request, decode_source_import_verification,
 };
 use engram_core::proto::{EventEnvelope, HomewalkSourceVerification};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -128,6 +129,10 @@ fn registered_profile(event: &EventEnvelope) -> Result<NativeProfile, Error> {
             NativeProfile::App8f16d1b,
             app_source_verification_schema_registrations()[0],
         ),
+        (
+            NativeProfile::App2271d48,
+            app_2271d48_source_verification_schema_registrations()[0],
+        ),
     ]
     .into_iter()
     .find_map(|(profile, registration)| {
@@ -168,6 +173,7 @@ pub(super) async fn resolve_source_import_for_access(
     let decode = match profile {
         NativeProfile::Aa9aad6 => decode_source_import_verification,
         NativeProfile::App8f16d1b => decode_app_source_import_verification,
+        NativeProfile::App2271d48 => decode_app_2271d48_source_import_verification,
         NativeProfile::Fceb11b => return Err(Error::AccessDenied),
     };
     let assertion = decode(

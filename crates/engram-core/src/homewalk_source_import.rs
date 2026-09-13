@@ -9,7 +9,10 @@ use sha2::{Digest, Sha256};
 use crate::homewalk_demo::{
     decode_closed, ids, opaque_id, require, selections, uuid_v7, validate_failure, ContractError,
 };
-use crate::homewalk_ingest::{decode_aa9_source_verification, decode_app_source_verification};
+use crate::homewalk_ingest::{
+    decode_aa9_source_verification, decode_app_2271d48_source_verification,
+    decode_app_source_verification,
+};
 use crate::proto::{
     HomewalkFailureReason as Reason, HomewalkSourceImportPhase as Phase,
     HomewalkSourceImportReceipt, HomewalkSourceImportRequest, HomewalkSourceVerification, Scope,
@@ -130,6 +133,17 @@ pub fn decode_app_source_import_verification(
 ) -> Result<HomewalkSourceVerification, ContractError> {
     let value = decode_app_source_verification(wire)?;
     correlate_source_import(value, expected)
+}
+
+/// Correlate the explicit unsigned 2271d48 pair with the unchanged source command.
+/// Current source authentication, complete material and permission remain Hub checks.
+/// # Errors
+/// Rejects other profiles and any mismatched exact command or source identity.
+pub fn decode_app_2271d48_source_import_verification(
+    wire: &[u8],
+    expected: &ValidatedSourceImportRequest,
+) -> Result<HomewalkSourceVerification, ContractError> {
+    correlate_source_import(decode_app_2271d48_source_verification(wire)?, expected)
 }
 
 fn correlate_source_import(

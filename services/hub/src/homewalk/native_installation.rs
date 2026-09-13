@@ -165,6 +165,30 @@ impl NativeVerifierInstallation {
         )
     }
 
+    /// Install only the explicit unsigned 2271d48 app descriptor. This neither
+    /// changes prior installations nor grants current source or consent access.
+    /// # Errors
+    /// Rejects other profiles, HMAC input and ordinary installation failures.
+    pub fn from_app_2271d48_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        hmac_secret: Option<NativeHmacSecret>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        if hmac_secret.is_some() {
+            return Err(Error::AuthenticationMismatch);
+        }
+        Self::from_retained_profile(
+            NativeProfile::App2271d48,
+            descriptor,
+            verifier,
+            export_policy,
+            hmac_secret,
+            max_artifact_bytes,
+        )
+    }
+
     fn from_retained_profile(
         profile: NativeProfile,
         descriptor: RetainedNativeArtifact<'_>,

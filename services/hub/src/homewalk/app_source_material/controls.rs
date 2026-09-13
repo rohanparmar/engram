@@ -80,7 +80,7 @@ pub(super) fn verify_acquisition(
                 )
             }),
     )?;
-    check_build(&source["build"], false)?;
+    check_build(&source["build"], None)?;
     for (field, hash) in [
         ("runtimeManifest", "runtimeManifestSHA256"),
         ("checkpointManifest", "checkpointManifestSHA256"),
