@@ -2090,7 +2090,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-installation.md",
-      "sha256": "ffb8d24c102f9ba507bba56a0abaa3e9060eb5da81db8f0db865b7d4ef060965"
+      "sha256": "d7fb1ed51f90a687026660098908ba6f306e4142e2be38d0269fd99f3a782d67"
     },
     {
       "path": "specs/homewalk-demo/v1/native-manifest-inputs-2271d48.json",

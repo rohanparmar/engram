@@ -565,3 +565,65 @@ skip and bounded AppendEvents check are retained; the explicit frozen package
 run above and full protocol gate separately pass. Full root test is pending
 behind the clean 748152bf base-branch run; no partial base run counts as PASS.
 The runtime checkpoint is now ready for frozen Standards and Spec review.
+
+## Frozen runtime review and published candidate
+
+Runtime `26b788bca22b6236578b0d9fdbe1e102e6b09c38` is DCO committed and
+pushed to PR236. Both reviewers use the verified PR-base merge-base
+`97c3b776c8c788ea48999f7077edb2db330d851c`, with the new runtime delta
+from `786e35e9cdca1ed3729de571bfebc11c076b118b`. They run read-only audits.
+
+### Standards
+
+Standards review: `97c3b776c8c788ea48999f7077edb2db330d851c...26b788bca22b6236578b0d9fdbe1e102e6b09c38`, concentrating on `786e35e9...26b788bc` and retaining prior package, stopped-source, correction and installation coverage from `/tmp/engram-personal-installation-standards-786e35e9.md`.
+
+Zero documented violations / zero new implementation defects / zero actionable heuristic smells. The previous privacy finding remains closed.
+
+The runtime selects personal applicability through a checked installation and separate policy artifact. Missing participant plumbing and request contents cannot select it. Native operator/controller/scope binding, original material consistency, installation time, current source policy and capabilities remain enforced. Personal document roles receive their independent preflight limits; participant corpus requirements remain explicit. Buffered evidence release repeats source and same-actor MemoryRead/EvidenceRead checks, and read paths retain their prohibition on state repair. HUMAN signed admission remains separate, with explicit entity decisions and PROPOSED Claims; no Belief promotion or qualified observation is manufactured.
+
+The additive API/configuration contracts, Rust/Python decoders and clients use distinct personal versions and request/receipt hash domains. Earlier operations reject mixed profiles. Migration 0044 extends the import-contract and teaching-correlation allowlists while preserving existing HUMAN, evidence, Entity, Claim, scope and alias prerequisites. The generated snapshot reflects those changes; schema metadata advances to 44 without an EMP release. The retained complete protocol gate proves pinned regeneration, byte idempotence, compatibility/reservation checks and hostile controls; no generated-code-policy breach was found.
+
+Inspected receipts distinguish 39 synthetic-peer client tests from actual configured execution over unchanged producer-synthetic originals, public provisioning, installed commands, cold Hub/PostgreSQL restart, independent read revocation and refusal without output/artifact creation. Constructor, contract, schema and configured boundary checks pass. Migration/snapshot exits 0 in 75.365 seconds; fmt and final durable lint pass, the latter exit 0 in 89.044 seconds with stable source identity. Receipt log hashes match. Earlier failures and optional/unavailable checks remain disclosed; explicit package verification is retained. This reviewer ran no builds, tests or database work.
+
+All 66 changed inventory hashes match frozen bytes across 645 entries. Ledger, migration-manifest and draft-baseline history preserve their prior prefixes. DCO, approval, provenance and operational documentation remain present; original/private and synthetic authority evidence are distinguished.
+
+Full root validation, personal fresh-conversation proof and Homewalk joint/physical qualification remain pending acceptance evidence, not implementation findings or completed gates. All twelve supplied smell heuristics were considered; explicit closed-version security checks do not warrant added abstraction.
+
+### Spec
+
+# Spec review — personal runtime
+
+Reviewed immutable `97c3b776c8c788ea48999f7077edb2db330d851c...26b788bca22b6236578b0d9fdbe1e102e6b09c38`, concentrating on `786e35e9..26b788bc` and full-diff interactions. Merge-base `97c3b776` verified; prior reviewed corrections remain closed. Exact user objective, scoped personal approval, campaign requirements and fixed 3def/29ff/58e govern; campaign remains PROPOSED under the bounded assignment. Source/retained-receipt review only; no tests, builds, database jobs or repository edits.
+
+**Unresolved Spec findings: 1 P3 (documentation).**
+
+**(a) Missing/partial requirement — P3: update the installation handoff's obsolete status.** The exact objective requires “Which operations work now and which require implementation” (`/Users/rohanparmar/.codex/attachments/c20599e9-a30b-4c53-ae69-69676d51418b/pasted-text-1.txt:60`) and says “Publish implemented interfaces early” (line 66). `specs/homewalk-demo/v1/native-installation.md:168–172` still says the personal receiving version/public lifecycle “still require implementation and runtime verification.” That current guide contradicts the implemented receiving/v6 owner (`services/hub/src/homewalk/startup.rs:440–492`) and the configured proofs accurately described in `local-receiving.md:391–418`. Replace the obsolete status with the implemented owner/transport versions and links to current setup/client instructions. Preserve the true distinction that the constructor alone grants no permission, plus outstanding root/physical/joint limits.
+
+**(b) Scope creep:** none identified. Approval requires “Source/controller/read capabilities” and “explicit HUMAN confirmation” (`docs/campaigns/persistent-memory/APPROVALS.md:51–53`). Explicit v6/v5 installation and personal v2 request/receipt domains preserve participant defaults; the payload cannot select exemption. Opaque producer inputs and original native policy remain distinct, with exact native operator/scope correlation.
+
+**(c) Incorrect runtime implementation:** none found. Protected import/teaching/read paths retain current authorization, immutable source resolution, complete material checks and final transaction rechecks. Separate MemoryRead/EvidenceRead grants remain required for media; denied reads have no cached fallback. Existing owners allocate both endpoints and retain HUMAN PROPOSED Claims without Belief promotion. Original world/record times, acquisition lineage and unbounded uncertainty survive.
+
+Retained configured scenarios substantiate import, installed CLI reconciliation/reads, cold Hub and actual PostgreSQL restart, and independent read revocation. Migration 0044, full protocol, fmt and final lint receipts pass. Full root validation remains pending. Physical qualification, personal correction/reversal/conversational proof and Homewalk-owned joint LOOP-A/B remain separate unverified objective requirements, not acceptance inferred from synthetic authority/original fixtures.
+
+Review totals: Standards 0; Spec 1 P3, the obsolete installation-guide status.
+This documentation checkpoint replaces that paragraph with the implemented
+receiving/v6 and public v2 paths, links the current guides and preserves all
+remaining acceptance limits. Independent correction verification is pending.
+The exact two original review reports are retained in
+`docs/campaigns/persistent-memory/evidence/personal-runtime-reviews-26b788bc.tar.gz`,
+SHA256 `410ad1207ca2031df46351574a78a166c0a54474e4fe42cfa1bc2eb13ac2cb58`; archive readback matches both original reports.
+
+The clean-26b788bc offline package/isolated-install test passes all three cases
+in 3.722 seconds (`/tmp/engram-personal-package-26b788bc-20260914.log`).
+The clean-source wheel is 182260 bytes, SHA256
+`ed190165a57b1461f12766a12c4d7e973e1d931a441a5f6aa9b73bb6c933656c`;
+sdist 140145 bytes, SHA256
+`a2c0d095c4f73b2c6d05a05ad8e8d3620bd4fdcb5f9c7e7c78b81e8072e80b75`.
+Embedded provenance is 14735 bytes, SHA256
+`b441580baba9c25ed6d05ac57ed4b86629e7bebf23fda67b2ca08af9b11ae412`,
+and records the exact clean runtime commit. Artifacts are retained privately
+under `/tmp/engram-personal-runtime-sdk-26b788bc-20260914/`.
+The executable candidate and version combination were published on PR236 and
+Homewalk PR65 comment 5655979728; final frozen-source full gate and adoption
+remain pending. The newer producer qualification report was acknowledged without
+changing the agreed original 3def/29ff/58e receiving tuple.

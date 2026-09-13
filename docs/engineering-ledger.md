@@ -16852,3 +16852,16 @@ C-02's 645 file identities pass. The task report retains every failed attempt,
 its correction and exact terminal receipts. Full root validation and frozen
 independent review remain pending; Homewalk joint LOOP-A/B, personal conversational
 acceptance and physical qualification are not claimed.
+
+## 2026-09-14 — Personal runtime review and consumer handoff
+
+Runtime 26b788bc is DCO committed and pushed on PR236. Frozen Standards review
+reports zero findings; Spec reports one P3 obsolete installation-guide status
+and no runtime correctness or scope findings. This checkpoint corrects the
+status and links the implemented v6/v2 guides; verification of the documentation
+correction is pending. The task report retains both reports verbatim and an
+exact readback-verified archive, SHA256
+`410ad1207ca2031df46351574a78a166c0a54474e4fe42cfa1bc2eb13ac2cb58`. The clean-runtime SDK build/isolated install passes.
+PR65 comment 5655979728 publishes exact runtime/package/config identities and
+public operations while preserving pending full-root/joint/physical limits.
+No runtime code or agreed producer inputs change in this documentation correction.

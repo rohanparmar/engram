@@ -165,8 +165,13 @@ ordinary Event/source admission, installation validity and artifact/authenticati
 checks remain in force. Debug remains redacted. Rotation follows the same
 quiescence/outcome procedure above.
 
-This installation parser is an intermediate implementation checkpoint. The old
-startup, participant journal and source-import paths explicitly reject personal
-selection. A configured personal receiving version and its public lifecycle
-still require implementation and runtime verification; the constructor alone
-does not activate a receiver or establish physical/joint acceptance.
+The constructor alone grants no permission and activates no listener. The explicit
+[receiving/v6 owner](local-receiving.md#personal-device-receiving-v6) now composes
+this installation with personal source-import/v2 and the
+[v2 teaching/query/evidence operations](native-import-client.md#personal-device-source-and-memory-operations).
+Configured tests over the agreed synthetic producer originals demonstrate source
+import, separately signed HUMAN PROPOSED teaching, installed-client reads, cold
+Hub/database restart and independent read-grant revocation. Full root validation,
+personal conversational acceptance, physical qualification and Homewalk-owned
+joint LOOP-A/B remain pending. Existing participant startup, journal and source
+import paths retain their original requirements and reject personal selection.
