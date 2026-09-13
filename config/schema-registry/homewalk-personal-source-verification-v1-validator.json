@@ -1,0 +1,40 @@
+{
+  "validator_bundle": "engram.homewalk-personal-source-verification/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION",
+  "homewalk_revision": "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+  "manifest_validator_revision": "29ffae6dfa284302d71dab7f95ab2da521aa3bd0",
+  "contract_version": "engram.homewalk-source-verification/v5",
+  "native_profile": "homewalk-3def75f-personal-verification/v1",
+  "descriptor": "proto/compatibility/draft-baselines/0020-homewalk-personal-document-roles.binpb",
+  "descriptor_sha256": "774288045cefb27eb3858502348c8c40f9fc2f1ef949119af1b9e31d4fb0a2cd",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.source.verification.recorded",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+      "schema_version": "homewalk-source-verification-personal-3def75f-v1",
+      "required_actor_role": "BRIDGE"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-descriptor-field-and-packed-item-preflight-v1",
+    "closed-protobuf-known-field-equality-v1",
+    "homewalk-personal-v5-assertion-and-exact-3def75f-profile-pairing",
+    "homewalk-personal-exact-roles-1-through-8-11-12-13-and-member-identity",
+    "explicit-unsigned-native-material-with-installed-signed-export-provenance"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_and_packed_item_occurrences_including_nested": 4096,
+    "message_nesting_depth": 32
+  },
+  "owner_checks_required_separately": [
+    "exact-wire-signature-and-current-source-policy",
+    "authenticated-scope-producer-purpose-and-actor-role",
+    "current-controller-capability-expiry-and-revocation",
+    "explicit-installed-approved-personal-native-operator-scope",
+    "native-verifier-execution-and-exact-document-member-evidence",
+    "complete-app-source-inventory-and-original-mcap-correlations",
+    "personal-policy-not-required-scope-purpose-privacy-export-and-manual-deletion",
+    "explicit-human-teaching-confirmation-and-separate-qualified-observation"
+  ]
+}

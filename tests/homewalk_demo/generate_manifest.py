@@ -9,6 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema-registry/homewalk-personal-source-verification-v1-validator.json",
+    "crates/engram-core/src/homewalk_native_material/personal.rs",
+    "crates/engram-core/tests/homewalk_personal_ingest.rs",
+    "crates/engram-core/tests/homewalk_personal_manifest_validation.rs",
+    "crates/engram-core/tests/homewalk_personal_material.rs",
+    "proto/compatibility/draft-baselines/0020-homewalk-personal-document-roles.binpb",
+    "specs/homewalk-demo/v1/fixtures/personal-device-manifest-validation.json",
+    "specs/homewalk-demo/v1/native-manifest-inputs-personal-29ffae6.json",
     "crates/engram-core/src/homewalk_native_access_receipts/personal.rs",
     "crates/engram-core/tests/homewalk_personal_access.rs",
     "crates/engram-core/tests/homewalk_personal_manifest.rs",

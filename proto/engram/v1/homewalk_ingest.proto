@@ -65,6 +65,11 @@ enum HomewalkNativeDocumentRole {
   HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT = 8;
   HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT = 9;
   HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT = 10;
+  // Personal v5 assertion only. NOT_REQUIRED is an approved policy scope,
+  // never a participant grant or current controller/read authorization.
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_POLICY = 11;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_EXPORT = 12;
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_PRIVACY_EXPORT = 13;
 }
 
 // Reference to retained original bytes; never substitute its JSON self-digest.
@@ -111,20 +116,25 @@ message HomewalkSourceVerification {
   // homewalk-source-verification-8f16d1b-v1 requires
   // "engram.homewalk-source-verification/v3"; the separate
   // homewalk-source-verification-2271d48-v1 requires
-  // "engram.homewalk-source-verification/v4". None permits fallback.
+  // "engram.homewalk-source-verification/v4"; the separate
+  // homewalk-source-verification-personal-3def75f-v1 requires
+  // "engram.homewalk-source-verification/v5". None permits fallback.
   string contract_version = 1;
   // Original pair: "homewalk-fceb11b-native-verification/v1".
   // aa9 pair: "homewalk-aa9aad6-native-verification/v1".
   // Unsigned app pairs: "homewalk-8f16d1b-app-verification/v1" and
   // "homewalk-2271d48-app-verification/v1" respectively. Full revision and
   // validator identities are fixed by the separately registered C-02 profile.
+  // Personal v5: "homewalk-3def75f-personal-verification/v1", producer3def
+  // and personal manifest validator29ff pinned separately in C-02.
   string native_profile = 2;
   ArtifactVersion verifier_artifact = 3;
   string source_session_id = 4;
   uint64 imported_revision = 5;
   bytes archive_sha256 = 6;
   uint64 archive_byte_count = 7;
-  // Exactly roles 1..10 in order, with distinct signed selections.
+  // Participant v1..v4: exactly roles 1..10 in order. Personal v5: exactly
+  // roles 1..8,11,12,13 in order. All have distinct signed selections.
   repeated HomewalkNativeDocument documents = 8;
   bytes manifest_self_sha256 = 9;
   bytes index_self_sha256 = 10;
@@ -134,8 +144,9 @@ message HomewalkSourceVerification {
   bytes tree_sha256 = 14;
   bytes seal_receipt_sha256 = 15;
   bytes verification_receipt_sha256 = 16;
-  // The app pair requires NOT_CONFIGURED. Installed signed-export provenance,
-  // the original source Event signature and current consent remain separate.
+  // The app and personal pairs require NOT_CONFIGURED. Installed signed-export
+  // provenance, original Event signature and current access remain separate;
+  // participant pairs still require their historical/current consent owners.
   HomewalkNativeAuthentication authentication = 17;
   // 1..256 entries ordered by (source Event, signed ordinal). Several
   // selections may belong to the same member; their size/hash must agree.

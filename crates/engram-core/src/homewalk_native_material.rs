@@ -1,6 +1,7 @@
 //! Complete supplied native material consistency, never current permission.
 
 pub mod observed_binding;
+pub mod personal;
 
 use std::fmt;
 
@@ -12,6 +13,7 @@ use crate::homewalk_ingest::{
     decode_aa9_source_verification, decode_app_2271d48_source_verification,
     decode_app_source_verification, decode_source_verification,
 };
+use crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy;
 use crate::homewalk_native_access_receipts::{
     decode_consent_receipt, decode_export_receipt, NativeAccessReceiptError,
 };
@@ -23,7 +25,8 @@ use crate::homewalk_native_consent::{
 };
 use crate::homewalk_native_index::{EntryKind, PackageIndex};
 use crate::homewalk_native_manifest::{
-    decode_manifest_validation_receipt, decode_session_manifest, ManifestParseLimits,
+    decode_manifest_validation_receipt, decode_personal_manifest_validation_receipt,
+    decode_personal_session_manifest, decode_session_manifest, ManifestParseLimits,
     ManifestValidationInputs, NativeManifestError, NativeSessionManifest,
 };
 use crate::homewalk_native_seal::{
@@ -73,6 +76,7 @@ pub enum NativeMaterialError {
     ReceiptMismatch,
     AuthenticationMismatch,
     ConsentMismatch,
+    PersonalPolicyMismatch,
     ExportMismatch,
 }
 impl fmt::Display for NativeMaterialError {
@@ -91,11 +95,18 @@ type Error = NativeMaterialError;
 /// let _: NativeMaterialConsistency = serde_json::from_str("{}").unwrap();
 /// ```
 pub struct NativeMaterialConsistency {
+    source: NativeSourceMaterial,
+    historical_request: ConsentRequest,
+    corpus_sha256: [u8; 32],
+}
+
+/// Exact supplied source facts shared by the separately checked access profiles.
+/// This is neither authenticated admission nor historical/current permission.
+/// Fields are private and only complete package consistency constructs a value.
+pub struct NativeSourceMaterial {
     assertion: HomewalkSourceVerification,
     manifest: NativeSessionManifest,
-    historical_request: ConsentRequest,
     assertion_sha256: [u8; 32],
-    corpus_sha256: [u8; 32],
     authentication: NativeAuthenticationConsistency,
     package_index: PackageIndex,
     maximum_ancillary_bytes: usize,
@@ -109,11 +120,11 @@ impl NativeMaterialConsistency {
     /// This is still a producer assertion, not trusted signer/provenance data.
     #[must_use]
     pub const fn assertion(&self) -> &HomewalkSourceVerification {
-        &self.assertion
+        self.source.assertion()
     }
     #[must_use]
     pub const fn manifest(&self) -> &NativeSessionManifest {
-        &self.manifest
+        self.source.manifest()
     }
     #[must_use]
     pub const fn historical_request(&self) -> &ConsentRequest {
@@ -121,11 +132,40 @@ impl NativeMaterialConsistency {
     }
     #[must_use]
     pub const fn assertion_sha256(&self) -> &[u8; 32] {
-        &self.assertion_sha256
+        self.source.assertion_sha256()
     }
     #[must_use]
     pub const fn corpus_sha256(&self) -> &[u8; 32] {
         &self.corpus_sha256
+    }
+    #[must_use]
+    pub const fn authentication(&self) -> NativeAuthenticationConsistency {
+        self.source.authentication()
+    }
+    #[must_use]
+    pub const fn source_material(&self) -> &NativeSourceMaterial {
+        &self.source
+    }
+}
+
+impl fmt::Debug for NativeSourceMaterial {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("NativeSourceMaterial([REDACTED])")
+    }
+}
+
+impl NativeSourceMaterial {
+    #[must_use]
+    pub const fn assertion(&self) -> &HomewalkSourceVerification {
+        &self.assertion
+    }
+    #[must_use]
+    pub const fn manifest(&self) -> &NativeSessionManifest {
+        &self.manifest
+    }
+    #[must_use]
+    pub const fn assertion_sha256(&self) -> &[u8; 32] {
+        &self.assertion_sha256
     }
     #[must_use]
     pub const fn authentication(&self) -> NativeAuthenticationConsistency {
@@ -236,6 +276,51 @@ fn verify_material(
     assertion: HomewalkSourceVerification,
     manifest_inputs: &ManifestValidationInputs,
 ) -> Result<NativeMaterialConsistency, Error> {
+    let source = verify_package_material(
+        MaterialBytes {
+            assertion_wire: inputs.assertion_wire,
+            documents: &inputs.documents,
+            selected_members: inputs.selected_members,
+        },
+        limits,
+        assertion,
+        ManifestProfile::Participant(manifest_inputs),
+        inputs.authentication,
+    )?;
+    let historical_request = check_access(
+        inputs.documents[8],
+        inputs.documents[9],
+        inputs.consent_corpus,
+        source.manifest(),
+        limits,
+    )?;
+    Ok(NativeMaterialConsistency {
+        source,
+        historical_request,
+        corpus_sha256: sha(inputs.consent_corpus),
+    })
+}
+
+#[derive(Clone, Copy)]
+struct MaterialBytes<'a> {
+    assertion_wire: &'a [u8],
+    documents: &'a [&'a [u8]],
+    selected_members: &'a [&'a [u8]],
+}
+
+#[derive(Clone, Copy)]
+enum ManifestProfile<'a> {
+    Participant(&'a ManifestValidationInputs),
+    Personal(&'a PersonalDevicePolicy),
+}
+
+fn verify_package_material(
+    inputs: MaterialBytes<'_>,
+    limits: NativeMaterialLimits,
+    assertion: HomewalkSourceVerification,
+    profile: ManifestProfile<'_>,
+    authentication: NativeSealAuthenticationInput<'_>,
+) -> Result<NativeSourceMaterial, Error> {
     check(
         assertion.members.len() == inputs.selected_members.len(),
         Error::MemberMismatch,
@@ -253,7 +338,7 @@ fn verify_material(
                 _ => Error::InvalidDocument,
             },
         )?;
-    let manifest = checked_manifest(&inputs, &assertion, &archive, limits, manifest_inputs)?;
+    let manifest = checked_manifest(&inputs, &assertion, &archive, limits, profile)?;
     check_members(&inputs, &assertion, &archive, &manifest)?;
     let members = archive
         .members()
@@ -295,7 +380,7 @@ fn verify_material(
         inputs.documents[4],
         &archive,
         &tree,
-        inputs.authentication,
+        authentication,
         limits.max_document_bytes.min(1_048_576),
     )
     .map_err(|error| match error {
@@ -310,20 +395,11 @@ fn verify_material(
     )?;
     let authentication = receipts.authentication();
     check_authentication(assertion.authentication, authentication)?;
-    let historical_request = check_access(
-        inputs.documents[8],
-        inputs.documents[9],
-        inputs.consent_corpus,
-        &manifest,
-        limits,
-    )?;
-    Ok(NativeMaterialConsistency {
+    Ok(NativeSourceMaterial {
         assertion,
         manifest,
-        historical_request,
         authentication,
         assertion_sha256: sha(inputs.assertion_wire),
-        corpus_sha256: sha(inputs.consent_corpus),
         package_index: archive.into_index(),
         maximum_ancillary_bytes: limits.archive.max_decoded_bytes,
     })
@@ -345,25 +421,45 @@ fn check_authentication(
 
 fn preflight(inputs: &NativeMaterialInputs<'_>, limits: NativeMaterialLimits) -> Result<(), Error> {
     check(
+        limits.max_corpus_bytes > 0
+            && inputs.consent_corpus.len() <= limits.max_corpus_bytes.min(64 * 1_048_576),
+        Error::ResourceLimit,
+    )?;
+    preflight_material(
+        &MaterialBytes {
+            assertion_wire: inputs.assertion_wire,
+            documents: &inputs.documents,
+            selected_members: inputs.selected_members,
+        },
+        inputs.consent_corpus.len(),
+        limits,
+    )
+}
+
+fn preflight_material(
+    inputs: &MaterialBytes<'_>,
+    additional_bytes: usize,
+    limits: NativeMaterialLimits,
+) -> Result<(), Error> {
+    check(
         limits.max_input_bytes > 0
             && limits.max_document_bytes > 0
-            && limits.max_corpus_bytes > 0
             && inputs.assertion_wire.len() <= MAX_COMMAND_BYTES
             && (1..=256).contains(&inputs.selected_members.len())
-            && inputs.consent_corpus.len() <= limits.max_corpus_bytes.min(64 * 1_048_576)
             && inputs.documents[1..]
                 .iter()
                 .all(|wire| wire.len() <= limits.max_document_bytes)
-            && [3, 4, 8, 9]
+            && inputs.documents[3..5]
                 .iter()
-                .all(|i| inputs.documents[*i].len() <= 1_048_576),
+                .chain(inputs.documents[8..].iter())
+                .all(|wire| wire.len() <= 1_048_576),
         Error::ResourceLimit,
     )?;
-    let mut total = 0usize;
+    let mut total = additional_bytes;
+    check(total <= limits.max_input_bytes, Error::ResourceLimit)?;
     for wire in std::iter::once(inputs.assertion_wire)
-        .chain(inputs.documents)
+        .chain(inputs.documents.iter().copied())
         .chain(inputs.selected_members.iter().copied())
-        .chain(std::iter::once(inputs.consent_corpus))
     {
         total = total.checked_add(wire.len()).ok_or(Error::ResourceLimit)?;
         check(total <= limits.max_input_bytes, Error::ResourceLimit)?;
@@ -372,11 +468,11 @@ fn preflight(inputs: &NativeMaterialInputs<'_>, limits: NativeMaterialLimits) ->
 }
 
 fn checked_manifest(
-    inputs: &NativeMaterialInputs<'_>,
+    inputs: &MaterialBytes<'_>,
     assertion: &HomewalkSourceVerification,
     archive: &NativeArchive<'_>,
     limits: NativeMaterialLimits,
-    manifest_inputs: &ManifestValidationInputs,
+    profile: ManifestProfile<'_>,
 ) -> Result<NativeSessionManifest, Error> {
     check(
         inputs.documents[2] == archive.index().exact_bytes()
@@ -387,11 +483,16 @@ fn checked_manifest(
     )?;
     let parse = ManifestParseLimits::new(limits.max_document_bytes, limits.tree.max_json_depth)
         .map_err(|_| Error::ResourceLimit)?;
-    let manifest =
-        decode_session_manifest(inputs.documents[1], parse).map_err(|error| match error {
-            NativeManifestError::InputLimit => Error::ResourceLimit,
-            _ => Error::InvalidDocument,
-        })?;
+    let manifest = match profile {
+        ManifestProfile::Participant(_) => decode_session_manifest(inputs.documents[1], parse),
+        ManifestProfile::Personal(policy) => {
+            decode_personal_session_manifest(inputs.documents[1], parse, policy)
+        }
+    }
+    .map_err(|error| match error {
+        NativeManifestError::InputLimit => Error::ResourceLimit,
+        _ => Error::InvalidDocument,
+    })?;
     check(
         manifest.session_id() == assertion.source_session_id
             && manifest.session_id() == archive.index().session_id(),
@@ -402,16 +503,23 @@ fn checked_manifest(
             && manifest.manifest_sha256_hex() == hex(&assertion.manifest_self_sha256),
         Error::DigestMismatch,
     )?;
-    decode_manifest_validation_receipt(inputs.documents[7], &manifest, manifest_inputs, parse)
-        .map_err(|error| match error {
-            NativeManifestError::InputLimit => Error::ResourceLimit,
-            _ => Error::ReceiptMismatch,
-        })?;
+    match profile {
+        ManifestProfile::Participant(pins) => {
+            decode_manifest_validation_receipt(inputs.documents[7], &manifest, pins, parse)
+        }
+        ManifestProfile::Personal(_) => {
+            decode_personal_manifest_validation_receipt(inputs.documents[7], &manifest, parse)
+        }
+    }
+    .map_err(|error| match error {
+        NativeManifestError::InputLimit => Error::ResourceLimit,
+        _ => Error::ReceiptMismatch,
+    })?;
     Ok(manifest)
 }
 
 fn check_members(
-    inputs: &NativeMaterialInputs<'_>,
+    inputs: &MaterialBytes<'_>,
     assertion: &HomewalkSourceVerification,
     archive: &NativeArchive<'_>,
     manifest: &NativeSessionManifest,

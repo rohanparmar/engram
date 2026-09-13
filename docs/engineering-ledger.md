@@ -16671,3 +16671,53 @@ Root gates and both review axes remain pending for this implementation.
   user-requested cleanup retains this checkout and independently verifies its
   uncommitted-work backup. Homewalk's newly published29ffae6 validator receipt
   is being audited separately from the unchanged3def75f producer bytes.
+
+## 2026-09-13 — E-05 personal original package and explicit assertion
+
+The directly approved personal scope now has a pure complete-package path.
+Producer `3def75fba38da3eb7006c2d34ff1dc32da73018e`, manifest validator
+`29ffae6dfa284302d71dab7f95ab2da521aa3bd0` and publication
+`58e01bcce8708864d186b99d700b31f62d079011` are independently bound. The corrected
+1,890-byte manifest-validation receipt, both intrinsic identities and all eight
+input hashes were independently audited; unchanged validator execution passed
+in a private cache, and a newly created recorded-path replica reproduced all
+published bytes. This is metadata consistency, not physical capture or current
+permission. Homewalk acknowledgement: issuecomment-5654354648 on PR65.
+
+Canonical draft roles 11/12/13 add personal policy/source-export/privacy-export
+without reusing old consent roles 9/10. Assertion v5 and the separate personal
+schema registration require exactly roles 1..8,11,12,13 and native
+NOT_CONFIGURED. Descriptor 0020 SHA256 is
+`774288045cefb27eb3858502348c8c40f9fc2f1ef949119af1b9e31d4fb0a2cd`; all four
+language boundaries were regenerated. Old descriptors and registries remain
+unchanged. The public pure material result holds checked personal policy scope;
+common source facts share archive/index/full-tree/seal/member checks with the
+old participant facade, which retains its historical request and corpus hash.
+No participant grant or ConsentRequest is fabricated.
+
+Focused broader regression: 59 PASS and 3 explicitly ignored original-file cases.
+Separate private original-package matrix: 3 PASS in 5.07 s, including all 11 original
+documents/MCAP, corrupted and rebound inputs, original archive membership,
+aggregate/leaf budgets and HMAC/old-profile refusal. The first original-package
+attempt correctly refused a 1 MiB leaf limit for the 1,475,138-byte MCAP; an
+explicit 8 MiB test budget passed and the lower-budget negative is retained.
+Production limits were not changed. Receipt, assertion, registry and package
+seams have observed RED/GREEN records; compilation/fixture authoring failures
+are distinguished in the task report. Root fmt passed; lint, protocol/full
+root/review and configured runtime adoption remain in progress. Current
+personal access, public source import, HUMAN/query/history/evidence/revocation,
+physical qualification and joint LOOP-A/B are not claimed complete. Private
+originals are not vendored. See the personal-device task report for exact logs.
+
+## 2026-09-13 — E-05 personal package pre-checkpoint validation
+
+Final original-package tests pass 3/3 in 5.01 s after the test-loader extraction;
+root fmt and the 618-file C-02 inventory pass. Extended root lint passes after
+mapping the new material error to existing InvalidReference and making the
+private immutable borrow view Copy. Focused Clippy passes in 7.19 s; workspace
+Clippy passes in 14.94 s and 1m13s. Earlier failures remain recorded in the task
+report. The first protocol attempt passed its source/generator/descriptor and
+syntax checks with repeatable generation, then stopped because the generated
+files were uncommitted. Breaking and negative checks did not run in that failed
+attempt; the complete gate must rerun after checkpoint. Full root validation,
+two-axis review and configured personal receiving remain pending.

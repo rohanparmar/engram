@@ -5681,7 +5681,9 @@ pub struct HomewalkSourceVerification {
     /// homewalk-source-verification-8f16d1b-v1 requires
     /// "engram.homewalk-source-verification/v3"; the separate
     /// homewalk-source-verification-2271d48-v1 requires
-    /// "engram.homewalk-source-verification/v4". None permits fallback.
+    /// "engram.homewalk-source-verification/v4"; the separate
+    /// homewalk-source-verification-personal-3def75f-v1 requires
+    /// "engram.homewalk-source-verification/v5". None permits fallback.
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
     /// Original pair: "homewalk-fceb11b-native-verification/v1".
@@ -5689,6 +5691,8 @@ pub struct HomewalkSourceVerification {
     /// Unsigned app pairs: "homewalk-8f16d1b-app-verification/v1" and
     /// "homewalk-2271d48-app-verification/v1" respectively. Full revision and
     /// validator identities are fixed by the separately registered C-02 profile.
+    /// Personal v5: "homewalk-3def75f-personal-verification/v1", producer3def
+    /// and personal manifest validator29ff pinned separately in C-02.
     #[prost(string, tag="2")]
     pub native_profile: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]
@@ -5701,7 +5705,8 @@ pub struct HomewalkSourceVerification {
     pub archive_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag="7")]
     pub archive_byte_count: u64,
-    /// Exactly roles 1..10 in order, with distinct signed selections.
+    /// Participant v1..v4: exactly roles 1..10 in order. Personal v5: exactly
+    /// roles 1..8,11,12,13 in order. All have distinct signed selections.
     #[prost(message, repeated, tag="8")]
     pub documents: ::prost::alloc::vec::Vec<HomewalkNativeDocument>,
     #[prost(bytes="vec", tag="9")]
@@ -5720,8 +5725,9 @@ pub struct HomewalkSourceVerification {
     pub seal_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="16")]
     pub verification_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
-    /// The app pair requires NOT_CONFIGURED. Installed signed-export provenance,
-    /// the original source Event signature and current consent remain separate.
+    /// The app and personal pairs require NOT_CONFIGURED. Installed signed-export
+    /// provenance, original Event signature and current access remain separate;
+    /// participant pairs still require their historical/current consent owners.
     #[prost(enumeration="HomewalkNativeAuthentication", tag="17")]
     pub authentication: i32,
     /// 1..256 entries ordered by (source Event, signed ordinal). Several
@@ -5801,6 +5807,11 @@ pub enum HomewalkNativeDocumentRole {
     ManifestValidationReceipt = 8,
     ConsentReceipt = 9,
     ExportReceipt = 10,
+    /// Personal v5 assertion only. NOT_REQUIRED is an approved policy scope,
+    /// never a participant grant or current controller/read authorization.
+    PersonalDevicePolicy = 11,
+    PersonalDeviceExport = 12,
+    PersonalDevicePrivacyExport = 13,
 }
 impl HomewalkNativeDocumentRole {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -5820,6 +5831,9 @@ impl HomewalkNativeDocumentRole {
             Self::ManifestValidationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT",
             Self::ConsentReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT",
             Self::ExportReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT",
+            Self::PersonalDevicePolicy => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_POLICY",
+            Self::PersonalDeviceExport => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_EXPORT",
+            Self::PersonalDevicePrivacyExport => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_PRIVACY_EXPORT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -5836,6 +5850,9 @@ impl HomewalkNativeDocumentRole {
             "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT" => Some(Self::ManifestValidationReceipt),
             "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT" => Some(Self::ConsentReceipt),
             "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT" => Some(Self::ExportReceipt),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_POLICY" => Some(Self::PersonalDevicePolicy),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_EXPORT" => Some(Self::PersonalDeviceExport),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_PRIVACY_EXPORT" => Some(Self::PersonalDevicePrivacyExport),
             _ => None,
         }
     }

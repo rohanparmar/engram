@@ -22,15 +22,17 @@ teaching bindings match; full receipt is
 `/tmp/engram-personal-device-producer-audit-20260913.md`. Actual outer
 session/privacy schemas are 1.1.0; RGB/time protobuf bytes remain 1.0.0. The
 personal policy specifies NOT_REQUIRED, manual deletion and manual-only export.
-The publication lacks `manifest-validation.json`, and its validator still selects
-old schemas/input identities. The exact producer gap was sent at
+That initial publication lacked `manifest-validation.json`, and its validator
+selected old schemas/input identities. The exact producer gap was sent at
 https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5653718242.
-Corrected pins remain required; no validation receipt or consent-role substitute
-will be fabricated.
+The corrected validator/publication below now closes that input gap without
+substituting a participant-consent role.
 
-Pure personal policy, privacy, export and session-manifest consistency checks
-are implemented; no personal receiving profile is active. Root fmt/lint pass;
-full test, both reviews and configured adoption remain pending. Private
+Pure personal policy, privacy, export, manifest-validation receipt and complete
+package consistency are implemented, with a separate draft assertion registry;
+no personal receiving profile is active. The first checkpoint's root fmt/lint
+and both reviews pass. The extended checkpoint's root fmt passes; its remaining
+validation/review and configured adoption are in progress. Private
 upstream originals are retained without inventing a redistribution license.
 Byte/source audit and producer-retained test reports are not receiver or physical
 acceptance. Unknown clock uncertainty, absent empirical qualification, identity
@@ -107,5 +109,125 @@ uncommitted implementation were retained with verified backups. Homewalk now
 publishes a corrected manifest-validation boundary at
 `58e01bcce8708864d186b99d700b31f62d079011`, validator
 `29ffae6dfa284302d71dab7f95ab2da521aa3bd0`, separately from producer3def75f.
-Those commit identities are resolved; independent receipt/input verification
-is in progress. This checkpoint does not yet adopt the new receipt or profile.
+The first checkpoint was committed and pushed at
+`149bbf9634f420a8be80324f907796e93fab5f8d`. Frozen Standards and Spec reviews
+against `c766111b597865f8137c34c5ea255220d8ef4dfb` each returned zero findings;
+reports are `/tmp/engram-personal-core-standards-149bbf96.md` and
+`/tmp/engram-personal-core-spec-149bbf96.md`. Those reviews cover that checkpoint,
+not the subsequent package/registry changes below.
+
+## Complete supplied-material checkpoint
+
+Producer3def, validator29ff and publication58e remain distinct identities.
+Independent audit `/tmp/engram-personal-manifest-validation-pin-20260913.md`
+verifies the original 1,890-byte receipt SHA256
+`dcac7411d4315e4d8ca785364c5962937ec6c3e67c903bc5143bb079652a6cdb`, intrinsic
+SHA256 `af3af8445dcd35a8e5057218b27230d6e3d307d4a453febe0f02a295bd53ac74`,
+operation `session-manifest-ad704cd9e312186c22a4f279`, seven validator source
+inputs and the exact original manifest input. The unchanged Python validator
+executed successfully in a private independent cache; only provenance root and
+dependent self hash differ. A separate newly created temporary replica at the
+recorded root reproduced every published receipt byte. This was not an existing
+Homewalk worktree or the original execution directory. Both executions and
+unchanged original hashes are retained. Acknowledgement:
+https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5654354648.
+
+`decode_personal_manifest_validation_receipt` requires explicit
+PERSONAL_DEVICE_1_1/schema+contract1.1.0 and the immutable seven-input map in
+`native-manifest-inputs-personal-29ffae6.json`, plus exact manifest bytes. Shared
+receipt logic preserves closed shape, duplicate rejection, all seven counts,
+scope/privacy/applicability, path restrictions, input collisions and both digest
+domains. Old receipt entrypoints remain 1.0 with their original pins.
+Repository paths remain provenance strings and grant no filesystem access.
+
+The canonical draft appends roles 11 PERSONAL_DEVICE_POLICY, 12
+PERSONAL_DEVICE_EXPORT and 13 PERSONAL_DEVICE_PRIVACY_EXPORT. Explicit assertion
+`engram.homewalk-source-verification/v5` pairs only with
+`homewalk-3def75f-personal-verification/v1`; documents are exactly
+1..8,11,12,13, and native authentication is NOT_CONFIGURED. The separate
+`homewalk-source-verification-personal-3def75f-v1` registration binds descriptor
+0020 SHA256 `774288045cefb27eb3858502348c8c40f9fc2f1ef949119af1b9e31d4fb0a2cd`.
+All four bindings were regenerated through the pinned generators. Previous
+roles, descriptor bytes, registry identities and participant profiles remain
+unchanged. Draft registration performs shape validation only; no current owner
+or installation is selected by payload fields.
+
+`verify_personal_material` consumes the eleven exact original documents and
+selected original members, with no participant corpus. Both access profiles
+share one archive/index/manifest/full-tree/seal/member consistency engine.
+`NativeSourceMaterial` exposes checked source facts; the participant facade
+retains its historical request and corpus hash. The separate opaque personal
+result retains the checked policy and independent export decisions. Legacy
+observation binding still requires the participant facade. No empty grant or
+fabricated ConsentRequest is constructed, and no path here grants current
+permission or physical qualification.
+
+Receipt, assertion, registration and complete-package seams each had an
+observed failing test before implementation. Retained authoring failures are
+separate: the first receipt implementation had incompatible Rust match arms;
+the first package test supplied an integer where a present ordinal was required.
+The first implemented original-package trial correctly returned ResourceLimit:
+the original tree has 193 leaves, maximum 1,475,138 bytes and total 2,029,059 bytes,
+exceeding the test's 1 MiB leaf budget. An explicit 8 MiB test budget passes;
+production limits are unchanged and the lower-budget refusal is retained.
+
+Observed focused evidence so far:
+
+- Receipt boundaries: 7 legacy tests pass in 1.39 s and 5 personal tests pass in 0.04 s;
+  two optional original-file tests ignored. The explicitly selected original
+  personal receipt passes separately in 0.01 s.
+- Assertion boundaries: 6 prior-profile registration tests, 3 prior ingest tests
+  and 3 new personal shape tests pass. The separately added personal registration
+  test passes in 0.03 s after its RED.
+- Complete original package and mutations: 3 explicitly selected tests pass
+  in 5.07 s. They check all 11 original document hashes, original MCAP bytes,
+  original archive membership, independently rebound corrupt receipts/tree,
+  selected-member corruption, aggregate/leaf limits and HMAC/old-profile refusal.
+  Only the wrapper assertion and Engram selectors are test-authored; the documents
+  and MCAP remain exact producer bytes. These tests are opt-in because originals
+  remain private and no redistribution license is assumed.
+- Extended root fmt passes in
+  `/tmp/engram-personal-material-fmt-20260913.log`. Broader regression, lint,
+  compatibility and full-root receipts remain pending at this writing.
+
+Logs are `/tmp/engram-personal-receipt-{red,green,green-2,boundaries,original}-20260913.log`,
+`/tmp/engram-personal-assertion-{red,green,boundaries}-20260913.log`,
+`/tmp/engram-personal-registration-{red,green}-20260913.log` and
+`/tmp/engram-personal-material-{red,red-2,green,green-2,original-boundaries}-20260913.log`.
+Original package tests use explicit `ENGRAM_PERSONAL_DEVICE_EXPORT`,
+`ENGRAM_PERSONAL_MANIFEST_VALIDATION` and `ENGRAM_PERSONAL_ORIGINAL_MCAP` paths;
+the invocation is `cargo test -p engram-core --test homewalk_personal_material -- --ignored`.
+
+Remaining work: complete personal stopped-app/context/inventory/MCAP composition,
+installed current-controller selection, public source-import version and durable
+lifecycle, configured HUMAN/query/history/evidence/revocation proof and full
+root/review gates. No personal SDK/receiver combination, actual phone capture,
+empirical qualification or Homewalk-owned joint LOOP-A/B is accepted here.
+
+The broader core regression passed **59 tests with 3 explicit original-file ignores**
+across old/new assertion, manifest, native package and legacy observed-binding
+surfaces; log `/tmp/engram-personal-material-core-boundaries-20260913.log`.
+The three private full-package tests above were executed separately, not
+counted as default-suite passes.
+
+The final original-package retry passes all 3 tests in 5.01 s after extracting
+the synthetic assertion builder from the test loader (compile 6.54 s); log
+`/tmp/engram-personal-material-original-boundaries-2-20260913.log`. Workspace
+fmt again passes in `/tmp/engram-personal-material-fmt-2-20260913.log` and the
+C-02 inventory verifies 618 files. The first two extended lint attempts exposed
+an unhandled new material error in Hub and a needless by-value borrow view;
+the error maps to the existing InvalidReference failure and the private
+immutable view now implements Copy. Focused Clippy then identified the overlong
+test loader; after extraction it passes in 7.19 s in
+`/tmp/engram-personal-material-clippy-2-20260913.log`.
+
+The initial protocol gate verified source, generators, descriptor policy and
+binding, baseline history, generated manifests and syntax, then generated the
+same output twice. It stopped at the required clean-tree check because the new
+bindings were not committed. This is a failed gate, not a compatibility pass;
+breaking-change and negative checks had not run. Exact log:
+`/tmp/engram-personal-proto-check-20260913.log`. The complete gate must rerun
+after the implementation checkpoint. Extended root lint now passes in
+`/tmp/engram-personal-material-lint-3-20260913.log`, including workspace Clippy
+(14.94 s and 1m13s), TypeScript and static conformance. Full root validation
+and the new two-axis review remain pending.

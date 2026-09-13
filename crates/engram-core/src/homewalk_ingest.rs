@@ -35,6 +35,10 @@ pub const APP_NATIVE_PROFILE: &str = "homewalk-8f16d1b-app-verification/v1";
 pub const APP_2271D48_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v4";
 /// Fixed 2271d48 producer pairing; the original app decoder remains unchanged.
 pub const APP_2271D48_NATIVE_PROFILE: &str = "homewalk-2271d48-app-verification/v1";
+/// Explicit personal assertion; older participant profiles retain their contracts.
+pub const PERSONAL_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v5";
+/// Personal producer3def with separately pinned validator29ff; no current authority.
+pub const PERSONAL_NATIVE_PROFILE: &str = "homewalk-3def75f-personal-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
 /// SHA-256 prefix for the unchanged receipt message with its digest omitted.
@@ -207,6 +211,15 @@ fn decode_verification_profile(
     version: &str,
     profile: &str,
 ) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_verification_with_roles(wire, version, profile, &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+}
+
+fn decode_verification_with_roles(
+    wire: &[u8],
+    version: &str,
+    profile: &str,
+    document_roles: &[i32],
+) -> Result<HomewalkSourceVerification, ContractError> {
     let value: HomewalkSourceVerification = decode_closed(wire)?;
     require(
         value.contract_version == version && value.native_profile == profile,
@@ -234,15 +247,36 @@ fn decode_verification_profile(
             && matches!(value.authentication, 1 | 2)
             && value.verified_aspects == [1, 2, 3, 4],
     )?;
-    native_documents(&value)?;
+    native_documents(&value, document_roles)?;
     native_members(&value)?;
     Ok(value)
 }
 
-fn native_documents(value: &HomewalkSourceVerification) -> Result<(), ContractError> {
-    check(value.documents.len() == 10)?;
+/// Decode only the explicit personal assertion, never a participant-mode fallback.
+/// # Errors
+/// Rejects other pairs, HMAC claims, wrong document roles and invalid wire.
+pub fn decode_personal_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_verification_with_roles(
+        wire,
+        PERSONAL_VERIFICATION_VERSION,
+        PERSONAL_NATIVE_PROFILE,
+        &[1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13],
+    )?;
+    check(
+        value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
+    )?;
+    Ok(value)
+}
+
+fn native_documents(
+    value: &HomewalkSourceVerification,
+    roles: &[i32],
+) -> Result<(), ContractError> {
+    check(value.documents.len() == roles.len())?;
     let mut seen = BTreeSet::new();
-    for (document, role) in value.documents.iter().zip(1..=10) {
+    for (document, role) in value.documents.iter().zip(roles.iter().copied()) {
         check(
             document.role == role && document.exact_sha256.len() == 32 && document.byte_count > 0,
         )?;

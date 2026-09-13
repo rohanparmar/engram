@@ -239,6 +239,7 @@ impl From<NativeMaterialError> for NativeImportFailure {
             | M::NotManifestArtifact
             | M::AuthenticationMismatch
             | M::ConsentMismatch
+            | M::PersonalPolicyMismatch
             | M::ExportMismatch => EvidenceCatalogError::InvalidReference,
         })
     }
