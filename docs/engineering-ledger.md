@@ -16542,3 +16542,22 @@ positive qualified observation remain NOT_RUN or unfinished.
 - Corrected the root version-contract expectation to additive schema43. No old
   source profile, original producer bytes, consent rule or empirical qualification
   was changed. Final fixed-pin root gates/reviews are pending; LOOP-A/B NOT_RUN.
+
+## 2026-09-13 — E-05 image-teaching reviewed full-gate receipt
+
+- Runtime 4b4cbbe08185723a411710371544131d6444d16b closes Standards and Spec with
+  zero unresolved findings. Root fmt/lint and the full unchanged-pin test retry
+  pass; terminal line76883 of `engram-image-teaching-test-4b4cbbe-retry.log` records
+  exit0 completion. Coverage includes 181 Homewalk Python tests, three package
+  cases, six runtime-login cases, 415 standard PostgreSQL cases, two actual DB
+  process restarts, 35 projection cases, four-language conformance and256 property
+  cases. Lint's one package skip and bare-Python YAML omission remain disclosed.
+- The initial4b full run failed in the existing sync Pause case with Protocol;
+  its isolated case, twenty lost-ack/pause pairs and the case in the full retry
+  pass. No sync code changed and no intermittent cause or fix is claimed.
+- Clean4b SDK qualification passes all three cases in3.069s; exact wheel/sdist/
+  provenance hashes and restart identities are in the final task report. This
+  closes the bounded candidate-free HUMAN teaching delivery on draft PR233;
+  original producer plus synthetic authority remains distinct from participant,
+  physical or joint qualification. Conversational proof, positive observation,
+  correction/reversal and Homewalk-owned LOOP-A/B remain unfinished.
