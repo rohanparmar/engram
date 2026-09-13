@@ -1,5 +1,11 @@
 # E-05 — Fresh conversational consumer proof
 
+Latest status: actual fresh conversational/withdrawn-context proof PASS at
+`c766111b597865f8137c34c5ea255220d8ef4dfb`, with original synthetic producer
+bytes and synthetic receiver/HUMAN authority. Full root validation remains
+pending after the checkout/bootstrap and test-launcher corrections recorded
+below. Physical and Homewalk-owned joint LOOP-A/B remain NOT_RUN.
+
 This bounded verification follow-on starts at
 `a2d7af3d631e153fe48207bc5fd3aa1ac95d5aa1` (draft PR234). Its full gate remains
 pending independently; the receiver and installed command behavior are unchanged.
@@ -137,3 +143,101 @@ retain five-minute read grants. No production policy, token maximum, read
 deadline, current permission/consent check or canonical inventory assertion is
 changed. The actual failed timed journeys are the RED evidence; corrected
 configured execution and reviews remain pending.
+
+## Actual conversational proof at c766111
+
+Both correction reviews close with zero unresolved findings at immutable
+`c766111b597865f8137c34c5ea255220d8ef4dfb` in
+`/tmp/engram-fresh-agent-{standards,spec}-c766111.md`. Root fmt6 and the
+timing-correction lint pass (`/tmp/engram-fresh-agent-fmt-6.log` and
+`/tmp/engram-fresh-agent-lint-window-fix.log`).
+
+Two further three-minute attempts fail in 233.18 s and 233.74 s, retained in
+`/tmp/engram-fresh-agent-conversational-c766111.log` and its `-retry.log`.
+The first loses bookkeeping for yielded tool calls and repeats evidence reads;
+its partial audit preserves the missing call outputs. The next completes all
+six public reads, but the parent incorrectly compares a selected MCAP projection
+to the whole original file and finishes handoff after the deadline. Its late
+completion file is retained as a failed attempt; it was not accepted and no
+withdrawn phase ran. Neither failure is a completed model proof or a receiver
+evidence-corruption finding.
+
+At unchanged c766111, automatic parent audit validation and timely handoff
+complete the configured history test: **1 PASS in 241.45 s**, after an 8.09-second
+compile, in `/tmp/engram-fresh-agent-conversational-c766111-handoff.log`.
+Run `01a09b0f-93bb-7ea0-a1fb-4184d4dbc23c` uses the exact original 2271 archive,
+separate synthetic trust/HUMAN assertions and the actual installed memory SDK.
+The first fresh agent starts with `fork_turns="none"`; its prompt supplies the
+question and fixed tool/audit instructions without the answer, location, IDs,
+capabilities or earlier conversation. Six installed public calls succeed: name
+query, two ID queries and three evidence reads. Its answer preserves two
+matching identities, three HUMAN PROPOSED Claims, initial confidence and
+`independently_observed=false`, and cites three current evidence artifacts.
+
+The fixture then checks the public query, performs public withdrawal and proves
+query/evidence HTTP403 with no new artifact. A second `fork_turns="none"` agent
+receives neither the earlier answer nor withdrawal status. Its fresh query exits
+1 with empty stdout and typed HTTP403; its answer reports denial without
+protected facts. Parent validation completes at 127.224 s and 55.325 s of the
+respective phases. The passing fixture proves both grants remain unexpired,
+canonical inventories are unchanged and owned runtime/database cleanup finishes.
+
+Each evidence file is a 63,687-byte bounded MCAP projection, SHA256
+`08949cca6a15f5ffcde05f8525e229ddd924060929e7a8dc1ef43d8e522d9bcb`.
+Independent parsing compares every selected message's channel, sequence,
+log/publish times and exact payload against immutable whole MCAP SHA256
+`9b1679089fe7cb4545c8f4fed5b9482151d6ecbe9cd3de4ebaef671c552a6363`;
+all seven match. A selected projection is not the whole archive-member file.
+
+Private retained run directory:
+`/var/folders/1f/gg52xqbs755b3k4spgjxvmgh0000gn/T/engram-fresh-agent-final-20260913-jz7b8rkt`.
+It holds exact prompts/spawn metadata, raw calls/final answers, executed parent
+script identities, validated audits and the three evidence files. Authorized
+audit SHA256 is `c0759489265e90d688e5969be4de3b348a30f07b8d8c4b924bc5641d7819258d`;
+denied audit is `24c03e62b9cc60c02f9b6c876f9b00f4605ef30ba6a25e3bce229a478616c8f9`.
+The host context, Scope and launcher were removed; retained artifacts are
+historical authorized reads. A nonce alone is never model evidence.
+
+The actual installed c766111 package was captured before cleanup with clean
+source provenance: wheel 180,880 bytes/SHA256
+`113320b41e84f673dbb299c96b073f2ef97c954afaf3d2c8d5450485ad0dd43a`;
+sdist 138,909 bytes/SHA256
+`d7e55c6a31f9d5b85313067d00f467935edd99194df3e8c2d0893cce399111ab`;
+embedded provenance 14,735 bytes/SHA256
+`f0d8ed9a131a8b0368bda0df0921db3b12d73fd0b17be2fd9067b37f4a28df9a`.
+These are the consumer run's package identities, not PR234's earlier build.
+The public coordination receipt is
+https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5653838911.
+
+## Root-gate bootstrap and fixture correction
+
+The first full gate at c766111 stops before database work in four CI-fixture
+setup cases (`/tmp/engram-fresh-agent-test-c766111.log`). A five-second narrowed
+run exposes the captured diagnostic: `Pinned mise is not cached`. The fixture
+intentionally uses the checkout-local cache, absent here despite the outer
+shared-cache environment. Copying the existing executable after its exact
+SHA256 matches the pinned wrapper fixes all four cases in 17.362 s
+(`/tmp/engram-fresh-agent-ci-fixture-cache-green.log`), with no source change.
+
+Both subsequent full attempts stop at generated-file hygiene before database
+tests (`/tmp/engram-fresh-agent-test-c766111-retry{,-2}.log`). Moving old bytecode
+aside makes the standalone full protobuf gate pass, but the next full run
+recreates it. A tight reproduction runs only the three host tests after a clean
+generated tree: the tests pass in 2.938 s, then the no-bytecode assertion fails
+(`/tmp/engram-fresh-agent-generated-cache-red.log`). The fixture's child command
+imports checkout bindings while the host deliberately supplies an empty
+environment, losing `PYTHONDONTWRITEBYTECODE`. The fixture now passes Python
+`-B` explicitly. This changes only its synthetic launcher, preserving host,
+installed SDK and the actual conversational hook. Existing host tests plus the
+root generated-file gate exercise the regression. Old cache directories remain
+preserved outside the checkout. Corrected root gates/review remain pending.
+
+The corrected reproduction passes all three host tests in 2.957 s and leaves
+the generated tree free of bytecode
+(`/tmp/engram-fresh-agent-generated-cache-green.log`). Root fmt passes in
+`/tmp/engram-fresh-agent-fmt-cache-fix.log`; C-02 still verifies 606 files.
+Root lint also passes in `/tmp/engram-fresh-agent-lint-cache-fix.log`
+(Clippy 27.14 s). Its bare-Python AppendEvents YAML check and opt-in package
+qualification retain the separately documented environment/opt-in limitations;
+the full test is run through the frozen ci/docs/conformance environment with
+package integration explicitly enabled. Corrected full validation remains open.

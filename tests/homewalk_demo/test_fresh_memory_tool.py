@@ -31,7 +31,7 @@ def prepare_context(directory, scope, base):
     context.write_text(
         json.dumps(
             {
-                "program": [sys.executable, str(launcher)],
+                "program": [sys.executable, "-B", str(launcher)],
                 "api": base,
                 "scope": str(scope_file),
                 "memory_capability": MEMORY,

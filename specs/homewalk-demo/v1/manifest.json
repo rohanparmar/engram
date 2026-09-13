@@ -2274,7 +2274,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_fresh_memory_tool.py",
-      "sha256": "5d16e547f0bc21bb146905b9e5f2990e5ab132b0b1c74c13b53494487895838d"
+      "sha256": "973c1a385b782108c93e0b1309e138478b488b32f60294475c614f8ed19619b4"
     },
     {
       "path": "tests/homewalk_demo/test_human_teaching.py",
