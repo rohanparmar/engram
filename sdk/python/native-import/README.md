@@ -3,7 +3,8 @@
 `engram-native-import-client` is the local Python import-client distribution,
 version `0.1.0-dev.0`, requiring Python 3.12 and protobuf 7.36.1. It is private;
 this build does not publish a package or deliver the Homewalk producer bridge.
-The installed entry point is `engram-import` (`engram.homewalk_client_cli:main`).
+The installed entry points are `engram-import` (`engram.homewalk_client_cli:main`)
+and `engram-evidence` (`engram.homewalk_source_evidence_cli:main`).
 Consult the client command help and the bounded native import contract for its
 operations and credential input rules. Retrieval or an import receipt never
 grants execution authority or positive native qualification.
@@ -73,4 +74,23 @@ the old operations never switch versions automatically. SOURCE_VERIFIED certifie
 only the receiving attempt's exact material/consent checks. There are no Entity,
 Claim, projection or observation counts in this status response. See the shared
 [source-only contract](../../../specs/homewalk-demo/v1/native-import-client.md#source-only-import-without-model-input)
-for correlation, startup and remaining evidence/semantic limitations.
+for correlation, startup and remaining semantic limitations.
+
+`engram-evidence metadata` performs a fresh authorized source-only evidence read;
+`engram-evidence mcap --output /absolute/private/new-selection.mcap` performs fresh
+metadata and separately authorized, hash-correlated selected-byte reads. Both take
+`--api`, `--scope`, `--import`, `--event`, `--ordinal` and `--request-sha256`.
+Stdin is a closed JSON object containing `memory_capability` and
+`evidence_capability`, at most 1024 bytes with a five-second intake deadline.
+Capabilities never appear in command arguments or output. The MCAP destination
+must be new; publication uses a private mode-0600 temporary file and an atomic
+no-replace link. A failed output operation is reported as `OUTPUT_UNAVAILABLE`;
+an already published file is not deleted because later stdout failed.
+
+Python exposes `SourceEvidenceReference`, `get_source_evidence_metadata` and
+`read_source_evidence` from `engram.homewalk_source_evidence_client`. The last call
+returns `SourceEvidence(metadata, mcap_bytes)` after two current owner reads within
+one 35-second client deadline. No cached-metadata argument, automatic retry or
+whole-file fallback exists. The receiver selects original messages; the SDK
+checks bounded transport, exact scope/reference and hashes; the consumer decodes
+the media. See the shared [source evidence contract](../../../specs/homewalk-demo/v1/native-import-client.md#source-only-selected-evidence).

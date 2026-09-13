@@ -8,11 +8,17 @@ use super::{
     Transaction, VerifiedNativeDocumentBytes, VerifiedNativeMemberBytes,
 };
 use crate::homewalk::admission::imports::{evidence_failure_value, ImportEvidenceVerifier};
+use crate::homewalk::admission::native_evidence::PreparedEvidence;
 use crate::homewalk::admission::native_sources::resolve_source_import_for_access;
+use crate::homewalk::admission::{NativeEvidenceSelection, SourceImportEvidence};
 use engram_core::homewalk_native_material::verify_aa9_native_material;
 use engram_core::proto::{HomewalkSourceImportPhase as Phase, HomewalkSourceImportReceipt};
+use engram_mcap_adapter::projection::ExactMcapProjection;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::Semaphore;
+
+static EVIDENCE_WORK: Semaphore = Semaphore::const_new(3);
 
 pub(in crate::homewalk::admission) struct SourceImportAttempt<'a, 'tx, 'registry> {
     pub tx: &'a Transaction<'tx>,
@@ -39,6 +45,7 @@ impl SourceImportAttempt<'_, '_, '_> {
         NativeSourceIo {
             tx: self.tx,
             evidence: self.evidence,
+            read_only: matches!(self.access, ReviewAccess::MemoryRead(_)),
         }
     }
 }
@@ -50,6 +57,32 @@ pub(in crate::homewalk::admission) struct SourceImportVerification {
     request: ConsentUseRequest,
     installation: ArtifactVersion,
     evidence_ids: Vec<Vec<u8>>,
+    selected: Option<(PreparedEvidence, ExactMcapProjection)>,
+}
+
+impl SourceImportVerification {
+    pub(in crate::homewalk::admission) fn take_evidence(
+        &mut self,
+        at: engram_core::claim::ExactTimestamp,
+        policy: [u8; 32],
+        receipt: &HomewalkSourceImportReceipt,
+    ) -> Result<SourceImportEvidence, Error> {
+        if receipt.verified_evidence_ids != self.evidence_ids {
+            return Err(Error::AccessDenied);
+        }
+        let (selected, projection) = self.selected.take().ok_or(Error::AccessDenied)?;
+        Ok(SourceImportEvidence::new(
+            selected.finish(at, *self.retained.request_sha256(), policy),
+            receipt.receipt_revision,
+            receipt
+                .receipt_sha256
+                .as_slice()
+                .try_into()
+                .map_err(|_| Error::Database)?,
+            receipt.scope.clone().ok_or(Error::Database)?,
+            projection,
+        ))
+    }
 }
 
 fn consent_request(
@@ -73,8 +106,11 @@ impl NativeImportOwner {
         attempt: &SourceImportAttempt<'_, '_, '_>,
         receipt: &mut HomewalkSourceImportReceipt,
     ) -> Result<Option<SourceImportVerification>, Error> {
-        match tokio::time::timeout(Duration::from_secs(20), self.prepare_source_import(attempt))
-            .await
+        match tokio::time::timeout(
+            Duration::from_secs(20),
+            self.prepare_source_import(attempt, None),
+        )
+        .await
         {
             Ok(Ok(verified)) => {
                 self.recheck_source_import(attempt, &verified).await?;
@@ -95,12 +131,33 @@ impl NativeImportOwner {
         Ok(None)
     }
 
-    async fn prepare_source_import(
+    #[allow(
+        clippy::too_many_lines,
+        reason = "ordered current-source checks, bounded I/O and blocking material verification"
+    )]
+    pub(in crate::homewalk::admission) async fn prepare_source_import(
         &mut self,
         attempt: &SourceImportAttempt<'_, '_, '_>,
+        selected: Option<NativeEvidenceSelection>,
     ) -> Result<SourceImportVerification, NativeImportFailure> {
         self.check_scope(attempt.context)?;
         let retained = attempt.resolve().await?;
+        if let Some(selection) = selected {
+            if !retained.assertion().members.iter().any(|member| {
+                member.source.as_ref().is_some_and(|source| {
+                    source.event_id == selection.event.as_bytes()
+                        && source.evidence_ref_ordinal == Some(u32::from(selection.ordinal))
+                })
+            }) {
+                return Err(Error::AccessDenied.into());
+            }
+        }
+        // The permit survives cancellation inside blocking projection work.
+        let permit = if selected.is_some() {
+            Some(EVIDENCE_WORK.acquire().await.map_err(|_| Error::Database)?)
+        } else {
+            None
+        };
         let at = database_time(attempt.tx).await?;
         let installation = Arc::clone(&self.installation);
         let binding = installation
@@ -131,8 +188,8 @@ impl NativeImportOwner {
         let documents = self
             .read_documents(&attempt.io(), &retained, assertion, &request)
             .await?;
-        let (members, _) = self
-            .read_members(&attempt.io(), &retained, assertion, &request, None)
+        let (members, prepared) = self
+            .read_members(&attempt.io(), &retained, assertion, &request, selected)
             .await?;
         let mut evidence_ids = Vec::new();
         for source in documents
@@ -147,6 +204,7 @@ impl NativeImportOwner {
         let context = attempt.context.clone();
         let limits = self.limits;
         tokio::task::spawn_blocking(move || {
+            let _permit = permit;
             let binding = installation
                 .bind_sources(&context, &retained, at)
                 .map_err(|_| Error::AccessDenied)?;
@@ -178,12 +236,28 @@ impl NativeImportOwner {
                 return Err(NativeImportFailure::Admission(Error::AccessDenied));
             }
             let installation = binding.descriptor_reference().clone();
+            let selected = if let Some(prepared) = prepared {
+                let selection = selected.ok_or(Error::AccessDenied)?;
+                let bytes = members
+                    .iter()
+                    .find(|member| {
+                        member.source().event_id == selection.event.as_bytes()
+                            && member.source().evidence_ref_ordinal
+                                == Some(u32::from(selection.ordinal))
+                    })
+                    .ok_or(Error::AccessDenied)?;
+                let projection = prepared.project(bytes.bytes())?;
+                Some((prepared, projection))
+            } else {
+                None
+            };
             Ok(SourceImportVerification {
                 retained,
                 material,
                 request,
                 installation,
                 evidence_ids,
+                selected,
             })
         })
         .await

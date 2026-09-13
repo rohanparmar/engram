@@ -16324,3 +16324,31 @@ guards, concurrent bootstrap/migration behavior, RLS/ACL/role/immutability check
 and failed-migration atomicity. No historical migration changed. Exact receipt is
 `/tmp/engram-runtime-logins-schema-snapshot.log`. Final lint/test and independent
 review remain pending; credential proof does not establish joint-loop acceptance.
+
+### 2026-09-13 — E-05 source-only selected evidence checkpoint
+
+The source-only canonical owner now composes fresh current dual-capability
+metadata and selected-MCAP reads without MODEL inputs or catalog/journal effects.
+An installed Python CLI retrieves the exact derived selection after configured
+receiver restart and refuses missing originals and revoked access. HTTP policy/
+grant ordering, all-original rechecks, withdrawal during I/O, public revocation
+serialization, strict SDK correlations and eight existing v2 read regressions
+pass. The task report preserves the first offline installation failure and a
+transient EVIDENCE_PENDING result; an unchanged functional retry passes, with
+the full fixed-pin gate still required. No limits or authorization were weakened.
+Full formatting, lint and offline wheel/sdist qualification pass; full test and
+both review axes remain pending. Joint LOOP-A/LOOP-B
+remain NOT_RUN; source bytes do not establish semantic or physical qualification.
+
+### 2026-09-13 — E-05 source evidence review corrections
+
+Standards review found missing publication-failure proof and incorrect failure
+status documentation. Spec review found overly broad SDK point-selector acceptance
+and the same documentation error. Actual negative responses reproduce the SDK
+defect; exact point, orphan-end and overflow validation now passes. Public CLI
+tests prove cleanup before publication and preservation after failed stdout.
+Seven focused client tests pass; the installed CLI/cold receiver case also passes
+with exact changed-original 403/UNAUTHORIZED/UNTRUSTED_SOURCE refusal and no file
+or canonical effects. The shared handoff and OpenAPI agree with that owner.
+Independent closure and the full root gate remain pending. Earlier failures and
+the unexplained transient pending result remain recorded in the task report.

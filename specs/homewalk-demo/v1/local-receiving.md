@@ -129,6 +129,17 @@ owners. An old v2 semantic import cannot substitute an aa9 source-only request.
 The required world-profile pin remains a startup dependency of the existing
 combined native owner; it is not used to infer source-only qualification.
 
+For [source-only selected evidence](native-import-client.md#source-only-selected-evidence),
+also configure the existing local MCAP catalog with the exact source Event member
+evidence IDs, whole-original hashes, relative paths and privacy classes. Use
+`ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST`, `ENGRAM_HUB_LOCAL_EVIDENCE_ROOT` and its
+existing explicit `ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY`. Startup indexes only the
+declared originals. Source import resolves their signed selectors and creates
+canonical reference bindings. Subsequent selected-evidence GETs require those
+existing bindings and both current MemoryRead/EvidenceRead grants; they do not
+repair missing bindings. The static catalog configuration is not participant
+consent or a substitute for either Homewalk read grant.
+
 ## Credential and file boundary
 
 Native mode requires distinct app-only and receiver-only PostgreSQL logins on

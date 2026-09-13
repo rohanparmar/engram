@@ -64,7 +64,7 @@ async fn consume(
     .into_response())
 }
 
-fn uuid(text: &str) -> Result<Uuid, StatusCode> {
+pub(super) fn uuid(text: &str) -> Result<Uuid, StatusCode> {
     Uuid::parse_str(text)
         .ok()
         .filter(|id| {

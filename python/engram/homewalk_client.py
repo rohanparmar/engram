@@ -120,9 +120,7 @@ class _DeadlineSocket:
         self.sock.close()
 
 
-def _arguments(
-    api_base, capability, command_bytes, expected_scope, timeout_seconds, source_only=False
-):
+def _transport_arguments(api_base, capability, timeout_seconds):
     try:
         if not isinstance(api_base, str) or any(ord(c) <= 32 for c in api_base):
             raise ValueError
@@ -153,13 +151,23 @@ def _arguments(
             or timeout_seconds > 35
         ):
             raise ValueError
+        return "127.0.0.1" if url.hostname == "localhost" else url.hostname, port
+    except Exception:
+        raise ImportClientError("INVALID_ARGUMENT") from None
+
+
+def _arguments(
+    api_base, capability, command_bytes, expected_scope, timeout_seconds, source_only=False
+):
+    host, port = _transport_arguments(api_base, capability, timeout_seconds)
+    try:
         scope = Scope()
         scope.CopyFrom(expected_scope)
         scope = _decode_closed(scope.SerializeToString(deterministic=True), Scope)
         _scope(scope)
         decoder = decode_source_import_request if source_only else decode_verified_import_request
         expected = decoder(command_bytes)
-        return "127.0.0.1" if url.hostname == "localhost" else url.hostname, port, expected, scope
+        return host, port, expected, scope
     except Exception:
         raise ImportClientError("INVALID_ARGUMENT") from None
 
@@ -274,21 +282,16 @@ def get_source_import(
     )
 
 
-def _response(response, method, expected, scope, import_id, source_only=False):
+def _response_wire(response, method, allowed_statuses, media_type, maximum, vary):
     def one(name):
         values = response.headers.get_all(name, [])
         if len(values) != 1:
             raise ValueError
         return values[0]
 
-    allowed_statuses = (
-        (200, 400, 403, 404, 408, 503)
-        if method == "GET"
-        else (200, 400, 403, 408, 409, 413, 415, 503)
-    )
     if response.status not in allowed_statuses:
         raise ValueError
-    if one("Cache-Control") != "no-store" or one("Vary") != "X-Engram-Import-Capability":
+    if one("Cache-Control") != "no-store" or one("Vary") != vary:
         raise ValueError
     if response.headers.get_all("Content-Encoding"):
         raise ValueError
@@ -303,16 +306,15 @@ def _response(response, method, expected, scope, import_id, source_only=False):
         # Select its existing dechunker after validating the singleton coding.
         response.chunked = True
         response.chunk_left = None
-    limit = 1_048_576 if response.status == 200 else 1024
-    if (
-        not (response.status == 404 and method == "GET")
-        and one("Content-Type") != "application/x-protobuf"
+    limit = maximum if response.status == 200 else 1024
+    if not (response.status == 404 and method == "GET") and one("Content-Type") != (
+        media_type if response.status == 200 else "application/x-protobuf"
     ):
         raise ValueError
     length = None
     if lengths:
         text = lengths[0].strip()
-        if not re.fullmatch(r"[0-9]+", text) or len(text.lstrip("0")) > 7:
+        if not re.fullmatch(r"[0-9]+", text) or len(text.lstrip("0")) > len(str(limit)):
             raise ValueError
         length = int(text.lstrip("0") or "0")
         if length > limit:
@@ -327,11 +329,7 @@ def _response(response, method, expected, scope, import_id, source_only=False):
             raise ValueError
         raise ImportClientError("NOT_VISIBLE", status=404)
     if response.status == 200:
-        decoder = decode_source_import_receipt if source_only else decode_verified_import_receipt
-        receipt = decoder(wire, expected, scope)
-        if import_id is not None and receipt.import_id != import_id:
-            raise ValueError
-        return SourceImportReceipt(wire) if source_only else VerifiedImportReceipt(wire)
+        return wire
     failure = decode_import_failure(wire)
     from engram.v1 import homewalk_demo_pb2 as p
 
@@ -359,6 +357,22 @@ def _response(response, method, expected, scope, import_id, source_only=False):
     )
 
 
+def _response(response, method, expected, scope, import_id, source_only=False):
+    allowed = (
+        (200, 400, 403, 404, 408, 503)
+        if method == "GET"
+        else (200, 400, 403, 408, 409, 413, 415, 503)
+    )
+    wire = _response_wire(
+        response, method, allowed, "application/x-protobuf", 1_048_576, "X-Engram-Import-Capability"
+    )
+    decoder = decode_source_import_receipt if source_only else decode_verified_import_receipt
+    receipt = decoder(wire, expected, scope)
+    if import_id is not None and receipt.import_id != import_id:
+        raise ValueError
+    return SourceImportReceipt(wire) if source_only else VerifiedImportReceipt(wire)
+
+
 def _exchange(
     api_base,
     capability,
@@ -375,6 +389,29 @@ def _exchange(
     host, port, expected, scope = _arguments(
         api_base, capability, command_bytes, expected_scope, timeout_seconds, source_only
     )
+    headers = {
+        "Content-Type": "application/x-protobuf",
+        "Accept": "application/x-protobuf",
+        "X-Engram-Homewalk-Contract": "engram.homewalk-source-import/v1"
+        if source_only
+        else "engram.homewalk-import/v2",
+        "X-Engram-Import-Capability": capability,
+    }
+    if key is not None:
+        headers["Idempotency-Key"] = key
+    return _send_request(
+        host,
+        port,
+        timeout_seconds,
+        method,
+        path,
+        headers,
+        command_bytes if method == "POST" else None,
+        lambda response: _response(response, method, expected, scope, import_id, source_only),
+    )
+
+
+def _send_request(host, port, timeout_seconds, method, path, headers, body, read_response):
     connection = HTTPConnection(host, port, timeout=timeout_seconds)
     status = None
     dispatched = False
@@ -387,22 +424,12 @@ def _exchange(
         sock.settimeout(_remaining(deadline))
         sock.connect((host, port))
         connection.sock = _DeadlineSocket(sock, deadline)
-        headers = {
-            "Content-Type": "application/x-protobuf",
-            "Accept": "application/x-protobuf",
-            "X-Engram-Homewalk-Contract": "engram.homewalk-source-import/v1"
-            if source_only
-            else "engram.homewalk-import/v2",
-            "X-Engram-Import-Capability": capability,
-        }
-        if key is not None:
-            headers["Idempotency-Key"] = key
         dispatched = method == "POST"
-        connection.request(method, path, command_bytes if method == "POST" else None, headers)
+        connection.request(method, path, body, headers)
         response = connection.getresponse()
         status = response.status
         with response:
-            result = _response(response, method, expected, scope, import_id, source_only)
+            result = read_response(response)
             _remaining(deadline)
             return result
     except ImportClientError:

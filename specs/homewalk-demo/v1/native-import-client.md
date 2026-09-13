@@ -230,6 +230,7 @@ stop shared databases or delete retained data as part of a client restart.
 | Source admission | POST `/v2/homewalk/sources`, `/v2/homewalk/reviews`; `engram.homewalk-source-admission/v2` | Exact signed Events, nine-entry registry, separate current Import/Review grants |
 | aa9 source assertion | POST `/v1/homewalk/source-verifications/aa9aad6`; `engram.homewalk-aa9-source-admission/v1` | Explicit BRIDGE Import selection; exact signed source retention/retry, no native import or semantic effect |
 | Source-only import | POST `/v1/homewalk/source-imports`, GET `/v1/homewalk/source-imports/{import_id}`; `engram.homewalk-source-import/v1` | Explicit aa9 original-material verification, persistent SOURCE_VERIFIED receipt and exact-key retry; no MODEL/review inputs or semantic effects |
+| Source-only selected evidence | GET `/v1/homewalk/source-imports/{import_id}/evidence/{event_id}/{reference_ordinal}` and `/mcap`; `engram.homewalk-source-evidence/v1` | Fresh current MemoryRead AND EvidenceRead; all original material/consent rechecked; exact selected messages in a derived MCAP; `engram-evidence` and Python client |
 | Import/reconcile | POST `/v2/homewalk/imports`, GET `/v2/homewalk/imports/{import_id}`; `engram.homewalk-import/v2` | Original-byte verification, persistent receipt, exact-key replay; startup stops at REVIEW_PENDING |
 | HUMAN assertion | POST `/v1/homewalk/human-teaching-assertions`; `engram.homewalk-human-teaching-admission/v1` | Opt-in signed Event admission; no Claim creation on this route |
 | HUMAN Claim append/read | POST on Hub, GET on Inspector at `/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}` | Existing canonical HUMAN owner; actual retained PROPOSED Claim, exact prior/times/evidence; see [transport contract](native-human-source-claims.md#public-append-and-current-read) |
@@ -307,9 +308,80 @@ Missing material is retryable; corrupt material quarantines the import. The new
 receipt reserves all old semantic-effect field numbers and rejects those fields.
 GET/status returns historical receipt metadata under current Import authorization
 and policy, without protected source I/O or renewed evidence permission. The
-existing evidence reader still requires a reviewed v2 import; source-only
-evidence retrieval, image identity/teaching and observations are subsequent work.
+existing v2 evidence reader still requires a reviewed v2 import. Source-only
+selected evidence uses the distinct public operations below; image
+identity/teaching and observations remain subsequent work.
 SOURCE_VERIFIED is not COMPLETE, a teaching, an observation or a Belief.
+
+### Source-only selected evidence
+
+The [source evidence OpenAPI](../../../api/homewalk-source-evidence-v1.openapi.yaml)
+and [closed metadata schema](../../../config/schema/homewalk-source-evidence-v1.schema.json)
+describe two explicit GET operations on the configured Hub. The caller supplies
+canonical UUIDv7 import/Event IDs, a canonical decimal ordinal 0–255, exact
+`X-Engram-Homewalk-Contract: engram.homewalk-source-evidence/v1`, and distinct
+current `X-Engram-Memory-Capability` and `X-Engram-Evidence-Capability` grants for
+the same actor/role. Current authorization and installed source policy precede
+path/query/body processing. Queries, nonempty bodies and content encodings are
+unsupported; intake is bounded to two seconds and the entire owner read to 30.
+
+The import must have a retained SOURCE_VERIFIED receipt and the selection must
+belong to its exact signed assertion. Each GET reopens and checks every original
+document and member, retained source admission, current installation, catalog
+scope/locator/privacy and participant consent, then repeats current checks before
+buffered output. Reads require existing canonical Event-reference bindings; they
+never create or repair catalog entries or append receipts, Entities or Claims.
+The configured MCAP catalog is required in addition to source-only receiving;
+see [local catalog setup](local-receiving.md#source-only-aa9-native-receiving).
+
+The metadata representation records exact request/receipt/policy hashes, Scope,
+checked time, signed Event/evidence/selector identities, whole-original digest and
+size, original message ordinals/channel/sequence/timestamps/payload hashes, and
+derived MCAP digest/size. All loss-sensitive integers are decimal strings. These
+are evidence coordinates, not clock calibration or an observed-location record.
+An absent start and end selects all values; a present start with absent end
+selects that exact time or frame. A range requires both bounds with start before
+end; an end without a start is invalid. A point frame at uint64 maximum cannot
+form the canonical one-frame range and is rejected. Null bounds remain null.
+`/mcap` returns `application/mcap` containing only the selected original payloads
+and their required original schemas/channels. It omits unselected messages,
+attachments and other metadata. The representation explicitly identifies itself
+as `SELECTED_ORIGINAL_MESSAGES_IN_DERIVED_MCAP`; its digest is separate from the
+whole original. Limits are 1 MiB metadata, 64 MiB source/projection and 256 selected
+messages, with bounded indexing and three concurrent blocking projection workers.
+
+Both responses are no-store, nosniff and vary on both credentials. Singleton
+contract, request-SHA, receipt-SHA and projection-SHA headers bind the result.
+Typed failures reuse canonical `HomewalkFailure`: 400 invalid input or unsupported
+contract, 403 denied/hidden/nonmember or changed original evidence, 408 body
+timeout, 409 canonical owner conflict, 413 representation limit, 415 unsupported
+encoding, and 503 unavailable owner/material or deadline. In particular, changed
+original bytes map to the native reader's conservative AccessDenied response;
+they are not promised as a distinguishable 409. Unconfigured native routes are
+absent. No failure exposes denied metadata or substitutes an unselected original.
+
+The installed private Python distribution adds `engram-evidence`:
+
+```sh
+engram-evidence mcap --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --import RECEIPT_IMPORT_UUID \
+  --event SIGNED_MEMBER_EVENT_UUID --ordinal 0 \
+  --request-sha256 RECEIPT_REQUEST_SHA256_HEX \
+  --output /absolute/private/new-selection.mcap \
+  < /absolute/private/read-capabilities.json
+```
+
+The private stdin file is exactly a JSON object with `memory_capability` and
+`evidence_capability` string fields. Metadata JSON goes to stdout; the selected
+MCAP is atomically published as a new mode-0600 file without replacing any path.
+`metadata` takes the same arguments except `--output`. Python callers construct
+`SourceEvidenceReference(import_id, event_id, reference_ordinal, request_sha256)`
+and call `read_source_evidence(api_base, memory_capability, evidence_capability,
+reference, expected_scope)`. It performs fresh metadata then fresh raw-byte reads
+within one 35-second deadline and validates exact scope/correlation/size/hash.
+`get_source_evidence_metadata(...)` performs only the fresh metadata operation.
+Neither accepts cached metadata as permission or silently retries. A later denial
+remains visible; a previously returned report is not a current-access result.
 
 ### Shared acceptance cases
 

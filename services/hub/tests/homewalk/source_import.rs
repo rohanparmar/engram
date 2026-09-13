@@ -18,7 +18,7 @@ use uuid::Uuid;
 #[path = "source_import/policy.rs"]
 mod policy;
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes
         .iter()
         .fold(String::with_capacity(bytes.len() * 2), |mut text, byte| {

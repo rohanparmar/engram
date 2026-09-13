@@ -31,6 +31,8 @@ class NativeImportPackageTests(unittest.TestCase):
             paths = {item["source"] for item in manifest["files"]}
             self.assertIn("python/engram/homewalk_client.py", paths)
             self.assertIn("python/engram/homewalk_client_cli.py", paths)
+            self.assertIn("python/engram/homewalk_source_evidence_client.py", paths)
+            self.assertIn("python/engram/homewalk_source_evidence_cli.py", paths)
             self.assertIn("gen/python/engram/v1/homewalk_ingest_pb2.py", paths)
             self.assertIn("LICENSE", paths)
             self.assertIn("NOTICE", paths)
@@ -124,13 +126,15 @@ class NativeImportPackageTests(unittest.TestCase):
                 str(python),
                 "-I",
                 "-c",
-                "import engram.homewalk_client, engram.homewalk_client_cli; "
+                "import engram.homewalk_client, engram.homewalk_client_cli, engram.homewalk_source_evidence_client, engram.homewalk_source_evidence_cli; "
                 "from importlib.metadata import version; "
                 "print(version('engram-native-import-client'))",
             )
             self.assertEqual(result.stdout.strip(), "0.1.0.dev0")
             help_result = run(str(venv / "bin/engram-import"), "--help")
             self.assertIn("usage", help_result.stdout.lower())
+            evidence_help = run(str(venv / "bin/engram-evidence"), "--help")
+            self.assertIn("mcap", evidence_help.stdout)
             # Actual installed executable outside checkout; peer supplies synthetic wire,
             # separate from actual configured-owner/DB acceptance.
             sys.path.insert(0, str(ROOT / "tests/homewalk_demo"))

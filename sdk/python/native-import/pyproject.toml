@@ -15,6 +15,7 @@ classifiers = ["Private :: Do Not Upload"]
 
 [project.scripts]
 engram-import = "engram.homewalk_client_cli:main"
+engram-evidence = "engram.homewalk_source_evidence_cli:main"
 
 [tool.uv.build-backend]
 module-name = "engram"
