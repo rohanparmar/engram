@@ -1,9 +1,11 @@
 # E-05 explicit app source profile
 
 Status: app source composition and review corrections implemented; focused tests,
-formatting and lint pass. Corrected full test, review closure and configured
-current-producer acceptance remain pending.
-Runtime source: `8e58ce425cf9b00d52f54d58284165383b7b067a` (PR229).
+formatting, lint and the corrected full test pass. Standards and Spec reviews
+are closed at corrected source da006a3. Configured current-producer acceptance
+remains pending in the separately versioned profile/current-authority work.
+Tested runtime source: `da006a3be19dbc1526025a815d3a6d9d4aacd8ea` (PR230).
+Prior runtime base: `8e58ce425cf9b00d52f54d58284165383b7b067a` (PR229).
 Review base includes its published terminal evidence:
 `2ffcb947a4123b97858a97f04694caaaf0b7e02c` (fast-forwarded without changing I source).
 The user assigned this bounded integration objective independently of campaign
@@ -311,3 +313,59 @@ Corrected root formatting and lint pass with exit 0 in
 `/tmp/engram-app-source-profile-review-fmt-2.log` and
 `/tmp/engram-app-source-profile-review-lint-2.log`. The contract inventory remains
 543 files; the full corrected fixed-pin test and two review closures follow.
+
+## Corrected review, package and full-gate receipts
+
+Runtime source is `da006a3be19dbc1526025a815d3a6d9d4aacd8ea`; both independent
+review axes now report zero unresolved findings. Standards and Spec artifacts are
+`/tmp/engram-app-source-profile-standards-da006a3.md` and
+`/tmp/engram-app-source-profile-spec-da006a3.md`. The old P2 findings are closed;
+the corrected full test and actual current-producer acceptance remain separate.
+
+The full test at original `dbeb1dadcc590dc5c87eacdf8a40fb12a6230d96` finished
+with exit 0 and `Foundation test gate completed.` at line 75773 of
+`/tmp/engram-app-source-profile-test-dbeb1da.log`. It passed six runtime-login
+process cases, 394 standard site-ledger cases plus the separate database restart
+(395 case headers), 35 fresh-database projection cases, four-language conformance
+and the 256-case property run. This receipt is not attributed to corrected source.
+
+The first corrected full attempt failed during all four offline CI fixture
+selftests because that test intentionally overrides the shared tool-cache setting
+with the checkout-local cache and disables downloads. Exact diagnostic:
+`Pinned mise is not cached; run ./scripts/bootstrap.sh.` The root cached pinned
+mise 2026.8.1 macOS binary was copied into the ignored checkout-local cache only
+after verifying source and destination SHA
+`d49a88ec8a5eec6f9b5ad2f46bd450a381cb05105eee6f78d7a8ca86116af98d`.
+No source, dependency or CI policy changed. The actual fixture selftest then
+passes four tests in 23.271 s
+(`/tmp/engram-app-source-profile-review-ci-fixture-green.log`). Failed full log:
+`/tmp/engram-app-source-profile-test-da006a3.log`; corrected full retry log:
+`/tmp/engram-app-source-profile-test-da006a3-retry.log`. The retry finished with
+exit 0 and `Foundation test gate completed.` at line 75786, from a clean checkout
+of exact da006a3. Six runtime-login process cases, 394 standard site-ledger cases
+plus the separate database restart (395 case headers), all 35 fresh-database
+projection cases, Python/Rust/TypeScript/C++ conformance and the 256-case property
+run pass. No required root check remains skipped for this source pin; the first
+setup failure remains recorded above.
+
+The SDK was built from clean exact source da006a3 with
+`scripts/build_native_import_client.py --output /tmp/engram-app-source-profile-sdk-da006a3`.
+The embedded provenance has `source_dirty:false`, `source_commit:da006a3...` and
+SHA `d6cef2c6d2a8f21d669af874573f811aa987ab61b0c6e20169bcee40cf53519a`.
+Wheel `engram_native_import_client-0.1.0.dev0-py3-none-any.whl` is 155566 bytes,
+SHA `5e324023b7b515eaa4dd7d90696d991060d83391e6a26a65fbb305efebf73845`;
+sdist `engram_native_import_client-0.1.0.dev0.tar.gz` is 117512 bytes,
+SHA `d32d166c07799433347077b43eb9f2743943ef8b671306587cbf77af3eeac863`.
+Build log `/tmp/engram-app-source-profile-package-build-da006a3.log` passes.
+The frozen offline package qualification passes three tests in 2.177 s, including
+wheel/sdist reconstruction, isolated install and CLI HTTP behavior
+(`/tmp/engram-app-source-profile-package-qualification-da006a3.log`).
+The package version alone does not identify these source bytes.
+
+The actual 2271d48 publication and later 0141327 catalog correction are separate
+source combinations; neither is accepted by this 8f profile. Independent receiver
+tracing now identifies an additional original historical/current consent binding
+requirement, being implemented separately while preserving original proof bytes.
+Homewalk was updated in [comment 5651258920](https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5651258920).
+Candidate-free HUMAN and qualified-observation semantics and both joint loops
+remain unfinished; none of the package, material or test receipts replaces them.

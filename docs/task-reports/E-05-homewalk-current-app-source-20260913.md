@@ -1,11 +1,13 @@
 # E-05 explicit 2271d48 app source
 
-Status: bounded profile/material implementation and focused checks pass; root
-gates, fixed-pin review and publication pending. Positive configured original
+Status: bounded profile/material implementation, focused checks, root fmt and
+lint pass; full test, fixed-pin review and publication pending. Positive configured original
 producer import remains blocked by the current-controller/history binding
 described below. Candidate-free HUMAN semantics and joint LOOP-A/B remain NOT_RUN.
 
-Base: `da006a3be19dbc1526025a815d3a6d9d4aacd8ea` (corrected PR230).
+Runtime base: `da006a3be19dbc1526025a815d3a6d9d4aacd8ea` (corrected PR230).
+Review base includes its final evidence-only commit
+`84759990abd475f22032e71181b9e6907c1fe12d`.
 The user assigned this integration objective independently of campaign task
 scheduling; E-05/E-04/C-03 acceptance boundaries remain unchanged.
 
@@ -153,3 +155,13 @@ The second root lint reached all-target Clippy and flagged the admission test at
 share a loop over the same old-ingest and other-app inputs; coverage is unchanged.
 Formatting expanded that call, leaving 104 lines in `lint-3.log`; the independent
 wrong-store assertion is now a named helper within the same PostgreSQL case.
+Its focused Clippy rerun passes (`clippy-4.log`). Merging PR230's final evidence
+produced one append-at-end conflict in the engineering ledger; both complete
+entries are retained in base-then-new-profile order, with no implementation or
+contract conflict. Root gates run on the resulting pinned integration tree.
+
+Final root formatting (`merge-fmt.log`) and root lint (`lint-4.log`) pass with
+exit 0. All five profile/schema/original-provenance tests pass after formatting
+(`provenance-final.log`, 0.032 s). Full root testing and independent Standards/Spec
+reviews follow the clean integration checkpoint; no source-profile acceptance is
+inferred from these preliminary gates.

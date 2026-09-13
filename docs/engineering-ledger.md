@@ -16373,6 +16373,28 @@ existing synthetic fixture reproduction and root formatting/lint pass. Original 
 files and dependency/build policy remain unchanged. Corrected full gates and
 independent review closure remain pending; both joint loops remain NOT_RUN.
 
+### 2026-09-13 — E-05 corrected app profile terminal evidence
+
+Corrected PR230 source `da006a3be19dbc1526025a815d3a6d9d4aacd8ea` has zero
+unresolved Standards and Spec findings. Root fmt/lint pass; the full clean-source
+retry exits 0 at line 75786 of
+`/tmp/engram-app-source-profile-test-da006a3-retry.log`: six runtime-login cases,
+394 standard site-ledger cases plus database restart, 35 projection cases,
+four-language conformance and 256 property cases pass. The initial full attempt
+failed because the fresh checkout's offline CI fixture cache lacked pinned mise;
+verified exact cached bytes and the passing four-case fixture rerun are recorded
+in the task report. No source or build policy changed to resolve that setup.
+
+The clean da006a3 SDK wheel is 155566 bytes, SHA
+`5e324023b7b515eaa4dd7d90696d991060d83391e6a26a65fbb305efebf73845`; all three
+package qualification tests pass. The original dbeb1da full pass remains a
+separate receipt. Later producer 2271d48 and 0141327 are distinct, explicitly
+versioned combinations; unchanged historical source consent needs independently
+authenticated current-controller composition. That next source/authority work,
+candidate-free HUMAN identity/teaching and qualified observations remain open.
+Neither package nor source-material verification establishes joint acceptance;
+LOOP-A and LOOP-B remain NOT_RUN.
+
 ### 2026-09-13 — E-05 explicit 2271d48 app source composition
 
 Added the exact 2271d48 unsigned assertion/registration, v4 receiving and installed
