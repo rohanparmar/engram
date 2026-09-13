@@ -16569,3 +16569,9 @@ restart case because `ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` was unset. It is
 separate from the two actual native/image PostgreSQL process restarts that pass
 in this gate. Task-report evidence now names this skip explicitly; no runtime
 or test implementation changed.
+
+The full-gate Rust ignore audit accounts for 583 binary/test pairs: 457 directly
+pass elsewhere in the same log, 124 ignored Inspector copies share exact source
+with passing native-import cases, and two independent optional upstream-byte
+and Rerun CLI cases remain unrun. The task report records the exact distinction
+and audit path; no ignored copy is relabeled as executed and no runtime changes.

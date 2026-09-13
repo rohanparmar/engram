@@ -291,6 +291,17 @@ That generic persistent-demo integration case was not run by this gate. The two
 actual native/image database-process restart cases reported here did run; they
 do not convert the separate optional case into a pass.
 
+A subsequent binary/test-pair audit also accounts for all 583 Rust pairs marked
+ignored during conformance. Of these, 457 pass in earlier executions in this
+same full log. Another 124 Inspector-binary copies remain ignored; their exact
+shared native-mapping source passes in the native-import binary. Two independent
+optional cases remain unrun: `pinned_original_example_allows_same_byte_input_path_collision`
+requires explicit read-only upstream bytes, and
+`projected_mcap_is_accepted_by_configured_rerun_cli` requires official Rerun
+0.36.0. Exact log references are retained in
+`/tmp/engram-image-teaching-gate-ignore-audit-20260913.json`. Shared source
+coverage is not a claim that the ignored Inspector copies executed.
+
 The image-teaching database restart in the full retry passes in 32.48 s. It
 observes a stopped container and connection refusal, retains database system
 identifier `7684983384060051483` and database OID `23460`, and observes postmaster
