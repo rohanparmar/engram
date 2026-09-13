@@ -16366,3 +16366,20 @@ The same already-locked normalization library is reused; no dependency version
 changes. Exact RED/GREEN and earlier lint failure logs remain in the task report.
 Final correction gates and review closure remain pending; both joint loops remain
 NOT_RUN.
+
+### 2026-09-13 — E-05 runtime credential terminal gate
+
+Clean implementation `8e58ce425cf9b00d52f54d58284165383b7b067a` passes the full
+root gate with exit 0 and `Foundation test gate completed.` Six public credential
+cases, 390 standard site-ledger cases plus the separately owned database restart,
+35 fresh-database projection cases, four-language conformance and 256-case
+property smoke pass. Formatting/lint and independent Standards/Spec reviews have
+zero unresolved findings; the SCRAM-equivalence P2 is closed. Exact commands,
+logs and earlier failures remain in the runtime-credential task report.
+
+The runtime combines source evidence with schema-42 credential provisioning;
+the clean 2e95f4a SDK is unchanged and Homewalk explicitly adopts this combination.
+This publication updates documentation/inventory only. No current participant
+consent, producer/device acceptance or qualified memory is inferred. Unsigned
+app-profile verification, candidate-free HUMAN OBJECT/PLACE teaching, qualified
+observation/history and both joint loops remain unfinished; LOOP-A/B NOT_RUN.

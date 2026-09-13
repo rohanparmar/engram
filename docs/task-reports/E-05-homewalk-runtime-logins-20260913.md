@@ -1,8 +1,8 @@
 # E-05 public local runtime credentials
 
-Status: implemented with six focused public-process PostgreSQL cases and canonical
-migration snapshot/security passing. The Spec review correction passes the six
-cases and full formatting/lint; full test and independent closure remain pending.
+Status: this bounded credential slice passes focused checks, formatting, lint,
+independent review and the terminal full test gate at
+`8e58ce425cf9b00d52f54d58284165383b7b067a`. The broader integration remains incomplete.
 Initial base: `9c6259ddfb60dec458c1d5cc6f390864193cbfd5` (PR227). The combined
 branch now includes source evidence at `2e95f4aee15b7fdf56b974c7d7df8c28f5b84c22`
 as its review base.
@@ -64,7 +64,7 @@ non-superuser/collision (0.88 s), role/grant/ACL/settings/password/foreign-datab
 drift and private-audit immutability (4.37 s), replaced membership identity
 (0.94 s), and actual trust HBA refusal (0.77 s). All six are registered in root
 testing. The run precedes the final explicit READ COMMITTED/search-path addition;
-the final source still requires full fixed-pin testing.
+the terminal fixed-pin gate below supplies the final validation.
 
 The initial output-loss harness omitted XFSZ handling and killed the process
 before its typed error. Reusing the existing consent fixture's signal handling
@@ -109,7 +109,7 @@ refused the Hub fuzz workspace's missing direct dependency entry; canonical Carg
 metadata regenerated that lockfile without version changes. Combined lint and
 all six process cases then pass in `/tmp/engram-runtime-logins-merged-lint-2.log`
 and `/tmp/engram-runtime-logins-merged-six-cases.log`. These precede the SASLprep
-correction; its full test and independent closure remain pending.
+correction; its later fixed-pin full test and independent closure are recorded below.
 Formatting after the correction passes in
 `/tmp/engram-runtime-logins-saslprep-fmt.log`. Its first full lint run requests an
 ordered-function length annotation for the expanded invalid-input process case
@@ -119,6 +119,45 @@ The corrected full formatting and lint then pass, including all-target Clippy,
 496-file manifest verification and terminal `Static checks completed.`:
 `/tmp/engram-runtime-logins-saslprep-fmt-2.log` and
 `/tmp/engram-runtime-logins-saslprep-lint-2.log`.
+
+## Fixed-pin completion
+
+Tested implementation: `8e58ce425cf9b00d52f54d58284165383b7b067a`, clean at gate
+start and completion. `just fmt` and `just lint` pass as recorded above. Both
+independent reviews close with zero unresolved findings; Standards also reports
+zero heuristic smells: `/tmp/engram-runtime-logins-standards-8e58ce4.md` and
+`/tmp/engram-runtime-logins-spec-8e58ce4.md`. The earlier Spec P2 is closed.
+
+The full command was `./scripts/mise.sh exec -- uv run --frozen --group ci
+--group docs --group conformance just test`, with
+`UV_FIND_LINKS=/tmp/engram-memory-wheelhouse-20260912`, the shared pinned tool
+cache/mise root and `PYTHONDONTWRITEBYTECODE=1`. Log:
+`/tmp/engram-runtime-logins-test-8e58ce4.log`, exit 0, terminal
+`Foundation test gate completed.` Observed results:
+
+- Six public runtime-credential cases pass in their separate owned clusters.
+- All 390 standard site-ledger selectors each execute exactly one passing case.
+  The separate owned database-process restart also passes: 391 total.
+- All 35 fresh-database projection cases pass, including restoration and the
+  existing exact-one-case harness checks; terminal `Projection guard matrix
+  passed: 35 fresh-database cases.`
+- Workspace tests and Python/Rust/TypeScript/C++ golden-event conformance pass.
+- The 256-case property smoke reports PASS and its receipt verification passes.
+
+No required check for this bounded slice is skipped. Documentation/inventory
+updates after this pin do not change tested implementation. The runtime source
+includes the adopted 2e95f4a evidence interfaces; its Python/SDK/protobuf/build
+sources are unchanged, so the clean 2e95f4a SDK wheel remains the supported
+155385-byte artifact, SHA-256
+`fef45d8defb970c281e07e97a6ba396fd6332f722f46de36747a835623820e52`.
+Homewalk explicitly adopted the combined 8e58ce4 runtime, schema 42 and that SDK
+in [its handoff](https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5649780855).
+These results do not establish producer import or either joint memory loop.
+
+Terminal documentation formatting, the unchanged 496-file contract inventory
+and strict documentation build pass: `/tmp/engram-runtime-logins-terminal-docs-fmt.log`,
+`/tmp/engram-runtime-logins-terminal-docs-manifest.log`, and
+`/tmp/engram-runtime-logins-terminal-docs-build.log`.
 
 ## Source and acceptance boundaries
 
