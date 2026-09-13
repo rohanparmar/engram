@@ -16638,3 +16638,16 @@ production contract, qualification, policy or joint acceptance changes.
   this explicit run, requiring both complete windows plus margin before entry
   and unexpired grants at the end. Ordinary grants and every production/current
   authorization check are unchanged; corrected live proof remains pending.
+
+## 2026-09-13 — E-05 approved personal-device receiving scope
+
+The user directly approves the concrete local personal-device proposal. The
+campaign approval record now scopes NOT_REQUIRED to private iPhone capture,
+manual user-Mac export and local memory, preserving source/controller/read
+authorization, explicit HUMAN confirmation, privacy/retention and immutable
+history. Other profiles retain their consent semantics. Independent audit of
+producer 3def75fb/publication a547add0 matches original bytes and teaching
+bindings but identifies the missing personal manifest-validation receipt and
+old schema selection. Homewalk owns that correction; no receipt is fabricated.
+The new receiver branch records this bounded objective; implementation and
+acceptance remain pending, with no physical or joint LOOP-A/B claim.
