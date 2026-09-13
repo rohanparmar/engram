@@ -16478,3 +16478,22 @@ now state the explicit enrollment/coverage/attestation v2 prerequisites under
 2271 authority/v4 and distinguish configured original input with synthetic trust
 from real participant authority. This correction changes documentation only.
 Full test and both final review receipts remain pending. LOOP-A/B remain NOT_RUN.
+
+
+### 2026-09-13 — E-05 current authority full runtime qualification
+
+Clean runtime `8d9d6deed3ce427019ab13c311a478a58a0844e9` completed root `just test`
+with exit 0 and terminal receipt at line 75917 of
+`/tmp/engram-current-authority-test-8d9d6de.log`. Six runtime-login checks,
+407 standard PostgreSQL cases plus actual DB process restart, 35 projection cases,
+four-language conformance and 256 property cases pass. Root fmt/lint and the
+three clean SDK package qualifications pass independently. Standards and Spec
+reviews have zero unresolved findings after guide correction `1addab1d`.
+
+Runtime remained frozen through testing; this documentation update follows its
+terminal result. Draft PR232 retains the exact 2271d48/v4 source-authority pairing,
+closed enrollment/attestation/coverage v2 and operator wrapper/v3. Original bytes
+and native hash/permission rules remain unchanged. Actual participant authority,
+HUMAN identity/teaching memory, positive qualified observation and Homewalk-owned
+joint LOOP-A/B acceptance remain unfinished or NOT_RUN. Full-test success does
+not extend those evidence boundaries.

@@ -1,7 +1,7 @@
 # E-05 original history and current controller authority
 
-Status: implementation, focused checks, root fmt/lint and clean SDK qualification
-complete; full root test and independent review pending. Base PR231 source `995fc2fa48cf0e65a46e8a96f180b9b077683eba`, with its final
+Status: bounded implementation, root gates, package qualification and independent
+review complete. Draft PR232 remains unmerged. Base PR231 source `995fc2fa48cf0e65a46e8a96f180b9b077683eba`, with its final
 documentation `6cf1b070fdfe41c5778531b93cef8b6ecd98780f` fast-forwarded before
 this candidate is committed.
 The assigned integration objective overrides campaign scheduling; original
@@ -169,3 +169,43 @@ pinned offline CI install then succeeds. Root formatting passes in
 in `/tmp/engram-current-authority-review-docs-check.log` (2.20 seconds). The
 installer-generated placeholder build setting was removed; package policy is
 unchanged. This is setup evidence, not a receiver failure.
+
+
+## Final fixed-runtime delivery receipt
+
+Runtime `8d9d6deed3ce427019ab13c311a478a58a0844e9` remained clean throughout the
+full root test. The process exited 0; `/tmp/engram-current-authority-test-8d9d6de.log`
+ends with `Foundation test gate completed.` at line 75917. This supersedes the
+historical pending statements above. Observed coverage includes six runtime-login
+cases, 407 standard site-ledger PostgreSQL cases, the separate actual database
+process restart (408 site-ledger case headers total), 35 projection-guard cases,
+Python/Rust/TypeScript/C++ golden conformance and 256 property cases with PASS.
+The restart receipt records the same database system identity and endpoint with
+changed postmaster start time, observed stopped state and connection refusal.
+Root fmt and lint had already passed at this runtime; they were not inferred
+from the full-test result. Required runtime checks were not skipped.
+
+The command was `./scripts/mise.sh exec -- uv run --frozen --group ci --group docs
+--group conformance just test`, with the shared pinned ENGRAM_TOOL_CACHE_DIR and
+ENGRAM_MISE_ROOT, PYTHONDONTWRITEBYTECODE=1, and both UV_FIND_LINKS and
+ENGRAM_NATIVE_IMPORT_WHEELHOUSE selecting `/tmp/engram-memory-wheelhouse-20260912`.
+
+Standards review `/tmp/engram-current-authority-standards-8d9d6de.md` records one
+closed documentation finding, zero unresolved findings, zero demonstrated runtime
+defects and zero actionable heuristic smells. Spec closure
+`/tmp/engram-current-authority-spec-1addab1.md` records the stale-guide finding
+resolved with zero unresolved findings. Both cover the immutable runtime against
+base `6cf1b070fdfe41c5778531b93cef8b6ecd98780f` and separate guide correction
+`1addab1d0e85ea1ad58dec3e507a05c7e0be338f`. The clean SDK identities and three
+installed package passes remain as recorded above.
+
+The final documentation checkout fast-forwarded to the reviewed guide correction
+only after full runtime testing terminated. Actual participant provisioning and
+upstream withdrawal synchronization, candidate-free HUMAN memory, qualified
+physical observation and Homewalk-owned joint LOOP-A/LOOP-B remain unverified or
+unfinished. Neither loop ran; SOURCE_VERIFIED and synthetic current authority do
+not establish semantic or physical acceptance.
+
+Final documentation formatting and strict docs checks pass in
+`/tmp/engram-current-authority-final-docs-fmt.log` and
+`/tmp/engram-current-authority-final-docs-check.log` (2.15 seconds).
