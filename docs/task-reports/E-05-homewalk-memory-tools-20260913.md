@@ -162,10 +162,65 @@ Root fmt and lint pass after the harness correction in
 `/tmp/engram-memory-tools-fmt-4.log` and `/tmp/engram-memory-tools-lint-3.log`.
 Lint retains the two previously disclosed omissions and supplemental receipts.
 
-## Outstanding delivery and acceptance
+## Final fixed-pin delivery evidence
 
-Full root test, fixed-point Standards and Spec review, clean package pins and
-final PR handoff are pending. A fresh
+Both review axes close at runtime `a2d7af3d631e153fe48207bc5fd3aa1ac95d5aa1`
+with zero unresolved findings in
+`/tmp/engram-memory-tools-{standards,spec}-a2d7af3.md`. Its clean-source package
+qualification passes three cases in 4.755 s in
+`/tmp/engram-memory-tools-sdk-qualification-a2d7af3.log`:
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Wheel | 180881 | `bc4105ad61c835d28623a0350dbbfe7ea3bdf6a20c7f00e254d6abae8584c210` |
+| Sdist | 138905 | `9e66a1ca158b1e983cdb11d7648518fc74db91f672ece90e74f2051f6514abec` |
+| Embedded provenance | 14735 | `1cd7dc9b06cc421ca1ef2a62da59f260100e2b8e913bf10e89cf0aafb189270d` |
+
+Artifacts are under `/tmp/engram-memory-tools-sdk-a2d7af3/dist/`, with
+`source_dirty=false`. The first full run at this pin passed the repaired package
+stage, then failed in the older
+`native_installed_client_reconciles_after_receiver_process_restart`: import
+phase EVIDENCE_PENDING (2), expected REVIEW_PENDING (3), 62.21 s
+(`/tmp/engram-memory-tools-test-a2d7af3.log`). The isolated exact-selector retry
+passes in 87.12 s (`/tmp/engram-memory-tools-cold-restart-repro.log`). The cause is
+unproven; no production fix is claimed.
+
+The full unchanged-pin retry now passes with exit 0 in
+`/tmp/engram-memory-tools-test-a2d7af3-retry.log`, terminal line 76887:
+`Foundation test gate completed.` This includes 185 Homewalk Python tests
+(75.631 s), three installed-package cases (3.954 s), AppendEvents runtime
+conformance, six runtime-login cases, 415 standard PostgreSQL cases, two actual
+database-process restarts, 35 projection guards, four-language golden
+conformance, and the 256-case property smoke profile with require-pass PASS.
+The base's unchanged 4b4cbbe full retry also passes; its earlier sync Protocol
+failure remains an unreproduced failure, not a claimed fix.
+
+The image-memory database restart passes in 31.90 s: system ID
+`7685000012682510363` and database OID `23460` persist while postmaster start
+changes from `2026-09-13 12:45:00.003949+00` to
+`2026-09-13 12:45:24.274946+00`. Stop and connection refusal were observed;
+retained teaching and evidence reopened without reseeding. The independent
+native restart passes in 7.12 s with system ID `7684999931262165019`. Both
+owned containers and volumes were removed, as recorded in the full log.
+
+Full-gate omissions are explicit. `tests/persistent_demo.py` runs six cases and
+skips `test_real_services_restart_without_replacing_owned_state` because
+`ENGRAM_PERSISTENT_DEMO_INTEGRATION` is unset (requires local Docker). The actual
+native/image database restarts above are separate evidence. Rust conformance
+marks 583 unique binary/test pairs ignored: 457 have a passing execution in the
+same full log; 124 Inspector-binary copies of the shared native-mapping source
+remain ignored while those exact tests pass in `homewalk_native_import`.
+Two independent optional cases remain unrun:
+`pinned_original_example_allows_same_byte_input_path_collision` requires explicit
+read-only upstream bytes, and `projected_mcap_is_accepted_by_configured_rerun_cli`
+requires an official Rerun 0.36.0 executable. The audit with exact log references
+is `/tmp/engram-memory-tools-gate-ignore-audit-20260913.json`; it does not relabel
+ignored Inspector copies as executed. Earlier lint omissions and supplemental
+YAML/package receipts remain documented above.
+
+## Outstanding integration acceptance
+
+The bounded command slice has completed its checks and reviews. A fresh
 conversational run is NOT_RUN, as are both Homewalk-owned joint LOOP-A/B cases.
 Original producer bytes with synthetic receiver authority do not demonstrate
 participant consent, physical capture or empirical model qualification. Positive
