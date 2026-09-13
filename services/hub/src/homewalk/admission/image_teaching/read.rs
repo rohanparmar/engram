@@ -206,8 +206,8 @@ impl HomewalkAdmissionStore<'_> {
             }
             checked.push((import, wire, receipt, prepared, inputs, lineage));
         }
-        // Every protected read is complete before the final current authority checks.
-        // They retain transaction-scoped locks through Claim reading and commit.
+        // Acquire every current-authority lock before the canonical reads. Entity
+        // locks below can still wait, so repeat current checks after those reads.
         for (import, wire, receipt, prepared, _, _) in &checked {
             let attempt = SourceImportAttempt {
                 tx: &tx,
@@ -226,8 +226,11 @@ impl HomewalkAdmissionStore<'_> {
             }
         }
         let mut result = Vec::new();
-        for (_, _, _, _, inputs, lineage) in checked {
-            for ((source, effect), original_image) in inputs.into_iter().zip(lineage) {
+        for (_, _, _, _, inputs, lineage) in &mut checked {
+            for ((source, effect), original_image) in std::mem::take(inputs)
+                .into_iter()
+                .zip(std::mem::take(lineage))
+            {
                 if resolve(&tx, &self.context, policy, effect.assertion_event_id)
                     .await?
                     .wire_sha256
@@ -262,6 +265,24 @@ impl HomewalkAdmissionStore<'_> {
                 item.effects.assertion_event_id,
             )
         });
+        // All source/consent and Entity locks are already held. Evaluate expiry
+        // again with the database clock after the last potentially blocking read.
+        for (_, wire, _, prepared, _, _) in &checked {
+            native
+                .recheck_source_import(
+                    &SourceImportAttempt {
+                        tx: &tx,
+                        context: &self.context,
+                        admission: &self.ledger.schema_admission,
+                        policy,
+                        access,
+                        wire,
+                        evidence: self.evidence.as_deref(),
+                    },
+                    prepared,
+                )
+                .await?;
+        }
         let at = database_time(&tx).await?;
         recheck_review_access(&tx, &self.context, policy, access).await?;
         tx.commit().await.map_err(|_| Error::Database)?;

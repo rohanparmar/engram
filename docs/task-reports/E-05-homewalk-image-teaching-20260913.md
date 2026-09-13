@@ -182,10 +182,72 @@ existing pinned generator. Baseline 0019 descriptor SHA-256 is
 `49482d93bcf1bdba8ec577945c4f22ec65d5ace568a083e8fa636bc7dac1b914`;
 source SHA-256 is
 `5741139143b5241e528555eaec3b559ae6a2e98f68939a1700577248443d0087`.
-The C-02 inventory covers 600 source/contract identities. New code and neutral
+The C-02 inventory covers 601 source/contract identities. New code and neutral
 receiver test authorship are this Engram implementation under the repository's
 Apache-2.0 license; original producer provenance and unknown authorship labels
 remain untouched. Existing root-locked blake3 1.0.9 and cryptography 50.0.1 now
 support the packaged canonical signer. No model weights or private capture
 are added. Migration 0043 SHA-256:
 `c7837ae4f9547a3b176c8c35ad74bea0a238bab3ceda4dafa77cc3e773ef4847`.
+
+## Initial checkpoint and review corrections
+
+The DCO-signed initial checkpoint `17e08f398b0ae9d85daeda04c74eca0e02f63c22`
+is published on draft PR233, stacked on PR232's `34203701c8afed327e201e025279df07ed9c499a`.
+The initial clean SDK has source_dirty=false and passed all three offline package
+checks in 3.157 s (`/tmp/engram-image-teaching-sdk-qualification-17e08f3.log`).
+Its wheel is 179211 bytes, SHA-256
+`872cdfe4bd5a39f2054ce6232535370005f831a8fa14102476c2cadb2c0a3f60`;
+sdist 137564 bytes, SHA-256
+`5391f80c936867cf4c1495676045b030251f2a04ade95e0c773cb490ba47d86a`;
+embedded provenance 14504 bytes, SHA-256
+`28d60ee54cf694f9127d8060feeb41cc9e62c0b2495d6a6255a3adab3002f447`.
+These are initial interface-review pins, not the final adoption tuple.
+
+The first full root test run stopped at `tests/version_contracts.py:245`, whose
+expected schema metadata was still 42. The canonical metadata already reports 43;
+the test expectation is corrected. Log: `/tmp/engram-image-teaching-test-17e08f3.log`.
+No full-test pass is claimed for that run.
+
+Initial independent Standards review reported two findings (consent recheck
+ordering and canonical-corruption coverage); Spec reported two (the same consent
+ordering and RGB channel/schema binding). Their reports are
+`/tmp/engram-image-teaching-standards-17e08f3.md` and
+`/tmp/engram-image-teaching-spec-17e08f3.md`. No heuristic smell was reported.
+
+- A real configured query was observed blocked on its Entity row while a newly
+  signed current native grant remained valid, then released after its expiry.
+  It incorrectly returned 200: 45.78 s red in
+  `/tmp/engram-image-teaching-consent-lock-expiry-red.log`. Final current-source/
+  consent checks now run again after canonical reads, with all source, consent
+  and Entity locks already held. The same regression returns value-free 403:
+  45.86 s PASS in `/tmp/engram-image-teaching-consent-lock-expiry-green.log`.
+- The installed public refusal journey now also deletes exact normalization,
+  changes canonical Claim prior and removes its DERIVED_FROM relation in the
+  owned disposable DB. Reads deny without a teaching prefix or repair; complete
+  damaged row-hash inventories remain unchanged. Exact administrator restoration
+  returns the same facts, and public participant withdrawal still denies them.
+  52.57 s PASS in `/tmp/engram-image-teaching-canonical-no-repair.log`.
+- An isolated image-boundary regression using the public MCAP indexer/projector
+  accepted RGB-shaped bytes on a non-RGB channel: 0.75 s red in
+  `/tmp/engram-image-teaching-rgb-channel-red-2.log` (the first run had a fixture
+  borrow/type error). Exact topic/schema/encoding checks passed in 1.50 s in
+  `/tmp/engram-image-teaching-rgb-channel-green.log`. A separate NOT_APPLICABLE
+  header counterexample also went red in 0.38 s before the applicability guard.
+  These resealed in-memory containers are explicitly synthetic boundary tests;
+  they do not establish successful full native admission of altered originals.
+
+The public interface handoff is recorded on Homewalk PR65 at
+https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5652667943 and explicitly
+withholds adoption of the initial receiver pin pending these corrections and
+the final full gate/review. Joint LOOP-A/B remain NOT_RUN.
+
+Both image-boundary regressions now pass in 1.50 s:
+`/tmp/engram-image-teaching-rgb-green-2.log`. The configured original-source
+identity/history/concurrent-retry/cold-SDK/evidence journey also passes with the
+final guards in 51.41 s:
+`/tmp/engram-image-teaching-identity-history-reviewed.log`. Root formatting passes
+in `/tmp/engram-image-teaching-fmt-3.log`; final root lint also passes in
+`/tmp/engram-image-teaching-lint-4.log`, with workspace/all-target Clippy PASS
+in 9.92 s (`/tmp/engram-image-teaching-clippy-5.log`). The final full gate and
+independent fixed-commit closure reviews remain pending.

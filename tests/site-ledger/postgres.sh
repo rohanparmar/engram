@@ -114,6 +114,7 @@ test_target_for() {
       |native_startup::source_import::image_teaching::original_image_teaching_is_queried_by_name_after_cold_restart \
       |native_startup::source_import::image_teaching::original_image_teaching_reads_refuse_missing_originals_and_withdrawn_consent \
       |native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history \
+      |native_startup::source_import::image_teaching::original_image_teaching_query_rechecks_consent_after_entity_lock_wait \
       |native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart \
       |native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly \
       |native_http::native_http_default_router_does_not_implicitly_install_native_owner \
@@ -771,6 +772,7 @@ default_tests=(
   native_startup::source_import::image_teaching::original_image_teaching_is_queried_by_name_after_cold_restart
   native_startup::source_import::image_teaching::original_image_teaching_reads_refuse_missing_originals_and_withdrawn_consent
   native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history
+  native_startup::source_import::image_teaching::original_image_teaching_query_rechecks_consent_after_entity_lock_wait
   native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly
   native_http::native_http_default_router_does_not_implicitly_install_native_owner
   native_http::native_http_reopens_missing_and_tampered_originals

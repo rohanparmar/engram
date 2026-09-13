@@ -16521,3 +16521,24 @@ fixed-commit package qualification and independent review are pending at this
 entry. Original producer 2271d48 bytes are untouched; current trust and HUMAN
 statements in these receiver tests are separately synthetic. Joint LOOP-A/B and
 positive qualified observation remain NOT_RUN or unfinished.
+
+### 2026-09-13 — E-05 image-teaching review corrections (draft PR233)
+
+- Preserved initial DCO checkpoint `17e08f398b0ae9d85daeda04c74eca0e02f63c22`
+  and published its consumer interface handoff, explicitly withholding receiver
+  adoption until review corrections and complete gates. Source/package pins and
+  initial full-test failure are recorded in the image-teaching task report.
+- Reproduced a public query returning 200 after a real Entity-lock wait crossed
+  independently signed current grant expiry (45.78 s). Final source/consent
+  rechecking after canonical reads now yields value-free 403 (45.86 s PASS).
+- Installed-query corruption coverage now verifies missing normalization, changed
+  canonical Claim prior and missing DERIVED_FROM edge all deny without repair;
+  complete damaged row hashes remain unchanged, exact restoration recovers, and
+  public participant withdrawal still denies (52.57 s PASS).
+- Reproduced acceptance of RGB-shaped bytes on a non-RGB MCAP channel and with a
+  NOT_APPLICABLE header in explicitly synthetic image-boundary containers. Exact
+  RGB topic/schema/encoding and applicability are now required. These are
+  isolated decoder/projection counterexamples, not full producer acceptance.
+- Corrected the root version-contract expectation to additive schema43. No old
+  source profile, original producer bytes, consent rule or empirical qualification
+  was changed. Final fixed-pin root gates/reviews are pending; LOOP-A/B NOT_RUN.

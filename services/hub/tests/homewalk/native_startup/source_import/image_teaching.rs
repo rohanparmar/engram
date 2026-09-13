@@ -171,6 +171,12 @@ async fn original_image_teaching_survives_database_process_restart() {
     exercise(Journey::DatabaseRestart).await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "actual Entity lock wait crosses independently signed current grant expiry"]
+async fn original_image_teaching_query_rechecks_consent_after_entity_lock_wait() {
+    exercise(Journey::GrantExpiry).await;
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Journey {
     Create,
@@ -178,6 +184,7 @@ enum Journey {
     Refusals,
     History,
     DatabaseRestart,
+    GrantExpiry,
 }
 
 #[allow(
@@ -197,6 +204,14 @@ async fn exercise(journey: Journey) {
         None
     };
     let mut all = original::inputs();
+    if journey == Journey::GrantExpiry {
+        all["consent"] = original::consent::fixture_for_profile_with_lifetime(
+            all["authority_profile_utf8"].as_str().unwrap().as_bytes(),
+            original::consent::ORIGINAL,
+            chrono::Duration::zero(),
+            chrono::Duration::seconds(47),
+        );
+    }
     all["extra_human_event_types"] = json!([image_teaching_schema_registrations()[0].event_type]);
     let mut prepared = fixture::prepare_source_inputs_with_reference(
         &all,
@@ -357,6 +372,19 @@ async fn exercise(journey: Journey) {
     }
     if read_after_restart {
         let mut cold = Process::start(startup());
+        if journey == Journey::GrantExpiry {
+            consent_expires_during_entity_wait(
+                &all,
+                &admin,
+                cold.address,
+                &memory.secret().expose_header(),
+                object,
+            )
+            .await;
+            assert_eq!(super::inventory(&admin).await, retained);
+            files.assert_redacted(&cold.stop());
+            return;
+        }
         let client = Client::builder(TokioExecutor::new()).build_http::<Body>();
         let request = Request::get(format!(
             "http://{}/v1/homewalk/image-teachings?object_name=red%20camera",
@@ -545,6 +573,53 @@ async fn exercise(journey: Journey) {
                 serde_json::from_slice::<Value>(&restored.1).unwrap()["items"],
                 fresh["items"]
             );
+            let claim = Uuid::parse_str(effects["claim_id"].as_str().unwrap()).unwrap();
+            for (selection, damage, restore, id, status) in [
+                (
+                    "SELECT * FROM engram.homewalk_identity_evidence WHERE source_event_id=$1 AND reference_ordinal=0",
+                    "DELETE FROM engram.homewalk_identity_evidence WHERE source_event_id=$1 AND reference_ordinal=0",
+                    "INSERT INTO engram.homewalk_identity_evidence SELECT * FROM image_teaching_state_backup",
+                    event,
+                    403,
+                ),
+                (
+                    "SELECT * FROM engram.claims WHERE claim_id=$1",
+                    "UPDATE engram.claims SET initial_confidence=0.75 WHERE claim_id=$1",
+                    "UPDATE engram.claims c SET initial_confidence=b.initial_confidence FROM image_teaching_state_backup b WHERE c.claim_id=b.claim_id",
+                    claim,
+                    409,
+                ),
+                (
+                    "SELECT * FROM engram.claim_edges WHERE from_claim_id=$1",
+                    "DELETE FROM engram.claim_edges WHERE from_claim_id=$1",
+                    "INSERT INTO engram.claim_edges SELECT * FROM image_teaching_state_backup",
+                    claim,
+                    409,
+                ),
+            ] {
+                admin.execute(&format!("CREATE TEMP TABLE image_teaching_state_backup AS {selection}"), &[&id]).await.unwrap();
+                // Corrupt only this owned disposable DB; the actual reader keeps
+                // its normal role, triggers and canonical authorization checks.
+                admin.batch_execute("SET session_replication_role=replica").await.unwrap();
+                assert_eq!(admin.execute(damage, &[&id]).await.unwrap(), 1);
+                admin.batch_execute("SET session_replication_role=origin").await.unwrap();
+                let damaged = super::inventory(&admin).await;
+                assert_ne!(damaged, retained);
+                refusal(
+                    &sdk_query(&cli.installation.0, cold.address,
+                        &memory.secret().expose_header(), intent.scope.as_ref().unwrap()).await,
+                    status,
+                );
+                assert_eq!(super::inventory(&admin).await, damaged);
+                admin.batch_execute("SET session_replication_role=replica").await.unwrap();
+                assert_eq!(admin.execute(restore, &[]).await.unwrap(), 1);
+                admin.batch_execute("SET session_replication_role=origin; DROP TABLE image_teaching_state_backup").await.unwrap();
+                assert_eq!(super::inventory(&admin).await, retained);
+                let restored = sdk_query(&cli.installation.0, cold.address,
+                    &memory.secret().expose_header(), intent.scope.as_ref().unwrap()).await;
+                assert!(restored.0 && restored.2.is_empty(), "{restored:?}");
+                assert_eq!(serde_json::from_slice::<Value>(&restored.1).unwrap()["items"], fresh["items"]);
+            }
             original::withdraw_current(&files, &all).await;
             let after_withdrawal = super::inventory(&admin).await;
             refusal(
@@ -584,6 +659,106 @@ async fn exercise(journey: Journey) {
             (1, 2, 0)
         }
     );
+}
+
+async fn consent_expires_during_entity_wait(
+    all: &Value,
+    admin: &tokio_postgres::Client,
+    address: std::net::SocketAddr,
+    secret: &str,
+    object: Uuid,
+) {
+    let enrollment: Value =
+        serde_json::from_str(all["consent"]["enrollment_utf8"].as_str().unwrap()).unwrap();
+    let corpus: Value =
+        serde_json::from_slice(&original::consent::bytes(&enrollment["corpus"])).unwrap();
+    let deadline = chrono::DateTime::parse_from_rfc3339(
+        corpus["consents"][1]["expires_at_utc"].as_str().unwrap(),
+    )
+    .unwrap()
+    .with_timezone(&chrono::Utc);
+    let ready: bool = admin
+        .query_one(
+            "SELECT clock_timestamp() < $1::timestamptz-interval '4 seconds'",
+            &[&deadline],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert!(
+        ready,
+        "synthetic setup must finish before the grant-expiry race window"
+    );
+    let mut blocker = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let tx = blocker.transaction().await.unwrap();
+    let blocker_pid: i32 = tx
+        .query_one("SELECT pg_backend_pid()", &[])
+        .await
+        .unwrap()
+        .get(0);
+    tx.query_one(
+        "SELECT entity_id FROM engram.entities WHERE entity_id=$1 FOR UPDATE",
+        &[&object],
+    )
+    .await
+    .unwrap();
+    admin
+        .query_one(
+            "SELECT pg_sleep(GREATEST(0,EXTRACT(EPOCH FROM $1::timestamptz-clock_timestamp())-4))",
+            &[&deadline],
+        )
+        .await
+        .unwrap();
+    let request = Request::get(format!(
+        "http://{address}/v1/homewalk/image-teachings?object_id={object}"
+    ))
+    .header(CapabilityKind::MemoryRead.header_name(), secret)
+    .header("x-engram-homewalk-contract", VERSION)
+    .body(Body::empty())
+    .unwrap();
+    let pending = tokio::spawn(async move {
+        Client::builder(TokioExecutor::new())
+            .build_http::<Body>()
+            .request(request)
+            .await
+            .unwrap()
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        loop {
+            let waiting: bool = admin.query_one("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND $1=ANY(pg_blocking_pids(pid)))", &[&blocker_pid])
+                .await.unwrap().get(0);
+            if waiting { break; }
+            assert!(!pending.is_finished(), "query must reach the actual held Entity lock");
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    }).await.expect("observe the actual Entity lock wait before current consent expires");
+    let before: bool = admin
+        .query_one("SELECT clock_timestamp() < $1::timestamptz", &[&deadline])
+        .await
+        .unwrap()
+        .get(0);
+    assert!(
+        before,
+        "query must wait on the Entity while the current grant is valid"
+    );
+    admin.query_one("SELECT pg_sleep(GREATEST(0,EXTRACT(EPOCH FROM $1::timestamptz-clock_timestamp()))+0.05)", &[&deadline])
+        .await.unwrap();
+    assert!(!pending.is_finished());
+    tx.rollback().await.unwrap();
+    let response = tokio::time::timeout(std::time::Duration::from_secs(10), pending)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        StatusCode::FORBIDDEN,
+        "expired current consent must not return teaching facts after an Entity lock wait"
+    );
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let body = to_bytes(Body::new(response.into_body()), 1_048_576)
+        .await
+        .unwrap();
+    engram_core::proto::HomewalkFailure::decode(body.as_ref()).unwrap();
 }
 
 async fn extend_history(

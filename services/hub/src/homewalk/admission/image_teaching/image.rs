@@ -7,6 +7,9 @@ use engram_mcap_adapter::{
 };
 use sha2::{Digest, Sha256};
 
+#[cfg(test)]
+mod tests;
+
 /// Original native clock/coordinate data, never a calibration or permission receipt.
 pub struct ImageLineage {
     pub coordinate: ExactMessageCoordinate,
@@ -39,7 +42,7 @@ pub(super) async fn verify_many(
         let _permit = permit;
         let mut selected = images.iter().map(|_| None).collect::<Vec<_>>();
         let mut position = 0_usize;
-        visit_indexed_messages(&projection.bytes, projection.byte_integrity_sha256,
+        let index = visit_indexed_messages(&projection.bytes, projection.byte_integrity_sha256,
             &super::super::native_evidence::SOURCE_INDEX_LIMITS, |fact, wire| {
                 let original = projection.source_coordinates.get(position).ok_or(Error::AccessDenied)?;
                 position += 1;
@@ -57,6 +60,9 @@ pub(super) async fn verify_many(
                         return Err(Error::AccessDenied);
                     }
                     let header = frame.header().document();
+                    if header.applicability != "APPLICABLE" {
+                        return Err(Error::AccessDenied);
+                    }
                     let source = &header.source_time;
                     let session = &header.session_time;
                     *selected = Some(ImageLineage { coordinate: original.clone(), clocks: serde_json::json!({
@@ -78,6 +84,18 @@ pub(super) async fn verify_many(
                 Ok::<_, Error>(())
             }).map_err(|_| Error::AccessDenied)?;
         if position != projection.source_coordinates.len() { return Err(Error::AccessDenied); }
-        selected.into_iter().map(|v| v.ok_or(Error::AccessDenied)).collect()
+        let selected = selected.into_iter().map(|v| v.ok_or(Error::AccessDenied))
+            .collect::<Result<Vec<_>, _>>()?;
+        for image in &selected {
+            let channel = index.channels.iter().find(|channel| channel.id == image.coordinate.channel_id)
+                .ok_or(Error::AccessDenied)?;
+            let schema = index.schemas.iter().find(|schema| schema.id == channel.schema_id)
+                .ok_or(Error::AccessDenied)?;
+            if channel.topic != "/homewalk/v2/rgb" || channel.message_encoding != "protobuf"
+                || schema.name != "homewalk.v2.topics.v1.RgbFrame" || schema.encoding != "protobuf" {
+                return Err(Error::AccessDenied);
+            }
+        }
+        Ok(selected)
     }).await.map_err(|_| Error::Database)?
 }

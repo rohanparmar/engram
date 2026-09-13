@@ -74,6 +74,15 @@ pub fn fixture_with_history(history: &str, activation_delay: Duration) -> (Vec<u
 }
 
 pub fn fixture_for_profile(profile: &[u8], history: &str, activation_delay: Duration) -> Value {
+    fixture_for_profile_with_lifetime(profile, history, activation_delay, Duration::hours(1))
+}
+
+pub fn fixture_for_profile_with_lifetime(
+    profile: &[u8],
+    history: &str,
+    activation_delay: Duration,
+    lifetime: Duration,
+) -> Value {
     let mut vectors: Value = serde_json::from_str(include_str!(
         "../../../../specs/homewalk-demo/v1/fixtures/current-consent.json"
     ))
@@ -102,7 +111,7 @@ pub fn fixture_for_profile(profile: &[u8], history: &str, activation_delay: Dura
     let mut grant = original["consents"][0].clone();
     let now = Utc::now() - Duration::seconds(2) + activation_delay;
     let instant = now.to_rfc3339_opts(SecondsFormat::Millis, true);
-    let expires = (now + Duration::hours(1)).to_rfc3339_opts(SecondsFormat::Millis, true);
+    let expires = (now + lifetime).to_rfc3339_opts(SecondsFormat::Millis, true);
     grant["consent_id"] = "consent:engram-current-test".into();
     grant["created_at_utc"] = instant.clone().into();
     grant["effective_at_utc"] = instant.clone().into();

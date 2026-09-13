@@ -29,6 +29,7 @@ ADDITIONS = (
     "services/hub/src/homewalk/admission/image_teaching/consume.rs",
     "services/hub/src/homewalk/admission/image_teaching/effects.rs",
     "services/hub/src/homewalk/admission/image_teaching/image.rs",
+    "services/hub/src/homewalk/admission/image_teaching/image/tests.rs",
     "services/hub/src/homewalk/admission/image_teaching/read.rs",
     "services/hub/src/http/homewalk/image_teaching.rs",
     "services/hub/tests/homewalk/image_teaching.rs",

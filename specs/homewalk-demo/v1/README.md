@@ -527,6 +527,9 @@ they supply no metric geometry, extent, clock accuracy or qualification.
 The image is bound to an original signed source Event/reference ordinal within
 that import, exact original message/header/pixel hashes and dimensions. The full
 original selector is enforced before narrowing to exactly one RGB message.
+The message must belong to the exact `/homewalk/v2/rgb` protobuf channel and
+`homewalk.v2.topics.v1.RgbFrame` protobuf schema, with an APPLICABLE original
+header. An RGB-shaped opaque payload on another channel is not a teaching image.
 No nearest/first-frame substitution or duplicate match is allowed. The producer's
 original unresolved confirmations remain unchanged supporting provenance; they
 are never rewritten as this later HUMAN decision. Current 2271d48 installation,
