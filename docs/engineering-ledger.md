@@ -16561,3 +16561,11 @@ positive qualified observation remain NOT_RUN or unfinished.
   original producer plus synthetic authority remains distinct from participant,
   physical or joint qualification. Conversational proof, positive observation,
   correction/reversal and Homewalk-owned LOOP-A/B remain unfinished.
+
+### 2026-09-13 — E-05 full-gate skip clarification
+
+The image-teaching full retry also skips the generic persistent-demo service
+restart case because `ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` was unset. It is
+separate from the two actual native/image PostgreSQL process restarts that pass
+in this gate. Task-report evidence now names this skip explicitly; no runtime
+or test implementation changed.

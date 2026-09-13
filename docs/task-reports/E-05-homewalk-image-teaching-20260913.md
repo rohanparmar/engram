@@ -284,6 +284,13 @@ one package skip and unavailable bare-Python YAML parsing are not represented
 as checks that ran inside lint. The explicit package qualification and full
 test's docs-environment OpenAPI execution provide separate coverage.
 
+The full gate also reports one intentional skip in `tests/persistent_demo.py`:
+`test_real_services_restart_without_replacing_owned_state` requires the separate
+`ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` opt-in, which was unset (log line 368).
+That generic persistent-demo integration case was not run by this gate. The two
+actual native/image database-process restart cases reported here did run; they
+do not convert the separate optional case into a pass.
+
 The image-teaching database restart in the full retry passes in 32.48 s. It
 observes a stopped container and connection refusal, retains database system
 identifier `7684983384060051483` and database OID `23460`, and observes postmaster
