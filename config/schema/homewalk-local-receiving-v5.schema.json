@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v5.schema.json",
+  "title": "Explicit local Homewalk image teaching startup v5",
+  "$comment": "Additive candidate-free HUMAN image source and canonical teaching/query owner. Existing source flags keep their previous meanings. Exact current 2271d48 originals, explicit installation, current source policy, consent, credentials and storage are still required. Entity privacy scope is an explicit canonical token set, never inferred from PrivacyClass. No qualification or Belief promotion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "human_teaching_assertions",
+    "aa9_source_verification",
+    "app_source_verification",
+    "app_2271d48_source_verification",
+    "image_teaching",
+    "native_import"
+  ],
+  "properties": {
+    "contract_version": { "const": "engram.local-homewalk-receiving/v5" },
+    "human_teaching_assertions": { "type": "boolean" },
+    "aa9_source_verification": { "type": "boolean" },
+    "app_source_verification": { "type": "boolean" },
+    "app_2271d48_source_verification": { "type": "boolean" },
+    "image_teaching": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity_privacy_scope"],
+      "properties": {
+        "entity_privacy_scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[!-~]{1,256}$" }
+        }
+      }
+    },
+    "native_import": {
+      "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/native"
+    }
+  }
+}

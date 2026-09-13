@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+// Bootstrap draft additive HUMAN image teaching; no release or qualification.
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "engram/v1/homewalk_demo.proto";
+
+// A point in the exact native pixel buffer, measured from its top-left corner.
+// Both finite coordinates in [0,1] are required. This is neither a rectangle,
+// a metric pose nor evidence of an object's physical extent or identity.
+message HomewalkImagePoint {
+  optional double x = 1;
+  optional double y = 2;
+}
+
+// Explicitly create a distinct canonical Entity and its HUMAN-sourced NAME alias.
+// Naming validity is required, with microsecond precision for the alias owner.
+// The name is never a canonical ID or an instruction to merge a lookalike.
+message HomewalkNamedImageEntity {
+  string name = 1;
+  TimeInterval alias_valid_time = 2;
+}
+
+// An explicit HUMAN decision for one endpoint. The containing object/place slot
+// supplies the required OBJECT_INSTANCE/PLACE kind. Selection must name an active,
+// visible canonical Entity of that kind; it never grants permission or merges.
+message HomewalkImageEntityIntent {
+  oneof decision {
+    HomewalkNamedImageEntity create_distinct = 1;
+    bytes select_existing_entity_id = 2;
+  }
+  HomewalkImagePoint image_point = 3;
+}
+
+// Select an exact original RgbFrame inside the signed retained source selector.
+// The full source selector is always enforced first. Exactly one matching RGB
+// message is required: duplicate matches, absence and nearest-frame substitution
+// are refused. Header and pixel hashes identify original bytes without claiming
+// clock certainty, a camera transform, empirical accuracy or independent roots.
+message HomewalkTeachingImage {
+  HomewalkSourceSelection source = 1;
+  bytes message_wire_sha256 = 2;
+  bytes header_wire_sha256 = 3;
+  bytes pixel_payload_sha256 = 4;
+  uint32 width = 5;
+  uint32 height = 6;
+}
+
+// One newly HUMAN-signed complete Event explicitly creates/selects both endpoints
+// and teaches their usual-location relationship. Original unresolved producer
+// confirmations remain supporting provenance; they are not rewritten as this
+// later decision. This requires no MODEL candidate, assessment or fake AR anchor.
+message HomewalkHumanImageTeaching {
+  // Exactly "engram.homewalk-human-image-teaching/v1".
+  string contract_version = 1;
+  Scope scope = 2;
+  bytes source_import_id = 3;
+  bytes source_import_request_sha256 = 4;
+  HomewalkTeachingImage image = 5;
+  HomewalkImageEntityIntent object = 6;
+  HomewalkImageEntityIntent place = 7;
+  // Explicit HUMAN world validity; never copied from record/import time by default.
+  TimeInterval world_valid_time = 8;
+  // Required finite [0,1], including zero: an attributed HUMAN prior only.
+  optional double initial_confidence = 9;
+  // Exactly "normal_location". A usual location is not a physical observation.
+  string predicate = 10;
+}

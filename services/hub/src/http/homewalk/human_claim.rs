@@ -47,7 +47,7 @@ async fn consume(
     }
     let mut store = store.lock().await;
     let mut native = native.lock().await;
-    let NativeHttpOwner { profile, owner } = &mut *native;
+    let NativeHttpOwner { profile, owner, .. } = &mut *native;
     let receipt = store
         .append_native_human_teaching_claim(&secret, import, assertion, profile, owner)
         .await

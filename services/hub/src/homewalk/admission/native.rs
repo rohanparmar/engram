@@ -2,14 +2,14 @@
 
 mod human_teaching;
 pub use human_teaching::NativeHumanTeaching;
-mod human_teaching_claim;
+pub(super) mod human_teaching_claim;
 mod human_teaching_sources;
 mod mapping;
 mod qualification;
 mod read;
 mod source_import;
 pub(super) use read::ReadSourceContext;
-pub(super) use source_import::SourceImportAttempt;
+pub(super) use source_import::{SourceImportAttempt, EVIDENCE_WORK};
 
 use std::fmt;
 use std::path::Path;

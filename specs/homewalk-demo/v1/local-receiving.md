@@ -5,6 +5,38 @@ configuration, not a producer payload, source policy, participant consent,
 qualification result or physical Authority. Original C-02/E-02/E-03 requirements
 and the existing v2 import and separate HUMAN admission contracts remain binding.
 
+## Explicit HUMAN image teaching
+
+The additive closed
+[receiving/v5 schema](../../../config/schema/homewalk-local-receiving-v5.schema.json)
+requires the four existing Boolean source flags, a complete `native_import`, and
+`image_teaching: {"entity_privacy_scope": ["captured-human-teaching"]}`. The token
+shown is a synthetic example; the operator must choose the actual canonical
+Entity privacy scope. It is never inferred from PrivacyClass or a participant
+grant. Scope values are 1–256 distinct ASCII-graphic tokens, each 1–256 bytes,
+preserved in caller order. No wildcard meaning or new permission is conferred.
+
+Use `contract_version: "engram.local-homewalk-receiving/v5"` with the same private
+receiving file/hash environment pair and existing supported startup commands.
+The native image path supports the separately pinned 2271d48 installation/v4,
+current-authority/v4 and original input tuple. Startup refuses other native
+profiles before opening listeners. Original v1–v4 configurations
+retain their prior route behavior. Migration 0043 adds immutable teaching-effect
+correlation; migrate through the normal supported database command before launch.
+
+The explicit configuration mounts HUMAN image source admission, canonical
+consumption and authorized queries described by the
+[image-teaching contract](../../../api/homewalk-image-teaching-v1.openapi.yaml).
+The new HUMAN Event type must be legitimately installed in current source policy,
+with its own HUMAN actor/key and Review grant; Import and MemoryRead controllers
+remain separately scoped. Evidence retrieval additionally requires the existing
+same-actor MemoryRead/EvidenceRead pair and configured original MCAP catalog.
+Startup creates none of these sources, keys, grants, consent or identities.
+
+The keyless receiving mode may mount reads using its existing-only native owner;
+it does not open the new HUMAN append owner. A stored teaching is HUMAN PROPOSED
+testimony, with no independently qualified observation or automatic Belief.
+
 ## Opt-in and compatibility
 
 The real `engram-hub-local` binary accepts the all-or-none pair

@@ -12,6 +12,7 @@ pub mod homewalk_admission;
 pub mod homewalk_app_inventory;
 pub mod homewalk_demo;
 pub mod homewalk_human_teaching;
+pub mod homewalk_image_teaching;
 pub mod homewalk_ingest;
 pub mod homewalk_native_access_receipts;
 pub mod homewalk_native_archive;

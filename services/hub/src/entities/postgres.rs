@@ -212,52 +212,9 @@ impl EntityRegistry {
         alias: &EntityAlias,
         validity: AliasValidity,
     ) -> Result<(), EntityRegistryError> {
-        self.require_site(alias.site_id())?;
-        let alias_scope = scope_strings(alias.scope());
-        if alias_scope.as_slice() != [self.context.purpose.as_str()] {
-            return Err(EntityRegistryError::InvalidRequest);
-        }
         let transaction = self.client.transaction().await.map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
-        require_visible_ids(
-            &transaction,
-            ScopedParent::Entity,
-            &BTreeSet::from([entity_uuid(alias.entity_id())]),
-        )
-        .await?;
-        require_visible_ids(
-            &transaction,
-            ScopedParent::Event,
-            &BTreeSet::from([event_uuid(alias.source_event_id())]),
-        )
-        .await?;
-        transaction
-            .execute(
-                "INSERT INTO engram.entity_aliases (
-                    alias_id, tenant_id, site_id, entity_id, alias_kind,
-                    alias_value, valid_time, source_event_id, version,
-                    purpose_scope
-                 ) VALUES (
-                    $1, $2, $3, $4, $5, $6, tstzrange($7, $8, '[)'),
-                    $9, $10, $11
-                 )",
-                &[
-                    &Uuid::from_bytes(alias.alias_id().into_bytes()),
-                    &self.context.tenant_id,
-                    &site_uuid(alias.site_id()),
-                    &entity_uuid(alias.entity_id()),
-                    &alias.kind().as_str(),
-                    &alias.value(),
-                    &validity.valid_from,
-                    &validity.valid_until,
-                    &event_uuid(alias.source_event_id()),
-                    &i32::try_from(alias.version())
-                        .map_err(|_| EntityRegistryError::InvalidRequest)?,
-                    &alias_scope,
-                ],
-            )
-            .await
-            .map_err(map_db_error)?;
+        add_alias_in_transaction(&transaction, &self.context, alias, validity).await?;
         transaction.commit().await.map_err(map_db_error)?;
         Ok(())
     }
@@ -1934,6 +1891,62 @@ fn map_split_db_error(error: tokio_postgres::Error) -> EntityRegistryError {
     } else {
         map_db_error(error)
     }
+}
+
+/// Append an alias under the caller's already authenticated transaction context.
+/// The caller owns commit/rollback and must not expose a partial Entity effect.
+pub(crate) async fn add_alias_in_transaction(
+    transaction: &Transaction<'_>,
+    context: &EntityRegistryContext,
+    alias: &EntityAlias,
+    validity: AliasValidity,
+) -> Result<(), EntityRegistryError> {
+    if site_uuid(alias.site_id()) != context.site_id {
+        return Err(EntityRegistryError::InvalidRequest);
+    }
+    let alias_scope = scope_strings(alias.scope());
+    if alias_scope.as_slice() != [context.purpose.as_str()] {
+        return Err(EntityRegistryError::InvalidRequest);
+    }
+    require_visible_ids(
+        transaction,
+        ScopedParent::Entity,
+        &BTreeSet::from([entity_uuid(alias.entity_id())]),
+    )
+    .await?;
+    require_visible_ids(
+        transaction,
+        ScopedParent::Event,
+        &BTreeSet::from([event_uuid(alias.source_event_id())]),
+    )
+    .await?;
+    transaction
+        .execute(
+            "INSERT INTO engram.entity_aliases (
+                    alias_id, tenant_id, site_id, entity_id, alias_kind,
+                    alias_value, valid_time, source_event_id, version,
+                    purpose_scope
+                 ) VALUES (
+                    $1, $2, $3, $4, $5, $6, tstzrange($7, $8, '[)'),
+                    $9, $10, $11
+                 )",
+            &[
+                &Uuid::from_bytes(alias.alias_id().into_bytes()),
+                &context.tenant_id,
+                &site_uuid(alias.site_id()),
+                &entity_uuid(alias.entity_id()),
+                &alias.kind().as_str(),
+                &alias.value(),
+                &validity.valid_from,
+                &validity.valid_until,
+                &event_uuid(alias.source_event_id()),
+                &i32::try_from(alias.version()).map_err(|_| EntityRegistryError::InvalidRequest)?,
+                &alias_scope,
+            ],
+        )
+        .await
+        .map_err(map_db_error)?;
+    Ok(())
 }
 
 #[cfg(test)]

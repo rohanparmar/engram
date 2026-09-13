@@ -6,6 +6,62 @@ It is an unreleased E-15 subset, not a new wire version or the Homewalk bridge.
 The generated protobuf messages and existing closed request/receipt validators
 remain canonical. Server owners derive scope and identity and recheck authority.
 
+## HUMAN image teaching client
+
+`engram.homewalk_image_teaching_client` exposes these separately selected local
+receiving/v5 operations. The common `ImportClientError`, loopback-only transport,
+bounded framing, current credentials and 35-second maximum deadline apply.
+
+- `admit_image_teaching(api_base, review_capability, signed_event_wire,
+  expected_scope, *, timeout_seconds=35.0)` sends the exact new HUMAN Event to
+  `/v1/homewalk/human-image-teaching-assertions`. It returns an
+  `ImageTeachingReceipt` with `original_json` and a fresh `.report` dictionary;
+  ACCEPTED/DUPLICATE is source admission, with no canonical teaching effects.
+- `consume_image_teaching(api_base, import_capability, source_import_id,
+  assertion_event_id, *, timeout_seconds=35.0)` atomically creates/selects the
+  canonical OBJECT_INSTANCE and PLACE and stores the HUMAN PROPOSED Claim.
+  TEACHING_STORED returns exact once-allocated IDs. An uncertain POST outcome is
+  reconciled using the same immutable import/Event pair, with no replacement IDs.
+- `query_image_teachings(api_base, memory_capability, expected_scope, *,
+  object_name=None, object_id=None, timeout_seconds=35.0)` requires exactly one
+  query selector. It returns `ImageTeachingRead.original_json` and a fresh
+  `.report`. Exact names preserve multiple canonical objects and every bounded
+  teaching; callers must resolve ambiguity explicitly. The SDK checks the closed
+  response, scope, attribution, identity membership, ordered record/world times,
+  confidence bits, original clock fields and evidence-path correlation.
+- `read_image_teaching_evidence(api_base, memory_capability, evidence_capability,
+  expected_scope, object_id, assertion_event_id, *, timeout_seconds=35.0)` first
+  requeries the teaching, then calls the existing fresh source-evidence metadata
+  and MCAP reads. One total deadline covers all three requests. It returns
+  `ImageTeachingEvidence.teaching` and `.source` (the existing `SourceEvidence`).
+  Exact original frame hashes/coordinates must match one metadata message;
+  `.source.mcap_bytes` contains the original messages allowed by the enforced
+  source selector. The consumer owns media decoding. No prior response or cached
+  metadata is accepted as authorization, and failures return no teaching prefix.
+
+New HUMAN payload bytes use the generated `HomewalkHumanImageTeaching` message
+and `engram.homewalk_image_teaching.decode_human_image_teaching`. The existing
+`engram.crypto.admit_event_wire`, `SigningKeyRecord`, `KeyValidity` and `sign`
+implement the canonical Event integrity profile; do not implement another hash
+or signature encoder. `sign(admit_event_wire(unsigned_wire), signing_key).wire`
+returns the exact complete source bytes to retain and retry. The caller must
+supply its legitimately enrolled HUMAN key, timestamps and explicit endpoint
+decisions. Source-policy authentication remains the receiver's responsibility.
+No sample production key, automatic key enrollment or canonical-ID fabrication is
+provided. Original unresolved producer confirmations stay original; this is a
+newly authenticated HUMAN assertion over their exact supporting image.
+
+The [HTTP contract](../../../api/homewalk-image-teaching-v1.openapi.yaml) and
+[closed JSON receipts](../../../config/schema/homewalk-image-teaching-v1.schema.json)
+define correlations and failure framing. Source-admission failures have empty
+bodies; consumption/query failures use canonical `HomewalkFailure`. The client
+keeps their status and uncertain POST outcome without exposing remote text.
+Source admission uses the existing Import/Review Vary header, consumption Import,
+and query Memory. All responses are no-store. A successful read is a point-in-time
+authorized fact set, not permission for later reuse or evidence of current
+physical location. Fresh conversational consumers must call these operations
+again and propagate denial/unavailability without falling back to old summaries.
+
 ## Public Python operations
 
 `engram.homewalk_client.reconcile_verified_import(api_base, capability,

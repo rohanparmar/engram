@@ -60,7 +60,7 @@ async fn reopen_all(
             return Err(Error::LimitExceeded);
         }
         let resolved = verifier
-            .verify(
+            .verify_existing(
                 event_id,
                 usize::try_from(ordinal).map_err(|_| Error::InvalidReference)?,
                 wire,

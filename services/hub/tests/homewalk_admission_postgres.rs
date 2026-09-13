@@ -30,6 +30,9 @@ mod reviewed_source_cases;
 #[path = "homewalk/human_teaching.rs"]
 mod human_teaching_cases;
 
+#[path = "homewalk/image_teaching.rs"]
+mod image_teaching_cases;
+
 #[path = "homewalk/aa9_sources.rs"]
 mod aa9_sources;
 

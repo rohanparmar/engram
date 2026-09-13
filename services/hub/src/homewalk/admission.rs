@@ -13,6 +13,7 @@ mod aa9_source;
 mod app_source;
 mod human_teaching;
 mod human_teaching_resolution;
+mod image_teaching;
 pub(crate) mod imports;
 mod native;
 pub(crate) mod native_sources;
@@ -24,6 +25,10 @@ mod source_evidence;
 pub use aa9_source::Aa9SourceAdmissionStore;
 pub use app_source::AppSourceAdmissionStore;
 pub use human_teaching::HumanTeachingAdmissionStore;
+pub use image_teaching::{
+    ImageTeachingAdmissionStore, ImageTeachingMemory, ImageTeachingQuery, ImageTeachingRead,
+    ImageTeachingResult,
+};
 pub use native::{NativeHumanTeaching, NativeImportOwner};
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,

@@ -456,6 +456,10 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             .await
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "retain the ordered current authorization and exact source admission transaction across explicit profiles"
+    )]
     pub(super) async fn append_profiled_source(
         &mut self,
         secret: &CapabilitySecret,
@@ -516,6 +520,9 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             SourceProfile::HumanTeaching => {
                 super::human_teaching::allows_payload(source.role, kind, event)
             }
+            SourceProfile::ImageTeaching => {
+                super::image_teaching::allows_payload(source.role, kind, event)
+            }
             SourceProfile::Aa9Verification => {
                 super::aa9_source::allows_payload(source.role, kind, event)
             }
@@ -528,6 +535,9 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         }
         if matches!(profile, SourceProfile::HumanTeaching) {
             super::human_teaching::require_scope(&self.context, event)?;
+        }
+        if matches!(profile, SourceProfile::ImageTeaching) {
+            super::image_teaching::require_scope(&self.context, event)?;
         }
         let context = self.context.event_context(source.actor)?;
         scope_transaction(&transaction, &context)
@@ -545,14 +555,13 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         )
         .await
         .map_err(|_| Error::Database)?;
-        if matches!(profile, SourceProfile::HumanTeaching)
-            && matches!(
-                result.disposition,
-                EventAppendDisposition::Rejected(
-                    crate::events::EventAppendReason::IdentityConflict
-                )
-            )
-        {
+        if matches!(
+            profile,
+            SourceProfile::HumanTeaching | SourceProfile::ImageTeaching
+        ) && matches!(
+            result.disposition,
+            EventAppendDisposition::Rejected(crate::events::EventAppendReason::IdentityConflict)
+        ) {
             return Err(Error::Conflict);
         }
         if !matches!(
@@ -637,6 +646,7 @@ pub(super) enum SourceProfile {
     Original,
     Reviewed,
     HumanTeaching,
+    ImageTeaching,
     Aa9Verification,
     AppVerification,
 }

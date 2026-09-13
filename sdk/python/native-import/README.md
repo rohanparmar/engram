@@ -1,7 +1,8 @@
 # Private native import client
 
 `engram-native-import-client` is the local Python import-client distribution,
-version `0.1.0-dev.0`, requiring Python 3.12 and protobuf 7.36.1. It is private;
+version `0.1.0-dev.0`, requiring Python 3.12, protobuf 7.36.1, blake3 1.0.9 and
+cryptography 50.0.1. It is private;
 this build does not publish a package or deliver the Homewalk producer bridge.
 The installed entry points are `engram-import` (`engram.homewalk_client_cli:main`)
 and `engram-evidence` (`engram.homewalk_source_evidence_cli:main`).
@@ -22,7 +23,7 @@ pinned binary's absolute path when it is not on PATH. No backend is implemented
 here, no `PYTHONPATH` is needed, and no generated source or workspace dependency
 file is modified. Rebuild the self-contained sdist with pinned `uv build --offline`
 from its extracted project directory. Offline installation additionally requires
-the exact protobuf dependency to be available in the local uv cache or in a
+the exact dependencies to be available in the local uv cache or in a
 wheelhouse whose original wheel matches the canonical `uv.lock` hash. For example:
 
 ```sh
@@ -40,6 +41,10 @@ separate setup operation, with its source URL and exact hash recorded.
 The package includes the canonical `engram` initializer/version helper, import
 client/CLI and their Homewalk protobuf helpers, generated protobuf messages/types,
 and root LICENSE/NOTICE. It excludes gRPC stubs and their unrelated runtime.
+The HUMAN image client also includes the existing canonical signer, closed input
+validators and exact `config/event-integrity/draft-m1-002-profile.json` bytes as
+`engram/draft-m1-002-profile.json`, permitting isolated use outside the checkout.
+It does not introduce another signing algorithm or create enrolled keys.
 `engram/native_import_provenance.json` records the source Git commit, sampled dirty
 state, exact source/destination map, sizes and SHA-256 hashes. These describe the
 packaged bytes; a dirty-source build is not a release attestation. Canonical files

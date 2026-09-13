@@ -368,7 +368,7 @@ fn evidence_reference(
     .map_err(|_| Error::InvalidEnvelope)
 }
 
-fn derived_edge(
+pub(in crate::homewalk::admission) fn derived_edge(
     edge_id: EdgeId,
     claim: &NewClaim,
     reference: EventEvidenceReferenceKey,
@@ -388,7 +388,7 @@ fn derived_edge(
     )
 }
 
-fn claim_error(error: crate::claims::ClaimStoreError) -> Error {
+pub(in crate::homewalk::admission) fn claim_error(error: crate::claims::ClaimStoreError) -> Error {
     match error {
         crate::claims::ClaimStoreError::Database => Error::Database,
         _ => Error::Conflict,
@@ -409,7 +409,7 @@ pub(super) fn place(source: &HumanTeachingSource) -> Result<Uuid, Error> {
     }
 }
 
-async fn retained_edges(
+pub(in crate::homewalk::admission) async fn retained_edges(
     tx: &Transaction<'_>,
     id: Uuid,
 ) -> Result<Vec<engram_core::claim_edge::ClaimEvidenceRelation>, Error> {
@@ -453,7 +453,9 @@ fn hex(bytes: &[u8]) -> String {
     })
 }
 
-fn structured(input: &serde_json::Value) -> Result<Value, Error> {
+pub(in crate::homewalk::admission) fn structured(
+    input: &serde_json::Value,
+) -> Result<Value, Error> {
     Ok(Value {
         kind: Some(match input {
             serde_json::Value::String(text) => Kind::StringValue(text.clone()),
@@ -471,7 +473,9 @@ fn structured(input: &serde_json::Value) -> Result<Value, Error> {
     })
 }
 
-fn privacy(value: engram_core::proto::PrivacyClass) -> Result<PrivacyClass, Error> {
+pub(in crate::homewalk::admission) fn privacy(
+    value: engram_core::proto::PrivacyClass,
+) -> Result<PrivacyClass, Error> {
     use engram_core::proto::PrivacyClass as P;
     Ok(match value {
         P::Public => PrivacyClass::Public,

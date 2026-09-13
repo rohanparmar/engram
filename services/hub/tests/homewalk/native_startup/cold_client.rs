@@ -167,6 +167,52 @@ async fn database_identity(admin: &tokio_postgres::Client) -> (String, String, S
     (row.get(0), row.get(1), row.get(2))
 }
 
+pub(super) async fn restart_owned_database(
+    admin: tokio_postgres::Client,
+) -> tokio_postgres::Client {
+    let before = database_identity(&admin).await;
+    drop(admin);
+    let proof = tokio::task::spawn_blocking(|| {
+        let descriptor = std::env::var("ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR")
+            .expect("only the dedicated owned-container harness may restart PostgreSQL");
+        let output = std::process::Command::new("python3")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/site-ledger/owned_restart.py"
+            ))
+            .arg(descriptor)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "owned PostgreSQL restart failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    })
+    .await
+    .unwrap();
+    assert_eq!(proof["observed_stopped"], true);
+    assert_eq!(proof["database_unavailable_observed"], true);
+    assert_eq!(proof["ready"], true);
+    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let after = database_identity(&admin).await;
+    assert_ne!(
+        before.0, after.0,
+        "PostgreSQL postmaster must actually change"
+    );
+    assert_eq!(
+        (&before.1, &before.2),
+        (&after.1, &after.2),
+        "same cluster and database must survive"
+    );
+    println!(
+        "native_database_restart_proof={}",
+        serde_json::json!({"resource": proof, "before": before, "after": after})
+    );
+    admin
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "keep persisted caller input, actual restarts and current-state refusals in one ordered acceptance"
@@ -265,46 +311,7 @@ async fn journey(restart_database: bool) {
     }
     let first_pid = stop(&mut receiver, &configuration, &secret);
     if restart_database {
-        let before = database_identity(&admin).await;
-        drop(admin);
-        let proof = tokio::task::spawn_blocking(|| {
-            let descriptor = std::env::var("ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR")
-                .expect("only the dedicated owned-container harness may restart PostgreSQL");
-            let output = std::process::Command::new("python3")
-                .arg(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/../../tests/site-ledger/owned_restart.py"
-                ))
-                .arg(descriptor)
-                .output()
-                .unwrap();
-            assert!(
-                output.status.success(),
-                "owned PostgreSQL restart failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
-        })
-        .await
-        .unwrap();
-        assert_eq!(proof["observed_stopped"], true);
-        assert_eq!(proof["database_unavailable_observed"], true);
-        assert_eq!(proof["ready"], true);
-        admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
-        let after = database_identity(&admin).await;
-        assert_ne!(
-            before.0, after.0,
-            "PostgreSQL postmaster must actually change"
-        );
-        assert_eq!(
-            (&before.1, &before.2),
-            (&after.1, &after.2),
-            "same cluster and database must survive"
-        );
-        println!(
-            "native_database_restart_proof={}",
-            serde_json::json!({"resource": proof, "before": before, "after": after})
-        );
+        admin = restart_owned_database(admin).await;
         assert_eq!(inventory(&admin).await, committed);
         assert_eq!(retained_files(&configuration.root), originals);
     }

@@ -282,7 +282,9 @@ def get_source_import(
     )
 
 
-def _response_wire(response, method, allowed_statuses, media_type, maximum, vary):
+def _response_wire(
+    response, method, allowed_statuses, media_type, maximum, vary, *, empty_error_bodies=False
+):
     def one(name):
         values = response.headers.get_all(name, [])
         if len(values) != 1:
@@ -307,7 +309,11 @@ def _response_wire(response, method, allowed_statuses, media_type, maximum, vary
         response.chunked = True
         response.chunk_left = None
     limit = maximum if response.status == 200 else 1024
-    if not (response.status == 404 and method == "GET") and one("Content-Type") != (
+    empty_failure = empty_error_bodies and response.status != 200
+    if empty_failure:
+        if response.headers.get_all("Content-Type"):
+            raise ValueError
+    elif not (response.status == 404 and method == "GET") and one("Content-Type") != (
         media_type if response.status == 200 else "application/x-protobuf"
     ):
         raise ValueError
@@ -330,6 +336,14 @@ def _response_wire(response, method, allowed_statuses, media_type, maximum, vary
         raise ImportClientError("NOT_VISIBLE", status=404)
     if response.status == 200:
         return wire
+    if empty_failure:
+        if wire:
+            raise ValueError
+        raise ImportClientError(
+            "REMOTE_FAILURE",
+            status=response.status,
+            outcome_unknown=method == "POST" and response.status in (408, 503),
+        )
     failure = decode_import_failure(wire)
     from engram.v1 import homewalk_demo_pb2 as p
 

@@ -1,0 +1,551 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json",
+  "title": "Attributed HUMAN image teaching read and write receipts",
+  "$comment": "Unreleased local representation, not a Belief, current location or independently qualified observation. Runtime also requires exact supplied scope and request/UUID/path correlation, signed source/Claim/evidence consistency, present finite confidence with matching IEEE bits (including negative zero), ordered valid intervals and record times, exact UTF-8 name byte limits, 16777216 maximum pixels, distinct effect IDs as applicable, sorted matching object IDs and a naming provenance item for each name match. At most 32 teachings and eight source selectors per fresh read. Source and session uncertainty remain original optional uint64 values, including unbounded maximum; they are not calibrated by this representation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "checked_at",
+    "scope",
+    "matching_object_ids",
+    "items"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-human-image-teaching/v1"
+    },
+    "checked_at": {
+      "$ref": "#/$defs/stamp"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenant_id", "site_id", "purpose", "privacy_class"],
+      "properties": {
+        "tenant_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "site_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "purpose": {
+          "$ref": "#/$defs/name"
+        },
+        "privacy_class": {
+          "enum": [
+            "PRIVACY_CLASS_PUBLIC",
+            "PRIVACY_CLASS_SITE_INTERNAL",
+            "PRIVACY_CLASS_PERSONAL",
+            "PRIVACY_CLASS_SENSITIVE_PERSONAL",
+            "PRIVACY_CLASS_RESTRICTED_OPERATIONAL",
+            "PRIVACY_CLASS_SAFETY_CRITICAL"
+          ]
+        }
+      }
+    },
+    "matching_object_ids": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/uuid"
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "uint64": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4]|18446744073709551615)$"
+    },
+    "int64": {
+      "type": "string",
+      "pattern": "^(?:(?:0|[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)|-(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-7]|9223372036854775808))$"
+    },
+    "seconds": {
+      "type": "string",
+      "pattern": "^(?:(?:0|[1-9][0-9]{0,10}|1[0-9]{11}|2[0-4][0-9]{10}|25[0-2][0-9]{9}|253[0-3][0-9]{8}|25340[0-1][0-9]{6}|253402[0-2][0-9]{5}|253402300[0-6][0-9]{2}|2534023007[0-8][0-9]{1}|25340230079[0-8]|253402300799)|-(?:[1-9][0-9]{0,9}|[1-5][0-9]{10}|6[0-1][0-9]{9}|620[0-9]{8}|621[0-2][0-9]{7}|6213[0-4][0-9]{6}|62135[0-4][0-9]{5}|621355[0-8][0-9]{4}|6213559[0-5][0-9]{3}|62135596[0-7][0-9]{2}|62135596800))$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "nanos"],
+      "properties": {
+        "seconds": {
+          "$ref": "#/$defs/seconds"
+        },
+        "nanos": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999999
+        }
+      }
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/stamp"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assertion_event_id",
+        "source_import_id",
+        "object_entity_id",
+        "place_entity_id",
+        "object_alias_id",
+        "place_alias_id",
+        "claim_id"
+      ],
+      "properties": {
+        "assertion_event_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "source_import_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "object_entity_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "place_entity_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "object_alias_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "place_alias_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claim_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "clocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_time",
+        "session_time",
+        "parent_lineage_sha256",
+        "parent_receipt_sha256"
+      ],
+      "properties": {
+        "source_time": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "domain",
+            "clock_id",
+            "segment_id",
+            "ticks",
+            "ticks_per_second",
+            "uncertainty_ns",
+            "wrap_modulus_ticks",
+            "wrap_count",
+            "wall_time_label_rfc3339",
+            "leap_second_label"
+          ],
+          "properties": {
+            "domain": {
+              "enum": [
+                "DEVICE_MONOTONIC",
+                "MEDIA_PRESENTATION",
+                "ARKIT",
+                "AUDIO"
+              ]
+            },
+            "clock_id": {
+              "$ref": "#/$defs/name"
+            },
+            "segment_id": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/uint64"
+                },
+                {
+                  "not": {
+                    "const": "0"
+                  }
+                }
+              ]
+            },
+            "ticks": {
+              "$ref": "#/$defs/int64"
+            },
+            "ticks_per_second": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/uint64"
+                },
+                {
+                  "not": {
+                    "const": "0"
+                  }
+                }
+              ]
+            },
+            "uncertainty_ns": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/uint64"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "wrap_modulus_ticks": {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/uint64"
+                    },
+                    {
+                      "not": {
+                        "const": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "wrap_count": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/uint64"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "wall_time_label_rfc3339": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "leap_second_label": {
+              "type": "boolean"
+            }
+          }
+        },
+        "session_time": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["time_ns", "uncertainty_ns", "mapping_receipt_sha256"],
+          "properties": {
+            "time_ns": {
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "uncertainty_ns": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/uint64"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mapping_receipt_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "parent_lineage_sha256": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/sha256"
+          }
+        },
+        "parent_receipt_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_event_id",
+        "reference_ordinal",
+        "message_wire_sha256",
+        "header_wire_sha256",
+        "pixel_payload_sha256",
+        "width",
+        "height",
+        "original_record_ordinal",
+        "original_message_ordinal",
+        "original_channel_message_ordinal",
+        "original_channel_id",
+        "original_sequence",
+        "original_log_time_ns",
+        "original_publish_time_ns",
+        "clocks",
+        "evidence_path"
+      ],
+      "properties": {
+        "source_event_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "reference_ordinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "message_wire_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "header_wire_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "pixel_payload_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "original_record_ordinal": {
+          "$ref": "#/$defs/uint64"
+        },
+        "original_message_ordinal": {
+          "$ref": "#/$defs/uint64"
+        },
+        "original_channel_message_ordinal": {
+          "$ref": "#/$defs/uint64"
+        },
+        "original_channel_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "original_sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "original_log_time_ns": {
+          "$ref": "#/$defs/uint64"
+        },
+        "original_publish_time_ns": {
+          "$ref": "#/$defs/uint64"
+        },
+        "clocks": {
+          "$ref": "#/$defs/clocks"
+        },
+        "evidence_path": {
+          "type": "string",
+          "pattern": "^/v1/homewalk/source-imports/[0-9a-f-]{36}/evidence/[0-9a-f-]{36}/(?:0|[1-9][0-9]{0,2})/mcap$",
+          "maxLength": 160
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effects",
+        "source_import_request_sha256",
+        "object_name",
+        "place_name",
+        "claim_status",
+        "proposer_type",
+        "proposed_by_actor_id",
+        "predicate",
+        "initial_confidence",
+        "initial_confidence_ieee754_hex",
+        "world_valid_time",
+        "recorded_at",
+        "independently_observed",
+        "image"
+      ],
+      "properties": {
+        "effects": {
+          "$ref": "#/$defs/effects"
+        },
+        "source_import_request_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "object_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/name"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "place_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/name"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claim_status": {
+          "const": "PROPOSED"
+        },
+        "proposer_type": {
+          "const": "HUMAN"
+        },
+        "proposed_by_actor_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "predicate": {
+          "const": "normal_location"
+        },
+        "initial_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "initial_confidence_ieee754_hex": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "world_valid_time": {
+          "$ref": "#/$defs/interval"
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/stamp"
+        },
+        "independently_observed": {
+          "const": false
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    },
+    "source_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "eventId",
+        "disposition",
+        "admissionScope"
+      ],
+      "properties": {
+        "contractVersion": {
+          "const": "engram.homewalk-human-image-teaching-admission/v1"
+        },
+        "eventId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "disposition": {
+          "enum": ["ACCEPTED", "DUPLICATE"]
+        },
+        "admissionScope": {
+          "const": "local-development-only"
+        }
+      }
+    },
+    "write_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "phase",
+        "claim_status",
+        "proposer_type",
+        "effects"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.homewalk-human-image-teaching/v1"
+        },
+        "phase": {
+          "const": "TEACHING_STORED"
+        },
+        "claim_status": {
+          "const": "PROPOSED"
+        },
+        "proposer_type": {
+          "const": "HUMAN"
+        },
+        "effects": {
+          "$ref": "#/$defs/effects"
+        }
+      }
+    }
+  }
+}

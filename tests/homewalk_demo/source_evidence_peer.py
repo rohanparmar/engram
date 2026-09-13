@@ -6,17 +6,20 @@ import threading
 
 
 @contextmanager
-def peer(replies):
+def peer(replies, *, vary="X-Engram-Memory-Capability, X-Engram-Evidence-Capability"):
     received = []
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             received.append((self.path, dict(self.headers)))
-            status, content_type, headers, body = replies[min(len(received) - 1, len(replies) - 1)]
+            index = min(len(received) - 1, len(replies) - 1)
+            status, content_type, headers, body = replies[index]
+            self.rfile.read(int(self.headers.get("Content-Length", "0")))
             self.send_response(status)
-            self.send_header("Content-Type", content_type)
+            if content_type is not None:
+                self.send_header("Content-Type", content_type)
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Vary", "X-Engram-Memory-Capability, X-Engram-Evidence-Capability")
+            self.send_header("Vary", vary if isinstance(vary, str) else vary[index])
             self.send_header("Content-Length", str(len(body)))
             for key, value in headers:
                 self.send_header(key, value)
@@ -25,6 +28,8 @@ def peer(replies):
                 self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError):
                 pass
+
+        do_POST = do_GET
 
         def log_message(self, *_args):
             pass

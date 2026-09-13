@@ -5488,6 +5488,97 @@ pub struct HomewalkHumanTeachingAssertion {
     #[prost(double, optional, tag="3")]
     pub initial_confidence: ::core::option::Option<f64>,
 }
+/// A point in the exact native pixel buffer, measured from its top-left corner.
+/// Both finite coordinates in \[0,1\] are required. This is neither a rectangle,
+/// a metric pose nor evidence of an object's physical extent or identity.
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct HomewalkImagePoint {
+    #[prost(double, optional, tag="1")]
+    pub x: ::core::option::Option<f64>,
+    #[prost(double, optional, tag="2")]
+    pub y: ::core::option::Option<f64>,
+}
+/// Explicitly create a distinct canonical Entity and its HUMAN-sourced NAME alias.
+/// Naming validity is required, with microsecond precision for the alias owner.
+/// The name is never a canonical ID or an instruction to merge a lookalike.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkNamedImageEntity {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub alias_valid_time: ::core::option::Option<TimeInterval>,
+}
+/// An explicit HUMAN decision for one endpoint. The containing object/place slot
+/// supplies the required OBJECT_INSTANCE/PLACE kind. Selection must name an active,
+/// visible canonical Entity of that kind; it never grants permission or merges.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkImageEntityIntent {
+    #[prost(message, optional, tag="3")]
+    pub image_point: ::core::option::Option<HomewalkImagePoint>,
+    #[prost(oneof="homewalk_image_entity_intent::Decision", tags="1, 2")]
+    pub decision: ::core::option::Option<homewalk_image_entity_intent::Decision>,
+}
+/// Nested message and enum types in `HomewalkImageEntityIntent`.
+pub mod homewalk_image_entity_intent {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Decision {
+        #[prost(message, tag="1")]
+        CreateDistinct(super::HomewalkNamedImageEntity),
+        #[prost(bytes, tag="2")]
+        SelectExistingEntityId(::prost::alloc::vec::Vec<u8>),
+    }
+}
+/// Select an exact original RgbFrame inside the signed retained source selector.
+/// The full source selector is always enforced first. Exactly one matching RGB
+/// message is required: duplicate matches, absence and nearest-frame substitution
+/// are refused. Header and pixel hashes identify original bytes without claiming
+/// clock certainty, a camera transform, empirical accuracy or independent roots.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkTeachingImage {
+    #[prost(message, optional, tag="1")]
+    pub source: ::core::option::Option<HomewalkSourceSelection>,
+    #[prost(bytes="vec", tag="2")]
+    pub message_wire_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub header_wire_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub pixel_payload_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag="5")]
+    pub width: u32,
+    #[prost(uint32, tag="6")]
+    pub height: u32,
+}
+/// One newly HUMAN-signed complete Event explicitly creates/selects both endpoints
+/// and teaches their usual-location relationship. Original unresolved producer
+/// confirmations remain supporting provenance; they are not rewritten as this
+/// later decision. This requires no MODEL candidate, assessment or fake AR anchor.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkHumanImageTeaching {
+    /// Exactly "engram.homewalk-human-image-teaching/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub source_import_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_import_request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="5")]
+    pub image: ::core::option::Option<HomewalkTeachingImage>,
+    #[prost(message, optional, tag="6")]
+    pub object: ::core::option::Option<HomewalkImageEntityIntent>,
+    #[prost(message, optional, tag="7")]
+    pub place: ::core::option::Option<HomewalkImageEntityIntent>,
+    /// Explicit HUMAN world validity; never copied from record/import time by default.
+    #[prost(message, optional, tag="8")]
+    pub world_valid_time: ::core::option::Option<TimeInterval>,
+    /// Required finite \[0,1\], including zero: an attributed HUMAN prior only.
+    #[prost(double, optional, tag="9")]
+    pub initial_confidence: ::core::option::Option<f64>,
+    /// Exactly "normal_location". A usual location is not a physical observation.
+    #[prost(string, tag="10")]
+    pub predicate: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HomewalkIdentityProbability {
     /// Explicit presence, including zero. Range 0..1,000,000.

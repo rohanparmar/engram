@@ -22,7 +22,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Semaphore;
 
-static EVIDENCE_WORK: Semaphore = Semaphore::const_new(3);
+pub(in crate::homewalk::admission) static EVIDENCE_WORK: Semaphore = Semaphore::const_new(3);
 
 pub(in crate::homewalk::admission) struct SourceImportAttempt<'a, 'tx, 'registry> {
     pub tx: &'a Transaction<'tx>,
@@ -65,6 +65,23 @@ pub(in crate::homewalk::admission) struct SourceImportVerification {
 }
 
 impl SourceImportVerification {
+    pub(in crate::homewalk::admission) fn exact_sources(
+        &self,
+    ) -> &std::collections::BTreeMap<Vec<u8>, Vec<u8>> {
+        self.retained.exact_sources()
+    }
+    pub(in crate::homewalk::admission) fn take_image_projection(
+        &mut self,
+    ) -> Result<ExactMcapProjection, Error> {
+        if self.retained.profile() != NativeProfile::App2271d48 {
+            return Err(Error::AccessDenied);
+        }
+        self.selected
+            .take()
+            .map(|(_, projection)| projection)
+            .ok_or(Error::AccessDenied)
+    }
+
     pub(in crate::homewalk::admission) fn take_evidence(
         &mut self,
         at: engram_core::claim::ExactTimestamp,

@@ -66,6 +66,7 @@ python3 tests/postgres_readiness_contract.py
 bash tests/homewalk_demo/runtime_logins_postgres.sh
 ./tests/site-ledger/postgres.sh
 ./tests/site-ledger/postgres.sh native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart
+./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart
 bash tests/homewalk_demo/projection_guard_suite.sh
 python3 tests/mcap_fixture_contracts.py
 python3 tests/compose_contracts.py

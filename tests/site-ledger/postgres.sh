@@ -11,13 +11,14 @@ fail() {
 }
 
 restart_selector="native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart"
+image_restart_selector="native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart"
 restart_owner=""
 restart_descriptor=""
 build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
-  if [[ "$selected" == "$restart_selector" ]]; then
+  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" ]]; then
     (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
     restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
     restart_volume="${restart_owner}-data"
@@ -42,7 +43,8 @@ test_target_for() {
     native_mapping::current_identity::*)
       printf 'homewalk_native_import\n'
       ;;
-    human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
+    image_teaching_cases::image_teaching_source_preserves_exact_human_intent_and_retry \
+      |human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
       |human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context \
       |human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes \
       |human_teaching_cases::human_teaching_changed_event_identity_is_a_conflict \
@@ -106,6 +108,13 @@ test_target_for() {
       |native_import_quarantines_changed_consent_receipt \
       |native_import_quarantines_changed_export_receipt \
       |native_import_quarantines_changed_original_member \
+      |native_http::image_teaching_http_deadline_includes_waiting_for_shared_owners \
+      |native_startup::image_teaching_startup_rejects_unsupported_native_image_profiles \
+      |native_startup::source_import::image_teaching::original_image_teaching_creates_both_canonical_endpoints_once \
+      |native_startup::source_import::image_teaching::original_image_teaching_is_queried_by_name_after_cold_restart \
+      |native_startup::source_import::image_teaching::original_image_teaching_reads_refuse_missing_originals_and_withdrawn_consent \
+      |native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history \
+      |native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart \
       |native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly \
       |native_http::native_http_default_router_does_not_implicitly_install_native_owner \
       |native_http::native_http_reopens_missing_and_tampered_originals \
@@ -695,6 +704,7 @@ default_tests=(
   inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner
   inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut
   inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping
+  image_teaching_cases::image_teaching_source_preserves_exact_human_intent_and_retry
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
   human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
   human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes
@@ -755,6 +765,12 @@ default_tests=(
   native_import_quarantines_changed_consent_receipt
   native_import_quarantines_changed_export_receipt
   native_import_quarantines_changed_original_member
+  native_http::image_teaching_http_deadline_includes_waiting_for_shared_owners
+  native_startup::image_teaching_startup_rejects_unsupported_native_image_profiles
+  native_startup::source_import::image_teaching::original_image_teaching_creates_both_canonical_endpoints_once
+  native_startup::source_import::image_teaching::original_image_teaching_is_queried_by_name_after_cold_restart
+  native_startup::source_import::image_teaching::original_image_teaching_reads_refuse_missing_originals_and_withdrawn_consent
+  native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history
   native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly
   native_http::native_http_default_router_does_not_implicitly_install_native_owner
   native_http::native_http_reopens_missing_and_tampered_originals
@@ -1101,7 +1117,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
       "$acceptance_test" -- --exact --ignored --test-threads=1
     )
   fi
-  if [[ "$acceptance_test" == "$restart_selector" ]]; then test_command+=(--show-output); fi
+  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" ]]; then test_command+=(--show-output); fi
   if ! test_output="$(python3 "$repo_root/tests/site-ledger/build_identity.py" run \
     "$repo_root" "$build_identity_state" -- "${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2

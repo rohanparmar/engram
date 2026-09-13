@@ -16497,3 +16497,27 @@ and native hash/permission rules remain unchanged. Actual participant authority,
 HUMAN identity/teaching memory, positive qualified observation and Homewalk-owned
 joint LOOP-A/B acceptance remain unfinished or NOT_RUN. Full-test success does
 not extend those evidence boundaries.
+
+
+### 2026-09-13 — E-05 candidate-free HUMAN image teaching
+
+Added an explicitly selected receiving/v5 path for a newly signed HUMAN Event
+that creates or selects both OBJECT_INSTANCE and PLACE, with exact original RGB
+binding and a canonical HUMAN PROPOSED normal_location Claim. Names never create
+identity equality; canonical UUIDs/aliases/Claim IDs are allocated once behind an
+immutable migration-0043 correlation. Public admission, consumption, name/ID
+queries and SDK evidence composition reuse current source, consent, canonical
+Entity/Claim and original-evidence owners. No Belief or independent observation
+is fabricated. Existing profiles remain separate; v5 requires native 2271d48.
+
+Development evidence now includes installed Python signing through actual Hub
+admission, exact retries, distinct same-name objects, explicit selection/history,
+atomic rejection of wrong identities/image bindings, cold Hub and actual database
+process restart, original evidence retrieval, missing/corrupt/catalog-deleted
+refusal without repair, and public participant withdrawal with capabilities live.
+Whole HTTP operations also bound owner-lock waiting. Exact commands, timings and
+failed setup/behavior attempts are in the image-teaching task report. Root gates,
+fixed-commit package qualification and independent review are pending at this
+entry. Original producer 2271d48 bytes are untouched; current trust and HUMAN
+statements in these receiver tests are separately synthetic. Joint LOOP-A/B and
+positive qualified observation remain NOT_RUN or unfinished.

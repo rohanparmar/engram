@@ -98,6 +98,43 @@ class LocalReceivingSchema(unittest.TestCase):
         registry = Registry().with_resource(schema["$id"], Resource.from_contents(schema))
         cls.aa9_validator = jsonschema.Draft202012Validator(aa9_schema, registry=registry)
 
+    def test_image_teaching_requires_explicit_native_owner_and_entity_privacy_scope(self):
+        schema = json.loads(
+            (ROOT / "config/schema/homewalk-local-receiving-v5.schema.json").read_text()
+        )
+        original = json.loads(
+            (ROOT / "config/schema/homewalk-local-receiving-v1.schema.json").read_text()
+        )
+        registry = Registry().with_resource(original["$id"], Resource.from_contents(original))
+        jsonschema.Draft202012Validator.check_schema(schema)
+        validator = jsonschema.Draft202012Validator(schema, registry=registry)
+        value = configuration() | {
+            "contract_version": "engram.local-homewalk-receiving/v5",
+            "aa9_source_verification": False,
+            "app_source_verification": False,
+            "app_2271d48_source_verification": True,
+            "image_teaching": {"entity_privacy_scope": ["captured-human-teaching"]},
+        }
+        validator.validate(value)
+        for key in value:
+            with self.subTest(missing=key):
+                self.assertFalse(validator.is_valid({k: v for k, v in value.items() if k != key}))
+        for invalid in (
+            None,
+            {},
+            {"entity_privacy_scope": []},
+            {"entity_privacy_scope": ["x", "x"]},
+            {"entity_privacy_scope": ["with space"]},
+            {"entity_privacy_scope": ["é"]},
+            {"entity_privacy_scope": ["x" * 257]},
+            value["image_teaching"] | {"unknown": True},
+        ):
+            with self.subTest(image_teaching=invalid):
+                self.assertFalse(validator.is_valid(value | {"image_teaching": invalid}))
+        self.assertFalse(validator.is_valid(value | {"native_import": None}))
+        self.assertFalse(self.validator.is_valid(value))
+        self.assertFalse(self.aa9_validator.is_valid(value))
+
     def test_aa9_profile_is_explicit_and_retains_the_native_shape(self):
         aa9 = {
             "contract_version": "engram.local-homewalk-receiving/v2",

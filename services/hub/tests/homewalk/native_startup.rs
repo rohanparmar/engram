@@ -41,6 +41,30 @@ const RECEIVING_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_FILE";
 const RECEIVING_SHA: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_SHA256";
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "actual configured binary against disposable PostgreSQL"]
+async fn image_teaching_startup_rejects_unsupported_native_image_profiles() {
+    let all = fixture::fixture();
+    let prepared = fixture::prepare(&all).await;
+    let mut configuration = StartupFiles::new(&all, &prepared).await;
+    let mut previous = Process::start(configuration.command());
+    assert_eq!(
+        previous
+            .unauthenticated_post("/v1/homewalk/human-image-teaching-assertions")
+            .await,
+        StatusCode::NOT_FOUND
+    );
+    configuration.assert_redacted(&previous.stop());
+    let mut selected = configuration.receiving();
+    selected["contract_version"] = "engram.local-homewalk-receiving/v5".into();
+    selected["aa9_source_verification"] = false.into();
+    selected["app_source_verification"] = false.into();
+    selected["app_2271d48_source_verification"] = false.into();
+    selected["image_teaching"] = json!({"entity_privacy_scope":["captured-human-teaching"]});
+    configuration.set_receiving(&selected);
+    configuration.assert_rejected(configuration.command());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn native_startup_process_preserves_review_pending_across_restart() {
     let all = fixture::fixture();

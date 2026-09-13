@@ -21,7 +21,8 @@ use tokio::sync::Mutex;
 
 use super::admission::{
     Aa9SourceAdmissionStore, AppSourceAdmissionStore, HomewalkAdmissionStore,
-    HumanTeachingAdmissionStore, LocalHomewalkContext, MeasurementProfile, NativeImportOwner,
+    HumanTeachingAdmissionStore, ImageTeachingAdmissionStore, LocalHomewalkContext,
+    MeasurementProfile, NativeImportOwner,
 };
 use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
@@ -44,6 +45,8 @@ impl std::error::Error for LocalReceivingStartupError {}
 pub struct LocalReceivingStartup {
     native: Option<(WorldMemoryProfile, NativeImportOwner)>,
     human: Option<HumanTeachingAdmissionStore>,
+    image: Option<ImageTeachingAdmissionStore>,
+    image_scope: Option<engram_core::entity::PrivacyScope>,
     aa9: Option<Aa9SourceAdmissionStore>,
     app: Option<AppSourceAdmissionStore>,
     app_2271d48: Option<AppSourceAdmissionStore>,
@@ -223,6 +226,18 @@ impl LocalReceivingStartup {
         .read(1_048_576, true)
         .await?;
         let config: wire::Receiving = serde_json::from_slice(&exact).map_err(|_| Error)?;
+        let image_scope = config
+            .image_teaching
+            .as_ref()
+            .map(|image| {
+                let values = image
+                    .entity_privacy_scope
+                    .iter()
+                    .map(|v| engram_core::entity::ScopeValue::new(v).map_err(|_| Error))
+                    .collect::<Result<Vec<_>, _>>()?;
+                engram_core::entity::PrivacyScope::new(values).map_err(|_| Error)
+            })
+            .transpose()?;
         if (!config.human_teaching_assertions
             && !config.aa9_source_verification
             && !config.app_source_verification
@@ -250,6 +265,9 @@ impl LocalReceivingStartup {
                     config.allow_aa9_native,
                     config.allow_app_native,
                     config.allow_app_2271d48_native,
+                    image_scope
+                        .is_some()
+                        .then_some(super::native_profile::NativeProfile::App2271d48),
                 )
                 .await?,
             )
@@ -263,6 +281,23 @@ impl LocalReceivingStartup {
             .map_err(|_| Error)?;
             Some(
                 HumanTeachingAdmissionStore::open_local_candidate(
+                    app_database,
+                    context.clone(),
+                    policy,
+                )
+                .await
+                .map_err(|_| Error)?,
+            )
+        } else {
+            None
+        };
+        let image = if image_scope.is_some() && !native_read_only {
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                policy.exact_bytes().to_vec().into_boxed_slice(),
+            )
+            .map_err(|_| Error)?;
+            Some(
+                ImageTeachingAdmissionStore::open_local_candidate(
                     app_database,
                     context.clone(),
                     policy,
@@ -327,6 +362,8 @@ impl LocalReceivingStartup {
         Ok(Self {
             native,
             human,
+            image,
+            image_scope,
             aa9,
             app,
             app_2271d48,
@@ -336,11 +373,19 @@ impl LocalReceivingStartup {
     /// Mount already-constructed owners without changing the original routes.
     pub fn into_router(self, store: Arc<Mutex<HomewalkAdmissionStore<'static>>>) -> axum::Router {
         let mut router = match self.native {
-            Some((profile, owner)) => {
-                crate::http::homewalk::router_with_native_import(store, profile, owner)
-            }
+            Some((profile, owner)) => match self.image_scope {
+                Some(scope) => crate::http::homewalk::router_with_native_image_teaching(
+                    store, profile, owner, scope,
+                ),
+                None => crate::http::homewalk::router_with_native_import(store, profile, owner),
+            },
             None => crate::http::homewalk::router(store),
         };
+        if let Some(image) = self.image {
+            router = router.merge(crate::http::homewalk::image_teaching_router(Arc::new(
+                Mutex::new(image),
+            )));
+        }
         if let Some(human) = self.human {
             router = router.merge(crate::http::homewalk::human_teaching_router(Arc::new(
                 Mutex::new(human),
@@ -372,6 +417,7 @@ async fn native_owner(
     allow_aa9: bool,
     allow_app: bool,
     allow_app_2271d48: bool,
+    required_profile: Option<super::native_profile::NativeProfile>,
 ) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
     let limits = config.limits.checked()?;
     pins::path(&config.document_root)?;
@@ -387,6 +433,9 @@ async fn native_owner(
         allow_app_2271d48,
     )
     .await?;
+    if required_profile.is_some_and(|profile| installation.native_profile() != profile) {
+        return Err(Error);
+    }
     let authority_wire = config.consent_authority.read(65_536, false).await?;
     let authority = match installation.native_profile() {
         super::native_profile::NativeProfile::Fceb11b => {

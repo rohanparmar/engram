@@ -3,7 +3,10 @@
 mod aa9_source;
 mod app_source;
 mod human_claim;
+mod image_teaching;
 mod source_evidence;
+
+pub use image_teaching::{image_teaching_router, IMAGE_TEACHING_ADMISSION_CONTRACT};
 
 pub use aa9_source::{aa9_source_router, AA9_SOURCE_CONTRACT};
 pub use app_source::{app_2271d48_source_router, app_source_router, APP_SOURCE_CONTRACT};
@@ -100,15 +103,41 @@ pub fn router_with_native_import(
     profile: WorldMemoryProfile,
     owner: NativeImportOwner,
 ) -> Router {
-    configured_router(store, Some(NativeHttpOwner { profile, owner }))
+    configured_router(
+        store,
+        Some(NativeHttpOwner {
+            profile,
+            owner,
+            image_scope: None,
+        }),
+    )
+}
+
+/// Explicitly installed candidate-free image teaching and Entity privacy scope.
+pub fn router_with_native_image_teaching(
+    store: Store,
+    profile: WorldMemoryProfile,
+    owner: NativeImportOwner,
+    image_scope: engram_core::entity::PrivacyScope,
+) -> Router {
+    configured_router(
+        store,
+        Some(NativeHttpOwner {
+            profile,
+            owner,
+            image_scope: Some(image_scope),
+        }),
+    )
 }
 
 struct NativeHttpOwner {
     profile: WorldMemoryProfile,
     owner: NativeImportOwner,
+    image_scope: Option<engram_core::entity::PrivacyScope>,
 }
 
 fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
+    let image_enabled = native.as_ref().is_some_and(|n| n.image_scope.is_some());
     let native = native.map(|owner| Arc::new(Mutex::new(owner)));
     let verified_import = match native.as_ref() {
         Some(native) => post(reconcile_native_import).layer(Extension(Arc::clone(native))),
@@ -128,6 +157,17 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
             get(get_source_import),
         );
     if let Some(native) = native {
+        if image_enabled {
+            router = router
+                .route(
+                    "/v1/homewalk/image-teachings",
+                    get(image_teaching::query).layer(Extension(Arc::clone(&native))),
+                )
+                .route(
+                    "/v1/homewalk/source-imports/{import_id}/image-teachings/{assertion_event_id}",
+                    post(image_teaching::consume).layer(Extension(Arc::clone(&native))),
+                );
+        }
         router = router
             .route(
                 "/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}",
@@ -277,7 +317,7 @@ async fn import(
     let mut store = store.lock().await;
     let wire = if let Some(native) = native {
         let mut native = native.lock().await;
-        let NativeHttpOwner { profile, owner } = &mut *native;
+        let NativeHttpOwner { profile, owner, .. } = &mut *native;
         match route {
             ImportRoute::SourceOnly => {
                 store

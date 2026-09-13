@@ -16,6 +16,8 @@ const KEY: &str = "installed-source-only-permanent-key";
 
 #[path = "source_import/evidence.rs"]
 mod evidence;
+#[path = "source_import/image_teaching.rs"]
+mod image_teaching;
 #[path = "source_import/original.rs"]
 mod original;
 

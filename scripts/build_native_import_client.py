@@ -22,6 +22,10 @@ MODULES = (
     "homewalk_client_cli.py",
     "homewalk_source_evidence_client.py",
     "homewalk_source_evidence_cli.py",
+    "crypto.py",
+    "homewalk_review_inputs.py",
+    "homewalk_image_teaching.py",
+    "homewalk_image_teaching_client.py",
 )
 
 
@@ -34,6 +38,12 @@ def stage_project(root: Path, destination: Path) -> None:
     if destination.exists():
         raise FileExistsError(destination)
     sources = [(Path("python/engram") / name, Path("src/engram") / name) for name in MODULES]
+    sources.append(
+        (
+            Path("config/event-integrity/draft-m1-002-profile.json"),
+            Path("src/engram/draft-m1-002-profile.json"),
+        )
+    )
     bindings = root / "gen/python/engram/v1"
     for pattern in ("*_pb2.py", "*.pyi"):
         sources.extend(

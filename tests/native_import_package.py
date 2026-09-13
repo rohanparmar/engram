@@ -126,7 +126,7 @@ class NativeImportPackageTests(unittest.TestCase):
                 str(python),
                 "-I",
                 "-c",
-                "import engram.homewalk_client, engram.homewalk_client_cli, engram.homewalk_source_evidence_client, engram.homewalk_source_evidence_cli; "
+                "import engram.homewalk_client, engram.homewalk_client_cli, engram.homewalk_source_evidence_client, engram.homewalk_source_evidence_cli, engram.crypto, engram.homewalk_image_teaching; "
                 "from importlib.metadata import version; "
                 "print(version('engram-native-import-client'))",
             )
