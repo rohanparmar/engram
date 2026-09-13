@@ -95,8 +95,16 @@ async fn provision(
             return Err(Error::InvalidConfiguration);
         }
     }
+    let app_password = app
+        .config
+        .get_password()
+        .ok_or(Error::InvalidConfiguration)?;
+    let consent_password = consent
+        .config
+        .get_password()
+        .ok_or(Error::InvalidConfiguration)?;
     if app.config.get_user() == consent.config.get_user()
-        || app.config.get_password() == consent.config.get_password()
+        || scram_password(app_password) == scram_password(consent_password)
     {
         return Err(Error::InvalidConfiguration);
     }
@@ -151,10 +159,13 @@ async fn provision(
     validate_catalog(&tx).await?;
     committing.store(true, Ordering::Release);
     tx.commit().await.map_err(|_| Error::OutcomeUnknown)?;
-    // A successful connection alone may be HBA trust. Also demand an actual
-    // wrong-password authentication refusal, then open both proper credentials.
-    for credential in [&app, &consent] {
-        password_required(&credential.config)
+    // A successful connection alone may be HBA trust. Demand that each role
+    // rejects the other role's password, then open both proper credentials.
+    for (config, other_password) in [
+        (&app.config, consent_password),
+        (&consent.config, app_password),
+    ] {
+        refuse_password(config, other_password)
             .await
             .map_err(|_| Error::OutcomeUnknown)?;
     }
@@ -232,9 +243,21 @@ async fn connect(config: &Config) -> Result<Client, Error> {
     Ok(client)
 }
 
-async fn password_required(config: &Config) -> Result<(), Error> {
+// Match the locked postgres-protocol verifier and client: SASLprep when valid,
+// otherwise the original bytes. Reuse their same locked normalization library.
+fn scram_password(password: &[u8]) -> Vec<u8> {
+    std::str::from_utf8(password)
+        .ok()
+        .and_then(|value| stringprep::saslprep(value).ok())
+        .map_or_else(
+            || password.to_vec(),
+            |value| value.into_owned().into_bytes(),
+        )
+}
+
+async fn refuse_password(config: &Config, password: &[u8]) -> Result<(), Error> {
     let mut wrong = config.clone();
-    wrong.password(format!("engram-intentionally-wrong-{}", Uuid::now_v7()));
+    wrong.password(password);
     match wrong.connect(NoTls).await {
         Err(error) if error.code() == Some(&tokio_postgres::error::SqlState::INVALID_PASSWORD) => {
             Ok(())

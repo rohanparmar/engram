@@ -1,8 +1,11 @@
 # E-05 public local runtime credentials
 
 Status: implemented with six focused public-process PostgreSQL cases and canonical
-migration snapshot/security passing; lint, full test and independent review remain
-pending. Initial base: `9c6259ddfb60dec458c1d5cc6f390864193cbfd5` (PR227).
+migration snapshot/security passing. The Spec review correction passes the six
+cases and full formatting/lint; full test and independent closure remain pending.
+Initial base: `9c6259ddfb60dec458c1d5cc6f390864193cbfd5` (PR227). The combined
+branch now includes source evidence at `2e95f4aee15b7fdf56b974c7d7df8c28f5b84c22`
+as its review base.
 The user assigned this bounded integration objective independently of campaign
 scheduling. Joint LOOP-A/LOOP-B remain NOT_RUN.
 
@@ -24,14 +27,17 @@ provisioner, cluster/database and verifier fingerprints. Extra memberships,
 runtime ownership/direct grants/settings and foreign/shared capability references
 refuse. No unregistered role or password is adopted, altered or rotated.
 Exact retries compare retained input and live state without repair. Both actual
-credentials reconnect; wrong passwords must fail authentication. Commit/reconnect/
+credentials reconnect; each must reject the other role's password. Effective
+SCRAM-equivalent passwords fail before either login is created. Commit/reconnect/
 output ambiguity is OUTCOME_UNKNOWN with the same exact retry. Trust-only HBA
 never produces PROVISIONED. The audit is private and immutable.
 
 The implementation reuses private pin readers, local DSN/current-role checks and
-the existing operator error/output boundary. `postgres-protocol` 0.6.12 was already
-locked; its direct dependency edge is the only Cargo.lock change. Its existing
-SCRAM/escaping helpers avoid new cryptography. The dedicated admin session
+the existing operator error/output boundary. `postgres-protocol` 0.6.12 and
+`stringprep` 0.1.5 were already locked; only direct dependency edges change in the
+root and Hub fuzz lockfiles. The existing SCRAM/escaping helpers avoid new
+cryptography, and their same normalization library preserves exact SASLprep and
+original-byte fallback semantics. The dedicated admin session
 suppresses ordinary SQL/parameter/duration/error/activity logging before BEGIN,
 fixes its search path and uses READ COMMITTED. The operator installs no logger.
 This assumes trusted administration without extra query-audit hooks; it is not
@@ -74,7 +80,45 @@ The local mise binary was SHA-verified as
 Frozen uv/pnpm setup passes with package build scripts disabled and versions
 unchanged: `/tmp/engram-runtime-logins-environment.log`. Initial Clippy requested
 an annotation for the 104-line ordered trust/commit/read function; the annotation
-states that ordering. Full lint and remaining delivery gates are not yet complete.
+states that ordering.
+
+## Review correction and combined branch
+
+At combined commit `30004a079bb9d51394009dc456f5c70e43bfe451`, Standards found zero
+defects/smells and Spec identified one P2: raw password inequality admitted
+SCRAM-equivalent credentials. Reviews:
+`/tmp/engram-runtime-logins-standards-30004a0.md` and
+`/tmp/engram-runtime-logins-spec-30004a0.md`. An actual public-command test
+reproduced success for `pass` versus `pa\u00adss`, where INVALID_CONFIGURATION
+was required (RED, 2.64 s; `/tmp/engram-runtime-logins-saslprep-red.log`).
+
+The command now compares the locked verifier's effective SASLprep passwords
+before opening the administrator connection. Invalid UTF-8 or prohibited output
+retains the original-byte fallback. After commit, actual cross-password refusal
+replaces random wrong-password probes; both intended credentials still reconnect.
+The six public process cases pass with soft-hyphen and full-width equivalence
+refusals, no created roles/audit on refusal, and independent cross-password
+authentication checks: `/tmp/engram-runtime-logins-saslprep-six-green.log`.
+The terminal reports `Runtime login acceptance cases passed: 6`.
+
+After composing source evidence, its seven SDK tests pass in 13.943 s:
+`/tmp/engram-runtime-logins-merge-evidence-client.log`. Formatting passes and
+regenerates the combined 496-file inventory in
+`/tmp/engram-runtime-logins-merged-fmt.log`. The first combined lint run correctly
+refused the Hub fuzz workspace's missing direct dependency entry; canonical Cargo
+metadata regenerated that lockfile without version changes. Combined lint and
+all six process cases then pass in `/tmp/engram-runtime-logins-merged-lint-2.log`
+and `/tmp/engram-runtime-logins-merged-six-cases.log`. These precede the SASLprep
+correction; its full test and independent closure remain pending.
+Formatting after the correction passes in
+`/tmp/engram-runtime-logins-saslprep-fmt.log`. Its first full lint run requests an
+ordered-function length annotation for the expanded invalid-input process case
+(119 lines): `/tmp/engram-runtime-logins-saslprep-lint.log`. The annotation keeps
+all no-effects assertions before the intentional role collision in that cluster.
+The corrected full formatting and lint then pass, including all-target Clippy,
+496-file manifest verification and terminal `Static checks completed.`:
+`/tmp/engram-runtime-logins-saslprep-fmt-2.log` and
+`/tmp/engram-runtime-logins-saslprep-lint-2.log`.
 
 ## Source and acceptance boundaries
 
@@ -84,8 +128,10 @@ ordinary-service isolation; canonical migration/credential contracts. Primary
 reading covered PostgreSQL 18.4 and the already locked Rust SCRAM implementation:
 [role/grant owner](https://github.com/postgres/postgres/blob/f5cc81719e6da4cbdb1f797c48b693e91018153a/src/backend/commands/user.c),
 [shared dependencies](https://www.postgresql.org/docs/18/catalog-pg-shdepend.html),
-[SCRAM helper](https://github.com/rust-postgres/rust-postgres/blob/76062c9b242da6aada065c021aa3083d0922f7d2/postgres-protocol/src/password/mod.rs).
-PostgreSQL uses its permissive license; rust-postgres uses MIT/Apache-2.0. No
+[SCRAM helper](https://github.com/rust-postgres/rust-postgres/blob/76062c9b242da6aada065c021aa3083d0922f7d2/postgres-protocol/src/password/mod.rs),
+[SASLprep owner](https://github.com/sfackler/rust-stringprep/blob/97e2588933017b48122e8bb574efebb7410fa71c/src/lib.rs),
+[PostgreSQL authentication semantics](https://www.postgresql.org/docs/18/sasl-authentication.html).
+PostgreSQL uses its permissive license; rust-postgres and stringprep use MIT/Apache-2.0. No
 third-party implementation or producer fixture is copied into the repo.
 
 Only owned test containers/files are cleaned. PostgreSQL cases serialize here;
@@ -94,7 +140,7 @@ installation briefly overlapped one local fixture startup; no globally serialize
 qualification is claimed. These are synthetic credentials and actual processes,
 not real participant consent, producer/device acceptance or physical accuracy.
 
-The next published receiver must include the existing source-evidence addition.
+The combined receiver includes the existing source-evidence addition.
 Unsigned app-profile admission, candidate-free HUMAN image OBJECT/PLACE teaching,
 qualified observation/history and the Homewalk-owned fresh consumer journey
 remain required. Credential provisioning alone does not complete either loop.

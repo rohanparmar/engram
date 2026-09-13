@@ -200,6 +200,20 @@ async fn public_runtime_logins_provision_reconnect_and_reconcile_without_bootstr
             .await
             .is_err());
     }
+    for (dsn, own_password, other_password) in [
+        (&app_dsn, &app_password, &consent_password),
+        (&consent_dsn, &consent_password, &app_password),
+    ] {
+        let cross_credential = dsn.replace(own_password, other_password);
+        let error = tokio_postgres::connect(&cross_credential, NoTls)
+            .await
+            .err()
+            .expect("a runtime login accepted the other role's password");
+        assert_eq!(
+            error.code(),
+            Some(&tokio_postgres::error::SqlState::INVALID_PASSWORD)
+        );
+    }
     let repeated = invoke(&command, &[&app_password, &consent_password, &admin_dsn]);
     assert!(repeated.status.success() && repeated.stderr.is_empty());
     assert_eq!(repeated.stdout, first.stdout);
@@ -279,6 +293,10 @@ async fn credential_pair() -> (Files, Client, Value, [String; 5]) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "actual public operator through owned disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "ordered no-effects refusals before creating the role-collision fixture"
+)]
 async fn public_runtime_logins_refuse_unsafe_inputs_non_superuser_and_role_collisions() {
     let (files, admin, command, secrets) = credential_pair().await;
     let private: Vec<&str> = secrets.iter().map(String::as_str).collect();
@@ -306,6 +324,27 @@ async fn public_runtime_logins_refuse_unsafe_inputs_non_superuser_and_role_colli
         let bad = pin(
             &files.0,
             "bad-command.json",
+            &serde_json::to_vec(&changed).unwrap(),
+        );
+        refusal(&invoke(&bad, &private), "INVALID_CONFIGURATION", false);
+        empty_logins(&admin).await;
+    }
+    // Different input bytes may be the same effective PostgreSQL SCRAM password.
+    for (app_password, consent_password) in [("pass", "pa%C2%ADss"), ("pass", "%EF%BD%90ass")] {
+        let mut changed = original.clone();
+        changed["app_database"] = pin(
+            &files.0,
+            "equivalent-app.private",
+            secrets[3].replace(&secrets[0], app_password).as_bytes(),
+        );
+        changed["consent_database"] = pin(
+            &files.0,
+            "equivalent-consent.private",
+            secrets[4].replace(&secrets[1], consent_password).as_bytes(),
+        );
+        let bad = pin(
+            &files.0,
+            "equivalent-command.json",
             &serde_json::to_vec(&changed).unwrap(),
         );
         refusal(&invoke(&bad, &private), "INVALID_CONFIGURATION", false);

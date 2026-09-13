@@ -51,7 +51,9 @@ credential. Schema revision 42 is required. All three DSNs must name the same
 explicit database and identical literal loopback IP/nonzero port, with distinct
 administrator/app/receiver login names. Names match `[a-z][a-z0-9_]{0,62}` and
 exclude the `pg_` prefix and Engram capability names. Passwords are explicit, nonempty,
-at most 1024 bytes without NUL; the two runtime passwords must differ. DSN
+at most 1024 bytes without NUL; the two runtime passwords must differ after the
+locked SCRAM helper's SASLprep normalization (or its original-byte fallback for
+invalid UTF-8/prohibited output). Equivalent inputs fail before either login is created. DSN
 `options` are forbidden. The administrator must be a direct SUPERUSER session;
 CREATEROLE alone is insufficient.
 
@@ -63,7 +65,7 @@ unsafe attributes and extra memberships. It preserves same-database canonical
 ownership, including the consent receiver's existing private consent function.
 PUBLIC privileges and network/HBA deployment remain administrator-owned; the
 operator does not rewrite or reload HBA. Both actual credentials must reconnect,
-and wrong-password attempts must be refused by authentication. Trust-only HBA
+and each role must refuse the other role's password through actual authentication. Trust-only HBA
 cannot produce a successful provisioning receipt.
 
 One transaction creates two new LOGIN/NOSUPERUSER/NOCREATEDB/NOCREATEROLE/

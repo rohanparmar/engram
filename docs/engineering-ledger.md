@@ -16352,3 +16352,17 @@ with exact changed-original 403/UNAUTHORIZED/UNTRUSTED_SOURCE refusal and no fil
 or canonical effects. The shared handoff and OpenAPI agree with that owner.
 Independent closure and the full root gate remain pending. Earlier failures and
 the unexplained transient pending result remain recorded in the task report.
+
+### 2026-09-13 — E-05 runtime credential review correction
+
+The combined source-evidence/runtime branch passes formatting, lint and six
+public credential cases after regenerating the separate fuzz lockfile's missing
+dependency edge. Standards reports zero findings; Spec found one P2: raw password
+inequality can admit SCRAM-equivalent credentials. The public command reproduces
+the defect, then passes after comparing effective passwords before administrative
+I/O and checking actual cross-password refusal after commit. All six credential
+cases pass, including normalization collisions with no role/audit creation.
+The same already-locked normalization library is reused; no dependency version
+changes. Exact RED/GREEN and earlier lint failure logs remain in the task report.
+Final correction gates and review closure remain pending; both joint loops remain
+NOT_RUN.

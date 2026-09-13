@@ -14,7 +14,7 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "dbf272fcc240e9ba45bc270ac4b6978339a37f5dd7c9522024c154c65b97010f"
+      "sha256": "58d58a74929422f3a36ac96172376d48664c5a6be8319a1f52318db1b5d78888"
     },
     {
       "path": "api/homewalk-aa9-source-v1.openapi.yaml",
@@ -590,7 +590,7 @@
     },
     {
       "path": "services/hub/Cargo.toml",
-      "sha256": "1dd6febaecc0b7703a479a1c0664203c777fe9eb1a5a47d6033b459060a76307"
+      "sha256": "b6b270cdbc14b729e5e3a152c8888f5dce7e217f8d5306ac88371c6f5336747f"
     },
     {
       "path": "services/hub/src/bin/engram-homewalk-operator.rs",
@@ -854,7 +854,7 @@
     },
     {
       "path": "services/hub/src/homewalk/startup/operator/runtime_logins.rs",
-      "sha256": "05a2de175e2fb710eb87600bace0326f010665489e6d2c801364659b8cebd4a9"
+      "sha256": "2fe867cc35bf3a541e3f27347dfde4aa234ad7ac3877425a7a0a4e2a14aa3b74"
     },
     {
       "path": "services/hub/src/homewalk/startup/operator/source_policy.rs",
@@ -1174,7 +1174,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_runtime_logins.rs",
-      "sha256": "9b63d1828db869097502b05cdb0df6f952facf664cdcd6b8b2a958cf34fa2817"
+      "sha256": "709312da6862199b63b3773e8f9fe4d6cb75901f4bf2c3b4b6938d44e2dd0785"
     },
     {
       "path": "services/hub/tests/native_measurement_startup.rs",
@@ -1510,7 +1510,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/local-operator.md",
-      "sha256": "59bc4e512ea4dee8e9f6f14333c63d23ff67d58a78e3140c72d06297b82e7117"
+      "sha256": "73153ba6270b0d88b03062337ea65c0c161db9ea2ad98f058bd09fafe87c6e6e"
     },
     {
       "path": "specs/homewalk-demo/v1/local-receiving.md",
