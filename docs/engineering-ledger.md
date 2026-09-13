@@ -16651,3 +16651,23 @@ bindings but identifies the missing personal manifest-validation receipt and
 old schema selection. Homewalk owns that correction; no receipt is fabricated.
 The new receiver branch records this bounded objective; implementation and
 acceptance remain pending, with no physical or joint LOOP-A/B claim.
+
+## 2026-09-13 — E-05 personal material consistency
+
+Implement explicit checked personal policy/privacy/export and 1.1 session
+manifest entrypoints. Reuse the old native validator's exact hashes, reference,
+clock, artifact privacy, time and budget checks; keep old participant contracts
+closed. Default narrow tests pass 25 cases with two optional original-file
+tests ignored. The explicitly selected original 3def personal files pass their
+five-document hash and consistency check in 0.01 s. Synthetic fixture-authoring
+failures and the later passing corrections are retained in the task report.
+No source allowlist, installation, current authorization or personal import is
+active, and the producer's actual manifest-validation receipt remains absent.
+Root gates and both review axes remain pending for this implementation.
+
+- Personal material checkpoint now passes root fmt and lint (workspace Clippy
+  2m16s), after the same pnpm no-lifecycle-script bootstrap used by CI. Full
+  validation, both reviews and installed personal admission remain open. The
+  user-requested cleanup retains this checkout and independently verifies its
+  uncommitted-work backup. Homewalk's newly published29ffae6 validator receipt
+  is being audited separately from the unchanged3def75f producer bytes.

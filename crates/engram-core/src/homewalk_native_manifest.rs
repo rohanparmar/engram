@@ -237,6 +237,10 @@ pub fn decode_session_manifest(
 ) -> Result<NativeSessionManifest, Error> {
     let document = validation::parse(wire, limits)?;
     validation::manifest(&document)?;
+    finish_manifest(wire, document)
+}
+
+fn finish_manifest(wire: &[u8], document: Value) -> Result<NativeSessionManifest, Error> {
     let mut material = document.clone();
     material
         .as_object_mut()
@@ -285,6 +289,22 @@ fn hex(bytes: &[u8]) -> String {
             result
         },
     )
+}
+
+/// Explicit personal 1.1 manifest consistency under a checked original policy.
+/// The ordinary decoder retains participant semantics. This authenticates no
+/// source and supplies neither a manifest-validation receipt nor current access.
+/// # Errors
+/// Rejects unsupported versions, altered personal policy scope/privacy, invalid
+/// native structure, hashes, references or resource limits.
+pub fn decode_personal_session_manifest(
+    wire: &[u8],
+    limits: ManifestParseLimits,
+    policy: &crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+) -> Result<NativeSessionManifest, Error> {
+    let document = validation::parse(wire, limits)?;
+    validation::personal_manifest(&document, policy)?;
+    finish_manifest(wire, document)
 }
 
 /// Immutable installed pins, reviewed from the five exact native `INPUT_PATHS`.

@@ -274,7 +274,11 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_access_receipts.rs",
-      "sha256": "7bd937586035d8be351b6b4c0ec0974c44aafef59b57c3831f601fc652d39964"
+      "sha256": "68f56603fbc0f70b6dac18c6b1620830cc55f4c87f7fc7bdda8d6c65fef03d31"
+    },
+    {
+      "path": "crates/engram-core/src/homewalk_native_access_receipts/personal.rs",
+      "sha256": "f77b9ab969bbd3d1f62b7a01142bc35914d69ad887297e52704982c439bde88e"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_archive.rs",
@@ -306,11 +310,11 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_manifest.rs",
-      "sha256": "10e420b9b9601650ddee6e4fb27e80a12970a298908b8e89eaaca369cd939776"
+      "sha256": "1639222e3af04434e31af89b6b215996b999c0fcff09725c2b1b606cb354792d"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_manifest/validation.rs",
-      "sha256": "ca8a29fe9fb5bf339423dda437dededbb9347dd8610d0391db6966388adce3e8"
+      "sha256": "d6bec0c1b7b32dc97409a75e41bf69fb53c7759f5c510d54c64f588491743153"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_material.rs",
@@ -439,6 +443,14 @@
     {
       "path": "crates/engram-core/tests/homewalk_native_tree.rs",
       "sha256": "5837300bf1a2c97bd523c6cef93020636ae985c27994b63e8146e2a748c2db98"
+    },
+    {
+      "path": "crates/engram-core/tests/homewalk_personal_access.rs",
+      "sha256": "cd61c2a39480cf4bd323da1ca2231d9af5c0abf3f8339b27c3f422ea6665962a"
+    },
+    {
+      "path": "crates/engram-core/tests/homewalk_personal_manifest.rs",
+      "sha256": "82e6023023d60dd42bf2789e87de2b02f3bf43ad3e5d1936a89649f71c80829a"
     },
     {
       "path": "crates/engram-core/tests/homewalk_source_import.rs",
@@ -1865,6 +1877,10 @@
       "sha256": "bbe0bb856c8ff0a3e4caf12090964d5a68ee204a29a0fdf1077d5e4800fc7049"
     },
     {
+      "path": "specs/homewalk-demo/v1/fixtures/personal-device-manifest.json",
+      "sha256": "b3bfc8b4cf5ca670754e618da9f401fe05f7d187c941c4f4b1b908b8607ba3ec"
+    },
+    {
       "path": "specs/homewalk-demo/v1/fixtures/responses.json",
       "sha256": "e48c7b9825a23c63b7b472e8338adf9c784bc987cbef7752718578d9ccdb04e7"
     },
@@ -2070,7 +2086,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "845637f61c512f6138d10c45c6665b0b78b3b34cc37991cb3277d1bbee46e150"
+      "sha256": "1206685a41c86f704ff9d719103e0a97bfb91ad88d36a7f887259082d88d0261"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",

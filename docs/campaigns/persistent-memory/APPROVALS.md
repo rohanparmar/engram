@@ -58,3 +58,7 @@ qualification or an unseen receiver implementation. The additive receiver
 contract still requires ordinary source review, compatibility checks and actual
 validation. Do not ask the user to repeat this policy choice merely because the
 producer and receiver implementations are delivered separately.
+
+The directly approved Engram proposal is retained at
+`/tmp/engram-personal-device-contract-proposal-20260913.md`, exact SHA-256
+`8f9df0182ce68b25167fa00bff0097f1c20a48121165b6c13875c9d3fe91114d`.
