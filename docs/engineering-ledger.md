@@ -16542,3 +16542,28 @@ positive qualified observation remain NOT_RUN or unfinished.
 - Corrected the root version-contract expectation to additive schema43. No old
   source profile, original producer bytes, consent rule or empirical qualification
   was changed. Final fixed-pin root gates/reviews are pending; LOOP-A/B NOT_RUN.
+
+## 2026-09-13 — E-05 fresh memory command development
+
+- Added a one-shot `engram-memory` query/evidence consumer around the existing
+  authorized public SDK. It emits canonical teaching JSON, preserves ambiguity
+  and HUMAN PROPOSED status, and atomically publishes only freshly authorized
+  exact selected evidence. No protocol, database, generated or dependency change.
+- Public command RED→GREEN covers fresh query/denial and evidence withdrawal;
+  three CLI tests pass in 2.844 s. Three development package checks pass in
+  4.154 s, including isolated installed query outside the checkout. These are
+  synthetic peer/package receipts, separate from configured receiver acceptance.
+- Updated existing configured-original restart/history/refusal journeys to call
+  the production command; added post-withdrawal evidence/no-artifact checks.
+  Runtime receipts and root/review gates remain pending. The shared consumer
+  instructions stay in the existing integration specification. Fresh
+  conversational and joint LOOP-A/B acceptance are NOT_RUN.
+
+- Follow-on runtime proof: installed `engram-memory` passes actual configured
+  cold Hub restart (29.11 s), same-name/history (52.65 s) and corrupt/missing/
+  withdrawn reads (56.07 s). Dedicated actual PostgreSQL restart passes in
+  31.47 s with observed stop/refusal, preserved database identity and changed
+  postmaster start time. No reseeding or chat-memory answer is used. This is
+  original producer material plus synthetic receiver/HUMAN authority; fresh
+  conversational and joint acceptance remain NOT_RUN. Root fmt passes; C-02
+  inventory has 603 entries. Remaining full gates/reviews are still pending.

@@ -26,6 +26,7 @@ MODULES = (
     "homewalk_review_inputs.py",
     "homewalk_image_teaching.py",
     "homewalk_image_teaching_client.py",
+    "homewalk_memory_cli.py",
 )
 
 

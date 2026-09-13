@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "python/engram/homewalk_memory_cli.py",
+    "tests/homewalk_demo/test_memory_cli.py",
     "api/homewalk-image-teaching-v1.openapi.yaml",
     "config/schema-registry/homewalk-image-teaching-v1-validator.json",
     "config/schema/homewalk-image-teaching-v1.schema.json",

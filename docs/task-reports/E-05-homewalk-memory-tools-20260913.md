@@ -1,0 +1,112 @@
+# E-05 — Fresh public memory commands
+
+## Assigned slice and fixed base
+
+The maintainer's producer-to-memory assignment requires a minimal tool-facing
+wrapper after deterministic public queries, with fresh authorization, exact
+evidence and denial propagation. This bounded follow-on starts at image-teaching
+runtime `4b4cbbe08185723a411710371544131d6444d16b`, branch
+`task/E-05-homewalk-memory-tools-20260913`. Its base PR233 remains draft and
+unmerged; the base's full gate runs separately in its own unchanged checkout.
+
+The source requirements are the explicit assignment and campaign E-05/E-17,
+their E-04/C-03 dependencies, `IMPLEMENTATION_SPEC.md` sections 3.2–3.3 and
+World-memory semantics, and the existing image-teaching/source-evidence HTTP,
+JSON and protobuf contracts. Campaign task statuses remain PROPOSED. The assigned
+bounded objective and recorded campaign approval govern sequencing; this does
+not claim campaign dependencies complete.
+
+## Implementation and agreed test seams
+
+The public seam is the installed `engram-memory` executable operating outside
+the checkout against the configured Hub. It exposes `query` and `evidence`
+through the existing SDK. Query emits exact validated query JSON. Evidence
+requeries and performs both existing source reads before publishing a private
+new MCAP and the existing teaching item JSON. It reuses the bounded private
+stdin, value-free errors and atomic no-replace publisher already shipped in
+the import/evidence CLIs. Credentials remain outside model-selected arguments.
+
+There is no new protocol, server owner, dependency, migration, generated binding,
+inferred identity merge, summary cache or observation semantics. Schema 43,
+receiving/v5, descriptor baseline 19 and original producer 2271d48 remain the
+base combination. HUMAN PROPOSED testimony and unqualified observation remain
+explicit. A local artifact is a completed authorized read, not continuing
+permission; each subsequent answer/opening requires another current read.
+
+The shared consumer specification is the existing
+`specs/homewalk-demo/v1/native-import-client.md#fresh-memory-tool-command`, linked
+from the shared acceptance README and installed package README. It defines the
+trusted runner's private provisioning and model inputs, typed failure handling,
+empty-conversation acceptance and source citations. No competing integration
+specification or always-on agent service is introduced.
+
+## Development evidence
+
+- Query RED: missing public command module, one failure in 0.506 s,
+  `/tmp/engram-memory-tools-query-red.log`. Query GREEN: exact attributed facts
+  followed by fresh 403 with empty stdout, one pass in 0.660 s,
+  `/tmp/engram-memory-tools-query-green.log`.
+- Evidence RED: unimplemented command rejects both cases, two subcase failures
+  in 1.671 s, `/tmp/engram-memory-tools-evidence-red.log`. GREEN: private exact
+  bytes and attribution on success; no prefix/file after withdrawal during the
+  third request, two tests pass in 1.811 s,
+  `/tmp/engram-memory-tools-evidence-green.log`.
+- Complete CLI seam checks: three tests pass in 2.844 s, including closed/oversize
+  private input, unknown-argument redaction, existing/dangling/relative output
+  refusal and no HTTP request or overwrite,
+  `/tmp/engram-memory-tools-cli-tests.log`.
+- Development package: three tests pass in 4.154 s, including offline build,
+  byte-identical self-contained sdist rebuild, isolated installation, public help
+  and fresh installed query against a synthetic loopback peer,
+  `/tmp/engram-memory-tools-package-development.log`. This is dirty development
+  package evidence, not a final clean artifact pin.
+
+Commands use pinned Python/uv through `./scripts/mise.sh exec -- uv run --frozen
+--group ci --group docs --group conformance`, `PYTHONPATH=python:gen/python`, and
+`PYTHONDONTWRITEBYTECODE=1`. CLI checks use `python -m unittest discover -s
+tests/homewalk_demo -p test_memory_cli.py -v`; package checks use
+`ENGRAM_NATIVE_IMPORT_PACKAGE_INTEGRATION=1 python tests/native_import_package.py`
+with the previously verified `/tmp/engram-memory-wheelhouse-20260912`.
+
+Configured-original journeys now call the installed production command, with
+empty child environment and no checkout imports. Their existing canonical
+assertions and damaged-row inventories remain; the refusal journey additionally
+requires public evidence denial and no new artifact after participant withdrawal.
+
+- `bash tests/site-ledger/postgres.sh` with exact selectors under
+  `native_startup::source_import::image_teaching::` passed
+  `original_image_teaching_is_queried_by_name_after_cold_restart` (29.11 s),
+  `original_image_teaching_preserves_same_name_identities_and_explicit_selection_history`
+  (52.65 s), and
+  `original_image_teaching_reads_refuse_missing_originals_and_withdrawn_consent`
+  (56.07 s). All three passed, command exit 0:
+  `/tmp/engram-memory-tools-configured-read-history-refusals.log`.
+- The same harness separately ran
+  `original_image_teaching_survives_database_process_restart`: one pass in
+  31.47 s, `/tmp/engram-memory-tools-database-restart.log`. The owned PostgreSQL
+  container actually stopped, connection refusal was observed, the same database
+  system ID `7684971996501180443` and database OID `23460` reopened with a changed
+  postmaster start time, and the installed command retrieved retained teaching
+  and original evidence without reseeding. Only that owned container/volume was
+  removed. A receiver restart is separately covered above.
+
+Root `just fmt` passes in `/tmp/engram-memory-tools-fmt-1.log`; the supported
+C-02 generator records 603 exact file identities. This slice preserves all
+canonical migration, protobuf, descriptor and dependency bytes.
+
+Final pre-review root fmt passes in `/tmp/engram-memory-tools-fmt-2.log`, and root
+lint passes with exit 0 in `/tmp/engram-memory-tools-lint-1.log`, including
+workspace/all-target Clippy (26.66 s) and static conformance. No check in these
+invocations was skipped. The base's full gate separately stopped in the existing
+`edge_client_applies_committed_pause_and_persists_ack` case with a Protocol error;
+that is being reproduced in the unchanged base checkout and is not hidden by
+this slice's focused receipts.
+
+## Outstanding delivery and acceptance
+
+Full root test, fixed-point Standards and Spec review, clean package pins and
+final PR handoff are pending. A fresh
+conversational run is NOT_RUN, as are both Homewalk-owned joint LOOP-A/B cases.
+Original producer bytes with synthetic receiver authority do not demonstrate
+participant consent, physical capture or empirical model qualification. Positive
+observation and identity correction/reversal composition remain separate work.

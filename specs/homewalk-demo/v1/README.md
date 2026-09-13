@@ -561,3 +561,13 @@ retry, cold restart, name query, exact evidence, missing/corrupt material and
 public participant withdrawal. Qualification of an independently observed change,
 identity correction/reversal composition and Homewalk-owned joint acceptance
 remain separate unfinished work; the original campaign criteria are unchanged.
+
+The [fresh memory tool commands](native-import-client.md#fresh-memory-tool-command)
+expose these exact authorized reads to a new conversational consumer. The runner
+injects credentials privately; the model supplies only query terms or returned
+canonical references. Acceptance requires deterministic query/history and exact
+evidence first, then an empty-conversation consumer whose answer cites those
+fresh results. Repeat after restart and after denial: no denied facts may be
+reused from prior output. Commands preserve the existing HUMAN/PROPOSED and
+unqualified-observation boundary. Receiver tests, a fresh conversational run and
+the Homewalk-owned joint LOOP-A/B run remain separately evidenced cases.

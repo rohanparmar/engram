@@ -468,6 +468,7 @@ async fn exercise(journey: Journey) {
             intent.scope.as_ref().unwrap(),
             object,
             assertion,
+            "teaching.mcap",
         )
         .await;
         assert!(opened.0 && opened.2.is_empty(), "{opened:?}");
@@ -632,6 +633,23 @@ async fn exercise(journey: Journey) {
                 .await,
                 403,
             );
+            refusal(
+                &sdk_evidence(
+                    &cli.installation.0,
+                    cold.address,
+                    [
+                        &memory.secret().expose_header(),
+                        &evidence.secret().expose_header(),
+                    ],
+                    intent.scope.as_ref().unwrap(),
+                    object,
+                    assertion,
+                    "denied.mcap",
+                )
+                .await,
+                403,
+            );
+            assert!(!cli.installation.0.join("denied.mcap").exists());
             assert_eq!(
                 post(cold.address, &path, VERSION, &import_secret, vec![], None)
                     .await
@@ -900,21 +918,29 @@ async fn sdk_evidence(
     scope: &Scope,
     object: Uuid,
     assertion: Uuid,
+    output: &str,
 ) -> (bool, Vec<u8>, Vec<u8>) {
-    let mut command = std::process::Command::new(directory.join("venv/bin/python"));
-    command.env_clear().current_dir(directory).args(["-I", "-c", r"
-import json,sys,os
-from engram.homewalk_image_teaching_client import read_image_teaching_evidence
-from engram.v1.common_pb2 import Scope
-v=json.load(sys.stdin)
-result=read_image_teaching_evidence(v['api'],v['memory'],v['evidence'],Scope.FromString(bytes.fromhex(v['scope'])),v['object'],v['assertion'])
-with os.fdopen(os.open('teaching.mcap',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as output:
-    output.write(result.source.mcap_bytes)
-sys.stdout.write(json.dumps(result.teaching))
-"]);
+    let scope_file = directory.join("memory-scope.pb");
+    std::fs::write(&scope_file, scope.encode_to_vec()).unwrap();
+    let mut command = std::process::Command::new(directory.join("venv/bin/engram-memory"));
+    command
+        .env_clear()
+        .current_dir(directory)
+        .args(["evidence", "--api", &format!("http://{address}"), "--scope"])
+        .arg(scope_file)
+        .args([
+            "--object-id",
+            &object.to_string(),
+            "--assertion",
+            &assertion.to_string(),
+            "--output",
+        ])
+        .arg(directory.join(output));
     let secrets = credentials.map(str::to_owned);
-    let input = serde_json::to_vec(&json!({"api":format!("http://{address}"),"memory":secrets[0],"evidence":secrets[1],
-        "scope":original::consent::hex(&scope.encode_to_vec()),"object":object,"assertion":assertion})).unwrap();
+    let input = serde_json::to_vec(
+        &json!({"memory_capability":secrets[0], "evidence_capability":secrets[1]}),
+    )
+    .unwrap();
     tokio::task::spawn_blocking(move || {
         super::super::client::run_private_command(command, &input, &[&secrets[0], &secrets[1]])
     })
@@ -928,24 +954,17 @@ async fn sdk_query(
     memory: &str,
     scope: &Scope,
 ) -> (bool, Vec<u8>, Vec<u8>) {
-    let mut command = std::process::Command::new(directory.join("venv/bin/python"));
-    command.env_clear().current_dir(directory).args(["-I", "-c", r"
-import json,sys
-from engram.homewalk_image_teaching_client import query_image_teachings
-from engram.homewalk_client import ImportClientError
-from engram.v1.common_pb2 import Scope
-v=json.load(sys.stdin)
-try:
-    result=query_image_teachings(v['api'],v['memory'],Scope.FromString(bytes.fromhex(v['scope'])),object_name='red camera')
-except ImportClientError as error:
-    sys.stderr.write(json.dumps({'code':error.code,'status':error.status,'outcome_unknown':error.outcome_unknown}))
-    raise SystemExit(2)
-sys.stdout.buffer.write(result.original_json)
-"]);
+    let scope_file = directory.join("memory-scope.pb");
+    std::fs::write(&scope_file, scope.encode_to_vec()).unwrap();
+    let mut command = std::process::Command::new(directory.join("venv/bin/engram-memory"));
+    command
+        .env_clear()
+        .current_dir(directory)
+        .args(["query", "--api", &format!("http://{address}"), "--scope"])
+        .arg(scope_file)
+        .args(["--object-name", "red camera"]);
     let memory = memory.to_owned();
-    let input = serde_json::to_vec(&json!({"api":format!("http://{address}"),"memory":memory,
-        "scope":original::consent::hex(&scope.encode_to_vec())}))
-    .unwrap();
+    let input = serde_json::to_vec(&json!({"memory_capability":memory})).unwrap();
     tokio::task::spawn_blocking(move || {
         super::super::client::run_private_command(command, &input, &[&memory])
     })
@@ -955,10 +974,11 @@ sys.stdout.buffer.write(result.original_json)
 
 fn refusal(result: &(bool, Vec<u8>, Vec<u8>), status: u16) {
     assert!(!result.0 && result.1.is_empty(), "{result:?}");
-    assert_eq!(
-        serde_json::from_slice::<Value>(&result.2).unwrap(),
-        json!({"code":"REMOTE_FAILURE","status":status,"outcome_unknown":false})
-    );
+    let error = &serde_json::from_slice::<Value>(&result.2).unwrap()["error"];
+    assert_eq!(error["code"], "REMOTE_FAILURE");
+    assert_eq!(error["status"], status);
+    assert_eq!(error["outcome_unknown"], false);
+    assert!(error["failure"].is_object());
 }
 
 async fn sdk_teach(

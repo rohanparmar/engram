@@ -4,8 +4,9 @@
 version `0.1.0-dev.0`, requiring Python 3.12, protobuf 7.36.1, blake3 1.0.9 and
 cryptography 50.0.1. It is private;
 this build does not publish a package or deliver the Homewalk producer bridge.
-The installed entry points are `engram-import` (`engram.homewalk_client_cli:main`)
-and `engram-evidence` (`engram.homewalk_source_evidence_cli:main`).
+The installed entry points are `engram-import` (`engram.homewalk_client_cli:main`),
+`engram-evidence` (`engram.homewalk_source_evidence_cli:main`) and
+`engram-memory` (`engram.homewalk_memory_cli:main`).
 Consult the client command help and the bounded native import contract for its
 operations and credential input rules. Retrieval or an import receipt never
 grants execution authority or positive native qualification.
@@ -57,7 +58,7 @@ current consent, retries/restart, real Homewalk capture or full R1 completion.
 The package test's fast path checks source staging and destination refusal.
 `ENGRAM_NATIVE_IMPORT_PACKAGE_INTEGRATION=1 python3 tests/native_import_package.py`
 additionally qualifies the offline build, self-contained sdist rebuild, isolated
-installation, installed help entry point and one installed status GET against a
+installation, installed help entry points and installed status/memory GETs against a
 synthetic loopback HTTP peer from outside the checkout. This proves that bounded
 package/network composition; configured Hub owner, process/database restart and
 real-site acceptance require their separate cases. Use pinned Python 3.12/uv 0.12.1;
@@ -99,3 +100,14 @@ one 35-second client deadline. No cached-metadata argument, automatic retry or
 whole-file fallback exists. The receiver selects original messages; the SDK
 checks bounded transport, exact scope/reference and hashes; the consumer decodes
 the media. See the shared [source evidence contract](../../../specs/homewalk-demo/v1/native-import-client.md#source-only-selected-evidence).
+
+`engram-memory query` prints the exact fresh HUMAN teaching query response for
+`--object-name` xor `--object-id`. `engram-memory evidence` takes `--object-id`,
+`--assertion` and a new absolute `--output`; it freshly requeries, reads metadata
+and reads original selected bytes before publishing the private MCAP and printing
+the existing teaching item JSON. Both take `--api` and `--scope`. Query stdin is
+closed JSON containing only `memory_capability`; evidence stdin also requires
+`evidence_capability`. The same bounded private input, typed errors and no-replace
+artifact publication apply. No cached result authorizes a later call. See the
+[shared fresh-consumer contract](../../../specs/homewalk-demo/v1/native-import-client.md#fresh-memory-tool-command)
+for exact tool inputs, output semantics, failure handling and separate acceptance.

@@ -62,6 +62,68 @@ authorized fact set, not permission for later reuse or evidence of current
 physical location. Fresh conversational consumers must call these operations
 again and propagate denial/unavailability without falling back to old summaries.
 
+### Fresh memory tool command
+
+The same private distribution installs `engram-memory query` and
+`engram-memory evidence`. These one-shot commands call the public SDK above;
+they add no server route, protocol, model, retrieval store or summary cache.
+
+```sh
+engram-memory query --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --object-name 'camera' \
+  < /absolute/private/memory-capability.json
+engram-memory evidence --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --object-id RETURNED_OBJECT_UUID \
+  --assertion RETURNED_ASSERTION_EVENT_UUID \
+  --output /absolute/private/new-teaching.mcap \
+  < /absolute/private/read-capabilities.json
+```
+
+`query` takes exactly one `--object-name` or `--object-id`. Its stdin is a closed
+JSON object with only `memory_capability`. Its stdout is the exact validated
+query JSON plus a newline: all matching identities, attributed teachings,
+record/world times and exact evidence references. It does not select a winning
+identity or usual location. An authorized empty result remains an empty result.
+
+`evidence` takes the returned canonical object and assertion IDs. Stdin contains
+only `memory_capability` and `evidence_capability`, as for `engram-evidence`.
+It freshly queries the teaching, reads metadata, then reads the selected MCAP
+within one total 35-second SDK deadline. Only after all checks succeed does it
+atomically publish a new mode-0600 file and print the selected canonical teaching
+item JSON plus a newline. The item conforms to the existing response schema's
+`$defs/item`; its image hashes and original coordinates identify the exact
+frame inside the enforced-selector MCAP. No new receipt or qualification is
+invented. Existing paths, including dangling symlinks, are refused. A later stdout
+failure reports OUTPUT_UNAVAILABLE and does not delete an already published file.
+
+Both commands accept at most 1024 stdin bytes within five seconds. Credentials
+are supplied by the trusted tool runner, never by model arguments, prompts or
+logs. The runner fixes the loopback API and canonical Scope file, supplies only
+the operation's current credentials, starts a fresh process with bounded output
+and a 45-second process limit, and exposes these model-selected arguments:
+
+| Operation | Model input | Successful tool output |
+| --- | --- | --- |
+| `query` | Exact object name xor previously returned object ID | Existing complete query JSON |
+| `evidence` | Previously returned object ID and assertion Event ID | Existing teaching item JSON and the runner-owned new MCAP artifact |
+
+Exit 0 means this read completed; exit 1 is a typed SDK/output error; exit 2 is
+invalid command/input. Errors use the existing value-free `{"error":{...}}`
+stderr representation; denied or unavailable reads emit no teaching prefix or
+new evidence file. A nonzero result must remain a failed tool call, even if an
+earlier call succeeded. Each new answer and evidence opening requires fresh
+authorized calls; retained outputs are historical read results, not current
+permission. On denial, the consumer excludes earlier protected facts from new
+derived context and reports the failure instead of answering from chat memory.
+
+A fresh conversational run starts without a previous conversation/continuation,
+answer-bearing prompt, prior tool output or alternate retrieval store. It may
+answer that a HUMAN taught a PROPOSED normal_location, cite the returned Claim
+and assertion IDs, and open the exact evidence through `evidence`. It must keep
+multiple matching objects explicit and report qualified observations unavailable
+for this slice. The deterministic receiver tests precede any conversational run;
+an installed command test alone does not prove fresh-agent or joint acceptance.
+
 ## Public Python operations
 
 `engram.homewalk_client.reconcile_verified_import(api_base, capability,
