@@ -1,0 +1,38 @@
+{
+  "validator_bundle": "engram.homewalk-app-source-verification/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION",
+  "homewalk_revision": "8f16d1ba6fe126491ec7607e3101cafb6a4f423d",
+  "contract_version": "engram.homewalk-source-verification/v3",
+  "native_profile": "homewalk-8f16d1b-app-verification/v1",
+  "descriptor": "proto/compatibility/draft-baselines/0011-homewalk-ingest-assertions.binpb",
+  "descriptor_sha256": "c137bbffed4ca8de22a10847656877a94d85cc1930c561c1b0be7dbcf4a8ae7b",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.source.verification.recorded",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+      "schema_version": "homewalk-source-verification-8f16d1b-v1",
+      "required_actor_role": "BRIDGE"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-descriptor-field-and-packed-item-preflight-v1",
+    "closed-protobuf-known-field-equality-v1",
+    "homewalk-app-v3-assertion-and-exact-8f16d1b-profile-pairing",
+    "homewalk-ingest-v1-exact-document-and-member-identity",
+    "explicit-unsigned-native-material-with-installed-signed-export-provenance"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_and_packed_item_occurrences_including_nested": 4096,
+    "message_nesting_depth": 32
+  },
+  "owner_checks_required_separately": [
+    "exact-wire-signature-and-current-source-policy",
+    "authenticated-scope-producer-purpose-and-actor-role",
+    "current-capability-expiry-and-revocation",
+    "native-verifier-execution-and-exact-document-member-evidence",
+    "complete-app-source-inventory-and-original-mcap-correlations",
+    "current-consent-and-export-policy",
+    "explicit-human-or-model-semantics-and-qualified-projection"
+  ]
+}

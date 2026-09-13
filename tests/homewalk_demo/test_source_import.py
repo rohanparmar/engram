@@ -10,11 +10,13 @@ sys.path[:0] = [str(ROOT / "python"), str(ROOT / "gen/python")]
 
 from engram.homewalk_demo import ContractError  # noqa: E402
 from engram.homewalk_source_import import (  # noqa: E402
+    decode_app_source_import_verification,
     decode_source_import_request,
     decode_source_import_receipt,
     decode_source_import_verification,
 )
 from engram.v1.common_pb2 import Scope  # noqa: E402
+from engram.v1.homewalk_ingest_pb2 import HomewalkSourceVerification  # noqa: E402
 from generate_source_import import fixtures  # noqa: E402
 
 
@@ -40,6 +42,35 @@ class SourceImportContract(unittest.TestCase):
                     self.assertEqual(decoded.request_sha256.hex(), case["request_sha256"])
                     decoded.request.source_session_id = "does-not-rewrite-validated-intent"
                     self.assertEqual(decoded.original_wire, wire)
+
+    def test_app_profile_preserves_exact_source_closure_and_unsigned_mode(self):
+        for case in self.corpus["assertions"]:
+            with self.subTest(name=case["name"]):
+                request = decode_source_import_request(bytes.fromhex(case["request_hex"]))
+                original = bytes.fromhex(case["wire_hex"])
+                with self.assertRaises(ContractError):
+                    decode_app_source_import_verification(original, request)
+                if case["name"] == "old_profile":
+                    continue
+                assertion = HomewalkSourceVerification.FromString(original)
+                assertion.contract_version = "engram.homewalk-source-verification/v3"
+                assertion.native_profile = "homewalk-8f16d1b-app-verification/v1"
+                assertion.authentication = 1
+                wire = assertion.SerializeToString(deterministic=True)
+                with self.assertRaises(ContractError):
+                    decode_source_import_verification(wire, request)
+                try:
+                    value = decode_app_source_import_verification(wire, request)
+                except ContractError as error:
+                    self.assertEqual(error.code, case["error"])
+                else:
+                    self.assertIsNone(case["error"])
+                    self.assertEqual(value, assertion)
+                assertion.authentication = 2
+                with self.assertRaises(ContractError):
+                    decode_app_source_import_verification(
+                        assertion.SerializeToString(deterministic=True), request
+                    )
 
     def test_assertion_requires_exact_source_closure_without_model_inputs(self):
         for case in self.corpus["assertions"]:

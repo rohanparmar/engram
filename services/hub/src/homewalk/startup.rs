@@ -20,8 +20,8 @@ use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio::sync::Mutex;
 
 use super::admission::{
-    Aa9SourceAdmissionStore, HomewalkAdmissionStore, HumanTeachingAdmissionStore,
-    LocalHomewalkContext, MeasurementProfile, NativeImportOwner,
+    Aa9SourceAdmissionStore, AppSourceAdmissionStore, HomewalkAdmissionStore,
+    HumanTeachingAdmissionStore, LocalHomewalkContext, MeasurementProfile, NativeImportOwner,
 };
 use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
@@ -45,6 +45,7 @@ pub struct LocalReceivingStartup {
     native: Option<(WorldMemoryProfile, NativeImportOwner)>,
     human: Option<HumanTeachingAdmissionStore>,
     aa9: Option<Aa9SourceAdmissionStore>,
+    app: Option<AppSourceAdmissionStore>,
 }
 
 impl LocalReceivingStartup {
@@ -195,6 +196,10 @@ impl LocalReceivingStartup {
         .map_err(|_| Error)?
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "ordered startup checks for explicitly selected native and admission owners"
+    )]
     async fn load(
         path: &Path,
         sha256: [u8; 32],
@@ -219,6 +224,7 @@ impl LocalReceivingStartup {
         let config: wire::Receiving = serde_json::from_slice(&exact).map_err(|_| Error)?;
         if (!config.human_teaching_assertions
             && !config.aa9_source_verification
+            && !config.app_source_verification
             && config.native_import.is_none())
             || (native_read_only && config.native_import.is_none())
         {
@@ -234,7 +240,16 @@ impl LocalReceivingStartup {
         .await
         .map_err(|_| Error)?;
         let native = if let Some(native) = config.native_import {
-            Some(native_owner(native, context, &identity, config.allow_aa9_native).await?)
+            Some(
+                native_owner(
+                    native,
+                    context,
+                    &identity,
+                    config.allow_aa9_native,
+                    config.allow_app_native,
+                )
+                .await?,
+            )
         } else {
             None
         };
@@ -272,7 +287,29 @@ impl LocalReceivingStartup {
         } else {
             None
         };
-        Ok(Self { native, human, aa9 })
+        let app = if config.app_source_verification && !native_read_only {
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                policy.exact_bytes().to_vec().into_boxed_slice(),
+            )
+            .map_err(|_| Error)?;
+            Some(
+                AppSourceAdmissionStore::open_local_candidate(
+                    app_database,
+                    context.clone(),
+                    policy,
+                )
+                .await
+                .map_err(|_| Error)?,
+            )
+        } else {
+            None
+        };
+        Ok(Self {
+            native,
+            human,
+            aa9,
+            app,
+        })
     }
 
     /// Mount already-constructed owners without changing the original routes.
@@ -293,6 +330,11 @@ impl LocalReceivingStartup {
                 Mutex::new(aa9),
             )));
         }
+        if let Some(app) = self.app {
+            router = router.merge(crate::http::homewalk::app_source_router(Arc::new(
+                Mutex::new(app),
+            )));
+        }
         router
     }
 }
@@ -302,6 +344,7 @@ async fn native_owner(
     context: &LocalHomewalkContext,
     app: &database::Identity,
     allow_aa9: bool,
+    allow_app: bool,
 ) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
     let limits = config.limits.checked()?;
     pins::path(&config.document_root)?;
@@ -309,7 +352,7 @@ async fn native_owner(
     let policy = access::Policy::new(context, config.evidence_access)?;
     let profile = WorldMemoryProfile::decode_exact(config.world_profile.read(65_536, false).await?)
         .map_err(|_| Error)?;
-    let installation = installation(config.installation, context, allow_aa9).await?;
+    let installation = installation(config.installation, context, allow_aa9, allow_app).await?;
     let authority_wire = config.consent_authority.read(65_536, false).await?;
     let authority = match installation.native_profile() {
         super::native_profile::NativeProfile::Fceb11b => {
@@ -317,6 +360,9 @@ async fn native_owner(
         }
         super::native_profile::NativeProfile::Aa9aad6 => {
             InstalledConsentAuthority::decode_aa9(&authority_wire)
+        }
+        super::native_profile::NativeProfile::App8f16d1b => {
+            InstalledConsentAuthority::decode_app(&authority_wire)
         }
     }
     .map_err(|_| Error)?;
@@ -351,6 +397,7 @@ async fn installation(
     config: wire::Installation,
     context: &LocalHomewalkContext,
     allow_aa9: bool,
+    allow_app: bool,
 ) -> Result<NativeVerifierInstallation, Error> {
     let maximum = wire::bounded(config.maximum_artifact_bytes, 67_108_864)?;
     let (descriptor_ref, descriptor) = config.descriptor.read(16_384).await?;
@@ -366,6 +413,9 @@ async fn installation(
         Some("engram.homewalk-native-installation/v1") => NativeVerifierInstallation::from_retained,
         Some("engram.homewalk-native-installation/v2") if allow_aa9 => {
             NativeVerifierInstallation::from_aa9_retained
+        }
+        Some("engram.homewalk-native-installation/v3") if allow_app => {
+            NativeVerifierInstallation::from_app_retained
         }
         _ => return Err(Error),
     };

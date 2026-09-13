@@ -12,7 +12,7 @@ from engram.homewalk_demo import (
     _uuid_v7,
     _validate_failure,
 )
-from engram.homewalk_ingest import decode_aa9_source_verification
+from engram.homewalk_ingest import decode_aa9_source_verification, decode_app_source_verification
 from engram.homewalk_operations import _scope
 from engram.v1.homewalk_demo_pb2 import (
     HOMEWALK_FAILURE_REASON_INVALID_ARGUMENT as INVALID_ARGUMENT,
@@ -76,6 +76,16 @@ def decode_source_import_request(wire: bytes) -> ValidatedSourceImportRequest:
 def decode_source_import_verification(wire: bytes, expected):
     """Correlate only the explicit aa9 pair; current admitted provenance is separate."""
     value = decode_aa9_source_verification(wire)
+    return _correlate_source_import(value, expected)
+
+
+def decode_app_source_import_verification(wire: bytes, expected):
+    """Correlate the unsigned app pair; source trust and material checks are separate."""
+    value = decode_app_source_verification(wire)
+    return _correlate_source_import(value, expected)
+
+
+def _correlate_source_import(value, expected):
     request = expected.request
     source_ids = {item.source.event_id for item in [*value.documents, *value.members]}
     _require(request.source_verification_event_id not in source_ids, "digest_conflict")

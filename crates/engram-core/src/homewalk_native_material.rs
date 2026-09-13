@@ -8,7 +8,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::homewalk_demo::MAX_COMMAND_BYTES;
-use crate::homewalk_ingest::{decode_aa9_source_verification, decode_source_verification};
+use crate::homewalk_ingest::{
+    decode_aa9_source_verification, decode_app_source_verification, decode_source_verification,
+};
 use crate::homewalk_native_access_receipts::{
     decode_consent_receipt, decode_export_receipt, NativeAccessReceiptError,
 };
@@ -169,6 +171,33 @@ pub fn verify_aa9_native_material(
         limits,
         assertion,
         &ManifestValidationInputs::pinned_aa9aad6(),
+    )
+}
+
+/// Check the explicit unsigned app's ten native documents and selected members.
+/// The same archive, manifest, tree and historical-consent checks apply. App
+/// inventory/MCAP correlations, admitted provenance and current access remain
+/// separate Hub checks; this result is not a complete source-import receipt.
+/// # Errors
+/// Rejects other profiles, HMAC input and every ordinary material inconsistency.
+pub fn verify_app_native_material(
+    inputs: NativeMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+) -> Result<NativeMaterialConsistency, Error> {
+    preflight(&inputs, limits)?;
+    let assertion = decode_app_source_verification(inputs.assertion_wire)
+        .map_err(|_| Error::InvalidAssertion)?;
+    if !matches!(
+        inputs.authentication,
+        NativeSealAuthenticationInput::NotConfigured
+    ) {
+        return Err(Error::AuthenticationMismatch);
+    }
+    verify_material(
+        inputs,
+        limits,
+        assertion,
+        &ManifestValidationInputs::pinned_8f16d1b(),
     )
 }
 

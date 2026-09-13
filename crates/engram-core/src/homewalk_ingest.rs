@@ -27,6 +27,10 @@ pub const NATIVE_PROFILE: &str = "homewalk-fceb11b-native-verification/v1";
 pub const AA9_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v2";
 /// Exact aa9 producer contract set; it does not upgrade the original decoder.
 pub const AA9_NATIVE_PROFILE: &str = "homewalk-aa9aad6-native-verification/v1";
+/// Explicit unsigned app assertion; previous native profiles retain their decoders.
+pub const APP_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v3";
+/// Fixed app producer contract set, not a claim of source or physical qualification.
+pub const APP_NATIVE_PROFILE: &str = "homewalk-8f16d1b-app-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
 /// SHA-256 prefix for the unchanged receipt message with its digest omitted.
@@ -161,6 +165,20 @@ pub fn decode_aa9_source_verification(
     wire: &[u8],
 ) -> Result<HomewalkSourceVerification, ContractError> {
     decode_verification_profile(wire, AA9_VERIFICATION_VERSION, AA9_NATIVE_PROFILE)
+}
+
+/// Decode the explicit unsigned app assertion with separately installed export
+/// provenance. Shape validity grants neither native authenticity nor current access.
+/// # Errors
+/// Rejects other profile pairs, HMAC claims and all incomplete native assertions.
+pub fn decode_app_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_verification_profile(wire, APP_VERIFICATION_VERSION, APP_NATIVE_PROFILE)?;
+    check(
+        value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
+    )?;
+    Ok(value)
 }
 
 fn decode_verification_profile(

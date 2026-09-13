@@ -67,6 +67,15 @@ impl InstalledConsentAuthority {
         Self::decode_profile(wire, NativeProfile::Aa9aad6)
     }
 
+    /// Decode only the separately installed app authority/v3 profile.
+    /// Exact bytes create a new enrollment identity; historical consent is not
+    /// current authorization and existing enrollments do not move.
+    /// # Errors
+    /// Rejects other profiles and every invalid configuration rejected by `decode`.
+    pub fn decode_app(wire: &[u8]) -> Result<Self, ConsentError> {
+        Self::decode_profile(wire, NativeProfile::App8f16d1b)
+    }
+
     fn decode_profile(wire: &[u8], native_profile: NativeProfile) -> Result<Self, ConsentError> {
         if wire.is_empty() || wire.len() > 65_536 {
             return Err(ConsentError::InvalidConfiguration);

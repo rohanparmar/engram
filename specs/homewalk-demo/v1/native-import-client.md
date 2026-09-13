@@ -267,7 +267,7 @@ distribution version alone is insufficient.
 The request has eight required fields: exact contract; opaque source session;
 whole archive SHA-256; whole manifest-member SHA-256 (not its self-hash); sorted
 unique UUIDv7 source Event IDs; sorted signed Event/member ordinal selections;
-positive imported revision; and the admitted aa9 verification Event ID. The IDs
+positive imported revision; and the admitted aa9 or app verification Event ID. The IDs
 must equal the exact union of all ten document sources, selected member sources
 and that assertion. The assertion's members must equal the selected list. An
 assertion cannot double as its own evidence source. No MODEL, candidate,
@@ -280,6 +280,15 @@ archive/tree/manifest/privacy/export checks, before/after-I/O consent and final
 transaction checks. A successful retry reopens material and checks current use.
 The original fceb constructor, registries, opaque artifact requirements and
 native authentication modes retain their exact meanings.
+
+The [explicit app profile](local-receiving.md#explicit-unsigned-app-source-profile)
+uses the same public source-import and selected-evidence operations with its
+separately installed v3 descriptor/consent authority. Python
+`decode_app_source_import_verification` performs the exact app assertion/request
+correlation; the original aa9 decoder remains closed to its prior pair.
+Material verification preserves unsigned native status and checks the complete
+retained inventory/MCAP/control closure. A SOURCE_VERIFIED receipt still has no
+Entity, HUMAN Claim, qualified observation or Belief effect.
 
 The public Python operations are `reconcile_source_import(...)` and
 `get_source_import(...)` in `engram.homewalk_client`, using the same arguments

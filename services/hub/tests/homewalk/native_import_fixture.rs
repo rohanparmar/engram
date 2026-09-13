@@ -750,6 +750,10 @@ pub async fn prepare_source_inputs_with_reference(
     Box::pin(prepare_inputs(all, reference, (request, payloads), true)).await
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "ordered real source, consent and catalog owners for independent profile fixtures"
+)]
 async fn prepare_inputs(
     all: &Value,
     member_reference: Option<EvidenceReference>,
@@ -762,7 +766,19 @@ async fn prepare_inputs(
             authority_wire,
             &all["consent"],
             source_policy(all),
-            InstalledConsentAuthority::decode_aa9(authority_wire).unwrap(),
+            match serde_json::from_slice::<Value>(authority_wire).unwrap()["contract_version"]
+                .as_str()
+                .unwrap()
+            {
+                "engram.current-consent-authority/v2" => {
+                    InstalledConsentAuthority::decode_aa9(authority_wire)
+                }
+                "engram.current-consent-authority/v3" => {
+                    InstalledConsentAuthority::decode_app(authority_wire)
+                }
+                _ => panic!("unexpected synthetic source authority"),
+            }
+            .unwrap(),
         )
         .await
     } else {
@@ -823,7 +839,7 @@ async fn prepare_inputs(
     )
     .await;
     if source_only {
-        admit_aa9_source(
+        admit_versioned_source(
             all,
             &grants[2],
             &request.source_verification_event_id,
@@ -855,14 +871,21 @@ async fn prepare_inputs(
     }
 }
 
-async fn admit_aa9_source(
+async fn admit_versioned_source(
     all: &Value,
     grant: &IssuedCapability,
     assertion_id: &[u8],
     payload: &[u8],
 ) {
-    let registration =
-        engram_core::homewalk_admission::aa9_source_verification_schema_registrations()[0];
+    let app = HomewalkSourceVerification::decode(payload)
+        .unwrap()
+        .native_profile
+        == "homewalk-8f16d1b-app-verification/v1";
+    let registration = if app {
+        engram_core::homewalk_admission::app_source_verification_schema_registrations()[0]
+    } else {
+        engram_core::homewalk_admission::aa9_source_verification_schema_registrations()[0]
+    };
     let wire = signed(
         all,
         id(&all["source_actors"]["bridge"]),
@@ -871,18 +894,31 @@ async fn admit_aa9_source(
         payload.to_vec(),
         vec![],
     );
-    let mut aa9 = engram_hub::homewalk::admission::Aa9SourceAdmissionStore::open_local_candidate(
-        &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
-        context(all),
-        source_policy(all),
-    )
-    .await
-    .unwrap();
+    let receipt = if app {
+        engram_hub::homewalk::admission::AppSourceAdmissionStore::open_local_candidate(
+            &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
+            context(all),
+            source_policy(all),
+        )
+        .await
+        .unwrap()
+        .append_source_verification(grant.secret(), &wire)
+        .await
+        .unwrap()
+    } else {
+        engram_hub::homewalk::admission::Aa9SourceAdmissionStore::open_local_candidate(
+            &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
+            context(all),
+            source_policy(all),
+        )
+        .await
+        .unwrap()
+        .append_source_verification(grant.secret(), &wire)
+        .await
+        .unwrap()
+    };
     assert!(matches!(
-        aa9.append_source_verification(grant.secret(), &wire)
-            .await
-            .unwrap()
-            .disposition,
+        receipt.disposition,
         EventAppendDisposition::Accepted(_)
     ));
 }

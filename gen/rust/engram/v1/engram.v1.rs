@@ -5586,11 +5586,14 @@ pub struct HomewalkSourceVerification {
     /// original homewalk-source-verification-v1 requires
     /// "engram.homewalk-source-verification/v1"; the separate
     /// homewalk-source-verification-aa9aad6-v1 requires
-    /// "engram.homewalk-source-verification/v2". Neither permits fallback.
+    /// "engram.homewalk-source-verification/v2"; the separate
+    /// homewalk-source-verification-8f16d1b-v1 requires
+    /// "engram.homewalk-source-verification/v3". None permits fallback.
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
     /// Original pair: "homewalk-fceb11b-native-verification/v1".
-    /// aa9 pair: "homewalk-aa9aad6-native-verification/v1". Full revision and
+    /// aa9 pair: "homewalk-aa9aad6-native-verification/v1".
+    /// Unsigned app pair: "homewalk-8f16d1b-app-verification/v1". Full revision and
     /// validator identities are fixed by the separately registered C-02 profile.
     #[prost(string, tag="2")]
     pub native_profile: ::prost::alloc::string::String,
@@ -5623,6 +5626,8 @@ pub struct HomewalkSourceVerification {
     pub seal_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="16")]
     pub verification_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// The app pair requires NOT_CONFIGURED. Installed signed-export provenance,
+    /// the original source Event signature and current consent remain separate.
     #[prost(enumeration="HomewalkNativeAuthentication", tag="17")]
     pub authentication: i32,
     /// 1..256 entries ordered by (source Event, signed ordinal). Several

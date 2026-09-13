@@ -10,7 +10,8 @@ use crate::event::{
 };
 use crate::homewalk_demo::{decode_review_receipt, MAX_COMMAND_BYTES};
 use crate::homewalk_ingest::{
-    decode_aa9_source_verification, decode_candidate_assessment, decode_source_verification,
+    decode_aa9_source_verification, decode_app_source_verification, decode_candidate_assessment,
+    decode_source_verification,
 };
 use crate::homewalk_operations::decode_candidate_batch;
 
@@ -27,6 +28,28 @@ const INGEST_MANIFEST: &[u8] =
 const AA9_MANIFEST: &[u8] = include_bytes!(
     "../../../config/schema-registry/homewalk-aa9-source-verification-v1-validator.json"
 );
+const APP_MANIFEST: &[u8] = include_bytes!(
+    "../../../config/schema-registry/homewalk-app-source-verification-v1-validator.json"
+);
+
+/// Independently selected unsigned app BRIDGE profile; existing receipts and
+/// registries retain their original descriptor and validator identities.
+#[must_use]
+pub fn app_source_verification_schema_registrations() -> &'static [EventSchemaRegistration<'static>]
+{
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 1]> =
+        std::sync::LazyLock::new(|| {
+            [EventSchemaRegistration {
+                event_type: "engram.homewalk.source.verification.recorded",
+                payload_type_url: "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+                schema_version: "homewalk-source-verification-8f16d1b-v1",
+                descriptor_sha256: Sha256::digest(INGEST_DESCRIPTOR).into(),
+                validator_manifest_sha256: Sha256::digest(APP_MANIFEST).into(),
+                validator: validate_app_verification_payload,
+            }]
+        });
+    REGISTRY.as_slice()
+}
 
 /// Separately selected one-entry aa9 BRIDGE profile. Neither historical source
 /// registry nor its receipt identity changes when this profile is available.
@@ -144,6 +167,16 @@ fn validate_aa9_verification_payload(
 ) -> Result<(), PayloadValidationError> {
     preflight(wire, Kind::Verification, limits)?;
     decode_aa9_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+fn validate_app_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_app_source_verification(wire)
         .map(|_| ())
         .map_err(|_| closed_error())
 }

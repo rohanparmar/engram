@@ -244,7 +244,9 @@ export type HomewalkSourceVerification = Message<"engram.v1.HomewalkSourceVerifi
    * original homewalk-source-verification-v1 requires
    * "engram.homewalk-source-verification/v1"; the separate
    * homewalk-source-verification-aa9aad6-v1 requires
-   * "engram.homewalk-source-verification/v2". Neither permits fallback.
+   * "engram.homewalk-source-verification/v2"; the separate
+   * homewalk-source-verification-8f16d1b-v1 requires
+   * "engram.homewalk-source-verification/v3". None permits fallback.
    *
    * @generated from field: string contract_version = 1;
    */
@@ -252,7 +254,8 @@ export type HomewalkSourceVerification = Message<"engram.v1.HomewalkSourceVerifi
 
   /**
    * Original pair: "homewalk-fceb11b-native-verification/v1".
-   * aa9 pair: "homewalk-aa9aad6-native-verification/v1". Full revision and
+   * aa9 pair: "homewalk-aa9aad6-native-verification/v1".
+   * Unsigned app pair: "homewalk-8f16d1b-app-verification/v1". Full revision and
    * validator identities are fixed by the separately registered C-02 profile.
    *
    * @generated from field: string native_profile = 2;
@@ -332,6 +335,9 @@ export type HomewalkSourceVerification = Message<"engram.v1.HomewalkSourceVerifi
   verificationReceiptSha256: Uint8Array;
 
   /**
+   * The app pair requires NOT_CONFIGURED. Installed signed-export provenance,
+   * the original source Event signature and current consent remain separate.
+   *
    * @generated from field: engram.v1.HomewalkNativeAuthentication authentication = 17;
    */
   authentication: HomewalkNativeAuthentication;

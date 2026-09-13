@@ -7354,6 +7354,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   redistributed. Revert this candidate to restore the prior mechanical state;
   no database, credential, external service, deployment, or user data is
   touched.
+
 ## 2026-08-13 — Draft PostgreSQL 18 pre-release migration parser repair
 
 - **Task evidence:** The exact repair, validation receipts, compatibility
@@ -7404,8 +7405,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   escaped the MkDocs source tree under strict mode. Deterministic lock refreshes,
   direct repository links, and validated Python cleanup replacing seven
   exercised temporary-fixture recursive shell deletions made `just fmt`, `just
-  lint`, and the combined lock-drift gate pass. Post-rebase `just fmt`, `just
-  lint`, and the full root `just test` gate passed, including repository
+lint`, and the combined lock-drift gate pass. Post-rebase `just fmt`, `just
+lint`, and the full root `just test` gate passed, including repository
   contracts, language suites, database fixtures, cross-language golden
   conformance, and the seeded property smoke run. A
   read-only local inventory found no Engram-named or Compose-labelled Docker
@@ -7430,9 +7431,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   DML seam and forces the production deferred constraint trigger. A non-array
   Claim manifest and an array whose length differs from its declared count
   both fail with `Belief history replay Claim manifest does not match declared
-  count`; a count-matching array passes the repaired predicate and reaches the
+count`; a count-matching array passes the repaired predicate and reaches the
   immediately following `Belief history replay Claim membership does not match
-  declared count` guard. Every expected failure rolls back its transaction.
+declared count` guard. Every expected failure rolls back its transaction.
 - **Boundary:** This append-only correction does not rewrite the prior receipt.
   Fixed-point re-review, RFC acceptance, authoritative-database attestation,
   publication, and merge remain pending.
@@ -7518,7 +7519,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **PostgreSQL adapter decisions:** Rust strings cross the `entity_status` enum
   boundary as `text`; UUID advisory-lock parameters are explicitly typed before
   text hashing; immutable Claim parent visibility uses SELECT without `FOR
-  SHARE`. The latter preserves least privilege because the app role must not
+SHARE`. The latter preserves least privilege because the app role must not
   receive UPDATE merely to lock an immutable parent during a read preflight.
 - **Compatibility correction:** The old action/product/pilot seed invoked a
   superseded Event SQL appender and raw v0 Claim inserts. Schema 18 correctly
@@ -7549,7 +7550,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   exact persistence receipts.
 - **Observed gates:** The six packaging tests, shell syntax, ShellCheck, locked
   example compilation, optimized-Python negative control, and `git diff
-  --check` passed. After enabling the repository-pinned pnpm with Corepack,
+--check` passed. After enabling the repository-pinned pnpm with Corepack,
   `just fmt`, `just lint`, and `just test` passed, including lock drift,
   documentation, PostgreSQL 18 integration, language suites, cross-language
   golden conformance, and property smoke.
@@ -7598,7 +7599,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   fails if a named demo container remains.
 - **Fresh closure evidence:** `cargo test --locked -p engram-hub --lib` passed
   61/61. The ten ownership packaging tests, shell syntax, ShellCheck, `just
-  fmt`, `just lint`, and `git diff --check` passed. A fresh canonical smoke on
+fmt`, `just lint`, and `git diff --check` passed. A fresh canonical smoke on
   API/UI ports `18086`/`14178` again emitted current Bob, Alice-to-Bob history,
   projected correction, exact `CORRECTS` lineage, three HTTP 200 receipts, and
   `smoke=PASS`; no demo container or listener remained. The renamed two-run
@@ -8299,7 +8300,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Final root receipts:** After `corepack enable`, root `just fmt` passed. Root
   `just lint` passed. The exact command
   `ENGRAM_MISE_ROOT=/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64
-  CARGO_NET_OFFLINE=true just test` passed through
+CARGO_NET_OFFLINE=true just test` passed through
   `Foundation test gate completed.` without lockfile mutation.
 - **Transient environment attempts:** One forced-offline fresh-cache attempt
   stopped before the intended license negative control because a required crate
@@ -8891,7 +8892,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `services/hub/fuzz/Cargo.lock` from the accepted exact manifests restores the
   independently locked fuzz workspace. The exact generation command was
   `./scripts/mise.sh exec -- cargo generate-lockfile --manifest-path
-  services/hub/fuzz/Cargo.toml`.
+services/hub/fuzz/Cargo.toml`.
 - **Focused evidence and deferred gates:**
   `./scripts/mise.sh exec -- ./scripts/hub-fuzz.sh check` passed locked format,
   Clippy with warnings denied, lock regeneration, and target build;
@@ -8911,7 +8912,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   (MIT OR Apache-2.0 OR BSD-1-Clause), and retained `sha2 0.10.9` plus
   `sha2 0.11.0` (MIT OR Apache-2.0). After activating the repository-pinned
   `pnpm 11.20.0` through Corepack, `./scripts/mise.sh exec --
-  ./scripts/ci_security.sh licenses` passed policy for all 359 resolved
+./scripts/ci_security.sh licenses` passed policy for all 359 resolved
   packages. No redistribution term or source host changed outside those
   locked registry resolutions.
 - **DCO incident:** Both Dependabot contribution commits carry the bot's
@@ -9232,7 +9233,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Observed evidence:** The TDD red compile failed on the intentionally missing
   `LocalSiteMcapCatalog` import. After implementation,
   `./tests/site-ledger/postgres.sh
-  durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes`
+durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes`
   passed exactly one disposable-PostgreSQL case, the existing evidence suite
   passed 15/15, Rust formatting passed, strict affected-package Clippy passed,
   and shell/diff hygiene passed. Broad `just fmt`, `just lint`, and `just test`
@@ -10844,7 +10845,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Commit `a33f3f6` changes the fixture request to `/v2/sync`; its focused
   disposable-PostgreSQL case passes 1/1.
 - **Observed root gate:** `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true
-  ./scripts/mise.sh exec -- just test` completed with exit zero on the exact
+./scripts/mise.sh exec -- just test` completed with exit zero on the exact
   code head. Contracts, all 25 PostgreSQL migrations, every site-ledger case,
   workspace tests, Inspector API/browser contracts, four-language golden Event
   conformance, and the seeded 256-case property smoke passed. Root `just lint`,
@@ -10955,7 +10956,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Complete local gate:** Strict affected-package Clippy, managed formatting,
   `cargo fmt --all`, `git diff --check`, and root `just lint` pass.
   `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true ./scripts/mise.sh exec --
-  just test` exits zero across all 25 migrations and database security checks,
+just test` exits zero across all 25 migrations and database security checks,
   every disposable site-ledger case, 139 Inspector browser contracts, 108 Hub
   and 55 Edge library tests, remaining workspace suites, four-language golden
   Event conformance, and the seeded 256-case property smoke.
@@ -11070,7 +11071,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   checks, and `git diff --check` pass.
 - **Complete local gate:** Root `just fmt`, `just lint`, and the lockfile-
   preserving `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true
-  ./scripts/mise.sh exec -- just test` exit zero on the candidate tree. The
+./scripts/mise.sh exec -- just test` exit zero on the candidate tree. The
   test gate applies all 25 migrations and the complete disposable PostgreSQL
   matrix, then passes 140 browser contracts, 57 Edge library tests, 111 Hub
   library tests, 131 Inspector library tests with its two PostgreSQL cases
@@ -11183,8 +11184,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   production boundary is `engram_app` SELECT-only with no hash-function
   execute privilege. Generated `db/schema.sql` and
   `db/migrations/manifest.sha256` are refreshed. `./scripts/mise.sh exec --
-  ./scripts/db.sh verify-source`, the focused schema contract, `git diff
-  --check`, `just fmt`, `just lint`, and `just test` pass on this working tree.
+./scripts/db.sh verify-source`, the focused schema contract, `git diff
+--check`, `just fmt`, `just lint`, and `just test` pass on this working tree.
   The full test gate includes all 26 migrations, security/RLS behavior, browser
   contracts, Rust workspace tests, and Python/Rust/TypeScript/C++ conformance;
   `just docs-check` also passes after the contract clarification. Final
@@ -11247,11 +11248,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   migration-source checks, and the expanded disposable PostgreSQL security
   fixture pass. Generated schema and manifest are refreshed from the
   migration. `python3 tests/openapi_sync_control_contract.py` and `python3
-  tests/sync_control_admission_contract.py` pass; `cargo test -p
-  engram-inspector-api sync_control -- --nocapture` passes 11/11 focused tests;
+tests/sync_control_admission_contract.py` pass; `cargo test -p
+engram-inspector-api sync_control -- --nocapture` passes 11/11 focused tests;
   `cargo test -p engram-inspector-api --test http_api -- --nocapture` passes
   4/4 real-process tests. Final `just fmt`, `just lint`, `just test`, and `just
-  docs-check` each exit 0 with no required local check skipped; the full test
+docs-check` each exit 0 with no required local check skipped; the full test
   gate covers schema-v27 migration/snapshot equality, security/RLS, PostgreSQL
   acceptance, browser contracts, the Rust workspace, and
   Python/Rust/TypeScript/C++ conformance. Immutable-head review, ready PR,
@@ -11499,14 +11500,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   one embedded by `libsqlite3-sys`, and its independent source identity is
   recorded explicitly.
 
-  | Package/source | License or terms | Exact checksum or source identity |
-  |---|---|---|
-  | [`base64 0.23.1`](https://crates.io/crates/base64/0.23.1) / [upstream](https://github.com/marshallpierce/rust-base64) | MIT OR Apache-2.0 | `ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5` |
-  | [`blake3 1.8.6`](https://crates.io/crates/blake3/1.8.6) / [upstream](https://github.com/BLAKE3-team/BLAKE3) | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | `76ae7bad254120e9e4c63bafc385310756f90c484eac0e36b8317cf09cb92a77` |
-  | [`http-body-util 0.1.5`](https://crates.io/crates/http-body-util/0.1.5) / [upstream](https://github.com/hyperium/http-body) | MIT | `23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c` |
-  | [`rusqlite 0.40.2`](https://crates.io/crates/rusqlite/0.40.2) / [upstream](https://github.com/rusqlite/rusqlite) | MIT | `23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3` |
-  | [`libsqlite3-sys 0.38.2`](https://crates.io/crates/libsqlite3-sys/0.38.2) / [upstream](https://github.com/rusqlite/rusqlite) | MIT | `f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8` |
-  | SQLite 3.53.2 `sqlite3.c` bundled inside `libsqlite3-sys 0.38.2` | [Public domain](https://www.sqlite.org/copyright.html) | source ID `2026-06-03 19:12:13 d6e03d8c777cfa2d35e3b60d8ec3e0187f3e9f99d8e2ee9cac695fd6fcdf1a24`; file SHA-256 `0a409f1633283fa31a9126b11fbfd64a1991c5d30defad07e5745d4667f5e23d` |
+  | Package/source                                                                                                               | License or terms                                        | Exact checksum or source identity                                                                                                                                                 |
+  | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | [`base64 0.23.1`](https://crates.io/crates/base64/0.23.1) / [upstream](https://github.com/marshallpierce/rust-base64)        | MIT OR Apache-2.0                                       | `ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5`                                                                                                                |
+  | [`blake3 1.8.6`](https://crates.io/crates/blake3/1.8.6) / [upstream](https://github.com/BLAKE3-team/BLAKE3)                  | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | `76ae7bad254120e9e4c63bafc385310756f90c484eac0e36b8317cf09cb92a77`                                                                                                                |
+  | [`http-body-util 0.1.5`](https://crates.io/crates/http-body-util/0.1.5) / [upstream](https://github.com/hyperium/http-body)  | MIT                                                     | `23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c`                                                                                                                |
+  | [`rusqlite 0.40.2`](https://crates.io/crates/rusqlite/0.40.2) / [upstream](https://github.com/rusqlite/rusqlite)             | MIT                                                     | `23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3`                                                                                                                |
+  | [`libsqlite3-sys 0.38.2`](https://crates.io/crates/libsqlite3-sys/0.38.2) / [upstream](https://github.com/rusqlite/rusqlite) | MIT                                                     | `f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8`                                                                                                                |
+  | SQLite 3.53.2 `sqlite3.c` bundled inside `libsqlite3-sys 0.38.2`                                                             | [Public domain](https://www.sqlite.org/copyright.html)  | source ID `2026-06-03 19:12:13 d6e03d8c777cfa2d35e3b60d8ec3e0187f3e9f99d8e2ee9cac695fd6fcdf1a24`; file SHA-256 `0a409f1633283fa31a9126b11fbfd64a1991c5d30defad07e5745d4667f5e23d` |
+
 - **Security choice:** `base64 0.23.1` adds a default `simd-unsafe` feature.
   Engram does not use its SIMD engines and now disables dependency defaults
   explicitly while enabling only `std`, preserving the existing scalar
@@ -11539,12 +11541,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   platform binaries; all 26 platform tarballs and their individual SHA-512
   integrities are retained explicitly in the same lockfile.
 
-  | Package/source | License | Exact npm integrity |
-  |---|---|---|
-  | [`@noble/hashes 2.3.0`](https://www.npmjs.com/package/@noble/hashes/v/2.3.0) / [upstream](https://github.com/paulmillr/noble-hashes) | MIT | `sha512-oN+QwyX7VSHotibwubG3kpzbwKrfnyR6OOO+3Nk/53ADL7FmgHHz4TgrbaYKvvOw09u6QTx0oiH1cNCIOuN0CQ==` |
-  | [`prettier 3.9.6`](https://www.npmjs.com/package/prettier/v/3.9.6) / [upstream](https://github.com/prettier/prettier) | MIT | `sha512-OpN0zzVdiaiAhxpuuj5efpIS4sY9j7bY6uR5mnj5yPzGkdkjNKSJeUThPb60Jw29QuAZgA4o+/iB49kFiaBX6g==` |
-  | [`tsx 4.23.12`](https://www.npmjs.com/package/tsx/v/4.23.12) / [upstream](https://github.com/privatenumber/tsx) | MIT | `sha512-FDf4L4sYzKtzWYhU/Xm0AQFdTjdIxNo9ElTf2mxXM6k8YMHXzYUe4yODVaXP4V9uMFbVg8c0qyBccK2OOxb45Q==` |
-  | [`esbuild 0.28.2`](https://www.npmjs.com/package/esbuild/v/0.28.2) / [upstream](https://github.com/evanw/esbuild) | MIT | `sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==` plus the lock-recorded platform package integrity |
+  | Package/source                                                                                                                       | License | Exact npm integrity                                                                                                                                 |
+  | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | [`@noble/hashes 2.3.0`](https://www.npmjs.com/package/@noble/hashes/v/2.3.0) / [upstream](https://github.com/paulmillr/noble-hashes) | MIT     | `sha512-oN+QwyX7VSHotibwubG3kpzbwKrfnyR6OOO+3Nk/53ADL7FmgHHz4TgrbaYKvvOw09u6QTx0oiH1cNCIOuN0CQ==`                                                   |
+  | [`prettier 3.9.6`](https://www.npmjs.com/package/prettier/v/3.9.6) / [upstream](https://github.com/prettier/prettier)                | MIT     | `sha512-OpN0zzVdiaiAhxpuuj5efpIS4sY9j7bY6uR5mnj5yPzGkdkjNKSJeUThPb60Jw29QuAZgA4o+/iB49kFiaBX6g==`                                                   |
+  | [`tsx 4.23.12`](https://www.npmjs.com/package/tsx/v/4.23.12) / [upstream](https://github.com/privatenumber/tsx)                      | MIT     | `sha512-FDf4L4sYzKtzWYhU/Xm0AQFdTjdIxNo9ElTf2mxXM6k8YMHXzYUe4yODVaXP4V9uMFbVg8c0qyBccK2OOxb45Q==`                                                   |
+  | [`esbuild 0.28.2`](https://www.npmjs.com/package/esbuild/v/0.28.2) / [upstream](https://github.com/evanw/esbuild)                    | MIT     | `sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==` plus the lock-recorded platform package integrity |
+
 - **Rejected bot heads and future guidance:** PR #129 changes only the root
   adapters dependency group to PyArrow 25.0.1 while the accepted LeRobot slice
   pins, runtime-checks, documents, and emits `pyarrow=25.0.0`; it therefore
@@ -11620,12 +11623,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Branch:** `chore/stabilize-lock-validation-20260820`.
 - **Observed failure:** On unchanged `origin/main` at
   `d716100406bbda54b6b4b16300d1a8323803c078`, both root and Hub-fuzz `cargo
-  generate-lockfile --locked` checks exited 101 after refreshing the crates.io
+generate-lockfile --locked` checks exited 101 after refreshing the crates.io
   index. A disposable regeneration changed only transitive `h2` 0.4.15 to
   newly available 0.4.17; ordinary `cargo metadata --locked` accepted the
   committed graph. This was registry-freshness coupling, not manifest drift.
 - **Decision:** Validate the graph Engram actually committed with full `cargo
-  metadata --locked` at both seams. Keep explicit dependency refreshes under
+metadata --locked` at both seams. Keep explicit dependency refreshes under
   review, preserve Cargo/uv/pnpm manifest-drift negatives, and retain byte
   comparisons around all generated candidate locks. An upstream compatible
   release must not rewrite or fail an otherwise reproducible checkout.
@@ -11724,7 +11727,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Local gate receipt:** On the candidate bytes, the focused security,
   telemetry, Compose, container-digest, image-inventory, policy, dependency-
   fixture, lockfile, and hostile-contract gates pass. Root `just fmt`, `just
-  lint`, `just test`, and `just docs-check` all exit zero when the host's
+lint`, `just test`, and `just docs-check` all exit zero when the host's
   installed Command Line Tools SDK is supplied explicitly; the first lint/test
   invocation stopped only because the C compiler otherwise could not locate
   standard macOS headers. The complete test run includes disposable PostgreSQL
@@ -12393,13 +12396,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   live MySQL; the unfiltered command failed without `127.0.0.1:3306` and is not
   recorded as green.
 - **Real integration:** `ENGRAM_COMPOSE_INTEGRATION=1 bash
-  tests/compose_lifecycle.sh` exited 0 using real PostgreSQL/Temporal
+tests/compose_lifecycle.sh` exited 0 using real PostgreSQL/Temporal
   integration. The lifecycle covered fresh-volume schema setup, service health,
   Temporal namespace creation and persistence across retained-volume restart,
   reset, and cleanup.
 - **Canonical repository gates:** `just fmt` exited 0 and `just lint` exited 0.
   The canonical full run `./scripts/mise.sh exec -- env PATH=... SDKROOT=...
-  just test` exited 0 with `Foundation test gate completed`. The supplied
+just test` exited 0 with `Foundation test gate completed`. The supplied
   `PATH`/`SDKROOT` selected installed Apple command-line tools and macOS SDK
   only; this is not a hosted-environment or hosted-receipt claim.
   `just docs-check` and `git diff --check` also exited 0 after this correction.
@@ -12665,7 +12668,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Completion:** DCO-signed source commit
   `5257b1a20bf2936cec07a28a135046fc19b44bc5`, tree
   `b7c1e3610452831519de7f8e1f4bf230c9afd3e6`, passed `just fmt`, `just
-  lint`, `just test`, `just docs-check`, diff hygiene, the 24-case security
+lint`, `just test`, `just docs-check`, diff hygiene, the 24-case security
   hostile suite, container receipt hostile tests, and static container digest
   verification. The complete arm64 container traversal ran all ten images and
   exited 1 with only `minio`; this is the expected partial-remediation result,
@@ -12706,7 +12709,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `34edd7cbb95cd31dbb760f1f35ffc0cfdf1f2321`, tree
   `ab55fef01c76508473c44e8f03699f294f86994f`. Its exact pre-commit tree content
   passed `just fmt`, `just lint`, `just docs-check`, `just test`, and `git diff
-  --check`; the post-commit DCO gate passed all three contribution commits. The
+--check`; the post-commit DCO gate passed all three contribution commits. The
   full test gate included disposable PostgreSQL acceptance, all
   Rust/TypeScript/Python/C++ suites, cross-language conformance, and property
   smoke. The focused 24-case security baseline, container receipt hostile
@@ -12956,10 +12959,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Validation:** The remediated tree passed the full 24-case CI security suite,
   38 workflow mutation cases, repository structure, the static verifier, and
   the license lane over 360 repository packages plus the NATS manifest. `just
-  fmt`, `just lint`, `just test`, `just docs-check`, and diff hygiene passed;
+fmt`, `just lint`, `just test`, `just docs-check`, and diff hygiene passed;
   the full test gate included disposable PostgreSQL, four-language conformance,
   security negatives, and property smoke and ended with `Foundation test gate
-  completed.` An initial format invocation could not resolve the already-
+completed.` An initial format invocation could not resolve the already-
   installed worktree `.venv/bin/clang-format` from this shell; the exact rerun
   with that directory on `PATH` passed.
 - **Evidence boundary and future guidance:** Repository URLs are derived from
@@ -12990,7 +12993,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   in one policy step. Removal or drift now fails the local contract checker.
 - **Network edge case and decision:** An initial authoritative replay with the
   first `go list -m all` forced offline failed because no-argument `go mod
-  download` intentionally omits metadata for twelve graph-only modules. The
+download` intentionally omits metadata for twelve graph-only modules. The
   verifier now permits one pinned-proxy/checksum-database resolution, then
   requires an identical second module-list result with Docker networking
   disabled. The final list, build, verification, version, and graph operations
@@ -13000,7 +13003,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   CI security tests, 40 workflow mutation tests, repository structure, static
   manifest validation, and the license lane over 360 repository packages plus
   the NATS manifest. Root `just fmt`, `just lint`, `just test`, `just
-  docs-check`, and diff hygiene also pass before the next immutable freeze; the
+docs-check`, and diff hygiene also pass before the next immutable freeze; the
   full test gate includes disposable PostgreSQL, four-language conformance,
   security negatives, and property smoke.
 - **Completion and guidance:** This closes the second-review findings, not
@@ -13147,7 +13150,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   admission decision.
 - **Observed validation and next gates:** Exact authenticated archive and
   computation replay, `just fmt`, `just lint`, `just docs-check`, `just
-  ci-security-policy`, `just test`, and diff hygiene pass. DCO-commit and rerun
+ci-security-policy`, `just test`, and diff hygiene pass. DCO-commit and rerun
   immutable Standards and Spec review before push. AGPL, transitive
   license/notice, final-image notice, and MinIO choices remain open; Actions
   stay disabled through 2026-08-31.
@@ -13224,8 +13227,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `.cache/ci/security/otel-minimal-final.L7Ir2m`.
 - **Completion and future guidance:** Focused hostile/static/runtime gates,
   `just fmt`, `just lint`, `just docs-check`, `just ci-security-policy`, `just
-  test`, and diff hygiene pass. The full test ends with `Foundation test gate
-  completed.` DCO commit, fixed-head review, ready PR, and merge receipt remain.
+test`, and diff hygiene pass. The full test ends with `Foundation test gate
+completed.` DCO commit, fixed-head review, ready PR, and merge receipt remain.
   Keep M0-011 `TODO` for authenticated minimal Go provenance, remaining
   Temporal/Grafana license/notice closure, explicit Grafana/MinIO decisions, a
   complete ten-image receipt, and hosted evidence only after Actions resume.
@@ -13283,7 +13286,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   container-digest static checks, telemetry contract checks, Ruff, formatting,
   and diff hygiene pass. Final formatting, lint, documentation, security-policy,
   and full root test gates also pass; the root test ends with `Foundation test
-  gate completed.` The image, scan artifacts, source commit, and receipt
+gate completed.` The image, scan artifacts, source commit, and receipt
   identities are unchanged.
 - **Completion and guidance:** This closes the fixed-head P2 only. Preserve the
   receipt as local arm64 evidence, preserve source commit `389424a` in merge
@@ -13789,7 +13792,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   or full campaign completion is implied by these slice reviews.
 - **Verified campaign checkpoint:** Managed `just fmt` and final `just lint`
   passed. The retained full `just test` run completed with `Foundation test gate
-  completed.`, including cross-language conformance and property smoke PASS.
+completed.`, including cross-language conformance and property smoke PASS.
   It began at a3a4ffe while the E-07 remediation was developed; final changed
   surface coverage is the 188b63c 56-test projection suite plus 1.60-second
   PostgreSQL case. A fresh seven-case real-service persistence run at the final
@@ -15056,16 +15059,16 @@ acceptance remain open; PR promotion and merge remain coordinator-owned.
   hostile tests bind unlink-after-open behavior and reject symlinks, FIFOs, and
   non-regular streaming hashes without blocking.
 - **Exact closure:** Source `399 /
-  1d66cc758aa65b64fc533d039d41720dfe178005f9bcfdf5a9c0387b2c7ecc7e`;
+1d66cc758aa65b64fc533d039d41720dfe178005f9bcfdf5a9c0387b2c7ecc7e`;
   graph-only `85`; resolved `485 /
-  24a068571094139a140308dc8e212963b4f6826b48e540c713998c32a8f3c649`;
+24a068571094139a140308dc8e212963b4f6826b48e540c713998c32a8f3c649`;
   graph `5,067 /
-  311e578b7de7530e8c6477b2bf412e326c804c44081ef612ae1f0460eb7772f5`;
+311e578b7de7530e8c6477b2bf412e326c804c44081ef612ae1f0460eb7772f5`;
   amd64 `1,256 packages / 240 modules`; arm64 `1,252 packages / 239
-  modules`; runtime legal files `483 /
-  35e30f23781cfd34c2ab985323dc8f3432dc84dd02fd8c30b200d308176f5198`;
+modules`; runtime legal files `483 /
+35e30f23781cfd34c2ab985323dc8f3432dc84dd02fd8c30b200d308176f5198`;
   legal-name collisions `25 /
-  caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13`.
+caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13`.
 - **Observed validation:** Authoritative generated replay regenerated OCB,
   authenticated 399 source and 85 graph-only identities, checked both compiled
   architectures and legal evidence, cross-built, and passed for 400 modules.
@@ -15128,7 +15131,6 @@ At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge,
   endpoint qualification, Belief permission, Homewalk capture evidence and broader
   task/campaign acceptance remain open; no canonical task status advances.
 
-
 - **E-05 current identity local completion evidence (2026-09-10):** The frozen
   current-identity report passed all37 new exact PostgreSQL selectors and the
   existing native CONFIRM_NEW baseline (38 total,181.7897s). Independent final
@@ -15138,7 +15140,6 @@ At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge,
   [task report](task-reports/E-05-current-native-identity-report.md). Original RED,
   fixture failure, interrupted-run and corrected receipt-checker evidence remain
   preserved. No integrated, native/model, Homewalk or campaign acceptance advances.
-
 
 - **E-05 corrected compatibility receipt (2026-09-10):** Root run24 passed the
   fully qualified existing HUMAN NEW Claim positive (3.81s), completing39 distinct
@@ -15154,7 +15155,6 @@ At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge,
   ownership and require named arbitration before shared operation. The [report](task-reports/NP-GOV-02-native-architecture-decision.md)
   keeps RFC Draft/Pending and original specifications/plans intact; no locked
   decision, task completion, profile activation or qualification is accepted.
-
 
 ## 2026-09-10 — NP-GOV-01 source-review evidence expansion
 
@@ -15186,7 +15186,6 @@ Only documentation/evidence changes. Native runtime activation, policy/model
 promotion, hardware execution, full implementation gates and task completion
 remain outside this delivery.
 
-
 ## 2026-09-10 — Reviewed local slices integrated for combined verification
 
 After PR183 merged at b26c0c1, compose reviewed OTel provenance, Hyper1.11.1,
@@ -15199,7 +15198,6 @@ No canonical task completion, native architecture acceptance or physical/model/
 Homewalk qualification is implied. Independent integration review and exact
 full-gate receipts remain prerequisites to main promotion.
 
-
 ## 2026-09-10 — Combined identity Clippy integration correction
 
 The combined gate passed formatting and shell/source checks, then Clippy reported
@@ -15209,7 +15207,6 @@ complete atomic transaction audits, following existing canonical-owner practice.
 No source check, SQL, lock or await ordering changes. Regenerate C-02 source hashes.
 The integration report preserves the actual failed revision and pending successor
 gates; no qualification or task acceptance is advanced by this cleanup.
-
 
 ## 2026-09-10 — Identity test Clippy correction
 
@@ -15222,7 +15219,6 @@ The integration report retains the failed checkpoint and pending complete gates.
 ## 2026-09-10 — Cryptography50.0.1 focused dependency integration
 
 Maintainer-signed cherry-pick of PR173 preserves original bot history and advances only exact cryptography pins/lock artifacts plus canonical331-member consumer hashes. Isolated Python3.12.13 loaded cryptography50.0.1/OpenSSL4.0.2;136 focused Python tests, exact20-member golden regeneration and Python golden runtime passed. The [bounded report](task-reports/M0-011-cryptography-50-0-1-20260910.md) binds archive receipts to clean testedcdeb6a5 and retains source/license/qualification limits. Independent review, combined full gates and security/release acceptance remain pending.
-
 
 ## 2026-09-10 — Atomic exact world-record diff prerequisite
 
@@ -15248,7 +15244,6 @@ Applied PR171 with maintainer cherry-pick sign-off, preserving original bot attr
 
 Clean dab9068 passed50 Rust tests, four actual CLI UUID refusals and separate locked fuzz compilation. Initial PostgreSQL attempt15 failed before test startup due to an unavailable old image; owned image provenance and successful pinned retry18 remain separately archived. Independent source Spec/Standards reviews are clear. The [bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) retains exact tested source, failures and pending combined gates/security/release scope. Documentation delivery preserves runtime bytes and original preparation evidence; no M0-011 completion or main merge claim.
 
-
 ## 2026-09-10 — World-memory and dependency slices composed
 
 Compose reviewed PR190/191/192 above the frozen first integration. Three ledger
@@ -15258,7 +15253,6 @@ The [integration report](task-reports/NP-INTEGRATE-02-memory-and-dependencies.md
 retains source/composition receipts and explicit pending combined gates.
 No E-07 completion, native architecture acceptance or field/model qualification
 is implied; earlier specifications and runtime evidence remain intact.
-
 
 ## 2026-09-10 — Inspector current world-read source checkpoint
 
@@ -15336,7 +15330,6 @@ DCO merge244ff5c preserves recording ledger prefix plus the unchanged storage
 increment. Full gates remain explicitly unrun for this docs-only composition;
 no implementation/parity/device acceptance is advanced.
 
-
 ## 2026-09-10 — Native measurement explanations pending delivery
 
 Extend the internal Inspector MemoryRead owner with optionally installed retained
@@ -15355,13 +15348,11 @@ regeneration, formatting, lint/full tests/persistence and durable signed deliver
 remain pending. This is not full E05/E07 acceptance, public transport/DTO,
 qualified native Claim/Belief, architecture approval or empirical field proof.
 
-
 ## 2026-09-10 — E-07 measured Inspector read validation delivery
 
 Signed executable source `cf01b9755bfec1d67e4def7482a2935a79e02b38` passed lint, nine registered measured PostgreSQL cases within the full test prefix, recovered property validation, and seven persistent-demo tests. The full `just test` command remains FAIL after a shared-cache property executable wrote reports under its prior build worktree. Rebuilding only that package and rerunning the exact final property step passed on unchanged clean source. Independent Standards/Spec recovery reviews support aggregate coverage without repeating the successful prefix; no single full-command PASS is claimed.
 
 The append-only evidence preserves original failures, source snapshots, reviews, recovery provenance and 215 verified members; archive SHA256 `cdf1ba06750f698e5512ca40d633b6501c0751f1a73f0acd689e9899c896e8ed`. See [task report](task-reports/E-07-native-measured-read-20260910.md). This delivery adds documentation/evidence only after tested source; no additional full suite run for that documentation delta. Public DTO, canonical native Belief/Claim, Homewalk/device and native architecture approval remain pending.
-
 
 ## 2026-09-10 - NP-GOV-01 adapter source review increment
 
@@ -15377,7 +15368,6 @@ delivery remain pending. No architecture or policy approval inferred.
 
 Both frozen-candidate review axes completed with zero outstanding findings. Standards independently checked 14 archive members, unchanged prior183 rows, exact196 union and append-only ledger; Spec checked mappings and source-only acceptance boundaries. Coordinator corroborated two full pinned transport bodies,353 lines, without runtime. New source-review count is196/2513,2317 still missing; no implementation, architecture or device qualification inferred. Full review texts retained in NP-GOV-01-adapter-review-20260910.md.
 
-
 ## 2026-09-10 - NP-GOV-01 vendor lifecycle source review increment
 
 Additive source-only review of 15 pinned vendor lifecycle/topology/manifest files,
@@ -15391,7 +15381,6 @@ delivery remain pending. No architecture or policy approval inferred.
 ### NP-GOV-01 vendor census independent review receipt
 
 Frozen211candidate passed both documentation review axes with zero outstanding findings. Standards verified archive/union/history; Spec verified mappings and source-only qualification limits. Coordinator independently read611lines across completeA750 and specifiedPiper sections, with pinned source identity checks. Full review texts retained in NP-GOV-01-vendor-review-20260910.md.211/2513sourceplans reviewed,2302missing; no product runtime, physical authority, native architecture approval or SDK qualification inferred.
-
 
 ## 2026-09-10 — Native current identity read pending delivery
 
@@ -15411,13 +15400,11 @@ persistence, final review additions and durable DCO delivery remain pending.
 No full identity alternatives, public DTO/transport, positive native Belief,
 root independence, model/policy or native architecture approval is inferred.
 
-
 ## E-07 Inspector native identity — final local gates and evidence
 
 Clean source `9015b7863a69647e6265bc51e3538109b4f9c29a` passed final lint (58.242s), full test (1946.812s) and explicit persistence (7 cases,87.812s test/88.047s runner), unchanged before/after. The actual Inspector consumes current mapping without a MeasurementProfile and refuses reversed/unavailable lineage; no positive native qualification or read repair. The [task report](task-reports/E-07-native-identity-read-20260910.md) retains the verified246-member archive (SHA256 `05a9f310e6be0860ddcfd02e9179332a63c78a0209f89c9c5a7464fba9d16fa4`), original failures/reviews, exact source/environment and honest skipped/acceptance boundaries. Delivery review and merge remain separate; no full E07, Homewalk/device/native architecture acceptance. Documentation-only publication does not rerun runtime gates.
 
 Final independent Standards and Spec delivery reviews found zero actionable findings; their complete text and hashes are retained in the task report. Both verify the bounded claim and final local evidence; no broader task or native acceptance is inferred.
-
 
 ## 2026-09-10 — Observation lineage and uncertainty RFC draft
 
@@ -15433,7 +15420,6 @@ count remains zero. Proposed tests and full runtime gates are NOT RUN for this
 assigned documentation-only prerequisite. Maintainer review/decision and DCO
 delivery remain pending; no native architecture or qualification is accepted.
 
-
 ### Observation lineage RFC Draft review
 
 Independent Standards and coordinator Spec reviews of the original three-path
@@ -15442,7 +15428,6 @@ hashes are appended to the task report; prior ledger/report history and the RFC
 proposal are preserved. Review covers a Draft discussion artifact only, not
 acceptance, schema/encoding decisions, implementation, runtime or native/policy
 approval. DCO and draft PR delivery remain pending.
-
 
 ## 2026-09-10 — Integrated product status audit
 
@@ -15457,13 +15442,11 @@ recovery limits. Independent review and delivery pending.
 
 Independent Standards and Spec reviews of the integrated status addendum reported zero actionable findings. Full review text is retained in the task report; the reviewed addendum remains unchanged. DCO source checkpoint and remote delivery follow separately.
 
-
 ## Lineage RFC strict documentation link correction
 
 CRC integration lint caught ten valid repository paths that fall outside MkDocs documentation files. An isolated strict build reproduced the ten warnings; changing only the ten URL destinations to the RFC original source revision made it pass. The [task report](task-reports/DOCS-lineage-source-links-20260910.md) retains original RFC bytes, red/green logs and exact target hashes. No warning suppression, proposed semantics or approval change. Review/delivery pending; CRC final gates still pending.
 
 Both independent review axes found zero actionable findings. Final documentation checks passed; full reviews are retained in the correction report. The CRC lint failure remains preserved and its runtime gates remain pending.
-
 
 ## 2026-09-10 - CRC1.5.1 focused consumer validation
 
@@ -15482,11 +15465,9 @@ preparation/failure/review evidence and six-path freeze are preserved externally
 
 CRC candidate02e98453 passed corrected lint, full just test (1930.697s), and explicit persistence7tests; clean source unchanged. Added111-member archive with original failures/source/review/provenance and verified member manifest; full details and limits in M0-011-crc32fast-pinned-validation-20260910 report. No M0-011 completion, hosted/hardware/platform or policy approval inferred. Final delivery review/merge pending.
 
-
 ### 2026-09-11 — M0-011 BLAKE31.8.7 resolver checkpoint (not delivered)
 
 Prepared seven exact pins on unmerged CRC base02e98453, adapting Dependabot PR166 head2f4b90f with original attribution. Root-authorized metadata-only root/fuzz resolution passed; parsed closure confirmed only BLAKE3 and unused arrayref removal, retaining CRC1.5.1 and all unrelated package records. Canonical C02 generation/check passed342 members. No candidate tests, full gates, security clearance, commit/push, M0-011 completion or platform qualification claimed. See [task report](task-reports/M0-011-blake3-1-8-7-20260910.md) for primary checksum/VCS evidence and pending acceptance.
-
 
 ### 2026-09-11 — BLAKE3 narrow validation (candidate only)
 
@@ -15495,7 +15476,6 @@ Exact07 source passed9 core integrity and1 telemetry keyed identity tests, zero 
 ### 2026-09-11 — BLAKE3 candidate checkpoint review
 
 Independent Standards and Spec checkpoint17 reviews found zero actionable findings; complete reviews are retained in the candidate task report. Root strict documentation build/link/self-tests and whitespace checks passed. Narrow runtime evidence remains9 core integrity,1 keyed telemetry and Python/Rust comparison only. Full lint/test/security and merge acceptance remain pending; no task status or approval changed.
-
 
 ## 2026-09-11 — rcgen 0.14.10 prepared dependency candidate
 
@@ -15506,7 +15486,6 @@ No test/build/runtime or full gates run; fixture certificate behavior requires
 actual identity/mTLS/HTTPS tests before delivery. [Task report](task-reports/M0-011-rcgen-0-14-10-20260911.md)
 retains source/license provenance, setup failures and exact metadata receipts.
 M0-011 remains TODO; independent review, signed delivery and acceptance pending.
-
 
 ### 2026-09-11 — rcgen narrow validation checkpoint
 
@@ -15523,14 +15502,11 @@ pending; no M0-011, hosted or production-identity acceptance inferred.
 
 Root observed clean combined `896b2fc32ce776a132e5ed0ed0dc616db3334493` pass lint (101.701 seconds), the complete test command (1967.615 seconds), and explicit persistence (89.182 seconds), with unchanged source. Added the verified 193-member combined evidence archive and separate 36-member current MinIO diagnostic archive; original failures and historical checkpoints remain retained. Both dependency task reports now carry exact results, provenance and limits. The separate MinIO adjudication failed with 69 actionable occurrences / 59 IDs; passing dependency tests do not complete M0-011 or authorize remediation/policy changes. This successor is documentation/evidence only, with no changed pins, locks or implementation. See the [BLAKE3 report](task-reports/M0-011-blake3-1-8-7-20260910.md) and [rcgen report](task-reports/M0-011-rcgen-0-14-10-20260911.md).
 
-
 Final combined dependency delivery review: both independent axes reported zero findings. The initial Spec review capacity failure was resolved by a completed retry; the review texts and hashes are retained in both task reports. Runtime source remains unchanged from tested 896b2fc. MinIO security acceptance remains failed and unresolved.
-
 
 ## Integrated planning status update — 11 September 2026
 
 Added a new [dated status supplement](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-11.md) and [task report](task-reports/PLAN-integrated-status-20260911.md) at delivered main `618e7c4`. Original planning bytes remain intact. Delivered behavior, draft PR206/207, pending independent review, failed MinIO gate, device/decision gates and unsized forecast remain distinct. No implementation or acceptance change.
-
 
 Correction after PR206 delivery: main f176c1b148e3781b61eaef2533ebf9f26031ffe5 now includes the validated combined dependency branch and both completed independent reviews. The preceding status entry remains its historical checkpoint. PR207 remains a candidate; MinIO, device and decision gates remain open.
 
@@ -15548,11 +15524,9 @@ On unchanged preparation source, Python and TypeScript language gates passed 2 t
 
 Both independent frozen17 reviews report zero actionable findings; exact texts and hashes are appended to the [task report](task-reports/M0-011-language-runtime-20260911.md). Receipt18 documentation links, selftests and strict MkDocs PASS in3.572 seconds with source unchanged. Seven non-document candidate files retain reviewed06/17 identities. Full lint/test, four-language/security and signed delivery remain pending; no merge or M0-011 completion claim.
 
-
 ## Language dependency final validation — 11 September 2026
 
 Clean source 28ef5ad passed formatting, manifest verification, lint, full tests (1985.843 seconds) and seven explicit persistence tests (87.157 runner seconds). The [task report](task-reports/M0-011-language-runtime-20260911.md) links the verified 250-member evidence archive, retaining both original full-test setup failures and exact cache/integration corrections. Exercised four-runtime goldens agree; no coverage, security, hardware or native acceptance is inferred beyond recorded scope. Final documentation review and delivery remain pending.
-
 
 Language dependency final review: both axes reported zero findings. Terminal evidence scope, original failures and both final review texts/hashes are retained in the task report. Final documentation checks passed; no source or acceptance-policy change follows the tested commit.
 
@@ -15572,7 +15546,6 @@ Clean d76e928 passed formatting, manifest verification, lint, complete tests (21
 
 Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and [planning report](task-reports/PLAN-r1-remaining-work-20260911.md) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
 
-
 ## 2026-09-11 — Native identity consumer implementation checkpoint
 
 Implemented an import-scoped Inspector identity explanation and retained review
@@ -15588,7 +15561,6 @@ pending. This is a bounded E-07/IP-M02 implementation, not full campaign/native
 acceptance. Homewalk bridge ownership remains with the other Codex via Homewalk
 PR65; no producer, device, policy or real-site result is inferred.
 
-
 ## 2026-09-11 — Native identity consumer terminal validation
 
 Clean add36b58 passed repository lint, the complete test gate (2242.721 seconds)
@@ -15600,7 +15572,6 @@ is documentation/evidence only; final delivery review and merge remain pending.
 Broader E-07/R1, real Homewalk capture, hardware and MinIO security acceptance
 remain open. Homewalk bridge implementation stays with the other laptop's Codex.
 
-
 ## 2026-09-11 — Measurement consumer tracer checkpoint
 
 Started the bounded E-07/IP-M06 measurement explanation consumer from delivered
@@ -15610,7 +15581,6 @@ examples preserving unknown uncertainty and exact source/artifact provenance.
 The [task report](task-reports/E-07-measurement-consumer-20260911.md) separates
 setup failures from product failures; implementation, gates and delivery remain
 pending. No positive canonical observations or Homewalk bridge work is claimed.
-
 
 ## 2026-09-11 — Measurement consumer reviewed checkpoint
 
@@ -15623,7 +15593,6 @@ The [task report](task-reports/E-07-measurement-consumer-20260911.md) retains or
 failures and browser replay limitations. Full tests, persistence and delivery remain
 pending. This does not close full E-07, native qualification or Homewalk bridge work.
 
-
 ## 2026-09-11 — Measurement consumer terminal validation
 
 Clean84ce309 passed the complete test gate in2101.647 seconds and all seven explicit
@@ -15633,7 +15602,6 @@ archive, exact command/log hashes, implementation-byte equivalence to lint34, tw
 post-lint documentation appends, original failures and four historical body gaps.
 This is evidence/documentation only; final delivery review and merge remain pending.
 Full E-07/R1, positive qualification, Homewalk/device and MinIO acceptance stay open.
-
 
 ## 2026-09-11 — Public explanation client in progress
 
@@ -15646,7 +15614,6 @@ have narrow passing evidence in the
 A real configured-owner TCP/CLI test is prepared but unrun pending the shared
 runtime lease. Full E-15/R1, evidence resolution, root gates and delivery remain
 open. Homewalk bridge implementation stays with the other laptop.
-
 
 ## 2026-09-11 — Public explanation client terminal validation
 
@@ -15663,7 +15630,6 @@ Documentation checks, final delivery review and PR214 merge remain pending.
 This bounded SDK/CLI acceptance does not close full E-15/R1, real Homewalk capture,
 positive native qualification or MinIO acceptance; bridge work stays on the other laptop.
 
-
 ## 2026-09-11 — Native source evidence consumer in progress
 
 Implemented an additive import/Event/reference-ordinal metadata read through the
@@ -15677,7 +15643,6 @@ Actual configured-owner and grant/consent race tests compile but have not yet ru
 under PostgreSQL. Root gates, full acceptance and merge remain pending. The SDK
 predecessor is still validating; Homewalk bridge implementation remains with the
 other laptop. Full E-07/E-15/R1 and decoded-media/positive qualification are open.
-
 
 ## 2026-09-11 — Evidence owner runtime checkpoint and SDK delivery
 
@@ -15777,7 +15742,6 @@ validation archive; the task report records exact hashes and scope. Historical
 P3 commit-prefix closure still depends on actual E-15-prefixed DCO squash delivery.
 No implementation, protocol, policy or acceptance boundary changed in this append.
 
-
 ## 2026-09-11 — M0-011 Ruff compatibility candidate (pending delivery)
 
 Prepared isolated task/M0-011-ruff-20260911 at3a9ab62: Ruff0.16.6 with explicit prior59-rule baseline, actual26-diagnostic default RED, identical old/new enabled codes and hostile E4/E7/E9/F controls, telemetry31 tests plus33/7/5 contract controls PASS, canonical342-entry manifest regenerated. Exact report: docs/task-reports/M0-011-ruff-20260911.md. No application/test behavior edits, shared runtime, full gates, commit or merge; independent reviews and delivery pending.
@@ -15791,7 +15755,6 @@ parsed scope15 passed. The bounded five-path Ruff delta and 59-rule baseline are
 unchanged. Earlier clean f7 formatting10/lint11 passes retain their original
 source identity. Final integrated gates, explicit persistence and delivery remain
 pending; see `docs/task-reports/M0-011-ruff-20260911.md` and retained stage evidence.
-
 
 ### M0-011 Ruff: terminal local gates and retained evidence
 
@@ -15807,7 +15770,6 @@ source recovery, prerequisite bundle boundaries and historical evidence limits.
 Packaging false-positive and derived-audit corrections did not rerun or change
 product gates. Final documentation review and DCO delivery remain separate;
 this does not complete M0-011, MinIO, Homewalk or R1.
-
 
 ### M0-011 Ruff: final delivery reviews
 
@@ -15871,7 +15833,6 @@ persistence, delivery review/archive and merge remain pending. No runtime ran
 during integration; no DB/producer restart, Homewalk bridge/X-01, positive native
 qualification or completed E-03/E-15/R1 is inferred. See the cold-client task report.
 
-
 ### E-03 native installed-client database restart preparation
 
 Prepared a separate owned-container/volume PostgreSQL-process restart composition
@@ -15886,7 +15847,6 @@ acceptance, broad lint/full/persistence, final review and delivery remain pendin
 See `docs/task-reports/E-03-native-db-restart-20260911.md`; Homewalk producer/outbox
 remains owned by the other laptop. No full E-03/IP-M01/R1 or crash-durability claim.
 
-
 ### E-03 database-restart preparation review correction
 
 Frozen30789339 review found a missing helper success JSON field required by Rust
@@ -15896,7 +15856,6 @@ acceptance-support gaps; eight helper checks pass. Unknown/unverified resources
 remain undeleted and now fail the harness. No production behavior or actual
 DB/Hub runtime result is inferred; original evidence and first commit retained.
 See the E-03 native-db-restart report; final database acceptance remains pending.
-
 
 ### E-03 database restart: correct public unavailability evidence
 
@@ -15908,7 +15867,6 @@ mocked sockets/commands only; original false-probe evidence remains historical.
 No Rust, production or real DB runtime result changed. Actual acceptance remains
 pending; see E-03 native-db-restart task report.
 
-
 ### E-03 DB restart: pin dedicated published endpoint after actual failure
 
 Actual focused50 failed on clean68f575f after a real PostgreSQL stop/start because
@@ -15917,7 +15875,6 @@ Both owned resources cleaned up successfully. Dedicated mode now uses one explic
 OS-selected loopback host port; bind contention fails closed. Ordinary publication
 and Rust assertions remain unchanged. The real50 failure is retained; corrected
 runtime acceptance remains pending. See the E-03 native-db-restart task report.
-
 
 ### E-03 focused installed-client/database-process restart observed
 
@@ -15932,7 +15889,6 @@ This is synthetic graceful DB/receiver restart composition, not Homewalk produce
 positive qualification or full E-03/IP-M01/R1. Future integrated broad gates remain
 pending. Exact report: docs/task-reports/E-03-native-db-restart-20260911.md.
 
-
 ### E-03 installed cold client: combine database restart and delivered Ruff
 
 Fast-forward16 incorporates e867db0 (code876a876): actual focused55 passes one
@@ -15946,7 +15902,6 @@ final combined fmt/lint/full/persistence and delivery follow on frozen source.
 No Homewalk producer/outbox, crash-durability, positive native qualification or
 whole campaign completion is claimed. See both E-03 task reports for exact scope.
 
-
 ### M0-011 Ruff: preserve oversized delivered archive in raw-byte parts
 
 Actual PR21263ad97e uses the required M0-011 DCO squash; the historical subject
@@ -15957,7 +15912,6 @@ Following ARCHIVE_STORAGE.md, two ordered raw-byte parts preserve the exact
 original gzip stream/SHA256 and all764 manifest members. Separate storage index
 retains original Git/source identity; no evidence removal/recompression or scanner
 policy change. Final combined gates follow; original failure history is retained.
-
 
 ### E-15 installed import status preparation
 
@@ -15971,7 +15925,6 @@ but await parent's runtime lease. No new endpoint/validator/authority/lineage,
 Homewalk bridge, whole task completion or delivery claim. Exact report:
 `docs/task-reports/E-15-import-status-20260911.md`.
 
-
 ### E-03/E-15: integrate installed status into the cold restart journey
 
 Merge28 retains original ledger conflict stages; resolution29 keeps the complete
@@ -15981,7 +15934,6 @@ binary commands and transport/authority semantics remain intact. Existing owner
 and both process-restart cases now assert exact status, unchanged inventories
 and revocation. Final combined gates are pending; one final suite covers this
 coherent installed progress/recovery slice and the exact evidence-storage fix.
-
 
 ### E-03/E-15 installed status: actual combined restart proof
 
@@ -15994,11 +15946,9 @@ The E-15 status report records hashes and source scope. Standards READMEP3 is
 corrected to describe actual package syntheticGET coverage; no runtime behavior
 changed. Canonical manifest/final gates and final-source distributable follow.
 
-
 ## E-03/E-15 — installed import status and actual cold process acceptance, final validation — 2026-09-12
 
 Frozen ef74630 passed final fmt37/lint38/full39 and seven/no-skip persistence40 on clean unchanged source. Full39: 402 explicitly selected PG cases (367 + 35), 526 ordinary ignored declarations and 1114 raw skip-pattern lines kept distinct; four-language conformance/property completion observed. Exact ef wheel/sdist and 1,195-member/128-receipt archive retained in six raw parts under the existing 5 MiB scanner bound. Historical failures, source variants and corrected review findings remain explicit, including read-only parser/bundle preparation failures. Delivery changes are reports/evidence/storage only; product/test/config bytes remain ef. Synthetic receiver/DB restart and current refusal proof does not complete real Homewalk producer/capture, qualification or whole E03/E15/R1. Other laptop retains bridge/outbox ownership.
-
 
 ### 2026-09-12 — E-03 final delivery review closure
 
@@ -16008,11 +15958,9 @@ Both independent delivery axes report no new blockers on clean c57471c against t
 
 Corrected stale compiled content after changed task/API/query inputs with the existing request-generation gate and abort signal. Actual Node lifecycle RED retained; six final compiler tests and real headed-browser fixture-edit clearing passed. Existing exact request assertion caught signal:undefined during preparation and remains unchanged. No native/authority/task promotion; broad root gates, independent review and delivery pending. See `docs/task-reports/M6-007-compiler-result-invalidation-20260912.md`; external evidence `/tmp/engram-compiler-invalidation-20260912/`.
 
-
 ### 2026-09-12 — M6-007 bounded compiler invalidation validation
 
 Existing compiler inputs now clear stale results and reject late response/status/busy updates through the shared generation guard. Six focused Node tests and actual fixture DOM proof pass; final fmt12/lint13/full14 pass on clean unchanged7daad1c. Delivered PR217 is integrated with source equality and exact ledger append preservation. Archive `engram-compiler-invalidation-validation-20260912.tar.gz` (3000938bytes, SHA256 756149584476f90eb3b48549b57bc24444d8e823b1209410b6e316a701695104) retains failures, source/review identities, 138members and 18matching receipt/log pairs. PREP-SPEC-01 parent-archive duplication was corrected before execution, with originals preserved. Native/context/qualification and full M6-007/E08/R1 remain open; no hosted or new explicit persistence result is claimed.
-
 
 ### 2026-09-12 — M6-007 compiler delivery review closure
 
@@ -16024,16 +15972,13 @@ readback metadata, report and check bodies are retained in
 lookup error is preserved. Root gates remain bound to clean7daad, early UI evidence
 retains its limits, and full M6-007/E08/R1/native/hosted acceptance remains open.
 
-
 ## 2026-09-12 — M0-011 maintained S3 proposal retention
 
 Retained the reviewed unaccepted Seaweed replacement RFC, brief, exact19-body planning index and original/corrective reviews/history in a docs-only branch based on e865be7. Added a portable discovery-path mapping; explicitly not a complete runtime/security/license admission archive. Current MinIO route, policy, owners and task status remain unchanged. Prior GET500 and corrected cross-compilation terminology remain visible. Scoped checks follow in the task report/external receipts; broad/runtime/hosted gates and root integration are pending. No adoption approval or new compatibility result claimed.
 
-
 ## 2026-09-12 — M0-011 planning retention review evidence
 
 Retained both zero-finding independent reviews of clean e7e9a4e and original scoped receipts/logs in the planning packet delivery-evidence manifest. Prior source and draft bytes are preserved; failures/patch-context whitespace remain explicit. Final narrow clean-head scans follow externally. No recursive snapshots, integration/runtime/hosted acceptance, owner designation or storage adoption is claimed.
-
 
 ### 2026-09-12 — M0-002 bounded PostgreSQL selector identity preparation
 
@@ -16048,7 +15993,6 @@ to the full suite. PostgreSQL and final gates remain pending parent-owned
 validation; M0-002/task and production identity semantics remain unchanged.
 See `docs/task-reports/M0-002-pg-build-identity-20260912.md`.
 
-
 ### 2026-09-12 — M0-002 formatter and immutable evidence storage repair
 
 Historical clean267 guard-cost16 and actual two-selector PostgreSQL17 pass remain
@@ -16061,11 +16005,9 @@ failure evidence remain external. Canonical manifest is regenerated; no policy,
 formatter, selector, source-identity behavior or task state changes. Root final
 review/gates remain pending; no full-suite savings is extrapolated.
 
-
 ### 2026-09-12 — M0-002 final bounded PG harness validation
 
 Clean unchanged e5fde900f35703150dd90c726132ad7c40c2602d passes focused21/fmt22/lint23/full24. Exact archive 1ec899234d40306b8c7939df540179eed26fb40970b9415d4808a2778ac2180c retains 290 members, original raw failures/source limitations, formatter18 mutation, reviews and source integration. Historical7daad A/B and267 cost/PG proof remain separate; no whole-suite speed or new explicit persistence claim. Incremental source requires delivered5d806. Auxiliary text and final stored-tree scans retain separate scope. Stored review bodies use rawtext names; no formatter/policy/production authority change.
-
 
 ### 2026-09-12 — M0-002 final independent review records
 
@@ -16383,3 +16325,35 @@ This publication updates documentation/inventory only. No current participant
 consent, producer/device acceptance or qualified memory is inferred. Unsigned
 app-profile verification, candidate-free HUMAN OBJECT/PLACE teaching, qualified
 observation/history and both joint loops remain unfinished; LOOP-A/B NOT_RUN.
+
+### 2026-09-13 — E-05 unsigned app source composition
+
+Implemented the explicit 8f app assertion, v3 installed native/current-consent
+profiles and receiving opt-in, reusing the public source-only import/evidence
+lifecycle. Native NOT_CONFIGURED stays distinct from signed source provenance.
+The Hub composes the ten original documents with declared inventory, exact
+primary/sidecar/index closure, complete MCAP headers/clocks and raw RGB,
+historical acquisition/privacy/stop/terminal records and checkpoint ranges.
+Authenticated source registration selects the parser; existing current policy,
+consent, installation and evidence rechecks remain mandatory. Blocking app work
+uses the cancellation-safe three-work limit shared with selected evidence.
+
+Original August producer bytes and separately labeled auxiliary inputs are
+retained under the existing supplied-original approval with exact provenance.
+The formatter initially changed JSON bytes; the resulting DocumentMismatch was
+retained, originals restored, and narrow formatting exclusions plus a provenance
+test now preserve them. Rebuilt contradictory device/privacy/time and attachment
+media declarations pass generic native material checks and are rejected by the
+new composition. Rehashed invalid checkpoint sequences/ranges/scope/seals and
+transactions are refused. Earlier malformed-oracle and Clippy failures remain
+in the task report; final pre-review fmt and lint pass. Full test and independent
+Standards/Spec review are pending this checkpoint.
+
+Draft baseline 17 records canonical comment changes with unchanged descriptor
+wire hash. The explicit catalog discrepancy and unavailable original-path
+preimages remain documented; no generated-catalog equivalence, current consent,
+native recovery, physical capture or model qualification is inferred. Homewalk's
+reported database restart on 8e58ce4/schema 42 and SDK 2e95f4a is acknowledged.
+New current-time producer input and its exact new source pin remain external
+integration requirements; candidate-free HUMAN/identity and qualified observation
+semantics remain unfinished. Both joint LOOP-A/LOOP-B remain NOT_RUN.

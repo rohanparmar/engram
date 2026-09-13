@@ -140,6 +140,59 @@ existing bindings and both current MemoryRead/EvidenceRead grants; they do not
 repair missing bindings. The static catalog configuration is not participant
 consent or a substitute for either Homewalk read grant.
 
+## Explicit unsigned app source profile
+
+Receiving `engram.local-homewalk-receiving/v3` requires all three explicit
+booleans: `human_teaching_assertions`, `aa9_source_verification`, and
+`app_source_verification`. Set the latter to true for
+`POST /v1/homewalk/source-verifications/8f16d1b` with transport header
+`engram.homewalk-app-source-admission/v1`. The original signed Event must use
+schema `homewalk-source-verification-8f16d1b-v1`, payload version
+`engram.homewalk-source-verification/v3` and native profile
+`homewalk-8f16d1b-app-verification/v1`. See the
+[app admission contract](../../../api/homewalk-app-source-v1.openapi.yaml).
+
+For source import, supply the complete `native_import` fields above with
+[installation v3](../../../config/schema/homewalk-native-installation-v3.schema.json)
+and [consent authority v3](../../../config/schema/homewalk-current-consent-authority-v3.schema.json),
+both pinning source `8f16d1ba6fe126491ec7607e3101cafb6a4f423d`. Native package
+authentication must be NOT_CONFIGURED (1); the installation requires
+SignedExport and refuses HMAC input. Source signatures and current permission
+are independent requirements. Distinct authority bytes require a legitimate
+signed enrollment under that authority; no old enrollment is converted.
+App consent source/command wrappers use v2 as described in
+[the local operator](local-operator.md#original-consent-sources-and-signed-journal-commands).
+Inspector loading remains read-only.
+
+The existing source-only import/evidence paths and v1 request/receipt hashes are
+reused. The authenticated retained Event registration selects app versus aa9
+composition without parser fallback. The app composition verifies the ten native
+documents plus original source inventory, all 15 MCAP channels (including empty
+ones), headers/clocks, raw RGB extraction, acquisition/privacy context, terminal
+receipts and original checkpoint byte ranges. Its limits include 128 distinct
+original hashes, 64 MiB original/archive bytes, 1 MiB inventory, topic payload
+caps and three concurrent blocking material/projection operations. Cancellation
+does not release a permit while its blocking work continues. Current consent,
+source policy, installation and evidence are rechecked before release.
+
+The pinned producer declares catalog `0da8d72a5c5f51df9e2c502b0c57bb4fa0b1ff19db11bdfd1be5b16fb53d0202`
+in Swift and original records, while its generated catalog declares
+`d0157a049adf53dd46e0d422531637eb1cc2b3893124fc15d090b45800f3300c`.
+This closed compatibility profile retains that discrepancy and checks exact
+topic mappings plus descriptor `d790cb97c0decda739fc2ad335b34cb2469bc0a15cec61a08df021df81d2d583`.
+It does not assert that the two catalog hashes are equivalent. Original path
+preimages for capability/checkpoint scope are unavailable; recorded equality
+and checkpoint byte consistency do not establish native recovery or authority.
+Unbounded clock uncertainty stays unbounded. No image points become geometry,
+and no opaque system checkpoint becomes a registered or qualified model.
+
+The retained August 8f publication is historical and its original consent has
+expired. Its pure material interoperability test is distinct from a configured
+current SOURCE_VERIFIED run, which requires a new legitimately authorized input.
+Later Homewalk source commits need their own accepted pin; changing a build
+string is not an upgrade path. Candidate-free teaching, qualified observation
+and joint LOOP-A/B remain unfinished.
+
 ## Credential and file boundary
 
 Native mode requires distinct app-only and receiver-only PostgreSQL logins on

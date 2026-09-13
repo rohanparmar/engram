@@ -8,9 +8,11 @@ use super::{
     Transaction, VerifiedNativeDocumentBytes, VerifiedNativeMemberBytes,
 };
 use crate::homewalk::admission::imports::{evidence_failure_value, ImportEvidenceVerifier};
-use crate::homewalk::admission::native_evidence::PreparedEvidence;
+use crate::homewalk::admission::native_evidence::{PreparedEvidence, SOURCE_INDEX_LIMITS};
 use crate::homewalk::admission::native_sources::resolve_source_import_for_access;
 use crate::homewalk::admission::{NativeEvidenceSelection, SourceImportEvidence};
+use crate::homewalk::app_source_material::verify_app_source_material;
+use crate::homewalk::native_profile::NativeProfile;
 use engram_core::homewalk_native_material::verify_aa9_native_material;
 use engram_core::proto::{HomewalkSourceImportPhase as Phase, HomewalkSourceImportReceipt};
 use engram_mcap_adapter::projection::ExactMcapProjection;
@@ -152,8 +154,8 @@ impl NativeImportOwner {
                 return Err(Error::AccessDenied.into());
             }
         }
-        // The permit survives cancellation inside blocking projection work.
-        let permit = if selected.is_some() {
+        // The permit survives cancellation inside blocking material/projection work.
+        let permit = if selected.is_some() || retained.profile() == NativeProfile::App8f16d1b {
             Some(EVIDENCE_WORK.acquire().await.map_err(|_| Error::Database)?)
         } else {
             None
@@ -218,16 +220,22 @@ impl NativeImportOwner {
                 .iter()
                 .map(VerifiedNativeMemberBytes::bytes)
                 .collect::<Vec<_>>();
-            let material = verify_aa9_native_material(
-                NativeMaterialInputs {
-                    assertion_wire: retained.assertion_wire(),
-                    documents: document_slices,
-                    selected_members: &member_slices,
-                    consent_corpus: corpus.exact_bytes(),
-                    authentication: binding.authentication(),
-                },
-                limits,
-            )?;
+            let inputs = NativeMaterialInputs {
+                assertion_wire: retained.assertion_wire(),
+                documents: document_slices,
+                selected_members: &member_slices,
+                consent_corpus: corpus.exact_bytes(),
+                authentication: binding.authentication(),
+            };
+            // Only the authenticated retained registration chooses a parser;
+            // neither body strings nor a failed verification cause fallback.
+            let material = match retained.profile() {
+                NativeProfile::Aa9aad6 => verify_aa9_native_material(inputs, limits),
+                NativeProfile::App8f16d1b => {
+                    verify_app_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
+                }
+                NativeProfile::Fceb11b => return Err(Error::AccessDenied.into()),
+            }?;
             if material.historical_request().tenant_id != binding.native_tenant_id()
                 || material.historical_request().site_id != binding.native_site_id()
                 || material.historical_request().purpose != binding.native_export_purpose()

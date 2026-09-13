@@ -26,6 +26,8 @@ VERIFICATION_VERSION = "engram.homewalk-source-verification/v1"
 NATIVE_PROFILE = "homewalk-fceb11b-native-verification/v1"
 AA9_VERIFICATION_VERSION = "engram.homewalk-source-verification/v2"
 AA9_NATIVE_PROFILE = "homewalk-aa9aad6-native-verification/v1"
+APP_VERIFICATION_VERSION = "engram.homewalk-source-verification/v3"
+APP_NATIVE_PROFILE = "homewalk-8f16d1b-app-verification/v1"
 VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
 VERIFIED_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
 
@@ -149,6 +151,13 @@ def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
 def decode_aa9_source_verification(wire: bytes) -> HomewalkSourceVerification:
     """Decode only explicit aa9 assertion shape, not native execution or permission."""
     return _decode_verification_profile(wire, AA9_VERIFICATION_VERSION, AA9_NATIVE_PROFILE)
+
+
+def decode_app_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode the explicit unsigned app assertion; installed provenance is separate."""
+    value = _decode_verification_profile(wire, APP_VERIFICATION_VERSION, APP_NATIVE_PROFILE)
+    _require(value.authentication == 1)  # Native NOT_CONFIGURED, not bridge provenance.
+    return value
 
 
 def _decode_verification_profile(

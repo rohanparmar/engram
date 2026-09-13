@@ -1,0 +1,43 @@
+//! Explicit unsigned-app assertion transport; previous ingress remains unchanged.
+use super::{
+    header_secret, post, private_response, source_body, source_response, status, Arc,
+    CapabilityKind, IntoResponse, Mutex, Request, Response, Router, State, StatusCode,
+};
+use crate::homewalk::admission::AppSourceAdmissionStore;
+
+type AppStore = Arc<Mutex<AppSourceAdmissionStore>>;
+
+/// One-entry BRIDGE assertion transport, not imported-material verification.
+pub const APP_SOURCE_CONTRACT: &str = "engram.homewalk-app-source-admission/v1";
+
+/// Mount only with the explicitly constructed app source owner.
+pub fn app_source_router(store: AppStore) -> Router {
+    Router::new()
+        .route("/v1/homewalk/source-verifications/8f16d1b", post(append))
+        .with_state(store)
+        .layer(axum::middleware::map_response(private_response))
+}
+
+async fn append(State(store): State<AppStore>, request: Request) -> Response {
+    checked_append(&store, request)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
+async fn checked_append(store: &AppStore, request: Request) -> Result<Response, StatusCode> {
+    let secret = header_secret(request.headers(), CapabilityKind::Import)?;
+    store
+        .lock()
+        .await
+        .authorize(&secret)
+        .await
+        .map_err(status)?;
+    let wire = source_body(request, APP_SOURCE_CONTRACT).await?;
+    let receipt = store
+        .lock()
+        .await
+        .append_source_verification(&secret, &wire)
+        .await
+        .map_err(status)?;
+    source_response(receipt, APP_SOURCE_CONTRACT)
+}

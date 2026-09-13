@@ -140,6 +140,31 @@ impl NativeVerifierInstallation {
         )
     }
 
+    /// Install the explicit unsigned app profile and exact opaque artifacts.
+    /// Native authentication stays `NOT_CONFIGURED`; source signatures and current
+    /// consent are checked separately and are not native HMAC verification.
+    /// # Errors
+    /// Rejects HMAC input, other profiles and all ordinary installation failures.
+    pub fn from_app_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        hmac_secret: Option<NativeHmacSecret>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        if hmac_secret.is_some() {
+            return Err(Error::AuthenticationMismatch);
+        }
+        Self::from_retained_profile(
+            NativeProfile::App8f16d1b,
+            descriptor,
+            verifier,
+            export_policy,
+            hmac_secret,
+            max_artifact_bytes,
+        )
+    }
+
     fn from_retained_profile(
         profile: NativeProfile,
         descriptor: RetainedNativeArtifact<'_>,

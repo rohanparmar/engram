@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 use crate::homewalk_demo::{
     decode_closed, ids, opaque_id, require, selections, uuid_v7, validate_failure, ContractError,
 };
-use crate::homewalk_ingest::decode_aa9_source_verification;
+use crate::homewalk_ingest::{decode_aa9_source_verification, decode_app_source_verification};
 use crate::proto::{
     HomewalkFailureReason as Reason, HomewalkSourceImportPhase as Phase,
     HomewalkSourceImportReceipt, HomewalkSourceImportRequest, HomewalkSourceVerification, Scope,
@@ -116,6 +116,26 @@ pub fn decode_source_import_verification(
     expected: &ValidatedSourceImportRequest,
 ) -> Result<HomewalkSourceVerification, ContractError> {
     let value = decode_aa9_source_verification(wire)?;
+    correlate_source_import(value, expected)
+}
+
+/// Correlate only the explicit unsigned app assertion and exact source closure.
+/// Current admitted provenance, material validation and access remain Hub checks.
+///
+/// # Errors
+/// Rejects other profiles, native VERIFIED mode and mismatched source identities.
+pub fn decode_app_source_import_verification(
+    wire: &[u8],
+    expected: &ValidatedSourceImportRequest,
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_app_source_verification(wire)?;
+    correlate_source_import(value, expected)
+}
+
+fn correlate_source_import(
+    value: HomewalkSourceVerification,
+    expected: &ValidatedSourceImportRequest,
+) -> Result<HomewalkSourceVerification, ContractError> {
     let request = expected.request();
     let mut source_ids: Vec<_> = value
         .documents

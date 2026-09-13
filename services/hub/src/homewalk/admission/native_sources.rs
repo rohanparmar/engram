@@ -4,10 +4,12 @@ use std::collections::BTreeMap;
 
 use engram_core::event::SchemaAdmission;
 use engram_core::homewalk_admission::{
-    aa9_source_verification_schema_registrations, source_verification_schema_registration,
+    aa9_source_verification_schema_registrations, app_source_verification_schema_registrations,
+    source_verification_schema_registration,
 };
 use engram_core::homewalk_source_import::{
-    decode_source_import_request, decode_source_import_verification,
+    decode_app_source_import_verification, decode_source_import_request,
+    decode_source_import_verification,
 };
 use engram_core::proto::{EventEnvelope, HomewalkSourceVerification};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -39,29 +41,7 @@ impl RetainedNativeSources {
         manifest_sha256: &[u8],
     ) -> Result<Self, Error> {
         let event = events.get(&assertion_id).ok_or(Error::AccessDenied)?;
-        // Select provenance from the exact registered triple, after its original
-        // full receipt and current source attribution have been reproduced.
-        let profile = [
-            (
-                NativeProfile::Fceb11b,
-                source_verification_schema_registration(),
-            ),
-            (
-                NativeProfile::Aa9aad6,
-                aa9_source_verification_schema_registrations()[0],
-            ),
-        ]
-        .into_iter()
-        .find_map(|(profile, registration)| {
-            (event.event_type == registration.event_type
-                && event.schema_version == registration.schema_version
-                && event
-                    .payload
-                    .as_ref()
-                    .is_some_and(|payload| payload.type_url == registration.payload_type_url))
-            .then_some(profile)
-        })
-        .ok_or(Error::AccessDenied)?;
+        let profile = registered_profile(event)?;
         if assertion.native_profile != profile.verification() {
             return Err(Error::AccessDenied);
         }
@@ -132,6 +112,36 @@ impl RetainedNativeSources {
     }
 }
 
+fn registered_profile(event: &EventEnvelope) -> Result<NativeProfile, Error> {
+    // Select provenance from the exact registered triple, after its original
+    // full receipt and current source attribution have been reproduced.
+    [
+        (
+            NativeProfile::Fceb11b,
+            source_verification_schema_registration(),
+        ),
+        (
+            NativeProfile::Aa9aad6,
+            aa9_source_verification_schema_registrations()[0],
+        ),
+        (
+            NativeProfile::App8f16d1b,
+            app_source_verification_schema_registrations()[0],
+        ),
+    ]
+    .into_iter()
+    .find_map(|(profile, registration)| {
+        (event.event_type == registration.event_type
+            && event.schema_version == registration.schema_version
+            && event
+                .payload
+                .as_ref()
+                .is_some_and(|payload| payload.type_url == registration.payload_type_url))
+        .then_some(profile)
+    })
+    .ok_or(Error::AccessDenied)
+}
+
 pub(super) async fn resolve_source_import_for_access(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
@@ -149,7 +159,18 @@ pub(super) async fn resolve_source_import_for_access(
         return Err(Error::AccessDenied);
     }
     let checked = checked_payloads(tx, context, admission, policy, &sources, true).await?;
-    let assertion = decode_source_import_verification(
+    let profile = registered_profile(
+        checked
+            .events
+            .get(&body.source_verification_event_id)
+            .ok_or(Error::AccessDenied)?,
+    )?;
+    let decode = match profile {
+        NativeProfile::Aa9aad6 => decode_source_import_verification,
+        NativeProfile::App8f16d1b => decode_app_source_import_verification,
+        NativeProfile::Fceb11b => return Err(Error::AccessDenied),
+    };
+    let assertion = decode(
         checked
             .payloads
             .get(&body.source_verification_event_id)
@@ -165,9 +186,6 @@ pub(super) async fn resolve_source_import_for_access(
         *request.request_sha256(),
         &body.source_manifest_sha256,
     )?;
-    if retained.profile() != NativeProfile::Aa9aad6 {
-        return Err(Error::AccessDenied);
-    }
     recheck_review_access(tx, context, policy, access).await?;
     Ok(retained)
 }

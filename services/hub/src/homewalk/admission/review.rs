@@ -373,6 +373,9 @@ fn allows_native_source_payload(
     kind: CapabilityKind,
     event: &EventEnvelope,
 ) -> bool {
+    if super::app_source::allows_payload(role, kind, event) {
+        return true;
+    }
     let registration = match (role, kind) {
         (SourceRole::Capture, CapabilityKind::Import) => {
             engram_core::event::evidence_object_schema_registration()

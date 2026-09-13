@@ -105,12 +105,26 @@ def changed_privacy(bundle, path, replacement, *, indexed_artifact_privacy=None)
     for key in path[:-1]:
         target = target[key]
     target[path[-1]] = replacement
+    return changed_manifest(bundle, value, indexed_artifact_privacy=indexed_artifact_privacy)
+
+
+def changed_manifest(bundle, value, *, indexed_artifact_privacy=None, index_overrides=None):
+    """Rebuild a synthetic counterexample with an explicitly supplied manifest.
+
+    Caller owns the changed declaration. Original source members remain exact;
+    this creates new Engram test bytes and never claims producer execution.
+    """
+    bundle = copy.deepcopy(bundle)
+    value = copy.deepcopy(value)
+    docs = [base64.b64decode(item["base64"]) for item in bundle["documents"]]
     seal_manifest(value)
     manifest_raw = (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
     with zipfile.ZipFile(io.BytesIO(docs[0])) as archive:
         members = {p: archive.read(p) for p in archive.namelist()}
     members["manifest/session.json"] = manifest_raw
     tree, projection, index = json.loads(docs[5]), json.loads(docs[6]), json.loads(docs[2])
+    for entry in index["entries"]:
+        entry.update((index_overrides or {}).get(entry["path"], {}))
     if indexed_artifact_privacy is not None:
         # A lower package default permits this entry intrinsically; only the
         # manifest-to-selected-index-member guard should reject a downgrade.

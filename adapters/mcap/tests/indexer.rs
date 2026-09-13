@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use engram_mcap_adapter::{
-    index_bytes, index_file, read_indexed_file, AdapterByteSha256, CorruptionKind, DefinitionKind,
-    IndexError, IndexLimits, LimitKind, PathErrorKind, WholeObjectMcapIndexer,
+    index_bytes, index_file, read_indexed_file, visit_indexed_messages, AdapterByteSha256,
+    CorruptionKind, DefinitionKind, IndexError, IndexLimits, LimitKind, MessageVisitError,
+    PathErrorKind, WholeObjectMcapIndexer,
 };
 use mcap::records::{MessageHeader, Metadata};
 use mcap::{Compression, WriteOptions};
@@ -78,6 +79,127 @@ impl Default for FixtureOptions {
             second_channel: Setting::Off,
         }
     }
+}
+
+#[test]
+fn original_message_visits_require_complete_integrity_and_preserve_exact_payloads() {
+    for chunks in [Setting::Off, Setting::On] {
+        let bytes = fixture(FixtureOptions {
+            chunks,
+            second_channel: Setting::On,
+            ..FixtureOptions::default()
+        });
+        let mut seen = Vec::new();
+        let index =
+            visit_indexed_messages(&bytes, digest(&bytes), &test_limits(), |fact, payload| {
+                seen.push((
+                    fact.sequence,
+                    fact.log_time_ns,
+                    fact.publish_time_ns,
+                    payload.to_vec(),
+                ));
+                Ok::<(), &'static str>(())
+            })
+            .unwrap();
+        assert_eq!(index.chunk_count, u64::from(chunks.enabled()));
+        assert_eq!(
+            seen,
+            vec![
+                (
+                    7,
+                    9_000_000_000_000_000_123,
+                    u64::MAX - 7,
+                    b"first-message".to_vec()
+                ),
+                (8, 100, 42, b"second-message".to_vec()),
+            ]
+        );
+        assert_eq!(index.channels.len(), 2);
+        assert_eq!(index.schemas.len(), 2);
+        let mut called = false;
+        let wrong = visit_indexed_messages(&bytes, PLACEHOLDER_DIGEST, &test_limits(), |_, _| {
+            called = true;
+            Ok::<(), &'static str>(())
+        });
+        assert_eq!(
+            wrong,
+            Err(MessageVisitError::SourceRejected(IndexError::HashMismatch))
+        );
+        assert!(!called);
+        let mut corrupt = bytes.clone();
+        *corrupt.last_mut().unwrap() ^= 1;
+        assert!(
+            visit_indexed_messages(&corrupt, digest(&corrupt), &test_limits(), |_, _| {
+                called = true;
+                Ok::<(), &'static str>(())
+            })
+            .is_err()
+        );
+        assert!(!called);
+        let mut limits = test_limits();
+        limits.max_message_records = 1;
+        assert!(matches!(
+            visit_indexed_messages(&bytes, digest(&bytes), &limits, |_, _| {
+                called = true;
+                Ok::<(), &'static str>(())
+            }),
+            Err(MessageVisitError::SourceRejected(
+                IndexError::LimitExceeded(LimitKind::MessageRecords)
+            ))
+        ));
+        assert!(!called);
+        let mut seen = 0;
+        let refused = visit_indexed_messages(&bytes, digest(&bytes), &test_limits(), |_, _| {
+            seen += 1;
+            if seen == 2 {
+                Err("synthetic-parser-refusal")
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(
+            refused,
+            Err(MessageVisitError::VisitorRejected(
+                "synthetic-parser-refusal"
+            ))
+        );
+    }
+}
+
+#[test]
+fn original_message_visits_preserve_empty_channel_definitions() {
+    let mut bytes = Vec::new();
+    let mut writer = WriteOptions::new()
+        .compression(None)
+        .create(Cursor::new(&mut bytes))
+        .unwrap();
+    let schema = writer
+        .add_schema("engram.test.Empty", "protobuf", b"synthetic-empty-schema")
+        .unwrap();
+    writer
+        .add_channel(
+            schema,
+            "/empty",
+            "protobuf",
+            &BTreeMap::from([("source".into(), "retained".into())]),
+        )
+        .unwrap();
+    writer.finish().unwrap();
+    drop(writer);
+    let index = visit_indexed_messages(
+        &bytes,
+        digest(&bytes),
+        &test_limits(),
+        |_, _| -> Result<(), &'static str> {
+            panic!("empty source must not invent messages");
+        },
+    )
+    .unwrap();
+    assert!(index.messages.is_empty());
+    assert_eq!(index.schemas.len(), 1);
+    assert_eq!(index.channels.len(), 1);
+    assert_eq!(index.channels[0].topic, "/empty");
+    assert_eq!(index.channels[0].metadata["source"], "retained");
 }
 
 #[test]

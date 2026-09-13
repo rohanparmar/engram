@@ -10,6 +10,59 @@ from test_local_receiving import at, objects
 
 
 class ConsentOperatorSchema(unittest.TestCase):
+    def test_app_commands_require_v2_wrappers_and_v3_authority(self):
+        root = Path(__file__).resolve().parents[2]
+        schema = json.loads(
+            (root / "config/schema/homewalk-local-consent-operator-v2.schema.json").read_text()
+        )
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema)
+        pin = {"path": "/run/engram/original.private", "sha256": "ab" * 32}
+        commands = [
+            {
+                "contract_version": "engram.local-homewalk-consent-source/v2",
+                "source_configuration": pin,
+                "authority_contract": "engram.current-consent-authority/v3",
+                "authority_profile": pin,
+                "event": pin,
+            }
+        ]
+        commands.extend(
+            {
+                "contract_version": "engram.local-homewalk-consent-command/v2",
+                "operation": operation,
+                "database": pin,
+                "authority_contract": "engram.current-consent-authority/v3",
+                "authority_profile": pin,
+                "command": pin,
+                "signature": pin,
+            }
+            for operation in ("ENROLL", "APPEND", "BIND_MANIFEST", "SUSPEND")
+        )
+        for command in commands:
+            validator.validate(command)
+            for path, fields in objects(command):
+                changed = copy.deepcopy(command)
+                at(changed, path)["grant_consent"] = True
+                self.assertFalse(validator.is_valid(changed))
+                for field in fields:
+                    changed = copy.deepcopy(command)
+                    del at(changed, path)[field]
+                    self.assertFalse(validator.is_valid(changed))
+            for version in (1, 2, 4):
+                self.assertFalse(
+                    validator.is_valid(
+                        command
+                        | {"authority_contract": f"engram.current-consent-authority/v{version}"}
+                    )
+                )
+            self.assertFalse(
+                validator.is_valid(
+                    command
+                    | {"contract_version": command["contract_version"].replace("/v2", "/v1")}
+                )
+            )
+
     def test_commands_are_explicit_and_closed_at_every_object(self):
         root = Path(__file__).resolve().parents[2]
         schema = json.loads(

@@ -10,6 +10,7 @@ pub use native_evidence::{
     NativeEvidenceReadError, NativeEvidenceSelection, NativeSourceEvidence, SourceImportEvidence,
 };
 mod aa9_source;
+mod app_source;
 mod human_teaching;
 mod human_teaching_resolution;
 pub(crate) mod imports;
@@ -21,6 +22,7 @@ pub(crate) mod review;
 mod schemas;
 mod source_evidence;
 pub use aa9_source::Aa9SourceAdmissionStore;
+pub use app_source::AppSourceAdmissionStore;
 pub use human_teaching::HumanTeachingAdmissionStore;
 pub use native::{NativeHumanTeaching, NativeImportOwner};
 pub use postgres::{

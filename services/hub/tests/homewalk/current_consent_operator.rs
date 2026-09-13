@@ -22,14 +22,22 @@ impl Drop for Files {
     }
 }
 impl Files {
-    async fn new(profile: Value, vectors: Value, aa9: bool) -> Self {
-        let wire = if aa9 {
+    async fn new(profile: Value, vectors: Value, versioned: bool) -> Self {
+        let wire = if versioned {
             serde_json::to_vec(&profile).unwrap()
         } else {
             defaults::PROFILE_WIRE.to_vec()
         };
-        let authority = if aa9 {
-            InstalledConsentAuthority::decode_aa9(&wire)
+        let authority = if versioned {
+            match profile["contract_version"].as_str().unwrap() {
+                "engram.current-consent-authority/v2" => {
+                    InstalledConsentAuthority::decode_aa9(&wire)
+                }
+                "engram.current-consent-authority/v3" => {
+                    InstalledConsentAuthority::decode_app(&wire)
+                }
+                _ => panic!("unexpected synthetic authority"),
+            }
         } else {
             InstalledConsentAuthority::decode(&wire)
         }
@@ -78,8 +86,16 @@ impl Files {
     fn json_pin(&self, value: &Value) -> Value {
         self.pin(&serde_json::to_vec(value).unwrap())
     }
+    fn wrapper(&self, kind: &str) -> String {
+        let version = if self.profile["contract_version"] == "engram.current-consent-authority/v3" {
+            2
+        } else {
+            1
+        };
+        format!("engram.local-homewalk-consent-{kind}/v{version}")
+    }
     fn journal(&self, operation: &str, command: &[u8], signature: &[u8]) -> Value {
-        json!({"contract_version":"engram.local-homewalk-consent-command/v1","operation":operation,
+        json!({"contract_version":self.wrapper("command"),"operation":operation,
             "database":self.database,"authority_contract":self.profile["contract_version"],"authority_profile":self.authority,
             "command":self.pin(command),"signature":self.pin(signature)})
     }
@@ -99,7 +115,7 @@ impl Files {
     }
     fn source_command(&self, source: &Value, signer: &str, actor: &str) -> Value {
         let wire = setup::signed_source(&self.profile, &self.vectors, source, signer, actor);
-        json!({"contract_version":"engram.local-homewalk-consent-source/v1","source_configuration":self.source,
+        json!({"contract_version":self.wrapper("source"),"source_configuration":self.source,
             "authority_contract":self.profile["contract_version"],"authority_profile":self.authority,"event":self.pin(&wire)})
     }
     fn process(&self, operation: &str, command: &Value) -> Command {
@@ -321,6 +337,78 @@ async fn current_consent_public_operator_aa9() {
     let mut mixed = command.clone();
     mixed["authority_contract"] = "engram.current-consent-authority/v1".into();
     assert!(!files.run("consent-enroll", &mixed).await.status.success());
+    let head = files.committed("consent-enroll", &command, "1").await;
+    assert_ne!(
+        head["journal_head_sha256"],
+        files.vectors["enrollment_head_sha256"]
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_public_operator_app() {
+    use ed25519_dalek::Signer as _;
+    use std::fmt::Write as _;
+    let mut profile = defaults::profile();
+    profile["contract_version"] = "engram.current-consent-authority/v3".into();
+    profile["native_revision"] = "8f16d1ba6fe126491ec7607e3101cafb6a4f423d".into();
+    let mut vectors = defaults::fixture();
+    let exact = vectors["enrollment_utf8"].as_str().unwrap().as_bytes();
+    let mut framed = b"ENGRAM\0CURRENT_CONSENT_COMMAND\0V1\0".to_vec();
+    framed.extend(Sha256::digest(serde_json::to_vec(&profile).unwrap()));
+    framed.extend((exact.len() as u64).to_be_bytes());
+    framed.extend(exact);
+    let key: [u8; 32] = setup::unhex(
+        vectors["public_test_seeds_hex"]["enrollment"]
+            .as_str()
+            .unwrap(),
+    )
+    .try_into()
+    .unwrap();
+    let signature = ed25519_dalek::SigningKey::from_bytes(&key).sign(&framed);
+    let mut signature_hex = String::with_capacity(128);
+    for byte in signature.to_bytes() {
+        write!(signature_hex, "{byte:02x}").unwrap();
+    }
+    vectors["enrollment_signature_hex"] = signature_hex.into();
+    let files = Files::new(profile, vectors, true).await;
+    let command = files.fixture_command("ENROLL", "enrollment");
+    let mut mixed = command.clone();
+    mixed["authority_contract"] = "engram.current-consent-authority/v1".into();
+    assert!(!files.run("consent-enroll", &mixed).await.status.success());
+    let mut old_wrapper = command.clone();
+    old_wrapper["contract_version"] = "engram.local-homewalk-consent-command/v1".into();
+    assert!(!files
+        .run("consent-enroll", &old_wrapper)
+        .await
+        .status
+        .success());
+    let enrollment: Value =
+        serde_json::from_str(files.vectors["enrollment_utf8"].as_str().unwrap()).unwrap();
+    let source = files.source_command(
+        &enrollment["corpus"],
+        "enrollment",
+        files.profile["enrollment_key"]["actor_id"]
+            .as_str()
+            .unwrap(),
+    );
+    let result = files.run("consent-admit-source", &source).await;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&result.stdout).unwrap()["status"],
+        "DUPLICATE"
+    );
+    let mut old_wrapper = source.clone();
+    old_wrapper["contract_version"] = "engram.local-homewalk-consent-source/v1".into();
+    assert!(!files
+        .run("consent-admit-source", &old_wrapper)
+        .await
+        .status
+        .success());
     let head = files.committed("consent-enroll", &command, "1").await;
     assert_ne!(
         head["journal_head_sha256"],

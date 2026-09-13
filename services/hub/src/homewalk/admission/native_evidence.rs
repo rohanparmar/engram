@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 mod projection;
 pub use projection::SourceImportEvidence;
+pub(super) use projection::SOURCE_INDEX_LIMITS;
 
 /// Exact import-bound selector, never a grant.
 #[derive(Clone, Copy, Debug)]

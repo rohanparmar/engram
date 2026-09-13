@@ -55,6 +55,34 @@ pub fn inputs() -> Value {
     all
 }
 
+pub fn app_inputs() -> Value {
+    let mut all = fixture::fixture();
+    let mut assertion = HomewalkSourceVerification::decode(
+        setup::unhex(all["assertion_hex"].as_str().unwrap()).as_slice(),
+    )
+    .unwrap();
+    assertion.contract_version = "engram.homewalk-source-verification/v3".into();
+    assertion.native_profile = "homewalk-8f16d1b-app-verification/v1".into();
+    all["assertion_hex"] = hex(&assertion.encode_to_vec()).into();
+    let mut descriptor: Value =
+        serde_json::from_str(all["installation"]["descriptor_utf8"].as_str().unwrap()).unwrap();
+    descriptor["contract_version"] = "engram.homewalk-native-installation/v3".into();
+    descriptor["homewalk_revision"] = "8f16d1ba6fe126491ec7607e3101cafb6a4f423d".into();
+    descriptor["native_profile"] = "homewalk-8f16d1b-app-verification/v1".into();
+    let descriptor_wire = serde_json::to_string(&descriptor).unwrap();
+    all["installation"]["descriptor_reference"]["content_sha256"] =
+        hex(&Sha256::digest(descriptor_wire.as_bytes())).into();
+    all["installation"]["descriptor_utf8"] = descriptor_wire.into();
+    let mut authority: Value =
+        serde_json::from_str(all["authority_profile_utf8"].as_str().unwrap()).unwrap();
+    authority["contract_version"] = "engram.current-consent-authority/v3".into();
+    authority["native_revision"] = "8f16d1ba6fe126491ec7607e3101cafb6a4f423d".into();
+    let authority_wire = serde_json::to_string(&authority).unwrap();
+    resign_consent(&mut all, authority_wire.as_bytes());
+    all["authority_profile_utf8"] = authority_wire.into();
+    all
+}
+
 fn resign_consent(all: &mut Value, authority_wire: &[u8]) {
     for (command, signer) in [("enrollment", "enrollment"), ("append", "participant")] {
         if command == "append" {

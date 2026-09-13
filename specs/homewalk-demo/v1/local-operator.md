@@ -201,6 +201,16 @@ profile bytes, at most 64 KiB. Mixed pairs fail. The aa9 pair uses native revisi
 command shapes. The profile hash changes the signed command domain and journal
 identity, so a signature or enrollment from another profile cannot be reused.
 
+For the unsigned app profile, explicitly use
+`engram.local-homewalk-consent-source/v2` or
+`engram.local-homewalk-consent-command/v2` with
+`authority_contract:engram.current-consent-authority/v3` and original native
+revision `8f16d1ba6fe126491ec7607e3101cafb6a4f423d`.
+The [v2 wrapper schema](../../../config/schema/homewalk-local-consent-operator-v2.schema.json)
+retains the same fields, private-file pins, signed command bytes and operations.
+The existing v1 wrappers refuse this authority. Original journal/receipt domains
+remain v1; no signature, historical record or enrollment is migrated implicitly.
+
 `consent-admit-source` uses `engram.local-homewalk-consent-source/v1` with
 `source_configuration`, `authority_contract`, `authority_profile` and `event`.
 The first pin is the existing source-policy command with the **app-only** DSN.

@@ -1,9 +1,10 @@
 //! Independent wire corpus: shape/correlation only, never source trust.
 
 use engram_core::homewalk_source_import::{
-    decode_source_import_receipt, decode_source_import_request, decode_source_import_verification,
+    decode_app_source_import_verification, decode_source_import_receipt,
+    decode_source_import_request, decode_source_import_verification,
 };
-use engram_core::proto::Scope;
+use engram_core::proto::{HomewalkNativeAuthentication, HomewalkSourceVerification, Scope};
 use prost::Message;
 use serde_json::Value;
 
@@ -22,6 +23,35 @@ fn bytes(value: &Value) -> Vec<u8> {
         .chunks_exact(2)
         .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
         .collect()
+}
+
+#[test]
+fn app_assertion_keeps_source_request_closure_and_explicit_profile_selection() {
+    for case in corpus()["assertions"].as_array().unwrap() {
+        let request = decode_source_import_request(&bytes(&case["request_hex"])).unwrap();
+        let original = bytes(&case["wire_hex"]);
+        assert!(decode_app_source_import_verification(&original, &request).is_err());
+        if case["name"] == "old_profile" {
+            continue;
+        }
+        let mut assertion = HomewalkSourceVerification::decode(original.as_slice()).unwrap();
+        assertion.contract_version = "engram.homewalk-source-verification/v3".into();
+        assertion.native_profile = "homewalk-8f16d1b-app-verification/v1".into();
+        assertion.authentication = HomewalkNativeAuthentication::NotConfigured as i32;
+        let wire = assertion.encode_to_vec();
+        assert!(decode_source_import_verification(&wire, &request).is_err());
+        match decode_app_source_import_verification(&wire, &request) {
+            Ok(value) => {
+                assert!(case["error"].is_null(), "{}", case["name"]);
+                assert_eq!(value, assertion);
+            }
+            Err(error) => assert_eq!(error.to_string(), case["error"], "{}", case["name"]),
+        }
+        assertion.authentication = HomewalkNativeAuthentication::Verified as i32;
+        assert!(
+            decode_app_source_import_verification(&assertion.encode_to_vec(), &request).is_err()
+        );
+    }
 }
 
 #[test]

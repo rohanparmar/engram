@@ -3,7 +3,7 @@
 use engram_core::proto::ArtifactVersion;
 use engram_hub::homewalk::consent::InstalledConsentAuthority;
 use engram_hub::homewalk::native_installation::{
-    NativeVerifierInstallation, RetainedNativeArtifact,
+    NativeHmacSecret, NativeVerifierInstallation, RetainedNativeArtifact,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -105,6 +105,92 @@ fn aa9_consent_authority_has_a_distinct_exact_hash_and_refuses_mixed_versions() 
         mixed[key] = original[key].clone();
         assert!(
             InstalledConsentAuthority::decode_aa9(&serde_json::to_vec(&mixed).unwrap()).is_err()
+        );
+    }
+}
+
+#[test]
+fn app_installation_and_current_authority_require_their_exact_unsigned_profile() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/native-installation.json"
+    ))
+    .unwrap();
+    let original: Value =
+        serde_json::from_str(fixture["descriptor_utf8"].as_str().unwrap()).unwrap();
+    let verifier = unhex(fixture["verifier_hex"].as_str().unwrap());
+    let policy = unhex(fixture["export_policy_hex"].as_str().unwrap());
+    let reference = |value: &Value| ArtifactVersion {
+        name: value["name"].as_str().unwrap().into(),
+        version: value["version"].as_str().unwrap().into(),
+        content_hash: unhex(value["content_sha256"].as_str().unwrap()),
+    };
+    let verifier_reference = reference(&original["verifier_artifact"]);
+    let policy_reference = reference(&original["export_policy"]);
+    let install = |body: &Value, app: bool, hmac: bool| {
+        let wire = serde_json::to_vec(body).unwrap();
+        let descriptor = ArtifactVersion {
+            name: body["name"].as_str().unwrap().into(),
+            version: body["version"].as_str().unwrap().into(),
+            content_hash: Sha256::digest(&wire).to_vec(),
+        };
+        let constructor = if app {
+            NativeVerifierInstallation::from_app_retained
+        } else {
+            NativeVerifierInstallation::from_retained
+        };
+        constructor(
+            RetainedNativeArtifact {
+                reference: &descriptor,
+                bytes: &wire,
+            },
+            RetainedNativeArtifact {
+                reference: &verifier_reference,
+                bytes: &verifier,
+            },
+            RetainedNativeArtifact {
+                reference: &policy_reference,
+                bytes: &policy,
+            },
+            hmac.then(|| NativeHmacSecret::from_bytes(vec![0x41; 32]).unwrap()),
+            1_048_576,
+        )
+    };
+    assert!(install(&original, true, false).is_err());
+    let mut app = original.clone();
+    app["contract_version"] = "engram.homewalk-native-installation/v3".into();
+    app["homewalk_revision"] = "8f16d1ba6fe126491ec7607e3101cafb6a4f423d".into();
+    app["native_profile"] = "homewalk-8f16d1b-app-verification/v1".into();
+    let installed = install(&app, true, false).unwrap();
+    assert_eq!(installed.verifier_bytes(), verifier);
+    assert_eq!(installed.export_policy_bytes(), policy);
+    assert!(install(&app, false, false).is_err());
+    assert!(install(&app, true, true).is_err());
+    for key in ["contract_version", "homewalk_revision", "native_profile"] {
+        let mut mixed = app.clone();
+        mixed[key] = original[key].clone();
+        assert!(install(&mixed, true, false).is_err());
+    }
+    app["authentication"] = serde_json::json!({"mode":"HMAC_SHA256_V1","key_id":"synthetic-key"});
+    assert!(install(&app, true, true).is_err());
+    let original: Value = serde_json::from_str(include_str!(
+        "../../../specs/homewalk-demo/v1/fixtures/current-consent-profile.json"
+    ))
+    .unwrap();
+    assert!(
+        InstalledConsentAuthority::decode_app(&serde_json::to_vec(&original).unwrap()).is_err()
+    );
+    let mut app = original.clone();
+    app["contract_version"] = "engram.current-consent-authority/v3".into();
+    app["native_revision"] = "8f16d1ba6fe126491ec7607e3101cafb6a4f423d".into();
+    let wire = serde_json::to_vec(&app).unwrap();
+    InstalledConsentAuthority::decode_app(&wire).unwrap();
+    assert!(InstalledConsentAuthority::decode(&wire).is_err());
+    assert!(InstalledConsentAuthority::decode_aa9(&wire).is_err());
+    for key in ["contract_version", "native_revision"] {
+        let mut mixed = app.clone();
+        mixed[key] = original[key].clone();
+        assert!(
+            InstalledConsentAuthority::decode_app(&serde_json::to_vec(&mixed).unwrap()).is_err()
         );
     }
 }

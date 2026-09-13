@@ -9,6 +9,7 @@ pub mod entity;
 pub mod event;
 pub mod hash;
 pub mod homewalk_admission;
+pub mod homewalk_app_inventory;
 pub mod homewalk_demo;
 pub mod homewalk_human_teaching;
 pub mod homewalk_ingest;

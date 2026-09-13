@@ -19,6 +19,8 @@ enum AuthorityContract {
     Original,
     #[serde(rename = "engram.current-consent-authority/v2")]
     Aa9,
+    #[serde(rename = "engram.current-consent-authority/v3")]
+    App,
 }
 
 /// Selects one existing signed command; never infers or signs participant input.
@@ -98,6 +100,7 @@ async fn authority(
     match contract {
         AuthorityContract::Original => InstalledConsentAuthority::decode(&wire),
         AuthorityContract::Aa9 => InstalledConsentAuthority::decode_aa9(&wire),
+        AuthorityContract::App => InstalledConsentAuthority::decode_app(&wire),
     }
     .map_err(|_| Error::InvalidConfiguration)
 }
@@ -121,7 +124,13 @@ pub async fn admit_consent_source(
 
 async fn admit(path: &Path, sha256: &str) -> Result<LocalConsentSourceReceipt, Error> {
     let config: SourceCommand = configuration(path, sha256).await?;
-    if config.contract_version != "engram.local-homewalk-consent-source/v1" {
+    let expected_contract = match config.authority_contract {
+        AuthorityContract::App => "engram.local-homewalk-consent-source/v2",
+        AuthorityContract::Original | AuthorityContract::Aa9 => {
+            "engram.local-homewalk-consent-source/v1"
+        }
+    };
+    if config.contract_version != expected_contract {
         return Err(Error::InvalidConfiguration);
     }
     let authority = authority(&config.authority_profile, config.authority_contract).await?;
@@ -246,9 +255,13 @@ async fn change(
     operation: ConsentOperation,
 ) -> Result<LocalConsentReceipt, Error> {
     let config: JournalCommand = configuration(path, sha256).await?;
-    if config.contract_version != "engram.local-homewalk-consent-command/v1"
-        || config.operation != operation
-    {
+    let expected_contract = match config.authority_contract {
+        AuthorityContract::App => "engram.local-homewalk-consent-command/v2",
+        AuthorityContract::Original | AuthorityContract::Aa9 => {
+            "engram.local-homewalk-consent-command/v1"
+        }
+    };
+    if config.contract_version != expected_contract || config.operation != operation {
         return Err(Error::InvalidConfiguration);
     }
     let authority = authority(&config.authority_profile, config.authority_contract).await?;

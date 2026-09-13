@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Engram local Homewalk unsigned-app source admission
+  version: 0.0.1-local-unreleased
+  description: >-
+    Explicit BRIDGE assertion profile for Homewalk 8f16d1b. Retains an exact
+    signed Event through the canonical source owner. Native package status is
+    NOT_CONFIGURED; source signatures and current consent remain separate.
+    Admission does not verify material, qualify observations or create memory.
+x-engram-canonical-proto: proto/engram/v1/event.proto
+x-engram-canonical-payload: proto/engram/v1/homewalk_ingest.proto
+x-engram-contract-version: engram.homewalk-app-source-admission/v1
+paths:
+  /v1/homewalk/source-verifications/8f16d1b:
+    post:
+      operationId: appendHomewalkAppSourceVerification
+      description: >-
+        Requires explicit receiving v3 app_source_verification opt-in. Current
+        BRIDGE Import capability is checked before polling the body. Require
+        installed source policy, exact source actor/key, complete signed Event,
+        event_type engram.homewalk.source.verification.recorded, schema_version
+        homewalk-source-verification-8f16d1b-v1 and payload type URL
+        type.googleapis.com/engram.v1.HomewalkSourceVerification. Payload requires
+        contract_version engram.homewalk-source-verification/v3 paired with
+        native_profile homewalk-8f16d1b-app-verification/v1 and authentication 1.
+        Exact signed retries recheck current authorization. No parser fallback,
+        query parameters or compression. Source-only material verification uses
+        the separate source-import operation with installed v3 native/consent
+        inputs. Prior fceb and aa9 registrations remain distinct and unchanged.
+      security:
+        - ImportCapability: []
+      parameters:
+        - in: header
+          name: X-Engram-Homewalk-Contract
+          required: true
+          schema:
+            type: string
+            const: engram.homewalk-app-source-admission/v1
+      requestBody:
+        $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/requestBody
+      responses:
+        "200":
+          description: Exact source Event retained; no native verification or semantic effects.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  [contractVersion, eventId, disposition, admissionScope]
+                properties:
+                  contractVersion:
+                    const: engram.homewalk-app-source-admission/v1
+                  eventId:
+                    type: string
+                    format: uuid
+                  disposition:
+                    enum: [ACCEPTED, DUPLICATE]
+                  admissionScope:
+                    const: local-development-only
+        "400":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/400
+        "403":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/403
+        "408":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/408
+        "409":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/409
+        "413":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/413
+        "415":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/415
+        "503":
+          $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/503
+components:
+  securitySchemes:
+    ImportCapability:
+      $ref: ./homewalk-sources-v1.openapi.yaml#/components/securitySchemes/ImportCapability
+x-engram-response-headers:
+  Cache-Control: no-store
+  Vary: X-Engram-Import-Capability, X-Engram-Review-Capability
+  X-Content-Type-Options: nosniff

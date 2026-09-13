@@ -1,10 +1,12 @@
 //! Additive signed-source HTTP boundary. Legacy robot append is unchanged.
 
 mod aa9_source;
+mod app_source;
 mod human_claim;
 mod source_evidence;
 
 pub use aa9_source::{aa9_source_router, AA9_SOURCE_CONTRACT};
+pub use app_source::{app_source_router, APP_SOURCE_CONTRACT};
 
 use std::sync::Arc;
 use std::time::Duration;
