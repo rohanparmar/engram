@@ -117,6 +117,12 @@ fn resealed_personal_context_requires_exact_policy_shape_preimages_and_attachmen
     }
 }
 
+#[test]
+#[ignore = "explicit private producer3def original export/MCAP and validator29ff receipt"]
+fn rebound_personal_authorization_requires_all_live_producer_modalities() {
+    assert_counterexample("modality-subset", false);
+}
+
 fn assert_counterexample(case: &str, accepted: bool) {
     let original = Original::load();
     let rebuilt = counterexample(&original, case);
@@ -134,7 +140,10 @@ fn assert_counterexample(case: &str, accepted: bool) {
     let selected = STANDARD
         .decode(rebuilt["selected_base64"].as_str().unwrap())
         .unwrap();
-    assert_eq!(selected, original.mcap, "original MCAP changed for {case}");
+    assert!(
+        selected == original.mcap,
+        "original MCAP changed for {case}"
+    );
     let members = [selected.as_slice()];
     let inputs = || PersonalMaterialInputs {
         assertion_wire: &assertion,

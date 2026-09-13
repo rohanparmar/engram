@@ -131,15 +131,7 @@ fn verify_authorization(
             && sha(&canonical(&authorization["personalDevicePolicy"])?) == policy_hash,
     )?;
     let modalities = sorted_strings(&authorization["authorizedModalities"])?;
-    check(
-        !modalities.is_empty()
-            && modalities.iter().all(|value| {
-                matches!(
-                    *value,
-                    "AUDIO" | "DEPTH" | "IMU" | "MESH" | "POSE" | "RGB" | "ROOMPLAN"
-                )
-            }),
-    )?;
+    check(modalities == ["AUDIO", "DEPTH", "IMU", "MESH", "POSE", "RGB", "ROOMPLAN"])?;
     let record = &authorization["sessionPrivacyRecord"];
     closed(
         record,

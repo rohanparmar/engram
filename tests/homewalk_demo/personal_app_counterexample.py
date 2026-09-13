@@ -81,7 +81,7 @@ def rebuild(case, bundle):
         authorization["sessionPrivacyRecord"]["schemaVersion"] = (
             "homewalk.capture-session-privacy-record/v1"
         )
-    elif case == "acquisition-binding":
+    elif case in {"acquisition-binding", "modality-subset"}:
         authorization["authorizedModalities"] = ["RGB"]
     elif case == "policy-base64":
         authorization["sessionPrivacyRecord"]["consentSourceJSON"] += "="
@@ -95,6 +95,10 @@ def rebuild(case, bundle):
     # Recompute the native authorization preimage independently. Mutations are
     # not rejected merely because the context's outer hash was left stale.
     authorization["receiptSHA256"] = authorization_hash(authorization, sha(original_docs[8]))
+    if case == "modality-subset":
+        rebind_acquisition(
+            manifest, inventory, members, replacements, overrides, authorization["receiptSHA256"]
+        )
     raw = canonical(context)
     replace_attachment(manifest, members, replacements, overrides, row, raw, [sha(raw)], [])
     original.update(
@@ -138,6 +142,8 @@ def rebuild(case, bundle):
     )
     manifest["extensions"]["x-homewalk-source-inventory-sha256"] = inventory_row["sha256"]
     overrides["manifest/session.json"] = {"parent_sha256": [inventory_row["sha256"]]}
+    if case == "modality-subset":
+        finish_acquisition_sidecars(manifest, members, replacements, overrides)
     manifest["artifacts"].sort(key=lambda row: row["artifact_id"])
     rebuilt = changed_manifest(
         bundle, manifest, index_overrides=overrides, member_replacements=replacements
@@ -165,6 +171,84 @@ def rebuild(case, bundle):
         "documents": rebuilt["documents"],
         "selected_base64": base64.b64encode(selected).decode(),
     }
+
+
+def rebind_acquisition(manifest, inventory, members, replacements, overrides, authorization):
+    """Keep every acquisition reference consistent for the unsupported subset."""
+
+    def original(name):
+        item = next(row for row in inventory["original_files"] if row["relative_path"] == name)
+        row = next(
+            row for row in manifest["artifacts"] if row["artifact_id"] == item["artifact_id"]
+        )
+        return item, row, json.loads(members[artifact_path(row["sha256"])])
+
+    acquisition_item, acquisition_row, acquisition = original("capture.acquisition-source.json")
+    source = acquisition["source"]
+    old_authorization = source["authorizationReceiptSHA256"]
+    source["authorizationReceiptSHA256"] = authorization
+    source["parentLineageSHA256"] = sorted(
+        authorization if value == old_authorization else value
+        for value in source["parentLineageSHA256"]
+    )
+    acquisition["sourceSHA256"] = sha(canonical(source))
+    manifest["extensions"]["x-homewalk-acquisition-source-sha256"] = acquisition["sourceSHA256"]
+    for row in manifest["artifacts"]:
+        path = artifact_path(row["artifact_manifest_sha256"])
+        metadata = json.loads(members[path])
+        metadata["original_acquisition_source_sha256"] = acquisition["sourceSHA256"]
+        members[path] = canonical(metadata)
+    stop_item, stop_row, stop = original("capture.stopped-boundary.json")
+    stop["acquisitionSourceSHA256"] = acquisition["sourceSHA256"]
+    stop["receiptSHA256"] = joined(
+        str(stop[field])
+        for field in (
+            "schemaVersion",
+            "sessionID",
+            "acquisitionSourceSHA256",
+            "producerQuiescedObservedAtUnixMilliseconds",
+            "timeSemantics",
+            "parentStartReceiptSHA256",
+        )
+    )
+    for item, row, value in [
+        (acquisition_item, acquisition_row, acquisition),
+        (stop_item, stop_row, stop),
+    ]:
+        raw = canonical(value)
+        replace_attachment(manifest, members, replacements, overrides, row, raw, [sha(raw)], [])
+        item.update(
+            artifact_id=row["artifact_id"],
+            original_sha256=row["sha256"],
+            stored_sha256=row["sha256"],
+            original_size_bytes=row["size_bytes"],
+        )
+
+
+def finish_acquisition_sidecars(manifest, members, replacements, overrides):
+    # Replaced attachments already carry the rebound acquisition hash. Rewrite
+    # only the remaining sidecars, including the unchanged original MCAP's.
+    for row in manifest["artifacts"]:
+        path = artifact_path(row["artifact_manifest_sha256"])
+        if path not in members:
+            continue
+        raw = members[path]
+        digest = sha(raw)
+        if digest == row["artifact_manifest_sha256"]:
+            continue
+        row["artifact_manifest_sha256"] = digest
+        new_path = artifact_path(digest)
+        identity = (
+            row["artifact_id"].rsplit(":", 1)[0]
+            + ":"
+            + joined(["attachment-manifest", digest])[:32]
+        )
+        replacements[path] = (new_path, raw)
+        overrides[path] = {
+            "path": new_path,
+            "artifact_id": identity,
+            "parent_sha256": [row["sha256"]],
+        }
 
 
 def personal_receipts(bundle, originals):

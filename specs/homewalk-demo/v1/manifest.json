@@ -982,7 +982,7 @@
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/personal_context.rs",
-      "sha256": "e33efecb03dd030165ca8993a5afb99c2deda0cbbfd7da9ab2c99226bbe92be1"
+      "sha256": "cdbc872e24dc0272f1f0da5ef4f9620525234304fa1f5e7bd43f2ea26dd3a43a"
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/terminal.rs",
@@ -1494,7 +1494,7 @@
     },
     {
       "path": "services/hub/tests/homewalk_personal_app_source_material.rs",
-      "sha256": "9fbd2e467c811f863484e6169fd4239062246b439fa5be56c48bf31971c50252"
+      "sha256": "b17dc5e77e57749e961253bdf134e431e5158607e6f721786d68137314407145"
     },
     {
       "path": "services/hub/tests/homewalk_runtime_logins.rs",
@@ -2234,7 +2234,7 @@
     },
     {
       "path": "tests/homewalk_demo/personal_app_counterexample.py",
-      "sha256": "1d857ce3844f9a108f8ba904134eab2f496f012d76e70b9aa64547a81493245a"
+      "sha256": "e75261662024f179cee9c11823ee79985d8aa22540af7faa5b90b212018e4cc7"
     },
     {
       "path": "tests/homewalk_demo/personal_original.rs",

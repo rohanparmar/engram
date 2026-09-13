@@ -16775,3 +16775,25 @@ checks. The first lint failure is retained. A hash-verified copy of pinned mise
 prepares the isolated CI fixture cache without source/dependency changes. Full
 root tests remain pending behind the ongoing fresh-agent database gate; frozen
 review and installed personal runtime adoption remain open.
+
+## 2026-09-13 — E-05 personal stopped-source review corrections
+
+Frozen32213532 receives one Standards P2 and one Spec P2. A failed equality
+assertion could print private original MCAP vectors; boolean exact equality now
+retains only the case diagnostic, with no observed passing-run disclosure.
+The personal modality check accepted a nonempty subset while producer3def
+requires all seven. A new RGB-only counterexample fully rebinds acquisition,
+stopped boundary, every affected attachment and package receipt while preserving
+original MCAP bytes. It passes the old complete composition, producing the
+expected regression RED (one failure, 2.90 s). The exact seven-element check
+makes the full five-test personal matrix pass in 26.78 s, retaining the original,
+control, ten other contradictions and resource negatives. Both frozen reports
+and RED/GREEN logs remain in the task report. Root fmt and the 622-file C-02
+inventory pass; corrected lint/reviews, full-root and installed access remain
+pending. No runtime permission, physical qualification or joint LOOP-A/B is
+inferred from these checks.
+
+The corrected root lint gate passes, including workspace Clippy (5.34 s and
+37.46 s), TypeScript and static conformance. Its exact log is retained in the
+personal-device task report; immutable correction reviews and full root
+validation remain outstanding.

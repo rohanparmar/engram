@@ -314,3 +314,39 @@ Final root fmt passes in `/tmp/engram-personal-app-fmt-3-20260913.log`; the
 (4.34 s and 1m06s), TypeScript and static conformance. Full root tests remain
 pending behind the serialized fresh-agent database gate. This stopped-source
 checkpoint still needs its own frozen reviews; no installed receiver is claimed.
+
+## Stopped-source review corrections
+
+Frozen `32213532cb11bb42d36f93a8a829a544cd5cc2c3` review reports are retained at
+`/tmp/engram-personal-app-standards-32213532.md` and
+`/tmp/engram-personal-app-spec-32213532.md`. Standards found one P2: an equality
+assertion could dump private original MCAP vectors on failure. The test now
+uses a boolean equality assertion with only the fixed case diagnostic; exact
+byte comparison is preserved and no disclosure was observed in passing runs.
+Its first isolated fmt/lint receipts pass at
+`/tmp/engram-personal-app-redaction-{fmt,lint}-20260913.log`.
+
+Spec found one P2: the native personal authorization requires all seven live
+producer modalities, but the receiver accepted a sorted nonempty subset. The
+new public stopped-app regression rebuilds an RGB-only authorization together
+with the acquisition source and lineage, stopped-boundary receipt, all affected
+attachment acquisition hashes, inventory and complete package/receipt closure.
+The original MCAP remains byte-identical. This reaches the full composing seam:
+RED accepts the unsupported package (`Ok(())` instead of InvalidDocument), one
+failure in 2.90 s after 7.96 s compilation. Requiring the exact ordered seven
+modalities fixes the cause; the complete five-test personal Hub matrix passes
+in 26.78 s after 10.69 s compilation, including the unchanged original/control,
+the fully rebound subset, ten prior contradictions and both MCAP budgets.
+Exact logs: `/tmp/engram-personal-app-modality-{red,green}-20260913.log`.
+
+The new fixture bytes remain synthetic and private original files are unchanged.
+Root fmt passes in `/tmp/engram-personal-app-review-fmt-20260913.log`; C-02
+verifies 622 files. Root lint and immutable correction reviews are in progress.
+The earlier frozen findings remain in history rather than being relabeled as
+zero findings. Installed personal access, public lifecycle, full root validation
+and physical/joint acceptance remain outstanding.
+
+Corrected root lint passes in
+`/tmp/engram-personal-app-review-lint-20260913.log`, including workspace Clippy
+(5.34 s and 37.46 s), TypeScript and static conformance. The immutable review
+follow-up is next; full root validation remains pending.
