@@ -486,7 +486,7 @@ fn assert_storage_failure(output: &std::process::Output) {
         json!({"error":{"code":"STORAGE_UNAVAILABLE","retryable":true}})
     );
 }
-async fn execute(operation: &str, pin: &Value) -> std::process::Output {
+pub(super) async fn execute(operation: &str, pin: &Value) -> std::process::Output {
     run(operator_command(operation, pin)).await
 }
 fn operator_command(operation: &str, pin: &Value) -> tokio::process::Command {

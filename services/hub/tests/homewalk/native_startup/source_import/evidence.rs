@@ -57,12 +57,31 @@ impl EvidenceCli {
     reason = "ordered installed-client cold restart and refusal acceptance"
 )]
 async fn source_only_installed_evidence_reads_after_cold_restart_and_refuses_missing_or_revoked() {
+    installed_evidence_reads(inputs(), false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "original producer evidence with synthetic authority through configured Hub and installed CLI"]
+async fn original_2271d48_installed_evidence_survives_restart_and_refuses_missing_or_revoked() {
+    installed_evidence_reads(super::original::inputs(), true).await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "ordered original evidence cold read and refusal acceptance"
+)]
+async fn installed_evidence_reads(all: serde_json::Value, original_capture: bool) {
     let cli = tokio::task::spawn_blocking(install_cli).await.unwrap();
-    let all = inputs();
+    let topic = if original_capture {
+        "/homewalk/v2/rgb"
+    } else {
+        "/camera/front/raw"
+    };
+    let expected_messages = if original_capture { 7 } else { 2 };
     let mut prepared = fixture::prepare_source_inputs_with_reference(
         &all,
         Some(EvidenceReference {
-            channel_or_topic: "/camera/front/raw".into(),
+            channel_or_topic: topic.into(),
             ..Default::default()
         }),
     )
@@ -87,7 +106,11 @@ async fn source_only_installed_evidence_reads_after_cold_restart_and_refuses_mis
         )
         .await
         .unwrap();
-    let files = configuration(&all, &prepared).await;
+    let files = if original_capture {
+        super::original::configuration(&all, &mut prepared).await
+    } else {
+        configuration(&all, &prepared).await
+    };
     let manifest = files.mcap_manifest(&prepared);
     let command = request(&all, prepared.request.source_verification_event_id.clone());
     let event = Uuid::from_slice(&command.source_evidence[0].event_id).unwrap();
@@ -158,18 +181,28 @@ async fn source_only_installed_evidence_reads_after_cold_restart_and_refuses_mis
     assert!(result.0 && result.2.is_empty(), "{result:?}");
     let report: serde_json::Value = serde_json::from_slice(&result.1).unwrap();
     assert_eq!(report["event_id"], event.to_string());
-    assert_eq!(report["messages"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        report["messages"].as_array().unwrap().len(),
+        expected_messages
+    );
     let raw = std::fs::read(&output).unwrap();
     assert_eq!(
         report["projection_sha256"],
         format!("{:x}", Sha256::digest(&raw))
     );
-    let indexed =
-        engram_mcap_adapter::index_bytes(&raw, None, &crate::native_mcap_members::index_limits())
-            .unwrap();
-    assert_eq!(indexed.messages.len(), 2);
+    let mut limits = crate::native_mcap_members::index_limits();
+    if original_capture {
+        limits.max_file_bytes = 67_108_864;
+        limits.max_record_bytes = 67_108_864;
+        limits.max_schema_bytes = 16_777_216;
+        limits.max_decoded_chunk_bytes = 67_108_864;
+        limits.max_total_decoded_chunk_bytes = 67_108_864;
+        limits.max_message_bytes = 67_108_864;
+    }
+    let indexed = engram_mcap_adapter::index_bytes(&raw, None, &limits).unwrap();
+    assert_eq!(indexed.messages.len(), expected_messages);
     assert_eq!(indexed.channels.len(), 1);
-    assert_eq!(indexed.channels[0].topic, "/camera/front/raw");
+    assert_eq!(indexed.channels[0].topic, topic);
     assert_eq!(inventory(&admin).await, retained);
     let original = files.root.join("document-10.bin");
     let held = files.root.join("held-original.mcap");
@@ -204,9 +237,20 @@ async fn source_only_installed_evidence_reads_after_cold_restart_and_refuses_mis
     );
     assert!(!corrupt_output.exists());
     assert_eq!(inventory(&admin).await, retained);
-    let mut revoker = fixture::reopen(&all).await;
-    revoker.revoke(evidence.grant_id()).await.unwrap();
-    drop(revoker);
+    if original_capture {
+        super::original::withdraw_current(&files, &all).await;
+        // Import and evidence capabilities remain live. Current participant
+        // withdrawal alone must deny both a fresh read and exact import retry.
+        remote_refusal(
+            &cli.invoke_operation(&base, &import_secret, None, KEY, "source-submit")
+                .await,
+            403,
+        );
+    } else {
+        let mut revoker = fixture::reopen(&all).await;
+        revoker.revoke(evidence.grant_id()).await.unwrap();
+        drop(revoker);
+    }
     let after_revoke = inventory(&admin).await;
     let denied = cli.installation.0.join("denied.mcap");
     remote_refusal(&reader.read(&base, &denied).await, 403);

@@ -192,7 +192,15 @@ pub async fn receiver_with_installed_authority(
             "verifier",
             p["verifier_key"]["actor_id"].as_str().unwrap(),
         ),
-    ] {
+    ]
+    .into_iter()
+    .chain(enrollment.get("historical_corpus").map(|source| {
+        (
+            source,
+            "enrollment",
+            p["enrollment_key"]["actor_id"].as_str().unwrap(),
+        )
+    })) {
         let wire = signed_source(&p, vectors, source, signer, actor);
         let receipt = ledger.append_local_candidate_batch(&[&wire]).await.unwrap();
         assert!(

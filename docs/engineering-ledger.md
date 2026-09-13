@@ -16438,3 +16438,31 @@ was skipped. This closes the bounded 2271 source-profile validation, while origi
 history/current-controller composition, public original evidence acceptance,
 candidate-free HUMAN semantics and qualified observations remain required.
 The draft stack is unmerged; joint LOOP-A and LOOP-B remain NOT_RUN.
+
+### 2026-09-13 — E-05 original history with current controller authority
+
+The assigned Homewalk integration adds closed current-consent enrollment,
+coverage and attestation v2 under the exact 2271d48 authority/v4. Historical
+native record values remain immutable and separately source-authenticated;
+current grants bind complete participant intent without circular proof hashes.
+Every current-use decision still uses the native evaluator and the selected
+authenticated current grants. Original and newly appended withdrawals survive
+exact retry and reopen. No old contract, native hash domain, migration,
+dependency, original file or startup trust default changes.
+
+Focused PostgreSQL and real public-operator tests pass for original history,
+resealed substitutions, closed/duplicate attestations, historical selection and
+withdrawals. Untouched 2271d48 originals reach SOURCE_VERIFIED through the
+configured Hub and installed public client, including lost-response retry and
+cold restart. Original RGB evidence reads preserve all seven messages, refuse
+missing/corrupt originals and deny after public participant withdrawal while
+access capabilities remain live. Existing configured source/evidence regression
+checks also pass. Exact timings and all setup/compiler/timeout failures are in
+`docs/task-reports/E-05-homewalk-current-authority-20260913.md`.
+
+An idle Docker engine restart preceded recovery from observed original-file I/O
+timeouts; no production deadline or byte limit was changed. Synthetic current
+authority is distinct from the untouched producer input and does not establish
+real participant approval. Root gates, fixed-point review and package provenance
+remain pending at this entry. Candidate-free HUMAN identities/teaching, positive
+qualified observation and joint LOOP-A/B remain unfinished and NOT_RUN.

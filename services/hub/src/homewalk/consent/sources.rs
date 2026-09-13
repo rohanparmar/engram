@@ -46,6 +46,18 @@ pub(super) async fn enrollment_sources(
         .await?,
         resolve(tx, authority, &body.coverage, &p.verifier_key, 1_048_576).await?,
     ];
+    if let Some(source) = &body.historical_corpus {
+        sources.push(
+            resolve(
+                tx,
+                authority,
+                source,
+                &p.enrollment_key,
+                p.maximum_corpus_bytes,
+            )
+            .await?,
+        );
+    }
     for person in &body.participant_authorities {
         validation::current_key(&person.key, now)?;
         sources.push(

@@ -16,6 +16,8 @@ const KEY: &str = "installed-source-only-permanent-key";
 
 #[path = "source_import/evidence.rs"]
 mod evidence;
+#[path = "source_import/original.rs"]
+mod original;
 
 async fn configuration(all: &serde_json::Value, prepared: &fixture::Prepared) -> StartupFiles {
     let mut files = StartupFiles::new(all, prepared).await;
@@ -33,10 +35,27 @@ async fn configuration(all: &serde_json::Value, prepared: &fixture::Prepared) ->
     reason = "ordered lost response, cold restart and revocation acceptance"
 )]
 async fn source_only_installed_client_reconciles_after_cold_receiver_restart() {
+    installed_client_reconcile(inputs(), false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "original producer bytes with synthetic authority through configured Hub and installed CLI"]
+async fn original_2271d48_installed_client_reconciles_after_cold_receiver_restart() {
+    installed_client_reconcile(original::inputs(), true).await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "ordered lost response, cold restart and revocation acceptance"
+)]
+async fn installed_client_reconcile(all: serde_json::Value, original_capture: bool) {
     let cli = tokio::task::spawn_blocking(install_cli).await.unwrap();
-    let all = inputs();
-    let prepared = fixture::prepare_source_inputs(&all).await;
-    let files = configuration(&all, &prepared).await;
+    let mut prepared = fixture::prepare_source_inputs(&all).await;
+    let files = if original_capture {
+        original::configuration(&all, &mut prepared).await
+    } else {
+        configuration(&all, &prepared).await
+    };
     let command =
         request(&all, prepared.request.source_verification_event_id.clone()).encode_to_vec();
     std::fs::write(&cli.command, &command).unwrap();

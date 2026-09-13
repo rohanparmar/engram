@@ -8,7 +8,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{wire, ConsentError as Error, InstalledConsentAuthority};
+use super::{historical, wire, ConsentError as Error, InstalledConsentAuthority};
 
 pub(super) fn signed(
     authority: &InstalledConsentAuthority,
@@ -66,10 +66,8 @@ pub(super) fn enrollment(
         wire,
         signature,
     )?;
-    let body: wire::EnrollmentCommand =
-        serde_json::from_slice(wire).map_err(|_| Error::InvalidCommand)?;
-    if body.contract_version != "engram.current-consent-enrollment/v1"
-        || body.imported_revision == 0
+    let mut body = historical::decode_enrollment(authority, wire)?;
+    if body.imported_revision == 0
         || body.participant_authorities.is_empty()
         || body.participant_authorities.len() > 64
         || body.use_mappings.is_empty()
@@ -82,19 +80,17 @@ pub(super) fn enrollment(
     super::hex::<32>(&body.manifest_sha256)?;
     super::hex::<32>(&body.deletion_policy_sha256)?;
     let corpus = source_bytes(&body.corpus, authority.profile.maximum_corpus_bytes)?;
-    check_corpus(&body, &corpus, authority.profile.maximum_corpus_bytes)?;
     let coverage_bytes = source_bytes(&body.coverage, 1_048_576)?;
-    let coverage: wire::CoverageAgreement =
-        serde_json::from_slice(&coverage_bytes).map_err(|_| Error::InvalidCommand)?;
+    let coverage = historical::decode_coverage(&mut body, &coverage_bytes)?;
+    historical::check_coverage(authority, &body, &coverage)?;
+    let document = check_corpus(&body, &corpus, authority.profile.maximum_corpus_bytes)?;
     let p = &authority.profile;
     let participants = body
         .participant_authorities
         .iter()
         .map(|a| a.participant_id.clone())
         .collect::<Vec<_>>();
-    if coverage.contract_version != "engram.current-consent-coverage/v1"
-        || coverage.coverage_protocol != "engram.current-consent-owner/v1"
-        || coverage.training_permission != "DENIED"
+    if coverage.training_permission != "DENIED"
         || coverage.enrollment_id != body.enrollment_id
         || coverage.tenant_id != p.tenant_id
         || coverage.site_id != p.site_id
@@ -151,6 +147,7 @@ pub(super) fn enrollment(
         }
         delegation(&body, a, &verification, &attestation)?;
     }
+    historical::check_attestations(authority, &body, &document)?;
     Ok((body, corpus))
 }
 
@@ -239,6 +236,8 @@ pub(super) fn check_corpus(
         return Err(Error::AccessDenied);
     }
     let document: Value = serde_json::from_slice(bytes).map_err(|_| Error::InvalidCommand)?;
+    let original = historical::original_records(enrollment, &document, maximum)?;
+    let mut current_grants = BTreeSet::new();
     // Proof bytes belong to the authority, not to each native record. Hash each
     // bounded proof once, including at the 4096-record native endpoints.
     let proofs = enrollment
@@ -257,6 +256,32 @@ pub(super) fn check_corpus(
         .collect::<Result<BTreeMap<_, _>, Error>>()?;
     for kind in ["consents", "revocations"] {
         for record in document[kind].as_array().ok_or(Error::InvalidCommand)? {
+            let id = if kind == "consents" {
+                "consent_id"
+            } else {
+                "revocation_id"
+            };
+            let key = (
+                kind.into(),
+                record[id].as_str().ok_or(Error::InvalidCommand)?.into(),
+            );
+            if original.get(&key) == Some(record) {
+                continue;
+            }
+            if enrollment.historical_corpus.is_some() && kind == "consents" {
+                let binding = enrollment
+                    .current_grants
+                    .iter()
+                    .find(|binding| {
+                        record["participant_id"] == binding.participant_id
+                            && record["consent_id"] == binding.consent_id
+                            && record["consent_record_sha256"] == binding.consent_record_sha256
+                    })
+                    .ok_or(Error::AccessDenied)?;
+                if record["state"] != "GRANTED" || !current_grants.insert(&binding.participant_id) {
+                    return Err(Error::AccessDenied);
+                }
+            }
             let (a, attestation_sha256, verification_sha256) = proofs
                 .get(
                     record["participant_id"]
@@ -275,6 +300,11 @@ pub(super) fn check_corpus(
                 return Err(Error::AccessDenied);
             }
         }
+    }
+    if enrollment.historical_corpus.is_some()
+        && current_grants.len() != enrollment.current_grants.len()
+    {
+        return Err(Error::AccessDenied);
     }
     Ok(document)
 }

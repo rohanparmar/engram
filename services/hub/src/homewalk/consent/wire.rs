@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Key {
     pub actor_id: String,
@@ -70,6 +70,11 @@ pub(super) struct EnrollmentCommand {
     pub use_mappings: Vec<UseMapping>,
     pub retention_policy_id: String,
     pub deletion_policy_sha256: String,
+    // Owner-normalized v2 fields; never accepted by the closed v1 decoder.
+    #[serde(skip)]
+    pub historical_corpus: Option<Source>,
+    #[serde(skip)]
+    pub current_grants: Vec<super::historical::wire::CurrentGrant>,
 }
 
 #[derive(Deserialize)]
@@ -93,6 +98,8 @@ pub(super) struct CoverageAgreement {
     pub retention_policy_id: String,
     pub deletion_policy_sha256: String,
     pub training_permission: String,
+    #[serde(skip)]
+    pub historical: Option<super::historical::wire::CoverageBinding>,
 }
 
 #[derive(Deserialize)]

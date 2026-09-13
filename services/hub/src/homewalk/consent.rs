@@ -5,6 +5,7 @@ use std::fmt;
 
 mod bridge;
 mod checks;
+mod historical;
 mod journal;
 mod sources;
 mod updates;

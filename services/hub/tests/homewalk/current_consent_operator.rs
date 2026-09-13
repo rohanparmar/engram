@@ -359,6 +359,90 @@ async fn current_consent_public_operator_app_2271d48() {
     app_operator(true).await;
 }
 
+#[tokio::test]
+#[ignore = "original history and synthetic current authority through public operator processes"]
+async fn current_consent_original_public_operator() {
+    use super::original::fixture;
+    use engram_hub::homewalk::consent::{ConsentError, CurrentConsentJournal};
+    let (profile, vectors) = fixture::fixture();
+    let mut files = Files::new(
+        serde_json::from_slice(&profile).unwrap(),
+        vectors.clone(),
+        true,
+    )
+    .await;
+    let mut enrollment: Value =
+        serde_json::from_str(vectors["enrollment_utf8"].as_str().unwrap()).unwrap();
+    // Admit a distinct canonical historical source through the actual CLI,
+    // preserving its unchanged original bytes and raw hash bindings.
+    enrollment["historical_corpus"] = fixture::source(0x4a, fixture::ORIGINAL.as_bytes());
+    files.vectors = fixture::vectors_for(&profile, &vectors, &enrollment);
+    let source = files.source_command(
+        &enrollment["historical_corpus"],
+        "enrollment",
+        files.profile["enrollment_key"]["actor_id"]
+            .as_str()
+            .unwrap(),
+    );
+    let admitted = files.run("consent-admit-source", &source).await;
+    assert!(
+        admitted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&admitted.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&admitted.stdout).unwrap()["status"],
+        "ACCEPTED"
+    );
+    let command = files.fixture_command("ENROLL", "enrollment");
+    files.lose_output("consent-enroll", &command).await;
+    let head = files.committed("consent-enroll", &command, "1").await;
+    let mut journal = CurrentConsentJournal::open_receiver(
+        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
+        InstalledConsentAuthority::decode_app_2271d48(&profile).unwrap(),
+    )
+    .await
+    .unwrap();
+    let request = fixture::request(&profile, &enrollment);
+    journal.check_before_io(&request).await.unwrap();
+    let mut corpus: Value = serde_json::from_slice(&fixture::bytes(&enrollment["corpus"])).unwrap();
+    let withdrawal = fixture::withdrawal(&corpus["consents"][1], &vectors);
+    corpus["revocations"]
+        .as_array_mut()
+        .unwrap()
+        .push(withdrawal);
+    let mut update: Value = serde_json::from_str(vectors["append_utf8"].as_str().unwrap()).unwrap();
+    update["enrollment_id"] = enrollment["enrollment_id"].clone();
+    update["request_id"] = "original-public-withdrawal".into();
+    update["expected_revision"] = 1.into();
+    update["expected_head_sha256"] = head["journal_head_sha256"].clone();
+    update["corpus"] = fixture::source(0x4b, &serde_json::to_vec(&corpus).unwrap());
+    let source = files.source_command(
+        &update["corpus"],
+        "participant",
+        update["signer_actor_id"].as_str().unwrap(),
+    );
+    let admitted = files.run("consent-admit-source", &source).await;
+    assert!(
+        admitted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&admitted.stderr)
+    );
+    let (wire, signature) = fixture::signed(&profile, &vectors, &update, "participant");
+    files
+        .committed(
+            "consent-append",
+            &files.journal("APPEND", &wire, &signature),
+            "2",
+        )
+        .await;
+    files.committed("consent-enroll", &command, "1").await;
+    assert_eq!(
+        journal.check_before_io(&request).await,
+        Err(ConsentError::AccessDenied)
+    );
+}
+
 async fn app_operator(current_2271d48: bool) {
     use ed25519_dalek::Signer as _;
     use std::fmt::Write as _;

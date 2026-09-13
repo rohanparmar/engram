@@ -55,6 +55,13 @@ test_target_for() {
       printf 'homewalk_admission_postgres\n'
       ;;
     current_consent_receiver \
+      |current_consent_original_history_requires_independent_current_grant \
+      |current_consent_original_attestations_are_closed_and_bound \
+      |current_consent_historical_withdrawal_survives_new_current_grant \
+      |current_consent_original_resealed_substitutions_are_denied \
+      |current_consent_historical_selection_cannot_authorize_current_use \
+      |current_consent_original_current_withdrawal_survives_retry_and_reopen \
+      |operator::current_consent_original_public_operator \
       |current_consent_manifest_scope \
       |current_consent_transaction_controls \
       |current_consent_suspension \
@@ -115,6 +122,7 @@ test_target_for() {
       |native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_signed_withdrawal_during_original_io \
       |native_mcap_members::source_evidence::lifecycle::source_only_evidence_serializes_evidence_revocation_during_original_io \
       |native_startup::source_import::evidence::source_only_installed_evidence_reads_after_cold_restart_and_refuses_missing_or_revoked \
+      |native_startup::source_import::evidence::original_2271d48_installed_evidence_survives_restart_and_refuses_missing_or_revoked \
       |native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io \
       |native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants \
       |native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io \
@@ -250,6 +258,7 @@ test_target_for() {
       |native_startup::app::app_2271d48_source_import_rechecks_exact_profiles_before_missing_original_io \
       |native_startup::app::app_source_import_rechecks_exact_profiles_before_missing_original_io \
       |native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart \
+      |native_startup::source_import::original_2271d48_installed_client_reconciles_after_cold_receiver_restart \
       |native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles \
       |source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation \
       |source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal \
@@ -697,6 +706,13 @@ default_tests=(
   human_teaching_cases::human_teaching_expiry_at_final_write_rolls_back_every_effect
   human_teaching_cases::human_teaching_http_bounds_body_deadline_and_conflicts
   current_consent_receiver
+  current_consent_original_history_requires_independent_current_grant
+  current_consent_original_attestations_are_closed_and_bound
+  current_consent_historical_withdrawal_survives_new_current_grant
+  current_consent_original_resealed_substitutions_are_denied
+  current_consent_historical_selection_cannot_authorize_current_use
+  current_consent_original_current_withdrawal_survives_retry_and_reopen
+  operator::current_consent_original_public_operator
   current_consent_manifest_scope
   current_consent_transaction_controls
   current_consent_suspension
@@ -755,6 +771,7 @@ default_tests=(
   native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_signed_withdrawal_during_original_io
   native_mcap_members::source_evidence::lifecycle::source_only_evidence_serializes_evidence_revocation_during_original_io
   native_startup::source_import::evidence::source_only_installed_evidence_reads_after_cold_restart_and_refuses_missing_or_revoked
+  native_startup::source_import::evidence::original_2271d48_installed_evidence_survives_restart_and_refuses_missing_or_revoked
   native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io
   native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants
   native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io
@@ -888,6 +905,7 @@ default_tests=(
   native_startup::app::app_2271d48_source_import_rechecks_exact_profiles_before_missing_original_io
   native_startup::app::app_source_import_rechecks_exact_profiles_before_missing_original_io
   native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart
+  native_startup::source_import::original_2271d48_installed_client_reconciles_after_cold_receiver_restart
   native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles
   source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation
   source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal
