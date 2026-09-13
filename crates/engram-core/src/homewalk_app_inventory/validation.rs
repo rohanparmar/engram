@@ -1,8 +1,6 @@
 //! Internal correlations in declared facts; original-byte verification is separate.
 
-use super::{
-    AppInventoryChannel, AppInventoryDocument, Error, APP_CATALOG_IDENTIFIER, APP_DESCRIPTOR_SHA256,
-};
+use super::{AppInventoryChannel, AppInventoryDocument, Error, APP_DESCRIPTOR_SHA256};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_SOURCE_BYTES: u64 = 64 * 1_048_576;
@@ -122,7 +120,7 @@ pub(super) fn validate(document: &AppInventoryDocument) -> Result<(), Error> {
                 && clock_id(&metadata.clock_id)
                 && metadata.message_encoding == "protobuf"
                 && metadata.privacy_label == "RESTRICTED"
-                && metadata.homewalk_catalog_sha256 == APP_CATALOG_IDENTIFIER
+                && metadata.homewalk_catalog_sha256 == document.catalog_sha256
                 && metadata.homewalk_descriptor_set_sha256 == APP_DESCRIPTOR_SHA256
                 && identifier(&metadata.stream_id, "stream")? == site
                 && streams.insert(&metadata.stream_id)

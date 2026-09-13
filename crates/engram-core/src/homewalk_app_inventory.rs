@@ -25,6 +25,9 @@ use std::fmt;
 /// Pinned Swift app identifier. This is not the generated catalog's self digest.
 pub const APP_CATALOG_IDENTIFIER: &str =
     "0da8d72a5c5f51df9e2c502b0c57bb4fa0b1ff19db11bdfd1be5b16fb53d0202";
+/// Separately pinned producer3def personal app catalog identifier.
+pub const PERSONAL_APP_CATALOG_IDENTIFIER: &str =
+    "d0157a049adf53dd46e0d422531637eb1cc2b3893124fc15d090b45800f3300c";
 /// Exact descriptor bytes required by the pinned app profile.
 pub const APP_DESCRIPTOR_SHA256: &str =
     "d790cb97c0decda739fc2ad335b34cb2469bc0a15cec61a08df021df81d2d583";
@@ -88,6 +91,14 @@ pub fn decode_app_source_inventory(
     wire: &[u8],
     maximum_bytes: usize,
 ) -> Result<AppSourceInventory, Error> {
+    decode_inventory(wire, maximum_bytes, APP_CATALOG_IDENTIFIER)
+}
+
+fn decode_inventory(
+    wire: &[u8],
+    maximum_bytes: usize,
+    catalog: &str,
+) -> Result<AppSourceInventory, Error> {
     if maximum_bytes == 0 || wire.len() > maximum_bytes.min(1_048_576) {
         return Err(Error::ResourceLimit);
     }
@@ -98,7 +109,7 @@ pub fn decode_app_source_inventory(
         || document.profile != "homewalk.stopped-capture-sensor-views/v1"
         || document.evidence_root_semantics
             != "ONE_SHARED_ACQUISITION_CONTAINER_NOT_INDEPENDENT_SENSOR_ROOTS"
-        || document.catalog_sha256 != APP_CATALOG_IDENTIFIER
+        || document.catalog_sha256 != catalog
         || document.descriptor_set_sha256 != APP_DESCRIPTOR_SHA256
     {
         return Err(Error::UnsupportedProfile);
@@ -114,4 +125,15 @@ pub fn decode_app_source_inventory(
         document,
         raw_sha256: Sha256::digest(wire).into(),
     })
+}
+
+/// Decode only the separately pinned personal app's inventory declarations.
+/// This performs no I/O or current-authorization/physical qualification checks.
+/// # Errors
+/// Rejects unsupported, malformed, inconsistent or over-budget inventory input.
+pub fn decode_personal_app_source_inventory(
+    wire: &[u8],
+    maximum_bytes: usize,
+) -> Result<AppSourceInventory, Error> {
+    decode_inventory(wire, maximum_bytes, PERSONAL_APP_CATALOG_IDENTIFIER)
 }

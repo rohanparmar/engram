@@ -231,3 +231,86 @@ after the implementation checkpoint. Extended root lint now passes in
 `/tmp/engram-personal-material-lint-3-20260913.log`, including workspace Clippy
 (14.94 s and 1m13s), TypeScript and static conformance. Full root validation
 and the new two-axis review remain pending.
+
+## Stopped-capture composition checkpoint
+
+The complete-package changes were checkpointed at `e011e2ac` and the reviewed
+fresh-consumer bytecode correction was merged at
+`e845949d4ea424dd4bbe36c7cb612f024fd25a05`. The sole merge conflict was the
+append-only ledger; both parents' additions were retained exactly, and the
+combined C-02 inventory verified 618 files. The completed clean-checkpoint
+protocol gate passes in `/tmp/engram-personal-proto-check-e845949d.log`, including
+byte-idempotence, breaking/reservation checks, hostile controls and 9 selftests.
+Standards and Spec reviews against verified base
+`97c3b776c8c788ea48999f7077edb2db330d851c` each report **zero findings**:
+`/tmp/engram-personal-package-standards-e845949d.md` and
+`/tmp/engram-personal-package-spec-e845949d.md`. These receipts cover that frozen
+checkpoint; full root tests and later implementation still require validation.
+
+`verify_personal_app_source_material` now composes the checked personal package
+with the complete stopped-source inventory, attachment/index closure, acquisition,
+context, terminal lifecycle and original MCAP traversal. It shares the existing
+app checks and selects only projector3def and the separately pinned catalog
+`d0157a049adf53dd46e0d422531637eb1cc2b3893124fc15d090b45800f3300c`.
+The old explicit app entrypoints retain their original catalog and context.
+
+Personal context requires the closed native shape, no expiry/degraded field,
+empty participant/consent record arrays, exact checked policy, canonical padded
+embedded privacy/policy bytes, their original attachment derivations and both
+native digest domains. It binds context, acquisition, inventory channels and
+original MCAP metadata without making a participant grant or current controller
+decision. Unbounded clock uncertainty and shared acquisition roots retain their
+original meanings. The private original-file loader is shared by core and Hub
+tests; original documents and MCAP hashes are unchanged, and only the wrapper
+assertion/selectors are Engram-authored.
+
+Observed new evidence:
+
+- Inventory RED: the explicit personal catalog initially fails UnsupportedProfile;
+  GREEN passes all 8 old/new inventory tests in 0.07 s. The expanded catalog,
+  per-channel, bounds and unknown-clock negatives pass with all 8 in 0.06 s.
+- Original app RED: InvalidDocument in 0.37 s. GREEN: the complete original
+  personal export passes in 1.87 s (compile 16.60 s).
+- Rebuilt unchanged control passes in 2.70 s with the original MCAP preserved.
+  Ten deliberately contradictory rebuilt packages pass native package checks
+  and then fail stopped-app composition in one passing 24.29 s test. Cases
+  cover null expiry, legacy source, phantom participant, changed policy operator,
+  wrapper schema, acquisition binding, noncanonical policy base64, session
+  mismatch, policy attachment derivation and declared MCAP count. The independent
+  test rebuilder reconstructs attachment lineage, inventory, archive/index/tree,
+  manifest validation and personal export receipts; no original file is changed.
+  These new test receipts are synthetic, not producer publications or authority.
+- Exact original MCAP message-count and whole-file budget negatives pass in
+  3.02 s. Both old stopped-app profiles and all prior contradictory-package tests
+  pass: **5 tests in 17.78 s**.
+- Root fmt passes; the current C-02 inventory has 622 files. Final fmt/lint,
+  shared-fixture regression, full root validation and new frozen reviews remain
+  in progress. All four personal Hub tests are opt-in because the original
+  export remains private; each has been explicitly executed separately.
+
+Exact logs are `/tmp/engram-personal-app-{inventory-red,inventory-green,material-red,material-green,control,counterexamples,budgets,core-boundaries,legacy-regression,fmt}-20260913.log`.
+No installed personal owner, public SDK/runtime profile or joint physical
+LOOP-A/B is accepted by this pure stopped-source check. Installed current
+controller selection, public lifecycle and configured HUMAN/query/evidence
+revocation remain the next implementation boundary.
+
+The shared original-fixture regression passes all 3 core tests in 5.05 s, and
+the final explicit personal Hub run passes all **4 tests in 24.63 s** (compile
+7.54 s), including all ten rebuilt contradictions. Logs:
+`/tmp/engram-personal-app-shared-fixture-regression-20260913.log` and
+`/tmp/engram-personal-app-final-original-matrix-20260913.log`. Root fmt passes
+again in `/tmp/engram-personal-app-fmt-2-20260913.log`. The first app root lint
+attempt fails Clippy's two semicolon-formatting checks in the common dispatch;
+those statements are corrected and the complete lint gate is being rerun.
+The checkout-local pinned mise binary is copied from the independently
+hash-verified shared cache for isolated CI fixture tests, SHA256
+`d49a88ec8a5eec6f9b5ad2f46bd450a381cb05105eee6f78d7a8ca86116af98d`.
+This is the same cache prerequisite established by the earlier fresh-agent
+gate failure, not a source or dependency change.
+
+Final root fmt passes in `/tmp/engram-personal-app-fmt-3-20260913.log`; the
+622-file C-02 inventory verifies. Corrected root lint passes in
+`/tmp/engram-personal-app-lint-2-20260913.log`, including workspace Clippy
+(4.34 s and 1m06s), TypeScript and static conformance. Full root tests remain
+pending behind the serialized fresh-agent database gate. This stopped-source
+checkpoint still needs its own frozen reviews; no installed receiver is claimed.

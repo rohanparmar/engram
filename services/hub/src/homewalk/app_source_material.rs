@@ -5,17 +5,47 @@ mod attachments;
 mod context;
 mod controls;
 mod mcap;
+mod personal_context;
 mod terminal;
 
-use engram_core::homewalk_app_inventory::{decode_app_source_inventory, AppInventoryError};
+use engram_core::homewalk_app_inventory::{
+    decode_app_source_inventory, decode_personal_app_source_inventory, AppInventoryError,
+};
+use engram_core::homewalk_native_access_receipts::personal::PersonalDevicePolicy;
 use engram_core::homewalk_native_archive::{decode_native_archive, NativeArchiveError};
+use engram_core::homewalk_native_material::personal::{
+    verify_personal_material, PersonalMaterialConsistency, PersonalMaterialInputs,
+};
 use engram_core::homewalk_native_material::{
     verify_app_2271d48_native_material, verify_app_native_material, NativeMaterialConsistency,
-    NativeMaterialError as Error, NativeMaterialInputs, NativeMaterialLimits,
+    NativeMaterialError as Error, NativeMaterialInputs, NativeMaterialLimits, NativeSourceMaterial,
 };
 use engram_mcap_adapter::IndexLimits;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+
+/// Correlate the explicit producer3def personal stopped capture's original bytes.
+/// This pure check grants no current controller, source, read or model authority.
+/// # Errors
+/// Rejects unsupported profiles, contradictory originals or exhausted budgets.
+pub fn verify_personal_app_source_material(
+    inputs: PersonalMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    mcap_limits: &IndexLimits,
+) -> Result<PersonalMaterialConsistency, Error> {
+    let archive_wire = inputs.documents[0];
+    let manifest_wire = inputs.documents[1];
+    let material = verify_personal_material(inputs, limits)?;
+    verify_app_parts(
+        archive_wire,
+        manifest_wire,
+        material.source_material(),
+        limits,
+        mcap_limits,
+        AppProfile::Personal(material.policy()),
+    )?;
+    Ok(material)
+}
 
 /// Correlate the pinned app's original native documents, declared source closure
 /// and complete MCAP. All receiving budgets are explicit. Inputs remain original
@@ -73,6 +103,37 @@ fn verify_app_material(
     let manifest_wire = inputs.documents[1];
     let corpus_wire = inputs.consent_corpus;
     let material = verify_native(inputs, limits)?;
+    verify_app_parts(
+        archive_wire,
+        manifest_wire,
+        material.source_material(),
+        limits,
+        mcap_limits,
+        AppProfile::Participant {
+            projector_revision,
+            corpus: corpus_wire,
+        },
+    )?;
+    Ok(material)
+}
+
+#[derive(Clone, Copy)]
+enum AppProfile<'a> {
+    Participant {
+        projector_revision: &'static str,
+        corpus: &'a [u8],
+    },
+    Personal(&'a PersonalDevicePolicy),
+}
+
+fn verify_app_parts(
+    archive_wire: &[u8],
+    manifest_wire: &[u8],
+    material: &NativeSourceMaterial,
+    limits: NativeMaterialLimits,
+    mcap_limits: &IndexLimits,
+    profile: AppProfile<'_>,
+) -> Result<(), Error> {
     let archive =
         decode_native_archive(archive_wire, limits.archive).map_err(|error| match error {
             NativeArchiveError::ResourceLimit => Error::ResourceLimit,
@@ -82,15 +143,34 @@ fn verify_app_material(
     let manifest: Value =
         serde_json::from_slice(manifest_wire).map_err(|_| Error::InvalidDocument)?;
     check(sha(manifest_wire) == material.manifest().raw_sha256_hex())?;
+    let projector_revision = match profile {
+        AppProfile::Participant {
+            projector_revision, ..
+        } => projector_revision,
+        AppProfile::Personal(_) => "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+    };
     let view = archive::View::new(&archive, &manifest, projector_revision)?;
-    let inventory =
-        decode_app_source_inventory(view.inventory_bytes()?, 1_048_576).map_err(inventory_error)?;
+    let inventory = match profile {
+        AppProfile::Participant { .. } => {
+            decode_app_source_inventory(view.inventory_bytes()?, 1_048_576)
+        }
+        AppProfile::Personal(_) => {
+            decode_personal_app_source_inventory(view.inventory_bytes()?, 1_048_576)
+        }
+    }
+    .map_err(inventory_error)?;
     view.check_inventory(inventory.document())?;
     view.check_index_closure(&material.assertion().content_merkle_root_sha256)?;
     controls::verify_acquisition(&view, inventory.document())?;
-    context::verify(&view, inventory.document(), corpus_wire)?;
-    mcap::verify(&view, inventory.document(), mcap_limits)?;
-    Ok(material)
+    match profile {
+        AppProfile::Participant { corpus, .. } => {
+            context::verify(&view, inventory.document(), corpus)?;
+        }
+        AppProfile::Personal(policy) => {
+            personal_context::verify(&view, inventory.document(), policy)?;
+        }
+    }
+    mcap::verify(&view, inventory.document(), mcap_limits)
 }
 
 fn check(valid: bool) -> Result<(), Error> {

@@ -16741,3 +16741,37 @@ generated Python bytecode recreated by the synthetic tool test's child process.
 A three-second reproduction isolates its empty-environment launcher; adding
 Python -B there preserves the host/SDK and the successful consumer pin. Corrected
 full gates and review remain pending; no gate failure is omitted.
+
+## 2026-09-13 — E-05 personal stopped-source byte composition
+
+Personal package checkpoint e845949d merges the reviewed fresh-consumer bytecode
+correction and preserves both ledger additions exactly. Its complete protocol
+gate passes, including idempotence, compatibility, hostile controls and 9
+selftests. Frozen Standards and Spec reviews against 97c3b776 each return zero
+findings. Full root validation remains outstanding.
+
+The next pure seam composes producer3def personal package consistency with its
+exact catalog, acquisition, context/attachment lineage, lifecycle and original
+MCAP checks. Existing app profiles keep their original explicit catalog and
+participant semantics. Inventory RED/GREEN is observed; 8 current inventory
+tests pass in 0.06 s. Original personal stopped-app RED/GREEN is observed; the
+original export passes in 1.87 s. A rebuilt control passes in 2.70 s; ten rebuilt
+contradictions pass native integrity and are rejected by stopped-source
+composition in a passing 24.29 s matrix. Original MCAP message/file budget
+negatives pass in 3.02 s. Both prior profiles and their adversarial package
+regression pass 5/5 in 17.78 s. Native originals remain unchanged/private;
+rebuilt counterexamples and wrapper references are explicitly test-authored.
+Root fmt passes; C-02 contains 622 files. Remaining fmt/lint/full-root/review
+receipts and installed personal controller/public runtime adoption are pending.
+No current authority, physical qualification or joint LOOP-A/B is inferred.
+
+## 2026-09-13 — E-05 personal stopped-source checkpoint checks
+
+Final personal Hub original/counterexample/budget matrix passes 4/4 in 24.63 s;
+shared original core fixture regression passes 3/3 in 5.05 s. Root fmt and
+622-file inventory pass. Root lint passes after two semicolon-formatting fixes,
+including workspace Clippy (4.34 s and 1m06s), TypeScript and conformance static
+checks. The first lint failure is retained. A hash-verified copy of pinned mise
+prepares the isolated CI fixture cache without source/dependency changes. Full
+root tests remain pending behind the ongoing fresh-agent database gate; frozen
+review and installed personal runtime adoption remain open.

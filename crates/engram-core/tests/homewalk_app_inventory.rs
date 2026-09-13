@@ -7,6 +7,55 @@ const CATALOG: &str = "0da8d72a5c5f51df9e2c502b0c57bb4fa0b1ff19db11bdfd1be5b16fb
 const DESCRIPTOR: &str = "d790cb97c0decda739fc2ad335b34cb2469bc0a15cec61a08df021df81d2d583";
 const SITE: &str = "11111111111111111111111111111111";
 
+#[test]
+fn personal_inventory_requires_its_explicit_catalog_and_preserves_unknown_clocks() {
+    use engram_core::homewalk_app_inventory::decode_personal_app_source_inventory;
+    let mut personal = inventory();
+    let catalog = "d0157a049adf53dd46e0d422531637eb1cc2b3893124fc15d090b45800f3300c";
+    personal["catalog_sha256"] = catalog.into();
+    for channel in personal["channels"].as_array_mut().unwrap() {
+        channel["metadata"]["homewalk_catalog_sha256"] = catalog.into();
+    }
+    let wire = serde_json::to_vec(&personal).unwrap();
+    let checked = decode_personal_app_source_inventory(&wire, wire.len()).unwrap();
+    assert_eq!(checked.document().channels.len(), 15);
+    assert_eq!(checked.document().channels[0].message_count_decimal, 0);
+    assert_eq!(
+        checked.document().channels[12].maximum_source_uncertainty_ns_decimal,
+        Some(u64::MAX)
+    );
+    assert!(decode_app_source_inventory(&wire, wire.len()).is_err());
+    let old = serde_json::to_vec(&inventory()).unwrap();
+    assert!(decode_personal_app_source_inventory(&old, old.len()).is_err());
+    assert!(decode_personal_app_source_inventory(&wire, wire.len() - 1).is_err());
+    for index in 0..15 {
+        let mut mixed = personal.clone();
+        mixed["channels"][index]["metadata"]["homewalk_catalog_sha256"] = CATALOG.into();
+        let mixed = serde_json::to_vec(&mixed).unwrap();
+        assert!(
+            decode_personal_app_source_inventory(&mixed, mixed.len()).is_err(),
+            "channel {index}"
+        );
+    }
+    for (pointer, replacement) in [
+        ("/catalog_sha256", json!(CATALOG)),
+        ("/descriptor_set_sha256", json!("0".repeat(64))),
+        ("/channels/12/message_count_decimal", json!("0")),
+        (
+            "/channels/12/maximum_source_uncertainty_ns_decimal",
+            Value::Null,
+        ),
+    ] {
+        let mut changed = personal.clone();
+        *changed.pointer_mut(pointer).unwrap() = replacement;
+        let changed = serde_json::to_vec(&changed).unwrap();
+        assert!(
+            decode_personal_app_source_inventory(&changed, changed.len()).is_err(),
+            "{pointer}"
+        );
+    }
+}
+
 fn id(kind: &str, n: u32) -> String {
     format!("hw:v2:{kind}:{SITE}:{n:032x}")
 }

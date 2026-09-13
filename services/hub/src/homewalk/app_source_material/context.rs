@@ -238,7 +238,7 @@ fn ordered_records(value: &Value) -> Result<Vec<Vec<u8>>, Error> {
     Ok(records)
 }
 
-fn embedded(
+pub(super) fn embedded(
     view: &View<'_, '_>,
     record: &Value,
     field: &str,
