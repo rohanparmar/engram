@@ -16419,3 +16419,22 @@ current enrollment exposes a separate historical/current delegation binding gap;
 its proofs cannot be rewritten or fabricated. This receiver owner remains to be
 implemented before positive original SOURCE_VERIFIED acceptance. Candidate-free
 HUMAN semantics, qualified observations and joint LOOP-A/B remain unfinished.
+
+### 2026-09-13 — E-05 explicit current app terminal evidence
+
+PR231 runtime source `995fc2fa48cf0e65a46e8a96f180b9b077683eba` passes root
+fmt/lint and full `just test` with exit 0, terminal line 75818 in
+`/tmp/engram-current-app-source-profile-test-995fc2f.log`. Six runtime-login cases,
+398 standard PostgreSQL cases plus database restart, 35 projection cases,
+four-language golden conformance and 256 property cases pass. Independent
+Standards and Spec reviews each report zero unresolved findings at this exact
+source against PR230 base `84759990abd475f22032e71181b9e6907c1fe12d`.
+
+The clean SDK wheel is 155689 bytes, SHA
+`5e5b81c0cfbf8dd7910c559736a008030968f10b042eaec29c1eefc8eaa06a93`; all three
+installed-package qualification tests pass in 2.124 seconds. Exact source,
+distribution and provenance hashes are recorded in the task report. No root gate
+was skipped. This closes the bounded 2271 source-profile validation, while original
+history/current-controller composition, public original evidence acceptance,
+candidate-free HUMAN semantics and qualified observations remain required.
+The draft stack is unmerged; joint LOOP-A and LOOP-B remain NOT_RUN.

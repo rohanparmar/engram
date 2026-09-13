@@ -1,7 +1,8 @@
 # E-05 explicit 2271d48 app source
 
-Status: bounded profile/material implementation, focused checks, root fmt and
-lint pass; full test, fixed-pin review and publication pending. Positive configured original
+Status: bounded profile/material implementation complete at tested source
+`995fc2fa48cf0e65a46e8a96f180b9b077683eba`; focused checks, root fmt/lint/full test,
+clean SDK qualification and both fixed-pin reviews pass. Positive configured original
 producer import remains blocked by the current-controller/history binding
 described below. Candidate-free HUMAN semantics and joint LOOP-A/B remain NOT_RUN.
 
@@ -165,3 +166,42 @@ exit 0. All five profile/schema/original-provenance tests pass after formatting
 (`provenance-final.log`, 0.032 s). Full root testing and independent Standards/Spec
 reviews follow the clean integration checkpoint; no source-profile acceptance is
 inferred from these preliminary gates.
+
+## Final source, review and package receipts
+
+The clean integration checkpoint is
+`995fc2fa48cf0e65a46e8a96f180b9b077683eba`, reviewed against final PR230 base
+`84759990abd475f22032e71181b9e6907c1fe12d`. It preserves both complete append-only
+ledger entries from the one documentation merge conflict. No implementation or
+contract conflict occurred. All commits carry DCO sign-off.
+
+Full `just test` exits 0 at line 75818 of
+`/tmp/engram-current-app-source-profile-test-995fc2f.log`: six runtime-login cases,
+398 standard site-ledger cases plus database restart (399 headers), 35 projection
+cases, Python/Rust/TypeScript/C++ golden conformance and 256 property cases pass.
+The final line is `Foundation test gate completed.` Root fmt and lint receipts
+above apply to this exact source. No required root check was skipped; the explicitly
+unfinished original-current-authority and joint semantic acceptance remain separate.
+
+Standards: zero unresolved documented-standard findings, zero demonstrated defects
+and zero reported heuristic smells in
+`/tmp/engram-current-app-source-profile-standards-995fc2f.md`. Spec: zero unresolved
+findings in `/tmp/engram-current-app-source-profile-spec-995fc2f.md`. The reviewers
+read the committed source/contracts and observed logs independently; they did not
+claim runtime execution. Their then-pending full gate is closed by the receipt above.
+
+The clean source SDK is `/tmp/engram-current-app-source-sdk-995fc2f/dist/`:
+
+| Artifact | Bytes | SHA-256 |
+| --- | --- | --- |
+| Wheel | 155689 | `5e5b81c0cfbf8dd7910c559736a008030968f10b042eaec29c1eefc8eaa06a93` |
+| Source distribution | 117642 | `9502831f078ae9e4dc8a26dc01a204229de011958ce71c7504eb90cd73fea4db` |
+| Source provenance | 12806 | `a560069d04c47a9f40486321221f7a4576dbd8733a1eff6bdae5be9316d2a561` |
+
+`source_dirty:false` binds the runtime checkpoint above. Build passes in
+`/tmp/engram-current-app-source-package-build-995fc2f.log`; all three offline
+installed-package qualification tests pass in 2.124 seconds in
+`/tmp/engram-current-app-source-package-qualification-995fc2f.log`. Distribution
+version remains `0.1.0.dev0`, so consumers pin exact source and bytes. Publication
+is draft PR231, stacked on PR230; neither is merged to main. Later authority and
+0141327 profiles require their own tested handoffs. LOOP-A and LOOP-B remain NOT_RUN.
