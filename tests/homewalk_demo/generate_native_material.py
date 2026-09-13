@@ -16,7 +16,7 @@ from generate_native_seal import receipts
 from generate_native_archive import archive as encode_archive, fixed_literals
 from generate_native_index_vectors import canonical, seal as seal_index
 from generate_native_manifest import receipt as manifest_receipt, seal as seal_manifest
-from generate_native_tree import digest, leaf_fields, rebuild, root
+from generate_native_tree import KINDS, digest, leaf_fields, rebuild, root
 
 OUTPUT = (
     Path(__file__).resolve().parents[2] / "specs/homewalk-demo/v1/fixtures/native-material.json"
@@ -108,11 +108,13 @@ def changed_privacy(bundle, path, replacement, *, indexed_artifact_privacy=None)
     return changed_manifest(bundle, value, indexed_artifact_privacy=indexed_artifact_privacy)
 
 
-def changed_manifest(bundle, value, *, indexed_artifact_privacy=None, index_overrides=None):
+def changed_manifest(
+    bundle, value, *, indexed_artifact_privacy=None, index_overrides=None, member_replacements=None
+):
     """Rebuild a synthetic counterexample with an explicitly supplied manifest.
 
-    Caller owns the changed declaration. Original source members remain exact;
-    this creates new Engram test bytes and never claims producer execution.
+    Caller owns changed declarations and explicitly replaced members. All other
+    members remain exact. These new Engram bytes never claim producer execution.
     """
     bundle = copy.deepcopy(bundle)
     value = copy.deepcopy(value)
@@ -121,6 +123,9 @@ def changed_manifest(bundle, value, *, indexed_artifact_privacy=None, index_over
     manifest_raw = (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
     with zipfile.ZipFile(io.BytesIO(docs[0])) as archive:
         members = {p: archive.read(p) for p in archive.namelist()}
+    for old_path, (new_path, raw) in (member_replacements or {}).items():
+        del members[old_path]
+        members[new_path] = raw
     members["manifest/session.json"] = manifest_raw
     tree, projection, index = json.loads(docs[5]), json.loads(docs[6]), json.loads(docs[2])
     for entry in index["entries"]:
@@ -139,6 +144,28 @@ def changed_manifest(bundle, value, *, indexed_artifact_privacy=None, index_over
     leaves[manifest_leaf].update(content_sha256=sha(manifest_raw), length_bytes=len(manifest_raw))
     leaves[manifest_leaf]["leaf_sha256"] = digest("leaf", leaf_fields(leaves[manifest_leaf], True))
     projection["leaf_bindings"][manifest_leaf]["length_bytes"] = len(manifest_raw)
+    if member_replacements:
+        for leaf, binding in zip(leaves, projection["leaf_bindings"], strict=True):
+            old_path = binding["member_path"]
+            if old_path in member_replacements:
+                new_path, raw = member_replacements[old_path]
+                binding.update(member_path=new_path, length_bytes=len(raw))
+                leaf.update(
+                    content_sha256=sha(raw),
+                    length_bytes=len(raw),
+                    logical_id=leaf["logical_id"].rsplit("/", 1)[0] + "/" + sha(raw),
+                )
+            if "parent_sha256" in (index_overrides or {}).get(old_path, {}):
+                leaf["parent_sha256"] = index_overrides[old_path]["parent_sha256"]
+            leaf["leaf_sha256"] = digest("leaf", leaf_fields(leaf, True))
+        ordered = sorted(
+            zip(leaves, projection["leaf_bindings"], strict=True),
+            key=lambda pair: (KINDS.index(pair[0]["kind"]), pair[0]["logical_id"]),
+        )
+        leaves = [leaf for leaf, _ in ordered]
+        projection["leaf_bindings"] = [binding for _, binding in ordered]
+        for leaf_index, binding in enumerate(projection["leaf_bindings"]):
+            binding["leaf_index"] = leaf_index
     content_root = root(leaves[:-1], "content-root")
     final_raw = canonical({"content_root_sha256": content_root, "status": "PASS"})
     old_final = projection["leaf_bindings"][-1]["member_path"]

@@ -1,7 +1,8 @@
 # E-05 explicit app source profile
 
-Status: app source composition implemented; final gates, independent review and
-configured current-producer acceptance remain pending.
+Status: app source composition and review corrections implemented; focused tests,
+formatting and lint pass. Corrected full test, review closure and configured
+current-producer acceptance remain pending.
 Runtime source: `8e58ce425cf9b00d52f54d58284165383b7b067a` (PR229).
 Review base includes its published terminal evidence:
 `2ffcb947a4123b97858a97f04694caaaf0b7e02c` (fast-forwarded without changing I source).
@@ -253,3 +254,60 @@ original publication plus five resealed counterexamples
 (`/tmp/engram-app-source-profile-hub-final.log`, 6.89 s). These exercise the final
 composition including index closure, topic caps and historical record-set/hash
 correlations. They do not substitute for current configured-receiver acceptance.
+
+## Fixed-pin review corrections
+
+Draft PR230 publishes `dbeb1dadcc590dc5c87eacdf8a40fb12a6230d96` against
+`2ffcb947a4123b97858a97f04694caaaf0b7e02c`. Independent Standards review found
+one P2 coverage gap for inventory-to-MCAP joins; Spec review found one P2
+native-type defect in the backpressure receipt counts. Original reports are
+`/tmp/engram-app-source-profile-standards-dbeb1da.md` and
+`/tmp/engram-app-source-profile-spec-dbeb1da.md`. The root full test at that pin
+continues in its unchanged checkout; corrections were made in the separate
+`task/E-05-homewalk-app-source-review-20260913` worktree.
+
+The public pure-material seam reproduced each count defect independently:
+replacing native unsigned integer 4 with JSON string `"4"` preserved the receipt
+preimage and was incorrectly accepted after fully rebuilding the terminal
+attachment, inventory, sidecars, manifest, index, tree and outer receipts.
+`backpressure-red.log` and `backpressure-durable-red.log` retain those exact REDs;
+`backpressure-operation-green.log` and `backpressure-two-green.log` retain the
+successive typed-check fixes (all use `/tmp/engram-app-source-profile-`).
+The isolated type change and valid rebuilt control establish the root cause;
+additional speculative hypotheses or diagnostic instrumentation were unnecessary.
+
+Both fields now require native unsigned JSON integers before receipt hashing.
+Eight further resealed cases contradict individually valid counts, applicability,
+source/session uncertainty, first/last times, clock segment and clock rate against
+the unchanged original MCAP. Each case passes the public inventory decoder,
+original MCAP indexer and generic native material owner, then receives
+`NativeMaterialError::InvalidDocument` at the composing seam. The untouched
+publication and a valid rebuilt control remain accepted. All four Rust tests
+pass in `review-composition-final.log` (17.54 s), covering fifteen contradictory
+inputs. The existing synthetic generator still reproduces its original fixture
+(`review-native-material-fixtures.log`). No supplied original file was changed;
+all three profile/provenance tests pass after formatting
+(`review-provenance-green.log`, 0.018 s).
+
+Root formatting passes in `review-fmt.log`. A fresh dependency setup initially
+refused unapproved esbuild build scripts (`review-pnpm.log`); rerunning the
+repository's existing frozen `--ignore-scripts` installation passes
+(`review-pnpm-ignore-scripts.log`). The package-manager-added placeholder was
+removed; no dependency, lockfile or build-policy change is retained. Corrected
+root lint/full test and fixed-pin independent review closure remain pending.
+
+Homewalk's fresh SYNTHETIC source `2271d4846bd3dd2ddcad544d68ef7118fefadfe2`
+and report `4a8a6596fa4e9e11d238d3d0c3646a6e484a05e7` were acknowledged in
+[comment 5651023628](https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5651023628).
+Its exact new closure is under a separate profile-delta audit, without relabeling
+it as 8f or inferring current receiver consent. Candidate-free HUMAN semantics,
+qualified observations and both joint loops remain unfinished.
+
+The first corrected root lint rejected a test-only `use` declaration placed after
+statements (`review-lint.log`, exit 101, three diagnostics for the same import).
+The import now sits at module scope; no behavior or lint policy changed.
+
+Corrected root formatting and lint pass with exit 0 in
+`/tmp/engram-app-source-profile-review-fmt-2.log` and
+`/tmp/engram-app-source-profile-review-lint-2.log`. The contract inventory remains
+543 files; the full corrected fixed-pin test and two review closures follow.

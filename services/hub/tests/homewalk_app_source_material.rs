@@ -7,6 +7,7 @@ use engram_core::homewalk_native_seal::NativeSealAuthenticationInput;
 use engram_core::homewalk_native_tree::NativeTreeLimits;
 use engram_hub::homewalk::app_source_material::verify_app_source_material;
 use engram_mcap_adapter::IndexLimits;
+use sha2::{Digest as _, Sha256};
 
 fn original(name: &str) -> Vec<u8> {
     std::fs::read(
@@ -101,8 +102,6 @@ fn original_stopped_app_material_matches_retained_inventory_and_mcap() {
 
 #[test]
 fn resealed_manifest_must_match_original_acquisition_and_privacy() {
-    use engram_core::homewalk_native_material::verify_app_native_material;
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for case in [
         "device",
         "privacy",
@@ -110,46 +109,96 @@ fn resealed_manifest_must_match_original_acquisition_and_privacy() {
         "primary-media",
         "sidecar-media",
     ] {
-        let output = std::process::Command::new(root.join(".venv/bin/python"))
-            .arg(root.join("tests/homewalk_demo/app_source_material_counterexample.py"))
-            .arg(case)
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "counterexample generator: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let fixture: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        let documents: Vec<_> = fixture["documents"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|row| STANDARD.decode(row["base64"].as_str().unwrap()).unwrap())
-            .collect();
-        let encoded = fixture["assertion_hex"].as_str().unwrap();
-        let assertion: Vec<_> = (0..encoded.len())
-            .step_by(2)
-            .map(|i| u8::from_str_radix(&encoded[i..i + 2], 16).unwrap())
-            .collect();
-        let selected = STANDARD
-            .decode(fixture["selected_base64"].as_str().unwrap())
-            .unwrap();
-        let corpus = original("historical-corpus.json");
-        let members = [selected.as_slice()];
-        let inputs = || NativeMaterialInputs {
-            assertion_wire: &assertion,
-            documents: std::array::from_fn(|i| documents[i].as_slice()),
-            selected_members: &members,
-            consent_corpus: &corpus,
-            authentication: NativeSealAuthenticationInput::NotConfigured,
-        };
-        // All container/index/tree/receipt/manifest/historical-access checks pass.
-        // Only composing the declaration with its original source rejects it.
-        verify_app_native_material(inputs(), limits()).unwrap();
-        assert!(
-            verify_app_source_material(inputs(), limits(), &mcap_limits()).is_err(),
-            "{case}"
-        );
+        assert_resealed(case, false);
     }
+}
+
+#[test]
+fn resealed_controls_require_native_unsigned_numeric_counts() {
+    assert_resealed("inventory-control", true);
+    assert_resealed("backpressure-operation", false);
+    assert_resealed("backpressure-durable", false);
+}
+
+#[test]
+fn resealed_inventory_diagnostics_and_clocks_must_match_original_messages() {
+    assert_resealed("inventory-control", true);
+    for case in [
+        "inventory-count",
+        "inventory-applicable",
+        "inventory-source-uncertainty",
+        "inventory-session-uncertainty",
+        "inventory-first-time",
+        "inventory-last-time",
+        "inventory-clock-segment",
+        "inventory-clock-rate",
+    ] {
+        assert_resealed(case, false);
+    }
+}
+
+fn assert_resealed(case: &str, accepted: bool) {
+    use engram_core::homewalk_app_inventory::decode_app_source_inventory;
+    use engram_core::homewalk_native_material::{verify_app_native_material, NativeMaterialError};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let output = std::process::Command::new(root.join(".venv/bin/python"))
+        .arg(root.join("tests/homewalk_demo/app_source_material_counterexample.py"))
+        .arg(case)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "counterexample generator: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let fixture: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let documents: Vec<_> = fixture["documents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| STANDARD.decode(row["base64"].as_str().unwrap()).unwrap())
+        .collect();
+    let encoded = fixture["assertion_hex"].as_str().unwrap();
+    let assertion: Vec<_> = (0..encoded.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&encoded[i..i + 2], 16).unwrap())
+        .collect();
+    let selected = STANDARD
+        .decode(fixture["selected_base64"].as_str().unwrap())
+        .unwrap();
+    let corpus = original("historical-corpus.json");
+    let members = [selected.as_slice()];
+    let inputs = || NativeMaterialInputs {
+        assertion_wire: &assertion,
+        documents: std::array::from_fn(|i| documents[i].as_slice()),
+        selected_members: &members,
+        consent_corpus: &corpus,
+        authentication: NativeSealAuthenticationInput::NotConfigured,
+    };
+    // Each declaration is valid on its own, and the MCAP remains original.
+    let manifest: serde_json::Value = serde_json::from_slice(&documents[1]).unwrap();
+    let digest = manifest["extensions"]["x-homewalk-source-inventory-sha256"]
+        .as_str()
+        .unwrap();
+    let archive = decode_native_archive(&documents[0], limits().archive).unwrap();
+    let inventory = archive
+        .member_by_path(&format!("artifacts/sha256/{}/{digest}", &digest[..2]))
+        .unwrap()
+        .decoded_bytes();
+    decode_app_source_inventory(inventory, 1_048_576).unwrap();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&selected)),
+        "fd19269eb698bc6df47447069efdde1f555de1e79634962c9bc738a492000655"
+    );
+    engram_mcap_adapter::index_bytes(&selected, None, &mcap_limits()).unwrap();
+    // Container/index/tree/receipt/manifest/historical-access checks pass.
+    // The public composing seam must distinguish the contradictory inputs.
+    verify_app_native_material(inputs(), limits()).unwrap();
+    let result = verify_app_source_material(inputs(), limits(), &mcap_limits());
+    let expected = if accepted {
+        Ok(())
+    } else {
+        Err(NativeMaterialError::InvalidDocument)
+    };
+    assert_eq!(result.map(|_| ()), expected, "{case}");
 }

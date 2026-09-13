@@ -195,7 +195,9 @@ fn producer_tail(terminal: &Value) -> Result<Vec<String>, Error> {
 fn backpressure(value: &Value) -> Result<(), Error> {
     shape(value, "schemaVersion sessionID configurationSHA256 operationCount durableControlEvidenceReceiptCount pendingPayloadSpoolCount pendingQueuedMessageCount queueSnapshotSHA256 persistenceState receiptSHA256", "headReceiptSHA256")?;
     check(
-        value["pendingPayloadSpoolCount"] == 0
+        value["operationCount"].is_u64()
+            && value["durableControlEvidenceReceiptCount"].is_u64()
+            && value["pendingPayloadSpoolCount"] == 0
             && value["pendingQueuedMessageCount"] == 0
             && value["persistenceState"] == "DURABLE_FINALIZATION_BARRIER",
     )?;

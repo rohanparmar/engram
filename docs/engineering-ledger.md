@@ -16357,3 +16357,18 @@ reported database restart on 8e58ce4/schema 42 and SDK 2e95f4a is acknowledged.
 New current-time producer input and its exact new source pin remain external
 integration requirements; candidate-free HUMAN/identity and qualified observation
 semantics remain unfinished. Both joint LOOP-A/LOOP-B remain NOT_RUN.
+
+### 2026-09-13 — E-05 unsigned app review corrections
+
+At fixed PR230 source dbeb1da, Spec review found two native UInt64 counts whose
+receipt preimages also accepted JSON strings; Standards found missing tests for
+inventory-to-MCAP consistency. Isolated public-seam counterexamples reproduce
+each count defect after validly rebuilding the complete source/container closure.
+Explicit unsigned-integer guards fix both. Eight additional contradictions cover
+counts, applicability, both uncertainties, time bounds and clock segment/rate.
+All fifteen negative inputs pass individual inventory/MCAP/generic material
+checks before the composing owner rejects them; the original publication and
+valid rebuilt control pass. Four Rust tests, three provenance/schema tests,
+existing synthetic fixture reproduction and root formatting/lint pass. Original source
+files and dependency/build policy remain unchanged. Corrected full gates and
+independent review closure remain pending; both joint loops remain NOT_RUN.
