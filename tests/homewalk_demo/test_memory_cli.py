@@ -18,16 +18,20 @@ from engram.v1.homewalk_demo_pb2 import HomewalkFailure
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def command(outside, *arguments, credentials):
+def command(outside, *arguments, credentials, stdout=subprocess.PIPE, storage_ceiling=False):
     environment = os.environ.copy()
     environment["PYTHONPATH"] = os.pathsep.join((str(ROOT / "python"), str(ROOT / "gen/python")))
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
+    invocation = [sys.executable, "-m", "engram.homewalk_memory_cli", *arguments]
+    if storage_ceiling:
+        invocation = ["/bin/sh", "-c", 'ulimit -f 0; exec "$@"', "engram-output-loss", *invocation]
     return subprocess.run(
-        [sys.executable, "-m", "engram.homewalk_memory_cli", *arguments],
+        invocation,
         input=credentials if isinstance(credentials, bytes) else json.dumps(credentials).encode(),
         cwd=outside,
         env=environment,
-        capture_output=True,
+        stdout=stdout,
+        stderr=subprocess.PIPE,
         timeout=40,
         check=False,
     )
@@ -196,6 +200,77 @@ class MemoryCliTests(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             self.assertFalse((outside / "relative.mcap").exists())
             self.assertEqual(received, [])
+
+    def test_output_failure_is_typed_and_only_completed_evidence_publication_survives(self):
+        scope, report, source, raw = sample()
+        item = report["items"][0]
+        for operation, failure in (
+            ("query", "stdout"),
+            ("evidence", "storage"),
+            ("evidence", "stdout"),
+        ):
+            with (
+                self.subTest(operation=operation, failure=failure),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                outside = Path(temporary)
+                scope_file = outside / "scope.pb"
+                scope_file.write_bytes(scope.SerializeToString(deterministic=True))
+                output = outside / "selected.mcap"
+                replies = [reply(report)]
+                varies = [MEMORY_VARY]
+                if operation == "evidence":
+                    replies.extend(success(source, raw))
+                    varies.extend([EVIDENCE_VARY, EVIDENCE_VARY])
+                with peer(replies, vary=varies) as (base, received):
+                    arguments = [operation, "--api", base, "--scope", str(scope_file)]
+                    credentials = {"memory_capability": MEMORY}
+                    if operation == "query":
+                        arguments.extend(["--object-name", "camera / α"])
+                    else:
+                        arguments.extend(
+                            [
+                                "--object-id",
+                                item["effects"]["object_entity_id"],
+                                "--assertion",
+                                item["effects"]["assertion_event_id"],
+                                "--output",
+                                str(output),
+                            ]
+                        )
+                        credentials["evidence_capability"] = EVIDENCE
+                    stdout = subprocess.PIPE
+                    if failure == "stdout":
+                        reader, stdout = os.pipe()
+                        os.close(reader)
+                    try:
+                        result = command(
+                            outside,
+                            *arguments,
+                            credentials=credentials,
+                            stdout=stdout,
+                            storage_ceiling=failure == "storage",
+                        )
+                    finally:
+                        if failure == "stdout":
+                            os.close(stdout)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertFalse(result.stdout)
+                    self.assertEqual(
+                        json.loads(result.stderr),
+                        {"error": {"code": "OUTPUT_UNAVAILABLE", "outcome_unknown": False}},
+                    )
+                    self.assertEqual(len(received), 3 if operation == "evidence" else 1)
+                    for secret in (MEMORY, EVIDENCE):
+                        self.assertNotIn(secret.encode(), result.stderr)
+                expected = ["scope.pb"]
+                if operation == "evidence" and failure == "stdout":
+                    self.assertEqual(output.read_bytes(), raw)
+                    self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
+                    expected.append("selected.mcap")
+                else:
+                    self.assertFalse(output.exists())
+                self.assertEqual(sorted(path.name for path in outside.iterdir()), expected)
 
 
 if __name__ == "__main__":

@@ -96,11 +96,45 @@ canonical migration, protobuf, descriptor and dependency bytes.
 
 Final pre-review root fmt passes in `/tmp/engram-memory-tools-fmt-2.log`, and root
 lint passes with exit 0 in `/tmp/engram-memory-tools-lint-1.log`, including
-workspace/all-target Clippy (26.66 s) and static conformance. No check in these
-invocations was skipped. The base's full gate separately stopped in the existing
+workspace/all-target Clippy (26.66 s) and static conformance. The lint invocation
+skips its opt-in installed-package case (two pass, one skipped), and the bare
+Python AppendEvents check reports PyYAML unavailable, omitting YAML parsing.
+These omissions are distinct from the explicit three-pass development package
+qualification above. Clean package qualification at committed source 77951fd1
+also passes all three cases in 4.101 s in
+`/tmp/engram-memory-tools-sdk-qualification-77951fd.log`. The supplemental
+`uv run --frozen --group ci --group docs --group conformance python
+tests/openapi_append_events_contract.py` runs with installed PyYAML and passes
+the YAML check in `/tmp/engram-memory-tools-openapi-yaml-check.log` (exit 0).
+The base's full gate separately stopped in the existing
 `edge_client_applies_committed_pause_and_persists_ack` case with a Protocol error;
 that is being reproduced in the unchanged base checkout and is not hidden by
 this slice's focused receipts.
+
+## Review corrections
+
+Standards and Spec reviewed fixed 77951fd1 against 4b4cbbe; each reported one P2
+and no runtime defect. Reports are `/tmp/engram-memory-tools-standards-77951fd.md`
+and `/tmp/engram-memory-tools-spec-77951fd.md`. Standards requested direct command
+output-loss coverage. Actual subprocess tests now enforce a zero regular-file
+write ceiling and closed stdout pipes for query and evidence. Each returns exact
+secret-free OUTPUT_UNAVAILABLE/exit 1. Storage failure leaves no temporary or
+destination artifact; stdout failure after evidence publication retains the exact
+mode-0600 artifact. All four command tests pass in 4.546 s in
+`/tmp/engram-memory-tools-output-failures.log`. No production code change was
+needed. Spec requested accurate lint omissions; the report now records both
+omissions and the separate passing installed-package/YAML checks above.
+
+After both corrections, root `just fmt` passes in
+`/tmp/engram-memory-tools-fmt-3.log` and `just lint` passes with exit 0 in
+`/tmp/engram-memory-tools-lint-2.log`. The latter retains the same two documented
+omissions; the separate complete package and YAML receipts above cover them.
+
+The unchanged base sync-pause case passed its isolated retry (0.92 s) and twenty
+lost-ack/pause pairs (40 passes, fresh database per case) in
+`/tmp/engram-image-teaching-sync-pause-repro.log` and
+`/tmp/engram-image-teaching-sync-pause-sequence-stress.log`. The original Protocol
+failure is not claimed fixed; full unchanged-base retry remains pending.
 
 ## Outstanding delivery and acceptance
 

@@ -16567,3 +16567,16 @@ positive qualified observation remain NOT_RUN or unfinished.
   original producer material plus synthetic receiver/HUMAN authority; fresh
   conversational and joint acceptance remain NOT_RUN. Root fmt passes; C-02
   inventory has 603 entries. Remaining full gates/reviews are still pending.
+
+- Review corrections: direct command subprocess tests now cover failed storage
+  and closed stdout for query/evidence; four tests pass in 4.546 s, with no
+  production change. Corrected the task report's inaccurate no-skips sentence:
+  lint omits its opt-in package case and YAML parsing under bare Python. Separate
+  clean installed-package qualification passes three cases in 4.101 s, and the
+  supplemental docs-environment YAML check passes. Fixed review closure and full
+  tests remain pending. The base sync Protocol failure remains disclosed despite
+  its isolated retry and twenty lost-ack/pause pairs passing.
+
+- Post-correction root fmt and lint pass in `engram-memory-tools-fmt-3.log` and
+  `engram-memory-tools-lint-2.log`; the lint omissions remain explicitly recorded
+  with separate passing package and YAML receipts. No production bytes changed.

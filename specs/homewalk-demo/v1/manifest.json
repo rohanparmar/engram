@@ -2254,7 +2254,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_memory_cli.py",
-      "sha256": "1383669c6056cabd62475e86d8ebe72a0aaf5f789f5b32ec8ff66c2f488647f3"
+      "sha256": "88d285e6192a8d259d1b13a3cb6b49b3568ac2845a9c5ea8f26b30409da319bd"
     },
     {
       "path": "tests/homewalk_demo/test_native_access_receipts.py",
