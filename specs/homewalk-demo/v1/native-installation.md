@@ -126,3 +126,47 @@ signed-export installation, exact native-to-Engram mapping, actual successful
 native execution evidence, complete fresh consent/revocation state and separate
 measurement qualification. Local tests do not certify these inputs, Homewalk
 execution, real-site policy activation, C-02/E-03 or cross-repository acceptance.
+
+## Explicit personal installation v5
+
+The approved local personal-device scope has a separate constructor and closed
+descriptor: `NativeVerifierInstallation::from_personal_retained` and
+`config/schema/homewalk-native-installation-v5.schema.json`. It fixes producer
+`3def75fba38da3eb7006c2d34ff1dc32da73018e`, assertion
+`homewalk-3def75f-personal-verification/v1`, native purpose `EXPORT` and the
+signed-export/native-NOT_CONFIGURED mode. It accepts no HMAC secret. All earlier
+descriptor versions reject the new `personal_policy` field, including null;
+missing or mixed personal pairing never falls back to participant semantics.
+
+The fourth retained artifact, `personal_policy`, has its own exact
+`ArtifactVersion` and schema
+`config/schema/homewalk-personal-device-policy-v1.schema.json`. It is separate
+from both opaque producer artifacts and from the original per-session Homewalk
+policy. Its name/version/hash match the retained reference and descriptor. Its
+tenant, site, purpose, namespace, source-profile digest and native tenant/site
+must equal the installation. It binds one canonical controller Actor and one
+canonical native operator token in that native site. The latter is a source
+identifier, not an enrolled participant or proof of device ownership.
+
+The fixed applicability is `NOT_REQUIRED`, capture scope is
+`LOCAL_IPHONE_PERSONAL_OBJECT_PLACE`, privacy is `RESTRICTED`, retention is
+`UNTIL_MANUAL_DELETION`, transfer is `MANUAL_EXPORT_ONLY`, and teaching requires
+`HUMAN_CONFIRMATION_REQUIRED`. The proposal digest references the settled human
+choice recorded in `docs/campaigns/persistent-memory/APPROVALS.md`; a digest in
+JSON does not itself establish human approval. Only the trusted operator may
+supply this configuration under that approval. Neither these declarations nor
+the constructor grant current source/controller/read capabilities.
+
+All four inputs are charged before any hash, parse or copy. Personal policy
+bytes are bounded by both the trusted per-artifact ceiling and 16 KiB. Unknown,
+duplicate, null, missing, malformed, unsupported and mismatched fields refuse.
+The immutable source-binding method also requires the installed controller;
+ordinary Event/source admission, installation validity and artifact/authentication
+checks remain in force. Debug remains redacted. Rotation follows the same
+quiescence/outcome procedure above.
+
+This installation parser is an intermediate implementation checkpoint. The old
+startup, participant journal and source-import paths explicitly reject personal
+selection. A configured personal receiving version and its public lifecycle
+still require implementation and runtime verification; the constructor alone
+does not activate a receiver or establish physical/joint acceptance.

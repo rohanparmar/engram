@@ -91,7 +91,7 @@ impl InstalledConsentAuthority {
         }
         let profile: wire::Profile =
             serde_json::from_slice(wire).map_err(|_| ConsentError::InvalidConfiguration)?;
-        if profile.contract_version != native_profile.consent_authority()
+        if Some(profile.contract_version.as_str()) != native_profile.consent_authority()
             || profile.native_revision != native_profile.revision()
             || !(1..=64 * 1024 * 1024).contains(&profile.maximum_corpus_bytes)
             || !token(&profile.source_purpose)

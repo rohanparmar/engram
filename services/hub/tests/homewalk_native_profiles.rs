@@ -76,6 +76,13 @@ fn aa9_installation_uses_its_own_closed_contract_and_keeps_opaque_artifact_bindi
         mixed[key] = original[key].clone();
         assert!(install(&mixed, true).is_err(), "{key}");
     }
+    for (aa9_profile, body) in [(false, &original), (true, &aa9)] {
+        for reference in [Value::Null, original["export_policy"].clone()] {
+            let mut mixed = body.clone();
+            mixed["personal_policy"] = reference;
+            assert!(install(&mixed, aa9_profile).is_err());
+        }
+    }
     aa9["verifier_artifact"]["content_sha256"] = "00".repeat(32).into();
     assert!(install(&aa9, true).is_err());
 }
@@ -184,6 +191,13 @@ fn app_installations_require_their_exact_unsigned_profile() {
         let mut mixed = current.clone();
         mixed[key] = app[key].clone();
         assert!(install(&mixed, 4, false).is_err(), "{key}");
+    }
+    for (profile, body) in [(1, &original), (3, &app), (4, &current)] {
+        for reference in [Value::Null, original["export_policy"].clone()] {
+            let mut mixed = body.clone();
+            mixed["personal_policy"] = reference;
+            assert!(install(&mixed, profile, false).is_err());
+        }
     }
     current["authentication"] =
         serde_json::json!({"mode":"HMAC_SHA256_V1","key_id":"synthetic-key"});

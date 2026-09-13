@@ -450,6 +450,7 @@ async fn native_owner(
         super::native_profile::NativeProfile::App2271d48 => {
             InstalledConsentAuthority::decode_app_2271d48(&authority_wire)
         }
+        super::native_profile::NativeProfile::Personal3def75f => return Err(Error),
     }
     .map_err(|_| Error)?;
     // Only project an already canonically checked profile. The independent

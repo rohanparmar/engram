@@ -9,6 +9,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-native-installation-v5.schema.json",
+    "config/schema/homewalk-personal-device-policy-v1.schema.json",
+    "services/hub/src/homewalk/native_installation/personal.rs",
+    "services/hub/tests/homewalk_personal_installation.rs",
+    "tests/homewalk_demo/test_personal_installation.py",
     "services/hub/src/homewalk/app_source_material/personal_context.rs",
     "services/hub/tests/homewalk_personal_app_source_material.rs",
     "tests/homewalk_demo/personal_original.rs",

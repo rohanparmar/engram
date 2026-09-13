@@ -350,3 +350,64 @@ Corrected root lint passes in
 `/tmp/engram-personal-app-review-lint-20260913.log`, including workspace Clippy
 (5.34 s and 37.46 s), TypeScript and static conformance. The immutable review
 follow-up is next; full root validation remains pending.
+
+Both immutable correction reviews at
+`e9cef0e2e3b97cbeecb286a586022a3d2ee10e08` close with zero unresolved findings:
+`/tmp/engram-personal-app-standards-e9cef0e2.md` and
+`/tmp/engram-personal-app-spec-e9cef0e2.md`. Draft PR236 publishes that checkpoint:
+https://github.com/rohanparmar/engram/pull/236. The original two P2 reports and
+their observed corrections remain retained.
+
+## Explicit personal installation
+
+`NativeVerifierInstallation::from_personal_retained` now accepts only descriptor
+v5 paired with producer3def, the personal assertion profile, EXPORT and unsigned
+native authentication. A separate fourth retained personal policy binds its
+own reference/name/version/hash, the settled proposal digest, exact canonical
+tenant/site/purpose/operator/producer scope and native tenant/site/operator.
+Fixed personal applicability, restricted privacy, manual export/deletion and
+HUMAN confirmation are explicit. This is trusted configuration, not a grant or
+proof of approval. It does not repurpose either opaque producer artifact.
+
+All inputs are charged before hashing/parsing/copying; personal policy is bounded
+by the configured artifact ceiling and 16 KiB. Closed shape, raw hash/reference,
+scope and applicability checks are independent. Present null cannot become an
+absent optional personal reference. All four earlier installations reject the
+new field. Internal personal source binding also checks the configured controller;
+personal current authorization and source-policy composition remain runtime work.
+The old journal, source-import and startup paths explicitly refuse personal
+selection, so the new parser activates no receiver.
+
+The agreed seam is the explicit trusted installation constructor and canonical
+configuration schemas. Initial test compilation fails because the constructor
+does not exist (`/tmp/engram-personal-installation-red-20260913.log`); this is
+an API-absence RED, not runtime acceptance. The first implementation build fails
+on three exhaustive profile matches, corrected by explicit refusal in the old
+paths (`/tmp/engram-personal-installation-green-20260913.log`). The next run
+passes the new test in 0.02 s, all five old installation tests in 6.54 s and all
+four old profile tests in 0.01 s after a 22.49 s build
+(`/tmp/engram-personal-installation-green-2-20260913.log`).
+
+Expanded personal constructor coverage passes four tests in 0.08 s, including
+rehash-resistant scope/applicability checks, malformed/duplicate/missing/null
+fields, mixed profiles, HMAC refusal, exact retained copies and independent
+hash/reference/resource failures. Both new JSON Schemas and all four old-schema
+personal-field refusals pass two tests in 0.038 s. Logs:
+`/tmp/engram-personal-installation-boundaries-20260913.log` and
+`/tmp/engram-personal-installation-schemas-20260913.log`. Final formatted
+constructor/profile/installation regression passes all 13 tests in
+`/tmp/engram-personal-installation-final-boundaries-20260913.log`; C-02 verifies
+627 files. Root fmt passes in `/tmp/engram-personal-installation-fmt-20260913.log`.
+
+The first root lint run is interrupted by SIGTERM before completion, with no
+source lint failure established (`/tmp/engram-personal-installation-lint-20260913.log`).
+The owned durable retry passes with exit0 in 88.216 s, unchanged before/after
+source identity and terminal static-check receipt:
+`/tmp/engram-durable-gates-20260913/personal-installation.json` and `.log`.
+Workspace Clippy takes 10.43 s and 36.64 s; TypeScript/static conformance pass.
+The bounded AppendEvents check reports PyYAML unavailable, and the ordinary lint
+package test retains its explicit integration opt-in skip. Full root validation
+and frozen installation review remain pending. The separate base97 full gate
+was interrupted after all PostgreSQL/projection and cross-language checks;
+its durable retry runs alone for heavy PostgreSQL work. No full-root PASS is
+claimed from that partial receipt.

@@ -174,7 +174,7 @@ pub(super) async fn resolve_source_import_for_access(
         NativeProfile::Aa9aad6 => decode_source_import_verification,
         NativeProfile::App8f16d1b => decode_app_source_import_verification,
         NativeProfile::App2271d48 => decode_app_2271d48_source_import_verification,
-        NativeProfile::Fceb11b => return Err(Error::AccessDenied),
+        NativeProfile::Fceb11b | NativeProfile::Personal3def75f => return Err(Error::AccessDenied),
     };
     let assertion = decode(
         checked

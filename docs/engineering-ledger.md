@@ -16797,3 +16797,26 @@ The corrected root lint gate passes, including workspace Clippy (5.34 s and
 37.46 s), TypeScript and static conformance. Its exact log is retained in the
 personal-device task report; immutable correction reviews and full root
 validation remain outstanding.
+
+## 2026-09-13 — E-05 explicit personal installation binding
+
+Both correction reviews at e9cef0e2 close with zero unresolved findings, and
+draft PR236 publishes the original personal stopped-source checkpoint. The next
+installation constructor fixes v5/producer3def and retains a distinct fourth
+personal policy artifact. It checks exact references/hashes, approved scope and
+applicability declarations, canonical controller/native operator, unsigned native
+mode and pre-hash budgets. Old descriptors reject the new field even when null;
+old startup/journal/import paths explicitly refuse personal selection. This
+parser grants no current authority or configured runtime activation.
+
+The constructor API-absence RED and three exhaustive-match compile failures are
+retained. Final constructor/profile/installation regression passes 13 tests;
+two independent schema tests pass in 0.038 s. Root fmt and 627-file C-02 inventory
+pass. The first lint attempt receives SIGTERM before completion; an owned durable
+retry passes exit0 in 88.216 s with unchanged before/after source identity,
+workspace Clippy, TypeScript and static conformance. Exact logs, optional checks
+and limitations remain in the task report. Frozen installation review, full root
+and personal public/runtime authorization remain open. The separate base97 full
+gate was interrupted after all database/projection and four-language checks;
+its durable retry runs as the only heavy PostgreSQL gate. No physical or joint
+LOOP-A/B acceptance is inferred.

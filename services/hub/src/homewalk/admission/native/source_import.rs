@@ -260,7 +260,9 @@ impl NativeImportOwner {
                 NativeProfile::App2271d48 => {
                     verify_app_2271d48_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
                 }
-                NativeProfile::Fceb11b => return Err(Error::AccessDenied.into()),
+                NativeProfile::Fceb11b | NativeProfile::Personal3def75f => {
+                    return Err(Error::AccessDenied.into());
+                }
             }?;
             if material.historical_request().tenant_id != binding.native_tenant_id()
                 || material.historical_request().site_id != binding.native_site_id()
