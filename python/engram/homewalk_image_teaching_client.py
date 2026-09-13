@@ -14,11 +14,13 @@ from engram.homewalk_client import (
     _remaining,
     _response_wire,
     _send_request,
+    _source_api_version,
     _transport_arguments,
 )
 from engram.homewalk_demo import _decode_closed, _opaque_id
-from engram.homewalk_image_teaching import VERSION, SCHEMA, decode_human_image_teaching
+from engram.homewalk_image_teaching import SCHEMA, decode_human_image_teaching
 from engram.homewalk_operations import _scope
+from engram.homewalk_source_import import SourceImportContract
 from engram.homewalk_source_evidence_client import (
     SourceEvidence,
     SourceEvidenceReference,
@@ -171,7 +173,7 @@ def _effects(value):
         raise ValueError
 
 
-def _item(item):
+def _item(item, api_version):
     _object(
         item,
         "effects source_import_request_sha256 object_name place_name claim_status proposer_type proposed_by_actor_id predicate initial_confidence initial_confidence_ieee754_hex world_valid_time recorded_at independently_observed image",
@@ -230,16 +232,18 @@ def _item(item):
     _clocks(image["clocks"])
     if (
         image["evidence_path"]
-        != f"/v1/homewalk/source-imports/{item['effects']['source_import_id']}/evidence/{image['source_event_id']}/{image['reference_ordinal']}/mcap"
+        != f"/{api_version}/homewalk/source-imports/{item['effects']['source_import_id']}/evidence/{image['source_event_id']}/{image['reference_ordinal']}/mcap"
     ):
         raise ValueError
     return recorded, item["effects"]["assertion_event_id"]
 
 
-def _report(wire, scope, name, identity):
+def _report(wire, scope, name, identity, api_version):
     value = json.loads(wire.decode("utf-8"), object_pairs_hook=_unique)
     _object(value, "contract_version checked_at scope matching_object_ids items")
-    if value["contract_version"] != VERSION or value["scope"] != {
+    if value["contract_version"] != f"engram.homewalk-human-image-teaching/{api_version}" or value[
+        "scope"
+    ] != {
         "tenant_id": str(UUID(bytes=scope.tenant_id)),
         "site_id": str(UUID(bytes=scope.site_id)),
         "purpose": scope.purpose,
@@ -250,7 +254,7 @@ def _report(wire, scope, name, identity):
     items = value["items"]
     if not isinstance(items, list) or len(items) > 32:
         raise ValueError
-    order = [_item(item) for item in items]
+    order = [_item(item, api_version) for item in items]
     if order != sorted(order) or any(recorded > checked_at for recorded, _ in order):
         raise ValueError
     for key in ("assertion_event_id", "claim_id"):
@@ -281,6 +285,7 @@ def query_image_teachings(
     object_name=None,
     object_id=None,
     timeout_seconds=35.0,
+    source_contract=SourceImportContract.PARTICIPANT,
 ):
     """Query one exact name or canonical ID; retain every matching object and teaching.
 
@@ -288,6 +293,7 @@ def query_image_teachings(
     retries, inferred identity merges or independently observed facts are returned.
     """
     host, port = _transport_arguments(api_base, memory_capability, timeout_seconds)
+    api_version = _source_api_version(source_contract)
     try:
         scope = _scope_argument(expected_scope)
         if (object_name is None) == (object_id is None):
@@ -306,10 +312,10 @@ def query_image_teachings(
         port,
         timeout_seconds,
         "GET",
-        "/v1/homewalk/image-teachings?" + query,
+        f"/{api_version}/homewalk/image-teachings?" + query,
         {
             "Accept": "application/json",
-            "X-Engram-Homewalk-Contract": VERSION,
+            "X-Engram-Homewalk-Contract": f"engram.homewalk-human-image-teaching/{api_version}",
             "X-Engram-Memory-Capability": memory_capability,
         },
         None,
@@ -318,6 +324,7 @@ def query_image_teachings(
             scope,
             object_name,
             object_id,
+            api_version,
         ),
     )
 
@@ -392,7 +399,13 @@ def admit_image_teaching(
 
 
 def consume_image_teaching(
-    api_base, import_capability, source_import_id, assertion_event_id, *, timeout_seconds=35.0
+    api_base,
+    import_capability,
+    source_import_id,
+    assertion_event_id,
+    *,
+    timeout_seconds=35.0,
+    source_contract=SourceImportContract.PARTICIPANT,
 ):
     """Create/select both endpoints and store one HUMAN PROPOSED Claim atomically.
 
@@ -401,6 +414,8 @@ def consume_image_teaching(
     reconciles using this exact pair, without manufacturing replacement IDs.
     """
     host, port = _transport_arguments(api_base, import_capability, timeout_seconds)
+    api_version = _source_api_version(source_contract)
+    contract = f"engram.homewalk-human-image-teaching/{api_version}"
     try:
         _uuid(source_import_id)
         _uuid(assertion_event_id)
@@ -415,7 +430,7 @@ def consume_image_teaching(
         _object(value, "contract_version phase claim_status proposer_type effects")
         _effects(value["effects"])
         if (
-            value["contract_version"] != VERSION
+            value["contract_version"] != contract
             or value["phase"] != "TEACHING_STORED"
             or value["claim_status"] != "PROPOSED"
             or value["proposer_type"] != "HUMAN"
@@ -430,10 +445,10 @@ def consume_image_teaching(
         port,
         timeout_seconds,
         "POST",
-        f"/v1/homewalk/source-imports/{source_import_id}/image-teachings/{assertion_event_id}",
+        f"/{api_version}/homewalk/source-imports/{source_import_id}/image-teachings/{assertion_event_id}",
         {
             "Accept": "application/json",
-            "X-Engram-Homewalk-Contract": VERSION,
+            "X-Engram-Homewalk-Contract": contract,
             "X-Engram-Import-Capability": import_capability,
         },
         b"",
@@ -450,6 +465,7 @@ def read_image_teaching_evidence(
     assertion_event_id,
     *,
     timeout_seconds=35.0,
+    source_contract=SourceImportContract.PARTICIPANT,
 ):
     """Requery the teaching, then fetch fresh authorized metadata and original bytes.
 
@@ -459,6 +475,7 @@ def read_image_teaching_evidence(
     """
     _transport_arguments(api_base, memory_capability, timeout_seconds)
     _transport_arguments(api_base, evidence_capability, timeout_seconds)
+    _source_api_version(source_contract)
     try:
         _uuid(object_id)
         _uuid(assertion_event_id)
@@ -474,6 +491,7 @@ def read_image_teaching_evidence(
             expected_scope,
             object_id=object_id,
             timeout_seconds=_remaining(deadline),
+            source_contract=source_contract,
         )
         matches = [
             item
@@ -497,6 +515,7 @@ def read_image_teaching_evidence(
             reference,
             expected_scope,
             timeout_seconds=_remaining(deadline),
+            source_contract=source_contract,
         )
         messages = [
             message

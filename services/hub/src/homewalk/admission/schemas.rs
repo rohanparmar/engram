@@ -4,7 +4,8 @@ use engram_core::event::{SchemaAdmission, SchemaValidatedEventEnvelope};
 use engram_core::homewalk_admission::{
     aa9_source_verification_schema_registrations,
     app_2271d48_source_verification_schema_registrations,
-    app_source_verification_schema_registrations, source_schema_registrations,
+    app_source_verification_schema_registrations,
+    personal_source_verification_schema_registrations, source_schema_registrations,
 };
 use engram_core::homewalk_review_inputs::reviewed_source_schema_registrations;
 
@@ -24,6 +25,7 @@ pub(crate) fn decode_retained_source(
         aa9_source_verification_schema_registrations(),
         app_source_verification_schema_registrations(),
         app_2271d48_source_verification_schema_registrations(),
+        personal_source_verification_schema_registrations(),
     ] {
         let admission = SchemaAdmission::new(registrations).map_err(|_| Error::Database)?;
         if let Ok(event) = admission.decode(wire) {

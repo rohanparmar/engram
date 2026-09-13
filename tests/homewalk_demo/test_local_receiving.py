@@ -153,6 +153,7 @@ class LocalReceivingSchema(unittest.TestCase):
         ):
             with self.subTest(invalid=invalid):
                 self.assertFalse(self.aa9_validator.is_valid(invalid))
+
         for enabled in (False, True):
             self.assertFalse(
                 self.validator.is_valid(configuration() | {"aa9_source_verification": enabled})
@@ -162,6 +163,55 @@ class LocalReceivingSchema(unittest.TestCase):
             del invalid["native_import"][field]
             with self.subTest(missing_native_field=field):
                 self.assertFalse(self.aa9_validator.is_valid(invalid))
+
+    def test_personal_profile_requires_policy_and_rejects_participant_plumbing(self):
+        schema = json.loads(
+            (ROOT / "config/schema/homewalk-local-receiving-v6.schema.json").read_text()
+        )
+        original = json.loads(
+            (ROOT / "config/schema/homewalk-local-receiving-v1.schema.json").read_text()
+        )
+        registry = Registry().with_resource(original["$id"], Resource.from_contents(original))
+        jsonschema.Draft202012Validator.check_schema(schema)
+        validator = jsonschema.Draft202012Validator(schema, registry=registry)
+        value = configuration() | {
+            "contract_version": "engram.local-homewalk-receiving/v6",
+            "personal_source_verification": True,
+            "image_teaching": {"entity_privacy_scope": ["captured-human-teaching"]},
+        }
+        native = value["native_import"]
+        authority = native.pop("consent_authority")
+        receiver = native.pop("receiver_connection")
+        native["installation"].pop("hmac_secret")
+        native["installation"]["personal_policy"] = {
+            "path": "/run/engram/synthetic/personal-policy.json",
+            "sha256": "0" * 64,
+            "name": "personal-policy",
+            "version": "synthetic-v1",
+        }
+        native["limits"]["max_corpus_bytes"] = 0
+        validator.validate(value)
+        self.assertFalse(self.validator.is_valid(value))
+        for path, item in objects(value):
+            for key in (None, *item):
+                changed = copy.deepcopy(value)
+                if key is None:
+                    at(changed, path)["unknown_critical_field"] = True
+                else:
+                    del at(changed, path)[key]
+                with self.subTest(path=path, missing=key):
+                    self.assertFalse(validator.is_valid(changed))
+        for field, pin in (("consent_authority", authority), ("receiver_connection", receiver)):
+            changed = copy.deepcopy(value)
+            changed["native_import"][field] = pin
+            self.assertFalse(validator.is_valid(changed))
+        for invalid in (1, -1, True, 0.5, "0", None):
+            changed = copy.deepcopy(value)
+            changed["native_import"]["limits"]["max_corpus_bytes"] = invalid
+            self.assertFalse(validator.is_valid(changed))
+        changed = copy.deepcopy(value)
+        changed["native_import"]["installation"]["hmac_secret"] = None
+        self.assertFalse(validator.is_valid(changed))
 
     def test_native_human_and_combined_are_explicit_separate_shapes(self):
         self.validator.validate(configuration())

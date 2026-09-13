@@ -37,11 +37,18 @@ class OwnershipTests(unittest.TestCase):
         self.volume = {"Name": "test-volume", "Labels": {helper.LABEL: self.descriptor["owner"]}}
 
     def test_mixed_selector_refuses_before_any_docker_operation(self):
+        for selector in (
+            "native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart",
+            "native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart",
+        ):
+            self.assert_mixed_selector_refused(selector)
+
+    def assert_mixed_selector_refused(self, selector):
         result = subprocess.run(
             [
                 "bash",
                 str(ROOT / "tests/site-ledger/postgres.sh"),
-                "native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart",
+                selector,
                 "other",
             ],
             capture_output=True,

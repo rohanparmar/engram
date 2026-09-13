@@ -68,6 +68,19 @@ bash tests/homewalk_demo/runtime_logins_postgres.sh
 ./tests/site-ledger/postgres.sh
 ./tests/site-ledger/postgres.sh native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart
 ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart
+if [[ -n "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -n "${ENGRAM_PERSONAL_MANIFEST_VALIDATION:-}" || -n "${ENGRAM_PERSONAL_ORIGINAL_MCAP:-}" ]]; then
+  if [[ -z "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -z "${ENGRAM_PERSONAL_MANIFEST_VALIDATION:-}" || -z "${ENGRAM_PERSONAL_ORIGINAL_MCAP:-}" ]]; then
+    printf 'Personal original acceptance requires all three explicit artifact paths.\n' >&2
+    exit 1
+  fi
+  ./tests/site-ledger/postgres.sh \
+    native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
+    native_startup::source_import::image_teaching::personal::personal_startup_rejects_participant_fields_and_missing_policy_without_writes \
+    native_startup::source_import::image_teaching::personal::personal_documents_exceeding_policy_limits_stop_before_material_reads
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart
+else
+  printf 'Personal original configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
+fi
 bash tests/homewalk_demo/projection_guard_suite.sh
 python3 tests/mcap_fixture_contracts.py
 python3 tests/compose_contracts.py

@@ -16820,3 +16820,35 @@ and personal public/runtime authorization remain open. The separate base97 full
 gate was interrupted after all database/projection and four-language checks;
 its durable retry runs as the only heavy PostgreSQL gate. No physical or joint
 LOOP-A/B acceptance is inferred.
+
+## 2026-09-14 — E-05 personal public receiving and cold memory
+
+Explicit personal receiving/v6 now selects the retained four-artifact policy
+without participant receiver/corpus plumbing. Source-import/v2 has distinct hash
+domains and migration 0044; HUMAN signed admission remains v1 while personal
+consume/query/evidence transport and installed clients select v2 explicitly.
+The exact original 3def75f tuple reaches SOURCE_VERIFIED, legitimate object/place
+creation and HUMAN PROPOSED teaching through public operator/HTTP interfaces.
+Fresh installed commands reconcile the permanent key, read teaching and exact
+original image evidence after cold Hub and actual database restart, and refuse
+independently revoked read grants across restart with no protected output or new
+artifact. Full receipts, earlier setup failures and scoped fixture corrections
+are recorded in the personal-device task report. Three further configured tests
+pass participant-profile isolation, startup refusal without writes and stricter
+personal policy-document preflight bounds. Final root gates/reviews remain open;
+no physical, empirical or Homewalk-owned joint LOOP-A/B completion is claimed.
+
+## 2026-09-14 — Personal runtime checkpoint validation
+
+The approved personal source-import/v2, receiving/v6 and installed memory/evidence
+path passes configured original-source, HUMAN PROPOSED teaching, cold Hub and
+PostgreSQL restart, independent read-grant revocation and negative-boundary tests.
+Root fmt and durable root lint pass; the latter exits 0 in 89.044 seconds with
+unchanged source identity (log SHA256
+`c93e2b153a833be39db108512c85d4baf3dadbec4db84ec6d4e8d0bad8cf4245`).
+Protocol generation/idempotence/compatibility/negative controls, migration 0044
+and its generated snapshot, explicit offline package/isolated-install proof and
+C-02's 645 file identities pass. The task report retains every failed attempt,
+its correction and exact terminal receipts. Full root validation and frozen
+independent review remain pending; Homewalk joint LOOP-A/B, personal conversational
+acceptance and physical qualification are not claimed.

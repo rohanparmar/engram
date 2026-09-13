@@ -734,7 +734,7 @@ BEGIN
         JOIN engram.events e ON (e.tenant_id,e.site_id,e.event_id)=
             (a.tenant_id,a.site_id,a.event_id)
         WHERE (i.tenant_id,i.site_id,i.import_id)=(NEW.tenant_id,NEW.site_id,NEW.source_import_id)
-          AND i.contract_version='engram.homewalk-source-import/v1'
+          AND i.contract_version IN ('engram.homewalk-source-import/v1', 'engram.homewalk-source-import/v2')
           AND i.purpose=NEW.purpose AND i.profile_sha256=NEW.profile_sha256
           AND i.producer_namespace=NEW.producer_namespace
           AND i.request_sha256=NEW.source_import_request_sha256
@@ -7966,7 +7966,7 @@ CREATE TABLE engram.homewalk_imports (
     recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     contract_version text DEFAULT 'engram.homewalk-import/v1'::text NOT NULL,
     CONSTRAINT homewalk_imports_check CHECK ((purpose_scope = ARRAY[purpose])),
-    CONSTRAINT homewalk_imports_contract_version_check CHECK ((contract_version = ANY (ARRAY['engram.homewalk-import/v1'::text, 'engram.homewalk-import/v2'::text, 'engram.homewalk-source-import/v1'::text]))),
+    CONSTRAINT homewalk_imports_contract_version_check CHECK ((contract_version = ANY (ARRAY['engram.homewalk-import/v1'::text, 'engram.homewalk-import/v2'::text, 'engram.homewalk-source-import/v1'::text, 'engram.homewalk-source-import/v2'::text]))),
     CONSTRAINT homewalk_imports_import_id_check CHECK ((NOT (uuid_extract_version(import_id) IS DISTINCT FROM 7))),
     CONSTRAINT homewalk_imports_imported_revision_check CHECK (((imported_revision >= (1)::numeric) AND (imported_revision <= '18446744073709551615'::numeric))),
     CONSTRAINT homewalk_imports_producer_namespace_check CHECK (engram.bounded_unique_ascii_tokens(ARRAY[producer_namespace], 1, 256)),
@@ -7978,6 +7978,7 @@ CASE contract_version
     WHEN 'engram.homewalk-import/v1'::text THEN '454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563100'::text
     WHEN 'engram.homewalk-import/v2'::text THEN '454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563200'::text
     WHEN 'engram.homewalk-source-import/v1'::text THEN '454e4752414d00484f4d4557414c4b5f534f555243455f494d504f52545f5245515545535400563100'::text
+    WHEN 'engram.homewalk-source-import/v2'::text THEN '454e4752414d00484f4d4557414c4b5f534f555243455f494d504f52545f5245515545535400563200'::text
     ELSE NULL::text
 END, 'hex'::text) || request_wire), 'sha256'::text))),
     CONSTRAINT homewalk_imports_request_sha256_check CHECK ((octet_length(request_sha256) = 32)),

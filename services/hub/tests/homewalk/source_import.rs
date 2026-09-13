@@ -200,6 +200,71 @@ pub fn request(all: &Value, assertion_id: Vec<u8>) -> HomewalkSourceImportReques
 
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn personal_command_cannot_select_an_exemption_on_a_participant_owner() {
+    let all = inputs();
+    let fixture::Prepared {
+        mut store,
+        journal,
+        grants,
+        request: old,
+        directory,
+        document_manifest,
+        document_policy,
+    } = fixture::prepare_source_inputs(&all).await;
+    let mut command = request(&all, old.source_verification_event_id);
+    let mut owner = NativeImportOwner::from_local_sources(
+        &fixture::context(&all),
+        &document_manifest,
+        &directory.0,
+        document_policy,
+        fixture::aa9_installation(&all),
+        journal,
+        fixture::limits(),
+    )
+    .unwrap();
+    command.contract_version = "engram.homewalk-source-import/v2".into();
+    assert_eq!(
+        store
+            .reconcile_personal_source_import(
+                grants[2].secret(),
+                "explicit-applicability",
+                &command.encode_to_vec(),
+                &mut owner
+            )
+            .await,
+        Err(Error::AccessDenied)
+    );
+    command.contract_version = "engram.homewalk-source-import/v1".into();
+    let wire = store
+        .reconcile_source_import(
+            grants[2].secret(),
+            "explicit-applicability",
+            &command.encode_to_vec(),
+            &mut owner,
+        )
+        .await
+        .unwrap();
+    let receipt = engram_core::proto::HomewalkSourceImportReceipt::decode(wire.as_slice()).unwrap();
+    assert_eq!(receipt.phase, Phase::SourceVerified as i32);
+    let import = Uuid::from_slice(&receipt.import_id).unwrap();
+    assert_eq!(
+        store
+            .get_personal_source_import(grants[2].secret(), import)
+            .await
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        store
+            .get_source_import(grants[2].secret(), import)
+            .await
+            .unwrap(),
+        Some(wire)
+    );
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation() {
     let all = inputs();
     let fixture::Prepared {

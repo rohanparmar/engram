@@ -590,7 +590,7 @@ impl StartupFiles {
 
     fn assert_redacted(&self, output: &str) {
         assert!(!output.contains(&self.app_database));
-        assert!(!output.contains(&self.receiver_database));
+        assert!(self.receiver_database.is_empty() || !output.contains(&self.receiver_database));
         assert!(!output.contains(self.root.to_str().unwrap()));
     }
 

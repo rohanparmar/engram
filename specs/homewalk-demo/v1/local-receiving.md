@@ -7,6 +7,9 @@ and the existing v2 import and separate HUMAN admission contracts remain binding
 
 ## Explicit HUMAN image teaching
 
+For the separately approved personal profile, use
+[personal-device receiving/v6](#personal-device-receiving-v6) below.
+
 The additive closed
 [receiving/v5 schema](../../../config/schema/homewalk-local-receiving-v5.schema.json)
 requires the four existing Boolean source flags, a complete `native_import`, and
@@ -48,7 +51,7 @@ The profile must match the Hub tenant, site, principal and purpose. Omitting the
 new pair preserves the old launch, original eight routes and native-uninstalled
 behavior. An empty, partial, non-UTF-8 or invalid pair never falls back.
 
-The exact pinned JSON conforms to
+The original v1 pinned JSON conforms to
 `config/schema/homewalk-local-receiving-v1.schema.json`. Every object is closed;
 duplicate keys fail even though JSON Schema alone cannot express that check.
 `contract_version` is `engram.local-homewalk-receiving/v1`.
@@ -338,3 +341,78 @@ the full import interruption/crash matrix. See the task report for exact outputs
 fixed revision and skipped gates. Homewalk must consume the integrated revision
 and pinned existing protobuf/HTTP contracts; this local test is not Swift,
 native executable, device, empirical qualification or cross-repo acceptance.
+
+## Personal-device receiving v6
+
+The approved local personal profile is explicit in the closed
+[receiving/v6 schema](../../../config/schema/homewalk-local-receiving-v6.schema.json).
+Its native owner uses installation/v5, producer
+`3def75fba38da3eb7006c2d34ff1dc32da73018e`, validator
+`29ffae6dfa284302d71dab7f95ab2da521aa3bd0` and publication
+`58e01bcce8708864d186b99d700b31f62d079011`. This remains the acknowledged
+combination. Later producer builds and differently named preparation receipts
+require separate compatibility evidence; a moving branch is not a supported pin.
+
+Participant consent is `NOT_REQUIRED` only under the
+[approved personal decision](../../../docs/campaigns/persistent-memory/APPROVALS.md#2026-09-13-personal-device-scope).
+The installation retains four independently hashed artifacts: descriptor,
+verifier, export policy and the approved personal policy. The fourth policy must
+bind the exact source-profile fingerprint, tenant, site, purpose, namespace,
+controller and native operator, along with restricted privacy, manual export,
+manual deletion and HUMAN confirmation. Descriptor/version and all artifact
+identity, scope and time checks remain mandatory. Missing participant plumbing
+never selects personal applicability.
+
+Receiving/v6 requires `human_teaching_assertions`,
+`personal_source_verification`, `image_teaching` and `native_import` explicitly.
+Use `personal_source_verification: true` to enable the separate signed BRIDGE
+source route. `image_teaching.entity_privacy_scope` has the same explicit canonical
+Entity scope rules as v5. The closed `native_import` contains only
+`document_manifest`, `document_root`, `evidence_access`, `world_profile`,
+`installation` and `limits`. The installation contains the four artifact pins
+and `maximum_artifact_bytes`. It has no HMAC field. No participant receiver
+connection or consent-authority field is accepted; `limits.max_corpus_bytes`
+is exactly zero. Other resource ceilings are unchanged. Personal capture policy,
+privacy receipt and personal export receipt each have a 1 MiB ceiling even when
+the general document budget is larger.
+
+Provision the local scope, exact source policy and capabilities with the existing
+[supported operator](local-operator.md). Source policy must independently allow
+the CAPTURE EvidenceObject Event, the personal BRIDGE verification registration
+and the HUMAN image-teaching Event, with legitimate keys. The personal registration
+is `homewalk-source-verification-personal-3def75f-v1`, payload version
+`engram.homewalk-source-verification/v5`, native profile
+`homewalk-3def75f-personal-verification/v1` and native authentication
+`NOT_CONFIGURED`. Its exact document roles are 1–8, 11, 12 and 13. Native
+NOT_CONFIGURED does not waive the Engram Event signature. Issue Import, HUMAN
+Review, MemoryRead and EvidenceRead capabilities separately. Startup provisions
+none of these identities, policies, keys or grants.
+
+Migrate through 0044 with the existing database command. Launch the same
+`engram-hub-local` binary with the usual source-profile, source-policy and
+receiving-file/hash environment pairs and the app-role database credential.
+On first use, start without the optional MCAP catalog, admit the signed original
+EvidenceObject Events through `/v1/homewalk/sources`, then stop and restart with
+`ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST`, `ENGRAM_HUB_LOCAL_EVIDENCE_ROOT` and the
+separate explicit local catalog credential. Catalog startup indexes existing
+admitted EvidenceObjects; retained files alone are insufficient. Every later
+restart uses the same retained originals and database, without reseeding.
+The private catalog credential remains with the operator; producer and memory
+clients receive only their separately scoped current capabilities.
+
+The [personal source admission](../../../api/homewalk-personal-source-v1.openapi.yaml),
+[source import/v2](../../../api/homewalk-source-import-v2.openapi.yaml),
+[image teaching/v2](../../../api/homewalk-image-teaching-v2.openapi.yaml) and
+[source evidence/v2](../../../api/homewalk-source-evidence-v2.openapi.yaml)
+contracts define the public operations. The new transport and request/receipt
+hash domains are explicit; participant v1 and old verified-import contracts keep
+their original requirements. A fresh installed client must select the personal
+operation, never infer it from missing consent fields or retry a denied read
+under a different profile.
+
+Configured tests over the exact synthetic producer originals prove source import,
+separately signed HUMAN PROPOSED teaching, cold Hub/database restart, current
+query and original image evidence, and independent memory/evidence grant
+revocation. This is local receiver acceptance with synthetic authority. It does
+not establish phone capture, a qualified physical observation, correction/reversal
+or the Homewalk-owned joint LOOP-A/B result.

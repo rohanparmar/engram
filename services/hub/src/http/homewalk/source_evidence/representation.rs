@@ -1,10 +1,13 @@
 //! Locator-free coordinates of the original messages and their derived container.
-use super::{ImportFailure, StatusCode, CONTRACT};
+use super::{ImportFailure, StatusCode};
 use crate::homewalk::admission::SourceImportEvidence;
 use engram_evidence::PrivacyClass;
 use std::fmt::Write as _;
 
-pub(super) fn encode(read: &SourceImportEvidence) -> Result<Vec<u8>, ImportFailure> {
+pub(super) fn encode(
+    read: &SourceImportEvidence,
+    contract: &str,
+) -> Result<Vec<u8>, ImportFailure> {
     let source = read.source();
     let projection = read.projection();
     if source.topic().len() > 4096 || projection.source_coordinates.len() > 256 {
@@ -47,7 +50,7 @@ pub(super) fn encode(read: &SourceImportEvidence) -> Result<Vec<u8>, ImportFailu
         })
         .collect();
     let body = serde_json::to_vec(&serde_json::json!({
-        "contract_version": CONTRACT,
+        "contract_version": contract,
         "representation": "SELECTED_ORIGINAL_MESSAGES_IN_DERIVED_MCAP",
         "import_id": source.import_id().to_string(),
         "checked_at": {

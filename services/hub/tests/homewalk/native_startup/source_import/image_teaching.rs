@@ -22,6 +22,9 @@ use uuid::Uuid;
 #[path = "image_teaching/consumer.rs"]
 mod consumer;
 
+#[path = "image_teaching/personal.rs"]
+mod personal;
+
 async fn post(
     address: std::net::SocketAddr,
     path: &str,

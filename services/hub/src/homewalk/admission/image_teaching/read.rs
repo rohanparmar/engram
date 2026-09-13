@@ -149,7 +149,9 @@ impl HomewalkAdmissionStore<'_> {
         }
         let mut checked = Vec::new();
         for ((import, event, ordinal), inputs) in groups {
-            let (wire, receipt) = retained_source_import(&tx, &self.context, import).await?;
+            let (wire, receipt) =
+                retained_source_import(&tx, &self.context, import, native.source_import_contract())
+                    .await?;
             if inputs.iter().any(|(source, _)| {
                 source.assertion.source_import_request_sha256 != receipt.request_sha256
             }) {
@@ -219,7 +221,8 @@ impl HomewalkAdmissionStore<'_> {
                 evidence: self.evidence.as_deref(),
             };
             native.recheck_source_import(&attempt, prepared).await?;
-            if retained_source_import(&tx, &self.context, *import).await?
+            if retained_source_import(&tx, &self.context, *import, native.source_import_contract())
+                .await?
                 != (wire.clone(), receipt.clone())
             {
                 return Err(Error::AccessDenied.into());

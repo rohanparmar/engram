@@ -2,6 +2,7 @@
 use engram_core::homewalk_admission::{
     app_2271d48_source_verification_schema_registrations,
     app_source_verification_schema_registrations,
+    personal_source_verification_schema_registrations,
 };
 use engram_core::proto::EventEnvelope;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -11,11 +12,12 @@ use super::{
     LocalHomewalkContext, SourceRole,
 };
 use crate::events::EventAppendResult;
+use crate::homewalk::native_profile::NativeProfile;
 
 /// Independently selected app source registry; historical receipts remain exact.
 pub struct AppSourceAdmissionStore {
     store: HomewalkAdmissionStore<'static>,
-    current_2271d48: bool,
+    profile: NativeProfile,
 }
 
 impl AppSourceAdmissionStore {
@@ -27,7 +29,7 @@ impl AppSourceAdmissionStore {
         context: LocalHomewalkContext,
         policy: SourceAdmissionPolicySnapshot,
     ) -> Result<Self, Error> {
-        Self::open(database_url, context, policy, false).await
+        Self::open(database_url, context, policy, NativeProfile::App8f16d1b).await
     }
 
     /// Open only the independently registered 2271d48 app source profile.
@@ -38,28 +40,50 @@ impl AppSourceAdmissionStore {
         context: LocalHomewalkContext,
         policy: SourceAdmissionPolicySnapshot,
     ) -> Result<Self, Error> {
-        Self::open(database_url, context, policy, true).await
+        Self::open(database_url, context, policy, NativeProfile::App2271d48).await
+    }
+
+    /// Open only the separately registered personal 3def source assertion.
+    /// # Errors
+    /// Refuses incompatible scope/policy or unavailable canonical storage.
+    pub async fn open_local_personal_candidate(
+        database_url: &str,
+        context: LocalHomewalkContext,
+        policy: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, Error> {
+        Self::open(
+            database_url,
+            context,
+            policy,
+            NativeProfile::Personal3def75f,
+        )
+        .await
     }
 
     async fn open(
         database_url: &str,
         context: LocalHomewalkContext,
         policy: SourceAdmissionPolicySnapshot,
-        current_2271d48: bool,
+        profile: NativeProfile,
     ) -> Result<Self, Error> {
         Ok(Self {
             store: HomewalkAdmissionStore::open_local_candidate(
                 database_url,
                 context,
-                if current_2271d48 {
-                    app_2271d48_source_verification_schema_registrations()
-                } else {
-                    app_source_verification_schema_registrations()
+                match profile {
+                    NativeProfile::App8f16d1b => app_source_verification_schema_registrations(),
+                    NativeProfile::App2271d48 => {
+                        app_2271d48_source_verification_schema_registrations()
+                    }
+                    NativeProfile::Personal3def75f => {
+                        personal_source_verification_schema_registrations()
+                    }
+                    _ => return Err(Error::InvalidConfiguration),
                 },
                 policy,
             )
             .await?,
-            current_2271d48,
+            profile,
         })
     }
 
@@ -68,7 +92,31 @@ impl AppSourceAdmissionStore {
         secret: &CapabilitySecret,
         current_2271d48: bool,
     ) -> Result<(), Error> {
-        if self.current_2271d48 != current_2271d48 {
+        self.authorize_profile(
+            secret,
+            if current_2271d48 {
+                NativeProfile::App2271d48
+            } else {
+                NativeProfile::App8f16d1b
+            },
+        )
+        .await
+    }
+
+    pub(crate) async fn authorize_personal(
+        &mut self,
+        secret: &CapabilitySecret,
+    ) -> Result<(), Error> {
+        self.authorize_profile(secret, NativeProfile::Personal3def75f)
+            .await
+    }
+
+    async fn authorize_profile(
+        &mut self,
+        secret: &CapabilitySecret,
+        profile: NativeProfile,
+    ) -> Result<(), Error> {
+        if self.profile != profile {
             return Err(Error::AccessDenied);
         }
         let source = self.store.authorize(secret, CapabilityKind::Import).await?;
@@ -107,6 +155,7 @@ pub(super) fn allows_payload(
         && [
             app_source_verification_schema_registrations()[0],
             app_2271d48_source_verification_schema_registrations()[0],
+            personal_source_verification_schema_registrations()[0],
         ]
         .iter()
         .any(|registration| {

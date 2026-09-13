@@ -6,10 +6,14 @@ import "engram/v1/common.proto";
 import "engram/v1/homewalk_demo.proto";
 
 // Bootstrap draft additive C-02 source-only import; not a released EMP contract.
-// Exact Event admission, current source policy and participant consent remain
-// separate requirements. No MODEL candidate or semantic effect is represented.
+// Exact Event admission and current source/controller/read policy remain
+// separate requirements. Source-import/v1 also requires participant consent.
+// Explicit source-import/v2 requires an installed approved personal policy with
+// participant_consent NOT_REQUIRED; the payload cannot select applicability.
+// No MODEL candidate, qualification or semantic effect is represented.
 message HomewalkSourceImportRequest {
-  // Exactly "engram.homewalk-source-import/v1".
+  // Exactly "engram.homewalk-source-import/v1" (participant) or
+  // "engram.homewalk-source-import/v2" (explicit personal receiving only).
   string contract_version = 1;
   // Original opaque Homewalk session, 1..256 UTF-8 bytes without controls.
   string source_session_id = 2;
@@ -43,7 +47,8 @@ enum HomewalkSourceImportPhase {
 // Exact source verification journal metadata, not Entity/Claim/Belief state,
 // a physical observation, or permission to access retained evidence later.
 message HomewalkSourceImportReceipt {
-  // Exactly "engram.homewalk-source-import/v1".
+  // Exactly "engram.homewalk-source-import/v1" (participant) or
+  // "engram.homewalk-source-import/v2" (explicit personal receiving only).
   string contract_version = 1;
   bytes import_id = 2;
   HomewalkSourceImportPhase phase = 3;
@@ -55,7 +60,9 @@ message HomewalkSourceImportReceipt {
   bytes source_package_sha256 = 10;
   bytes request_sha256 = 11;
   // SHA-256 of the source-import receipt domain and exact closed message with
-  // this field omitted. It proves byte correlation, not receiver truth.
+  // this field omitted: ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0 for v1,
+  // V2\0 for v2. Request hashes use HOMEWALK_SOURCE_IMPORT_REQUEST with the
+  // corresponding version. It proves byte correlation, not receiver truth.
   bytes receipt_sha256 = 12;
   Scope scope = 13;
   uint64 receipt_revision = 14;

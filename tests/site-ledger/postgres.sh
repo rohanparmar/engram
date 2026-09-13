@@ -12,13 +12,14 @@ fail() {
 
 restart_selector="native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart"
 image_restart_selector="native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart"
+personal_restart_selector="native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart"
 restart_owner=""
 restart_descriptor=""
 build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
-  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" ]]; then
+  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" ]]; then
     (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
     restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
     restart_volume="${restart_owner}-data"
@@ -116,6 +117,10 @@ test_target_for() {
       |native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history \
       |native_startup::source_import::image_teaching::original_image_teaching_query_rechecks_consent_after_entity_lock_wait \
       |native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
+      |native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::personal_startup_rejects_participant_fields_and_missing_policy_without_writes \
+      |native_startup::source_import::image_teaching::personal::personal_documents_exceeding_policy_limits_stop_before_material_reads \
       |native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly \
       |native_http::native_http_default_router_does_not_implicitly_install_native_owner \
       |native_http::native_http_reopens_missing_and_tampered_originals \
@@ -272,6 +277,7 @@ test_target_for() {
       |native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles \
       |source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation \
       |source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal \
+      |source_import::personal_command_cannot_select_an_exemption_on_a_participant_owner \
       |source_import::policy::source_only_current_policy_denial_precedes_body_and_key_or_command_decoding \
       |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
       |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
@@ -927,6 +933,7 @@ default_tests=(
   native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles
   source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation
   source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal
+  source_import::personal_command_cannot_select_an_exemption_on_a_participant_owner
   source_import::policy::source_only_current_policy_denial_precedes_body_and_key_or_command_decoding
   native_startup::native_startup_human_route_requires_separate_explicit_opt_in
   native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
@@ -1066,11 +1073,13 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" || "$test_target" == "homewalk_import_client_postgres" || "$test_target" == "inspector_native_world" ]]; then
     # Extend only this fresh test database's synthetic site, never the shared
     # template or the scope of any existing acceptance case.
-    docker exec "$container" psql \
-      --no-psqlrc --username postgres --dbname "$database_name" --set ON_ERROR_STOP=1 \
-      --command "UPDATE engram.sites
-        SET purpose_scope=ARRAY['consent-authority','fixture','second-purpose']
-        WHERE site_id='01989abc-0000-7000-8000-000000000003';" >/dev/null
+    if [[ "$acceptance_test" != native_startup::source_import::image_teaching::personal::* ]]; then
+      docker exec "$container" psql \
+        --no-psqlrc --username postgres --dbname "$database_name" --set ON_ERROR_STOP=1 \
+        --command "UPDATE engram.sites
+          SET purpose_scope=ARRAY['consent-authority','fixture','second-purpose']
+          WHERE site_id='01989abc-0000-7000-8000-000000000003';" >/dev/null
+    fi
     export ENGRAM_CURRENT_CONSENT_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:${host_port}/${database_name}"
     export ENGRAM_CURRENT_CONSENT_OWNER_URL="postgresql://engram_consent_test:synthetic-receiver-only@127.0.0.1:${host_port}/${database_name}"
     export ENGRAM_CURRENT_CONSENT_IMPORT_URL="postgresql://engram_consent_import_test:synthetic-import-only@127.0.0.1:${host_port}/${database_name}"
@@ -1119,7 +1128,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
       "$acceptance_test" -- --exact --ignored --test-threads=1
     )
   fi
-  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" ]]; then test_command+=(--show-output); fi
+  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" || "$acceptance_test" == "$personal_restart_selector" ]]; then test_command+=(--show-output); fi
   if ! test_output="$(python3 "$repo_root/tests/site-ledger/build_identity.py" run \
     "$repo_root" "$build_identity_state" -- "${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2

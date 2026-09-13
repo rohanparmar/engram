@@ -1,5 +1,6 @@
 //! Source-only material composition. No MODEL, mapping or qualification owner runs.
 
+use super::access::{InstalledAccess, PreparedSourceAccess};
 use super::{
     catalog_read_bytes, consent_error, database_time, evidence_id, preflight, ArtifactVersion,
     ConsentUseRequest, Error, EvidenceCatalogError, LocalHomewalkContext, NativeImportFailure,
@@ -13,9 +14,14 @@ use crate::homewalk::admission::native_sources::resolve_source_import_for_access
 use crate::homewalk::admission::{NativeEvidenceSelection, SourceImportEvidence};
 use crate::homewalk::app_source_material::{
     verify_app_2271d48_source_material, verify_app_source_material,
+    verify_personal_app_source_material,
 };
 use crate::homewalk::native_profile::NativeProfile;
-use engram_core::homewalk_native_material::verify_aa9_native_material;
+use engram_core::homewalk_native_material::personal::{
+    PersonalMaterialConsistency, PersonalMaterialInputs,
+};
+use engram_core::homewalk_native_material::{verify_aa9_native_material, NativeSourceMaterial};
+use engram_core::homewalk_source_import::SourceImportContract;
 use engram_core::proto::{HomewalkSourceImportPhase as Phase, HomewalkSourceImportReceipt};
 use engram_mcap_adapter::projection::ExactMcapProjection;
 use std::sync::Arc;
@@ -34,7 +40,10 @@ pub(in crate::homewalk::admission) struct SourceImportAttempt<'a, 'tx, 'registry
     pub evidence: Option<&'a dyn ImportEvidenceVerifier>,
 }
 impl SourceImportAttempt<'_, '_, '_> {
-    async fn resolve(&self) -> Result<RetainedNativeSources, Error> {
+    async fn resolve(
+        &self,
+        contract: SourceImportContract,
+    ) -> Result<RetainedNativeSources, Error> {
         resolve_source_import_for_access(
             self.tx,
             self.context,
@@ -42,6 +51,7 @@ impl SourceImportAttempt<'_, '_, '_> {
             self.policy,
             self.access,
             self.wire,
+            contract,
         )
         .await
     }
@@ -57,11 +67,27 @@ impl SourceImportAttempt<'_, '_, '_> {
 /// Point-in-time verification consumed only inside the holding transaction.
 pub(in crate::homewalk::admission) struct SourceImportVerification {
     retained: RetainedNativeSources,
-    material: NativeMaterialConsistency,
-    request: ConsentUseRequest,
+    material: SourceMaterial,
     installation: ArtifactVersion,
     evidence_ids: Vec<Vec<u8>>,
     selected: Option<(PreparedEvidence, ExactMcapProjection)>,
+}
+
+enum SourceMaterial {
+    Participant {
+        material: NativeMaterialConsistency,
+        request: ConsentUseRequest,
+    },
+    Personal(PersonalMaterialConsistency),
+}
+
+impl SourceMaterial {
+    fn source(&self) -> &NativeSourceMaterial {
+        match self {
+            Self::Participant { material, .. } => material.source_material(),
+            Self::Personal(material) => material.source_material(),
+        }
+    }
 }
 
 impl SourceImportVerification {
@@ -73,7 +99,10 @@ impl SourceImportVerification {
     pub(in crate::homewalk::admission) fn take_image_projection(
         &mut self,
     ) -> Result<ExactMcapProjection, Error> {
-        if self.retained.profile() != NativeProfile::App2271d48 {
+        if !matches!(
+            self.retained.profile(),
+            NativeProfile::App2271d48 | NativeProfile::Personal3def75f
+        ) {
             return Err(Error::AccessDenied);
         }
         self.selected
@@ -162,7 +191,7 @@ impl NativeImportOwner {
         selected: Option<NativeEvidenceSelection>,
     ) -> Result<SourceImportVerification, NativeImportFailure> {
         self.check_scope(attempt.context)?;
-        let retained = attempt.resolve().await?;
+        let retained = attempt.resolve(self.source_import_contract()).await?;
         if let Some(selection) = selected {
             if !retained.assertion().members.iter().any(|member| {
                 member.source.as_ref().is_some_and(|source| {
@@ -177,7 +206,9 @@ impl NativeImportOwner {
         let permit = if selected.is_some()
             || matches!(
                 retained.profile(),
-                NativeProfile::App8f16d1b | NativeProfile::App2271d48
+                NativeProfile::App8f16d1b
+                    | NativeProfile::App2271d48
+                    | NativeProfile::Personal3def75f
             ) {
             Some(EVIDENCE_WORK.acquire().await.map_err(|_| Error::Database)?)
         } else {
@@ -197,24 +228,43 @@ impl NativeImportOwner {
             catalog_bytes,
             self.limits,
         )?;
-        let request = consent_request(attempt.context, &retained)?;
-        let corpus = self
-            .consent
-            .retained_before_io(&request)
-            .await
-            .map_err(consent_error)?;
+        let access = match &mut self.access {
+            InstalledAccess::Participant(journal) => {
+                let request = consent_request(attempt.context, &retained)?;
+                let corpus = journal
+                    .retained_before_io(&request)
+                    .await
+                    .map_err(consent_error)?;
+                PreparedSourceAccess::Participant { request, corpus }
+            }
+            InstalledAccess::Personal(_) => {
+                self.check_personal_access(attempt.context)?;
+                PreparedSourceAccess::Personal
+            }
+        };
         preflight(
             assertion,
             retained.assertion_wire().len(),
-            corpus.exact_bytes().len(),
+            access.corpus_bytes(),
             catalog_bytes,
             self.limits,
         )?;
         let documents = self
-            .read_documents(&attempt.io(), &retained, assertion, &request)
+            .read_documents(
+                &attempt.io(),
+                &retained,
+                assertion,
+                access.io_use(attempt.context),
+            )
             .await?;
         let (members, prepared) = self
-            .read_members(&attempt.io(), &retained, assertion, &request, selected)
+            .read_members(
+                &attempt.io(),
+                &retained,
+                assertion,
+                access.io_use(attempt.context),
+                selected,
+            )
             .await?;
         let mut evidence_ids = Vec::new();
         for source in documents
@@ -233,44 +283,70 @@ impl NativeImportOwner {
             let binding = installation
                 .bind_sources(&context, &retained, at)
                 .map_err(|_| Error::AccessDenied)?;
-            let document_slices: [&[u8]; 10] = documents
+            let document_slices = documents
                 .iter()
                 .map(VerifiedNativeDocumentBytes::bytes)
-                .collect::<Vec<_>>()
-                .try_into()
-                .map_err(|_| Error::InvalidEnvelope)?;
+                .collect::<Vec<_>>();
             let member_slices = members
                 .iter()
                 .map(VerifiedNativeMemberBytes::bytes)
                 .collect::<Vec<_>>();
-            let inputs = NativeMaterialInputs {
-                assertion_wire: retained.assertion_wire(),
-                documents: document_slices,
-                selected_members: &member_slices,
-                consent_corpus: corpus.exact_bytes(),
-                authentication: binding.authentication(),
+            // Installed applicability and authenticated retained registration both
+            // select this branch. Failed material never falls back to another profile.
+            let material = match access {
+                PreparedSourceAccess::Participant { request, corpus } => {
+                    let inputs = NativeMaterialInputs {
+                        assertion_wire: retained.assertion_wire(),
+                        documents: document_slices
+                            .try_into()
+                            .map_err(|_| Error::InvalidEnvelope)?,
+                        selected_members: &member_slices,
+                        consent_corpus: corpus.exact_bytes(),
+                        authentication: binding.authentication(),
+                    };
+                    let material = match retained.profile() {
+                        NativeProfile::Aa9aad6 => verify_aa9_native_material(inputs, limits),
+                        NativeProfile::App8f16d1b => {
+                            verify_app_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
+                        }
+                        NativeProfile::App2271d48 => {
+                            verify_app_2271d48_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
+                        }
+                        NativeProfile::Fceb11b | NativeProfile::Personal3def75f => {
+                            return Err(Error::AccessDenied.into())
+                        }
+                    }?;
+                    if material.historical_request().tenant_id != binding.native_tenant_id()
+                        || material.historical_request().site_id != binding.native_site_id()
+                        || material.historical_request().purpose != binding.native_export_purpose()
+                        || material.manifest().site_id() != binding.native_site_id()
+                    {
+                        return Err(Error::AccessDenied.into());
+                    }
+                    SourceMaterial::Participant { material, request }
+                }
+                PreparedSourceAccess::Personal => {
+                    if retained.profile() != NativeProfile::Personal3def75f {
+                        return Err(Error::AccessDenied.into());
+                    }
+                    let material = verify_personal_app_source_material(
+                        PersonalMaterialInputs {
+                            assertion_wire: retained.assertion_wire(),
+                            documents: document_slices
+                                .try_into()
+                                .map_err(|_| Error::InvalidEnvelope)?,
+                            selected_members: &member_slices,
+                            authentication: binding.authentication(),
+                        },
+                        limits,
+                        &SOURCE_INDEX_LIMITS,
+                    )?;
+                    installation
+                        .check_personal_capture(&context, material.policy())
+                        .map_err(|_| Error::AccessDenied)?;
+                    SourceMaterial::Personal(material)
+                }
             };
-            // Only the authenticated retained registration chooses a parser;
-            // neither body strings nor a failed verification cause fallback.
-            let material = match retained.profile() {
-                NativeProfile::Aa9aad6 => verify_aa9_native_material(inputs, limits),
-                NativeProfile::App8f16d1b => {
-                    verify_app_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
-                }
-                NativeProfile::App2271d48 => {
-                    verify_app_2271d48_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
-                }
-                NativeProfile::Fceb11b | NativeProfile::Personal3def75f => {
-                    return Err(Error::AccessDenied.into());
-                }
-            }?;
-            if material.historical_request().tenant_id != binding.native_tenant_id()
-                || material.historical_request().site_id != binding.native_site_id()
-                || material.historical_request().purpose != binding.native_export_purpose()
-                || material.manifest().site_id() != binding.native_site_id()
-            {
-                return Err(NativeImportFailure::Admission(Error::AccessDenied));
-            }
             let installation = binding.descriptor_reference().clone();
             let selected = if let Some(prepared) = prepared {
                 let selection = selected.ok_or(Error::AccessDenied)?;
@@ -290,7 +366,6 @@ impl NativeImportOwner {
             Ok(SourceImportVerification {
                 retained,
                 material,
-                request,
                 installation,
                 evidence_ids,
                 selected,
@@ -309,40 +384,32 @@ impl NativeImportOwner {
         self.installation
             .check_installation_time(database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)?;
-        self.consent
-            .check_current_in_transaction(
-                attempt.tx,
-                &verified.request,
-                verified.material.manifest(),
-            )
-            .await
-            .map_err(consent_error)?;
+        self.check_source_material_access(attempt, &verified.material)
+            .await?;
         // Re-resolve all retained provenance after the consent lock wait.
-        let current = attempt.resolve().await?;
+        let current = attempt.resolve(self.source_import_contract()).await?;
         if current.exact_sources() != verified.retained.exact_sources()
             || current.request_sha256() != verified.retained.request_sha256()
         {
             return Err(Error::AccessDenied);
         }
-        self.recheck_evidence(&attempt.io(), &current, verified.material.assertion())
-            .await?;
-        let binding = self
-            .installation
+        self.recheck_evidence(
+            &attempt.io(),
+            &current,
+            verified.material.source().assertion(),
+        )
+        .await?;
+        let installation = Arc::clone(&self.installation);
+        let binding = installation
             .bind_sources(attempt.context, &current, database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)?;
-        if binding.assertion() != verified.material.assertion()
+        if binding.assertion() != verified.material.source().assertion()
             || binding.descriptor_reference() != &verified.installation
         {
             return Err(Error::AccessDenied);
         }
-        self.consent
-            .check_current_in_transaction(
-                attempt.tx,
-                &verified.request,
-                verified.material.manifest(),
-            )
-            .await
-            .map_err(consent_error)?;
+        self.check_source_material_access(attempt, &verified.material)
+            .await?;
         binding
             .recheck_time(database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)
@@ -353,32 +420,63 @@ impl NativeImportOwner {
         attempt: &SourceImportAttempt<'_, '_, '_>,
     ) -> Result<(), Error> {
         self.check_scope(attempt.context)?;
-        let retained = attempt.resolve().await?;
+        let retained = attempt.resolve(self.source_import_contract()).await?;
         self.installation
             .bind_sources(attempt.context, &retained, database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)?;
-        let request = consent_request(attempt.context, &retained)?;
-        self.consent
-            .check_negative_receipt_in_transaction(attempt.tx, &request)
-            .await
-            .map_err(consent_error)?;
-        let current = attempt.resolve().await?;
+        self.check_negative_source_access(attempt, &retained)
+            .await?;
+        let current = attempt.resolve(self.source_import_contract()).await?;
         if current.exact_sources() != retained.exact_sources()
             || current.request_sha256() != retained.request_sha256()
         {
             return Err(Error::AccessDenied);
         }
-        let binding = self
-            .installation
+        let installation = Arc::clone(&self.installation);
+        let binding = installation
             .bind_sources(attempt.context, &current, database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)?;
-        self.consent
-            .check_negative_receipt_in_transaction(attempt.tx, &request)
-            .await
-            .map_err(consent_error)?;
+        self.check_negative_source_access(attempt, &current).await?;
         binding
             .recheck_time(database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)
+    }
+    async fn check_source_material_access(
+        &mut self,
+        attempt: &SourceImportAttempt<'_, '_, '_>,
+        material: &SourceMaterial,
+    ) -> Result<(), Error> {
+        match material {
+            SourceMaterial::Participant { request, material } => self
+                .access
+                .participant()?
+                .check_current_in_transaction(attempt.tx, request, material.manifest())
+                .await
+                .map_err(consent_error),
+            SourceMaterial::Personal(material) => {
+                self.check_personal_access(attempt.context)?;
+                self.installation
+                    .check_personal_capture(attempt.context, material.policy())
+                    .map_err(|_| Error::AccessDenied)
+            }
+        }
+    }
+
+    async fn check_negative_source_access(
+        &mut self,
+        attempt: &SourceImportAttempt<'_, '_, '_>,
+        retained: &RetainedNativeSources,
+    ) -> Result<(), Error> {
+        match &mut self.access {
+            InstalledAccess::Participant(journal) => {
+                let request = consent_request(attempt.context, retained)?;
+                journal
+                    .check_negative_receipt_in_transaction(attempt.tx, &request)
+                    .await
+                    .map_err(consent_error)
+            }
+            InstalledAccess::Personal(_) => self.check_personal_access(attempt.context),
+        }
     }
 }
 

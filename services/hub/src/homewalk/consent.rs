@@ -5,6 +5,7 @@ use std::fmt;
 
 mod bridge;
 mod checks;
+pub(crate) use checks::RetainedConsentCorpus;
 mod historical;
 mod journal;
 mod sources;

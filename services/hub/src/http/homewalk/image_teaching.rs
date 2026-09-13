@@ -9,6 +9,14 @@ use engram_core::homewalk_image_teaching::VERSION;
 
 const REQUEST_DEADLINE: Duration = Duration::from_secs(30);
 
+fn transport_contract(route: ImportRoute) -> &'static str {
+    if matches!(route, ImportRoute::PersonalSource) {
+        "engram.homewalk-human-image-teaching/v2"
+    } else {
+        VERSION
+    }
+}
+
 pub(super) async fn consume(
     State(store): State<Store>,
     Extension(native): Extension<Arc<Mutex<NativeHttpOwner>>>,
@@ -27,18 +35,20 @@ async fn append(
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::Import)?;
     authorize_controller(store, &secret, ImportRoute::SourceOnly).await?;
+    let source_route = native.lock().await.source_route();
+    let contract = transport_contract(source_route);
     if request.uri().query().is_some() || request.headers().contains_key(header::CONTENT_ENCODING) {
         return Err(StatusCode::BAD_REQUEST.into());
     }
     match one_header(request.headers(), "x-engram-homewalk-contract") {
-        Some(VERSION) => (),
+        Some(value) if value == contract => (),
         Some(_) => return Err(ImportFailure::UnsupportedContract),
         None => return Err(StatusCode::BAD_REQUEST.into()),
     }
     let (import, assertion) = request
         .uri()
         .path()
-        .strip_prefix("/v1/homewalk/source-imports/")
+        .strip_prefix(source_route.prefix())
         .and_then(|path| path.split_once("/image-teachings/"))
         .ok_or(StatusCode::BAD_REQUEST)?;
     let (import, assertion) = (
@@ -69,7 +79,7 @@ async fn append(
         .await
         .map_err(ImportFailure::from)?;
     Ok(Json(
-        serde_json::json!({"contract_version": VERSION, "phase": "TEACHING_STORED",
+        serde_json::json!({"contract_version": contract, "phase": "TEACHING_STORED",
         "claim_status": "PROPOSED", "proposer_type": "HUMAN", "effects": receipt}),
     )
     .into_response())
@@ -147,9 +157,10 @@ async fn read(
         .authorize(&secret, CapabilityKind::MemoryRead)
         .await
         .map_err(ImportFailure::from)?;
+    let contract = transport_contract(native.lock().await.source_route());
     if request.uri().to_string().len() > 1024
         || request.headers().contains_key(header::CONTENT_ENCODING)
-        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(VERSION)
+        || one_header(request.headers(), "x-engram-homewalk-contract") != Some(contract)
     {
         return Err(StatusCode::BAD_REQUEST.into());
     }
@@ -194,11 +205,12 @@ async fn read(
                 ImportFailure::from(StatusCode::PAYLOAD_TOO_LARGE)
             }
         })?;
-    memory_response(read)
+    memory_response(read, native.source_route())
 }
 
 fn memory_response(
     read: crate::homewalk::admission::ImageTeachingRead,
+    source_route: ImportRoute,
 ) -> Result<Response, ImportFailure> {
     use engram_core::proto::homewalk_image_entity_intent::Decision;
     use std::collections::BTreeSet;
@@ -234,11 +246,11 @@ fn memory_response(
                 "original_channel_message_ordinal":coordinate.channel_message_ordinal.to_string(),"original_channel_id":coordinate.channel_id,
                 "original_sequence":coordinate.sequence,"original_log_time_ns":coordinate.log_time_ns.to_string(),
                 "original_publish_time_ns":coordinate.publish_time_ns.to_string(),"clocks":item.original_image.clocks,
-                "evidence_path":format!("/v1/homewalk/source-imports/{}/evidence/{source_event}/{ordinal}/mcap",item.effects.source_import_id)}
+                "evidence_path":format!("{}{}/evidence/{source_event}/{ordinal}/mcap",source_route.prefix(),item.effects.source_import_id)}
         }))
     }).collect::<Result<Vec<_>,_>>()?;
     let scope = &read.scope;
-    let body = serde_json::to_vec(&serde_json::json!({"contract_version":VERSION,"checked_at":stamp(read.checked_at),
+    let body = serde_json::to_vec(&serde_json::json!({"contract_version":transport_contract(source_route),"checked_at":stamp(read.checked_at),
         "scope":{"tenant_id":Uuid::from_slice(&scope.tenant_id).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?,
             "site_id":Uuid::from_slice(&scope.site_id).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?,
             "purpose":scope.purpose,"privacy_class":engram_core::proto::PrivacyClass::try_from(scope.privacy_class)

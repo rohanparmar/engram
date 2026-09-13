@@ -6211,11 +6211,15 @@ pub struct HomewalkModelBinding {
     pub proposing_actor_id: ::prost::alloc::vec::Vec<u8>,
 }
 /// Bootstrap draft additive C-02 source-only import; not a released EMP contract.
-/// Exact Event admission, current source policy and participant consent remain
-/// separate requirements. No MODEL candidate or semantic effect is represented.
+/// Exact Event admission and current source/controller/read policy remain
+/// separate requirements. Source-import/v1 also requires participant consent.
+/// Explicit source-import/v2 requires an installed approved personal policy with
+/// participant_consent NOT_REQUIRED; the payload cannot select applicability.
+/// No MODEL candidate, qualification or semantic effect is represented.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HomewalkSourceImportRequest {
-    /// Exactly "engram.homewalk-source-import/v1".
+    /// Exactly "engram.homewalk-source-import/v1" (participant) or
+    /// "engram.homewalk-source-import/v2" (explicit personal receiving only).
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
     /// Original opaque Homewalk session, 1..256 UTF-8 bytes without controls.
@@ -6245,7 +6249,8 @@ pub struct HomewalkSourceImportRequest {
 /// a physical observation, or permission to access retained evidence later.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HomewalkSourceImportReceipt {
-    /// Exactly "engram.homewalk-source-import/v1".
+    /// Exactly "engram.homewalk-source-import/v1" (participant) or
+    /// "engram.homewalk-source-import/v2" (explicit personal receiving only).
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
     #[prost(bytes="vec", tag="2")]
@@ -6263,7 +6268,9 @@ pub struct HomewalkSourceImportReceipt {
     #[prost(bytes="vec", tag="11")]
     pub request_sha256: ::prost::alloc::vec::Vec<u8>,
     /// SHA-256 of the source-import receipt domain and exact closed message with
-    /// this field omitted. It proves byte correlation, not receiver truth.
+    /// this field omitted: ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0 for v1,
+    /// V2\0 for v2. Request hashes use HOMEWALK_SOURCE_IMPORT_REQUEST with the
+    /// corresponding version. It proves byte correlation, not receiver truth.
     #[prost(bytes="vec", tag="12")]
     pub receipt_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(message, optional, tag="13")]

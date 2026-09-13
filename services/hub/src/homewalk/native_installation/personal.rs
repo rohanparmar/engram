@@ -9,6 +9,7 @@ pub(super) struct InstalledPersonalPolicy {
     pub(super) reference: ArtifactVersion,
     pub(super) bytes: Box<[u8]>,
     controller: Uuid,
+    native_operator: String,
 }
 
 impl InstalledPersonalPolicy {
@@ -72,11 +73,22 @@ impl InstalledPersonalPolicy {
             reference: artifact.reference.clone(),
             bytes: artifact.bytes.into(),
             controller,
+            native_operator: body.native_operator_id,
         })
     }
 
     pub(super) fn check_controller(&self, context: &LocalHomewalkContext) -> Result<(), Error> {
         if context.operator_actor_id() != self.controller {
+            return Err(Error::ActorMismatch);
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_capture(
+        &self,
+        policy: &engram_core::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+    ) -> Result<(), Error> {
+        if policy.operator_id() != self.native_operator {
             return Err(Error::ActorMismatch);
         }
         Ok(())

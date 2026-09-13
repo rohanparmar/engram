@@ -9,10 +9,7 @@ use super::{
 };
 use crate::homewalk::admission::native::SourceImportAttempt;
 use crate::homewalk::admission::review::{recheck_review_controller, ReviewAccess};
-use engram_core::homewalk_source_import::{
-    decode_source_import_receipt, decode_source_import_request, ValidatedSourceImportRequest,
-    SOURCE_IMPORT_RECEIPT_DOMAIN, SOURCE_IMPORT_VERSION,
-};
+use engram_core::homewalk_source_import::{SourceImportContract, ValidatedSourceImportRequest};
 use engram_core::proto::{HomewalkSourceImportPhase as Phase, HomewalkSourceImportReceipt};
 use prost::Message;
 use sha2::{Digest, Sha256};
@@ -26,7 +23,7 @@ impl JournalRequest for ValidatedSourceImportRequest {
         self.request_sha256()
     }
     fn version(&self) -> &'static str {
-        SOURCE_IMPORT_VERSION
+        self.contract_version()
     }
     fn source_session_id(&self) -> &str {
         &self.request().source_session_id
@@ -39,7 +36,7 @@ impl JournalRequest for ValidatedSourceImportRequest {
         wire: &[u8],
         scope: &Scope,
     ) -> Result<ReceiptMetadata, ContractError> {
-        let receipt = decode_source_import_receipt(wire, self, scope)?;
+        let receipt = self.decode_receipt(wire, scope)?;
         Ok(ReceiptMetadata {
             import_id: receipt.import_id,
             revision: receipt.receipt_revision,
@@ -89,10 +86,40 @@ impl HomewalkAdmissionStore<'_> {
         wire: &[u8],
         owner: &mut NativeImportOwner,
     ) -> Result<Vec<u8>, Error> {
+        self.reconcile_versioned_source(secret, key, wire, owner, SourceImportContract::Participant)
+            .await
+    }
+
+    /// Verify only the explicitly installed personal source profile. No participant
+    /// enrollment/corpus is required; current source/controller/evidence checks remain.
+    /// # Errors
+    /// Refuses other owners, mixed contracts, unauthorized or conflicting commands.
+    pub async fn reconcile_personal_source_import(
+        &mut self,
+        secret: &CapabilitySecret,
+        key: &str,
+        wire: &[u8],
+        owner: &mut NativeImportOwner,
+    ) -> Result<Vec<u8>, Error> {
+        self.reconcile_versioned_source(secret, key, wire, owner, SourceImportContract::Personal)
+            .await
+    }
+
+    async fn reconcile_versioned_source(
+        &mut self,
+        secret: &CapabilitySecret,
+        key: &str,
+        wire: &[u8],
+        owner: &mut NativeImportOwner,
+        contract: SourceImportContract,
+    ) -> Result<Vec<u8>, Error> {
         owner.require_writable()?;
+        if owner.source_import_contract() != contract {
+            return Err(Error::AccessDenied);
+        }
         tokio::time::timeout(
             Duration::from_secs(30),
-            self.reconcile_source_only(secret, key, wire, owner),
+            self.reconcile_source_only(secret, key, wire, owner, contract),
         )
         .await
         .map_err(|_| Error::Database)?
@@ -104,6 +131,7 @@ impl HomewalkAdmissionStore<'_> {
         key: &str,
         wire: &[u8],
         owner: &mut NativeImportOwner,
+        contract: SourceImportContract,
     ) -> Result<Vec<u8>, Error> {
         let tx = self
             .ledger
@@ -126,7 +154,7 @@ impl HomewalkAdmissionStore<'_> {
             authorize_in_transaction(&tx, &self.context, secret, CapabilityKind::Import).await?;
         controller(caller.role())?;
         validate_key(key)?;
-        let request = decode_source_import_request(wire).map_err(contract_error)?;
+        let request = contract.decode_request(wire).map_err(contract_error)?;
         lock(&tx, &namespace_lock(&self.context)).await?;
         let id = reserve(&tx, &self.context, caller.actor_id(), key, &request).await?;
         let prior = match current(&tx, &self.context, id, &request).await? {
@@ -137,7 +165,7 @@ impl HomewalkAdmissionStore<'_> {
                     &self.context,
                     id,
                     HomewalkSourceImportReceipt {
-                        contract_version: SOURCE_IMPORT_VERSION.into(),
+                        contract_version: contract.version().into(),
                         import_id: id.as_bytes().to_vec(),
                         phase: Phase::Started as i32,
                         source_package_sha256: request.request().source_package_sha256.clone(),
@@ -151,9 +179,9 @@ impl HomewalkAdmissionStore<'_> {
                 .await?
             }
         };
-        let mut next =
-            decode_source_import_receipt(&prior, &request, &receipt_scope(&self.context))
-                .map_err(|_| Error::Database)?;
+        let mut next = request
+            .decode_receipt(&prior, &receipt_scope(&self.context))
+            .map_err(|_| Error::Database)?;
         let attempt = SourceImportAttempt {
             tx: &tx,
             context: &self.context,
@@ -213,6 +241,29 @@ impl HomewalkAdmissionStore<'_> {
         secret: &CapabilitySecret,
         id: Uuid,
     ) -> Result<Option<Vec<u8>>, Error> {
+        self.get_versioned_source_import(secret, id, SourceImportContract::Participant)
+            .await
+    }
+
+    /// Read only personal source-import/v2 metadata with current Import access.
+    /// # Errors
+    /// Denies invalid/currently revoked access or inconsistent retained bytes.
+    /// Absent, hidden and participant-version records remain indistinguishable.
+    pub async fn get_personal_source_import(
+        &mut self,
+        secret: &CapabilitySecret,
+        id: Uuid,
+    ) -> Result<Option<Vec<u8>>, Error> {
+        self.get_versioned_source_import(secret, id, SourceImportContract::Personal)
+            .await
+    }
+
+    async fn get_versioned_source_import(
+        &mut self,
+        secret: &CapabilitySecret,
+        id: Uuid,
+        contract: SourceImportContract,
+    ) -> Result<Option<Vec<u8>>, Error> {
         let tx = self
             .ledger
             .client
@@ -237,10 +288,12 @@ impl HomewalkAdmissionStore<'_> {
         )
         .await?;
         let row = tx.query_opt("SELECT request_wire,request_sha256 FROM engram.homewalk_imports WHERE import_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND contract_version=$5",
-            &[&id, &&self.context.fingerprint[..], &self.context.producer.as_str(), &self.context.purpose.as_str(), &SOURCE_IMPORT_VERSION]).await.map_err(database)?;
+            &[&id, &&self.context.fingerprint[..], &self.context.producer.as_str(), &self.context.purpose.as_str(), &contract.version()]).await.map_err(database)?;
         let result = if let Some(row) = row {
             let wire: Vec<u8> = row.get(0);
-            let request = decode_source_import_request(&wire).map_err(|_| Error::Database)?;
+            let request = contract
+                .decode_request(&wire)
+                .map_err(|_| Error::Database)?;
             if row.get::<_, Vec<u8>>(1) != request.request_sha256() {
                 return Err(Error::Database);
             }
@@ -273,7 +326,7 @@ async fn append(
 ) -> Result<Vec<u8>, Error> {
     receipt.receipt_sha256.clear();
     let mut hash = Sha256::new();
-    hash.update(SOURCE_IMPORT_RECEIPT_DOMAIN);
+    hash.update(request.receipt_hash_domain());
     hash.update(receipt.encode_to_vec());
     receipt.receipt_sha256 = hash.finalize().to_vec();
     store_receipt_wire(tx, context, id, receipt.encode_to_vec(), request).await
@@ -284,18 +337,22 @@ pub(in crate::homewalk::admission) async fn retained_source_import(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     id: Uuid,
+    contract: SourceImportContract,
 ) -> Result<(Vec<u8>, HomewalkSourceImportReceipt), Error> {
     let row = tx.query_opt("SELECT request_wire,request_sha256 FROM engram.homewalk_imports WHERE import_id=$1 AND profile_sha256=$2 AND producer_namespace=$3 AND purpose=$4 AND contract_version=$5",
-        &[&id, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str(), &SOURCE_IMPORT_VERSION]).await.map_err(database)?.ok_or(Error::AccessDenied)?;
+        &[&id, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str(), &contract.version()]).await.map_err(database)?.ok_or(Error::AccessDenied)?;
     let wire: Vec<u8> = row.get(0);
-    let request = decode_source_import_request(&wire).map_err(|_| Error::Database)?;
+    let request = contract
+        .decode_request(&wire)
+        .map_err(|_| Error::Database)?;
     if row.get::<_, Vec<u8>>(1) != request.request_sha256() {
         return Err(Error::Database);
     }
     let receipt_wire = current(tx, context, id, &request)
         .await?
         .ok_or(Error::Database)?;
-    let receipt = decode_source_import_receipt(&receipt_wire, &request, &receipt_scope(context))
+    let receipt = request
+        .decode_receipt(&receipt_wire, &receipt_scope(context))
         .map_err(|_| Error::Database)?;
     if receipt.phase != Phase::SourceVerified as i32 {
         return Err(Error::AccessDenied);

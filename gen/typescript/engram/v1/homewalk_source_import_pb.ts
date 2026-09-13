@@ -18,14 +18,18 @@ export const file_engram_v1_homewalk_source_import: GenFile = /*@__PURE__*/
 
 /**
  * Bootstrap draft additive C-02 source-only import; not a released EMP contract.
- * Exact Event admission, current source policy and participant consent remain
- * separate requirements. No MODEL candidate or semantic effect is represented.
+ * Exact Event admission and current source/controller/read policy remain
+ * separate requirements. Source-import/v1 also requires participant consent.
+ * Explicit source-import/v2 requires an installed approved personal policy with
+ * participant_consent NOT_REQUIRED; the payload cannot select applicability.
+ * No MODEL candidate, qualification or semantic effect is represented.
  *
  * @generated from message engram.v1.HomewalkSourceImportRequest
  */
 export type HomewalkSourceImportRequest = Message<"engram.v1.HomewalkSourceImportRequest"> & {
   /**
-   * Exactly "engram.homewalk-source-import/v1".
+   * Exactly "engram.homewalk-source-import/v1" (participant) or
+   * "engram.homewalk-source-import/v2" (explicit personal receiving only).
    *
    * @generated from field: string contract_version = 1;
    */
@@ -96,7 +100,8 @@ export const HomewalkSourceImportRequestSchema: GenMessage<HomewalkSourceImportR
  */
 export type HomewalkSourceImportReceipt = Message<"engram.v1.HomewalkSourceImportReceipt"> & {
   /**
-   * Exactly "engram.homewalk-source-import/v1".
+   * Exactly "engram.homewalk-source-import/v1" (participant) or
+   * "engram.homewalk-source-import/v2" (explicit personal receiving only).
    *
    * @generated from field: string contract_version = 1;
    */
@@ -139,7 +144,9 @@ export type HomewalkSourceImportReceipt = Message<"engram.v1.HomewalkSourceImpor
 
   /**
    * SHA-256 of the source-import receipt domain and exact closed message with
-   * this field omitted. It proves byte correlation, not receiver truth.
+   * this field omitted: ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0 for v1,
+   * V2\0 for v2. Request hashes use HOMEWALK_SOURCE_IMPORT_REQUEST with the
+   * corresponding version. It proves byte correlation, not receiver truth.
    *
    * @generated from field: bytes receipt_sha256 = 12;
    */

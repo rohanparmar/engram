@@ -9,7 +9,10 @@ mod source_evidence;
 pub use image_teaching::{image_teaching_router, IMAGE_TEACHING_ADMISSION_CONTRACT};
 
 pub use aa9_source::{aa9_source_router, AA9_SOURCE_CONTRACT};
-pub use app_source::{app_2271d48_source_router, app_source_router, APP_SOURCE_CONTRACT};
+pub use app_source::{
+    app_2271d48_source_router, app_source_router, personal_source_router, APP_SOURCE_CONTRACT,
+    PERSONAL_SOURCE_CONTRACT,
+};
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,7 +27,9 @@ use engram_core::event::MAX_EVENT_ENVELOPE_BYTES;
 use engram_core::homewalk_demo::IMPORT_VERSION;
 use engram_core::homewalk_ingest::VERIFIED_IMPORT_VERSION;
 use engram_core::homewalk_profiles::WorldMemoryProfile;
-use engram_core::homewalk_source_import::SOURCE_IMPORT_VERSION;
+use engram_core::homewalk_source_import::{
+    SourceImportContract, PERSONAL_SOURCE_IMPORT_VERSION, SOURCE_IMPORT_VERSION,
+};
 use engram_core::proto::{EngramErrorCode, HomewalkFailure, HomewalkFailureReason};
 use prost::Message;
 use tokio::sync::Mutex;
@@ -136,7 +141,21 @@ struct NativeHttpOwner {
     image_scope: Option<engram_core::entity::PrivacyScope>,
 }
 
+impl NativeHttpOwner {
+    fn source_route(&self) -> ImportRoute {
+        match self.owner.source_import_contract() {
+            SourceImportContract::Participant => ImportRoute::SourceOnly,
+            SourceImportContract::Personal => ImportRoute::PersonalSource,
+        }
+    }
+}
+
 fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
+    let source_route = native
+        .as_ref()
+        .map_or(ImportRoute::SourceOnly, NativeHttpOwner::source_route);
+    let prefix = source_route.prefix().trim_end_matches('/');
+    let personal = matches!(source_route, ImportRoute::PersonalSource);
     let image_enabled = native.as_ref().is_some_and(|n| n.image_scope.is_some());
     let native = native.map(|owner| Arc::new(Mutex::new(owner)));
     let verified_import = match native.as_ref() {
@@ -153,18 +172,26 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
         .route("/v2/homewalk/imports", verified_import)
         .route("/v2/homewalk/imports/{import_id}", get(get_verified_import))
         .route(
-            "/v1/homewalk/source-imports/{import_id}",
-            get(get_source_import),
+            &format!("{prefix}/{{import_id}}"),
+            if personal {
+                get(get_personal_source_import)
+            } else {
+                get(get_source_import)
+            },
         );
     if let Some(native) = native {
         if image_enabled {
             router = router
                 .route(
-                    "/v1/homewalk/image-teachings",
+                    if personal {
+                        "/v2/homewalk/image-teachings"
+                    } else {
+                        "/v1/homewalk/image-teachings"
+                    },
                     get(image_teaching::query).layer(Extension(Arc::clone(&native))),
                 )
                 .route(
-                    "/v1/homewalk/source-imports/{import_id}/image-teachings/{assertion_event_id}",
+                    &format!("{prefix}/{{import_id}}/image-teachings/{{assertion_event_id}}"),
                     post(image_teaching::consume).layer(Extension(Arc::clone(&native))),
                 );
         }
@@ -174,15 +201,20 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
                 post(human_claim::append).layer(Extension(Arc::clone(&native))),
             )
             .route(
-                "/v1/homewalk/source-imports",
-                post(reconcile_source_import).layer(Extension(Arc::clone(&native))),
+                prefix,
+                (if personal {
+                    post(reconcile_personal_source_import)
+                } else {
+                    post(reconcile_source_import)
+                })
+                .layer(Extension(Arc::clone(&native))),
             )
             .route(
-                "/v1/homewalk/source-imports/{import_id}/evidence/{event_id}/{reference_ordinal}",
+                &format!("{prefix}/{{import_id}}/evidence/{{event_id}}/{{reference_ordinal}}"),
                 get(source_evidence::metadata).layer(Extension(Arc::clone(&native))),
             )
             .route(
-                "/v1/homewalk/source-imports/{import_id}/evidence/{event_id}/{reference_ordinal}/mcap",
+                &format!("{prefix}/{{import_id}}/evidence/{{event_id}}/{{reference_ordinal}}/mcap"),
                 get(source_evidence::mcap).layer(Extension(native)),
             );
     }
@@ -253,6 +285,7 @@ enum ImportRoute {
     V1,
     V2,
     SourceOnly,
+    PersonalSource,
 }
 impl ImportRoute {
     const fn version(self) -> &'static str {
@@ -260,6 +293,7 @@ impl ImportRoute {
             Self::V1 => IMPORT_VERSION,
             Self::V2 => VERIFIED_IMPORT_VERSION,
             Self::SourceOnly => SOURCE_IMPORT_VERSION,
+            Self::PersonalSource => PERSONAL_SOURCE_IMPORT_VERSION,
         }
     }
     const fn prefix(self) -> &'static str {
@@ -267,6 +301,7 @@ impl ImportRoute {
             Self::V1 => "/v1/homewalk/imports/",
             Self::V2 => "/v2/homewalk/imports/",
             Self::SourceOnly => "/v1/homewalk/source-imports/",
+            Self::PersonalSource => "/v2/homewalk/source-imports/",
         }
     }
 }
@@ -277,6 +312,14 @@ async fn reconcile_source_import(
     request: Request,
 ) -> Response {
     import_response(import(&store, request, ImportRoute::SourceOnly, Some(&native)).await)
+}
+
+async fn reconcile_personal_source_import(
+    State(store): State<Store>,
+    Extension(native): Extension<Arc<Mutex<NativeHttpOwner>>>,
+    request: Request,
+) -> Response {
+    import_response(import(&store, request, ImportRoute::PersonalSource, Some(&native)).await)
 }
 
 async fn import(
@@ -324,6 +367,11 @@ async fn import(
                     .reconcile_source_import(&secret, &key, &body, owner)
                     .await
             }
+            ImportRoute::PersonalSource => {
+                store
+                    .reconcile_personal_source_import(&secret, &key, &body, owner)
+                    .await
+            }
             ImportRoute::V2 => {
                 store
                     .reconcile_native_import(&secret, &key, &body, profile, owner)
@@ -335,7 +383,9 @@ async fn import(
         match route {
             ImportRoute::V1 => store.reconcile_import(&secret, &key, &body).await,
             ImportRoute::V2 => store.reconcile_verified_import(&secret, &key, &body).await,
-            ImportRoute::SourceOnly => return Err(StatusCode::SERVICE_UNAVAILABLE.into()),
+            ImportRoute::SourceOnly | ImportRoute::PersonalSource => {
+                return Err(StatusCode::SERVICE_UNAVAILABLE.into())
+            }
         }
     }
     .map_err(ImportFailure::from)?;
@@ -352,6 +402,10 @@ async fn get_verified_import(State(store): State<Store>, request: Request) -> Re
 
 async fn get_source_import(State(store): State<Store>, request: Request) -> Response {
     import_response(read_import(&store, request, ImportRoute::SourceOnly).await)
+}
+
+async fn get_personal_source_import(State(store): State<Store>, request: Request) -> Response {
+    import_response(read_import(&store, request, ImportRoute::PersonalSource).await)
 }
 
 async fn read_import(
@@ -390,6 +444,7 @@ async fn read_import(
         ImportRoute::V1 => store.get_import(&secret, id).await,
         ImportRoute::V2 => store.get_verified_import(&secret, id).await,
         ImportRoute::SourceOnly => store.get_source_import(&secret, id).await,
+        ImportRoute::PersonalSource => store.get_personal_source_import(&secret, id).await,
     }
     .map_err(ImportFailure::from)?
     .ok_or(StatusCode::NOT_FOUND)?;
@@ -402,7 +457,7 @@ async fn authorize_controller(
     route: ImportRoute,
 ) -> Result<(), StatusCode> {
     let mut store = store.lock().await;
-    if matches!(route, ImportRoute::SourceOnly) {
+    if matches!(route, ImportRoute::SourceOnly | ImportRoute::PersonalSource) {
         return store.authorize_source_import(secret).await.map_err(status);
     }
     let source = store

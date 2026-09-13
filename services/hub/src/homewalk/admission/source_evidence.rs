@@ -76,8 +76,13 @@ impl HomewalkAdmissionStore<'_> {
                 .as_ref()
                 .ok_or(Error::InvalidConfiguration)?;
             let before = principals(&tx, &self.context, policy, memory, evidence).await?;
-            let (wire, receipt) =
-                retained_source_import(&tx, &self.context, selection.import).await?;
+            let (wire, receipt) = retained_source_import(
+                &tx,
+                &self.context,
+                selection.import,
+                native.source_import_contract(),
+            )
+            .await?;
             let attempt = SourceImportAttempt {
                 tx: &tx,
                 context: &self.context,
@@ -91,7 +96,13 @@ impl HomewalkAdmissionStore<'_> {
                 .prepare_source_import(&attempt, Some(selection))
                 .await?;
             native.recheck_source_import(&attempt, &prepared).await?;
-            let current = retained_source_import(&tx, &self.context, selection.import).await?;
+            let current = retained_source_import(
+                &tx,
+                &self.context,
+                selection.import,
+                native.source_import_contract(),
+            )
+            .await?;
             if current != (wire.clone(), receipt.clone()) {
                 return Err(Error::AccessDenied.into());
             }

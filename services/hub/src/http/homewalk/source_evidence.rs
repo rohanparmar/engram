@@ -9,6 +9,7 @@ use crate::homewalk::admission::{NativeEvidenceReadError, NativeEvidenceSelectio
 mod representation;
 
 const CONTRACT: &str = "engram.homewalk-source-evidence/v1";
+const PERSONAL_CONTRACT: &str = "engram.homewalk-source-evidence/v2";
 
 pub(super) async fn metadata(
     State(store): State<Store>,
@@ -65,12 +66,18 @@ async fn consume(
     if request.headers().contains_key(header::CONTENT_ENCODING) {
         return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE.into());
     }
+    let route = native.lock().await.source_route();
+    let contract = if matches!(route, super::ImportRoute::PersonalSource) {
+        PERSONAL_CONTRACT
+    } else {
+        CONTRACT
+    };
     match one_header(request.headers(), "x-engram-homewalk-contract") {
-        Some(CONTRACT) => (),
+        Some(value) if value == contract => (),
         Some(_) => return Err(ImportFailure::UnsupportedContract),
         None => return Err(StatusCode::BAD_REQUEST.into()),
     }
-    let selection = selection(request.uri().path(), raw)?;
+    let selection = selection(request.uri().path(), raw, route.prefix())?;
     let body = tokio::time::timeout(Duration::from_secs(2), to_bytes(request.into_body(), 1))
         .await
         .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
@@ -95,12 +102,12 @@ async fn consume(
     let (content_type, bytes) = if raw {
         ("application/mcap", read.into_mcap_bytes())
     } else {
-        ("application/json", representation::encode(&read)?)
+        ("application/json", representation::encode(&read, contract)?)
     };
     Ok((
         [
             ("content-type", content_type),
-            ("x-engram-homewalk-contract", CONTRACT),
+            ("x-engram-homewalk-contract", contract),
             (
                 "x-engram-source-import-request-sha256",
                 request_hash.as_str(),
@@ -116,14 +123,14 @@ async fn consume(
         .into_response())
 }
 
-fn selection(path: &str, raw: bool) -> Result<NativeEvidenceSelection, StatusCode> {
+fn selection(path: &str, raw: bool, prefix: &str) -> Result<NativeEvidenceSelection, StatusCode> {
     let path = if raw {
         path.strip_suffix("/mcap").ok_or(StatusCode::BAD_REQUEST)?
     } else {
         path
     };
     let mut parts = path
-        .strip_prefix("/v1/homewalk/source-imports/")
+        .strip_prefix(prefix)
         .ok_or(StatusCode::BAD_REQUEST)?
         .split('/');
     let import = super::human_claim::uuid(parts.next().ok_or(StatusCode::BAD_REQUEST)?)?;

@@ -598,3 +598,69 @@ frames/units/transforms and empirical measurement limitations remain required.
 Missing/unbounded uncertainty is not zero. The lineage RFC remains unaccepted;
 installation hashes do not establish accuracy. Completion requires the agreed
 producer → memory → fresh public query → evidence journey on adopted versions.
+
+## Personal-device source and memory operations
+
+The explicitly installed [personal receiving/v6 owner](local-receiving.md#personal-device-receiving-v6)
+uses source-import/v2, source-evidence/v2 and image-teaching/v2 transport. The
+HUMAN signed payload and its source-admission operation remain v1. Participant
+operations remain the default and reject personal contracts.
+
+| Operation | Personal public interface |
+| --- | --- |
+| Original EvidenceObject admission | Existing `POST /v1/homewalk/sources`, source-admission/v1 |
+| Personal BRIDGE assertion | `POST /v1/homewalk/source-verifications/personal-3def75f`, `engram.homewalk-personal-source-admission/v1` |
+| Exact source import/reconciliation | `POST /v2/homewalk/source-imports`, `engram.homewalk-source-import/v2` |
+| Source receipt metadata | `GET /v2/homewalk/source-imports/{import_id}`, same v2 contract |
+| HUMAN assertion admission | Existing `POST /v1/homewalk/human-image-teaching-assertions`, human-image-teaching-admission/v1 |
+| Explicit HUMAN create/select | `POST /v2/homewalk/source-imports/{import_id}/image-teachings/{assertion_event_id}`, `engram.homewalk-human-image-teaching/v2` |
+| Attributed teaching/history | `GET /v2/homewalk/image-teachings?object_name=...` or `object_id=...`, same teaching/v2 contract |
+| Selected evidence | `GET /v2/homewalk/source-imports/{import_id}/evidence/{event_id}/{ordinal}` and `/mcap`, `engram.homewalk-source-evidence/v2` |
+
+`engram.homewalk_source_import` adds
+`decode_personal_source_import_request`, `decode_personal_source_import_verification`
+and `decode_personal_source_import_receipt`. They preserve exact closure and
+scope correlation, select only the personal assertion and require separate V2
+request/receipt hash domains. They establish byte correlation, not authority.
+`engram.homewalk_client` adds `reconcile_personal_source_import` and
+`get_personal_source_import` with the same arguments and typed errors as the
+participant functions. Fresh CLI equivalents are `engram-import
+personal-source-submit`, `personal-source-receipt` and `personal-source-status`.
+The command, Scope and permanent-key rules and private capability stdin remain
+unchanged. SOURCE_VERIFIED has no mappings, Claims, projection or COMPLETE state.
+
+For the shared image-teaching and source-evidence SDK functions, explicitly pass
+`source_contract=SourceImportContract.PERSONAL`, importing the enum from
+`engram.homewalk_source_import`. This applies to `consume_image_teaching`,
+`query_image_teachings`, `read_image_teaching_evidence`,
+`get_source_evidence_metadata` and `read_source_evidence`. It selects v2 path,
+header and closed response validation together. `admit_image_teaching` and the
+canonical `engram.crypto` signing functions retain the original HUMAN v1
+payload/signature. No source receipt substitutes for an explicit HUMAN decision.
+
+The corresponding one-shot tools are `engram-memory personal-query`,
+`engram-memory personal-evidence`, `engram-evidence personal-metadata` and
+`engram-evidence personal-mcap`. Their flags, private stdin shapes, deadlines,
+output bounds and atomic new-file publication match the original commands:
+
+```sh
+engram-import personal-source-submit --api http://127.0.0.1:8080 \
+  --command /absolute/private/personal-source.pb --scope /absolute/private/scope.pb \
+  --key RETAINED_PERMANENT_KEY < /absolute/private/import-capability
+engram-memory personal-query --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --object-name 'camera' \
+  < /absolute/private/memory-capability.json
+engram-memory personal-evidence --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --object-id RETURNED_OBJECT_UUID \
+  --assertion RETURNED_ASSERTION_EVENT_UUID --output /absolute/private/new-personal-teaching.mcap \
+  < /absolute/private/read-capabilities.json
+```
+
+A trusted tool runner fixes the personal operation family, API and Scope and
+supplies current credentials. The model supplies only the normal query/evidence
+selectors; contract selection is not an error-recovery fallback. Revoked grants,
+missing or changed originals and unavailable owners remain typed errors without
+a protected stdout prefix or new evidence artifact. Query/history still exposes
+HUMAN attribution, PROPOSED status, original record/world times and uncertainty;
+it does not choose a winning identity or claim that the taught place is a
+current physical observation.

@@ -30,6 +30,8 @@ APP_VERIFICATION_VERSION = "engram.homewalk-source-verification/v3"
 APP_NATIVE_PROFILE = "homewalk-8f16d1b-app-verification/v1"
 APP_2271D48_VERIFICATION_VERSION = "engram.homewalk-source-verification/v4"
 APP_2271D48_NATIVE_PROFILE = "homewalk-2271d48-app-verification/v1"
+PERSONAL_VERIFICATION_VERSION = "engram.homewalk-source-verification/v5"
+PERSONAL_NATIVE_PROFILE = "homewalk-3def75f-personal-verification/v1"
 VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
 VERIFIED_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
 
@@ -172,7 +174,7 @@ def decode_app_2271d48_source_verification(wire: bytes) -> HomewalkSourceVerific
 
 
 def _decode_verification_profile(
-    wire: bytes, version: str, profile: str
+    wire: bytes, version: str, profile: str, roles=tuple(range(1, 11))
 ) -> HomewalkSourceVerification:
     value = _decode_closed(wire, HomewalkSourceVerification)
     _require(
@@ -201,10 +203,10 @@ def _decode_verification_profile(
         and value.archive_byte_count > 0
         and value.authentication in (1, 2)
         and list(value.verified_aspects) == [1, 2, 3, 4]
-        and len(value.documents) == 10
+        and len(value.documents) == len(roles)
     )
     seen = set()
-    for role, document in enumerate(value.documents, 1):
+    for role, document in zip(roles, value.documents, strict=True):
         _require(
             document.role == role
             and document.HasField("source")
@@ -240,6 +242,18 @@ def _decode_verification_profile(
         _require(members.setdefault(member.manifest_artifact_id, identity) == identity)
         key = (member.source.event_id, member.source.evidence_ref_ordinal)
         _require(key not in documents or documents[key] == identity)
+    return value
+
+
+def decode_personal_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode only the personal pair; installed policy and current permission are separate."""
+    value = _decode_verification_profile(
+        wire,
+        PERSONAL_VERIFICATION_VERSION,
+        PERSONAL_NATIVE_PROFILE,
+        (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13),
+    )
+    _require(value.authentication == 1)
     return value
 
 

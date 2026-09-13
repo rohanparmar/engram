@@ -16,6 +16,7 @@ from engram.homewalk_source_evidence_client import (
     read_source_evidence,
 )
 from engram.v1.common_pb2 import Scope
+from engram.homewalk_source_import import SourceImportContract
 
 
 def _publish(path, data):
@@ -35,14 +36,20 @@ def _publish(path, data):
 def main(argv=None):
     parser = _Parser(prog="engram-evidence", allow_abbrev=False)
     commands = parser.add_subparsers(dest="operation", required=True)
-    for name in ("metadata", "mcap"):
+    for name in ("metadata", "mcap", "personal-metadata", "personal-mcap"):
         command = commands.add_parser(name, allow_abbrev=False)
         for flag in ("api", "scope", "import", "event", "ordinal", "request-sha256"):
             command.add_argument("--" + flag, required=True)
-        if name == "mcap":
+        if name.endswith("mcap"):
             command.add_argument("--output", required=True)
     try:
         arguments = parser.parse_args(argv)
+        contract = (
+            SourceImportContract.PERSONAL
+            if arguments.operation.startswith("personal-")
+            else SourceImportContract.PARTICIPANT
+        )
+        operation = arguments.operation.removeprefix("personal-")
         ordinal = int(arguments.ordinal)
         if str(ordinal) != arguments.ordinal:
             raise _InputError
@@ -57,7 +64,7 @@ def main(argv=None):
         }:
             raise _InputError
         output = None
-        if arguments.operation == "mcap":
+        if operation == "mcap":
             output = Path(arguments.output)
             if not output.is_absolute() or not output.parent.is_dir() or os.path.lexists(output):
                 raise _InputError
@@ -72,6 +79,7 @@ def main(argv=None):
             credentials["evidence_capability"],
             reference,
             scope,
+            source_contract=contract,
         )
     except ImportClientError as error:
         _error(error.code, error.outcome_unknown, error.status, error.failure)

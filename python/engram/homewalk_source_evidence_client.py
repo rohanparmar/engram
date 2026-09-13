@@ -12,10 +12,12 @@ from engram.homewalk_client import (
     _remaining,
     _response_wire,
     _send_request,
+    _source_api_version,
     _transport_arguments,
 )
 from engram.homewalk_demo import _decode_closed
 from engram.homewalk_operations import _scope
+from engram.homewalk_source_import import SourceImportContract
 from engram.v1.common_pb2 import Scope
 
 CONTRACT = "engram.homewalk-source-evidence/v1"
@@ -95,7 +97,8 @@ def _unique(pairs):
     return result
 
 
-def _arguments(base, memory, evidence, reference, expected_scope, timeout):
+def _arguments(base, memory, evidence, reference, expected_scope, timeout, source_contract):
+    api_version = _source_api_version(source_contract)
     host, port = _transport_arguments(base, memory, timeout)
     _transport_arguments(base, evidence, timeout)
     try:
@@ -118,20 +121,20 @@ def _arguments(base, memory, evidence, reference, expected_scope, timeout):
             privacy_class=scope.privacy_class,
         ):
             raise ValueError
-        path = f"/v1/homewalk/source-imports/{reference.import_id}/evidence/{reference.event_id}/{reference.reference_ordinal}"
+        path = f"/{api_version}/homewalk/source-imports/{reference.import_id}/evidence/{reference.event_id}/{reference.reference_ordinal}"
         return host, port, path, scope
     except Exception:
         raise ImportClientError("INVALID_ARGUMENT") from None
 
 
-def _report(wire, reference, expected_scope):
+def _report(wire, reference, expected_scope, contract):
     report = json.loads(wire.decode("utf-8"), object_pairs_hook=_unique)
     _object(
         report,
         "contract_version representation import_id checked_at request_sha256 receipt_revision receipt_sha256 scope source_policy_sha256 event_id event_wire_sha256 reference_ordinal evidence_id selector_profile content_sha256 file_bytes privacy_class topic selection messages projection_sha256 projection_bytes",
     )
     if (
-        report["contract_version"] != CONTRACT
+        report["contract_version"] != contract
         or report["representation"] != "SELECTED_ORIGINAL_MESSAGES_IN_DERIVED_MCAP"
         or report["selector_profile"] != "mcap-log-time-channel-order-half-open-v0"
         or report["import_id"] != reference.import_id
@@ -250,7 +253,7 @@ def _report(wire, reference, expected_scope):
     return report
 
 
-def _correlation(response, request_sha256):
+def _correlation(response, request_sha256, contract):
     def one(name):
         values = response.headers.get_all(name, [])
         if len(values) != 1:
@@ -258,7 +261,7 @@ def _correlation(response, request_sha256):
         return values[0]
 
     if (
-        one("X-Engram-Homewalk-Contract") != CONTRACT
+        one("X-Engram-Homewalk-Contract") != contract
         or one("X-Engram-Source-Import-Request-Sha256") != request_sha256
     ):
         raise ValueError
@@ -267,13 +270,15 @@ def _correlation(response, request_sha256):
     )
 
 
-def _read(host, port, path, memory, evidence, reference, scope, remaining, metadata=None):
+def _read(host, port, path, memory, evidence, reference, scope, remaining, contract, metadata=None):
     raw = metadata is not None
     kind = "application/mcap" if raw else "application/json"
 
     def consume(response):
         correlation = (
-            _correlation(response, reference.request_sha256) if response.status == 200 else None
+            _correlation(response, reference.request_sha256, contract)
+            if response.status == 200
+            else None
         )
         wire = _response_wire(
             response,
@@ -283,7 +288,7 @@ def _read(host, port, path, memory, evidence, reference, scope, remaining, metad
             MAX_MCAP_BYTES if raw else 1_048_576,
             VARY,
         )
-        report = metadata.report if raw else _report(wire, reference, scope)
+        report = metadata.report if raw else _report(wire, reference, scope, contract)
         if correlation != (report["receipt_sha256"], report["projection_sha256"]):
             raise ValueError
         if raw:
@@ -303,7 +308,7 @@ def _read(host, port, path, memory, evidence, reference, scope, remaining, metad
         path + ("/mcap" if raw else ""),
         {
             "Accept": kind,
-            "X-Engram-Homewalk-Contract": CONTRACT,
+            "X-Engram-Homewalk-Contract": contract,
             "X-Engram-Memory-Capability": memory,
             "X-Engram-Evidence-Capability": evidence,
         },
@@ -320,13 +325,28 @@ def get_source_evidence_metadata(
     expected_scope,
     *,
     timeout_seconds=35.0,
+    source_contract=SourceImportContract.PARTICIPANT,
 ):
     """One fresh metadata read. The result cannot authorize any later evidence use."""
     host, port, path, scope = _arguments(
-        api_base, memory_capability, evidence_capability, reference, expected_scope, timeout_seconds
+        api_base,
+        memory_capability,
+        evidence_capability,
+        reference,
+        expected_scope,
+        timeout_seconds,
+        source_contract,
     )
     return _read(
-        host, port, path, memory_capability, evidence_capability, reference, scope, timeout_seconds
+        host,
+        port,
+        path,
+        memory_capability,
+        evidence_capability,
+        reference,
+        scope,
+        timeout_seconds,
+        f"engram.homewalk-source-evidence/{source_contract.api_version}",
     )
 
 
@@ -338,6 +358,7 @@ def read_source_evidence(
     expected_scope,
     *,
     timeout_seconds=35.0,
+    source_contract=SourceImportContract.PARTICIPANT,
 ):
     """Fresh metadata plus a separately authorized, hash-correlated MCAP read.
 
@@ -346,9 +367,16 @@ def read_source_evidence(
     the receiver owns MCAP selection and the consumer owns media decoding.
     """
     host, port, path, scope = _arguments(
-        api_base, memory_capability, evidence_capability, reference, expected_scope, timeout_seconds
+        api_base,
+        memory_capability,
+        evidence_capability,
+        reference,
+        expected_scope,
+        timeout_seconds,
+        source_contract,
     )
     deadline = time.monotonic() + timeout_seconds
+    contract = f"engram.homewalk-source-evidence/{source_contract.api_version}"
     try:
         metadata = _read(
             host,
@@ -359,6 +387,7 @@ def read_source_evidence(
             reference,
             scope,
             _remaining(deadline),
+            contract,
         )
         result = _read(
             host,
@@ -369,6 +398,7 @@ def read_source_evidence(
             reference,
             scope,
             _remaining(deadline),
+            contract,
             metadata,
         )
         _remaining(deadline)

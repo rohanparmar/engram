@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: Engram personal HUMAN image teaching
+  version: 0.0.2-personal-image-teaching-unreleased
+  description:
+    Explicit receiving/v6 enables personal source-import/v2 consumption and attributed reads.
+    The separately admitted HUMAN Event and signed HomewalkHumanImageTeaching payload remain v1, using
+    the unchanged /v1/homewalk/human-image-teaching-assertions operation in homewalk-image-teaching-v1.openapi.yaml.
+    This v2 transport preserves exact HUMAN CREATE_DISTINCT or SELECT_EXISTING decisions for both OBJECT_INSTANCE
+    and PLACE, canonical HUMAN PROPOSED Claims and source uncertainty. A source receipt does not supply
+    HUMAN confirmation; names never merge identities, and teachings are not independently qualified observations.
+x-engram-canonical-proto: proto/engram/v1/homewalk_image_teaching.proto
+x-engram-contract-version: engram.homewalk-human-image-teaching/v2
+x-engram-implementation-status: LOCAL_PERSONAL_HUMAN_IMAGE_TEACHING_REVIEW_PENDING
+paths:
+  /v2/homewalk/source-imports/{import_id}/image-teachings/{assertion_event_id}:
+    post:
+      operationId: consumePersonalHomewalkHumanImageTeaching
+      summary: Atomically create/select both endpoints and retain one HUMAN PROPOSED Claim
+      security:
+        - ImportCapability: []
+      description:
+        Requires a current permitted HUMAN/BRIDGE Import controller, exact SOURCE_VERIFIED
+        import and separately admitted HUMAN assertion. Current 3def75f installation/v5 and the approved
+        personal policy are required; participant consent applicability is NOT_REQUIRED. Enforces the
+        entire original source selector, then requires exactly one RGB message matching all three signed
+        hashes and dimensions. The installed canonical Entity privacy scope is explicit. CREATE_DISTINCT
+        allocates UUIDv7 Entity and sourced NAME alias once; SELECT_EXISTING requires the exact active
+        visible OBJECT_INSTANCE/PLACE kind and scope. One immutable correlation binds both endpoints,
+        optional aliases, Claim and normalized source evidence. The Claim uses explicit world validity
+        and a present HUMAN prior including zero, without Belief promotion. Same Event/import retry rechecks
+        current original bytes, scope, installed personal policy, sources and effects. Changed or missing
+        prerequisites fail closed; names never deduplicate. Nonempty body, query parameters and content
+        encoding are refused. Body intake is bounded at two seconds; the whole HTTP request has a thirty-second
+        deadline including owner-lock waits.
+      parameters:
+        - name: X-Engram-Homewalk-Contract
+          in: header
+          required: true
+          schema:
+            const: engram.homewalk-human-image-teaching/v2
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid
+        - name: assertion_event_id
+          in: path
+          required: true
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid
+      responses:
+        "200":
+          description: TEACHING_STORED with exact once-allocated effects; import phase is unchanged.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+            Vary:
+              schema:
+                const: X-Engram-Import-Capability
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+          content:
+            application/json:
+              schema:
+                $ref: ../config/schema/homewalk-image-teaching-v2.schema.json#/$defs/write_receipt
+        "400":
+          $ref: "#/components/responses/WriteFailure"
+        "403":
+          $ref: "#/components/responses/WriteFailure"
+        "408":
+          $ref: "#/components/responses/WriteFailure"
+        "409":
+          $ref: "#/components/responses/WriteFailure"
+        "413":
+          $ref: "#/components/responses/WriteFailure"
+        "503":
+          $ref: "#/components/responses/WriteFailure"
+  /v2/homewalk/image-teachings:
+    get:
+      operationId: queryPersonalHomewalkHumanImageTeachings
+      summary: Read every bounded attributed teaching for one exact name or canonical object
+      security:
+        - MemoryCapability: []
+      description:
+        Exactly one of object_name or object_id is required; all other or duplicate query fields
+        are refused. Exact-name lookup uses canonical HUMAN-sourced aliases and includes their original
+        naming teachings. Multiple objects with the same name remain separate matching_object_ids. Returns
+        every bounded teaching in canonical record-time/Event order, without choosing a latest usual-location
+        winner or presenting a current physical location. Every read reopens original source bytes, exact
+        existing normalization, Entities, aliases, Claim and complete evidence relation, with current
+        source policy, capability and installed personal-policy checks. No missing catalog, normalization
+        or canonical effects are repaired. At most 32 teachings, eight distinct import/source selectors
+        and 1048576 response bytes. URI at most 1024 bytes, no nonempty body or content encoding, two-second
+        body intake and thirty-second whole HTTP deadline including owner-lock waits. Evidence paths refer
+        to the existing source-evidence/v2 MCAP interface, which separately requires same-actor MemoryRead
+        and EvidenceRead. Each image includes exact original frame hashes, coordinates and original optional
+        uncertainty; a maximal or absent uncertainty is never zero.
+      parameters:
+        - name: X-Engram-Homewalk-Contract
+          in: header
+          required: true
+          schema:
+            const: engram.homewalk-human-image-teaching/v2
+        - name: object_name
+          in: query
+          required: false
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/name
+        - name: object_id
+          in: query
+          required: false
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid
+      responses:
+        "200":
+          description:
+            Fresh attributed HUMAN PROPOSED teachings; an empty items array is an authorized
+            no-match result.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+            Vary:
+              schema:
+                const: X-Engram-Memory-Capability
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+          content:
+            application/json:
+              schema:
+                $ref: ../config/schema/homewalk-image-teaching-v2.schema.json
+        "400":
+          $ref: "#/components/responses/MemoryFailure"
+        "403":
+          $ref: "#/components/responses/MemoryFailure"
+        "408":
+          $ref: "#/components/responses/MemoryFailure"
+        "409":
+          $ref: "#/components/responses/MemoryFailure"
+        "413":
+          $ref: "#/components/responses/MemoryFailure"
+        "503":
+          $ref: "#/components/responses/MemoryFailure"
+components:
+  securitySchemes:
+    ImportCapability:
+      $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/securitySchemes/ImportCapability
+    MemoryCapability:
+      $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/securitySchemes/MemoryCapability
+  responses:
+    WriteFailure:
+      $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure
+    MemoryFailure:
+      $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/MemoryFailure

@@ -1,6 +1,7 @@
 # E-05 personal-device receiving profile
 
-Implementation in progress; no new personal profile is active or accepted.
+Configured personal receiving and installed-client acceptance are implemented;
+final review, root gates and Homewalk-owned joint adoption remain in progress.
 Branch `task/E-05-homewalk-personal-device-20260913`, fixed base
 `c766111b597865f8137c34c5ea255220d8ef4dfb`. This is the user's bounded integration
 assignment and directly approved personal-device extension. E-05 is absent from
@@ -411,3 +412,156 @@ and frozen installation review remain pending. The separate base97 full gate
 was interrupted after all PostgreSQL/projection and cross-language checks;
 its durable retry runs alone for heavy PostgreSQL work. No full-root PASS is
 claimed from that partial receipt.
+
+## Personal runtime and installed-client checkpoint, 2026-09-14
+
+The trusted personal owner now composes the retained installation without a
+participant journal, receiver login or corpus. Closed receiving/v6 selects it
+explicitly; source-import/v2 uses separate V2 request/receipt hash domains and
+migration 0044 extends only the closed import-contract/correlation allowlists.
+All earlier contracts retain their existing participant and MODEL/review rules.
+The source body cannot select an exemption on a participant owner. HUMAN signed
+payload/admission remain v1; personal consume/query/evidence transport uses v2.
+Canonical OBJECT_INSTANCE/PLACE allocation, aliases, HUMAN PROPOSED Claims,
+immutable effect correlation, current access and no Belief promotion remain in
+the existing owners. Public OpenAPI, closed JSON schemas and the existing local
+receiving/client guides now describe the exact operations and first-start order.
+
+The Python SDK adds explicit personal source import/reconciliation and a closed
+SourceImportContract choice for shared teaching/evidence reads. Fresh commands
+are personal-source-submit/receipt/status, personal-query/evidence and
+personal-metadata/mcap. Current scope, framing, no-store, 35-second deadlines,
+correlation and atomic new-file publication are preserved. All 39 old/new
+client tests pass in 59.404 seconds in
+`/tmp/engram-personal-all-clients-20260914.log`. Those bounded peers are transport
+regressions; the configured tests below provide actual receiver evidence.
+
+Actual configured execution retains the original agreed 3def75f/29ffae6/58e01bc
+synthetic export tuple, including its exact 1,890-byte manifest-validation
+receipt. Only separately installed synthetic Engram actors, policy and current
+HUMAN decisions are supplied by this fixture. Public operator commands provision
+scope/source policy/capabilities; signed sources, imports and HUMAN assertions
+use public HTTP. Fresh packages are built and installed outside the checkout,
+and memory/evidence reads launch the installed public commands. No canonical
+state is seeded by SQL. Read-only database inventories check persistence and
+absence of participant enrollment or hidden read-time writes.
+
+Terminal receipts under `/tmp/engram-durable-gates-20260913/`:
+
+- `personal-configured-third-20260914.json`: source import and HUMAN teaching
+  PASS, 22.004 seconds total, 8.74-second test. Log SHA256
+  `78e311422fead98f370eb226d1905f75b6d0df0e0195ac668c561aca81e6bf20`.
+  Earlier attempts retain a too-large synthetic parent-digest limit and catalog
+  startup before source admission. The fixture now uses the unchanged ceiling
+  and publicly admits original EvidenceObjects before catalog startup.
+- `personal-configured-cold-client-2-20260914.json`: installed same-command/key
+  reconciliation, cold Hub query/receipt/original-image evidence, separate
+  EvidenceRead and MemoryRead revocation, and revoked cold restart PASS in
+  47.671 seconds total. Log SHA256
+  `5570a502c58af21305e1fa0fa491404bfc1343cc5ceb0cd2ec450db703611375`.
+  The first expanded build used a nonexistent request Scope field; the fixture
+  now constructs expected Scope from its trusted source profile.
+- `personal-configured-database-restart-3-20260914.json`: the same journey after
+  actual PostgreSQL stop/unavailability/restart PASS, 41.781 seconds total and
+  28.71-second test. Changed postmaster time and unchanged cluster/database IDs
+  are recorded; exact owned container/volume cleanup succeeds. Log SHA256
+  `c75d7c6b2ef563da7afa7f028f46aed49809200e2d9a6bd6088ad72c40475c35`.
+  Earlier attempts fail public scope provisioning because the shared fixture
+  has different display names and adds participant-purpose scopes. The personal
+  case now uses matching fixture names and keeps its explicit fixture purpose;
+  production provisioning rules are unchanged.
+- `personal-boundaries-green-20260914.json`: three configured cases PASS in
+  39.910 seconds total: participant-owner personal-command refusal with exact
+  old-command positive control (0.88 s); closed personal startup refusal with
+  unchanged database inventory (4.08 s); and all three personal policy-document
+  preflight limits under an enlarged general budget (4.64 s). Log SHA256
+  `ef6739b40083a47c6b5b1d7d11c9e85f252c973aa8e7b93c6bc8365a1fb0206b`.
+
+The policy-budget test initially has mismatched assertion/command revisions,
+then a too-small general budget that masks the missing per-role bound. The
+corrected enlarged-budget reproduction fails at role 11 with QUARANTINED instead
+of the required preflight EVIDENCE_PENDING result:
+`personal-preflight-policy-red-3-20260914.json`, log SHA256
+`12897a58d17f5d18880e59f9de4d50d9373c46a742eaf0a5e1627a10646d6064`.
+Extending the existing preflight to roles 11–13 produces the passing boundary
+receipt above. Separately, a public-constructor test catches a nonzero participant
+corpus budget; the constructor now requires exactly zero, matching startup/v6.
+Its RED is `/tmp/engram-personal-owner-corpus-red-20260914.log`; the final owner
+regression and final root gates remain pending at this documentation checkpoint.
+
+The full root script now runs private-original acceptance when all three explicit
+artifact environment paths are supplied, rejects partial configuration, and
+prints NOT_RUN when none are supplied. Originals remain private and are not
+vendored. Physical capture, empirical observation qualification, correction and
+reversal, a personal conversational-agent run and Homewalk-owned joint LOOP-A/B
+remain unverified. The producer's refreshed PR65 handoff keeps the same agreed
+tuple and explicitly pauses phone interaction; no alternate preparation receipt
+or new recording has been adopted here.
+
+The corrected owner constructor passes all five installation tests in 0.08 s
+(`/tmp/engram-personal-owner-corpus-green-20260914.log`); all three personal and
+four participant source-contract tests also pass
+(`/tmp/engram-personal-source-core-final-20260914.log`). Receiving schemas pass
+seven tests in 0.152 s; restart ownership helpers pass ten in 0.020 s. A local
+reference traversal resolves all 302 OpenAPI/schema references across eleven
+documents. Root fmt3 passes and C-02 now verifies 645 file identities.
+
+The full migration gate and generated snapshot pass with exit 0 in 75.365 seconds:
+`/tmp/engram-durable-gates-20260913/personal-migrations-snapshot-20260914.json`,
+log SHA256 `ec37f2de44e9cf18591875bd6953dc14b18d8c8a590797177dba5e9c08c6c013`.
+It covers fresh/no-op apply, prior populated upgrades, role/RLS/ACL and immutable
+history failures, atomicity, serialization and snapshot/catalog equality.
+The first new runtime lint then fails the version contract because metadata
+still declares schema 43. Metadata and the two current-version expectations are
+updated to schema 44; no EMP or release version changes. This failed lint is
+retained at `/tmp/engram-durable-gates-20260913/personal-runtime-lint-20260914.json`.
+Corrected runtime lint, full root validation and frozen review remain pending.
+
+The second runtime lint fails in the opt-in package test with missing jsonschema
+because the outer frozen environment does not replace the bare Python chosen
+by the nested mise lint recipe. This is preserved in
+`personal-runtime-lint-2-20260914.json` (exit 1, 6.418 s; log SHA256
+`8ea8c113293a8ab4daaae93428f99fc19a741b9158f6313340e9b52397c54aaa`).
+The unchanged package passes all three tests, including offline wheel/sdist and
+isolated install, under the script's explicit frozen Python invocation in
+4.153 s (`/tmp/engram-personal-package-frozen-20260914.log`). Normal lint keeps
+its integration opt-in disabled; root test explicitly enables and runs it
+under uv with the required dependency groups. No package verification is waived.
+
+The third runtime lint reaches workspace Clippy and fails its missing-fields
+rule: ValidatedSourceImportRequest's manual redacted Debug implementation omits
+the new contract enum. The Debug output now includes that non-secret enum while
+retaining wire/request/digest redaction. Receipt
+`personal-runtime-lint-3-20260914.json`: exit 101, 92.342 s, unchanged source
+before/after, log SHA256
+`f09f691e24f18098e0d1154351b0e0880fb4b8c5c603ab5218aaa604979be5fa`.
+Corrected Clippy, final fmt/lint and full root gate remain pending.
+
+Workspace Clippy then catches the large consent-journal enum variant, growth in
+two ordered functions, and three missing test-arm semicolons. The participant
+journal is boxed once at construction; repeated input length and read context
+are reused without changing authorization/I/O order. The six closed receiving
+versions keep explicit field assignments, with a documented local line-count
+allowance rather than shared permissive defaults. Semicolons are corrected.
+The final `cargo clippy --workspace --all-targets --locked -- -D warnings` passes
+in 1m 06s (`/tmp/engram-personal-runtime-clippy-3-20260914.log`); both earlier
+Clippy failure logs remain retained. Final root fmt/lint, protocol compatibility
+and full root acceptance are still pending at this point.
+
+The complete protocol gate passes after the runtime changes: canonical source,
+descriptor policy/binding, append-only baseline history, generated syntax, two
+byte-identical generation runs, breaking/reservation checks, hostile controls
+and nine selftests. Log: `/tmp/engram-personal-runtime-proto-check-20260914.log`.
+Final root fmt passes in `/tmp/engram-personal-runtime-fmt-final-20260914.log`;
+C-02 regeneration and verification report 645 exact file identities.
+
+Final root lint passes with exit 0 in 89.044 seconds and identical before/after
+source identity. Receipt:
+`/tmp/engram-durable-gates-20260913/personal-runtime-lint-4-20260914.json`;
+log SHA256 `c93e2b153a833be39db108512c85d4baf3dadbec4db84ec6d4e8d0bad8cf4245`.
+It includes workspace check/Clippy, Python/TypeScript, static contracts, source
+policy, migrations, telemetry and documentation gates. The normal opt-in package
+skip and bounded AppendEvents check are retained; the explicit frozen package
+run above and full protocol gate separately pass. Full root test is pending
+behind the clean 748152bf base-branch run; no partial base run counts as PASS.
+The runtime checkpoint is now ready for frozen Standards and Spec review.

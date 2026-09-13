@@ -1,5 +1,7 @@
 //! Actual native-source owner; current checks are never detachable permits.
 
+mod access;
+use access::{InstalledAccess, SourceUse};
 mod human_teaching;
 pub use human_teaching::NativeHumanTeaching;
 pub(super) mod human_teaching_claim;
@@ -50,7 +52,7 @@ pub struct NativeImportOwner {
     context: EvidenceAccessContext,
     reader: LocalNativeDocumentReader<Box<dyn EvidenceAccessPolicy + Send + Sync>>,
     installation: Arc<NativeVerifierInstallation>,
-    consent: CurrentConsentJournal,
+    access: InstalledAccess,
     limits: NativeMaterialLimits,
     mappings: Option<crate::homewalk::identities::NativeIdentityMappingOwner>,
     read_only: bool,
@@ -96,7 +98,62 @@ impl NativeImportOwner {
         consent: CurrentConsentJournal,
         limits: NativeMaterialLimits,
     ) -> Result<Self, Error> {
-        if !valid_limits(limits) || installation.native_profile() != consent.native_profile() {
+        if limits.max_corpus_bytes == 0 || installation.native_profile() != consent.native_profile()
+        {
+            return Err(Error::InvalidConfiguration);
+        }
+        Self::from_installed_access(
+            context,
+            document_manifest,
+            root,
+            policy,
+            installation,
+            InstalledAccess::Participant(Box::new(consent)),
+            limits,
+        )
+    }
+
+    /// Install only the explicit personal policy, without a participant receiver.
+    /// Source authentication, current controller/read access and evidence checks
+    /// remain required during use; this constructor provisions no authority.
+    /// # Errors
+    /// Rejects other installation profiles, scope/controller mismatch or invalid bounds.
+    pub fn from_personal_local_sources(
+        context: &LocalHomewalkContext,
+        document_manifest: &[u8],
+        root: &Path,
+        policy: impl EvidenceAccessPolicy + Send + Sync + 'static,
+        installation: NativeVerifierInstallation,
+        limits: NativeMaterialLimits,
+    ) -> Result<Self, Error> {
+        if limits.max_corpus_bytes != 0 {
+            return Err(Error::InvalidConfiguration);
+        }
+        let personal = installation
+            .check_personal_context(context)
+            .map_err(|_| Error::InvalidConfiguration)?
+            .clone();
+        Self::from_installed_access(
+            context,
+            document_manifest,
+            root,
+            policy,
+            installation,
+            InstalledAccess::Personal(personal),
+            limits,
+        )
+    }
+
+    fn from_installed_access(
+        context: &LocalHomewalkContext,
+        document_manifest: &[u8],
+        root: &Path,
+        policy: impl EvidenceAccessPolicy + Send + Sync + 'static,
+        installation: NativeVerifierInstallation,
+        access: InstalledAccess,
+        limits: NativeMaterialLimits,
+    ) -> Result<Self, Error> {
+        if !valid_limits(limits) {
             return Err(Error::InvalidConfiguration);
         }
         let context = EvidenceAccessContext::new(
@@ -118,7 +175,7 @@ impl NativeImportOwner {
             context,
             reader,
             installation: Arc::new(installation),
-            consent,
+            access,
             limits,
             mappings: None,
             read_only: false,
@@ -323,34 +380,32 @@ impl NativeImportOwner {
         let assertion_bytes = assertion_wire(&retained)?;
         // Declared whole-object/repeated-member costs are charged before I/O.
         let catalog_bytes = catalog_read_bytes(sources, assertion)?;
-        preflight(
-            assertion,
-            assertion_bytes.len(),
-            0,
-            catalog_bytes,
-            self.limits,
-        )?;
+        let assertion_len = assertion_bytes.len();
+        preflight(assertion, assertion_len, 0, catalog_bytes, self.limits)?;
         let request = consent_request(attempt.context, &retained, assertion)?;
         let corpus = self
-            .consent
+            .access
+            .participant()?
             .retained_before_io(&request)
             .await
             .map_err(consent_error)?;
         let input_bytes = preflight(
             assertion,
-            assertion_bytes.len(),
+            assertion_len,
             corpus.exact_bytes().len(),
             catalog_bytes,
             self.limits,
         )?;
+        let io = attempt.io();
+        let source_use = SourceUse::Participant(&request);
         let documents = self
-            .read_documents(&attempt.io(), sources, assertion, &request)
+            .read_documents(&io, sources, assertion, source_use)
             .await?;
         if let Some(selection) = selected {
             selection.require_membership(assertion, &retained)?;
         }
         let (members, selected_evidence) = self
-            .read_members(&attempt.io(), sources, assertion, &request, selected)
+            .read_members(&io, sources, assertion, source_use, selected)
             .await?;
         let mut evidence_ids = Vec::new();
         for document in &documents {
@@ -424,7 +479,8 @@ impl NativeImportOwner {
             .map_err(|_| Error::AccessDenied)?;
         // Acquire the consent session lock before re-resolving source visibility:
         // a withdrawal/owner-lock wait must not freeze an earlier policy read.
-        self.consent
+        self.access
+            .participant()?
             .check_current_in_transaction(
                 attempt.tx,
                 &verified.request,
@@ -456,7 +512,8 @@ impl NativeImportOwner {
         {
             return Err(Error::AccessDenied);
         }
-        self.consent
+        self.access
+            .participant()?
             .check_current_in_transaction(
                 attempt.tx,
                 &verified.request,
@@ -475,14 +532,11 @@ impl NativeImportOwner {
         attempt: &NativeSourceIo<'_, '_>,
         retained: &RetainedNativeSources,
         assertion: &HomewalkSourceVerification,
-        request: &ConsentUseRequest,
+        request: SourceUse<'_>,
     ) -> Result<Vec<VerifiedNativeDocumentBytes>, NativeImportFailure> {
-        let mut documents = Vec::with_capacity(10);
+        let mut documents = Vec::with_capacity(assertion.documents.len());
         for declared in &assertion.documents {
-            self.consent
-                .check_before_io(request)
-                .await
-                .map_err(consent_error)?;
+            self.check_source_io(attempt.tx, request).await?;
             let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
             let exact = retained
                 .exact_sources()
@@ -492,10 +546,7 @@ impl NativeImportOwner {
                 .reader
                 .read_in_transaction(attempt.tx, &self.context, declared, exact)
                 .await?;
-            self.consent
-                .check_before_io(request)
-                .await
-                .map_err(consent_error)?;
+            self.check_source_io(attempt.tx, request).await?;
             if document.source() != source
                 || document.role() as i32 != declared.role
                 || document.sha256().as_slice() != declared.exact_sha256
@@ -550,7 +601,7 @@ impl NativeImportOwner {
         attempt: &NativeSourceIo<'_, '_>,
         retained: &RetainedNativeSources,
         assertion: &HomewalkSourceVerification,
-        request: &ConsentUseRequest,
+        request: SourceUse<'_>,
         selected: Option<super::NativeEvidenceSelection>,
     ) -> Result<
         (
@@ -562,10 +613,7 @@ impl NativeImportOwner {
         let mut members = Vec::with_capacity(assertion.members.len());
         let mut selected_evidence = None;
         for declared in &assertion.members {
-            self.consent
-                .check_before_io(request)
-                .await
-                .map_err(consent_error)?;
+            self.check_source_io(attempt.tx, request).await?;
             let source = declared.source.as_ref().ok_or(Error::InvalidEnvelope)?;
             let exact = retained
                 .exact_sources()
@@ -576,10 +624,7 @@ impl NativeImportOwner {
                 .read_member_in_transaction(attempt.tx, &self.context, declared, exact)
                 .await?;
             if member.is_mcap() {
-                self.consent
-                    .check_before_io(request)
-                    .await
-                    .map_err(consent_error)?;
+                self.check_source_io(attempt.tx, request).await?;
                 let verifier = attempt.evidence.ok_or(NativeImportFailure::Evidence(
                     EvidenceCatalogError::StorageUnavailable,
                 ))?;
@@ -619,10 +664,7 @@ impl NativeImportOwner {
                 }
                 recheck_catalog(attempt, &self.context, source, exact).await?;
             }
-            self.consent
-                .check_before_io(request)
-                .await
-                .map_err(consent_error)?;
+            self.check_source_io(attempt.tx, request).await?;
             if member.source() != source
                 || member.manifest_artifact_id() != declared.manifest_artifact_id
                 || member.sha256().as_slice() != declared.exact_sha256
@@ -649,7 +691,8 @@ impl NativeImportOwner {
             .bind(attempt.context, &retained, database_time(attempt.tx).await?)
             .map_err(|_| Error::AccessDenied)?;
         let request = consent_request(attempt.context, &retained, binding.assertion())?;
-        self.consent
+        self.access
+            .participant()?
             .check_negative_receipt_in_transaction(attempt.tx, &request)
             .await
             .map_err(consent_error)?;
@@ -661,7 +704,8 @@ impl NativeImportOwner {
         {
             return Err(Error::AccessDenied);
         }
-        self.consent
+        self.access
+            .participant()?
             .check_negative_receipt_in_transaction(attempt.tx, &request)
             .await
             .map_err(consent_error)?;
@@ -751,7 +795,6 @@ fn consent_error(error: ConsentError) -> Error {
 fn valid_limits(limits: NativeMaterialLimits) -> bool {
     limits.max_input_bytes > 0
         && limits.max_document_bytes > 0
-        && limits.max_corpus_bytes > 0
         && (1..=67_108_864).contains(&limits.archive.max_archive_bytes)
         && (1..=67_108_864).contains(&limits.archive.max_decoded_bytes)
         && (1..=65_536).contains(&limits.archive.max_members)
@@ -784,7 +827,7 @@ fn preflight(
             usize::try_from(document.byte_count).map_err(|_| NativeMaterialError::ResourceLimit)?;
         let ceiling = match document.role {
             1 => limits.archive.max_archive_bytes,
-            4 | 5 | 9 | 10 => limits.max_document_bytes.min(1_048_576),
+            4 | 5 | 9..=13 => limits.max_document_bytes.min(1_048_576),
             6 | 7 => limits
                 .max_document_bytes
                 .min(limits.tree.max_document_bytes),

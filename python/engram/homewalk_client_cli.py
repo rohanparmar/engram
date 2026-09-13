@@ -81,14 +81,22 @@ def _capability():
 def main(argv=None):
     parser = _Parser(prog="engram-import", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command_name", required=True)
-    for name in ("submit", "receipt", "status", "source-submit", "source-receipt", "source-status"):
+    for name in (
+        "submit",
+        "receipt",
+        "status",
+        "source-submit",
+        "source-receipt",
+        "source-status",
+        "personal-source-submit",
+        "personal-source-receipt",
+        "personal-source-status",
+    ):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument("--api", required=True)
         command.add_argument("--command", required=True)
         command.add_argument("--scope", required=True)
-        command.add_argument(
-            "--key" if name in ("submit", "source-submit") else "--import", required=True
-        )
+        command.add_argument("--key" if name.endswith("submit") else "--import", required=True)
     try:
         arguments = parser.parse_args(argv)
         from engram.homewalk_demo import _decode_closed
@@ -98,23 +106,34 @@ def main(argv=None):
             reconcile_verified_import,
             get_source_import,
             reconcile_source_import,
+            get_personal_source_import,
+            reconcile_personal_source_import,
         )
         from engram.v1.common_pb2 import Scope
 
         command_wire = _file(arguments.command, 1_048_576)
         scope = _decode_closed(_file(arguments.scope, 1_048_576), Scope)
         capability = _capability()
-        source_only = arguments.command_name.startswith("source-")
-        operation = arguments.command_name.removeprefix("source-")
+        personal = arguments.command_name.startswith("personal-source-")
+        source_only = personal or arguments.command_name.startswith("source-")
+        operation = arguments.command_name.removeprefix("personal-").removeprefix("source-")
     except (_InputError, OSError, ValueError):
         _error("INVALID_INPUT")
         return 2
     try:
         if operation == "submit":
-            submit = reconcile_source_import if source_only else reconcile_verified_import
+            submit = (
+                reconcile_personal_source_import
+                if personal
+                else (reconcile_source_import if source_only else reconcile_verified_import)
+            )
             result = submit(arguments.api, capability, arguments.key, command_wire, scope)
         else:
-            read = get_source_import if source_only else get_verified_import
+            read = (
+                get_personal_source_import
+                if personal
+                else (get_source_import if source_only else get_verified_import)
+            )
             result = read(
                 arguments.api, capability, getattr(arguments, "import"), command_wire, scope
             )

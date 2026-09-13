@@ -50,6 +50,7 @@ pub struct LocalReceivingStartup {
     aa9: Option<Aa9SourceAdmissionStore>,
     app: Option<AppSourceAdmissionStore>,
     app_2271d48: Option<AppSourceAdmissionStore>,
+    personal: Option<AppSourceAdmissionStore>,
 }
 
 impl LocalReceivingStartup {
@@ -242,6 +243,7 @@ impl LocalReceivingStartup {
             && !config.aa9_source_verification
             && !config.app_source_verification
             && !config.app_2271d48_source_verification
+            && !config.personal_source_verification
             && config.native_import.is_none())
             || (native_read_only && config.native_import.is_none())
         {
@@ -256,8 +258,11 @@ impl LocalReceivingStartup {
         )
         .await
         .map_err(|_| Error)?;
-        let native = if let Some(native) = config.native_import {
-            Some(
+        let native = match config.native_import {
+            Some(wire::ConfiguredNative::Personal(native)) => {
+                Some(personal_native_owner(native, context).await?)
+            }
+            Some(wire::ConfiguredNative::Participant(native)) => Some(
                 native_owner(
                     native,
                     context,
@@ -270,9 +275,8 @@ impl LocalReceivingStartup {
                         .then_some(super::native_profile::NativeProfile::App2271d48),
                 )
                 .await?,
-            )
-        } else {
-            None
+            ),
+            None => None,
         };
         let human = if config.human_teaching_assertions && !native_read_only {
             let policy = SourceAdmissionPolicySnapshot::compile(
@@ -359,6 +363,23 @@ impl LocalReceivingStartup {
         } else {
             None
         };
+        let personal = if config.personal_source_verification && !native_read_only {
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                policy.exact_bytes().to_vec().into_boxed_slice(),
+            )
+            .map_err(|_| Error)?;
+            Some(
+                AppSourceAdmissionStore::open_local_personal_candidate(
+                    app_database,
+                    context.clone(),
+                    policy,
+                )
+                .await
+                .map_err(|_| Error)?,
+            )
+        } else {
+            None
+        };
         Ok(Self {
             native,
             human,
@@ -367,6 +388,7 @@ impl LocalReceivingStartup {
             aa9,
             app,
             app_2271d48,
+            personal,
         })
     }
 
@@ -406,8 +428,68 @@ impl LocalReceivingStartup {
                 Mutex::new(app),
             )));
         }
+        if let Some(personal) = self.personal {
+            router = router.merge(crate::http::homewalk::personal_source_router(Arc::new(
+                Mutex::new(personal),
+            )));
+        }
         router
     }
+}
+
+async fn personal_native_owner(
+    config: wire::PersonalNative,
+    context: &LocalHomewalkContext,
+) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
+    let limits = config.limits.checked_personal()?;
+    pins::path(&config.document_root)?;
+    let document_manifest = config.document_manifest.read(1_048_576, false).await?;
+    let policy = access::Policy::new(context, config.evidence_access)?;
+    let profile = WorldMemoryProfile::decode_exact(config.world_profile.read(65_536, false).await?)
+        .map_err(|_| Error)?;
+    let maximum = wire::bounded(config.installation.maximum_artifact_bytes, 67_108_864)?;
+    let (descriptor_ref, descriptor) = config
+        .installation
+        .descriptor
+        .read(maximum.min(16_384))
+        .await?;
+    let (verifier_ref, verifier) = config.installation.verifier.read(maximum).await?;
+    let (export_ref, export) = config.installation.export_policy.read(maximum).await?;
+    let (personal_ref, personal) = config
+        .installation
+        .personal_policy
+        .read(maximum.min(16_384))
+        .await?;
+    let installation = NativeVerifierInstallation::from_personal_retained(
+        RetainedNativeArtifact {
+            reference: &descriptor_ref,
+            bytes: &descriptor,
+        },
+        RetainedNativeArtifact {
+            reference: &verifier_ref,
+            bytes: &verifier,
+        },
+        RetainedNativeArtifact {
+            reference: &export_ref,
+            bytes: &export,
+        },
+        RetainedNativeArtifact {
+            reference: &personal_ref,
+            bytes: &personal,
+        },
+        maximum,
+    )
+    .map_err(|_| Error)?;
+    let owner = NativeImportOwner::from_personal_local_sources(
+        context,
+        &document_manifest,
+        &config.document_root,
+        policy,
+        installation,
+        limits,
+    )
+    .map_err(|_| Error)?;
+    Ok((profile, owner))
 }
 
 async fn native_owner(

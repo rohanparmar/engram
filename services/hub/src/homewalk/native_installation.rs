@@ -356,6 +356,49 @@ impl NativeVerifierInstallation {
         &self.descriptor.native_export_purpose
     }
 
+    pub(crate) fn check_personal_context(
+        &self,
+        context: &LocalHomewalkContext,
+    ) -> Result<&ArtifactVersion, Error> {
+        if self.profile != NativeProfile::Personal3def75f {
+            return Err(Error::UnsupportedContract);
+        }
+        self.check_context(context)?;
+        let policy = self.personal_policy.as_ref().ok_or(Error::InvalidShape)?;
+        policy.check_controller(context)?;
+        Ok(&policy.reference)
+    }
+
+    pub(crate) fn check_personal_capture(
+        &self,
+        context: &LocalHomewalkContext,
+        capture: &engram_core::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+    ) -> Result<(), Error> {
+        self.check_personal_context(context)?;
+        if capture.tenant_id() != self.native_tenant_id()
+            || capture.site_id() != self.native_site_id()
+        {
+            return Err(Error::ScopeMismatch);
+        }
+        self.personal_policy
+            .as_ref()
+            .ok_or(Error::InvalidShape)?
+            .check_capture(capture)
+    }
+
+    fn check_context(&self, context: &LocalHomewalkContext) -> Result<(), Error> {
+        let body = &self.descriptor;
+        if uuid(&body.engram_tenant_id)? != context.tenant_id()
+            || uuid(&body.engram_site_id)? != context.site_id()
+            || body.engram_purpose != context.purpose()
+            || body.producer_namespace != context.producer_namespace()
+            || digest(&body.source_profile_sha256)? != *context.profile_sha256()
+        {
+            return Err(Error::ScopeMismatch);
+        }
+        Ok(())
+    }
+
     /// `RetainedReviews` already resolves immutable SERVICE/BRIDGE admission and
     /// current source policy. Re-resolve and bind again after I/O; this is not a
     /// cached permit. Final owner time and current-consent checks remain required.
@@ -381,15 +424,8 @@ impl NativeVerifierInstallation {
         if retained.profile() != self.profile {
             return Err(Error::InvalidRetainedVerification);
         }
+        self.check_context(context)?;
         let body = &self.descriptor;
-        if uuid(&body.engram_tenant_id)? != context.tenant_id()
-            || uuid(&body.engram_site_id)? != context.site_id()
-            || body.engram_purpose != context.purpose()
-            || body.producer_namespace != context.producer_namespace()
-            || digest(&body.source_profile_sha256)? != *context.profile_sha256()
-        {
-            return Err(Error::ScopeMismatch);
-        }
         let event = retained.assertion_event();
         let actor = Uuid::from_slice(&event.source_actor_id).map_err(|_| Error::ActorMismatch)?;
         if body

@@ -1,6 +1,7 @@
 """Closed source-only command/receipt shapes; never source trust or permission."""
 
 from dataclasses import dataclass
+from enum import Enum
 import hashlib
 
 from engram.homewalk_demo import (
@@ -16,6 +17,7 @@ from engram.homewalk_ingest import (
     decode_aa9_source_verification,
     decode_app_source_verification,
     decode_app_2271d48_source_verification,
+    decode_personal_source_verification,
 )
 from engram.homewalk_operations import _scope
 from engram.v1.homewalk_demo_pb2 import (
@@ -41,6 +43,20 @@ from engram.v1.homewalk_source_import_pb2 import (
 SOURCE_IMPORT_VERSION = "engram.homewalk-source-import/v1"
 SOURCE_IMPORT_REQUEST_DOMAIN = b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_REQUEST\0V1\0"
 SOURCE_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0"
+PERSONAL_SOURCE_IMPORT_VERSION = "engram.homewalk-source-import/v2"
+PERSONAL_SOURCE_IMPORT_REQUEST_DOMAIN = b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_REQUEST\0V2\0"
+PERSONAL_SOURCE_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V2\0"
+
+
+class SourceImportContract(Enum):
+    """Caller-selected protocol expectation; only an installed receiver can authorize use."""
+
+    PARTICIPANT = SOURCE_IMPORT_VERSION
+    PERSONAL = PERSONAL_SOURCE_IMPORT_VERSION
+
+    @property
+    def api_version(self):
+        return "v2" if self is SourceImportContract.PERSONAL else "v1"
 
 
 @dataclass(frozen=True, repr=False)
@@ -59,8 +75,19 @@ class ValidatedSourceImportRequest:
 
 
 def decode_source_import_request(wire: bytes) -> ValidatedSourceImportRequest:
+    return _decode_request(wire, SOURCE_IMPORT_VERSION, SOURCE_IMPORT_REQUEST_DOMAIN)
+
+
+def decode_personal_source_import_request(wire: bytes) -> ValidatedSourceImportRequest:
+    """Explicit personal command shape; does not install a policy or grant access."""
+    return _decode_request(
+        wire, PERSONAL_SOURCE_IMPORT_VERSION, PERSONAL_SOURCE_IMPORT_REQUEST_DOMAIN
+    )
+
+
+def _decode_request(wire, version, domain):
     value = _decode_closed(wire, HomewalkSourceImportRequest)
-    _require(value.contract_version == SOURCE_IMPORT_VERSION, "unsupported_contract")
+    _require(value.contract_version == version, "unsupported_contract")
     _require(
         _opaque_id(value.source_session_id)
         and value.imported_revision > 0
@@ -72,9 +99,7 @@ def decode_source_import_request(wire: bytes) -> ValidatedSourceImportRequest:
     )
     _selections(value.source_evidence)
     _require(all(item.event_id in value.source_event_ids for item in value.source_evidence))
-    return ValidatedSourceImportRequest(
-        bytes(wire), hashlib.sha256(SOURCE_IMPORT_REQUEST_DOMAIN + wire).digest()
-    )
+    return ValidatedSourceImportRequest(bytes(wire), hashlib.sha256(domain + wire).digest())
 
 
 def decode_source_import_verification(wire: bytes, expected):
@@ -94,8 +119,16 @@ def decode_app_2271d48_source_import_verification(wire: bytes, expected):
     return _correlate_source_import(decode_app_2271d48_source_verification(wire), expected)
 
 
-def _correlate_source_import(value, expected):
+def decode_personal_source_import_verification(wire: bytes, expected):
+    """Correlate the personal pair only; original material and current policy remain required."""
+    return _correlate_source_import(
+        decode_personal_source_verification(wire), expected, PERSONAL_SOURCE_IMPORT_VERSION
+    )
+
+
+def _correlate_source_import(value, expected, version=SOURCE_IMPORT_VERSION):
     request = expected.request
+    _require(request.contract_version == version, "unsupported_contract")
     source_ids = {item.source.event_id for item in [*value.documents, *value.members]}
     _require(request.source_verification_event_id not in source_ids, "digest_conflict")
     source_ids.add(request.source_verification_event_id)
@@ -113,8 +146,22 @@ def _correlate_source_import(value, expected):
 
 def decode_source_import_receipt(wire: bytes, expected, scope):
     """Check exact receipt correlation; the receiver must prove its source verdict."""
+    return _decode_receipt(
+        wire, expected, scope, SOURCE_IMPORT_VERSION, SOURCE_IMPORT_RECEIPT_DOMAIN
+    )
+
+
+def decode_personal_source_import_receipt(wire: bytes, expected, scope):
+    """Check a personal receipt with its distinct command and receipt digest domains."""
+    return _decode_receipt(
+        wire, expected, scope, PERSONAL_SOURCE_IMPORT_VERSION, PERSONAL_SOURCE_IMPORT_RECEIPT_DOMAIN
+    )
+
+
+def _decode_receipt(wire, expected, scope, version, domain):
+    _require(expected.request.contract_version == version, "unsupported_contract")
     value = _decode_closed(wire, HomewalkSourceImportReceipt)
-    _require(value.contract_version == SOURCE_IMPORT_VERSION, "unsupported_contract")
+    _require(value.contract_version == version, "unsupported_contract")
     _scope(scope)
     _require(
         _uuid_v7(value.import_id)
@@ -133,9 +180,7 @@ def decode_source_import_receipt(wire: bytes, expected, scope):
     unsigned = HomewalkSourceImportReceipt()
     unsigned.CopyFrom(value)
     unsigned.ClearField("receipt_sha256")
-    digest = hashlib.sha256(
-        SOURCE_IMPORT_RECEIPT_DOMAIN + unsigned.SerializeToString(deterministic=True)
-    ).digest()
+    digest = hashlib.sha256(domain + unsigned.SerializeToString(deterministic=True)).digest()
     _require(digest == value.receipt_sha256, "digest_conflict")
     for ids in (value.accepted_event_ids, value.verified_evidence_ids):
         _require(not ids or _ids(ids))

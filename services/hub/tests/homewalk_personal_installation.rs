@@ -7,6 +7,9 @@ use engram_hub::homewalk::native_installation::{
 use serde_json::{json, Value};
 use sha2::{Digest as _, Sha256};
 
+#[path = "homewalk_personal_installation/owner.rs"]
+mod owner;
+
 struct Fixture {
     descriptor: Value,
     verifier: Vec<u8>,

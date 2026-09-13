@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-image-teaching-v2.schema.json",
+  "title": "Attributed HUMAN image teaching read and write receipts - personal source",
+  "$comment": "Explicit approved personal installation only. Shared bounds and HUMAN semantics reference v1 unchanged; source permission is checked by the receiving owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "checked_at",
+    "scope",
+    "matching_object_ids",
+    "items"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-human-image-teaching/v2"
+    },
+    "checked_at": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/properties/checked_at"
+    },
+    "scope": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/properties/scope"
+    },
+    "matching_object_ids": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/properties/matching_object_ids"
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "$defs": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_event_id",
+        "reference_ordinal",
+        "message_wire_sha256",
+        "header_wire_sha256",
+        "pixel_payload_sha256",
+        "width",
+        "height",
+        "original_record_ordinal",
+        "original_message_ordinal",
+        "original_channel_message_ordinal",
+        "original_channel_id",
+        "original_sequence",
+        "original_log_time_ns",
+        "original_publish_time_ns",
+        "clocks",
+        "evidence_path"
+      ],
+      "properties": {
+        "source_event_id": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/source_event_id"
+        },
+        "reference_ordinal": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/reference_ordinal"
+        },
+        "message_wire_sha256": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/message_wire_sha256"
+        },
+        "header_wire_sha256": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/header_wire_sha256"
+        },
+        "pixel_payload_sha256": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/pixel_payload_sha256"
+        },
+        "width": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/width"
+        },
+        "height": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/height"
+        },
+        "original_record_ordinal": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/original_record_ordinal"
+        },
+        "original_message_ordinal": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/original_message_ordinal"
+        },
+        "original_channel_message_ordinal": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/original_channel_message_ordinal"
+        },
+        "original_channel_id": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/original_channel_id"
+        },
+        "original_sequence": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/original_sequence"
+        },
+        "original_log_time_ns": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/original_log_time_ns"
+        },
+        "original_publish_time_ns": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/original_publish_time_ns"
+        },
+        "clocks": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/image/properties/clocks"
+        },
+        "evidence_path": {
+          "type": "string",
+          "pattern": "^/v2/homewalk/source-imports/[0-9a-f-]{36}/evidence/[0-9a-f-]{36}/(?:0|[1-9][0-9]{0,2})/mcap$",
+          "maxLength": 160
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effects",
+        "source_import_request_sha256",
+        "object_name",
+        "place_name",
+        "claim_status",
+        "proposer_type",
+        "proposed_by_actor_id",
+        "predicate",
+        "initial_confidence",
+        "initial_confidence_ieee754_hex",
+        "world_valid_time",
+        "recorded_at",
+        "independently_observed",
+        "image"
+      ],
+      "properties": {
+        "effects": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/effects"
+        },
+        "source_import_request_sha256": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/source_import_request_sha256"
+        },
+        "object_name": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/object_name"
+        },
+        "place_name": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/place_name"
+        },
+        "claim_status": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/claim_status"
+        },
+        "proposer_type": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/proposer_type"
+        },
+        "proposed_by_actor_id": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/proposed_by_actor_id"
+        },
+        "predicate": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/predicate"
+        },
+        "initial_confidence": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/initial_confidence"
+        },
+        "initial_confidence_ieee754_hex": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/initial_confidence_ieee754_hex"
+        },
+        "world_valid_time": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/world_valid_time"
+        },
+        "recorded_at": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/recorded_at"
+        },
+        "independently_observed": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/item/properties/independently_observed"
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    },
+    "write_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "phase",
+        "claim_status",
+        "proposer_type",
+        "effects"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "engram.homewalk-human-image-teaching/v2"
+        },
+        "phase": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/write_receipt/properties/phase"
+        },
+        "claim_status": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/write_receipt/properties/claim_status"
+        },
+        "proposer_type": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/write_receipt/properties/proposer_type"
+        },
+        "effects": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/write_receipt/properties/effects"
+        }
+      }
+    }
+  }
+}

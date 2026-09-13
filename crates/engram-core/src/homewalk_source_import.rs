@@ -11,7 +11,7 @@ use crate::homewalk_demo::{
 };
 use crate::homewalk_ingest::{
     decode_aa9_source_verification, decode_app_2271d48_source_verification,
-    decode_app_source_verification,
+    decode_app_source_verification, decode_personal_source_verification,
 };
 use crate::proto::{
     HomewalkFailureReason as Reason, HomewalkSourceImportPhase as Phase,
@@ -24,6 +24,56 @@ pub const SOURCE_IMPORT_VERSION: &str = "engram.homewalk-source-import/v1";
 pub const SOURCE_IMPORT_REQUEST_DOMAIN: &[u8] = b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_REQUEST\0V1\0";
 /// Exact source-only receipt hash domain with its hash field omitted.
 pub const SOURCE_IMPORT_RECEIPT_DOMAIN: &[u8] = b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0";
+/// Explicit approved personal applicability; never selected by the command alone.
+pub const PERSONAL_SOURCE_IMPORT_VERSION: &str = "engram.homewalk-source-import/v2";
+/// Personal command hash domain, distinct from participant source import.
+pub const PERSONAL_SOURCE_IMPORT_REQUEST_DOMAIN: &[u8] =
+    b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_REQUEST\0V2\0";
+/// Personal receipt hash domain, distinct from participant source import.
+pub const PERSONAL_SOURCE_IMPORT_RECEIPT_DOMAIN: &[u8] =
+    b"ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V2\0";
+
+/// Explicit source-only contract selected by a trusted route or installation.
+/// A wire payload cannot switch profiles or confer policy applicability.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SourceImportContract {
+    /// Participant source-import/v1, requiring its current consent owner.
+    Participant,
+    /// Personal source-import/v2, requiring its separately installed personal policy.
+    Personal,
+}
+
+impl SourceImportContract {
+    /// Exact command and receipt contract version.
+    #[must_use]
+    pub const fn version(self) -> &'static str {
+        match self {
+            Self::Participant => SOURCE_IMPORT_VERSION,
+            Self::Personal => PERSONAL_SOURCE_IMPORT_VERSION,
+        }
+    }
+    /// Decode only this explicitly selected contract.
+    /// # Errors
+    /// Rejects different versions and invalid closed command shape.
+    pub fn decode_request(
+        self,
+        wire: &[u8],
+    ) -> Result<ValidatedSourceImportRequest, ContractError> {
+        decode_request(wire, self)
+    }
+    fn request_domain(self) -> &'static [u8] {
+        match self {
+            Self::Participant => SOURCE_IMPORT_REQUEST_DOMAIN,
+            Self::Personal => PERSONAL_SOURCE_IMPORT_REQUEST_DOMAIN,
+        }
+    }
+    fn receipt_domain(self) -> &'static [u8] {
+        match self {
+            Self::Participant => SOURCE_IMPORT_RECEIPT_DOMAIN,
+            Self::Personal => PERSONAL_SOURCE_IMPORT_RECEIPT_DOMAIN,
+        }
+    }
+}
 
 /// Immutable validated intent; not a key reservation or evidence verdict.
 #[derive(Clone)]
@@ -31,6 +81,7 @@ pub struct ValidatedSourceImportRequest {
     request: HomewalkSourceImportRequest,
     wire: Vec<u8>,
     digest: [u8; 32],
+    contract: SourceImportContract,
 }
 
 impl fmt::Debug for ValidatedSourceImportRequest {
@@ -40,6 +91,7 @@ impl fmt::Debug for ValidatedSourceImportRequest {
             .field("wire_len", &self.wire.len())
             .field("request", &"<redacted>")
             .field("digest", &"<redacted>")
+            .field("contract", &self.contract)
             .finish()
     }
 }
@@ -62,6 +114,29 @@ impl ValidatedSourceImportRequest {
     pub fn request_sha256(&self) -> &[u8; 32] {
         &self.digest
     }
+
+    /// Version selected by the explicit decoder, never by fallback parsing.
+    #[must_use]
+    pub fn contract_version(&self) -> &'static str {
+        self.contract.version()
+    }
+
+    /// Hash domain for receipts owned by this validated command.
+    #[must_use]
+    pub fn receipt_hash_domain(&self) -> &'static [u8] {
+        self.contract.receipt_domain()
+    }
+
+    /// Correlate a receipt using this command's explicitly selected contract.
+    /// # Errors
+    /// Rejects different contracts, scopes, digests or invalid receipt state.
+    pub fn decode_receipt(
+        &self,
+        wire: &[u8],
+        scope: &Scope,
+    ) -> Result<HomewalkSourceImportReceipt, ContractError> {
+        decode_receipt(wire, self, scope, self.contract)
+    }
 }
 
 /// Decode bounded exact source-only intent without fabricating MODEL/review fields.
@@ -71,9 +146,25 @@ impl ValidatedSourceImportRequest {
 pub fn decode_source_import_request(
     wire: &[u8],
 ) -> Result<ValidatedSourceImportRequest, ContractError> {
+    decode_request(wire, SourceImportContract::Participant)
+}
+
+/// Decode only explicit personal source-only intent; establishes no access.
+/// # Errors
+/// Rejects participant/unknown versions and malformed or unbounded commands.
+pub fn decode_personal_source_import_request(
+    wire: &[u8],
+) -> Result<ValidatedSourceImportRequest, ContractError> {
+    decode_request(wire, SourceImportContract::Personal)
+}
+
+fn decode_request(
+    wire: &[u8],
+    contract: SourceImportContract,
+) -> Result<ValidatedSourceImportRequest, ContractError> {
     let request: HomewalkSourceImportRequest = decode_closed(wire)?;
     require(
-        request.contract_version == SOURCE_IMPORT_VERSION,
+        request.contract_version == contract.version(),
         ContractError::UnsupportedContract,
     )?;
     require(
@@ -100,12 +191,13 @@ pub fn decode_source_import_request(
         ContractError::InvalidArgument,
     )?;
     let mut hash = Sha256::new();
-    hash.update(SOURCE_IMPORT_REQUEST_DOMAIN);
+    hash.update(contract.request_domain());
     hash.update(wire);
     Ok(ValidatedSourceImportRequest {
         request,
         wire: wire.to_vec(),
         digest: hash.finalize().into(),
+        contract,
     })
 }
 
@@ -119,7 +211,7 @@ pub fn decode_source_import_verification(
     expected: &ValidatedSourceImportRequest,
 ) -> Result<HomewalkSourceVerification, ContractError> {
     let value = decode_aa9_source_verification(wire)?;
-    correlate_source_import(value, expected)
+    correlate_source_import(value, expected, SourceImportContract::Participant)
 }
 
 /// Correlate only the explicit unsigned app assertion and exact source closure.
@@ -132,7 +224,7 @@ pub fn decode_app_source_import_verification(
     expected: &ValidatedSourceImportRequest,
 ) -> Result<HomewalkSourceVerification, ContractError> {
     let value = decode_app_source_verification(wire)?;
-    correlate_source_import(value, expected)
+    correlate_source_import(value, expected, SourceImportContract::Participant)
 }
 
 /// Correlate the explicit unsigned 2271d48 pair with the unchanged source command.
@@ -143,13 +235,38 @@ pub fn decode_app_2271d48_source_import_verification(
     wire: &[u8],
     expected: &ValidatedSourceImportRequest,
 ) -> Result<HomewalkSourceVerification, ContractError> {
-    correlate_source_import(decode_app_2271d48_source_verification(wire)?, expected)
+    correlate_source_import(
+        decode_app_2271d48_source_verification(wire)?,
+        expected,
+        SourceImportContract::Participant,
+    )
+}
+
+/// Correlate only personal 3def assertion/document closure with a personal v2 command.
+/// Current source authentication, installed policy and controller/read access
+/// remain receiver requirements.
+/// # Errors
+/// Rejects participant commands/assertions and mismatched exact source identities.
+pub fn decode_personal_source_import_verification(
+    wire: &[u8],
+    expected: &ValidatedSourceImportRequest,
+) -> Result<HomewalkSourceVerification, ContractError> {
+    correlate_source_import(
+        decode_personal_source_verification(wire)?,
+        expected,
+        SourceImportContract::Personal,
+    )
 }
 
 fn correlate_source_import(
     value: HomewalkSourceVerification,
     expected: &ValidatedSourceImportRequest,
+    contract: SourceImportContract,
 ) -> Result<HomewalkSourceVerification, ContractError> {
+    require(
+        expected.contract == contract,
+        ContractError::UnsupportedContract,
+    )?;
     let request = expected.request();
     let mut source_ids: Vec<_> = value
         .documents
@@ -191,9 +308,33 @@ pub fn decode_source_import_receipt(
     expected: &ValidatedSourceImportRequest,
     scope: &Scope,
 ) -> Result<HomewalkSourceImportReceipt, ContractError> {
+    decode_receipt(wire, expected, scope, SourceImportContract::Participant)
+}
+
+/// Validate only personal v2 receipt state against its exact command and scope.
+/// # Errors
+/// Rejects participant contracts, wrong hashes/scopes and semantic-effect fields.
+pub fn decode_personal_source_import_receipt(
+    wire: &[u8],
+    expected: &ValidatedSourceImportRequest,
+    scope: &Scope,
+) -> Result<HomewalkSourceImportReceipt, ContractError> {
+    decode_receipt(wire, expected, scope, SourceImportContract::Personal)
+}
+
+fn decode_receipt(
+    wire: &[u8],
+    expected: &ValidatedSourceImportRequest,
+    scope: &Scope,
+    contract: SourceImportContract,
+) -> Result<HomewalkSourceImportReceipt, ContractError> {
+    require(
+        expected.contract == contract,
+        ContractError::UnsupportedContract,
+    )?;
     let receipt: HomewalkSourceImportReceipt = decode_closed(wire)?;
     require(
-        receipt.contract_version == SOURCE_IMPORT_VERSION,
+        receipt.contract_version == contract.version(),
         ContractError::UnsupportedContract,
     )?;
     crate::homewalk_operations::scope(scope)?;
@@ -214,7 +355,7 @@ pub fn decode_source_import_receipt(
     let mut unsigned = receipt.clone();
     unsigned.receipt_sha256.clear();
     let mut hash = Sha256::new();
-    hash.update(SOURCE_IMPORT_RECEIPT_DOMAIN);
+    hash.update(contract.receipt_domain());
     hash.update(unsigned.encode_to_vec());
     require(
         hash.finalize().as_slice() == receipt.receipt_sha256,

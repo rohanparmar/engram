@@ -14,17 +14,18 @@ from engram.homewalk_image_teaching_client import (
 )
 from engram.homewalk_source_evidence_cli import _publish
 from engram.homewalk_source_evidence_client import _unique
+from engram.homewalk_source_import import SourceImportContract
 from engram.v1.common_pb2 import Scope
 
 
 def main(argv=None):
     parser = _Parser(prog="engram-memory", allow_abbrev=False)
     commands = parser.add_subparsers(dest="operation", required=True)
-    for name in ("query", "evidence"):
+    for name in ("query", "evidence", "personal-query", "personal-evidence"):
         command = commands.add_parser(name, allow_abbrev=False)
         for flag in ("api", "scope"):
             command.add_argument("--" + flag, required=True)
-        if name == "query":
+        if name.endswith("query"):
             identity = command.add_mutually_exclusive_group(required=True)
             identity.add_argument("--object-name")
             identity.add_argument("--object-id")
@@ -33,15 +34,21 @@ def main(argv=None):
                 command.add_argument("--" + flag, required=True)
     try:
         arguments = parser.parse_args(argv)
+        contract = (
+            SourceImportContract.PERSONAL
+            if arguments.operation.startswith("personal-")
+            else SourceImportContract.PARTICIPANT
+        )
+        operation = arguments.operation.removeprefix("personal-")
         scope = _decode_closed(_file(arguments.scope, 1_048_576), Scope)
         credentials = json.loads(_stdin(1024).decode("utf-8"), object_pairs_hook=_unique)
         required = {"memory_capability"}
-        if arguments.operation == "evidence":
+        if operation == "evidence":
             required.add("evidence_capability")
         if not isinstance(credentials, dict) or set(credentials) != required:
             raise _InputError
         output = None
-        if arguments.operation == "evidence":
+        if operation == "evidence":
             output = Path(arguments.output)
             if not output.is_absolute() or not output.parent.is_dir() or os.path.lexists(output):
                 raise _InputError
@@ -56,6 +63,7 @@ def main(argv=None):
                 scope,
                 object_name=arguments.object_name,
                 object_id=arguments.object_id,
+                source_contract=contract,
             )
             wire = result.original_json
         else:
@@ -66,6 +74,7 @@ def main(argv=None):
                 scope,
                 arguments.object_id,
                 arguments.assertion,
+                source_contract=contract,
             )
             wire = result.teaching_json
     except ImportClientError as error:

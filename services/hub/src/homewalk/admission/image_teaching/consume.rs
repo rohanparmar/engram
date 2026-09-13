@@ -89,7 +89,9 @@ impl HomewalkAdmissionStore<'_> {
         .await
         .map_err(|_| Error::Database)?;
         recheck_review_access(&tx, &self.context, policy, access).await?;
-        let (wire, receipt) = retained_source_import(&tx, &self.context, import).await?;
+        let (wire, receipt) =
+            retained_source_import(&tx, &self.context, import, native.source_import_contract())
+                .await?;
         let source = resolve(&tx, &self.context, policy, assertion).await?;
         if source.assertion.source_import_id != import.as_bytes()
             || source.assertion.source_import_request_sha256 != receipt.request_sha256
@@ -172,7 +174,9 @@ impl HomewalkAdmissionStore<'_> {
             .await?
             .wire_sha256
             != source.wire_sha256
-            || retained_source_import(&tx, &self.context, import).await? != (wire.clone(), receipt)
+            || retained_source_import(&tx, &self.context, import, native.source_import_contract())
+                .await?
+                != (wire.clone(), receipt)
         {
             return Err(Error::AccessDenied);
         }

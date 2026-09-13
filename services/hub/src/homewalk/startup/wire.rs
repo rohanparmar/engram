@@ -26,7 +26,8 @@ pub(super) struct Receiving {
     pub aa9_source_verification: bool,
     pub app_source_verification: bool,
     pub app_2271d48_source_verification: bool,
-    pub native_import: Option<Native>,
+    pub native_import: Option<ConfiguredNative>,
+    pub personal_source_verification: bool,
     pub image_teaching: Option<ImageTeaching>,
 }
 
@@ -38,6 +39,7 @@ enum ReceivingVersion {
     App(AppReceiving),
     App2271d48(App2271d48Receiving),
     ImageTeaching(ImageTeachingReceiving),
+    Personal(PersonalReceiving),
 }
 
 #[derive(Deserialize)]
@@ -104,7 +106,47 @@ struct ImageTeachingReceiving {
     native_import: Native,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PersonalReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    personal_source_verification: bool,
+    image_teaching: ImageTeaching,
+    native_import: PersonalNative,
+}
+
+pub(super) enum ConfiguredNative {
+    Participant(Native),
+    Personal(PersonalNative),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PersonalNative {
+    pub document_manifest: Pin,
+    pub document_root: PathBuf,
+    pub evidence_access: Vec<Entry>,
+    pub world_profile: Pin,
+    pub installation: PersonalInstallation,
+    pub limits: Limits,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PersonalInstallation {
+    pub descriptor: Artifact,
+    pub verifier: Artifact,
+    pub export_policy: Artifact,
+    pub personal_policy: Artifact,
+    pub maximum_artifact_bytes: u64,
+}
+
 impl<'de> Deserialize<'de> for Receiving {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keep each closed version's explicit opt-ins visible without shared permissive defaults"
+    )]
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         match ReceivingVersion::deserialize(deserializer)? {
             ReceivingVersion::Original(value)
@@ -118,7 +160,8 @@ impl<'de> Deserialize<'de> for Receiving {
                     aa9_source_verification: false,
                     app_source_verification: false,
                     app_2271d48_source_verification: false,
-                    native_import: value.native_import,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
                     image_teaching: None,
                 })
             }
@@ -133,7 +176,8 @@ impl<'de> Deserialize<'de> for Receiving {
                     aa9_source_verification: value.aa9_source_verification,
                     app_source_verification: false,
                     app_2271d48_source_verification: false,
-                    native_import: value.native_import,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
                     image_teaching: None,
                 })
             }
@@ -148,7 +192,8 @@ impl<'de> Deserialize<'de> for Receiving {
                     aa9_source_verification: value.aa9_source_verification,
                     app_source_verification: value.app_source_verification,
                     app_2271d48_source_verification: false,
-                    native_import: value.native_import,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
                     image_teaching: None,
                 })
             }
@@ -163,7 +208,8 @@ impl<'de> Deserialize<'de> for Receiving {
                     aa9_source_verification: value.aa9_source_verification,
                     app_source_verification: value.app_source_verification,
                     app_2271d48_source_verification: value.app_2271d48_source_verification,
-                    native_import: value.native_import,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
                     image_teaching: None,
                 })
             }
@@ -179,7 +225,24 @@ impl<'de> Deserialize<'de> for Receiving {
                     app_source_verification: value.app_source_verification,
                     app_2271d48_source_verification: value.app_2271d48_source_verification,
                     image_teaching: Some(value.image_teaching),
-                    native_import: Some(value.native_import),
+                    native_import: Some(ConfiguredNative::Participant(value.native_import)),
+                    personal_source_verification: false,
+                })
+            }
+            ReceivingVersion::Personal(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v6" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: false,
+                    allow_app_native: false,
+                    allow_app_2271d48_native: false,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: false,
+                    app_source_verification: false,
+                    app_2271d48_source_verification: false,
+                    personal_source_verification: value.personal_source_verification,
+                    native_import: Some(ConfiguredNative::Personal(value.native_import)),
+                    image_teaching: Some(value.image_teaching),
                 })
             }
             _ => Err(serde::de::Error::custom(
@@ -291,10 +354,19 @@ pub(super) fn bounded(value: u64, maximum: u64) -> Result<usize, Error> {
 
 impl Limits {
     pub fn checked(&self) -> Result<NativeMaterialLimits, Error> {
+        self.checked_with_corpus(bounded(self.max_corpus_bytes, 67_108_864)?)
+    }
+    pub fn checked_personal(&self) -> Result<NativeMaterialLimits, Error> {
+        if self.max_corpus_bytes != 0 {
+            return Err(Error);
+        }
+        self.checked_with_corpus(0)
+    }
+    fn checked_with_corpus(&self, corpus: usize) -> Result<NativeMaterialLimits, Error> {
         Ok(NativeMaterialLimits {
             max_input_bytes: bounded(self.max_input_bytes, 1_073_741_824)?,
             max_document_bytes: bounded(self.max_document_bytes, 268_435_456)?,
-            max_corpus_bytes: bounded(self.max_corpus_bytes, 67_108_864)?,
+            max_corpus_bytes: corpus,
             archive: NativeArchiveLimits {
                 max_archive_bytes: bounded(self.archive.bytes, 67_108_864)?,
                 max_decoded_bytes: bounded(self.archive.decoded_bytes, 67_108_864)?,

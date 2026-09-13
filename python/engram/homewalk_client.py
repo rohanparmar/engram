@@ -12,7 +12,13 @@ from uuid import UUID
 
 from engram.homewalk_demo import _decode_closed, decode_import_failure
 from engram.homewalk_ingest import decode_verified_import_request, decode_verified_import_receipt
-from engram.homewalk_source_import import decode_source_import_request, decode_source_import_receipt
+from engram.homewalk_source_import import (
+    SourceImportContract,
+    decode_source_import_request,
+    decode_source_import_receipt,
+    decode_personal_source_import_request,
+    decode_personal_source_import_receipt,
+)
 from engram.homewalk_operations import _scope
 from engram.v1.common_pb2 import Scope
 from engram.v1.homewalk_demo_pb2 import HomewalkFailure, HomewalkImportReceipt
@@ -156,8 +162,14 @@ def _transport_arguments(api_base, capability, timeout_seconds):
         raise ImportClientError("INVALID_ARGUMENT") from None
 
 
+def _source_api_version(contract):
+    if not isinstance(contract, SourceImportContract):
+        raise ImportClientError("INVALID_ARGUMENT")
+    return contract.api_version
+
+
 def _arguments(
-    api_base, capability, command_bytes, expected_scope, timeout_seconds, source_only=False
+    api_base, capability, command_bytes, expected_scope, timeout_seconds, source_contract=None
 ):
     host, port = _transport_arguments(api_base, capability, timeout_seconds)
     try:
@@ -165,7 +177,11 @@ def _arguments(
         scope.CopyFrom(expected_scope)
         scope = _decode_closed(scope.SerializeToString(deterministic=True), Scope)
         _scope(scope)
-        decoder = decode_source_import_request if source_only else decode_verified_import_request
+        decoder = {
+            None: decode_verified_import_request,
+            SourceImportContract.PARTICIPANT: decode_source_import_request,
+            SourceImportContract.PERSONAL: decode_personal_source_import_request,
+        }[source_contract]
         expected = decoder(command_bytes)
         return host, port, expected, scope
     except Exception:
@@ -235,6 +251,35 @@ def reconcile_source_import(
     timeout_seconds: float = 35.0,
 ) -> SourceImportReceipt:
     """Submit the explicit source-only command; this never fabricates review fields."""
+    return _reconcile_source_import(
+        api_base,
+        capability,
+        idempotency_key,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PARTICIPANT,
+    )
+
+
+def reconcile_personal_source_import(
+    api_base, capability, idempotency_key, command_bytes, expected_scope, *, timeout_seconds=35.0
+) -> SourceImportReceipt:
+    """Submit only the approved personal source-import/v2 wire to its explicit route."""
+    return _reconcile_source_import(
+        api_base,
+        capability,
+        idempotency_key,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PERSONAL,
+    )
+
+
+def _reconcile_source_import(
+    api_base, capability, idempotency_key, command_bytes, expected_scope, timeout_seconds, contract
+):
     if not isinstance(idempotency_key, str) or not re.fullmatch(
         r"[A-Za-z0-9._:-]{1,128}", idempotency_key
     ):
@@ -246,9 +291,9 @@ def reconcile_source_import(
         expected_scope,
         timeout_seconds,
         "POST",
-        "/v1/homewalk/source-imports",
+        f"/{contract.api_version}/homewalk/source-imports",
         idempotency_key,
-        source_only=True,
+        source_contract=contract,
     )
 
 
@@ -262,6 +307,35 @@ def get_source_import(
     timeout_seconds: float = 35.0,
 ) -> SourceImportReceipt:
     """Read correlated source-only receipt metadata, never present evidence permission."""
+    return _get_source_import(
+        api_base,
+        capability,
+        import_id,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PARTICIPANT,
+    )
+
+
+def get_personal_source_import(
+    api_base, capability, import_id, command_bytes, expected_scope, *, timeout_seconds=35.0
+) -> SourceImportReceipt:
+    """Read only a correlated personal v2 receipt; metadata grants no later access."""
+    return _get_source_import(
+        api_base,
+        capability,
+        import_id,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PERSONAL,
+    )
+
+
+def _get_source_import(
+    api_base, capability, import_id, command_bytes, expected_scope, timeout_seconds, contract
+):
     try:
         identity = UUID(import_id)
         if identity.version != 7 or str(identity) != import_id:
@@ -275,10 +349,10 @@ def get_source_import(
         expected_scope,
         timeout_seconds,
         "GET",
-        "/v1/homewalk/source-imports/" + import_id,
+        f"/{contract.api_version}/homewalk/source-imports/" + import_id,
         None,
         identity.bytes,
-        source_only=True,
+        source_contract=contract,
     )
 
 
@@ -371,7 +445,7 @@ def _response_wire(
     )
 
 
-def _response(response, method, expected, scope, import_id, source_only=False):
+def _response(response, method, expected, scope, import_id, source_contract=None):
     allowed = (
         (200, 400, 403, 404, 408, 503)
         if method == "GET"
@@ -380,11 +454,15 @@ def _response(response, method, expected, scope, import_id, source_only=False):
     wire = _response_wire(
         response, method, allowed, "application/x-protobuf", 1_048_576, "X-Engram-Import-Capability"
     )
-    decoder = decode_source_import_receipt if source_only else decode_verified_import_receipt
+    decoder = {
+        None: decode_verified_import_receipt,
+        SourceImportContract.PARTICIPANT: decode_source_import_receipt,
+        SourceImportContract.PERSONAL: decode_personal_source_import_receipt,
+    }[source_contract]
     receipt = decoder(wire, expected, scope)
     if import_id is not None and receipt.import_id != import_id:
         raise ValueError
-    return SourceImportReceipt(wire) if source_only else VerifiedImportReceipt(wire)
+    return SourceImportReceipt(wire) if source_contract is not None else VerifiedImportReceipt(wire)
 
 
 def _exchange(
@@ -398,16 +476,16 @@ def _exchange(
     key,
     import_id=None,
     *,
-    source_only=False,
+    source_contract=None,
 ):
     host, port, expected, scope = _arguments(
-        api_base, capability, command_bytes, expected_scope, timeout_seconds, source_only
+        api_base, capability, command_bytes, expected_scope, timeout_seconds, source_contract
     )
     headers = {
         "Content-Type": "application/x-protobuf",
         "Accept": "application/x-protobuf",
-        "X-Engram-Homewalk-Contract": "engram.homewalk-source-import/v1"
-        if source_only
+        "X-Engram-Homewalk-Contract": source_contract.value
+        if source_contract is not None
         else "engram.homewalk-import/v2",
         "X-Engram-Import-Capability": capability,
     }
@@ -421,7 +499,7 @@ def _exchange(
         path,
         headers,
         command_bytes if method == "POST" else None,
-        lambda response: _response(response, method, expected, scope, import_id, source_only),
+        lambda response: _response(response, method, expected, scope, import_id, source_contract),
     )
 
 
