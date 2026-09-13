@@ -241,3 +241,35 @@ Root lint also passes in `/tmp/engram-fresh-agent-lint-cache-fix.log`
 qualification retain the separately documented environment/opt-in limitations;
 the full test is run through the frozen ci/docs/conformance environment with
 package integration explicitly enabled. Corrected full validation remains open.
+
+## Terminal full-gate follow-up, 2026-09-14
+
+The source remained clean at `97c3b776c8c788ea48999f7077edb2db330d851c`
+through both supervised full attempts below. Neither is a full-gate pass.
+
+- `/tmp/engram-durable-gates-20260913/fresh97.json` ended with exit 130
+  after 2,279.572 seconds. Its database-image build stalled inside the Docker
+  credential helper; an independent five-second helper check also timed out
+  while the daemon responded. Only the exact owned helper/build processes were
+  terminated. Log SHA256:
+  `a42d8447ff7b834d859ee3664e334c2bba8c8f46f91d80aa1baab5de8439297e`.
+- A private anonymous Docker client configuration built the same pinned public
+  database image successfully without changing user credentials or configuration.
+  `/tmp/engram-durable-gates-20260913/fresh97-anonymous-20260914.json`
+  then ended with exit 1 after 2,454.298 seconds. Log SHA256:
+  `89665c894cda3266979a608fc0d3610ca4386b8607c05d2cace473d2fff3ee90`.
+  During migration 0032 for
+  `legacy_history_cannot_supply_unbound_json_provenance`, the owned PostgreSQL
+  container stopped. Docker VM kernel logs identify a global out-of-memory kill
+  of that exact container's PostgreSQL process, followed by dockerd. This is
+  recorded in `/tmp/engram-docker-oom-kernel-20260914.json`; the deeper cause of
+  the VM's memory accumulation is not established.
+
+The supported `docker desktop restart --timeout 45` restored the daemon.
+The exact interrupted projection case passed unchanged in 0.29 seconds via
+`bash -x tests/homewalk_demo/projection_guard_postgres.sh legacy_history_cannot_supply_unbound_json_provenance`,
+retained in `/tmp/engram-projection-legacy-trace-recovered-20260914.log`.
+No runtime fix, resource-limit increase, timeout relaxation, global prune,
+factory reset or unrelated volume deletion was used. PR #235 now reports the
+terminal failure and recovered narrow result. A complete successful root gate
+and physical/qualified/Homewalk-owned joint acceptance remain unverified.

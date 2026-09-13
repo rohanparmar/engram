@@ -16658,3 +16658,18 @@ generated Python bytecode recreated by the synthetic tool test's child process.
 A three-second reproduction isolates its empty-environment launcher; adding
 Python -B there preserves the host/SDK and the successful consumer pin. Corrected
 full gates and review remain pending; no gate failure is omitted.
+
+## 2026-09-14 — E-05 full-gate infrastructure receipts
+
+Two supervised full attempts preserve clean source 97c3b776 before and after
+execution. The first ends exit 130 after 2,279.572 seconds when the owned Docker
+build stalls in the credential helper. A private anonymous client configuration
+builds the same public pinned image without modifying user credentials. The
+next full attempt ends exit 1 after 2,454.298 seconds: Docker VM kernel evidence
+identifies an out-of-memory kill of the exact projection-test PostgreSQL process,
+followed by dockerd. Both terminal receipts and log hashes are retained in the
+fresh-agent task report. A supported Desktop restart restores Docker, and the
+interrupted projection case passes unchanged in 0.29 seconds. No source fix,
+limit change, global cleanup or full-gate pass is inferred from that narrow
+recovery. PR #235 has been corrected from running to failed; full validation
+and joint LOOP-A/B acceptance remain open.
