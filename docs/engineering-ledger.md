@@ -16628,3 +16628,13 @@ production contract, qualification, policy or joint acceptance changes.
   quoting and escaping while satisfying the lint; root fmt5 passes. This is a
   test-launcher correction, with no production or policy change. The corrected
   lint run, configured conversational proof and full test remain pending.
+
+- Corrected launcher 1ff6fbc1 passes root lint and both review axes. Two genuine
+  empty consumers retrieve the initial query but exceed the 90-second phase;
+  the configured tests fail and clean up their owned runtime. The retry's
+  consumer reports NETWORK_ERROR without protected facts. Both failed audits
+  remain private and no nonce is fabricated. The conversational hook now allows
+  three minutes per phase and issues ten-minute synthetic read grants only for
+  this explicit run, requiring both complete windows plus margin before entry
+  and unexpired grants at the end. Ordinary grants and every production/current
+  authorization check are unchanged; corrected live proof remains pending.

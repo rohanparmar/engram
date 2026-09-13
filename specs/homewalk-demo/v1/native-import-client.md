@@ -165,8 +165,13 @@ case rechecks a public read, performs the public participant withdrawal and
 verifies query/evidence denial with no new artifact. At `withdrawn-ready.json`,
 start another empty conversation with no previous protected outputs or summary.
 Its fresh query must expose denial; complete `withdrawn-done` with that phase's
-nonce. Each phase has a 90-second deadline, and the case requires the same read
-capabilities to remain unexpired through the denial proof. Missing completion
+nonce. Each phase has a three-minute deadline. Only this explicit conversational
+run issues ten-minute synthetic read capabilities; the automated cases retain
+their five-minute grants. Before the first phase, the case requires enough
+remaining validity for both full phases plus ten seconds, and the same read
+capabilities must remain unexpired through the denial proof. Production grant
+limits, public call deadlines and current authorization checks are unchanged.
+Missing completion
 fails the test; a completion file alone never proves that a model ran.
 
 The fixture removes its private context, Scope and launcher when the hook ends;

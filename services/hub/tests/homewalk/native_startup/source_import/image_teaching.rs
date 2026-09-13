@@ -234,13 +234,15 @@ async fn exercise(journey: Journey) {
     let manifest = files.mcap_manifest(&prepared);
     let command = request(&all, prepared.request.source_verification_event_id.clone());
     let import_secret = prepared.grants[2].secret().expose_header();
+    let read_lifetime =
+        std::time::Duration::from_mins(if consumer_control.is_some() { 10 } else { 5 });
     let memory = prepared
         .store
         .issue(
             fixture::id(&all["source_actors"]["bridge"]),
             SourceRole::Bridge,
             CapabilityKind::MemoryRead,
-            std::time::Duration::from_mins(5),
+            read_lifetime,
         )
         .await
         .unwrap();
@@ -250,7 +252,7 @@ async fn exercise(journey: Journey) {
             fixture::id(&all["source_actors"]["bridge"]),
             SourceRole::Bridge,
             CapabilityKind::EvidenceRead,
-            std::time::Duration::from_mins(5),
+            read_lifetime,
         )
         .await
         .unwrap();
@@ -522,8 +524,12 @@ async fn exercise(journey: Journey) {
                     &evidence.secret().expose_header(),
                 ],
             );
-            assert!(memory.expires_at() > chrono::Utc::now() + chrono::Duration::seconds(190));
-            assert!(evidence.expires_at() > chrono::Utc::now() + chrono::Duration::seconds(190));
+            let remaining = chrono::Duration::from_std(
+                consumer::PHASE_TIMEOUT * 2 + std::time::Duration::from_secs(10),
+            )
+            .unwrap();
+            assert!(memory.expires_at() > chrono::Utc::now() + remaining);
+            assert!(evidence.expires_at() > chrono::Utc::now() + remaining);
             consumer.checkpoint("authorized").await;
             assert_eq!(super::inventory(&admin).await, retained);
             let current = sdk_query(

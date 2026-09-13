@@ -1398,11 +1398,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching.rs",
-      "sha256": "62eb98216cc230f91d438e0b428b63172b966b5cf6272e706d576822f6e295c1"
+      "sha256": "746b1acf94ed240b67dd658f88f45698d13a0af45562ab0d79220ac0cbef7e91"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/consumer.rs",
-      "sha256": "60c7cfcaa35ca2b2680ae8205e84319c93a5f7b938ebfe2c03ee0f6e4909e0c0"
+      "sha256": "3c121b181a9b45b017dfb64e5d28176a0cf5539658111e91fcfc5b6e86a189d7"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/original.rs",
@@ -1958,7 +1958,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "07cccf8e2113c59b2ce29c88304c9e116ebdaf3977a4944674ad6f06d62bebac"
+      "sha256": "cc6c88f6308be26baf3cf03b75297d1373a796b6525b5790eff0335d49dd9c4d"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",

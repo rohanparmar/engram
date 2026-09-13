@@ -13,6 +13,8 @@ use std::{
 };
 use uuid::Uuid;
 
+pub(super) const PHASE_TIMEOUT: Duration = Duration::from_mins(3);
+
 pub(super) struct Consumer {
     directory: PathBuf,
     python: PathBuf,
@@ -115,7 +117,7 @@ impl Consumer {
         fs::hard_link(&staged, self.directory.join(format!("{phase}-ready.json"))).unwrap();
         fs::remove_file(staged).unwrap();
         println!("External consumer checkpoint ready: {phase}");
-        tokio::time::timeout(Duration::from_secs(90), async {
+        tokio::time::timeout(PHASE_TIMEOUT, async {
             loop {
                 if completed(&self.directory.join(format!("{phase}-done")), &nonce) {
                     break;
@@ -124,7 +126,7 @@ impl Consumer {
             }
         })
         .await
-        .expect("external consumer must finish within its 90-second phase");
+        .expect("external consumer must finish within its three-minute phase");
     }
 }
 

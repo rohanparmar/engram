@@ -117,3 +117,23 @@ the generated launcher (`/tmp/engram-fresh-agent-lint-22a20c3.log`, exit 101).
 Paths now use JSON string serialization, which preserves required Python string
 quotes and escaping instead of adopting an unquoted display string. Draft PR235
 publishes the reviewed checkpoint with its remaining gates/proof marked pending.
+
+The launcher correction at `1ff6fbc1492b4fcbcb9f49e99b95a5504654d944` passes
+root lint (`/tmp/engram-fresh-agent-lint-1ff6fbc.log`, exit 0); both review axes
+close with zero findings. Two actual empty conversations then expose a test
+timing limit: both configured attempts fail at the explicit 90-second barrier,
+in 142.15 s and 142.03 s respectively, in
+`/tmp/engram-fresh-agent-conversational-1ff6fbc{,-retry}.log`. The first name
+query succeeds; evidence follow-ups encounter cleanup of the owned receiver and
+installation. The second consumer reports NETWORK_ERROR without protected
+teaching details. Neither attempt proves completed conversational acceptance or
+the withdrawn phase. Raw mode-0600 audits remain in their private temporary run
+directories; no completion nonce was fabricated.
+
+The conversational-only phase bound is now three minutes. Its synthetic read
+grants are issued for ten minutes, with an upfront requirement for both full
+phases plus ten seconds and the existing final unexpired checks. Ordinary tests
+retain five-minute read grants. No production policy, token maximum, read
+deadline, current permission/consent check or canonical inventory assertion is
+changed. The actual failed timed journeys are the RED evidence; corrected
+configured execution and reviews remain pending.
