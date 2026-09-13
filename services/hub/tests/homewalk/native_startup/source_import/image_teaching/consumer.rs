@@ -92,8 +92,10 @@ impl Consumer {
         );
         let host = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../tests/homewalk_demo/fresh_memory_tool.py");
+        let host = serde_json::to_string(&host).unwrap();
+        let context_literal = serde_json::to_string(&context_path).unwrap();
         let launcher = format!(
-            "import runpy,sys\nfrom pathlib import Path\nraise SystemExit(runpy.run_path({host:?})['run_tool'](Path({context_path:?}),sys.argv[1:]))\n"
+            "import runpy,sys\nfrom pathlib import Path\nraise SystemExit(runpy.run_path({host})['run_tool'](Path({context_literal}),sys.argv[1:]))\n"
         );
         write_new(&directory.join("tool.py"), launcher.as_bytes());
         consumer

@@ -1402,7 +1402,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/consumer.rs",
-      "sha256": "a79ae515b93ec640a196163fa2b6fb38f2e0bc27d93c8111a3d7b3dfbd320dbb"
+      "sha256": "60c7cfcaa35ca2b2680ae8205e84319c93a5f7b938ebfe2c03ee0f6e4909e0c0"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/original.rs",

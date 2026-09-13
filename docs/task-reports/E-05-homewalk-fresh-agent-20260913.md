@@ -108,3 +108,12 @@ Initial fixed-point reports are
 and `/tmp/engram-fresh-agent-spec-1a6bcc4.md` (P2 output loss, P2 file handoff).
 Correction review closure, full gates and actual conversational evidence remain
 pending. The completion nonce alone is still not a model receipt.
+
+Both review axes close with zero unresolved findings at
+`22a20c3c07f3ea4edaa8964ae45f010c1bfde64c` in the corresponding
+`/tmp/engram-fresh-agent-{standards,spec}-22a20c3.md` reports. Root fmt4 passes.
+The first root lint then stops at Clippy's unnecessary debug-formatting lint in
+the generated launcher (`/tmp/engram-fresh-agent-lint-22a20c3.log`, exit 101).
+Paths now use JSON string serialization, which preserves required Python string
+quotes and escaping instead of adopting an unquoted display string. Draft PR235
+publishes the reviewed checkpoint with its remaining gates/proof marked pending.

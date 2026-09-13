@@ -16621,3 +16621,10 @@ production contract, qualification, policy or joint acceptance changes.
   attempt used a rustix FIFO creator unavailable on macOS; the host's observed
   `mkfifo` utility creates the test FIFO instead. No new production dependency.
   Fixed correction review, configured model proof and full gates remain pending.
+
+- Both review axes close at 22a20c3c with zero unresolved findings. Root fmt4
+  passes, but lint stops at Clippy's unnecessary debug formatting in the private
+  Python launcher. Serializing both paths as JSON strings preserves Python
+  quoting and escaping while satisfying the lint; root fmt5 passes. This is a
+  test-launcher correction, with no production or policy change. The corrected
+  lint run, configured conversational proof and full test remain pending.
