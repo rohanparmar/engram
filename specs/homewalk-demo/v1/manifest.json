@@ -690,7 +690,7 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "06d4fefaec833149d83f39dd028c3a7c04dae654b17df01a543359bc50fb8e29"
+      "sha256": "548c1beb75bc46c0c5ac87205344dc8b0cc15f2be710ba437ae0605f500c3e5d"
     },
     {
       "path": "sdk/python/native-import/README.md",

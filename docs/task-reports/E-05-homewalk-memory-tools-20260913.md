@@ -136,6 +136,32 @@ lost-ack/pause pairs (40 passes, fresh database per case) in
 `/tmp/engram-image-teaching-sync-pause-sequence-stress.log`. The original Protocol
 failure is not claimed fixed; full unchanged-base retry remains pending.
 
+Both reviewers closed their prior P2 at `e4a69cb764329ff823c804a5499f3f837e2907d3`:
+zero unresolved Standards and Spec findings in
+`/tmp/engram-memory-tools-standards-e4a69cb.md` and
+`/tmp/engram-memory-tools-spec-e4a69cb.md`. The clean package at that source
+passes three qualification cases in 3.964 s in
+`/tmp/engram-memory-tools-sdk-qualification-e4a69cb.log`. Draft PR234 publishes
+the implemented consumer while final gates remain pending.
+
+The first full root run at e4a69cb7 failed after all 185 Homewalk tests passed in
+74.895 s. The package check imported its new shared synthetic-query helper under
+the root harness's bare Python, which lacks `jsonschema`:
+`/tmp/engram-memory-tools-test-e4a69cb.log` (exit 1). The exact package command
+reproduced that `ModuleNotFoundError` in 3.551 s in
+`/tmp/engram-memory-tools-package-interpreter-red.log`. The harness now runs this
+check with the same pinned `uv run --frozen --group conformance --group docs
+python` environment as the preceding Homewalk tests. All three package cases
+pass in 3.953 s in `/tmp/engram-memory-tools-package-interpreter-green.log`.
+This changes only test-harness interpreter selection; the package remains
+installed and exercised in an isolated external environment. No dependency is
+added and no test or assertion is skipped. The direct traceback/reproduction
+established the cause, so speculative hypotheses or instrumentation were not
+needed. The existing full root gate is the regression seam for its invocation.
+Root fmt and lint pass after the harness correction in
+`/tmp/engram-memory-tools-fmt-4.log` and `/tmp/engram-memory-tools-lint-3.log`.
+Lint retains the two previously disclosed omissions and supplemental receipts.
+
 ## Outstanding delivery and acceptance
 
 Full root test, fixed-point Standards and Spec review, clean package pins and
