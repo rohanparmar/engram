@@ -1,7 +1,7 @@
 # E-05 original history and current controller authority
 
-Status: implementation and focused checks complete; root gates and independent
-review pending. Base PR231 source `995fc2fa48cf0e65a46e8a96f180b9b077683eba`, with its final
+Status: implementation, focused checks, root fmt/lint and clean SDK qualification
+complete; full root test and independent review pending. Base PR231 source `995fc2fa48cf0e65a46e8a96f180b9b077683eba`, with its final
 documentation `6cf1b070fdfe41c5778531b93cef8b6ecd98780f` fast-forwarded before
 this candidate is committed.
 The assigned integration objective overrides campaign scheduling; original
@@ -131,3 +131,41 @@ Root formatting, lint, complete tests, fixed-point Standards/Spec review and
 clean SDK provenance follow. Actual participant provisioning, image-based
 identity/teaching semantics, qualified observation composition and the
 Homewalk-owned joint runner remain unfinished. LOOP-A and LOOP-B are NOT_RUN.
+
+
+## Runtime candidate and review correction
+
+Clean runtime `8d9d6deed3ce427019ab13c311a478a58a0844e9` is published as draft
+PR232, based on PR231 final docs. Root `fmt-3.log` and `lint-2.log` pass.
+Full `just test` runs at this frozen source in
+`/tmp/engram-current-authority-test-8d9d6de.log`; terminal results remain pending.
+The original pnpm install's automatically added placeholder build setting was
+removed before this published runtime commit; no dependency policy changed.
+
+The independent Spec reviewer found obsolete current-controller blocker text in
+local receiving, local operator and the app-source OpenAPI guide. This separate
+documentation correction replaces it with exact v2 enrollment/source/signing
+prerequisites and observed configured-original evidence. The runtime tree remains
+frozen for full tests. Standards and Spec review receipts follow when terminal.
+
+The clean SDK build at `/tmp/engram-current-authority-sdk-8d9d6de/dist/` has:
+
+| Artifact | Bytes | SHA-256 |
+| --- | --- | --- |
+| Wheel | 155690 | `07790641fa3b43665f029feaeb43f4b7d4771dd13f86fbf0393c29f655ed73cd` |
+| Source distribution | 117643 | `ae343446946e2872f7e15541348ea992bb6cd3e48ca2ce644fbeb16f6350aab2` |
+| Source provenance | 12806 | `f3eb8d36153f030daa3103cb80633f77f9e20ff9161806e3a2c0cb8f2fdfd2a7` |
+
+The provenance records source `8d9d6deed3ce427019ab13c311a478a58a0844e9` and
+`source_dirty:false`. Build log is
+`/tmp/engram-current-authority-package-build-8d9d6de.log`; all three offline
+installed-package qualification tests pass in 3.208 seconds in
+`/tmp/engram-current-authority-package-qualification-8d9d6de.log`. Distribution
+version remains 0.1.0.dev0; consumers pin the exact source and distribution bytes.
+
+The isolated guide-format attempt initially lacked local node dependencies; the
+pinned offline CI install then succeeds. Root formatting passes in
+`/tmp/engram-current-authority-review-docs-fmt-2.log` and strict docs checks pass
+in `/tmp/engram-current-authority-review-docs-check.log` (2.20 seconds). The
+installer-generated placeholder build setting was removed; package policy is
+unchanged. This is setup evidence, not a receiver failure.

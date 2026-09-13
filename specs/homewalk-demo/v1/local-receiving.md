@@ -218,11 +218,22 @@ limits above remain explicit; this profile does not accept a later catalog fix.
 
 The retained fixture is an original **SYNTHETIC** producer publication, with
 separately labeled Engram corpus wrapper and synthetic assertion references.
-Its pure material test is not positive configured import acceptance. The current
-journal's historical-delegation/prior-head requirement does not yet accept its
-original corpus; a separate authenticated current-controller binding is required.
-Do not rewrite that corpus, use its repository receipt as current permission, or
-invent artifact bytes for the pure fixture's synthetic assertion hashes.
+Its original history can be enrolled with the explicit
+[current-consent v2 contract](current-consent-owner.md): retain the original
+historical corpus separately and authenticate a complete new current grant for
+each participant. Admit all exact signed sources before enrollment, using the
+[operator v3 wrapper](local-operator.md#original-consent-sources-and-signed-journal-commands) and authority/v4.
+The current corpus must preserve every original record and withdrawal. Startup
+does not create these grants or turn a repository receipt into current permission.
+Do not rewrite the original corpus or invent artifact bytes for the pure
+fixture's synthetic assertion hashes.
+
+Configured Hub and installed-client tests at runtime
+`8d9d6deed3ce427019ab13c311a478a58a0844e9` reach SOURCE_VERIFIED with unchanged
+2271 originals and separately authored synthetic current authority. They cover
+lost-response reconciliation, cold restart, original RGB reads, missing/corrupt
+files and public participant withdrawal. This is distinct from actual participant
+provisioning, physical capture qualification and joint LOOP-A/B acceptance.
 
 ## Credential and file boundary
 

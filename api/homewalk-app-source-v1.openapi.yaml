@@ -86,8 +86,10 @@ paths:
         Current capability/policy/signature, exact retry, bounded body and
         failure semantics are identical to the original app transport.
         Source import requires separately installed native/current-authority v4.
-        Original 2271 historical corpus current-controller binding remains an
-        unimplemented receiver requirement; admission is not native verification.
+        Original 2271 history requires explicit current-consent enrollment/v2,
+        separately authenticated current grants and retained exact historical
+        sources under authority/v4. All original records and withdrawals remain
+        intact. Admission itself does not perform native verification or grant consent.
       security:
         - ImportCapability: []
       parameters:

@@ -16466,3 +16466,15 @@ authority is distinct from the untouched producer input and does not establish
 real participant approval. Root gates, fixed-point review and package provenance
 remain pending at this entry. Candidate-free HUMAN identities/teaching, positive
 qualified observation and joint LOOP-A/B remain unfinished and NOT_RUN.
+
+### 2026-09-13 — E-05 current authority candidate and consumer-guide correction
+
+Draft PR232 publishes clean runtime `8d9d6deed3ce427019ab13c311a478a58a0844e9`.
+Root fmt/lint and all three clean offline SDK qualification checks pass; complete
+root tests remain running at the frozen runtime pin. Source/distribution hashes
+are in the task report. Independent Spec review identified three stale consumer
+statements that still called current-controller binding unimplemented. The guides
+now state the explicit enrollment/coverage/attestation v2 prerequisites under
+2271 authority/v4 and distinguish configured original input with synthetic trust
+from real participant authority. This correction changes documentation only.
+Full test and both final review receipts remain pending. LOOP-A/B remain NOT_RUN.

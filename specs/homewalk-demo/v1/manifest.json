@@ -30,7 +30,7 @@
     },
     {
       "path": "api/homewalk-app-source-v1.openapi.yaml",
-      "sha256": "fe09c8d5f3cf6652696d0bc1c841d235f82e054ec8bf47226e60c2f19ba16b6f"
+      "sha256": "0d6c4d0c56359f9fdab628a164d705f891f1b202161fc500de2fb9695bcc2756"
     },
     {
       "path": "api/homewalk-demo-v1.openapi.yaml",
@@ -1782,11 +1782,11 @@
     },
     {
       "path": "specs/homewalk-demo/v1/local-operator.md",
-      "sha256": "c5ff465d850ace6a41859d41401de0cbe24b3de8b18de6e80675565404786842"
+      "sha256": "3ef5a29fa7574906677c5747b9924667124f0f762e4824d4af5edbcaa22a2e7f"
     },
     {
       "path": "specs/homewalk-demo/v1/local-receiving.md",
-      "sha256": "fbd8fdd8b5906487d43a05df9e88b2551cecb9a75c706684bd5a83b003ebafb9"
+      "sha256": "9b20e34e8f5079daba0263953a9cbe89e6c206e29788125cb0af29f8e7da3c83"
     },
     {
       "path": "specs/homewalk-demo/v1/manifest-validation-receipt-v1.schema.json",

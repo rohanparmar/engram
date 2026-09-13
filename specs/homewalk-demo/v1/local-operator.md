@@ -217,10 +217,13 @@ For source `2271d4846bd3dd2ddcad544d68ef7118fefadfe2`, use the separate
 `engram.local-homewalk-consent-command/v3`, with
 `authority_contract:engram.current-consent-authority/v4`. All exact private pins,
 operations and signed journal commands retain their existing requirements.
-Earlier wrappers refuse this authority. This selection alone does not make an
-original Homewalk historical corpus eligible for enrollment; the
-[current original-input limitation](local-receiving.md#explicit-2271d48-app-source)
-remains enforced.
+Earlier wrappers refuse this authority. To retain original Homewalk history with
+a separate current grant, supply the closed enrollment/v2 payload defined by the
+[current-consent owner](current-consent-owner.md). The original historical source
+is an additional required enrollment-key source, separate from the cumulative
+current corpus. Participant attestation/v2 and verifier coverage/v2 bind the
+unchanged history and full current-grant intent. Wrapper selection alone does not
+supply permission; all exact sources, signatures and current checks still apply.
 
 `consent-admit-source` uses `engram.local-homewalk-consent-source/v1` with
 `source_configuration`, `authority_contract`, `authority_profile` and `event`.
@@ -231,8 +234,9 @@ original signed canonical EvidenceObject Event, at most 1 MiB and private. Its
 source actor must be HUMAN or SERVICE; robot metadata is refused. Admission uses
 the canonical schema, actor key and current policy, preserving exact wire bytes.
 
-Admit every original enrollment corpus, verifier coverage, participant attestation
-and delegation source before `consent-enroll`; admit a new cumulative corpus
+Admit every enrollment corpus, verifier coverage, participant attestation
+and delegation source, plus the historical corpus for enrollment/v2, before
+`consent-enroll`; admit a new cumulative corpus
 before its append or later manifest binding. Each source uses its actual owner's
 key as specified by the canonical [source/signature contract](current-consent-owner.md#wire-and-retained-source-identities).
 The admission receipt is `engram.local-homewalk-consent-source-receipt/v1`, with
