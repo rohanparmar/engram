@@ -19,6 +19,9 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
+#[path = "image_teaching/consumer.rs"]
+mod consumer;
+
 async fn post(
     address: std::net::SocketAddr,
     path: &str,
@@ -192,6 +195,8 @@ enum Journey {
     reason = "ordered configured-receiver, installed SDK, canonical effects, actual restart and refusal acceptance"
 )]
 async fn exercise(journey: Journey) {
+    let consumer_control = std::env::var_os("ENGRAM_MEMORY_CONSUMER_CONTROL");
+    assert!(consumer_control.is_none() || journey == Journey::History);
     let read_after_restart = journey != Journey::Create;
     let refusals = journey == Journey::Refusals;
     let cli = if read_after_restart {
@@ -506,6 +511,63 @@ async fn exercise(journey: Journey) {
         .unwrap();
         assert_eq!(matched, 1);
         assert_eq!(super::inventory(&admin).await, retained);
+        if let Some(directory) = consumer_control {
+            let consumer = consumer::Consumer::prepare(
+                directory.into(),
+                &cli.installation.0,
+                cold.address,
+                intent.scope.as_ref().unwrap(),
+                [
+                    &memory.secret().expose_header(),
+                    &evidence.secret().expose_header(),
+                ],
+            );
+            assert!(memory.expires_at() > chrono::Utc::now() + chrono::Duration::seconds(190));
+            assert!(evidence.expires_at() > chrono::Utc::now() + chrono::Duration::seconds(190));
+            consumer.checkpoint("authorized").await;
+            assert_eq!(super::inventory(&admin).await, retained);
+            let current = sdk_query(
+                &cli.installation.0,
+                cold.address,
+                &memory.secret().expose_header(),
+                intent.scope.as_ref().unwrap(),
+            )
+            .await;
+            assert!(current.0 && current.2.is_empty(), "{current:?}");
+            original::withdraw_current(&files, &all).await;
+            let after_withdrawal = super::inventory(&admin).await;
+            refusal(
+                &sdk_query(
+                    &cli.installation.0,
+                    cold.address,
+                    &memory.secret().expose_header(),
+                    intent.scope.as_ref().unwrap(),
+                )
+                .await,
+                403,
+            );
+            refusal(
+                &sdk_evidence(
+                    &cli.installation.0,
+                    cold.address,
+                    [
+                        &memory.secret().expose_header(),
+                        &evidence.secret().expose_header(),
+                    ],
+                    intent.scope.as_ref().unwrap(),
+                    object,
+                    assertion,
+                    "consumer-denied.mcap",
+                )
+                .await,
+                403,
+            );
+            assert!(!cli.installation.0.join("consumer-denied.mcap").exists());
+            consumer.checkpoint("withdrawn").await;
+            assert!(memory.expires_at() > chrono::Utc::now());
+            assert!(evidence.expires_at() > chrono::Utc::now());
+            assert_eq!(super::inventory(&admin).await, after_withdrawal);
+        }
         if refusals {
             let original_path = files.root.join("document-10.bin");
             let held = files.root.join("held-teaching-original.mcap");

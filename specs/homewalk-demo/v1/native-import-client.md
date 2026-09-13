@@ -124,6 +124,53 @@ multiple matching objects explicit and report qualified observations unavailable
 for this slice. The deterministic receiver tests precede any conversational run;
 an installed command test alone does not prove fresh-agent or joint acceptance.
 
+#### Explicit receiver-side conversational checkpoint
+
+The existing configured image-history case accepts the optional
+`ENGRAM_MEMORY_CONSUMER_CONTROL` environment variable, an absolute, empty,
+operator-owned mode-0700 directory. Run only
+`native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history`
+through `tests/site-ledger/postgres.sh` with the normal pinned test environment.
+Without this variable the case remains automated and opens no consumer host.
+This is a receiver-side verification hook; Homewalk still owns the joint runner.
+
+After deterministic installed queries and exact MCAP checks against a cold Hub,
+the case writes `authorized-ready.json`. The trusted runner reads its Python
+and launcher paths and starts an empty conversation. Give that consumer only
+its question and these fixed invocations:
+
+```text
+PYTHON -I LAUNCHER query OBJECT_NAME
+PYTHON -I LAUNCHER query-id RETURNED_OBJECT_UUID
+PYTHON -I LAUNCHER evidence RETURNED_OBJECT_UUID RETURNED_ASSERTION_EVENT_UUID
+```
+
+`tests/homewalk_demo/fresh_memory_tool.py` fixes API, Scope, installed command,
+private credentials and new evidence output paths. Query output remains the
+existing JSON; successful evidence output contains `teaching` (the existing
+selected item) and `evidence_file` (the private completed MCAP). The consumer
+must use only these calls, with no fixture, private context or direct database
+reads. This instruction-bound test is not an adversarial filesystem sandbox.
+
+The runner retains the exact empty prompt, new conversation identity, tool
+calls/results and attributed answer separately. It then writes the exact ready
+file's `completion_nonce` bytes, without a newline, to `authorized-done`. The
+case rechecks a public read, performs the public participant withdrawal and
+verifies query/evidence denial with no new artifact. At `withdrawn-ready.json`,
+start another empty conversation with no previous protected outputs or summary.
+Its fresh query must expose denial; complete `withdrawn-done` with that phase's
+nonce. Each phase has a 90-second deadline, and the case requires the same read
+capabilities to remain unexpired through the denial proof. Missing completion
+fails the test; a completion file alone never proves that a model ran.
+
+The fixture removes its private context, Scope and launcher when the hook ends;
+the owned Hub/database harness performs its normal cleanup. Completed authorized
+evidence and redacted run records remain in the private control directory for
+inspection. They are historical artifacts, not permission for later reuse.
+Report this synthetic-authority receiver/model proof separately from actual
+participant approval, physical capture, empirical qualification and joint
+LOOP-A/B acceptance.
+
 ## Public Python operations
 
 `engram.homewalk_client.reconcile_verified_import(api_base, capability,

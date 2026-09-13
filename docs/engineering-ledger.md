@@ -16592,3 +16592,16 @@ positive qualified observation remain NOT_RUN or unfinished.
 
 - The package-interpreter correction passes root fmt/lint (`fmt-4`/`lint-3`);
   the same disclosed lint omissions remain covered by supplemental checks.
+
+## 2026-09-13 — E-05 fresh conversational consumer verification
+
+The bounded follow-on at PR234 runtime a2d7af3d adds a private per-run tool host
+and explicit checkpoint in the existing configured image-history test. The host
+uses the installed public memory commands; a new conversation supplies only
+query/evidence arguments. Query and evidence synthetic HTTP RED/GREEN checks
+pass (two final tests in 2.057 s). The checkpoint waits for an independent
+consumer after cold-Hub deterministic reads, then for another empty consumer
+after public withdrawal. Capability expiry and canonical inventory are checked;
+no retained summary or alternate retrieval store is added. Actual conversational
+proof, root gates and independent reviews are pending. No producer source,
+production contract, qualification, policy or joint acceptance changes.

@@ -1398,7 +1398,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching.rs",
-      "sha256": "f97f2ab5764756f68dfd28194c4b51c927c063d05a5a1d52b5cd16f2b80e1727"
+      "sha256": "62eb98216cc230f91d438e0b428b63172b966b5cf6272e706d576822f6e295c1"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/consumer.rs",
+      "sha256": "3181e2d728b82de3607473cf11ab21281e275c7f3664067212c6017e4e21aaa4"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/original.rs",
@@ -1954,7 +1958,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "e3ddee29acd08eb712c826c2767002dcfc1b0565f7e08c497f64b7532cf0e1d6"
+      "sha256": "e2fed7da9a04cbf3b90cbcda3f5bec5cc66bc01035cd8895f0f593ff0629e658"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -2045,6 +2049,10 @@
       "sha256": "b2c3a641a34a56a91a67e63de5d0e81d15e185c45f5b74ed04204aa12bed0b7f"
     },
     {
+      "path": "tests/homewalk_demo/fresh_memory_tool.py",
+      "sha256": "0f79012db1493825337decce95d103253da87b1fadb69ad4ae21a9b4aca7c9c2"
+    },
+    {
       "path": "tests/homewalk_demo/generate_current_consent.py",
       "sha256": "a8c6d833550d4e3caf754866450c559b3613a9938f2349421bda5355d3c16f45"
     },
@@ -2062,7 +2070,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "f716af65394f8ccc2471a659b5f53a2b3c8a0c402fb1a505b47419399396ff76"
+      "sha256": "845637f61c512f6138d10c45c6665b0b78b3b34cc37991cb3277d1bbee46e150"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -2215,6 +2223,10 @@
     {
       "path": "tests/homewalk_demo/test_current_consent_schema.py",
       "sha256": "fc4a9ac7746ce8907544258eed4dbffb208456503d92c7ddddbb9f4015e5308c"
+    },
+    {
+      "path": "tests/homewalk_demo/test_fresh_memory_tool.py",
+      "sha256": "3ec0c1ab86fbaa05f40db77515c29b4cf757aac01d576686f3a2c5917d2bba47"
     },
     {
       "path": "tests/homewalk_demo/test_human_teaching.py",
