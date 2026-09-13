@@ -16638,3 +16638,23 @@ production contract, qualification, policy or joint acceptance changes.
   this explicit run, requiring both complete windows plus margin before entry
   and unexpired grants at the end. Ordinary grants and every production/current
   authorization check are unchanged; corrected live proof remains pending.
+
+## 2026-09-13 — E-05 actual fresh conversational proof and fixture repair
+
+At c766111b, the configured original-2271 image-history test passes in 241.45 s
+with two actual empty conversational consumers. Six authorized public-command
+reads expose two identities, three HUMAN PROPOSED Claims and exact selected
+original-message evidence. After public withdrawal, a separate new agent gets
+HTTP403/empty stdout and reveals no protected facts. The receiver asserts
+unexpired grants, unchanged inventories, evidence refusal and owned cleanup.
+Four earlier timed attempts remain failed, including the late parent completion;
+automated parent validation fixes handoff at unchanged runtime. The task report
+records raw audit/package hashes and correct selected-MCAP versus whole-file
+semantics. Physical, qualification and joint LOOP-A/B are not claimed.
+
+Root validation first exposes a missing checkout-local pinned tool cache, fixed
+without code changes (four fixture tests pass). Two subsequent runs expose
+generated Python bytecode recreated by the synthetic tool test's child process.
+A three-second reproduction isolates its empty-environment launcher; adding
+Python -B there preserves the host/SDK and the successful consumer pin. Corrected
+full gates and review remain pending; no gate failure is omitted.
