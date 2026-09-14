@@ -818,7 +818,7 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "43491fe543723096925ada4243bdb283c64cf1a3e88e8d2be6fd623661cd169f"
+      "sha256": "3459c887257255fb806813ac6eaf8f520a292483c1c9f6adfa113c0a60f34dbf"
     },
     {
       "path": "sdk/python/native-import/README.md",
@@ -1578,7 +1578,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/compatibility.rs",
-      "sha256": "2de3e1db165a1250272e1fd48374fb1ef081a254c96f1efd10c29e1474e43df9"
+      "sha256": "e50f6858deaa92949282de2a0dbe48853d593e678e75b6efdfb5c3b823a2bf59"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/lost_response.rs",

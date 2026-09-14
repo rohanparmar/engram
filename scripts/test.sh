@@ -81,8 +81,8 @@ if [[ -n "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -n "${ENGRAM_PERSONAL_MANIFEST_
     native_startup::source_import::image_teaching::personal::personal_documents_exceeding_policy_limits_stop_before_material_reads
   ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart
   ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart
-  if [[ -n "${ENGRAM_IMAGE_HISTORY_BASELINE_BINARY:-}" || -n "${ENGRAM_IMAGE_HISTORY_BASELINE_SHA256:-}" ]]; then
-    if [[ -z "${ENGRAM_IMAGE_HISTORY_BASELINE_BINARY:-}" || -z "${ENGRAM_IMAGE_HISTORY_BASELINE_SHA256:-}" ]]; then
+  if [[ -n "${ENGRAM_HOMEWALK_HISTORY_BASELINE_BINARY:-}" || -n "${ENGRAM_HOMEWALK_HISTORY_BASELINE_SHA256:-}" ]]; then
+    if [[ -z "${ENGRAM_HOMEWALK_HISTORY_BASELINE_BINARY:-}" || -z "${ENGRAM_HOMEWALK_HISTORY_BASELINE_SHA256:-}" ]]; then
       printf 'Previous receiver acceptance requires both executable and SHA256.\n' >&2
       exit 1
     fi

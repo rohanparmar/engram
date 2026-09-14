@@ -4,9 +4,9 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 pub(super) fn start_frozen(f: &PersonalFixture) -> Process {
-    let binary = std::env::var_os("ENGRAM_IMAGE_HISTORY_BASELINE_BINARY")
+    let binary = std::env::var_os("ENGRAM_HOMEWALK_HISTORY_BASELINE_BINARY")
         .expect("explicit separately built previous receiver is required");
-    let digest = std::env::var("ENGRAM_IMAGE_HISTORY_BASELINE_SHA256")
+    let digest = std::env::var("ENGRAM_HOMEWALK_HISTORY_BASELINE_SHA256")
         .expect("explicit previous receiver SHA256 is required");
     assert!(std::path::Path::new(&binary).is_absolute());
     assert_eq!(sha(&std::fs::read(&binary).unwrap()), digest);

@@ -505,3 +505,56 @@ exact named-container create/destroy and matching volume mount/unmount events.
 Both were local anonymous volumes and were removed without force. Receipts:
 `/tmp/engram-image-correction-authorization-20260914-cleanup.json` and
 `/tmp/engram-image-correction-independent-grants-20260914-cleanup.json`.
+
+## Full-root environment collision
+
+Both reviewers verify the mechanical repair at clean
+`4a47dbe819cdf844f1d84bd15c7147ec58b6ca3f`; the Standards wording finding is
+closed and neither axis identifies a runtime/assertion change. The full root
+command actually starts with installed-client integration, all three private
+original paths and the frozen baseline enabled. It exits1 after 25.957 s in
+`tests/security_baseline_selftest.py`, before the PostgreSQL phases:
+`image-correction-full-4a47dbe8-20260914.json`, log SHA256
+`0322e7922d0ae871adcad8fb7f3fbff9bf32c22db80803b30856edf6bc58e6ff`.
+Its before/after clean source identity is identical. Six failures result from
+the baseline variables matching the existing broad container-image environment
+guard (`ENGRAM_*IMAGE*`). Earlier denial also masks the distinct TRIVY/BuildKit
+and remote-Docker refusal controls.
+
+The exact risk-acceptance self-test reproduces the same guard denial in 0.149 s
+(`image-history-env-security-red-20260914.json`, log SHA256
+`ffb92be70b29afc4968e998a2f183c79a81ad528ab890257e9fb015ec5fe540a`).
+Rename only the test-only baseline inputs to
+`ENGRAM_HOMEWALK_HISTORY_BASELINE_BINARY` and
+`ENGRAM_HOMEWALK_HISTORY_BASELINE_SHA256` in the root selector and frozen-process
+helper. The previous receiver still requires both an explicit absolute binary
+path and its exact SHA256. The container-security guard and its negative tests
+remain unchanged; no exception or environment filtering is added. Narrow
+security/configured-baseline proof, corrected gates and the full root retry
+remain required. The failed full run is retained as failed evidence.
+
+With the renamed inputs, the complete existing security-baseline suite passes
+all 27 tests in 7.810 s (`image-history-env-security-green-20260914.json`, log
+SHA256 `8c59a45e2c0b1b424873f953314d5e32011ce7a8dbea4879f6dd61ad70a4c17d`).
+The actual configured frozen-receiver journey then passes in 98.416 s
+(`image-history-env-configured-20260914.json`, log SHA256
+`68bd4fac9fc2fdb14207ea7440670ede54a56958104aa4030ca3a33900b8b74e`).
+It starts the unchanged pinned older executable, observes correction200 before
+old-read409, and completes current/old name and ID checks, installed cold
+history/evidence, exact retries and independent revocation. Its working-source
+digest is unchanged before/after:
+`434a159b87a2d0a42b32938dc52aa8003d055926f1bfa9537c194bfff0e28635`.
+The security scripts and all their existing assertions are byte-for-byte
+unchanged. These passing narrow controls do not replace the full-root retry.
+
+Managed root fmt then passes in 4.964 s (`image-history-env-fmt-20260914.json`,
+log SHA256 `44f22789590fc0bb1762f5496987283ddad7ebffd2624c77d5def081311c2e7c`).
+After canonical manifest regeneration/check, full root lint passes in 99.554 s
+(`image-history-env-lint-20260914.json`, log SHA256
+`aec0ed593c794f2cf9057951b5a6c41b3074b1154afcbf2f265d74c18ab976b1`).
+Its before/after working-source digest is identical:
+`4e9a4e13bcb34d30cc30ddd72321a81a06db4c0d147999ce5d91da461f6f628b`.
+The configured run's exact captured anonymous PostgreSQL volume is also removed
+without force after container absence and no-reference checks:
+`/tmp/engram-image-history-env-configured-20260914-cleanup.json`.
+The next full run uses the renamed pair and all original required opt-ins.

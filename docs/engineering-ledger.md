@@ -16972,3 +16972,26 @@ Canonical C-02 regeneration/check covers 668 files. Exact authorized test-volume
 ownership, absence and no-force cleanup receipts are retained. The repaired
 test checkpoint is ready for the required clean-HEAD full root test; no full
 root result or broader integration completion is inferred from lint.
+
+Full root at clean 4a47dbe8 exits1 in 25.957 seconds before PostgreSQL tests:
+the image-history baseline test variables match the existing broad
+`ENGRAM_*IMAGE*` container-security guard. The focused risk-acceptance case
+reproduces the exact denial in 0.149 seconds. The root selector and frozen
+test process now use `ENGRAM_HOMEWALK_HISTORY_BASELINE_BINARY/SHA256`, preserving
+mandatory executable/digest checks and all container-security rejection rules.
+No production code or security allowlist changes. Narrow positive controls and
+the complete full-root retry remain required; neither failed run is a PASS.
+
+All 27 unchanged security-baseline self-tests pass with the renamed inputs
+(7.810 seconds). The actual frozen-receiver configured journey also passes
+(98.416 seconds), including the real correction-first lock schedule, both
+name/ID selectors, installed cold history/evidence, retry and revocation. The
+frozen baseline binary and security guard remain unchanged; full-root acceptance still
+requires its own terminal receipt.
+
+The environment-name repair passes managed root fmt in 4.964 seconds and full
+root lint in 99.554 seconds, with an unchanged lint source digest. Its owned
+configured-test database volume is removed after exact identity, absence and
+reference checks. The complete root retry will retain installed-package,
+original personal input and both frozen-reader schedules under the renamed
+explicit baseline variables.
