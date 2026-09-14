@@ -18,6 +18,7 @@ mod claims;
 mod effects;
 pub use claim_policy::NativeProposedClaimPolicy;
 
+#[derive(Clone)]
 pub(crate) struct ReviewedNativeIdentity {
     pub(crate) declaration_id: Uuid,
     pub(crate) declaration: HomewalkObservedIdentityDeclaration,
@@ -25,6 +26,12 @@ pub(crate) struct ReviewedNativeIdentity {
     pub(crate) assessment: HomewalkCandidateAssessment,
     pub(crate) review_id: Uuid,
     pub(crate) review: HomewalkReviewReceipt,
+}
+
+pub(crate) struct ReviewedNativeIdentityCorrection {
+    pub(crate) original: ReviewedNativeIdentity,
+    pub(crate) replacement: ReviewedNativeIdentity,
+    pub(crate) original_mapping: engram_core::proto::HomewalkEntityMapping,
 }
 
 /// One explicitly configured receiving pair, not a native/Engram equivalence.

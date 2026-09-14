@@ -6,6 +6,7 @@ mod human_teaching;
 pub use human_teaching::NativeHumanTeaching;
 pub(super) mod human_teaching_claim;
 mod human_teaching_sources;
+mod identity_review;
 mod mapping;
 mod qualification;
 mod read;

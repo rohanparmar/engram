@@ -9,6 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "python/engram/homewalk_identity_client.py",
+    "tests/homewalk_demo/test_identity_client.py",
+    "services/hub/tests/homewalk/native_startup/memory/identity_correction.rs",
     "api/homewalk-image-correction-v1.openapi.yaml",
     "config/schema/homewalk-image-correction-v1.schema.json",
     "config/schema/homewalk-local-receiving-v7.schema.json",
@@ -352,9 +355,15 @@ ADDITIONS = (
     "tests/homewalk_demo/current_identity_cases.sh",
     "services/hub/tests/homewalk/native_mapping/current_identity/crossed.rs",
     "services/hub/src/homewalk/admission/native/qualification.rs",
+    "services/hub/src/homewalk/admission/native/identity_review.rs",
+    "services/hub/src/http/homewalk/identity_review.rs",
     "services/hub/src/homewalk/admission/qualification/identity.rs",
     "services/hub/src/homewalk/identities/mapping/effects/current.rs",
+    "services/hub/src/homewalk/identities/mapping/effects/correction.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity/correction.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity/correction/http.rs",
+    "services/hub/tests/homewalk/native_mapping/current_identity/correction/evidence.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/adversarial.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/retained.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/hostile.rs",

@@ -153,7 +153,7 @@ async fn require_unique(
     Ok(())
 }
 
-pub(super) async fn retained_human_event(
+pub(crate) async fn retained_human_event(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     policy: &SourceAdmissionPolicySnapshot,
@@ -176,8 +176,16 @@ pub(super) async fn retained_human_event(
     let wire: Vec<u8> = row.get("protobuf");
     let wire_sha256: [u8; 32] = Sha256::digest(&wire).into();
     let registry = SchemaAdmission::new(registrations).map_err(|_| Error::Database)?;
+    // First enforce the exact expected HUMAN payload family. Its admission
+    // receipt must still be reopened under the original complete registry.
+    registry.decode(&wire).map_err(|_| Error::AccessDenied)?;
+    let validated = super::schemas::decode_configured_or_retained_source(
+        &registry,
+        &wire,
+        &row.get::<_, Vec<u8>>("schema_receipt"),
+    )?;
     let matched = policy
-        .evaluate(registry.decode(&wire).map_err(|_| Error::AccessDenied)?)
+        .evaluate(validated)
         .map_err(|_| Error::AccessDenied)?;
     check_stored_receipts(&row, context, policy, &matched)?;
     let event = matched.event();
@@ -196,4 +204,31 @@ pub(super) async fn retained_human_event(
         return Err(Error::AccessDenied);
     }
     Ok((event.clone(), wire_sha256))
+}
+
+/// Hold the revocation latch for the retained author's original REVIEW grant.
+/// A historical source admission cannot authorize a new canonical mutation.
+pub(super) async fn require_current_human_review(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    event: &EventEnvelope,
+) -> Result<(), Error> {
+    let id = Uuid::from_slice(&event.event_id).map_err(|_| Error::AccessDenied)?;
+    let actor = Uuid::from_slice(&event.source_actor_id).map_err(|_| Error::AccessDenied)?;
+    let digest: Vec<u8> = tx.query_opt("SELECT g.token_sha256 FROM engram.homewalk_source_admissions s
+        JOIN engram.homewalk_capability_grants g USING(tenant_id,site_id,grant_id)
+        WHERE s.tenant_id=$1 AND s.site_id=$2 AND s.event_id=$3 AND s.profile_sha256=$4 AND s.purpose=$5",
+        &[&context.tenant_id(), &context.site_id(), &id, &&context.profile_sha256()[..], &context.purpose()])
+        .await.map_err(|_| Error::Database)?.ok_or(Error::AccessDenied)?.get(0);
+    super::postgres::lock(tx, &digest).await?;
+    let row = tx.query_opt("SELECT g.grant_id FROM engram.homewalk_capability_grants g
+        JOIN engram.actors a ON (a.tenant_id,a.site_id,a.actor_id,a.actor_type)=(g.tenant_id,g.site_id,g.actor_id,g.actor_type)
+        WHERE g.token_sha256=$1 AND g.tenant_id=$2 AND g.site_id=$3 AND g.profile_sha256=$4
+        AND g.producer_namespace=$5 AND g.purpose=$6 AND g.actor_id=$7 AND g.source_role='HUMAN'
+        AND g.capability_kind='REVIEW' AND g.issued_at<=clock_timestamp() AND g.expires_at>clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM engram.homewalk_capability_revocations r WHERE r.grant_id=g.grant_id)",
+        &[&digest, &context.tenant_id(), &context.site_id(), &&context.profile_sha256()[..],
+            &context.producer_namespace(), &context.purpose(), &actor])
+        .await.map_err(|_| Error::Database)?;
+    row.ok_or(Error::AccessDenied).map(|_| ())
 }

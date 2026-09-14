@@ -121,3 +121,14 @@ The history result preserves original and correcting HUMAN PROPOSED Claims;
 the selected current Claim is testimony. Current authorization is checked on
 every invocation. See the [correction/history contract](../../../specs/homewalk-demo/v1/native-import-client.md#personal-human-correction-and-complete-history)
 for prerequisites, exact calls, retries, refusal behavior and validation status.
+
+The native identity candidate includes
+`engram.homewalk_identity_client.consume_native_identity_review` for an already
+admitted HUMAN review reversing an original SAME mapping to UNRESOLVED. Supply
+the import/review IDs, the review payload bytes and `previous_mapping_wire`
+from the original import receipt. The SDK sends an empty POST and checks the
+returned mapping against those expectations. Its immutable `original_wire`
+and fresh `.mapping` view preserve the correction receipt. On an unknown
+outcome, retry the same IDs and expectations under current authorization.
+See the shared [native identity operation](../../../specs/homewalk-demo/v1/native-import-client.md#native-identity-review-consumption-implementation-candidate)
+for the supported transition, exact call and remaining acceptance work.

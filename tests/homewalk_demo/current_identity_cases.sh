@@ -3,6 +3,11 @@
 # Sourced by both gates; this file intentionally declares rather than runs cases.
 # shellcheck disable=SC2034
 current_identity_tests=(
+  native_mapping::current_identity::correction::evidence::native_identity_correction_substituted_split_evidence_denies_read_and_retry
+  native_mapping::current_identity::correction::evidence::native_identity_correction_retry_missing_human_evidence_refuses_without_repair
+  native_mapping::current_identity::correction::evidence::native_identity_correction_missing_human_evidence_refuses_without_repair
+  native_mapping::current_identity::correction::http::native_identity_correction_http_preserves_history_retry_and_revocation
+  native_mapping::current_identity::correction::native_identity_correction_reverses_same_without_rewriting_import_or_evidence
   native_mapping::current_identity::current_new_identity_report_preserves_sources_and_writes_nothing
   native_mapping::current_identity::adversarial::native_current_identity_same_preserves_distinct_observation_and_never_writes
   native_mapping::current_identity::adversarial::native_current_identity_canonical_reversal_removes_support_without_rewriting_history

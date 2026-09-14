@@ -2,7 +2,10 @@
 
 import copy
 import importlib.util
+import os
 from pathlib import Path
+import shlex
+import tempfile
 import unittest
 import subprocess
 from unittest.mock import patch, MagicMock, call
@@ -40,21 +43,30 @@ class OwnershipTests(unittest.TestCase):
         for selector in (
             "native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart",
             "native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart",
+            "native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart",
         ):
             self.assert_mixed_selector_refused(selector)
 
     def assert_mixed_selector_refused(self, selector):
-        result = subprocess.run(
-            [
-                "bash",
-                str(ROOT / "tests/site-ledger/postgres.sh"),
-                selector,
-                "other",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            marker = root / "docker-called"
+            docker = root / "docker"
+            docker.write_text("#!/bin/sh\n: > " + shlex.quote(str(marker)) + "\nexit 97\n")
+            docker.chmod(0o700)
+            result = subprocess.run(
+                [
+                    "bash",
+                    str(ROOT / "tests/site-ledger/postgres.sh"),
+                    selector,
+                    "other",
+                ],
+                env=os.environ | {"PATH": str(root) + os.pathsep + os.environ.get("PATH", "")},
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            self.assertFalse(marker.exists(), "mixed restart selectors must never invoke Docker")
         self.assertEqual(result.returncode, 1)
         self.assertIn("dedicated single-selector", result.stderr)
 

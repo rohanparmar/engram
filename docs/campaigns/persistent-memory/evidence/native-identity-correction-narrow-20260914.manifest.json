@@ -1,0 +1,908 @@
+{
+  "evidence_class": "Synthetic inputs; real canonical owners, installed SDK, configured receiver and PostgreSQL. Narrow staged evidence, not full-root or Homewalk joint acceptance.",
+  "archive": "native-identity-correction-narrow-20260914.tar.gz",
+  "archive_sha256": "e2ca2fa205a98e978457bc6d7013229f9d1f7aa25ef6143b37dbf3738c4968c2",
+  "archive_bytes": 27547,
+  "runs": [
+    {
+      "name": "identity-correction-native-registry-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 115.136,
+      "log_sha256": "1573e04633595ffe1812cb8aaa4c4e8df2a9b94a8cce80574a016fd5cb403340",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::native_identity_correction_reverses_same_without_rewriting_import_or_evidence"
+      ],
+      "tested_head": "d56999c0fcb8829d54dbc20a37718537ce600c0c",
+      "tested_work_sha256": "650bd6ab0cd8b57ae7b13d618e54e55eb18d4276aab00f1ecf49704aac8d23dd"
+    },
+    {
+      "name": "identity-correction-http-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 85.072,
+      "log_sha256": "fa67015ca9661839933ca9a0728cf55f56191fcb6c7423d262d9dc5f66c28188",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::http::native_identity_correction_http_preserves_history_retry_and_revocation"
+      ],
+      "tested_head": "d56999c0fcb8829d54dbc20a37718537ce600c0c",
+      "tested_work_sha256": "70ff31d41740937eab63af2683aedacd1cd2633e6c35a193812989354dfe04d7"
+    },
+    {
+      "name": "identity-correction-evidence-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 72.638,
+      "log_sha256": "3f90cbd365e3bcb82aa268552e2c9cfd2b524736ee877fb6b59855980ebcada7",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_missing_human_evidence_refuses_without_repair"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "4eb8c04ac15ef8929e8dbf86ad6aeaa497943680503e097bbb055fe9a90ba928"
+    },
+    {
+      "name": "identity-correction-evidence-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 91.314,
+      "log_sha256": "2b0427466140729a3ea348389c0d5b65531f634719f6dd5567b9ba9d61596492",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_missing_human_evidence_refuses_without_repair"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "e83f9cfac148507abeb15671450f7b309e576888da2aaca34553cb7e650f616e"
+    },
+    {
+      "name": "identity-correction-retry-evidence-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 73.039,
+      "log_sha256": "46768a9c27aa1a524443303ac73a26a3f94520f429b87731899221505181a14e",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_retry_missing_human_evidence_refuses_without_repair"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "2abb2f9abeea92ad587a450952139eaa61d60abb245d26c37c5cf805eccaa1fe"
+    },
+    {
+      "name": "identity-correction-retry-evidence-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 76.487,
+      "log_sha256": "caeff77af225e9b110b2394e81d937ba4c2b534bb1a4a537763e480723d325e1",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_retry_missing_human_evidence_refuses_without_repair"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "dd9b1e65c80ef3916b81a9c21c2c8ced03db943f4525fb87707c2dc1b55dee31"
+    },
+    {
+      "name": "identity-correction-split-evidence-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 71.761,
+      "log_sha256": "a402f369e93ac86bb2c1145bdbaec93e244547d172860a475a809da8d9dd0320",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_substituted_split_evidence_denies_read_and_retry"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "3e5769fbbd843d84652c6d497484be630e71b3d8f57ad931357de88aa040f879"
+    },
+    {
+      "name": "identity-correction-split-evidence-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 83.313,
+      "log_sha256": "03153c7bd12e5689e245c21d7db5b712b92b8eb33bb57004347419a172fc738a",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_substituted_split_evidence_denies_read_and_retry"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "7e09b3f3e6a85fde6ec7118b59ef2f7fbe1f3f169a0b59e4678751e219270811"
+    },
+    {
+      "name": "identity-correction-regression-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 541.529,
+      "log_sha256": "2d3117dc16bb3d4362bd7c3220d46ae5831d49dba1ea0bc8726768da95977c68",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "identity_evidence_normalization_is_exact_atomic_and_current",
+        "identity_evidence_normalization_rejects_partial_corrupt_and_hidden_sources",
+        "identity_evidence_normalization_rechecks_retained_lineage",
+        "identity_evidence_normalization_allocates_once_after_two_observed_waiters",
+        "identity_evidence_normalization_binds_actual_catalog_actor_before_io",
+        "native_mapping::current_identity::correction::native_identity_correction_reverses_same_without_rewriting_import_or_evidence",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_missing_human_evidence_refuses_without_repair",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_retry_missing_human_evidence_refuses_without_repair",
+        "native_mapping::current_identity::correction::evidence::native_identity_correction_substituted_split_evidence_denies_read_and_retry",
+        "native_mapping::current_identity::correction::http::native_identity_correction_http_preserves_history_retry_and_revocation"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "7e09b3f3e6a85fde6ec7118b59ef2f7fbe1f3f169a0b59e4678751e219270811"
+    },
+    {
+      "name": "identity-client-first-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 0.17,
+      "log_sha256": "4e0d37f234aac941d7cddb9028cf55faff0ba385a6c9ff2540d454435e531355",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-p",
+        "test_identity_client.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "079ee25ec4f7b0919b2b966b6ce1c993c640d5d98e0b4ab6b8125ebd25178c9a"
+    },
+    {
+      "name": "identity-client-first-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 0.645,
+      "log_sha256": "b163dd63d7d7cad6bd574d494a9dfe771757e5318c275191cd4dba491a266ab8",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-p",
+        "test_identity_client.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "abd2aaaa854a9fadba063c1dfda9324a456e446908d2860594b8e7db85a88e4b"
+    },
+    {
+      "name": "identity-client-binding-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 5.183,
+      "log_sha256": "1e7b7bdfa5977b29660e730bfa9538d4880fea4263f1ff64924563f3e77a1dd9",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-p",
+        "test_identity_client.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "464fb01e190bfa2d37d377503e497d764d01841981417405c65a375f65eea18b"
+    },
+    {
+      "name": "identity-client-binding-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 4.678,
+      "log_sha256": "3170c6fdf6d6953209261c32efd04429d9495d3e017941dbb3bae3994961fe96",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-p",
+        "test_identity_client.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "46b44b69a1895f0c9e7327b664000f20b913ad0e050afa6876cfee2e5ab4c31d"
+    },
+    {
+      "name": "identity-client-input-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 5.204,
+      "log_sha256": "cce69d248f09700605b07005920953a3015d559cc7a4516f86b6c92f38c8b210",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-p",
+        "test_identity_client.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "e2b4d99bce578408c8f1ede875ebebc01fbab05d1c6110e5d77ba5c65b7cd8f1"
+    },
+    {
+      "name": "identity-client-input-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 7.206,
+      "log_sha256": "7ba6f1ecfd09d17a8bcf3586c141bff1a6a8931124b4d7aca442cf932fbd6d54",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-p",
+        "test_identity_client.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "3b81f55385eb52d2c6222500f3f29dc8c3b49ac8bc9930df278bfaf17c0ab150"
+    },
+    {
+      "name": "identity-client-package-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 0.167,
+      "log_sha256": "8db8fb32308de8feee8904f07bae0801f922fa68f59ae6e6ee2a330425e3894a",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "tests/native_import_package.py",
+        "NativeImportPackageTests.test_staging_preserves_canonical_sources_and_provenance",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "a1a017c7d1b4d11c1e146b21b2befa34d537f60afbd8c5c71a65fe601431746b"
+    },
+    {
+      "name": "identity-client-package-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 0.134,
+      "log_sha256": "7b696cc0688e04f41a21419e6e5bbfaec085cece47bb945e9e34cfc28c7eb896",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "tests/native_import_package.py",
+        "NativeImportPackageTests.test_staging_preserves_canonical_sources_and_provenance",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "f18cf06da909d3cc8e462bb2bb8dfbd39817bb7acb3c8c0872e8bbbd39cf6130"
+    },
+    {
+      "name": "identity-correction-installed-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 76.63,
+      "log_sha256": "1247ad974d468a2fff5a15f07f7b157c764b22374fe2fa47a18b91ebaca30613",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "8a40829b8e4f7e2a5a585926c913d335e5fa688dd99ea2611d3a05e5976b6cd9"
+    },
+    {
+      "name": "identity-correction-installed-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 70.359,
+      "log_sha256": "3dac0082088e493141b7bdc53551db6fb3412c5cf004b8546f4ba5c977c0bb58",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "f18cf06da909d3cc8e462bb2bb8dfbd39817bb7acb3c8c0872e8bbbd39cf6130"
+    },
+    {
+      "name": "identity-client-python-regression-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 96.071,
+      "log_sha256": "6a824d1943d05bff0c68c8eea30411980fdebcc0b6cfac1273a90309efed4d95",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/homewalk_demo",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "f18cf06da909d3cc8e462bb2bb8dfbd39817bb7acb3c8c0872e8bbbd39cf6130"
+    },
+    {
+      "name": "identity-correction-db-harness-red-20260914",
+      "exit_code": 1,
+      "elapsed_seconds": 4.68,
+      "log_sha256": "7156629c1811eaf8a2a2c984e07a4f78e7978cd052141190ac7266d87288515f",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "tests/native_db_restart.py",
+        "OwnershipTests.test_mixed_selector_refuses_before_any_docker_operation",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "3a69eb5394114c7a1dc7bef7b784d6ca899b09004880f3cebfe9a6cfd31cc426"
+    },
+    {
+      "name": "identity-correction-db-harness-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 0.135,
+      "log_sha256": "7dffcacaa984bbbe06b5374431de615de89853444096f5323efa129c45e31a5d",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "tests/native_db_restart.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "596f17ccfa2977fb02bbc358a9971de05df6e7d8fba1019190b0229201ad3fb8"
+    },
+    {
+      "name": "identity-correction-database-green-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 79.043,
+      "log_sha256": "ca8b821af0d756279cd761a0542eab7911e2a5d0477ac84c786ed5c4fec15395",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "bash",
+        "tests/site-ledger/postgres.sh",
+        "native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "2d91f82465abbba67e0253faad8926bbe9355cd207d24339286bb7180e30522e"
+    },
+    {
+      "name": "identity-correction-restart-ownership-20260914",
+      "exit_code": 0,
+      "elapsed_seconds": 0.137,
+      "log_sha256": "25176f2a54879b5e5eabae2649c9d9cd63dbd47e9c1dc1e2e686dac8ff411e63",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "python",
+        "tests/native_db_restart.py",
+        "-v"
+      ],
+      "tested_head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+      "tested_work_sha256": "589d7ecaec438bcb53bab27c51aa136eeb9de9ff88bf9f8aaf84d0a672a5b060"
+    }
+  ],
+  "files": {
+    "cleanup/engram-identity-correction-database-green-20260914-cleanup.json": {
+      "bytes": 1881,
+      "sha256": "56521e1bac6500c6d1200ed8e3cda29d96078d75cb64dcd796d1313e6a178d55"
+    },
+    "cleanup/engram-identity-correction-db-harness-red-20260914-cleanup.json": {
+      "bytes": 2297,
+      "sha256": "2d5c8ee78ed1bea9b072beb57a335071d091857ffa8ac127f6ab0fa7fc56555d"
+    },
+    "cleanup/engram-identity-correction-evidence-green-20260914-cleanup.json": {
+      "bytes": 2184,
+      "sha256": "c2c079eaa0bb18fed66c7ef4f9400003a4ecaf4be9dc561427c713aea1192536"
+    },
+    "cleanup/engram-identity-correction-evidence-red-20260914-cleanup.json": {
+      "bytes": 2182,
+      "sha256": "5d6c954c36f6ebd52cdf48ea9b8b5aa850760c9860320d7bfd299f3c425a7a5d"
+    },
+    "cleanup/engram-identity-correction-http-green-20260914-cleanup.json": {
+      "bytes": 2180,
+      "sha256": "20dcc2e3ea1fd3da9c6972eb6616068ad3256463f493bc061a23ff61e6eb77f1"
+    },
+    "cleanup/engram-identity-correction-installed-green-20260914-cleanup.json": {
+      "bytes": 2185,
+      "sha256": "72856765fec9b2c4f96a05fdfc4a66884179abf5f3c83333e4402034ed6c5f90"
+    },
+    "cleanup/engram-identity-correction-installed-red-20260914-cleanup.json": {
+      "bytes": 2183,
+      "sha256": "f2d2628e3f7da3d1cbfefaa6efce7596ac859d092ca949ba0abc8c9c1a07aa7c"
+    },
+    "cleanup/engram-identity-correction-native-registry-20260914-cleanup.json": {
+      "bytes": 2185,
+      "sha256": "0c1fc60d7d8a5e4d7730bf79920c3ff120c7a46ada7e9b5cd21662380468556c"
+    },
+    "cleanup/engram-identity-correction-regression-20260914-cleanup.json": {
+      "bytes": 2180,
+      "sha256": "05e914fa99a5f1c2c9dd812711dc03aab125f938b5f0b51c5ffea3611730de75"
+    },
+    "cleanup/engram-identity-correction-retry-evidence-green-20260914-cleanup.json": {
+      "bytes": 2190,
+      "sha256": "5b9910022fb4dde8139ba65338d922cedf27a77ce92fd88ed7c79ed77014dc27"
+    },
+    "cleanup/engram-identity-correction-retry-evidence-red-20260914-cleanup.json": {
+      "bytes": 2188,
+      "sha256": "09aef258f787214ad8d9a3d47e5461ed0648743264657312c812e8ee23c74746"
+    },
+    "cleanup/engram-identity-correction-split-evidence-green-20260914-cleanup.json": {
+      "bytes": 2190,
+      "sha256": "3e57c67ea772f3d45873db5990ba2aa15ef8ab3cb4ed398d4418c4a0c1b7bcf9"
+    },
+    "cleanup/engram-identity-correction-split-evidence-red-20260914-cleanup.json": {
+      "bytes": 2188,
+      "sha256": "13db5b63067c10145e9aad425380905952399525fe8412ac9d7828e9fe1a4264"
+    },
+    "gates/identity-client-binding-green-20260914.json": {
+      "bytes": 4216,
+      "sha256": "2071eab33158b35568942a11bc34bdacb44d19b40da3247ed7ef03e336392e38"
+    },
+    "gates/identity-client-binding-green-20260914.log": {
+      "bytes": 480,
+      "sha256": "3170c6fdf6d6953209261c32efd04429d9495d3e017941dbb3bae3994961fe96"
+    },
+    "gates/identity-client-binding-red-20260914.json": {
+      "bytes": 4216,
+      "sha256": "bf937d6b17cd4d899464b40767753063f697b9e2fae9f970d7cbe5bc3ce0fa60"
+    },
+    "gates/identity-client-binding-red-20260914.log": {
+      "bytes": 9230,
+      "sha256": "1e7b7bdfa5977b29660e730bfa9538d4880fea4263f1ff64924563f3e77a1dd9"
+    },
+    "gates/identity-client-first-green-20260914.json": {
+      "bytes": 4216,
+      "sha256": "e8bb8e03145b38ef674769a5bc48d2ebad9eea461543156cd12fa9727cff2d92"
+    },
+    "gates/identity-client-first-green-20260914.log": {
+      "bytes": 277,
+      "sha256": "b163dd63d7d7cad6bd574d494a9dfe771757e5318c275191cd4dba491a266ab8"
+    },
+    "gates/identity-client-first-red-20260914.json": {
+      "bytes": 4053,
+      "sha256": "919255b6532c621e399a7da03e0b41865d134bf18a2e0a1d6d625722930c2c2c"
+    },
+    "gates/identity-client-first-red-20260914.log": {
+      "bytes": 968,
+      "sha256": "4e0d37f234aac941d7cddb9028cf55faff0ba385a6c9ff2540d454435e531355"
+    },
+    "gates/identity-client-input-green-20260914.json": {
+      "bytes": 4216,
+      "sha256": "156aef0e1cafce8bdb8e7eaa285cbbb3de867e479fd409189d768c841197041b"
+    },
+    "gates/identity-client-input-green-20260914.log": {
+      "bytes": 670,
+      "sha256": "7ba6f1ecfd09d17a8bcf3586c141bff1a6a8931124b4d7aca442cf932fbd6d54"
+    },
+    "gates/identity-client-input-red-20260914.json": {
+      "bytes": 4216,
+      "sha256": "b73a4829da0fb82b1e5c7c524938055376bdd3b3799ac97d65978f51097ef286"
+    },
+    "gates/identity-client-input-red-20260914.log": {
+      "bytes": 6231,
+      "sha256": "cce69d248f09700605b07005920953a3015d559cc7a4516f86b6c92f38c8b210"
+    },
+    "gates/identity-client-package-green-20260914.json": {
+      "bytes": 4746,
+      "sha256": "ee580018148fda21edd038779e94969192599c67b98a73972121ad15af3bcf97"
+    },
+    "gates/identity-client-package-green-20260914.log": {
+      "bytes": 252,
+      "sha256": "7b696cc0688e04f41a21419e6e5bbfaec085cece47bb945e9e34cfc28c7eb896"
+    },
+    "gates/identity-client-package-red-20260914.json": {
+      "bytes": 4584,
+      "sha256": "74a5ace4e44ac1a1452eba1abec50cf938ca9cc2ee1533f2ae02c7c652f75310"
+    },
+    "gates/identity-client-package-red-20260914.log": {
+      "bytes": 3640,
+      "sha256": "8db8fb32308de8feee8904f07bae0801f922fa68f59ae6e6ee2a330425e3894a"
+    },
+    "gates/identity-client-python-regression-20260914.json": {
+      "bytes": 4727,
+      "sha256": "f5b8715e98bd69676242e8df3fe5014cabd012081d7b10a5133e6142a13c5b76"
+    },
+    "gates/identity-client-python-regression-20260914.log": {
+      "bytes": 37845,
+      "sha256": "6a824d1943d05bff0c68c8eea30411980fdebcc0b6cfac1273a90309efed4d95"
+    },
+    "gates/identity-correction-database-green-20260914.json": {
+      "bytes": 4873,
+      "sha256": "939a920b63c004b5ecc0fbdd4c3c94161c90f63192a5a5da8c84c118b23889be"
+    },
+    "gates/identity-correction-database-green-20260914.log": {
+      "bytes": 2691,
+      "sha256": "ca8b821af0d756279cd761a0542eab7911e2a5d0477ac84c786ed5c4fec15395"
+    },
+    "gates/identity-correction-db-harness-green-20260914.json": {
+      "bytes": 4756,
+      "sha256": "66af0b15bb01d786fbe0fa73226adbe2ba2d17587d5949f9ab667741bdbaad02"
+    },
+    "gates/identity-correction-db-harness-green-20260914.log": {
+      "bytes": 1391,
+      "sha256": "7dffcacaa984bbbe06b5374431de615de89853444096f5323efa129c45e31a5d"
+    },
+    "gates/identity-correction-db-harness-red-20260914.json": {
+      "bytes": 4793,
+      "sha256": "f5ea3a31f86ca3663da356d40baef8cb9ad5c67f65e41f16be0a873906fd9825"
+    },
+    "gates/identity-correction-db-harness-red-20260914.log": {
+      "bytes": 4586,
+      "sha256": "7156629c1811eaf8a2a2c984e07a4f78e7978cd052141190ac7266d87288515f"
+    },
+    "gates/identity-correction-evidence-green-20260914.json": {
+      "bytes": 3894,
+      "sha256": "e404009b68c2cff6d5caafa4e2c56e7d10c79f0823bbf2cac9ea5aa5cc1acddc"
+    },
+    "gates/identity-correction-evidence-green-20260914.log": {
+      "bytes": 991,
+      "sha256": "2b0427466140729a3ea348389c0d5b65531f634719f6dd5567b9ba9d61596492"
+    },
+    "gates/identity-correction-evidence-red-20260914.json": {
+      "bytes": 3770,
+      "sha256": "2bc50e10c197eb80e7cf82283e7d2d89292b11d35fb9544b51a784086269ea24"
+    },
+    "gates/identity-correction-evidence-red-20260914.log": {
+      "bytes": 15956,
+      "sha256": "3f90cbd365e3bcb82aa268552e2c9cfd2b524736ee877fb6b59855980ebcada7"
+    },
+    "gates/identity-correction-http-green-20260914.json": {
+      "bytes": 3492,
+      "sha256": "d794cf93832e5d3baff62da1b23c1cb6bbe0d922a6afb1966d6588fbc9f6f2ff"
+    },
+    "gates/identity-correction-http-green-20260914.log": {
+      "bytes": 979,
+      "sha256": "fa67015ca9661839933ca9a0728cf55f56191fcb6c7423d262d9dc5f66c28188"
+    },
+    "gates/identity-correction-installed-green-20260914.json": {
+      "bytes": 4771,
+      "sha256": "62e0a678c06d4aa5e19ebfe38a7ae8dfe6217bcf14a27910b287626650b82f6b"
+    },
+    "gates/identity-correction-installed-green-20260914.log": {
+      "bytes": 969,
+      "sha256": "3dac0082088e493141b7bdc53551db6fb3412c5cf004b8546f4ba5c977c0bb58"
+    },
+    "gates/identity-correction-installed-red-20260914.json": {
+      "bytes": 4538,
+      "sha256": "f54cb7c5d74f047b6c8e0cbd3f49316d1c95eaf53d76d67377fce0ec92c706b5"
+    },
+    "gates/identity-correction-installed-red-20260914.log": {
+      "bytes": 10618,
+      "sha256": "1247ad974d468a2fff5a15f07f7b157c764b22374fe2fa47a18b91ebaca30613"
+    },
+    "gates/identity-correction-native-registry-20260914.json": {
+      "bytes": 3158,
+      "sha256": "bb336a0743e16eae564bf097a13f5356bc25ae462cdc5c181008e635cec53ff7"
+    },
+    "gates/identity-correction-native-registry-20260914.log": {
+      "bytes": 982,
+      "sha256": "1573e04633595ffe1812cb8aaa4c4e8df2a9b94a8cce80574a016fd5cb403340"
+    },
+    "gates/identity-correction-regression-20260914.json": {
+      "bytes": 4914,
+      "sha256": "bf04ac4122e2867d6c21691cfffe45f72197b866bcaf60749698e03b8f6a47d5"
+    },
+    "gates/identity-correction-regression-20260914.log": {
+      "bytes": 9363,
+      "sha256": "2d3117dc16bb3d4362bd7c3220d46ae5831d49dba1ea0bc8726768da95977c68"
+    },
+    "gates/identity-correction-restart-ownership-20260914.json": {
+      "bytes": 4756,
+      "sha256": "192e1d37a7ded72e5a66356f8dcd97c1e89470ee2ef12252e2463df17e5470d6"
+    },
+    "gates/identity-correction-restart-ownership-20260914.log": {
+      "bytes": 1391,
+      "sha256": "25176f2a54879b5e5eabae2649c9d9cd63dbd47e9c1dc1e2e686dac8ff411e63"
+    },
+    "gates/identity-correction-retry-evidence-green-20260914.json": {
+      "bytes": 4006,
+      "sha256": "4557940f877ae84800629a78bb5a61932b6c8c1558b2dd3a3b32c233b80773ad"
+    },
+    "gates/identity-correction-retry-evidence-green-20260914.log": {
+      "bytes": 1003,
+      "sha256": "caeff77af225e9b110b2394e81d937ba4c2b534bb1a4a537763e480723d325e1"
+    },
+    "gates/identity-correction-retry-evidence-red-20260914.json": {
+      "bytes": 3900,
+      "sha256": "b3ecfa0928aea4170601771deb200fc6b35f41e34ccc473d0e6d66c3455c8877"
+    },
+    "gates/identity-correction-retry-evidence-red-20260914.log": {
+      "bytes": 16026,
+      "sha256": "46768a9c27aa1a524443303ac73a26a3f94520f429b87731899221505181a14e"
+    },
+    "gates/identity-correction-split-evidence-green-20260914.json": {
+      "bytes": 4003,
+      "sha256": "2700fff3ab6234e90b561e6e955e616b9999349dffc9c84095ec25a91843b640"
+    },
+    "gates/identity-correction-split-evidence-green-20260914.log": {
+      "bytes": 997,
+      "sha256": "03153c7bd12e5689e245c21d7db5b712b92b8eb33bb57004347419a172fc738a"
+    },
+    "gates/identity-correction-split-evidence-red-20260914.json": {
+      "bytes": 4003,
+      "sha256": "8df5aa824362c9618e792d7d9b93c4d0fbb3997d350ba765cafd3abb0b15fcae"
+    },
+    "gates/identity-correction-split-evidence-red-20260914.log": {
+      "bytes": 16009,
+      "sha256": "a402f369e93ac86bb2c1145bdbaec93e244547d172860a475a809da8d9dd0320"
+    }
+  }
+}

@@ -17045,3 +17045,41 @@ the report/ledger additions. Of 49 exactly recorded full-gate volumes, four
 were already absent and 45 unused volumes were removed without force; all
 49 names are confirmed absent. Source bind mounts and unrelated resources
 are preserved. The report and private archive retain exact cleanup evidence.
+
+## 2026-09-14 — Native HUMAN identity correction and installed SDK
+
+The separate native correction branch consumes a newly signed HUMAN review of
+an immutable import. One original SAME mapping can become UNRESOLVED through
+canonical compensating history while preserving its observed Entity, original
+acquisition, MODEL assessment, Claims and receipt. Current controller, HUMAN,
+source, evidence and consent checks remain required. Three real RED/GREEN loops
+close missing HUMAN evidence reads, retry repair and substituted Split evidence.
+The ten-case PostgreSQL regression passes in 541.529 seconds.
+
+The Python client reuses the existing transport and mapping validator, binds the
+result to the caller's prior mapping and reviewed intent, and is included in the
+private package. All 216 Homewalk Python tests pass in 96.071 seconds. Installed
+SDK/fresh-process acceptance passes in 70.359 seconds, including public review
+admission, committed-response loss, exact retry, a new receiver PID, unchanged
+original import and controller revocation. The actual PostgreSQL restart variant
+passes in 79.043 seconds with observed outage, retained cluster/database, no
+reseeding and HUMAN REVIEW revocation returning 403. The ten restart ownership
+checks pass, with a Docker refusal stub protecting mixed-selector tests.
+
+The task report `E-05-homewalk-identity-correction-20260914.md` links a verified
+61-file, 24-run narrow evidence archive and records every RED and its scope.
+Final root gates, independent review and consumer publication remain pending.
+Further identity corrections, positive physical qualification and Homewalk-owned
+joint LOOP-A/B acceptance remain open. The new owned test volumes are absent;
+the active main checkout and original Homewalk compatibility tuple are retained.
+
+Root-gate preparation retains six exact terminal runs and 12 verified files.
+Formatting passes in 5.123 and 4.529 seconds. Lint exposes and then clears two
+MkDocs links and seven production Clippy findings; the next all-targets pass
+finds eight test-fixture diagnostics. The shared fixture builder now boxes its
+large preparation future. Complete owner transactions and acceptance journeys
+keep their ordered checks with local documented length exceptions. Targeted
+Inspector Clippy passes in 59.446 seconds, including the shared correction tests.
+No history assertion, authorization check or contract behavior is removed.
+The native correction report retains the failed gates and their fixes; final
+fixed-commit root checks, independent review and consumer publication remain open.

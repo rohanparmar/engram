@@ -64,7 +64,7 @@ async fn admit_second_capture(all: &Value, run: &mut Run) {
     ));
 }
 
-fn second_inputs(
+pub(super) fn second_inputs(
     all: &Value,
     target: Uuid,
     decision: i32,

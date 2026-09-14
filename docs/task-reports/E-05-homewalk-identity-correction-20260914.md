@@ -1,0 +1,167 @@
+# E-05: Native HUMAN identity correction and installed client
+
+Status: implementation candidate; root gates, independent review and published
+consumer pin pending. Branch `task/E-05-homewalk-identity-correction-20260914`,
+base `9cd0d19f225fbc1b6005b88c65c18f6eac13c5af`. The user-assigned Engram
+integration objective and [campaign approvals](../campaigns/persistent-memory/APPROVALS.md)
+authorize this bounded slice despite M2-010 and its M2-001/M2-009 dependencies
+remaining TODO. This report does not change their acceptance status.
+
+## Implemented behavior
+
+An already admitted, separately signed HUMAN `HomewalkReviewReceipt` can
+reverse an original native SAME mapping to UNRESOLVED. The public operation is
+`POST /v2/homewalk/imports/{import_id}/identity-reviews/{review_event_id}`,
+with an empty body, current IMPORT capability and the existing
+`engram.homewalk-identity/v1` contract header. Its binary result is the existing
+`HomewalkEntityMapping`. Exact setup and SDK arguments are maintained in
+`specs/homewalk-demo/v1/native-import-client.md`, under "Native identity review
+consumption", and `api/homewalk-import-v2.openapi.yaml` at the repository root.
+
+The receiver reopens the immutable original import, actual source material,
+MODEL assessment, current consent and separately authenticated HUMAN review.
+It preserves the observed Entity and original import command/receipt, appending
+the canonical Split, new hypothesis/resolution and signed mapping effect in one
+transaction. Existing Entity/IdentityWorkflow owners and the approved bounded
+[correction composition](../rfcs/proposed-atomic-identity-correction.md) remain
+authoritative. Prior Events, evidence, probabilities and Claims are not rewritten.
+
+The correction's HUMAN Event must retain the exact original MCAP selector. The
+reader validates its original signed wire, normalization index, canonical
+Segment, admission parents and Event-to-Segment association. The Split must name
+that exact Segment; substituting a different valid Segment is denied. A retry
+cannot recreate a missing association in an existing normalization. The shared
+normalization reader and writer now use the same existing-state validator.
+
+Retained HUMAN Events are reopened under their originally admitted full schema
+registry. Reconstructing a single-entry registry changed its admission identity
+and rejected valid retained reviews; the fix preserves the original registry,
+exact payload family and wire bytes.
+
+The installed Python operation is
+`engram.homewalk_identity_client.consume_native_identity_review`. It requires
+the new review payload and original mapping as caller expectations, checks
+response correlation, and returns immutable bytes with a fresh typed mapping
+view. It reuses the current loopback transport, deadlines and typed failures.
+No automatic retry or authority-bearing result cache is added. The existing
+mapping shape validator is shared with import receipt validation.
+
+## Observed validation
+
+The narrow receipts and full logs in this section are retained in the verified
+[narrow evidence archive](../campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz)
+and its [manifest](../campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json).
+The archive contains 24 terminal runs and 61 individually verified files;
+SHA-256 `e2ca2fa205a98e978457bc6d7013229f9d1f7aa25ef6143b37dbf3738c4968c2`.
+Every run records its exact command, HEAD, working-source digest and log digest.
+Source remained unchanged during each recorded run. These are staged WIP checks,
+not a substitute for the final root gate or Homewalk-owned acceptance.
+
+| Check | Observed result |
+| --- | --- |
+| Native canonical correction after retained-registry repair | PASS, 115.136 s |
+| Public HTTP correction, immutable import, exact retry and controller revocation | PASS, 85.072 s |
+| Missing HUMAN association on read | RED 72.638 s; GREEN 91.314 s |
+| Retry must refuse missing HUMAN association without repair | RED 73.039 s; GREEN 76.487 s |
+| A different valid Split evidence Segment must be denied on read and retry | RED 71.761 s; GREEN 83.313 s |
+| Ten PostgreSQL normalization/correction regressions, including concurrent normalization | PASS, 541.529 s |
+| SDK response binding, local input binding and exact retry/current denial | Separate RED/GREEN loops; three final test cases PASS in 7.206 s |
+| SDK package source inclusion | RED 0.167 s; GREEN 0.134 s |
+| Installed SDK and actual configured receiver journey | Initial failure 76.630 s; PASS 70.359 s after package inclusion |
+| Complete Homewalk Python regression | 216 tests PASS, 96.071 s |
+| Restart selector guard | RED 4.680 s; all ten ownership checks GREEN 0.135 s |
+| Actual PostgreSQL and receiver restart with installed SDK | PASS, 79.043 s |
+| Ownership checks with a Docker refusal stub for mixed selectors | Ten tests PASS, 0.137 s |
+
+The installed journey first admits the signed review through the public review
+route. A relay drops the real receiver's response only after commit; the first
+SDK process emits no success bytes and reports unknown outcome. A fresh process
+retries the same import/review IDs and recovers the exact committed bytes. Another
+fresh process does the same after the receiver's PID changes. The original import
+receipt is still byte-identical. The controller-revocation variant returns 403.
+
+The dedicated database variant additionally observes PostgreSQL stopped and its
+loopback endpoint refusing connections. After restart, its postmaster timestamp
+changes while cluster identifier `7685463791302578203` and database OID `23490`
+remain unchanged. The installed client recovers the same correction without
+reseeding. Revoking the HUMAN REVIEW grant returns 403 with empty client stdout
+and unchanged canonical inventory. The original import remains REVIEW_PENDING;
+no accepted Belief or qualified physical observation is claimed.
+
+The initial installed test reached public review admission, then failed because
+its child did not produce the expected typed result. A separate package staging
+RED proved that the new SDK module was absent from the distribution. Adding that
+canonical module to the existing builder made both package and actual receiver
+journeys pass. This is not recorded as a receiver qualification defect.
+
+## Root-gate preparation
+
+The first root format run passed in 5.123 seconds; formatting after the production
+lint repairs passed in 4.529 seconds. Root lint exposed two invalid MkDocs links
+(37.606 seconds), then seven production Clippy findings (253.248 seconds), then
+eight findings in correction tests included by Inspector (192.202 seconds).
+The documentation now uses repository paths for files outside the published docs.
+Explicit imports, a paired predecessor mapping argument, a simpler equivalent
+boolean and removal of a redundant struct default address the production findings.
+The long owner transactions and two complete acceptance journeys carry local,
+reasoned length exceptions, following the adjacent canonical-owner convention.
+Boxing the shared fixture preparation future fixes the oversized test futures
+without changing their assertions.
+
+The targeted command
+`cargo clippy -p engram-inspector-api --all-targets --locked -- -D warnings`
+passes in 59.446 seconds under the managed toolchain/dependency environment.
+The exact six terminal commands, receipts and logs are retained in the verified
+[preparation archive](../campaigns/persistent-memory/evidence/native-identity-correction-review-preparation-20260914.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/native-identity-correction-review-preparation-20260914.manifest.json):
+12 files, SHA-256
+`97b1b36b87c62b41d9145f0ccfd481ddafeac44495c0a1fbffe052751920e7cd`.
+Final fixed-commit root gates and both independent review axes remain pending.
+
+## Compatibility, safety and provenance
+
+The change adds one local HTTP operation and Python decoder/client using existing
+protobuf contracts. No historical migration, generated binding, stable EMP
+release, schema version, retention rule or consent policy changes. Unsupported
+transitions remain typed refusals. Controller authentication precedes path/body
+interpretation; current HUMAN REVIEW, source, evidence and consent are rechecked
+before commit. A response grants no later read or evidence permission.
+
+The package remains private `engram-native-import-client` version `0.1.0-dev.0`,
+using existing pinned dependencies and their existing provenance. No dependency
+or model weight was added. Tests reuse the repository's synthetic native fixture
+and recorded model assessment. Fresh processes exercise public HTTP/SDK calls;
+dedicated negative fixtures corrupt only owned disposable databases and restore
+guards before invoking the public consumer.
+
+Each observed test resource was retired after terminal evidence. The mixed-
+selector RED created an ordinary disposable database before the missing selector
+was registered. Its exact anonymous volume was recovered from Docker unmount/
+destroy events and creation time, then removed after container absence and zero
+references were verified. The unit test now shadows Docker with a refusal stub
+so a future regression cannot create resources. The actual restart case uses
+the existing labelled ownership protocol and verifies container/volume removal.
+
+Only the main Engram checkout remains. Before SDK work, all 26 then-changed files
+were archived and verified in the private `engram-validation-20260914` checkpoint.
+No Homewalk-owned code or paused phone state was changed. The acknowledged
+producer tuple remains `3def75f / 29ffae6 / 58e01bc`; the producer handoff still
+has no actual HUMAN teaching or joint LOOP-A/B PASS.
+
+## Remaining work
+
+- Run and retain final `just fmt`, `just lint`, `just test` and both independent
+  review axes; publish a source/package/contract pin and consumer handoff.
+- Complete further correction cycles, alternative-target corrections and the
+  remaining hostile-history validation. Multiple mappings per correction import
+  and CONFIRM_NEW correction remain unsupported by this candidate.
+- Implement positive scoped observation qualification and observation reads.
+  NativeQualificationUnavailable and ModelQualificationUnavailable remain;
+  configuration hashes do not supply empirical clock/frame/model evidence.
+- Obtain Homewalk-owned joint evidence for real producer input, arbitrary
+  object/place teaching, second observation/history, exact evidence, ambiguity,
+  corrections/reversals, revocation and a fresh conversational consumer.
+
+The previously published image-history full test at `d56999c0` does not qualify
+this native correction implementation. The complete integration goal remains
+active and unverified.

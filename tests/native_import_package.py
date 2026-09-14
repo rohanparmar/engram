@@ -30,6 +30,7 @@ class NativeImportPackageTests(unittest.TestCase):
             self.assertEqual(manifest["contract_version"], "engram.native-import-package/v1")
             paths = {item["source"] for item in manifest["files"]}
             self.assertIn("python/engram/homewalk_client.py", paths)
+            self.assertIn("python/engram/homewalk_identity_client.py", paths)
             self.assertIn("python/engram/homewalk_client_cli.py", paths)
             self.assertIn("python/engram/homewalk_source_evidence_client.py", paths)
             self.assertIn("python/engram/homewalk_source_evidence_cli.py", paths)

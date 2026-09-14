@@ -6,6 +6,68 @@ It is an unreleased E-15 subset, not a new wire version or the Homewalk bridge.
 The generated protobuf messages and existing closed request/receipt validators
 remain canonical. Server owners derive scope and identity and recheck authority.
 
+## Native identity review consumption (implementation candidate)
+
+The configured native writer accepts an already admitted, separately signed
+`HomewalkReviewReceipt` at
+`POST /v2/homewalk/imports/{import_id}/identity-reviews/{review_event_id}`.
+Send current `X-Engram-Import-Capability`,
+`X-Engram-Homewalk-Contract: engram.homewalk-identity/v1`, and an empty body.
+The [v2 transport contract](../../../api/homewalk-import-v2.openapi.yaml)
+defines its canonical UUIDs, deadlines and typed failures. Successful responses
+are the existing binary `HomewalkEntityMapping`, with no-store and the same
+contract header. No caller supplies newly allocated canonical IDs.
+
+The current consuming path reverses one mistaken original SAME mapping to
+UNRESOLVED. The new HUMAN review names the original review in
+`supersedes_review_event_id`, retains its candidate/source binding and signs
+the exact original MCAP evidence reference in its Event envelope. The receiver
+reopens the original admission registry, source policy, bytes and consent,
+holds the correction author's current REVIEW and controller IMPORT grants,
+and appends a canonical Split, new hypothesis/resolution and signed mapping
+effect. The observed Entity and immutable original import receipt remain intact.
+
+Repeat the same import/review IDs after an uncertain POST outcome. A fresh
+authorized retry returns the same mapping effects. The canonical identity
+workflow exposes both the compensated old hypothesis and the new unresolved
+case, while the existing native identity report returns UNRESOLVED. Read and
+evidence permissions remain separate; a previous response grants neither.
+
+The Python candidate exposes
+`engram.homewalk_identity_client.consume_native_identity_review`:
+
+```python
+corrected = consume_native_identity_review(
+    api_base,
+    import_capability,
+    import_id,
+    review_event_id,
+    review_receipt_wire,
+    previous_mapping_wire=previous_mapping_wire,
+)
+mapping = corrected.mapping
+```
+
+`review_receipt_wire` is the already signed review's `HomewalkReviewReceipt`
+payload, and `previous_mapping_wire` is the original import's returned
+`HomewalkEntityMapping`. They are local expectations; the POST remains empty.
+The client checks the returned producer, candidate, observed Entity, source IDs,
+review, alternatives, decision and predecessor mapping. It returns immutable
+`original_wire` with a fresh typed `.mapping` view, uses the existing loopback
+transport and 35-second maximum deadline, and never retries automatically.
+An `ImportClientError` with `outcome_unknown=True` requires reconciliation with
+the same IDs and expectations. A later call always checks current authorization.
+These projection/body decoders never reserialize retained signed Events.
+
+This candidate has receiver-owner, HTTP, installed SDK, committed-response-loss,
+actual receiver/database restart and current-authority PostgreSQL proof; the
+[task report](../../../docs/task-reports/E-05-homewalk-identity-correction-20260914.md)
+retains exact source/run identities. Further correction cycles,
+alternative-target corrections and complete hostile
+history validation remain in progress. It is not yet a published native-review
+consumer pin or positive physical-observation qualification. The personal
+image-teaching correction operations below remain separately versioned.
+
 ## HUMAN image teaching client
 
 `engram.homewalk_image_teaching_client` exposes these separately selected local

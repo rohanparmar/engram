@@ -13,6 +13,7 @@ mod aa9_source;
 mod app_source;
 mod human_teaching;
 mod human_teaching_resolution;
+pub(crate) use human_teaching_resolution::retained_human_event;
 mod image_correction;
 mod image_teaching;
 pub(crate) mod imports;

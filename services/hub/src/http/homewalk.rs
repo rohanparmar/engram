@@ -3,6 +3,7 @@
 mod aa9_source;
 mod app_source;
 mod human_claim;
+mod identity_review;
 mod image_correction;
 mod image_teaching;
 mod source_evidence;
@@ -227,6 +228,10 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
                 );
         }
         router = router
+            .route(
+                "/v2/homewalk/imports/{import_id}/identity-reviews/{review_event_id}",
+                post(identity_review::consume).layer(Extension(Arc::clone(&native))),
+            )
             .route(
                 "/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}",
                 post(human_claim::append).layer(Extension(Arc::clone(&native))),

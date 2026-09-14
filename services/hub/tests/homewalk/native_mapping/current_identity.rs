@@ -151,6 +151,7 @@ pub(super) async fn ready_same_from(all: Value) -> (Value, Run, HomewalkImportRe
     proposed_claims::create_place(&all).await;
     let first =
         HomewalkImportReceipt::decode(reconcile(&mut run).await.unwrap().as_slice()).unwrap();
+    assert_eq!(first.entity_mappings.len(), 1, "initial import: {first:?}");
     let target = Uuid::from_slice(&first.entity_mappings[0].observed_entity_id).unwrap();
     let second = HomewalkImportReceipt::decode(
         second_view::second_view(
@@ -180,3 +181,6 @@ mod corruption;
 
 #[path = "current_identity/rechecks.rs"]
 mod rechecks;
+
+#[path = "current_identity/correction.rs"]
+pub(crate) mod correction;

@@ -6,6 +6,9 @@ use native_mapping::human_teaching_claims::{admit_assertion, create_place, teach
 const WRITER_FILE: &str = "ENGRAM_HUB_LOCAL_NATIVE_IDENTITY_WRITER_FILE";
 const WRITER_SHA: &str = "ENGRAM_HUB_LOCAL_NATIVE_IDENTITY_WRITER_SHA256";
 
+#[path = "memory/identity_correction.rs"]
+mod identity_correction;
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
 async fn configured_native_receiver_creates_mapping_and_human_teaching_after_restart() {

@@ -14,13 +14,14 @@ restart_selector="native_startup::cold_client::native_installed_client_reconcile
 image_restart_selector="native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart"
 personal_restart_selector="native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart"
 correction_restart_selector="native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart"
+native_identity_restart_selector="native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart"
 restart_owner=""
 restart_descriptor=""
 build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
-  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$correction_restart_selector" ]]; then
+  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$correction_restart_selector" || "$selected" == "$native_identity_restart_selector" ]]; then
     (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
     restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
     restart_volume="${restart_owner}-data"
@@ -263,6 +264,8 @@ test_target_for() {
       |native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller \
       |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
       |native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart \
+      |native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart \
+      |native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart \
       |native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies \
       |native_startup::operator::operator_registers_explicit_local_scope_without_policy_or_consent \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
@@ -922,6 +925,7 @@ default_tests=(
   native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller
   native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range
   native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart
+  native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart
   native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies
   native_startup::operator::operator_registers_explicit_local_scope_without_policy_or_consent
   native_startup::native_startup_process_preserves_review_pending_across_restart
@@ -1136,7 +1140,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
       "$acceptance_test" -- --exact --ignored --test-threads=1
     )
   fi
-  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" || "$acceptance_test" == "$personal_restart_selector" ]]; then test_command+=(--show-output); fi
+  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" || "$acceptance_test" == "$personal_restart_selector" || "$acceptance_test" == native_startup::memory::identity_correction::* ]]; then test_command+=(--show-output); fi
   if ! test_output="$(python3 "$repo_root/tests/site-ledger/build_identity.py" run \
     "$repo_root" "$build_identity_state" -- "${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2

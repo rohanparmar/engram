@@ -201,19 +201,19 @@ async fn retain_segment(
     if visible.get::<_, Vec<u8>>(0) != wire {
         return Err(Error::Corrupt);
     }
+    // An existing normalization and its association were committed atomically.
+    // Missing or changed parents are corruption, including on an exact retry.
+    if let Some(segment) =
+        existing::existing_segment(tx, context, source, wire, selector, resolved).await?
+    {
+        return Ok(segment);
+    }
     let metadata = segment_metadata(event, ordinal, wire, selector, resolved);
-    let existing = tx.query_opt("SELECT evidence_segment_id FROM engram.homewalk_identity_evidence WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND source_event_id=$4 AND reference_ordinal=$5",
-        &[&tenant,&site,&context.purpose(),&event,&ordinal]).await.map_err(database)?;
-    let segment = if let Some(row) = existing {
-        row.get(0)
-    } else {
-        let id = Uuid::now_v7();
-        tx.execute("INSERT INTO engram.evidence_segments (evidence_segment_id,tenant_id,site_id,evidence_id,channel_or_topic,purpose_scope,metadata) VALUES ($1,$2,$3,$4,$5,ARRAY[$6::text],$7)",
-            &[&id,&tenant,&site,&evidence_id,&resolved.topic(),&context.purpose(),&metadata]).await.map_err(database)?;
-        tx.execute("INSERT INTO engram.homewalk_identity_evidence (tenant_id,site_id,purpose,purpose_scope,source_event_id,reference_ordinal,evidence_segment_id) VALUES ($1,$2,$3,ARRAY[$3::text],$4,$5,$6)",
-            &[&tenant,&site,&context.purpose(),&event,&ordinal,&id]).await.map_err(database)?;
-        id
-    };
+    let segment = Uuid::now_v7();
+    tx.execute("INSERT INTO engram.evidence_segments (evidence_segment_id,tenant_id,site_id,evidence_id,channel_or_topic,purpose_scope,metadata) VALUES ($1,$2,$3,$4,$5,ARRAY[$6::text],$7)",
+        &[&segment,&tenant,&site,&evidence_id,&resolved.topic(),&context.purpose(),&metadata]).await.map_err(database)?;
+    tx.execute("INSERT INTO engram.homewalk_identity_evidence (tenant_id,site_id,purpose,purpose_scope,source_event_id,reference_ordinal,evidence_segment_id) VALUES ($1,$2,$3,ARRAY[$3::text],$4,$5,$6)",
+        &[&tenant,&site,&context.purpose(),&event,&ordinal,&segment]).await.map_err(database)?;
     let exact = tx.query_opt("SELECT 1 FROM engram.evidence_segments WHERE tenant_id=$1 AND site_id=$2 AND evidence_segment_id=$3 AND evidence_id=$4 AND channel_or_topic=$5 AND purpose_scope=ARRAY[$6::text] AND metadata=$7
         AND start_time IS NULL AND end_time IS NULL AND frame_start IS NULL AND frame_end IS NULL AND region_2d IS NULL AND region_3d IS NULL AND coordinate_frame IS NULL AND transcript_span IS NULL",
         &[&tenant,&site,&segment,&evidence_id,&resolved.topic(),&context.purpose(),&metadata]).await.map_err(database)?;

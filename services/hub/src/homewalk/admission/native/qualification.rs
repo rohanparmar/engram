@@ -295,14 +295,8 @@ impl NativeImportOwner {
                         mapping,
                     )
                     .await?;
-                if result.0 != IdentityCheckState::Unavailable {
-                    let retained = mapping.ok_or(Error::AccessDenied)?;
-                    review_hypothesis = Some(
-                        uuid::Uuid::from_slice(&retained.identity_hypothesis_id)
-                            .map_err(|_| Error::AccessDenied)?,
-                    );
-                }
-                result
+                review_hypothesis = result.2;
+                (result.0, result.1)
             } else {
                 (
                     match engram_core::proto::HomewalkReviewDecision::try_from(
