@@ -16886,3 +16886,76 @@ phases require unexpired read grants and unchanged canonical inventories.
 No production contract, authority, deadline or original source bytes change.
 Actual personal conversational proof, final gates and frozen review remain
 pending; physical qualification and joint LOOP-A/B are not inferred.
+
+## 2026-09-14 — E-05 full-gate infrastructure receipts
+
+Two supervised full attempts preserve clean source 97c3b776 before and after
+execution. The first ends exit 130 after 2,279.572 seconds when the owned Docker
+build stalls in the credential helper. A private anonymous client configuration
+builds the same public pinned image without modifying user credentials. The
+next full attempt ends exit 1 after 2,454.298 seconds: Docker VM kernel evidence
+identifies an out-of-memory kill of the exact projection-test PostgreSQL process,
+followed by dockerd. Both terminal receipts and log hashes are retained in the
+fresh-agent task report. A supported Desktop restart restores Docker, and the
+interrupted projection case passes unchanged in 0.29 seconds. No source fix,
+limit change, global cleanup or full-gate pass is inferred from that narrow
+recovery. PR #235 has been corrected from running to failed; full validation
+and joint LOOP-A/B acceptance remain open.
+
+## 2026-09-14 — E-05 repeated VM OOM and resource adjustment
+
+Clean 748152bf full validation ends exit 125 after 2,528.080 seconds, after 415
+regular site-ledger cases, two actual database-restart cases and 13 projection
+cases complete. Docker fails to start the next owned projection container; the
+guest kernel confirms another global OOM kill of dockerd. The task report
+retains the exact terminal receipt and kernel/log hashes. With no containers
+running, Docker Desktop's memory setting is raised from 8092 MiB to 16384 MiB
+through its supported UI and the VM restarts. The engine reports
+16,746,119,168 bytes of guest memory. Source, deadlines, stopped containers,
+volumes, credentials and other settings remain unchanged. Full validation will
+retry with this headroom; no root-cause repair, full PASS or joint acceptance
+is inferred from the resource change.
+
+## 2026-09-14 — E-05 terminal fresh-consumer full gate
+
+The full root test passes at clean a074e885 with the recorded 16384 MiB Docker
+setting: exit 0 after 3835.227 seconds, identical clean source before/after,
+and terminal Foundation completion. All 415 ordinary site-ledger cases, both
+actual database-restart cases, 35 projection cases, telemetry, four-language
+conformance and 256 property cases pass. The task report retains the command,
+terminal receipt and log SHA256
+`05f0646117b65781cb869ee6d470b7ab4a96d4045edf5633633be84a0a5167e7`,
+along with the optional persistent-demo integration skip and mise platform
+entry skips. Earlier infrastructure failures remain recorded. This pass
+validates the larger-memory environment, not an OOM root-cause repair,
+physical qualification, personal-profile acceptance or joint LOOP-A/B.
+
+## 2026-09-14 — Personal conversational and terminal full-root proof
+
+Both frozen review axes at b5ed0863 return zero findings. Two new conversational
+consumers pass through the configured personal receiver and installed SDK in
+282.142 seconds: three authorized query/evidence calls preserve HUMAN PROPOSED
+testimony and zero initial confidence; the independent second conversation
+returns only the current public denial after separate read-grant revocation.
+The task report retains exact source/package/audit/evidence identities, phase
+timing, immutable inventories, cold restart and narrowly owned resource cleanup.
+A verified 36-file private archive retains the run without adding private
+capture, package or raw model artifacts to Git.
+
+The full root test then passes at the same clean b5ed0863 pin in 4521.923 seconds,
+with identical clean source before/after and log SHA256
+`8dc1395d2d81746a8c9cbc4f2871c4e59e1d440ed27dfe9391db3bccaac22393`.
+All 419 ordinary site-ledger cases, three actual database-restart cases, 35
+projection cases, telemetry, four-language conformance and 256 property cases
+pass. Optional persistent-demo integration and platform-entry skips remain
+explicit in the report. The base branch's terminal documentation is merged
+while preserving both exact ledger histories; runtime and SDK bytes stay at
+the tested pin. Physical/empirical qualification, personal correction/reversal,
+a second personal object and Homewalk-owned joint LOOP-A/B remain unverified.
+
+The documentation merge passes root fmt (4.683 s) and root lint (84.978 s),
+with stable before/after source identity and exact log hashes in the task
+report. Full-root evidence remains the clean b5ed0863 run; the merge changes
+only four documentation/evidence files. Both original ledger histories and
+the incoming fresh-agent report are verified, and review archive readback
+matches both original reports. No physical or joint acceptance status changes.

@@ -241,3 +241,95 @@ Root lint also passes in `/tmp/engram-fresh-agent-lint-cache-fix.log`
 qualification retain the separately documented environment/opt-in limitations;
 the full test is run through the frozen ci/docs/conformance environment with
 package integration explicitly enabled. Corrected full validation remains open.
+
+## Terminal full-gate follow-up, 2026-09-14
+
+The source remained clean at `97c3b776c8c788ea48999f7077edb2db330d851c`
+through both supervised full attempts below. Neither is a full-gate pass.
+
+- `/tmp/engram-durable-gates-20260913/fresh97.json` ended with exit 130
+  after 2,279.572 seconds. Its database-image build stalled inside the Docker
+  credential helper; an independent five-second helper check also timed out
+  while the daemon responded. Only the exact owned helper/build processes were
+  terminated. Log SHA256:
+  `a42d8447ff7b834d859ee3664e334c2bba8c8f46f91d80aa1baab5de8439297e`.
+- A private anonymous Docker client configuration built the same pinned public
+  database image successfully without changing user credentials or configuration.
+  `/tmp/engram-durable-gates-20260913/fresh97-anonymous-20260914.json`
+  then ended with exit 1 after 2,454.298 seconds. Log SHA256:
+  `89665c894cda3266979a608fc0d3610ca4386b8607c05d2cace473d2fff3ee90`.
+  During migration 0032 for
+  `legacy_history_cannot_supply_unbound_json_provenance`, the owned PostgreSQL
+  container stopped. Docker VM kernel logs identify a global out-of-memory kill
+  of that exact container's PostgreSQL process, followed by dockerd. This is
+  recorded in `/tmp/engram-docker-oom-kernel-20260914.json`; the deeper cause of
+  the VM's memory accumulation is not established.
+
+The supported `docker desktop restart --timeout 45` restored the daemon.
+The exact interrupted projection case passed unchanged in 0.29 seconds via
+`bash -x tests/homewalk_demo/projection_guard_postgres.sh legacy_history_cannot_supply_unbound_json_provenance`,
+retained in `/tmp/engram-projection-legacy-trace-recovered-20260914.log`.
+No runtime fix, resource-limit increase, timeout relaxation, global prune,
+factory reset or unrelated volume deletion was used. PR #235 now reports the
+terminal failure and recovered narrow result. A complete successful root gate
+and physical/qualified/Homewalk-owned joint acceptance remain unverified.
+
+## Repeated Docker OOM and validation headroom, 2026-09-14
+
+The next full run preserved clean source
+`748152bf0342b6a7a514c726f9f1dff42a7cbea7` before and after execution. It
+finished with exit 125 after 2,528.080 seconds, recorded in
+`/tmp/engram-durable-gates-20260913/fresh748-clean-vm-20260914.json`; log SHA256
+`b4b900e916300608d101e69a22b5433dd797f7a39d45555b2041183ba715271c`.
+All 415 regular site-ledger cases, both actual database-restart cases and 13
+projection cases completed. Docker returned unexpected EOF / HTTP502 while
+starting the next owned container for
+`legacy_history_cannot_supply_unbound_json_provenance`; that assertion did not
+run. The guest kernel records a global OOM kill of dockerd at
+2026-09-13T20:54:57Z. The retained 59-entry excerpt is
+`/tmp/engram-docker-second-oom-kernel-20260914.json`, SHA256
+`722e5de1c79b1c4378f859e437ced1f09f2681900ca87c8f896200d446da88e0`.
+
+After verifying no containers were running, the supported Docker Desktop UI
+changed its memory setting from 8092 MiB to 16384 MiB and applied a VM restart.
+At 2026-09-14T08:52:22Z the engine reported 16,746,119,168 bytes of guest memory,
+18 CPUs, no running containers and the same two stopped containers. The
+resource receipt is `/tmp/engram-docker-16g-resource-state-20260914.json`.
+Existing containers, volumes, credentials, other resource settings, source code
+and test deadlines were preserved. More memory is an environment workaround
+awaiting validation; it does not establish the deeper cause of accumulated VM
+memory or a full-gate pass. PR #235 records the terminal failure. A complete
+retry follows serialized personal-runtime checks; joint acceptance remains open.
+
+## Terminal full validation at a074e885, 2026-09-14
+
+The serialized full root gate now passes at clean
+`a074e885480017f96a6964d2f13f974b3bffe5e1`. The command was
+`./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just test`,
+using the recorded shared tool cache, private anonymous Docker client and
+16384 MiB Docker Desktop memory setting. It ran from
+2026-09-14T08:58:36.109881Z to 2026-09-14T10:02:31.340772Z and exited 0 after
+3835.227 seconds. Receipt:
+`/tmp/engram-durable-gates-20260913/fresh-a074-16g-full-20260914.json`;
+log SHA256 `05f0646117b65781cb869ee6d470b7ab4a96d4045edf5633633be84a0a5167e7`.
+The supervisor records the identical clean HEAD and empty working-tree digest
+before and after execution, and the log ends `Foundation test gate completed.`
+
+All 415 ordinary site-ledger cases, both dedicated actual database-restart
+cases, all 35 fresh-database projection cases, telemetry, Python/Rust/TypeScript/
+C++ golden conformance and the 256-case property smoke pass. The offline
+package/isolated-install integration runs explicitly. The ordinary Rust pass
+marks dedicated database cases ignored because the preceding database matrix
+runs them explicitly; those markers do not replace the matrix receipts.
+The optional `tests/persistent_demo.py` real-services restart case remains
+skipped because `ENGRAM_PERSISTENT_DEMO_INTEGRATION` is not enabled; its six
+other cases pass. Mise reports four skipped platform lock entries while the
+lockfile drift gate passes. Physical capture, empirical qualification and the
+Homewalk-owned joint runner remain unrun by this root gate.
+
+The successful retry validates this source under the recorded larger Docker
+memory setting. It does not identify or repair the deeper OOM cause, erase the
+earlier failures, or qualify personal-device, physical or joint LOOP-A/B
+acceptance. The successful c766111b conversational proof and later fixture-only
+correction remain distinct evidence pins. This follow-up changes only the task
+report and append-only engineering ledger.
