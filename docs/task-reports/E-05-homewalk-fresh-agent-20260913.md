@@ -273,3 +273,30 @@ No runtime fix, resource-limit increase, timeout relaxation, global prune,
 factory reset or unrelated volume deletion was used. PR #235 now reports the
 terminal failure and recovered narrow result. A complete successful root gate
 and physical/qualified/Homewalk-owned joint acceptance remain unverified.
+
+## Repeated Docker OOM and validation headroom, 2026-09-14
+
+The next full run preserved clean source
+`748152bf0342b6a7a514c726f9f1dff42a7cbea7` before and after execution. It
+finished with exit 125 after 2,528.080 seconds, recorded in
+`/tmp/engram-durable-gates-20260913/fresh748-clean-vm-20260914.json`; log SHA256
+`b4b900e916300608d101e69a22b5433dd797f7a39d45555b2041183ba715271c`.
+All 415 regular site-ledger cases, both actual database-restart cases and 13
+projection cases completed. Docker returned unexpected EOF / HTTP502 while
+starting the next owned container for
+`legacy_history_cannot_supply_unbound_json_provenance`; that assertion did not
+run. The guest kernel records a global OOM kill of dockerd at
+2026-09-13T20:54:57Z. The retained 59-entry excerpt is
+`/tmp/engram-docker-second-oom-kernel-20260914.json`, SHA256
+`722e5de1c79b1c4378f859e437ced1f09f2681900ca87c8f896200d446da88e0`.
+
+After verifying no containers were running, the supported Docker Desktop UI
+changed its memory setting from 8092 MiB to 16384 MiB and applied a VM restart.
+At 2026-09-14T08:52:22Z the engine reported 16,746,119,168 bytes of guest memory,
+18 CPUs, no running containers and the same two stopped containers. The
+resource receipt is `/tmp/engram-docker-16g-resource-state-20260914.json`.
+Existing containers, volumes, credentials, other resource settings, source code
+and test deadlines were preserved. More memory is an environment workaround
+awaiting validation; it does not establish the deeper cause of accumulated VM
+memory or a full-gate pass. PR #235 records the terminal failure. A complete
+retry follows serialized personal-runtime checks; joint acceptance remains open.

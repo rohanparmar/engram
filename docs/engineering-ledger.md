@@ -16673,3 +16673,17 @@ interrupted projection case passes unchanged in 0.29 seconds. No source fix,
 limit change, global cleanup or full-gate pass is inferred from that narrow
 recovery. PR #235 has been corrected from running to failed; full validation
 and joint LOOP-A/B acceptance remain open.
+
+## 2026-09-14 — E-05 repeated VM OOM and resource adjustment
+
+Clean 748152bf full validation ends exit 125 after 2,528.080 seconds, after 415
+regular site-ledger cases, two actual database-restart cases and 13 projection
+cases complete. Docker fails to start the next owned projection container; the
+guest kernel confirms another global OOM kill of dockerd. The task report
+retains the exact terminal receipt and kernel/log hashes. With no containers
+running, Docker Desktop's memory setting is raised from 8092 MiB to 16384 MiB
+through its supported UI and the VM restarts. The engine reports
+16,746,119,168 bytes of guest memory. Source, deadlines, stopped containers,
+volumes, credentials and other settings remain unchanged. Full validation will
+retry with this headroom; no root-cause repair, full PASS or joint acceptance
+is inferred from the resource change.
