@@ -300,3 +300,36 @@ and test deadlines were preserved. More memory is an environment workaround
 awaiting validation; it does not establish the deeper cause of accumulated VM
 memory or a full-gate pass. PR #235 records the terminal failure. A complete
 retry follows serialized personal-runtime checks; joint acceptance remains open.
+
+## Terminal full validation at a074e885, 2026-09-14
+
+The serialized full root gate now passes at clean
+`a074e885480017f96a6964d2f13f974b3bffe5e1`. The command was
+`./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just test`,
+using the recorded shared tool cache, private anonymous Docker client and
+16384 MiB Docker Desktop memory setting. It ran from
+2026-09-14T08:58:36.109881Z to 2026-09-14T10:02:31.340772Z and exited 0 after
+3835.227 seconds. Receipt:
+`/tmp/engram-durable-gates-20260913/fresh-a074-16g-full-20260914.json`;
+log SHA256 `05f0646117b65781cb869ee6d470b7ab4a96d4045edf5633633be84a0a5167e7`.
+The supervisor records the identical clean HEAD and empty working-tree digest
+before and after execution, and the log ends `Foundation test gate completed.`
+
+All 415 ordinary site-ledger cases, both dedicated actual database-restart
+cases, all 35 fresh-database projection cases, telemetry, Python/Rust/TypeScript/
+C++ golden conformance and the 256-case property smoke pass. The offline
+package/isolated-install integration runs explicitly. The ordinary Rust pass
+marks dedicated database cases ignored because the preceding database matrix
+runs them explicitly; those markers do not replace the matrix receipts.
+The optional `tests/persistent_demo.py` real-services restart case remains
+skipped because `ENGRAM_PERSISTENT_DEMO_INTEGRATION` is not enabled; its six
+other cases pass. Mise reports four skipped platform lock entries while the
+lockfile drift gate passes. Physical capture, empirical qualification and the
+Homewalk-owned joint runner remain unrun by this root gate.
+
+The successful retry validates this source under the recorded larger Docker
+memory setting. It does not identify or repair the deeper OOM cause, erase the
+earlier failures, or qualify personal-device, physical or joint LOOP-A/B
+acceptance. The successful c766111b conversational proof and later fixture-only
+correction remain distinct evidence pins. This follow-up changes only the task
+report and append-only engineering ledger.

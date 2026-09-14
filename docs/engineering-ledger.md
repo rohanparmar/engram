@@ -16687,3 +16687,17 @@ through its supported UI and the VM restarts. The engine reports
 volumes, credentials and other settings remain unchanged. Full validation will
 retry with this headroom; no root-cause repair, full PASS or joint acceptance
 is inferred from the resource change.
+
+## 2026-09-14 — E-05 terminal fresh-consumer full gate
+
+The full root test passes at clean a074e885 with the recorded 16384 MiB Docker
+setting: exit 0 after 3835.227 seconds, identical clean source before/after,
+and terminal Foundation completion. All 415 ordinary site-ledger cases, both
+actual database-restart cases, 35 projection cases, telemetry, four-language
+conformance and 256 property cases pass. The task report retains the command,
+terminal receipt and log SHA256
+`05f0646117b65781cb869ee6d470b7ab4a96d4045edf5633633be84a0a5167e7`,
+along with the optional persistent-demo integration skip and mise platform
+entry skips. Earlier infrastructure failures remain recorded. This pass
+validates the larger-memory environment, not an OOM root-cause repair,
+physical qualification, personal-profile acceptance or joint LOOP-A/B.
