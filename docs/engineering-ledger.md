@@ -17021,3 +17021,27 @@ passes in 98.231 seconds. Installed-package integration remains enabled in the
 full root test under its explicit managed dependency groups. No product or
 dependency changes accompany that invocation repair. Exact terminal receipts,
 source identities and remaining full-gate/review requirements are retained.
+
+
+The image correction/history full root gate at unchanged clean d56999c0
+passes with exit0 in 4900.414 seconds, ending 2026-09-14T17:05:48.961738Z.
+Its complete log SHA256 is
+f7c4dd3d24002fd68645bdb3727efa0dcf1077a9c8a8d04fc38c730917388ad9.
+All 428 exact site-ledger invocations (including four actual database-process
+restarts), 35 projection cases, original personal/frozen-reader opt-ins,
+installed-package integration, four-language conformance and 256 property
+cases pass. The optional separate persistent-demo real-services test and four
+unavailable mise platform entries remain explicitly skipped. The task report
+retains exact commands, verified archives and independent review identities.
+This closes the image-history full-root evidence gap; qualified physical
+LOOP-B, native identity correction and Homewalk-owned joint acceptance remain
+open. The next identity slice remains separate uncommitted work in the main
+checkout. No phone interaction or agreed producer tuple change occurs.
+
+The terminal-evidence documentation passes root fmt in 5.247 seconds and lint
+in 113.085 seconds. Runtime, contracts, SDK and test sources are unchanged
+from the full-tested d56999c0 pin, so that full suite is not rerun solely for
+the report/ledger additions. Of 49 exactly recorded full-gate volumes, four
+were already absent and 45 unused volumes were removed without force; all
+49 names are confirmed absent. Source bind mounts and unrelated resources
+are preserved. The report and private archive retain exact cleanup evidence.

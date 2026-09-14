@@ -632,3 +632,69 @@ Both fmt and corrected lint retain identical before/after working-source digest
 `4b21a92fc7270632d0d0ec05e43b21ea2d3704bd6f5eba7185c39b84ccb0219a`.
 The three-entry repair is ready for independent fixed-point review and the
 clean-HEAD full root retry with all personal, package and frozen-reader opt-ins.
+
+## Terminal full-root acceptance at d56999c0
+
+The unchanged clean source `d56999c0fcb8829d54dbc20a37718537ce600c0c`
+passes the complete managed root test with exit0 in **4900.414 seconds**,
+ending `2026-09-14T17:05:48.961738Z`. Both before/after HEADs, clean status
+and working-source digest match. Exact command:
+
+```sh
+./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just test
+```
+
+The terminal receipt is
+`/tmp/engram-durable-gates-20260913/image-correction-full-d56999c0-20260914.json`.
+Log SHA256:
+`f7c4dd3d24002fd68645bdb3727efa0dcf1077a9c8a8d04fc38c730917388ad9`.
+A content-verified copy of its receipt, complete log, exact configuration,
+resource-ownership record and independent reviews is retained at
+`/Users/rohanparmar/Documents/Codex/engram-validation-20260914/image-correction-full-d56999c0/`.
+No private capture or credential bytes are added to Git.
+
+The run executes 428 exact site-ledger acceptance invocations, including four
+actual database-process restart cases, all original personal-source inputs and
+both frozen-reader schedules. All 35 fresh-database projection guard cases,
+installed-package integration, migration/security, telemetry, four-language
+golden conformance and 256 seeded property cases pass. The optional separate
+persistent-demo real-services test is skipped because
+`ENGRAM_PERSISTENT_DEMO_INTEGRATION` is unset; its other six tests pass. Mise
+skips four unavailable platform entries; lockfile drift rejection passes.
+The ignored Rust PostgreSQL cases are exercised separately by the explicit
+PostgreSQL harness; the ordinary Cargo run's ignored count is not their proof.
+
+Both independent review axes used fixed base
+`b5ed08630d22d9a1a474b78dd124a94dca8e74de` through clean d56999c0 and found
+no new implementation or scope deviations. Their retained review reports
+correctly recorded the full test as still running at review time. This terminal
+receipt closes that specific evidence gap. Earlier failed full runs and lint
+invocations remain recorded above. The prior HTTP-wrapper duplication heuristic
+remains assessed in the review record.
+
+This pass validates the configured receiver slice, preserving HUMAN PROPOSED
+attribution, exact original evidence, independent current grants and conservative
+rollback compatibility. It does not establish accepted Beliefs, empirical
+physical observations, native identity reassignment/reversal, policy evolution,
+or Homewalk-owned joint LOOP-A/LOOP-B acceptance. The real fresh conversational
+receipt at b92435fd remains separately identified; deterministic full tests do
+not substitute for it. The acknowledged producer/validator/publication tuple
+remains `3def75f / 29ffae6 / 58e01bc`, and phone interaction remains paused.
+
+Documentation-only publication passes managed root fmt in 5.247 seconds and
+lint in 113.085 seconds. Receipts are
+`image-correction-terminal-docs-fmt-20260914.json` and
+`image-correction-terminal-docs-lint-20260914.json`; log SHA256 values are
+`796d4447594f1996d2ee6f50765867803f6d5e02eb2dcbe64e6fb1f060246f4c`
+and `c5aa222bd418196de4cac2f981f638316b0a32ccfce108591c664544ae4fed25`.
+Only this report and the engineering ledger change from tested d56999c0;
+no runtime, SDK, machine-contract or test source changes. The full test is
+not rerun solely for these terminal evidence additions.
+
+All 49 recorded full-gate containers are absent. Four associated anonymous
+volumes had already been removed by their harnesses; the remaining 45 were
+removed without force after exact ownership and zero-reference checks. All
+49 recorded volume names are now absent. Receipt:
+`/tmp/engram-image-correction-full-d56999c0-20260914-cleanup.json`, also copied
+to the verified evidence archive. Bind-mounted source directories and all
+unrelated resources are preserved.
