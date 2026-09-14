@@ -28,6 +28,7 @@ pub use app_source::AppSourceAdmissionStore;
 pub use human_teaching::HumanTeachingAdmissionStore;
 pub use image_correction::ImageCorrectionAdmissionStore;
 pub use image_teaching::{
+    ImageCorrectionMemory, ImageCorrectionResult, ImageCorrectionSelection,
     ImageTeachingAdmissionStore, ImageTeachingMemory, ImageTeachingQuery, ImageTeachingRead,
     ImageTeachingResult,
 };

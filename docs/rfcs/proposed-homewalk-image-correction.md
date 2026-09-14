@@ -91,17 +91,21 @@ and selected-evidence operations remain explicitly personal/v2. The old
 `query_image_teachings` operation is never silently upgraded.
 
 Old v1/v2 reads must refuse corrected history. A forward restrictive SELECT
-policy on the image index requires an explicit transaction-local history
-contract when a correction audit exists. The marker selects a protocol, never
-permission. Check actual scope and complete audit visibility; raise a value-free
-compatibility failure instead of filtering records into an empty success.
-Use a VOLATILE invoker helper that takes a shared transaction scope latch before
-its audit lookup. Correction takes the exclusive same latch before its first
-index read, enforced again by audit insertion. The post-wait lookup uses a
-fresh READ COMMITTED snapshot. This also serializes old requests already in
-flight. The new owner maps the dedicated error to existing
-`UNSUPPORTED_CONTRACT`/HTTP400. A frozen old binary maps it to value-free
-`RUNTIME_UNAVAILABLE`/HTTP503, still refusing the protected result.
+policy on the image index checks complete canonical visibility and takes a
+shared transaction scope latch through a VOLATILE invoker helper. Correction
+takes the exclusive same latch before its first index read, enforced again by
+audit insertion. This also serializes old requests already in flight. Subsequent
+READ COMMITTED canonical reads see the committed correction after a wait.
+
+The new owner checks correction audits only for the selected assertion IDs and
+returns `UNSUPPORTED_CONTRACT`/HTTP400 for old-protocol requests. A frozen old
+binary's existing canonical lineage reader rejects incident `CORRECTS` with a
+value-free `DIGEST_CONFLICT`/HTTP409. Both preserve unrelated name and ID lookups.
+Do not raise root-specific protocol failures inside RLS: PostgreSQL can evaluate
+that policy before the name filter, rejecting unrelated objects. Unknown audit,
+Claim or lineage visibility still raises instead of yielding empty success.
+The explicit history marker selects a protocol, never permission, and remains
+required for correction insertion.
 
 ## Security, privacy, and safety
 
@@ -156,8 +160,11 @@ history. No destructive down migration or automatic source-policy upgrade.
 
 ## Unresolved questions
 
-Runtime migration, atomic owner, public history and concurrency evidence are
-still implementation work. Source-policy evolution, withdrawal, wrong-OBJECT
+The local candidate implements the migration, atomic owner and public history;
+configured restart and frozen-reader concurrency evidence is recorded in the
+[task report](../task-reports/E-05-homewalk-teaching-correction-20260914.md).
+Remaining authorization checks, full root gates, independent review and the
+final handoff remain required. Source-policy evolution, withdrawal, wrong-OBJECT
 selection compensation, ACTIVE-to-ACTIVE identity reversal, accepted-Belief
 projection and physical LOOP-B qualification remain separate requirements.
 

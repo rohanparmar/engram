@@ -9,6 +9,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "api/homewalk-image-correction-v1.openapi.yaml",
+    "config/schema/homewalk-image-correction-v1.schema.json",
+    "config/schema/homewalk-local-receiving-v7.schema.json",
+    "db/migrations/0045_homewalk_image_correction.sql",
+    "python/engram/homewalk_image_correction_client.py",
+    "services/hub/src/corrections/image.rs",
+    "services/hub/src/homewalk/admission/image_teaching/correction.rs",
+    "services/hub/src/homewalk/admission/image_teaching/history.rs",
+    "services/hub/src/http/homewalk/image_correction.rs",
+    "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction.rs",
+    "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/compatibility.rs",
+    "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/refusals.rs",
+    "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/lost_response.rs",
+    "tests/homewalk_demo/test_image_correction_client.py",
     "config/schema-registry/homewalk-image-correction-v1-validator.json",
     "crates/engram-core/src/homewalk_image_correction.rs",
     "crates/engram-core/tests/homewalk_image_correction.rs",

@@ -697,3 +697,68 @@ cold restart independently rechecks both denials and absent new evidence.
 Without the opt-in, no consumer host or barrier is created. The separate actual
 database-restart case remains automated and rejects this conversational opt-in.
 Completion nonces alone do not establish a model run or joint acceptance.
+
+## Personal HUMAN correction and complete history
+
+The local candidate requires [receiving/v7](local-receiving.md#personal-correction-and-history-receiving-v7)
+and an already permitted, newly signed HUMAN correction Event. Its
+[HTTP contract](../../../api/homewalk-image-correction-v1.openapi.yaml) and
+[closed JSON contract](../../../config/schema/homewalk-image-correction-v1.schema.json)
+add these operations in `engram.homewalk_image_correction_client`:
+
+| Operation | Public effect and required current permission |
+| --- | --- |
+| `admit_image_correction(api, review_capability, signed_event_wire, scope)` | Retain the exact signed correction source under REVIEW; no canonical correction effects yet. |
+| `consume_image_correction(api, import_capability, import_id, original_assertion_id, correction_event_id)` | Append once under controller IMPORT and the correction author's current REVIEW; return the original effect IDs on an exact retry. |
+| `query_image_teaching_history(api, memory_capability, scope, object_id=...)` | Read original testimony and the full ordered correction chain under MemoryRead; exact `object_name=...` is the alternative selector. |
+| `read_image_teaching_history_evidence(api, memory_capability, evidence_capability, scope, object_id, original_assertion_id)` | Fresh history, original metadata and exact MCAP under independent MemoryRead/EvidenceRead. |
+
+All operations retain the 35-second SDK deadline and closed typed failures.
+On an unknown correction-write outcome, retry the same three IDs and signed
+source; the client never generates a replacement operation automatically.
+Changing the signed target, interval, prior, reason or source identity requires
+a separate HUMAN decision. A stale target conflicts. Correcting a prior
+correction appends a new Claim and CORRECTS edge; earlier records remain intact.
+
+Each history item contains `original`, `corrections` and `current_claim_id`.
+Each correcting item carries canonical effect IDs, HUMAN author, PROPOSED
+status, explicit confidence and IEEE754 representation, original world-valid
+interval, its own record time, signed rationale and original evidence path.
+`current_claim_id` selects the latest valid correction in that chain; it makes
+no independently observed-location or accepted-Belief claim. Bounds are 32
+teachings, 32 corrections per teaching, eight original selectors and a 1 MiB
+response; unavailable or incomplete history refuses without a partial result.
+
+The installed commands are explicit:
+
+```sh
+engram-memory personal-history-query --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --object-id RETURNED_OBJECT_UUID \
+  < /absolute/private/memory-credentials.json
+engram-memory personal-history-evidence --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --object-id RETURNED_OBJECT_UUID \
+  --assertion ORIGINAL_ASSERTION_EVENT_UUID --output /absolute/private/new-history-evidence.mcap \
+  < /absolute/private/evidence-credentials.json
+```
+
+Query stdin contains only `memory_capability`; evidence stdin additionally
+contains `evidence_capability`. Evidence publishes a new mode-0600 file only
+after all three authorized reads succeed. Denial produces empty stdout and no
+new file. The original `personal-query` operation remains separately versioned
+and refuses corrected history. The [task report](../../../docs/task-reports/E-05-homewalk-teaching-correction-20260914.md)
+records configured, installed-client, restart and compatibility results; a
+final source/package handoff and joint acceptance remain pending.
+
+The per-run conversational host also accepts the trusted combination
+`source_contract: "PERSONAL"`, `memory_contract: "IMAGE_HISTORY"`. Its model-facing
+arguments remain `query`, `query-id` and `evidence`; the host selects the history
+CLI operation and never downgrades on failure. Evidence output has `history`
+and `evidence_file` fields. Other source/memory-contract combinations refuse.
+The existing original-teaching contexts keep their previous commands and shape.
+For receiver-side conversation evidence, run only
+`native_startup::source_import::image_teaching::personal::correction::personal_image_correction_preserves_original_history_after_cold_restart`
+with `ENGRAM_MEMORY_CONSUMER_CONTROL` set to a new empty mode-0700 directory.
+The authorized barrier follows a cold restart with both corrections retained;
+the revoked barrier follows separate evidence and memory denial checks. The
+normal three-minute deadlines, grant-validity checks and inventory invariants
+apply. Database-restart and frozen-reader cases reject this interactive opt-in.

@@ -34,7 +34,7 @@ type PostedCommands = Vec<(String, Vec<u8>)>;
 #[derive(Clone)]
 pub(super) struct Relay {
     pub(super) upstream: SocketAddr,
-    pub(super) path: &'static str,
+    pub(super) path: String,
     pub(super) posts: Arc<Mutex<PostedCommands>>,
     pub(super) drop_success: Arc<AtomicBool>,
     pub(super) receipt_path: PathBuf,
@@ -45,10 +45,10 @@ pub(super) struct Relay {
 async fn forward(State(relay): State<Relay>, request: Request) -> Response {
     tokio::time::timeout(Duration::from_secs(35), async {
         let (mut parts, body) = request.into_parts();
-        let key = parts.headers["idempotency-key"]
-            .to_str()
-            .unwrap()
-            .to_owned();
+        let key = parts.headers.get("idempotency-key").map_or_else(
+            || parts.uri.path().to_owned(),
+            |value| value.to_str().unwrap().to_owned(),
+        );
         let bytes = to_bytes(body, 1_048_576).await.unwrap();
         relay.posts.lock().await.push((key, bytes.to_vec()));
         parts.uri = format!("http://{}{}", relay.upstream, relay.path)
@@ -94,7 +94,7 @@ impl Forwarder {
             .unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let app = Router::new()
-            .route(relay.path, post(forward))
+            .route(&relay.path, post(forward))
             .with_state(relay);
         Self {
             base,
@@ -259,7 +259,7 @@ async fn journey(restart_database: bool) {
     let posts = Arc::new(Mutex::new(Vec::new()));
     let forwarder = Forwarder::start(Relay {
         upstream: receiver.address,
-        path: "/v2/homewalk/imports",
+        path: "/v2/homewalk/imports".into(),
         posts: Arc::clone(&posts),
         drop_success: Arc::new(AtomicBool::new(true)),
         receipt_path: oracle_receipt.clone(),

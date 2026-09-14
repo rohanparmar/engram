@@ -111,3 +111,13 @@ closed JSON containing only `memory_capability`; evidence stdin also requires
 artifact publication apply. No cached result authorizes a later call. See the
 [shared fresh-consumer contract](../../../specs/homewalk-demo/v1/native-import-client.md#fresh-memory-tool-command)
 for exact tool inputs, output semantics, failure handling and separate acceptance.
+
+The local receiving/v7 candidate adds `engram.homewalk_image_correction_client`
+for independently signed HUMAN correction admission, exact correction
+consumption, complete history queries and original evidence reads. Its installed
+commands are `engram-memory personal-history-query` and
+`engram-memory personal-history-evidence`, using the same private stdin rules.
+The history result preserves original and correcting HUMAN PROPOSED Claims;
+the selected current Claim is testimony. Current authorization is checked on
+every invocation. See the [correction/history contract](../../../specs/homewalk-demo/v1/native-import-client.md#personal-human-correction-and-complete-history)
+for prerequisites, exact calls, retries, refusal behavior and validation status.

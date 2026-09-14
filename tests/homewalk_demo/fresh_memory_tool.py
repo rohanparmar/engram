@@ -33,7 +33,7 @@ def run_tool(context_path, arguments):
             context = json.loads(source.read(16_385))
         if (
             not isinstance(context, dict)
-            or set(context)
+            or set(context) - {"memory_contract"}
             != {
                 "program",
                 "api",
@@ -48,9 +48,17 @@ def run_tool(context_path, arguments):
             or not Path(context["program"][0]).is_absolute()
             or not all(isinstance(context[key], str) for key in context if key != "program")
             or context["source_contract"] not in ("PARTICIPANT", "PERSONAL")
+            or (
+                "memory_contract" in context
+                and (
+                    context["memory_contract"] != "IMAGE_HISTORY"
+                    or context["source_contract"] != "PERSONAL"
+                )
+            )
         ):
             raise ValueError
         output = None
+        history = context.get("memory_contract") == "IMAGE_HISTORY"
         credentials = {"memory_capability": context["memory_capability"]}
         if query:
             flag = "--object-name" if arguments[0] == "query" else "--object-id"
@@ -70,7 +78,14 @@ def run_tool(context_path, arguments):
         result = subprocess.run(
             [
                 *context["program"],
-                ("personal-" if context["source_contract"] == "PERSONAL" else "") + operation,
+                (
+                    "personal-history-"
+                    if history
+                    else "personal-"
+                    if context["source_contract"] == "PERSONAL"
+                    else ""
+                )
+                + operation,
                 "--api",
                 context["api"],
                 "--scope",
@@ -97,7 +112,10 @@ def run_tool(context_path, arguments):
                 raise OSError
             wire = (
                 json.dumps(
-                    {"teaching": json.loads(result.stdout), "evidence_file": str(output)},
+                    {
+                        "history" if history else "teaching": json.loads(result.stdout),
+                        "evidence_file": str(output),
+                    },
                     allow_nan=False,
                 ).encode()
                 + b"\n"

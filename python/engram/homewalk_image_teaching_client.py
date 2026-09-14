@@ -337,6 +337,30 @@ def admit_image_teaching(
     The receiver authenticates the HUMAN source. This operation does not allocate
     identities, store a Claim, or grant permission to the caller.
     """
+    return _admit_image_source(
+        api_base,
+        review_capability,
+        signed_event_wire,
+        expected_scope,
+        timeout_seconds,
+        SCHEMA,
+        decode_human_image_teaching,
+        ADMISSION_CONTRACT,
+        "/v1/homewalk/human-image-teaching-assertions",
+    )
+
+
+def _admit_image_source(
+    api_base,
+    review_capability,
+    signed_event_wire,
+    expected_scope,
+    timeout_seconds,
+    schema,
+    decoder,
+    contract,
+    path,
+):
     from engram.crypto import admit_event_wire, content_hash
 
     host, port = _transport_arguments(api_base, review_capability, timeout_seconds)
@@ -345,7 +369,7 @@ def admit_image_teaching(
         admitted = admit_event_wire(signed_event_wire)
         event = admitted.event
         if (
-            (event.event_type, event.payload.type_url, event.schema_version) != SCHEMA
+            (event.event_type, event.payload.type_url, event.schema_version) != schema
             or not event.HasField("signature")
             or event.content_hash != content_hash(admitted)
             or event.robot_id
@@ -354,7 +378,7 @@ def admit_image_teaching(
             or event.tenant_id != scope.tenant_id
             or event.site_id != scope.site_id
             or event.privacy_class != scope.privacy_class
-            or decode_human_image_teaching(event.payload.value).scope != scope
+            or decoder(event.payload.value).scope != scope
         ):
             raise ValueError
     except Exception:
@@ -373,7 +397,7 @@ def admit_image_teaching(
         value = json.loads(wire.decode("utf-8"), object_pairs_hook=_unique)
         _object(value, "contractVersion eventId disposition admissionScope")
         if (
-            value["contractVersion"] != ADMISSION_CONTRACT
+            value["contractVersion"] != contract
             or value["eventId"] != str(UUID(bytes=event.event_id))
             or value["disposition"] not in ("ACCEPTED", "DUPLICATE")
             or value["admissionScope"] != "local-development-only"
@@ -386,11 +410,11 @@ def admit_image_teaching(
         port,
         timeout_seconds,
         "POST",
-        "/v1/homewalk/human-image-teaching-assertions",
+        path,
         {
             "Accept": "application/json",
             "Content-Type": "application/x-protobuf",
-            "X-Engram-Homewalk-Contract": ADMISSION_CONTRACT,
+            "X-Engram-Homewalk-Contract": contract,
             "X-Engram-Review-Capability": review_capability,
         },
         signed_event_wire,
@@ -501,43 +525,64 @@ def read_image_teaching_evidence(
         if len(matches) != 1:
             raise ImportClientError("NOT_VISIBLE", status=404)
         teaching = matches[0]
-        image = teaching["image"]
-        reference = SourceEvidenceReference(
-            teaching["effects"]["source_import_id"],
-            image["source_event_id"],
-            image["reference_ordinal"],
-            teaching["source_import_request_sha256"],
-        )
-        source = read_source_evidence(
+        source = _read_selected_image_evidence(
             api_base,
             memory_capability,
             evidence_capability,
-            reference,
             expected_scope,
-            timeout_seconds=_remaining(deadline),
-            source_contract=source_contract,
+            teaching,
+            deadline,
+            source_contract,
         )
-        messages = [
-            message
-            for message in source.metadata.report["messages"]
-            if message["data_sha256"] == image["message_wire_sha256"]
-        ]
-        if len(messages) != 1 or any(
-            messages[0][name] != str(image[f"original_{name}"])
-            for name in (
-                "record_ordinal",
-                "message_ordinal",
-                "channel_message_ordinal",
-                "channel_id",
-                "sequence",
-                "log_time_ns",
-                "publish_time_ns",
-            )
-        ):
-            raise ImportClientError("INVALID_RESPONSE")
-        _remaining(deadline)
         return ImageTeachingEvidence(
             json.dumps(teaching, separators=(",", ":"), allow_nan=False).encode(), source
         )
     except TimeoutError:
         raise ImportClientError("TIMEOUT") from None
+
+
+def _read_selected_image_evidence(
+    api_base,
+    memory_capability,
+    evidence_capability,
+    expected_scope,
+    teaching,
+    deadline,
+    source_contract,
+):
+    image = teaching["image"]
+    reference = SourceEvidenceReference(
+        teaching["effects"]["source_import_id"],
+        image["source_event_id"],
+        image["reference_ordinal"],
+        teaching["source_import_request_sha256"],
+    )
+    source = read_source_evidence(
+        api_base,
+        memory_capability,
+        evidence_capability,
+        reference,
+        expected_scope,
+        timeout_seconds=_remaining(deadline),
+        source_contract=source_contract,
+    )
+    messages = [
+        message
+        for message in source.metadata.report["messages"]
+        if message["data_sha256"] == image["message_wire_sha256"]
+    ]
+    if len(messages) != 1 or any(
+        messages[0][name] != str(image[f"original_{name}"])
+        for name in (
+            "record_ordinal",
+            "message_ordinal",
+            "channel_message_ordinal",
+            "channel_id",
+            "sequence",
+            "log_time_ns",
+            "publish_time_ns",
+        )
+    ):
+        raise ImportClientError("INVALID_RESPONSE")
+    _remaining(deadline)
+    return source

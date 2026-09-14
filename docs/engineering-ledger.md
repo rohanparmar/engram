@@ -16901,3 +16901,36 @@ in 31.646 seconds with the same source identity. The task report retains exact
 logs, the first lint failure and narrowly owned resource cleanup. This is a
 source-admission checkpoint only: atomic canonical correction, versioned public
 history, concurrency/restart evidence, full root and review remain unfinished.
+
+## 2026-09-14 — Canonical personal correction and history composition
+
+The configured receiver now appends separately signed HUMAN PROPOSED place
+corrections, immutable CORRECTS/original-evidence lineage and a typed local-grant
+audit, with exact retry and current REVIEW/IMPORT checks. Receiving/v7 and a
+forward migration explicitly select complete history; a selective database
+fence protects old readers. Installed SDK/CLI history and exact MCAP reads pass
+after cold Hub and actual PostgreSQL restart, including independent revocation.
+A frozen previous receiver passes read-first serialization and correction-first
+refusal against the migrated database; separate uncorrected objects remain
+readable. Six signed wrong-axis/unchanged-place cases create no canonical effects.
+Canonical migration/health/generated snapshot checks and seven SDK/JSON cases
+pass. The task report retains exact source/binary/log identities, initial test
+decoder/package-inventory/environment failures and owned-resource cleanup.
+Root lint/test, remaining acceptance, independent review and final handoff are
+still required. No physical qualification, identity reversal, fresh-conversation
+correction result or joint LOOP-A/B acceptance is inferred.
+
+
+### 2026-09-14 — Correct selective image-history compatibility
+
+The frozen receiver's unrelated name lookup exposed a false refusal in the
+uncommitted migration 0045 candidate. The selected-history check now runs after
+name/ID selection; RLS still checks complete canonical visibility and holds the
+shared history latch. Existing frozen canonical readers reject CORRECTS with
+409, while the new old-protocol route returns 400. The configured public
+regression passes (106.280 s), including both selectors, controlled
+correction-first ordering, cold Hub, installed history/evidence and revocation.
+Canonical schema regeneration/check and root fmt pass. Exact identities,
+historical failed evidence and remaining gates are recorded in
+[the task report](task-reports/E-05-homewalk-teaching-correction-20260914.md).
+No device interaction, empirical LOOP-B or joint acceptance is claimed.

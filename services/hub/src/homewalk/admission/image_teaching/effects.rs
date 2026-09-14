@@ -257,6 +257,6 @@ fn ordinal(source: &ImageSource) -> Result<i32, Error> {
 pub(super) fn uuid(bytes: &[u8]) -> Result<Uuid, Error> {
     Uuid::from_slice(bytes).map_err(|_| Error::InvalidEnvelope)
 }
-fn database(_: tokio_postgres::Error) -> Error {
-    Error::Database
+fn database(error: tokio_postgres::Error) -> Error {
+    super::history::database(error)
 }

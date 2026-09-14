@@ -21,6 +21,9 @@ use uuid::Uuid;
 #[path = "../../../../../../../tests/homewalk_demo/personal_original.rs"]
 mod original;
 
+#[path = "personal/correction.rs"]
+mod correction;
+
 const IMPORT: &str = "engram.homewalk-source-import/v2";
 const TEACHING: &str = "engram.homewalk-human-image-teaching/v2";
 
@@ -58,6 +61,10 @@ async fn invoke(root: &Path, operation: &str, body: &Value) -> Value {
 
 impl PersonalFixture {
     async fn new() -> Self {
+        Self::with_correction_permission(false).await
+    }
+
+    async fn with_correction_permission(correction: bool) -> Self {
         let original = original::Original::load();
         let baseline = fixture::fixture();
         let all = json!({"source_profile_utf8":baseline["source_profile_utf8"],
@@ -76,7 +83,18 @@ impl PersonalFixture {
         let app_database = std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap();
         let database = material::pin(root, "app.private", app_database.as_bytes());
         provision_scope(root, &profile_pin, &profile, &all).await;
-        let policy = source_policy(&all, &profile);
+        let mut policy = source_policy(&all, &profile);
+        if correction {
+            policy["sources"][2]["allowed_event_types"]
+                .as_array_mut()
+                .unwrap()
+                .push(
+                    engram_core::homewalk_image_correction::image_correction_schema_registrations()
+                        [0]
+                    .event_type
+                    .into(),
+                );
+        }
         let policy_pin = material::pin(
             root,
             "source-policy.json",
@@ -143,6 +161,10 @@ impl PersonalFixture {
     }
 
     fn start(&self) -> Process {
+        Process::start(self.command())
+    }
+
+    fn command(&self) -> std::process::Command {
         let mut command = self.files.command();
         command
             .env("ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST", &self.catalog)
@@ -151,7 +173,7 @@ impl PersonalFixture {
                 "ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY",
                 "personal-test-catalog-explicit-synthetic",
             );
-        Process::start(command)
+        command
     }
 
     async fn admit(&self, process: &Process) -> HomewalkSourceImportRequest {
@@ -228,7 +250,7 @@ impl PersonalFixture {
             self.capabilities["evidence"].clone(),
         ];
         let mut credentials = json!({"memory_capability":secrets[0]});
-        if operation == "personal-evidence" {
+        if operation == "personal-evidence" || operation == "personal-history-evidence" {
             credentials["evidence_capability"] = secrets[1].clone().into();
         }
         let input = serde_json::to_vec(&credentials).unwrap();
@@ -695,6 +717,7 @@ async fn exercise(restart_database: bool) {
                 &fixture.capabilities["evidence"],
             ],
             engram_core::homewalk_source_import::SourceImportContract::Personal,
+            false,
         )
     });
     if let Some(consumer) = &consumer {

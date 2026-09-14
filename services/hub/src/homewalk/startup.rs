@@ -21,8 +21,8 @@ use tokio::sync::Mutex;
 
 use super::admission::{
     Aa9SourceAdmissionStore, AppSourceAdmissionStore, HomewalkAdmissionStore,
-    HumanTeachingAdmissionStore, ImageTeachingAdmissionStore, LocalHomewalkContext,
-    MeasurementProfile, NativeImportOwner,
+    HumanTeachingAdmissionStore, ImageCorrectionAdmissionStore, ImageTeachingAdmissionStore,
+    LocalHomewalkContext, MeasurementProfile, NativeImportOwner,
 };
 use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
@@ -46,6 +46,8 @@ pub struct LocalReceivingStartup {
     native: Option<(WorldMemoryProfile, NativeImportOwner)>,
     human: Option<HumanTeachingAdmissionStore>,
     image: Option<ImageTeachingAdmissionStore>,
+    image_correction: Option<ImageCorrectionAdmissionStore>,
+    image_history: bool,
     image_scope: Option<engram_core::entity::PrivacyScope>,
     aa9: Option<Aa9SourceAdmissionStore>,
     app: Option<AppSourceAdmissionStore>,
@@ -312,6 +314,23 @@ impl LocalReceivingStartup {
         } else {
             None
         };
+        let image_correction = if config.image_history && !native_read_only {
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                policy.exact_bytes().to_vec().into_boxed_slice(),
+            )
+            .map_err(|_| Error)?;
+            Some(
+                ImageCorrectionAdmissionStore::open_local_candidate(
+                    app_database,
+                    context.clone(),
+                    policy,
+                )
+                .await
+                .map_err(|_| Error)?,
+            )
+        } else {
+            None
+        };
         let aa9 = if config.aa9_source_verification && !native_read_only {
             let policy = SourceAdmissionPolicySnapshot::compile(
                 policy.exact_bytes().to_vec().into_boxed_slice(),
@@ -384,6 +403,8 @@ impl LocalReceivingStartup {
             native,
             human,
             image,
+            image_correction,
+            image_history: config.image_history,
             image_scope,
             aa9,
             app,
@@ -396,6 +417,11 @@ impl LocalReceivingStartup {
     pub fn into_router(self, store: Arc<Mutex<HomewalkAdmissionStore<'static>>>) -> axum::Router {
         let mut router = match self.native {
             Some((profile, owner)) => match self.image_scope {
+                Some(scope) if self.image_history => {
+                    crate::http::homewalk::router_with_native_image_history(
+                        store, profile, owner, scope,
+                    )
+                }
                 Some(scope) => crate::http::homewalk::router_with_native_image_teaching(
                     store, profile, owner, scope,
                 ),
@@ -406,6 +432,11 @@ impl LocalReceivingStartup {
         if let Some(image) = self.image {
             router = router.merge(crate::http::homewalk::image_teaching_router(Arc::new(
                 Mutex::new(image),
+            )));
+        }
+        if let Some(correction) = self.image_correction {
+            router = router.merge(crate::http::homewalk::image_correction_router(Arc::new(
+                Mutex::new(correction),
             )));
         }
         if let Some(human) = self.human {

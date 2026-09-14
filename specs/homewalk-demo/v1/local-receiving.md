@@ -416,3 +416,42 @@ query and original image evidence, and independent memory/evidence grant
 revocation. This is local receiver acceptance with synthetic authority. It does
 not establish phone capture, a qualified physical observation, correction/reversal
 or the Homewalk-owned joint LOOP-A/B result.
+
+## Personal correction and history receiving v7
+
+The local correction candidate uses migration 0045 and the separately pinned
+[`engram.local-homewalk-receiving/v7` schema](../../../config/schema/homewalk-local-receiving-v7.schema.json).
+Retain every personal/v6 field and add
+`"image_history_contract": "engram.homewalk-image-teaching-history/v1"`.
+Recompute the receiving file's SHA256 for startup. The source profile, native
+installation, imports, Entity/index identities and grants keep their original
+identities across this receiving-file change.
+
+Before the original teaching, the installed source policy must already permit
+`engram.homewalk.human.image.teaching.corrected` for its HUMAN author. The
+append-once policy owner cannot upgrade a previously installed policy that lacks
+this permission. Receiving/v7 and schema registration do not grant it.
+
+The [correction/history contract](../../../api/homewalk-image-correction-v1.openapi.yaml)
+adds separate signed HUMAN admission, exact correction consumption and history
+reads. Current REVIEW and controller IMPORT authorize consumption; independent
+MemoryRead and EvidenceRead authorize subsequent reads. Participant consent
+remains NOT_REQUIRED under the approved personal profile. Source authentication,
+retention, revocation and explicit HUMAN confirmation remain enforced.
+
+The original HUMAN confirms the same OBJECT, original exact interval, a different
+existing ACTIVE PLACE, a new explicit confidence and rationale. The receiver
+appends HUMAN PROPOSED Claim/CORRECTS/original DERIVED_FROM/audit in one transaction.
+The original testimony and image remain queryable in the new history contract.
+The current history selection is attributed testimony, not a Belief or a
+qualified observation. Withdrawal and identity reassignment remain unavailable.
+
+Keep migration 0045's selective read fence during executable rollback. An old
+v1/v2 image-teaching read refuses a corrected object's history, including after
+waiting for an in-flight correction. The previous receiver returns a value-free
+DIGEST_CONFLICT/409 from its canonical lineage check; the new receiver returns
+UNSUPPORTED_CONTRACT/400 for the selected corrected roots. Separate uncorrected
+objects remain readable by name and ID. Explicit history reads check the
+complete bounded chain and current permissions, rather than filtering hidden
+history into an empty success. Validation status and remaining work are recorded
+in the [correction task report](../../../docs/task-reports/E-05-homewalk-teaching-correction-20260914.md).

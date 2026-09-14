@@ -90,7 +90,7 @@ async fn installed_client_reconcile(all: serde_json::Value, original_capture: bo
     let posts = Arc::new(Mutex::new(Vec::new()));
     let forwarder = Forwarder::start(Relay {
         upstream: process.address,
-        path: PATH,
+        path: PATH.into(),
         posts: Arc::clone(&posts),
         drop_success: Arc::new(AtomicBool::new(true)),
         receipt_path: oracle.clone(),

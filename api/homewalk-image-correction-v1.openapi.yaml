@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: Engram personal HUMAN correction and teaching history
+  version: 0.0.1-image-correction-unreleased
+  description: >-
+    Explicit receiving/v7 and an already installed HUMAN correction source permission.
+    The original author corrects normal_location to another existing ACTIVE PLACE,
+    preserving OBJECT, exact Scope, original validity and original image evidence.
+    All original and correcting Claims remain immutable HUMAN PROPOSED testimony.
+    The selected current testimony is neither a Belief nor an independently observed location.
+x-engram-canonical-proto: proto/engram/v1/homewalk_image_teaching.proto
+x-engram-contract-version: engram.homewalk-human-image-correction/v1
+x-engram-implementation-status: LOCAL_PERSONAL_CORRECTION_REVIEW_PENDING
+paths:
+  /v1/homewalk/human-image-correction-assertions:
+    post:
+      operationId: admitHomewalkHumanImageCorrection
+      summary: Admit the exact newly signed HUMAN correction without canonical effects
+      security:
+        - ReviewCapability: []
+      description: >-
+        Current REVIEW precedes body intake and is rechecked by the source owner.
+        Uses the independent homewalk-human-image-correction-v1 schema and exact source
+        policy, actor, key and signature. Query parameters and content encoding are refused.
+        Maximum 1048576 protobuf bytes, ten-second body intake, thirty-second whole request.
+        Retry exact original Event bytes after unknown outcome; admission does not correct a Claim.
+      parameters:
+        - name: X-Engram-Homewalk-Contract
+          in: header
+          required: true
+          schema:
+            const: engram.homewalk-human-image-correction-admission/v1
+      requestBody:
+        required: true
+        content:
+          application/x-protobuf:
+            schema:
+              type: string
+              format: binary
+              x-engram-message: engram.v1.EventEnvelope
+              x-engram-payload: engram.v1.HomewalkHumanImageCorrection
+              x-engram-maximum-octets: 1048576
+      responses:
+        "200":
+          description: Exact local-development-only source admission.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+            Vary:
+              schema:
+                const: X-Engram-Import-Capability, X-Engram-Review-Capability
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+          content:
+            application/json:
+              schema:
+                $ref: ../config/schema/homewalk-image-correction-v1.schema.json#/$defs/source_receipt
+        "400":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure
+        "403":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure
+        "408":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure
+        "409":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure
+        "413":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure
+        "415":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure
+        "503":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure
+  /v1/homewalk/source-imports/{import_id}/image-teachings/{assertion_event_id}/corrections/{correction_event_id}:
+    post:
+      operationId: consumeHomewalkHumanImageCorrection
+      summary: Atomically append a HUMAN PROPOSED correction with immutable lineage and audit
+      security:
+        - ImportCapability: []
+      description: >-
+        Requires current HUMAN/BRIDGE IMPORT and the correction source's current HUMAN REVIEW.
+        Reopens exact personal source-import/v2, original assertion/image and normalized evidence.
+        The signed correction must name the current target, same author/OBJECT/Scope/validity,
+        different existing ACTIVE PLACE, explicit finite confidence including zero and rationale.
+        Appends a new Claim, CORRECTS, original DERIVED_FROM and typed local-grant audit in one
+        transaction. Exact retries recheck current permission and return the original effect IDs.
+        Stale targets and competing corrections conflict; failures roll back canonical effects.
+        Empty body only, no query or content encoding, two-second body intake and thirty-second
+        total deadline. Import phase remains unchanged. No Authority receipt is fabricated.
+      parameters:
+        - name: X-Engram-Homewalk-Contract
+          in: header
+          required: true
+          schema:
+            const: engram.homewalk-human-image-correction/v1
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid
+        - name: assertion_event_id
+          in: path
+          required: true
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid
+        - name: correction_event_id
+          in: path
+          required: true
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid
+      responses:
+        "200":
+          description: CORRECTION_STORED, with exact once-allocated effects.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+            Vary:
+              schema:
+                const: X-Engram-Import-Capability
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+          content:
+            application/json:
+              schema:
+                $ref: ../config/schema/homewalk-image-correction-v1.schema.json#/$defs/write_receipt
+        "400":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure
+        "403":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure
+        "408":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure
+        "409":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure
+        "413":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure
+        "503":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure
+  /v1/homewalk/image-teaching-history:
+    get:
+      operationId: queryHomewalkImageTeachingHistory
+      summary: Read original testimony and its complete serial correction history
+      security:
+        - MemoryCapability: []
+      description: >-
+        Exactly one of object_name or object_id; unknown or duplicate query fields are refused.
+        Current MemoryRead, source policy, personal applicability and original evidence are checked
+        on every read. Original teaching and all correcting Claims are reconstructed through their
+        canonical owners, with exact complete incident lineage and audit visibility. Up to 32
+        original teachings, 32 corrections per teaching, eight source selectors and 1048576 response
+        bytes. URI at most 1024 bytes, empty body, no content encoding, two-second body intake and
+        thirty-second total deadline. Each original retains image hashes, acquisition coordinates,
+        clocks and uncertainty. Corrections retain signed rationale, new prior, actor, world and
+        record times, canonical references and original source-evidence/v2 path. Evidence retrieval
+        separately requires the same-actor MemoryRead/EvidenceRead pair. Revoked writing permission
+        does not erase independently authorized history. Incomplete or hidden history refuses.
+        Old image-teaching/v1/v2 reads refuse corrected roots with UNSUPPORTED_CONTRACT rather than
+        suppressing history into empty success. Frozen older readers reject CORRECTS lineage
+        with a value-free DIGEST_CONFLICT/409. Unrelated name and ID lookups remain available.
+      parameters:
+        - name: X-Engram-Homewalk-Contract
+          in: header
+          required: true
+          schema:
+            const: engram.homewalk-image-teaching-history/v1
+        - name: object_name
+          in: query
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/name
+        - name: object_id
+          in: query
+          schema:
+            $ref: ../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid
+      responses:
+        "200":
+          description: Complete current-authorized HUMAN PROPOSED history, or authorized no-match.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+            Vary:
+              schema:
+                const: X-Engram-Memory-Capability
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+          content:
+            application/json:
+              schema:
+                $ref: ../config/schema/homewalk-image-correction-v1.schema.json
+        "400":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/MemoryFailure
+        "403":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/MemoryFailure
+        "408":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/MemoryFailure
+        "409":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/MemoryFailure
+        "413":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/MemoryFailure
+        "503":
+          $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/responses/MemoryFailure
+components:
+  securitySchemes:
+    ReviewCapability:
+      $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/securitySchemes/ReviewCapability
+    ImportCapability:
+      $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/securitySchemes/ImportCapability
+    MemoryCapability:
+      $ref: ./homewalk-image-teaching-v1.openapi.yaml#/components/securitySchemes/MemoryCapability

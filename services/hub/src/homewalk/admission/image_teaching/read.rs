@@ -6,8 +6,8 @@ use super::super::{
     NativeEvidenceReadError as ReadError, NativeEvidenceSelection, NativeImportOwner,
 };
 use super::{
-    claim, consume::resolve, effects, image, CapabilitySecret, Error, HomewalkAdmissionStore,
-    ImageLineage, ImageSource, ImageTeachingResult,
+    claim, consume::resolve, effects, history, image, CapabilitySecret, Error,
+    HomewalkAdmissionStore, ImageLineage, ImageSource, ImageTeachingResult,
 };
 use crate::events::scope_transaction;
 use crate::homewalk::identities::reopen_identity_evidence_in_transaction;
@@ -58,6 +58,7 @@ pub struct ImageTeachingMemory {
     pub claim: Claim,
     pub assertion: HomewalkHumanImageTeaching,
     pub original_image: ImageLineage,
+    pub corrections: Vec<super::ImageCorrectionMemory>,
 }
 
 impl HomewalkAdmissionStore<'_> {
@@ -75,7 +76,30 @@ impl HomewalkAdmissionStore<'_> {
     ) -> Result<ImageTeachingRead, ReadError> {
         tokio::time::timeout(
             std::time::Duration::from_secs(30),
-            Box::pin(self.query_image_sources(secret, query, privacy, native)),
+            Box::pin(self.query_image_sources(secret, query, privacy, native, false)),
+        )
+        .await
+        .map_err(|_| Error::Database)?
+    }
+
+    /// Read the original testimony and complete correction lineage with fresh access.
+    /// # Errors
+    /// Refuses inaccessible originals, hidden or incomplete history and response bounds.
+    pub async fn read_image_teaching_history(
+        &mut self,
+        secret: &CapabilitySecret,
+        query: &ImageTeachingQuery,
+        privacy: &PrivacyScope,
+        native: &mut NativeImportOwner,
+    ) -> Result<ImageTeachingRead, ReadError> {
+        if native.source_import_contract()
+            != engram_core::homewalk_source_import::SourceImportContract::Personal
+        {
+            return Err(Error::UnsupportedContract.into());
+        }
+        tokio::time::timeout(
+            std::time::Duration::from_secs(30),
+            Box::pin(self.query_image_sources(secret, query, privacy, native, true)),
         )
         .await
         .map_err(|_| Error::Database)?
@@ -91,6 +115,7 @@ impl HomewalkAdmissionStore<'_> {
         query: &ImageTeachingQuery,
         privacy: &PrivacyScope,
         native: &mut NativeImportOwner,
+        include_history: bool,
     ) -> Result<ImageTeachingRead, ReadError> {
         let tx = self
             .ledger
@@ -116,10 +141,16 @@ impl HomewalkAdmissionStore<'_> {
             .ok_or(Error::InvalidConfiguration)?;
         let access = ReviewAccess::MemoryRead(secret);
         recheck_review_access(&tx, &self.context, policy, access).await?;
+        if include_history {
+            history::lock(&tx, &self.context, false).await?;
+        }
         let (name, object) = query.checked()?;
         let ids = assertion_ids(&tx, &self.context, name, object).await?;
         if ids.len() > 32 {
             return Err(ReadError::ResourceLimit);
+        }
+        if !include_history {
+            history::require_originals(&tx, &self.context, &ids).await?;
         }
         let mut groups: BTreeMap<(Uuid, Uuid, u8), Vec<(ImageSource, ImageTeachingResult)>> =
             BTreeMap::new();
@@ -246,19 +277,36 @@ impl HomewalkAdmissionStore<'_> {
                     return Err(Error::AccessDenied.into());
                 }
                 effects::endpoints(&tx, &self.context, &source, &effect, privacy, false).await?;
-                let claim = claim::read(
-                    &tx,
-                    &self.context,
-                    &source,
-                    &effect,
-                    &original_image.coordinate,
-                )
-                .await?;
+                let (claim, corrections) = if include_history {
+                    history::read(
+                        &tx,
+                        &self.context,
+                        &source,
+                        &effect,
+                        privacy,
+                        policy,
+                        &original_image.coordinate,
+                    )
+                    .await?
+                } else {
+                    (
+                        claim::read(
+                            &tx,
+                            &self.context,
+                            &source,
+                            &effect,
+                            &original_image.coordinate,
+                        )
+                        .await?,
+                        Vec::new(),
+                    )
+                };
                 result.push(ImageTeachingMemory {
                     effects: effect,
                     claim,
                     assertion: source.assertion,
                     original_image,
+                    corrections,
                 });
             }
         }
@@ -317,6 +365,6 @@ async fn assertion_ids(
               AND naming.object_entity_id=t.object_entity_id AND a.alias_kind='NAME' AND a.alias_value=$7
               AND a.purpose_scope=ARRAY[t.purpose]))) ORDER BY t.assertion_event_id LIMIT 33",
         &[&context.tenant_id(),&context.site_id(),&context.purpose(),&&context.profile_sha256()[..],
-            &context.producer_namespace(),&object,&name]).await.map_err(|_|Error::Database)?;
+            &context.producer_namespace(),&object,&name]).await.map_err(history::database)?;
     Ok(rows.iter().map(|row| row.get(0)).collect())
 }

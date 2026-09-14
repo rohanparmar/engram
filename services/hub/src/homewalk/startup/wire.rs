@@ -29,6 +29,7 @@ pub(super) struct Receiving {
     pub native_import: Option<ConfiguredNative>,
     pub personal_source_verification: bool,
     pub image_teaching: Option<ImageTeaching>,
+    pub image_history: bool,
 }
 
 #[derive(Deserialize)]
@@ -40,6 +41,7 @@ enum ReceivingVersion {
     App2271d48(App2271d48Receiving),
     ImageTeaching(ImageTeachingReceiving),
     Personal(PersonalReceiving),
+    PersonalHistory(PersonalHistoryReceiving),
 }
 
 #[derive(Deserialize)]
@@ -116,6 +118,17 @@ struct PersonalReceiving {
     native_import: PersonalNative,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PersonalHistoryReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    personal_source_verification: bool,
+    image_teaching: ImageTeaching,
+    native_import: PersonalNative,
+    image_history_contract: String,
+}
+
 pub(super) enum ConfiguredNative {
     Participant(Native),
     Personal(PersonalNative),
@@ -163,6 +176,7 @@ impl<'de> Deserialize<'de> for Receiving {
                     native_import: value.native_import.map(ConfiguredNative::Participant),
                     personal_source_verification: false,
                     image_teaching: None,
+                    image_history: false,
                 })
             }
             ReceivingVersion::Aa9(value)
@@ -179,6 +193,7 @@ impl<'de> Deserialize<'de> for Receiving {
                     native_import: value.native_import.map(ConfiguredNative::Participant),
                     personal_source_verification: false,
                     image_teaching: None,
+                    image_history: false,
                 })
             }
             ReceivingVersion::App(value)
@@ -195,6 +210,7 @@ impl<'de> Deserialize<'de> for Receiving {
                     native_import: value.native_import.map(ConfiguredNative::Participant),
                     personal_source_verification: false,
                     image_teaching: None,
+                    image_history: false,
                 })
             }
             ReceivingVersion::App2271d48(value)
@@ -211,6 +227,7 @@ impl<'de> Deserialize<'de> for Receiving {
                     native_import: value.native_import.map(ConfiguredNative::Participant),
                     personal_source_verification: false,
                     image_teaching: None,
+                    image_history: false,
                 })
             }
             ReceivingVersion::ImageTeaching(value)
@@ -225,6 +242,7 @@ impl<'de> Deserialize<'de> for Receiving {
                     app_source_verification: value.app_source_verification,
                     app_2271d48_source_verification: value.app_2271d48_source_verification,
                     image_teaching: Some(value.image_teaching),
+                    image_history: false,
                     native_import: Some(ConfiguredNative::Participant(value.native_import)),
                     personal_source_verification: false,
                 })
@@ -243,6 +261,26 @@ impl<'de> Deserialize<'de> for Receiving {
                     personal_source_verification: value.personal_source_verification,
                     native_import: Some(ConfiguredNative::Personal(value.native_import)),
                     image_teaching: Some(value.image_teaching),
+                    image_history: false,
+                })
+            }
+            ReceivingVersion::PersonalHistory(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v7"
+                    && value.image_history_contract
+                        == "engram.homewalk-image-teaching-history/v1" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: false,
+                    allow_app_native: false,
+                    allow_app_2271d48_native: false,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: false,
+                    app_source_verification: false,
+                    app_2271d48_source_verification: false,
+                    personal_source_verification: value.personal_source_verification,
+                    native_import: Some(ConfiguredNative::Personal(value.native_import)),
+                    image_teaching: Some(value.image_teaching),
+                    image_history: true,
                 })
             }
             _ => Err(serde::de::Error::custom(

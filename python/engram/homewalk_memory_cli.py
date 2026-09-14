@@ -12,6 +12,10 @@ from engram.homewalk_image_teaching_client import (
     query_image_teachings,
     read_image_teaching_evidence,
 )
+from engram.homewalk_image_correction_client import (
+    query_image_teaching_history,
+    read_image_teaching_history_evidence,
+)
 from engram.homewalk_source_evidence_cli import _publish
 from engram.homewalk_source_evidence_client import _unique
 from engram.homewalk_source_import import SourceImportContract
@@ -21,7 +25,14 @@ from engram.v1.common_pb2 import Scope
 def main(argv=None):
     parser = _Parser(prog="engram-memory", allow_abbrev=False)
     commands = parser.add_subparsers(dest="operation", required=True)
-    for name in ("query", "evidence", "personal-query", "personal-evidence"):
+    for name in (
+        "query",
+        "evidence",
+        "personal-query",
+        "personal-evidence",
+        "personal-history-query",
+        "personal-history-evidence",
+    ):
         command = commands.add_parser(name, allow_abbrev=False)
         for flag in ("api", "scope"):
             command.add_argument("--" + flag, required=True)
@@ -40,6 +51,8 @@ def main(argv=None):
             else SourceImportContract.PARTICIPANT
         )
         operation = arguments.operation.removeprefix("personal-")
+        history = operation.startswith("history-")
+        operation = operation.removeprefix("history-")
         scope = _decode_closed(_file(arguments.scope, 1_048_576), Scope)
         credentials = json.loads(_stdin(1024).decode("utf-8"), object_pairs_hook=_unique)
         required = {"memory_capability"}
@@ -57,26 +70,30 @@ def main(argv=None):
         return 2
     try:
         if output is None:
-            result = query_image_teachings(
+            query = query_image_teaching_history if history else query_image_teachings
+            result = query(
                 arguments.api,
                 credentials["memory_capability"],
                 scope,
                 object_name=arguments.object_name,
                 object_id=arguments.object_id,
-                source_contract=contract,
+                **({} if history else {"source_contract": contract}),
             )
             wire = result.original_json
         else:
-            result = read_image_teaching_evidence(
+            read_evidence = (
+                read_image_teaching_history_evidence if history else read_image_teaching_evidence
+            )
+            result = read_evidence(
                 arguments.api,
                 credentials["memory_capability"],
                 credentials["evidence_capability"],
                 scope,
                 arguments.object_id,
                 arguments.assertion,
-                source_contract=contract,
+                **({} if history else {"source_contract": contract}),
             )
-            wire = result.teaching_json
+            wire = result.history_json if history else result.teaching_json
     except ImportClientError as error:
         _error(error.code, error.outcome_unknown, error.status, error.failure)
         return 1

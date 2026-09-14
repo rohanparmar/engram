@@ -109,7 +109,7 @@ async fn append_scoped(
     Ok(receipt.claim().clone())
 }
 
-fn candidate(
+pub(super) fn candidate(
     context: &LocalHomewalkContext,
     source: &ImageSource,
     effects: &ImageTeachingResult,

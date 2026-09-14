@@ -36,7 +36,11 @@ async fn post(
     let client = Client::builder(TokioExecutor::new()).build_http::<Body>();
     let mut request = Request::post(format!("http://{address}{path}"))
         .header(
-            if path == "/v1/homewalk/human-image-teaching-assertions" {
+            if matches!(
+                path,
+                "/v1/homewalk/human-image-teaching-assertions"
+                    | "/v1/homewalk/human-image-correction-assertions"
+            ) {
                 "x-engram-review-capability"
             } else {
                 "x-engram-import-capability"
@@ -55,7 +59,14 @@ async fn post(
         .await
         .unwrap();
     let status = response.status();
-    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert_eq!(
+        response
+            .headers()
+            .get("cache-control")
+            .and_then(|value| value.to_str().ok()),
+        Some("no-store"),
+        "HTTP {status}"
+    );
     (
         status,
         to_bytes(Body::new(response.into_body()), 1_048_576)
@@ -527,6 +538,7 @@ async fn exercise(journey: Journey) {
                     &evidence.secret().expose_header(),
                 ],
                 engram_core::homewalk_source_import::SourceImportContract::Participant,
+                false,
             );
             let remaining = chrono::Duration::from_std(
                 consumer::PHASE_TIMEOUT * 2 + std::time::Duration::from_secs(10),

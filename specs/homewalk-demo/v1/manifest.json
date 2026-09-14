@@ -41,6 +41,10 @@
       "sha256": "207de998ce9e3647f21599d1e51fc1f1e47d6537f11bbe379f4cfb41e9a45788"
     },
     {
+      "path": "api/homewalk-image-correction-v1.openapi.yaml",
+      "sha256": "0220342f8181eed1cfd8eb3ece3ae8b6349c9766d0fc44554e7df9a4d9453023"
+    },
+    {
       "path": "api/homewalk-image-teaching-v1.openapi.yaml",
       "sha256": "6a697929a053bc5035841501630f409ae1625a3f61fe6a2c92d21ac1a2f1e8b1"
     },
@@ -161,6 +165,10 @@
       "sha256": "30b35f34546dee4ef3a64a1713448a61fb583761a5011a97ecccefc3c504f5ca"
     },
     {
+      "path": "config/schema/homewalk-image-correction-v1.schema.json",
+      "sha256": "8bfb02cc195cf40954a5886077af428d5db3efbc181599a59f719d40f65aded3"
+    },
+    {
       "path": "config/schema/homewalk-image-teaching-v1.schema.json",
       "sha256": "55d4d8ec17063578244d67ea0a9fcc73f0d320149991c31544249bdcff759c9b"
     },
@@ -211,6 +219,10 @@
     {
       "path": "config/schema/homewalk-local-receiving-v6.schema.json",
       "sha256": "988dd1bedb3c215b6c3592837a69292c15a325af7baf884233f16daf471c8cdb"
+    },
+    {
+      "path": "config/schema/homewalk-local-receiving-v7.schema.json",
+      "sha256": "614ebc2d16da1ddd13c9c1f9812d3571e33b2747cb4c6896bb3e4b4f6cf08bdd"
     },
     {
       "path": "config/schema/homewalk-local-runtime-logins-v1.schema.json",
@@ -266,7 +278,7 @@
     },
     {
       "path": "config/version-metadata.toml",
-      "sha256": "b20a52621d2b197430a85605dbf14cbef91ecac6cf3faba111a2e61e8da8d748"
+      "sha256": "411bec03ea65a40644aa61e8ce23fd75273bae99cbffd69af1580ba59c917c23"
     },
     {
       "path": "crates/engram-core/Cargo.toml",
@@ -534,7 +546,7 @@
     },
     {
       "path": "crates/engram-version/src/lib.rs",
-      "sha256": "ce8aad77d75f3f3aec6c05ca6d5ff50950dc721dd94329091ea8f8eed81bc896"
+      "sha256": "ce26d83d4cb0291c0a05f5048c0ebb9e8b916da9f6e0ef1e6f929026850fab57"
     },
     {
       "path": "db/migrations/0036_homewalk_current_consent.sql",
@@ -573,12 +585,16 @@
       "sha256": "151fb060a6f7a39b7d048e32b74efec974683ffe2c818f503853996d62bf7d08"
     },
     {
+      "path": "db/migrations/0045_homewalk_image_correction.sql",
+      "sha256": "6756d1d427e8cb6e95d6685e7e54c7b30e39bcc3bbcf07e6f00460ee273f8a30"
+    },
+    {
       "path": "db/migrations/manifest.sha256",
-      "sha256": "cb5af598e400fce6c862e94f6c4826c5c1465b700aff73103f135d0a17c58d91"
+      "sha256": "30eadf5ca21fdb543617a89dcf75eddb0bce9185195a6016265cebdaa53f5fe9"
     },
     {
       "path": "db/schema.sql",
-      "sha256": "222478e7b1231336a24c942c8f68804e687d142105ac8684acc77c1afaa75f31"
+      "sha256": "bbd80e7a9abc0d298e95c188b7a0cae44b043b479bea322e7d745fdd5ce94c48"
     },
     {
       "path": "docs/rfcs/proposed-claim-edge-insertion-latch.md",
@@ -598,7 +614,7 @@
     },
     {
       "path": "docs/rfcs/proposed-homewalk-image-correction.md",
-      "sha256": "be148ef5e5229924f4dac0e6bce8fd910bd8dcfa9a2a52a5e92da5f13a8890a8"
+      "sha256": "d58a952e0e631006143553a475892864a48f7049ef1caa52d207088ce8be5ece"
     },
     {
       "path": "docs/rfcs/proposed-human-assertion-admission.md",
@@ -749,12 +765,16 @@
       "sha256": "47107d613aff418b3b292c16387efac9a1b1a0a01ba4f8b9859b665ba138ca4c"
     },
     {
+      "path": "python/engram/homewalk_image_correction_client.py",
+      "sha256": "132292dea98fc99a1ca270ad3c6045f4fd2e44614418a32d7a0834e0b1dd51fc"
+    },
+    {
       "path": "python/engram/homewalk_image_teaching.py",
       "sha256": "b697d83f8561b77c8cf4db34672d07ec0283f46b4d80f3180dac7fc503134288"
     },
     {
       "path": "python/engram/homewalk_image_teaching_client.py",
-      "sha256": "f2d9e20b0244fdd368ec8ccc236c4864f8d6551bdb8a4f6ebbf743665678348a"
+      "sha256": "674f41e9eaa4516819a37b58bf8d2e570b271046232bd760433da2d189960727"
     },
     {
       "path": "python/engram/homewalk_ingest.py",
@@ -762,7 +782,7 @@
     },
     {
       "path": "python/engram/homewalk_memory_cli.py",
-      "sha256": "257ba98ed7db111e5e40e8151f2b26ac8545c26bd728153a619265264118bd6e"
+      "sha256": "1087cf5579bf40cbc76e9396bb4d34908f0ae89b529f553a3b6cd8efd00ff6cb"
     },
     {
       "path": "python/engram/homewalk_model_binding.py",
@@ -790,7 +810,7 @@
     },
     {
       "path": "scripts/build_native_import_client.py",
-      "sha256": "3e680b4c9fb415429b8699fc7ebd72cd6370de10dd4fdfd61b9945bf236d25d5"
+      "sha256": "14495a0fbd9cf45687b3a4b9f07ae0ebf724fe440c16ab053925090bf1ca9fa5"
     },
     {
       "path": "scripts/inspector_ui.py",
@@ -798,11 +818,11 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "3dc4f771626642b709a7414d4d3cb4c298e9d744b7084be945677e72be074f45"
+      "sha256": "58bb2903455324485e954d47096588547ae30a89da0f1200ac474057b44db10f"
     },
     {
       "path": "sdk/python/native-import/README.md",
-      "sha256": "640bacb97b31996eef4789b0f7ccf5db471c4c06b30318f9f2a5dc8cbb1f904d"
+      "sha256": "76333b7def381012fdf3156897659083958268562948d206ee0aeb718c2f2644"
     },
     {
       "path": "sdk/python/native-import/pyproject.toml",
@@ -869,6 +889,10 @@
       "sha256": "a48dfb7333b0b22495dd2a1a22fcced49bf9eedaee133e6e8b582f9e92626578"
     },
     {
+      "path": "services/hub/src/corrections/image.rs",
+      "sha256": "567037fa8c8d925e70ff593fc2ec6200d09d3f54c5a3dececf4672a750f3322f"
+    },
+    {
       "path": "services/hub/src/entities/postgres.rs",
       "sha256": "73047a1823ea3319d98065689a6ee376dc5eb09c23353a269966f86cecdb5a93"
     },
@@ -898,7 +922,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission.rs",
-      "sha256": "d8af4d12f2dee0154e5e8d84b748b60be0684ca0b68cfd103ed79961703da31f"
+      "sha256": "95168dbd90d087c8504fe9e5163571f3dce17a8c351dca05f597ac7f2be3671e"
     },
     {
       "path": "services/hub/src/homewalk/admission/aa9_source.rs",
@@ -922,23 +946,31 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/image_correction.rs",
-      "sha256": "1fca4d47b86b27ab42dd3ff6fdb21168190599723a44706f122014f19981dbf7"
+      "sha256": "f65a15375b0c78c3ff227966e966c23c994be0f3f26151e5b049995e24e21188"
     },
     {
       "path": "services/hub/src/homewalk/admission/image_teaching.rs",
-      "sha256": "1722a5cbad2ca81fb9b213a3ada74d0f7d73d8eb71874bae35f9a2f1baec4011"
+      "sha256": "4cab1c91ef39f7eb674bb917295f9e8efc4f3a67111a07ba92fe913bcf21d957"
     },
     {
       "path": "services/hub/src/homewalk/admission/image_teaching/claim.rs",
-      "sha256": "02bb916ced48c910b22bdbfe0992f06105e1f84be805f97d46a5e4428128cac1"
+      "sha256": "8df2c8cb9d93f88bbddcd9f3c9ee560852813cd1312dabba8f79b849a0ece0cf"
     },
     {
       "path": "services/hub/src/homewalk/admission/image_teaching/consume.rs",
       "sha256": "bd74335245ebed343eace47ac78bb1f8896ac1a78c85f5c3a4fe448a9b6f316a"
     },
     {
+      "path": "services/hub/src/homewalk/admission/image_teaching/correction.rs",
+      "sha256": "a9ca6a856147f4a02623e88085215f3b9116ddb5ac1ad2bbbdd86753504cb863"
+    },
+    {
       "path": "services/hub/src/homewalk/admission/image_teaching/effects.rs",
-      "sha256": "53855d6048eaf0ce07933b285e6e34e8e49e262b5b3d53ccef9c12b62458189a"
+      "sha256": "32ed5b4e4de8fa00946d15f7973eb994d7f12b420909db47928f31e05df57da2"
+    },
+    {
+      "path": "services/hub/src/homewalk/admission/image_teaching/history.rs",
+      "sha256": "8597b2b257c0142478f8b082a404489d41fb75111c8d1f541e29f4da54362278"
     },
     {
       "path": "services/hub/src/homewalk/admission/image_teaching/image.rs",
@@ -950,7 +982,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/image_teaching/read.rs",
-      "sha256": "fdf598f2d431290d46b1469cf7df5ca112d0aa3a616c8a4b742dfa46f85fbc07"
+      "sha256": "438111fecde5cb56275127dcb2f4b2877ac854ee2267e00e8ddf8e6b4afe3ada"
     },
     {
       "path": "services/hub/src/homewalk/admission/imports.rs",
@@ -1170,7 +1202,7 @@
     },
     {
       "path": "services/hub/src/homewalk/startup.rs",
-      "sha256": "8dca065a42753a9978c7fd36ab919cee21d948b1d3cace681f662b5fbe0556ca"
+      "sha256": "d50b8fc36824e65a896a9239871e3f23de59a5ff72cb8d56e20f680d75904688"
     },
     {
       "path": "services/hub/src/homewalk/startup/access.rs",
@@ -1222,11 +1254,11 @@
     },
     {
       "path": "services/hub/src/homewalk/startup/wire.rs",
-      "sha256": "9d0bf527650d9007fabf007184f0b70e0331e3a8e9df9243f0a48f0c3328e7c8"
+      "sha256": "4d42d2f20c262fcd591e7fa29c9f0d21554f44884a5b6234a1ce95bc1334eb63"
     },
     {
       "path": "services/hub/src/http/homewalk.rs",
-      "sha256": "a11a9db0abc2b6274ddbafc9c0b9322c44e614b24ba8b20b6db5a4be8079dd75"
+      "sha256": "248f3790183670205e0892aadd53c1bbbf03b13f26b04cb314297bc442132d51"
     },
     {
       "path": "services/hub/src/http/homewalk/aa9_source.rs",
@@ -1241,8 +1273,12 @@
       "sha256": "4f287a47b31f903619b28eefbe75ab48b69f98813993c8053ddcde9dd0960da1"
     },
     {
+      "path": "services/hub/src/http/homewalk/image_correction.rs",
+      "sha256": "7bf4afa2762ff9e677368b0acccb536e02b753bd2c48e830c629593481779367"
+    },
+    {
       "path": "services/hub/src/http/homewalk/image_teaching.rs",
-      "sha256": "8980145822962006763d837e72fcf8c7d7635fb30193cd81d16235a151b30280"
+      "sha256": "560d45d29ad9a37fb0fe4400b86163b239bffd61f497ad804573c72f6e31383d"
     },
     {
       "path": "services/hub/src/http/homewalk/source_evidence.rs",
@@ -1502,7 +1538,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/cold_client.rs",
-      "sha256": "745e12f1fe00109b55ea9b3a991f6baa6b1c8ec05f109b85ef0a5b49b826aa58"
+      "sha256": "175fa6e17503017e9b235240bf128ad17d84a55a85a7b957ccf434b3368811c6"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/memory.rs",
@@ -1514,7 +1550,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import.rs",
-      "sha256": "28908f6db2f53e983a63213ddb9e788e0e6910ac1500cff1bc15aaa525079f65"
+      "sha256": "a4ca31c945fdcbe8316e6681dcbd3cb13b46fc7d7c5b16be5b9c07aa6ad548bc"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/evidence.rs",
@@ -1522,15 +1558,31 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching.rs",
-      "sha256": "39ceffd8bd9e3437463747463395c8ec2f717e682442cacab04dc82ae84a2207"
+      "sha256": "208ad0a76b1759ac29fa3dfd83561605807bc9d93f6294eac314e9733d19ca46"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/consumer.rs",
-      "sha256": "319bab18b4a2349f0ae6c1ca36f84af1671d7c48215ffe59429755b07bd346c2"
+      "sha256": "9c4e2f7f4a334cfeb918808bf8e9ca647c3baf8ef1dff5189e98f7e7d76754c6"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal.rs",
-      "sha256": "24187cced014a3e05ee66bb5af6244fc0ae3e069eef866783bcd226bce60e712"
+      "sha256": "a87945f476cfdfc5300154e102d088e9b76d0bbe7577ee62db7bfd9b8f69789a"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction.rs",
+      "sha256": "9ac9def9ff03d440c268a1465a1905bef0984f53e68d3e1382a7414e166139c0"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/compatibility.rs",
+      "sha256": "fb58ab0dcfd1727af8bd6e4fd72312b6f6a10c667a1cd4aeac5cd6a1a35b0bfc"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/lost_response.rs",
+      "sha256": "f260b0e1d27e965f72bc6902ea20d50975d6837f7618bc397f64e2fad33b0053"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/refusals.rs",
+      "sha256": "4697e699ca272fde86e35aadce10a1896383b36ca86b642db48bae08a19100d7"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/original.rs",
@@ -2054,7 +2106,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/local-receiving.md",
-      "sha256": "74bc468660fc40ba3d9c809516af58f6c2c1af5a9595bbde6e6a6dc0729c0164"
+      "sha256": "9453da0061f783f28b65afac48f06f3bedf213e6e2afb4074164ed93f23f59b2"
     },
     {
       "path": "specs/homewalk-demo/v1/manifest-validation-receipt-v1.schema.json",
@@ -2110,7 +2162,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "f566b9154499b8b5ec4fc56f4ac76b32a93fb2b5af5477b6f305fb0a9721c206"
+      "sha256": "b3c499920c51170a82c45775c9c0c36a5d6833d0a1407e069f5dc62d6e9eced6"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -2206,7 +2258,7 @@
     },
     {
       "path": "tests/homewalk_demo/fresh_memory_tool.py",
-      "sha256": "8f682c5b5e1d16b50bd1164c3aefafe60e207f77cf5b7691f8db05eb1611b761"
+      "sha256": "7c89100188d959e61c0a4e02864c058987e7f37a366fa152e98c745716cf6d2d"
     },
     {
       "path": "tests/homewalk_demo/generate_current_consent.py",
@@ -2226,7 +2278,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "979090c05eb359f7a05935678c64e1a140ba15ddae91292f76ddf1142ef04b6c"
+      "sha256": "0e7c96038a408374059f98b2faa9a86d73d4e55f5adb601b246c029105e20e0c"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -2394,7 +2446,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_fresh_memory_tool.py",
-      "sha256": "bd2127fa8bc0e8bfa74042b87a64ac7f4f2405f9ded8ca1f70c29e7b34ed0dbb"
+      "sha256": "8d569d2503aa1be50cc175eda5920260011afec851cbe2d8f200d846b14aaf1b"
     },
     {
       "path": "tests/homewalk_demo/test_human_teaching.py",
@@ -2403,6 +2455,10 @@
     {
       "path": "tests/homewalk_demo/test_image_correction.py",
       "sha256": "a3110b722bba0949e9120d8e210204cf646db2786446f8fe30f2321df6cae3db"
+    },
+    {
+      "path": "tests/homewalk_demo/test_image_correction_client.py",
+      "sha256": "c048ca70775853537195445048f88dfeb3bf5457db56643074aeb0391fa80a05"
     },
     {
       "path": "tests/homewalk_demo/test_image_teaching.py",
@@ -2594,11 +2650,11 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "17a9dd1334813976d815d60f292b81652d7cf720a6886864c9b5ce89862fee40"
+      "sha256": "4ac281cb1bb92eb51c7ec39d69d24f6f5880250fc140f39e500cec14f6eec9bf"
     },
     {
       "path": "tests/version_contracts.py",
-      "sha256": "699f2381360a09ff53a69434ee8df47efe778b2f62df04988f7c80a3dfe8b457"
+      "sha256": "c2f1f2ad13e19a4e614d6b73c0be0a51bfdfc3ec9097e2d41950cc95e540a3af"
     },
     {
       "path": "ui/inspector/app/entities/index.html",

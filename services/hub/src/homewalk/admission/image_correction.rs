@@ -16,6 +16,13 @@ pub struct ImageCorrectionAdmissionStore {
 }
 
 impl ImageCorrectionAdmissionStore {
+    pub(crate) async fn authorize(&mut self, secret: &CapabilitySecret) -> Result<(), Error> {
+        self.store
+            .authorize(secret, CapabilityKind::Review)
+            .await
+            .map(|_| ())
+    }
+
     /// Open the exact installed local policy; no new event-type permission is issued.
     /// # Errors
     /// Refuses incompatible policy/configuration or unavailable storage.

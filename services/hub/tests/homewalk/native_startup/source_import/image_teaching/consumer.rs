@@ -66,7 +66,9 @@ impl Consumer {
         scope: &Scope,
         credentials: [&str; 2],
         contract: SourceImportContract,
+        history: bool,
     ) -> Self {
+        assert!(!history || contract == SourceImportContract::Personal);
         assert!(directory.is_absolute());
         let metadata = fs::symlink_metadata(&directory).unwrap();
         assert!(metadata.is_dir());
@@ -82,21 +84,21 @@ impl Consumer {
         let scope_path = directory.join("scope.pb");
         write_new(&scope_path, &scope.encode_to_vec());
         let context_path = directory.join("context.json");
-        write_new(
-            &context_path,
-            &serde_json::to_vec(&json!({
-                "program": [installation.join("venv/bin/engram-memory")],
-                "api": format!("http://{address}"),
-                "scope": scope_path,
-                "memory_capability": credentials[0],
-                "evidence_capability": credentials[1],
-                "source_contract": match contract {
-                    SourceImportContract::Participant => "PARTICIPANT",
-                    SourceImportContract::Personal => "PERSONAL",
-                },
-            }))
-            .unwrap(),
-        );
+        let mut context = json!({
+            "program": [installation.join("venv/bin/engram-memory")],
+            "api": format!("http://{address}"),
+            "scope": scope_path,
+            "memory_capability": credentials[0],
+            "evidence_capability": credentials[1],
+            "source_contract": match contract {
+                SourceImportContract::Participant => "PARTICIPANT",
+                SourceImportContract::Personal => "PERSONAL",
+            },
+        });
+        if history {
+            context["memory_contract"] = "IMAGE_HISTORY".into();
+        }
+        write_new(&context_path, &serde_json::to_vec(&context).unwrap());
         let host = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../tests/homewalk_demo/fresh_memory_tool.py");
         let host = serde_json::to_string(&host).unwrap();

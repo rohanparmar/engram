@@ -8,6 +8,7 @@ use crate::homewalk::admission::{ImageTeachingQuery, NativeEvidenceReadError};
 use engram_core::homewalk_image_teaching::VERSION;
 
 const REQUEST_DEADLINE: Duration = Duration::from_secs(30);
+const HISTORY: &str = "engram.homewalk-image-teaching-history/v1";
 
 fn transport_contract(route: ImportRoute) -> &'static str {
     if matches!(route, ImportRoute::PersonalSource) {
@@ -135,7 +136,24 @@ pub(super) async fn query(
     request: Request,
 ) -> Response {
     let mut response = import_response(
-        tokio::time::timeout(REQUEST_DEADLINE, read(&store, &native, request))
+        tokio::time::timeout(REQUEST_DEADLINE, read(&store, &native, request, false))
+            .await
+            .unwrap_or_else(|_| Err(StatusCode::SERVICE_UNAVAILABLE.into())),
+    );
+    response.headers_mut().insert(
+        header::VARY,
+        super::HeaderValue::from_static("X-Engram-Memory-Capability"),
+    );
+    response
+}
+
+pub(super) async fn query_history(
+    State(store): State<Store>,
+    Extension(native): Extension<Arc<Mutex<NativeHttpOwner>>>,
+    request: Request,
+) -> Response {
+    let mut response = import_response(
+        tokio::time::timeout(REQUEST_DEADLINE, read(&store, &native, request, true))
             .await
             .unwrap_or_else(|_| Err(StatusCode::SERVICE_UNAVAILABLE.into())),
     );
@@ -149,6 +167,7 @@ async fn read(
     store: &Store,
     native: &Mutex<NativeHttpOwner>,
     request: Request,
+    include_history: bool,
 ) -> Result<Response, ImportFailure> {
     let secret = header_secret(request.headers(), CapabilityKind::MemoryRead)?;
     store
@@ -157,7 +176,11 @@ async fn read(
         .authorize(&secret, CapabilityKind::MemoryRead)
         .await
         .map_err(ImportFailure::from)?;
-    let contract = transport_contract(native.lock().await.source_route());
+    let contract = if include_history {
+        HISTORY
+    } else {
+        transport_contract(native.lock().await.source_route())
+    };
     if request.uri().to_string().len() > 1024
         || request.headers().contains_key(header::CONTENT_ENCODING)
         || one_header(request.headers(), "x-engram-homewalk-contract") != Some(contract)
@@ -188,29 +211,32 @@ async fn read(
     let mut store = store.lock().await;
     let mut native = native.lock().await;
     let native = &mut *native;
-    let read = store
-        .read_image_teachings(
-            &secret,
-            &query,
-            native
-                .image_scope
-                .as_ref()
-                .ok_or(StatusCode::SERVICE_UNAVAILABLE)?,
-            &mut native.owner,
-        )
-        .await
-        .map_err(|error| match error {
-            NativeEvidenceReadError::Admission(error) => ImportFailure::from(error),
-            NativeEvidenceReadError::ResourceLimit => {
-                ImportFailure::from(StatusCode::PAYLOAD_TOO_LARGE)
-            }
-        })?;
-    memory_response(read, native.source_route())
+    let privacy = native
+        .image_scope
+        .as_ref()
+        .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let read = if include_history {
+        store
+            .read_image_teaching_history(&secret, &query, privacy, &mut native.owner)
+            .await
+    } else {
+        store
+            .read_image_teachings(&secret, &query, privacy, &mut native.owner)
+            .await
+    }
+    .map_err(|error| match error {
+        NativeEvidenceReadError::Admission(error) => ImportFailure::from(error),
+        NativeEvidenceReadError::ResourceLimit => {
+            ImportFailure::from(StatusCode::PAYLOAD_TOO_LARGE)
+        }
+    })?;
+    memory_response(read, native.source_route(), include_history)
 }
 
 fn memory_response(
     read: crate::homewalk::admission::ImageTeachingRead,
     source_route: ImportRoute,
+    include_history: bool,
 ) -> Result<Response, ImportFailure> {
     use engram_core::proto::homewalk_image_entity_intent::Decision;
     use std::collections::BTreeSet;
@@ -230,7 +256,7 @@ fn memory_response(
         let ordinal = selection.evidence_ref_ordinal.ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
         let coordinate = &item.original_image.coordinate;
         objects.insert(item.effects.object_entity_id);
-        Ok::<_,StatusCode>(serde_json::json!({"effects":item.effects,
+        let original = serde_json::json!({"effects":item.effects,
             "source_import_request_sha256":hex(&item.assertion.source_import_request_sha256),
             "object_name":named(item.assertion.object.as_ref()), "place_name":named(item.assertion.place.as_ref()),
             "claim_status":claim.status().as_str(),"proposer_type":claim.provenance().proposer().proposer_type().as_str(),
@@ -247,10 +273,26 @@ fn memory_response(
                 "original_sequence":coordinate.sequence,"original_log_time_ns":coordinate.log_time_ns.to_string(),
                 "original_publish_time_ns":coordinate.publish_time_ns.to_string(),"clocks":item.original_image.clocks,
                 "evidence_path":format!("{}{}/evidence/{source_event}/{ordinal}/mcap",source_route.prefix(),item.effects.source_import_id)}
-        }))
+        });
+        if !include_history { return Ok::<_,StatusCode>(original); }
+        let current_claim_id = item.corrections.last().map_or(item.effects.claim_id, |correction| correction.effects.claim_id);
+        let corrections = item.corrections.into_iter().map(|correction| {
+            let claim = correction.claim;
+            serde_json::json!({"effects":correction.effects,
+                "claim_status":claim.status().as_str(),"proposer_type":claim.provenance().proposer().proposer_type().as_str(),
+                "proposed_by_actor_id":Uuid::from_bytes(claim.provenance().proposed_by_actor_id().into_bytes()),
+                "predicate":claim.proposition().predicate().as_str(),"initial_confidence":claim.initial_confidence().get(),
+                "initial_confidence_ieee754_hex":format!("{:016x}",claim.initial_confidence().get().to_bits()),
+                "world_valid_time":{"start":stamp(claim.valid_time().start()),"end":claim.valid_time().end().map(stamp)},
+                "recorded_at":stamp(claim.recorded_at().timestamp()),"independently_observed":false,
+                "reason":correction.assertion.reason,
+                "source_import_request_sha256":hex(&correction.assertion.source_import_request_sha256),
+                "evidence_path":format!("{}{}/evidence/{source_event}/{ordinal}/mcap",source_route.prefix(),item.effects.source_import_id)})
+        }).collect::<Vec<_>>();
+        Ok(serde_json::json!({"original":original,"corrections":corrections,"current_claim_id":current_claim_id}))
     }).collect::<Result<Vec<_>,_>>()?;
     let scope = &read.scope;
-    let body = serde_json::to_vec(&serde_json::json!({"contract_version":transport_contract(source_route),"checked_at":stamp(read.checked_at),
+    let body = serde_json::to_vec(&serde_json::json!({"contract_version":if include_history { HISTORY } else { transport_contract(source_route) },"checked_at":stamp(read.checked_at),
         "scope":{"tenant_id":Uuid::from_slice(&scope.tenant_id).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?,
             "site_id":Uuid::from_slice(&scope.site_id).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?,
             "purpose":scope.purpose,"privacy_class":engram_core::proto::PrivacyClass::try_from(scope.privacy_class)

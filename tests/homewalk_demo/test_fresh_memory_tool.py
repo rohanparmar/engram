@@ -69,6 +69,69 @@ def invoke(context, *arguments, stdout=subprocess.PIPE):
 
 
 class FreshMemoryToolTests(unittest.TestCase):
+    def test_personal_history_is_selected_by_trusted_context_and_denial_stays_fresh(self):
+        from test_image_correction_client import sample as history_sample
+
+        scope, report, source, raw = history_sample()
+        source["contract_version"] = "engram.homewalk-source-evidence/v2"
+        headers = [
+            (key, source["contract_version"] if key == "X-Engram-Homewalk-Contract" else value)
+            for key, value in success(source, raw)[0][2]
+        ]
+        denied = HomewalkFailure(code=ENGRAM_ERROR_CODE_UNAUTHORIZED, reason=3).SerializeToString()
+        replies = [
+            reply(report),
+            reply(report),
+            *success(source, raw, headers=headers),
+            (403, "application/x-protobuf", [], denied),
+        ]
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            peer(
+                replies, vary=[MEMORY_VARY, MEMORY_VARY, EVIDENCE_VARY, EVIDENCE_VARY, MEMORY_VARY]
+            ) as (base, requests),
+        ):
+            directory = Path(temporary)
+            context = prepare_context(directory, scope, base, "PERSONAL")
+            original = json.loads(context.read_text())
+            context.write_text(json.dumps(original | {"memory_contract": "IMAGE_HISTORY"}))
+            first = invoke(context, "query", "camera / α")
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertEqual(json.loads(first.stdout), report)
+            item = report["items"][0]
+            selected = item["original"]["effects"]
+            evidence = invoke(
+                context, "evidence", selected["object_entity_id"], selected["assertion_event_id"]
+            )
+            self.assertEqual(evidence.returncode, 0, evidence.stderr)
+            self.assertEqual(json.loads(evidence.stdout)["history"], item)
+            artifact = Path(json.loads(evidence.stdout)["evidence_file"])
+            self.assertEqual(artifact.read_bytes(), raw)
+            second = invoke(context, "query", "camera / α")
+            self.assertEqual(second.returncode, 1, second.stderr)
+            self.assertEqual(second.stdout, b"")
+            self.assertEqual(json.loads(second.stderr)["error"]["status"], 403)
+            self.assertEqual(len(requests), 5)
+            self.assertEqual(
+                [path for path, _ in requests][0],
+                "/v1/homewalk/image-teaching-history?object_name=camera%20%2F%20%CE%B1",
+            )
+            for contract, source_contract in [
+                (None, "PERSONAL"),
+                ("AUTO", "PERSONAL"),
+                ("IMAGE_HISTORY", "PARTICIPANT"),
+            ]:
+                context.write_text(
+                    json.dumps(
+                        original | {"memory_contract": contract, "source_contract": source_contract}
+                    )
+                )
+                invalid = invoke(context, "query", "camera / α")
+                self.assertEqual(invalid.returncode, 1)
+                self.assertEqual(invalid.stdout, b"")
+                self.assertEqual(len(requests), 5)
+            self.assertEqual(list(directory.glob("*.mcap")), [artifact])
+
     def test_contract_is_explicit_and_wrong_version_never_retries_another_profile(self):
         scope, report, _, _ = sample()
         with (

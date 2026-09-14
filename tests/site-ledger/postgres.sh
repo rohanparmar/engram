@@ -13,13 +13,14 @@ fail() {
 restart_selector="native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart"
 image_restart_selector="native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart"
 personal_restart_selector="native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart"
+correction_restart_selector="native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart"
 restart_owner=""
 restart_descriptor=""
 build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
-  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" ]]; then
+  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$correction_restart_selector" ]]; then
     (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
     restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
     restart_volume="${restart_owner}-data"
@@ -119,6 +120,10 @@ test_target_for() {
       |native_startup::source_import::image_teaching::original_image_teaching_query_rechecks_consent_after_entity_lock_wait \
       |native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart \
       |native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_preserves_original_history_after_cold_restart \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_waits_for_frozen_reader_before_commit \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_fences_frozen_reader_after_commit \
       |native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart \
       |native_startup::source_import::image_teaching::personal::personal_startup_rejects_participant_fields_and_missing_policy_without_writes \
       |native_startup::source_import::image_teaching::personal::personal_documents_exceeding_policy_limits_stop_before_material_reads \

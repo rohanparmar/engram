@@ -3,8 +3,11 @@
 mod aa9_source;
 mod app_source;
 mod human_claim;
+mod image_correction;
 mod image_teaching;
 mod source_evidence;
+
+pub use image_correction::{image_correction_router, IMAGE_CORRECTION_ADMISSION_CONTRACT};
 
 pub use image_teaching::{image_teaching_router, IMAGE_TEACHING_ADMISSION_CONTRACT};
 
@@ -114,6 +117,7 @@ pub fn router_with_native_import(
             profile,
             owner,
             image_scope: None,
+            image_history: false,
         }),
     )
 }
@@ -131,6 +135,25 @@ pub fn router_with_native_image_teaching(
             profile,
             owner,
             image_scope: Some(image_scope),
+            image_history: false,
+        }),
+    )
+}
+
+/// Explicit receiving/v7 history operation over the installed personal native owner.
+pub fn router_with_native_image_history(
+    store: Store,
+    profile: WorldMemoryProfile,
+    owner: NativeImportOwner,
+    image_scope: engram_core::entity::PrivacyScope,
+) -> Router {
+    configured_router(
+        store,
+        Some(NativeHttpOwner {
+            profile,
+            owner,
+            image_scope: Some(image_scope),
+            image_history: true,
         }),
     )
 }
@@ -139,6 +162,7 @@ struct NativeHttpOwner {
     profile: WorldMemoryProfile,
     owner: NativeImportOwner,
     image_scope: Option<engram_core::entity::PrivacyScope>,
+    image_history: bool,
 }
 
 impl NativeHttpOwner {
@@ -157,6 +181,7 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
     let prefix = source_route.prefix().trim_end_matches('/');
     let personal = matches!(source_route, ImportRoute::PersonalSource);
     let image_enabled = native.as_ref().is_some_and(|n| n.image_scope.is_some());
+    let history_enabled = personal && native.as_ref().is_some_and(|n| n.image_history);
     let native = native.map(|owner| Arc::new(Mutex::new(owner)));
     let verified_import = match native.as_ref() {
         Some(native) => post(reconcile_native_import).layer(Extension(Arc::clone(native))),
@@ -180,6 +205,12 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
             },
         );
     if let Some(native) = native {
+        if history_enabled {
+            router = router.route("/v1/homewalk/image-teaching-history",
+                get(image_teaching::query_history).layer(Extension(Arc::clone(&native))))
+                .route("/v1/homewalk/source-imports/{import_id}/image-teachings/{assertion_event_id}/corrections/{correction_event_id}",
+                    post(image_correction::consume).layer(Extension(Arc::clone(&native))));
+        }
         if image_enabled {
             router = router
                 .route(

@@ -74,10 +74,23 @@ if [[ -n "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -n "${ENGRAM_PERSONAL_MANIFEST_
     exit 1
   fi
   ./tests/site-ledger/postgres.sh \
+    native_startup::source_import::image_teaching::personal::correction::personal_image_correction_preserves_original_history_after_cold_restart \
     native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
     native_startup::source_import::image_teaching::personal::personal_startup_rejects_participant_fields_and_missing_policy_without_writes \
     native_startup::source_import::image_teaching::personal::personal_documents_exceeding_policy_limits_stop_before_material_reads
   ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart
+  if [[ -n "${ENGRAM_IMAGE_HISTORY_BASELINE_BINARY:-}" || -n "${ENGRAM_IMAGE_HISTORY_BASELINE_SHA256:-}" ]]; then
+    if [[ -z "${ENGRAM_IMAGE_HISTORY_BASELINE_BINARY:-}" || -z "${ENGRAM_IMAGE_HISTORY_BASELINE_SHA256:-}" ]]; then
+      printf 'Previous receiver acceptance requires both executable and SHA256.\n' >&2
+      exit 1
+    fi
+    ./tests/site-ledger/postgres.sh \
+      native_startup::source_import::image_teaching::personal::correction::personal_image_correction_waits_for_frozen_reader_before_commit \
+      native_startup::source_import::image_teaching::personal::correction::personal_image_correction_fences_frozen_reader_after_commit
+  else
+    printf 'Previous receiver image-history compatibility NOT_RUN: pinned executable and SHA256 are absent.\n'
+  fi
 else
   printf 'Personal original configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
 fi

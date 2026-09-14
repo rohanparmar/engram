@@ -107,7 +107,7 @@ for all core/Hub targets subsequently passes in 56.06 seconds:
 `/tmp/engram-image-correction-clippy-retry-20260914.log`. The corrected root lint
 is still required; the failed receipt remains retained.
 
-## Remaining verification
+## Verification remaining at the source-admission checkpoint
 
 Atomic correction and history/read fence implementation, adversarial admission,
 runtime and SQL concurrency tests, complete generated compatibility checks,
@@ -158,3 +158,169 @@ full-root, independent review and canonical/public/restart acceptance remain
 required after the complete slice. The separate personal branch's full test
 passes at clean b5ed0863; its documentation merge 2c51a8bf changes no runtime or
 test bytes. The current branch does not reuse that result for its new behavior.
+
+## Canonical correction, history and installed client composition
+
+The working implementation now consumes the retained signed correction through
+the configured personal receiver. One READ COMMITTED transaction reopens the
+original import, HUMAN assertion, image index, normalized evidence and ACTIVE
+endpoints, then appends a HUMAN PROPOSED Claim, CORRECTS, original DERIVED_FROM
+and typed audit. It locks/rechecks current HUMAN REVIEW and controller IMPORT,
+keeps all canonical Authority fields absent, and returns the original effect
+IDs on exact retry, including after a later correction. A signed correction
+can reverse an earlier place correction while preserving both historical
+Claims and their independently confirmed priors. This is not identity reversal.
+
+Receiving/v7 explicitly selects correction admission/consumption and complete
+history. Migration 0045 preserves the original owned_by audit guard and adds a
+disjoint local-image branch, exact-scope shared/exclusive history latch and
+selective old-reader fence. Current history reconstruction checks the full
+bounded audited Claim/incident-edge chain and exact signed original/source
+correlation. Unknown SELECT policies on audit, Claims or lineage refuse with
+no protected result. Independent MemoryRead/EvidenceRead remain current checks;
+revoking write permission does not erase authorized historical testimony.
+
+The SDK and installed CLI add explicit personal-history-query and
+personal-history-evidence. The evidence command freshly reads history,
+metadata and original MCAP, publishing only after all three succeed. The
+package builder now includes both correction source and client modules. The
+first installed test exposed their omission with ModuleNotFoundError; the
+builder's canonical module inventory was corrected before the successful retry.
+No PYTHONPATH workaround or copied installed package was used.
+
+### Observed configured and compatibility evidence
+
+Receipts are under `/tmp/engram-durable-gates-20260913/`; each JSON records the
+command, working-source identity, time, child exit and log SHA256. All successful
+read-only gates below retained identical before/after working-source identities.
+
+| Receipt stem | Observed result |
+| --- | --- |
+| `image-correction-installed-client-retry-20260914` | PASS, 66.238 s. Installed wheel/CLI, original plus correction after cold Hub, exact retry, original fingerprints, zero prior, two-correction history, stale-target and hidden-policy refusal, independent read revocations with empty stdout/no file. |
+| `image-correction-database-restart-20260914` | PASS, 70.843 s. Same journey after an actual owned PostgreSQL restart; test asserts changed postmaster time, unchanged cluster/database, observed outage and readiness. Owned container/volume removed. |
+| `image-correction-history-contract-sdk-retry-20260914` | PASS, seven SDK/CLI/closed-schema cases. Includes fresh denial, exact signing/write contracts, forged chain/author/time/prior/evidence refusal and all-or-nothing evidence publication. |
+| `image-correction-frozen-concurrency-20260914` | First/read-first case PASS, 63.19 s test time. Second case reached expected correction-first 503 but failed because the test decoded the protobuf failure as JSON. Whole invocation FAIL, 118.760 s; not a passing gate. |
+| `image-correction-frozen-concurrency-retry-20260914` | PASS, 94.579 s on the earlier RLS candidate. Correct protobuf refusal decoder; controlled correction-first schedule, receiving/v6 originals upgraded without reseeding, installed client history/evidence, and six validly signed wrong-axis/unchanged-place refusals with no canonical effects. Did not cover the unrelated-name regression found below. |
+
+The frozen previous receiver was built from clean 2c51a8bf, whose runtime is
+identical to b5ed0863, and copied before the test. Build receipt
+`image-correction-frozen-baseline-build-20260914.json` passes in 11.168 s.
+The 73,295,344-byte executable SHA256 is
+`69e39c4d59f53697d7e68274082fe2cac6aa9545ce37e247ed34649751e0168f`;
+its source/build/copy identity is retained in
+`/tmp/engram-image-correction-baseline-2c51a8bf-20260914/identity.json`.
+Both schedules use two actual receiver processes and observed PostgreSQL
+blocking relationships, not timing-only sleeps or a simulated old decoder.
+The old reader returns original testimony before correction, refuses corrected
+history afterward and still reads the separate uncorrected object.
+
+The original selected MCAP remains exactly 63,687 bytes, SHA256
+`2f369282fbbca53ee69e397408d3fa38cd9eb4e5883e72d3e4a92b77b5f77b26`.
+Producer/validator pins and original capture inputs remain those of the approved
+personal profile. Local HUMAN decisions, credentials and scope provisioning are
+synthetic test authority; this is not a new phone interaction, empirical
+observation qualification, fresh-conversation correction proof or joint acceptance.
+
+Canonical `scripts/db.sh up`, `health`, `snapshot --write` and `snapshot --check`
+all pass on a separately owned empty database. The generated snapshot SHA256 is
+`551c626214e2e090356ea0276c0efec922c23046dbd5ddb63f1076820d2a68df`;
+receipt `/tmp/engram-image-correction-schema-20260914.json` records exact commands
+and graceful owned-resource cleanup. The private fixtures were not used as the
+canonical schema source. All anonymous volumes retained by the narrow harness
+were checked for exact ownership/no references and removed without force.
+
+The first standalone SDK invocation omitted managed Python dependencies and
+failed importing protobuf; rerunning within frozen uv dependencies passes.
+The first fmt invocation likewise lacked the managed clang-format executable;
+the full pinned ci/docs/conformance environment passes fmt in 4.538 s. These
+environment failures are retained; neither established a product regression.
+
+### Still required for this candidate and the full objective
+
+The new HTTP/JSON and receiving contracts, SDK module inventory, migration
+metadata/snapshot and C-02 provenance manifest are present. Root lint/test,
+remaining authorization/rollback checks, independent fixed-HEAD
+Standards/Spec review, final immutable package identities and the executable
+consumer handoff remain required. Source-policy evolution, withdrawal,
+wrong-OBJECT compensation, ACTIVE identity merge/reversal, qualified LOOP-B,
+correction-aware fresh conversation and Homewalk-owned joint acceptance remain
+open under the original objective. This report does not mark M2-008, the
+correction slice or the overall integration complete.
+
+The installed correction-write lost-response journey also passes in 81.797 s
+(`image-correction-installed-lost-response-20260914.json`, log SHA256
+`cdb062f225402f09f37ec3ef3972231f9ff48bf1d0aaa08e80a6e9a4f5318378`).
+The transport forwards the real public POST, captures its committed receipt
+and deliberately drops the response body. The first fresh installed SDK process
+returns an unknown outcome with empty stdout and no automatic retry. A second
+process uses only the original signed operation IDs and retrieves exactly the
+undelivered receipt; later counts and history prove no duplicate correction.
+
+The existing per-run conversational host now accepts an explicit trusted
+`memory_contract: IMAGE_HISTORY` only with `source_contract: PERSONAL`.
+A failing history-mode host test precedes the implementation; all six host
+tests then pass. The correction fixture can opt into the existing authorized
+and revoked checkpoints after another cold Hub restart with both corrections
+retained. Both three-minute windows require unexpired read grants and unchanged
+canonical inventories. No opt-in creates no host or barrier. Actual model
+execution remains pending, and completion nonces alone will not establish it.
+
+
+### Unrelated name lookup regression and selected-history fix
+
+The earlier RLS candidate passed an unrelated OBJECT-ID lookup but incorrectly
+returned HTTP503 for the same uncorrected object's name. The configured frozen
+receiver regression failed in 55.540 s
+(`image-correction-frozen-name-selector-20260914.json`, log SHA256
+`651b2ebb1686fd8007af58950f24ee4a349c57b997c663887e5826c8fcff9525`).
+The root-specific protocol exception ran inside the image-index SELECT policy,
+which PostgreSQL can evaluate before the caller's name predicate.
+
+Migration 0045 now retains complete visibility checks and the shared history
+latch in RLS, but checks protocol support only for selected assertion IDs in the
+new reader. The previous binary already rejects incident CORRECTS lineage; its
+subsequent READ COMMITTED read observes a committed correction after waiting on
+the latch. It returns DIGEST_CONFLICT/409. The new receiver's old-protocol read
+returns UNSUPPORTED_CONTRACT/400. Neither silently filters corrected history.
+
+The regression now passes in 106.280 s
+(`image-correction-selected-history-20260914.json`, log SHA256
+`ce303de4f4beb61422d411a722e122f1d530c40db56fbbf24ad326c041820d10`).
+Its working-source digest is stable before/after:
+`aca0b70c23f459bea5365bdfb30a1db403d5d140c74859ec068d5f8cd974054a`.
+The actual correction-first lock schedule observes POST200 then old GET409.
+Both frozen and current receivers read the separate uncorrected object by name
+and ID, and refuse the corrected object by both selectors. The same journey
+passes installed history/evidence reads after cold Hub restart, exact retries,
+original Claim hash preservation, two-correction history, stale-target and
+hidden-policy refusals, and independent read revocations. This supersedes the
+earlier candidate's HTTP503 compatibility behavior and narrower ID-only proof.
+
+The canonical database up, health, snapshot write/check commands pass again on
+an empty owned database, with generated snapshot SHA256
+`bbd80e7a9abc0d298e95c188b7a0cae44b043b479bea322e7d745fdd5ce94c48`
+(`/tmp/engram-image-correction-selected-schema-20260914.json`). Its exact owned
+container and labeled volume were removed. Root fmt passes in 5.315 s
+(`image-correction-selected-fmt-20260914.json`). Opposite-order, database restart,
+root lint/test, remaining authorization/rollback, fresh conversation and review
+checks still need current-candidate evidence.
+
+
+The opposite actual frozen-reader lock order also passes in 100.671 s
+(`image-correction-selected-read-first-20260914.json`, log SHA256
+`92f2a2758c661b0e135499594b86f935b233391f746953c337670314e7f1969e`).
+The original read completes with HTTP200 before correction commits; subsequent
+old reads refuse corrected history while the unrelated object's name and ID
+remain readable. The complete configured journey and original evidence checks
+pass. Its exact owned container was absent and its captured anonymous volume
+was unreferenced, then removed without force.
+
+Root lint now passes in 117.237 s
+(`image-correction-selected-lint-20260914.json`, log SHA256
+`a1fad3fa25a77628737c28730a110d8c02a5b186afe9755b97cb923fc7ca3e27`).
+Both gates retain the same working-source digest before and after:
+`cd4cb76c45c071b576261fd017c4672dd7c3fd83d5647d1d4a4113b547b3cb8a`.
+This closes the earlier composition clippy failures. Full root testing,
+current-candidate database-process restart, remaining authorization/rollback
+cases, independent review and actual fresh history consumer proof remain open
+at this implementation checkpoint.
