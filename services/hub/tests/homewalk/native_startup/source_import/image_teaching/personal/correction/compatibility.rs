@@ -44,7 +44,11 @@ pub(super) fn start_frozen(f: &PersonalFixture) -> Process {
     Process::start(command)
 }
 
-async fn blocked_by(admin: &tokio_postgres::Client, blocker: i32, advisory: bool) -> i32 {
+pub(super) async fn blocked_by(
+    admin: &tokio_postgres::Client,
+    blocker: i32,
+    advisory: bool,
+) -> i32 {
     tokio::time::timeout(Duration::from_secs(3), async {
         loop {
             let rows = admin

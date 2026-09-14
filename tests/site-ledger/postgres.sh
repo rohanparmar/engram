@@ -121,6 +121,7 @@ test_target_for() {
       |native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart \
       |native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
       |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_preserves_original_history_after_cold_restart \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_rechecks_controller_and_rolls_back_failed_append \
       |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart \
       |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_waits_for_frozen_reader_before_commit \
       |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_fences_frozen_reader_after_commit \

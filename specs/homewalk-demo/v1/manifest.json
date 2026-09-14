@@ -614,7 +614,7 @@
     },
     {
       "path": "docs/rfcs/proposed-homewalk-image-correction.md",
-      "sha256": "d58a952e0e631006143553a475892864a48f7049ef1caa52d207088ce8be5ece"
+      "sha256": "36b0d37d4c14ed1bad71f5410df935e77884ad26834994fbb0b41d77c1da935d"
     },
     {
       "path": "docs/rfcs/proposed-human-assertion-admission.md",
@@ -818,7 +818,7 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "58bb2903455324485e954d47096588547ae30a89da0f1200ac474057b44db10f"
+      "sha256": "43491fe543723096925ada4243bdb283c64cf1a3e88e8d2be6fd623661cd169f"
     },
     {
       "path": "sdk/python/native-import/README.md",
@@ -1570,11 +1570,15 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction.rs",
-      "sha256": "9ac9def9ff03d440c268a1465a1905bef0984f53e68d3e1382a7414e166139c0"
+      "sha256": "df2fea481b902bbf5735b77f9a143b8156e72816b1b981b2f27fd1ac94b17222"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/authorization.rs",
+      "sha256": "6da8f826c765676b6d5627cbeff7716f990d85c9e6aef9438668e946046a51e2"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/compatibility.rs",
-      "sha256": "fb58ab0dcfd1727af8bd6e4fd72312b6f6a10c667a1cd4aeac5cd6a1a35b0bfc"
+      "sha256": "2de3e1db165a1250272e1fd48374fb1ef081a254c96f1efd10c29e1474e43df9"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/lost_response.rs",
@@ -2278,7 +2282,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "0e7c96038a408374059f98b2faa9a86d73d4e55f5adb601b246c029105e20e0c"
+      "sha256": "08a2ae4a0622ef72c11c51c3efd64efe9e84bf3e8f9663a99b28eeb5d0586e8c"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -2650,7 +2654,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "4ac281cb1bb92eb51c7ec39d69d24f6f5880250fc140f39e500cec14f6eec9bf"
+      "sha256": "a8a806003803014a6bab42b3530c9bc368a7d755bb2ed2229d46d352618dd483"
     },
     {
       "path": "tests/version_contracts.py",

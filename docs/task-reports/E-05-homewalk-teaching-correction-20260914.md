@@ -324,3 +324,133 @@ This closes the earlier composition clippy failures. Full root testing,
 current-candidate database-process restart, remaining authorization/rollback
 cases, independent review and actual fresh history consumer proof remain open
 at this implementation checkpoint.
+
+## Published runtime and acceptance follow-up
+
+Runtime commit `b92435fdc490090ca19da542d25f46f4ae3ec724` is DCO-signed,
+pushed and published as draft [PR244](https://github.com/rohanparmar/engram/pull/244).
+The following follow-up adds configured authorization tests and evidence;
+production runtime, contracts, schema and SDK sources remain at that commit.
+The public seam is the configured correction POST, operator grant issue/revoke,
+and current public history read. SQL is used only to observe/control real lock
+ordering, inject a post-append failure and check for orphan canonical effects.
+
+### Independent authorization and failure recovery
+
+The new configured case
+`personal_image_correction_rechecks_controller_and_rolls_back_failed_append`
+is explicitly included in the root private-input suite and PostgreSQL selector
+inventory. For each of controller IMPORT and retained HUMAN REVIEW it:
+
+- Issues a legitimate independent grant through the public local operator.
+  The REVIEW case admits a new signed correction with that grant while keeping
+  the normal controller grant valid.
+- Holds the actual grant lock, observes public revocation queue first and the
+  correction consumer queue behind it, then releases the lock. Revocation wins;
+  both the waiting consumer and a subsequent attempt return HTTP403.
+- Holds the actual OBJECT row lock, proves the issued grant is valid when the
+  consumer blocks, observes database-clock expiry, then releases the lock.
+  The consumer returns HTTP403; no fabricated clock or expiry mutation is used.
+- Injects an AFTER INSERT image-audit failure after canonical Claim/edge
+  appends. HTTP503 leaves all canonical counts and the public original history
+  unchanged. Removing the test-only trigger permits the original signed
+  correction and the rest of the cold/retry/history/evidence journey to pass.
+
+Both authorization paths already rechecked their grants correctly; these
+scenarios needed no production fix. All terminal receipts below retain identical
+before/after source identities. Receipt files use the existing durable-gate
+directory and the `.json` suffix; each records the exact command and environment
+configuration file alongside its log.
+
+| Receipt stem | Result | Log SHA256 |
+| --- | --- | --- |
+| `image-correction-authorization-20260914` | PASS, 102.534 s; initial IMPORT plus rollback case | `69ef7b948f382ba30a1c05e685b07e45e58b3c8b08ca3b3b41ca974162bd81a1` |
+| `image-correction-reviewed-database-restart-20260914` | PASS, 80.283 s; actual PostgreSQL restart, same database/cluster, installed history and evidence | `abe7985b7639e2228d1c9b8f706a5b5b92fddc44126d10201f62d98374558575` |
+| `image-correction-independent-grants-20260914` | PASS, 110.447 s; both IMPORT/REVIEW lock schedules, expiry and rollback | `8b2aad0f855eee99b6c3eec00fde03dc0615d37fb4e2d361d9ec66a4750d6c94` |
+
+The first two use working-source SHA256
+`882531cdd32d0e5f16c2f5af2fa0d601e04c51de05f0ec7386c28b6c2a7ef986`;
+the independent-grants extension uses
+`af1a49b67f372f2b27b092c238f1b97f02545cc71d64b0b876fbe694be143b8b`.
+These receipts have test-only changes over b92435fd; they are not clean-HEAD
+full-root results. Root lint/test and fixed-point follow-up review remain
+required for the final test checkpoint. Managed root fmt passes in 4.831 s
+(`image-correction-authority-checkpoint-fmt-20260914.json`, log SHA256
+`839fc361149413d82f85798f0c6a6fa288d5c6175a0f473bf877d0a316f070da`);
+the canonical C-02 manifest is regenerated with 668 files.
+
+### Genuine fresh history consumer
+
+At clean, unchanged b92435fd, the actual empty-conversation consumer performed
+name selection, an exact-ID history query, authorized evidence retrieval and a
+hash check of the selected MCAP. It described the original teaching and both
+corrections, retaining each declared prior, HUMAN PROPOSED attribution and
+`independently_observed=false`. Its prompt contained no answer, place, UUID or
+grant. After independent public read revocation, a second empty conversation
+returned HTTP403 without facts. The formerly authorized consumer also performed
+a fresh query and refused to repeat its cached teaching. The host's before/after
+canonical inventories match and both phases retained unexpired grants.
+
+`image-correction-fresh-consumer-final-b92435fd-20260914.json` passes in
+224.500 s; log SHA256
+`b03ac36fa839fcd941880250d5d6a241ba30d5d2ed69a9898b5a5c9ae809eb13`.
+The retained authorized audit has 24 public prompt/tool/final records, SHA256
+`c05045fe3c80299f3495182d3e80d798dfa79c104a9f1e8c602a569980bd20ce`;
+the separate denied audit has 14, SHA256
+`27befa47f2d34a96e86fdbf96324d4bba85e3862b4609fd125fec29db1f4e629`.
+Private evidence and transcript files are retained outside Git. Completion
+nonces alone are not the evidence; the actual public tool calls and final
+answers are retained. The exact MCAP digest remains the original recorded above.
+
+Two preceding clean-b924 attempts remain failed orchestration evidence:
+`image-correction-fresh-consumer-b92435fd-20260914` exited 101 after 257.861 s
+(late root acknowledgement), and `image-correction-fresh-consumer-retry-b92435fd-20260914`
+exited 101 after 256.889 s (the completion marker was written outside the
+required control directory). Neither established the revoked phase. The final
+run used the explicit correct completion path; no deadline or authorization
+rule changed. These are actual model-consumer results over sealer-produced
+fixture bytes with synthetic local HUMAN decisions and grants, not new phone
+capture, empirical qualification, sandbox isolation or joint acceptance.
+
+### Immutable package and producer handoff
+
+The separately built clean-b924 package passes its build/identity receipt in
+0.196 s (`image-correction-package-b92435fd-20260914.json`). The wheel is
+187,778 bytes, SHA256
+`fd44c17ee8a67ce5d9666ae9d2a634a93dc57c0fd59b5cd3bb1db4ccc62ad2d4`;
+sdist is 142,907 bytes, SHA256
+`9aed38d93f1de6bde1c1a93da16150619a769f9c9897e9c9186c6e4ab16db31e`;
+embedded provenance is 15,236 bytes, SHA256
+`8e9185403081ad92f0437b04a3c8af5ff0706a1dd74bdfe1ae72ef83e7581a15`.
+Its 64 source entries match clean b92435fd. This records the separate retained
+build; it does not claim the ephemeral test-installed wheel was byte-identical.
+
+PR244 and the authorized existing
+[Homewalk PR65 handoff](https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5655979728)
+publish these pins, receiving/v7, exact routes/SDK calls, pre-existing correction
+Event permission, typed old-reader refusals, results and limitations. The
+previous producer/validator/source tuple remains explicitly acknowledged; the
+new candidate does not silently advance Homewalk's agreed integration tuple.
+
+## Standards
+
+Independent read-only review of verified nonempty `b5ed0863...b92435fd` found
+zero confirmed implementation-standard violations, one required evidence gap
+and one possible Duplicated Code smell. The gap covered grant lock/expiry and
+rollback cases, current database restart, actual fresh consumer and root test.
+The new receipts above close the named narrow cases; root testing remains open.
+The smell is the two short HTTP query wrappers' timeout/error/Vary handling.
+Keeping these explicit wrappers avoids adding a generic response abstraction
+for two bounded routes; this is an assessed heuristic, not a standards breach.
+
+## Spec
+
+Independent review of the same fixed scope found no incorrect implementation
+or scope creep and one partial acceptance-evidence category matching the
+missing cases above. M2-008 accepted-Belief projection was not silently claimed.
+Source-policy evolution, withdrawal/wrong-OBJECT compensation, ACTIVE identity
+correction/reversal, qualified LOOP-B and Homewalk-owned joint acceptance remain
+whole-objective work. Root test is still required for this correction slice.
+
+Review totals at b92435fd: Standards one evidence gap plus one heuristic;
+Spec one evidence gap. Neither axis reported a confirmed implementation defect.

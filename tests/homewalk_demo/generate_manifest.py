@@ -20,6 +20,7 @@ ADDITIONS = (
     "services/hub/src/http/homewalk/image_correction.rs",
     "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction.rs",
     "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/compatibility.rs",
+    "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/authorization.rs",
     "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/refusals.rs",
     "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/lost_response.rs",
     "tests/homewalk_demo/test_image_correction_client.py",

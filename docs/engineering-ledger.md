@@ -16934,3 +16934,25 @@ Canonical schema regeneration/check and root fmt pass. Exact identities,
 historical failed evidence and remaining gates are recorded in
 [the task report](task-reports/E-05-homewalk-teaching-correction-20260914.md).
 No device interaction, empirical LOOP-B or joint acceptance is claimed.
+
+## 2026-09-14 — Image-history consumer and independent-grant evidence
+
+DCO runtime checkpoint b92435fd is pushed in draft PR244; the existing Homewalk
+PR65 handoff publishes its explicit receiving/v7 and immutable package pins.
+An actual fresh conversation reads the original and two correcting HUMAN
+PROPOSED Claims, opens/hashes their exact MCAP, and refuses after public read
+revocation; both a new consumer and the previously authorized consumer return
+403 without replaying denied facts. The unchanged clean-HEAD journey passes
+in 224.500 seconds. Two earlier completion-marker orchestration failures remain
+recorded, without changing the host's deadlines or permissions.
+
+Independent fixed-point Standards/Spec review reports no implementation defect,
+but identifies required authorization/rollback/full-gate evidence. Added public
+configured tests observe revocation and database-clock expiry while correction
+requests actually wait, independently for controller IMPORT and retained HUMAN
+REVIEW. An injected post-append audit failure leaves no orphan Claims, edges or
+audit and preserves public original history. The full new narrow case passes
+in 110.447 seconds without a production fix; the actual database restart journey
+passes in 80.283 seconds. Root checks and test-delta review remain required.
+The task report preserves separate review axes, exact commands, source/log and
+package identities, failed runs and remaining full-objective requirements.

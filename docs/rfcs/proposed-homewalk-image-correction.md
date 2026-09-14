@@ -163,14 +163,17 @@ history. No destructive down migration or automatic source-policy upgrade.
 The local candidate implements the migration, atomic owner and public history;
 configured restart and frozen-reader concurrency evidence is recorded in the
 [task report](../task-reports/E-05-homewalk-teaching-correction-20260914.md).
-Remaining authorization checks, full root gates, independent review and the
-final handoff remain required. Source-policy evolution, withdrawal, wrong-OBJECT
-selection compensation, ACTIVE-to-ACTIVE identity reversal, accepted-Belief
-projection and physical LOOP-B qualification remain separate requirements.
+Independent runtime review, authorization/rollback, database restart and actual
+fresh-consumer evidence are recorded in that report and the published handoff.
+The full root test and final test-checkpoint review remain required. Source-policy
+evolution, withdrawal, wrong-OBJECT selection compensation, ACTIVE-to-ACTIVE
+identity reversal, accepted-Belief projection and physical LOOP-B qualification
+remain separate requirements.
 
 ## Decision
 
-Pending independent implementation review. The bounded campaign/personal
+Independent runtime review found no implementation defect; the required full
+root gate and test-checkpoint review remain pending. The bounded campaign/personal
 approval permits building this local candidate; this document does not record
 a new maintainer acceptance, source-policy activation, stable EMP release,
 production correction grant or completed M2-008/joint acceptance.

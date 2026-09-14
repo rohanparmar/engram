@@ -14,6 +14,9 @@ use hyper_util::{client::legacy::Client, rt::TokioExecutor};
 const ADMISSION: &str = "engram.homewalk-human-image-correction-admission/v1";
 const HISTORY: &str = "engram.homewalk-image-teaching-history/v1";
 
+#[path = "correction/authorization.rs"]
+mod authorization;
+
 #[path = "correction/compatibility.rs"]
 mod compatibility;
 
@@ -27,6 +30,7 @@ mod lost_response;
 enum Journey {
     Cold,
     DatabaseRestart,
+    Authorization,
     FrozenReadFirst,
     FrozenCorrectionFirst,
 }
@@ -127,6 +131,15 @@ async fn signed_correction(
     process: &Process,
     intent: &HomewalkHumanImageCorrection,
 ) -> String {
+    signed_correction_with_review(f, process, intent, &f.capabilities["review"]).await
+}
+
+async fn signed_correction_with_review(
+    f: &PersonalFixture,
+    process: &Process,
+    intent: &HomewalkHumanImageCorrection,
+    review: &str,
+) -> String {
     let id = Uuid::now_v7();
     let wire = fixture::signed(
         &f.all,
@@ -141,7 +154,7 @@ async fn signed_correction(
             process.address,
             "/v1/homewalk/human-image-correction-assertions",
             ADMISSION,
-            &f.capabilities["review"],
+            review,
             wire,
             None
         )
@@ -166,6 +179,12 @@ async fn personal_image_correction_preserves_original_history_after_cold_restart
 #[ignore = "dedicated owned PostgreSQL restart, original personal input and installed history CLI"]
 async fn personal_image_correction_survives_database_process_restart() {
     exercise(Journey::DatabaseRestart).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "independent IMPORT/REVIEW revocation, expiry during an observed lock, and post-append rollback"]
+async fn personal_image_correction_rechecks_controller_and_rolls_back_failed_append() {
+    exercise(Journey::Authorization).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -301,6 +320,9 @@ async fn exercise(journey: Journey) {
         "/v1/homewalk/source-imports/{}/image-teachings/{assertion}/corrections/{correction}",
         Uuid::from_slice(&receipt.import_id).unwrap()
     );
+    if journey == Journey::Authorization {
+        authorization::refusals(&f, &process, object, &path, &intent).await;
+    }
     let corrected = if let Some(reader) = &frozen {
         compatibility::ordered_read_and_correction(
             &f,

@@ -75,6 +75,7 @@ if [[ -n "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -n "${ENGRAM_PERSONAL_MANIFEST_
   fi
   ./tests/site-ledger/postgres.sh \
     native_startup::source_import::image_teaching::personal::correction::personal_image_correction_preserves_original_history_after_cold_restart \
+    native_startup::source_import::image_teaching::personal::correction::personal_image_correction_rechecks_controller_and_rolls_back_failed_append \
     native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
     native_startup::source_import::image_teaching::personal::personal_startup_rejects_participant_fields_and_missing_policy_without_writes \
     native_startup::source_import::image_teaching::personal::personal_documents_exceeding_policy_limits_stop_before_material_reads
