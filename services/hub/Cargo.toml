@@ -38,7 +38,7 @@ tokio-postgres = { version = "=0.7.18", features = ["with-chrono-0_4", "with-ser
 tokio-stream = { version = "=0.1.19", features = ["net"] }
 tonic = { version = "=0.14.1", features = ["tls-ring"] }
 tower = { version = "=0.5.3", features = ["util"] }
-uuid = { version = "=1.26.0", features = ["v7"] }
+uuid = { version = "=1.26.1", features = ["v7"] }
 
 [dev-dependencies]
 engram-edge = { path = "../../crates/engram-edge", version = "=0.1.0-dev.0" }
