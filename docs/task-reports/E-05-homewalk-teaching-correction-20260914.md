@@ -357,8 +357,9 @@ inventory. For each of controller IMPORT and retained HUMAN REVIEW it:
   correction and the rest of the cold/retry/history/evidence journey to pass.
 
 Both authorization paths already rechecked their grants correctly; these
-scenarios needed no production fix. All terminal receipts below retain identical
-before/after source identities. Receipt files use the existing durable-gate
+scenarios needed no production fix. The three read-only acceptance receipts in
+the table below retain identical before/after source identities. Receipt files
+use the existing durable-gate
 directory and the `.json` suffix; each records the exact command and environment
 configuration file alongside its log.
 
@@ -454,3 +455,53 @@ whole-objective work. Root test is still required for this correction slice.
 
 Review totals at b92435fd: Standards one evidence gap plus one heuristic;
 Spec one evidence gap. Neither axis reported a confirmed implementation defect.
+
+## Test-checkpoint review and lint repair
+
+The DCO test/evidence checkpoint is `4b1c7ac8143d5e0a7adc1521d8925dffc12c983b`.
+Both reviewers verified clean HEAD and the same branch-base comparison;
+`b92435fd...4b1c7ac8` contains only tests, helper exposure, manifest and evidence.
+They verified the new narrow receipts and retained the runtime conclusions.
+
+### Standards follow-up
+
+One documentation correction: the unchanged-source statement now names only
+the three read-only acceptance receipts. The mutating fmt receipt properly
+records different input/output working-source hashes. Required root lint/test
+gates remain open; the prior bounded HTTP-wrapper duplication heuristic remains
+assessed as above. No confirmed implementation-standard defect was identified.
+
+### Spec follow-up
+
+No implementation deviation or scope creep was identified. The named narrow
+authorization, rollback, restart and fresh-consumer gaps are closed by verified
+receipts and actual public tool transcripts. One acceptance-gate category remains:
+the first current lint run failed and full root testing has not run.
+
+`image-correction-authority-checkpoint-lint-20260914.json` records exit101 in
+65.315 s at unchanged clean 4b1c7ac8, log SHA256
+`268a9bf4a150f305c3cbc6ab094d3a3a281bdc02956f6cc2a6e3aa05140a77dc`.
+Clippy pinpoints one similar local binding name and two implicit String clones
+in the new test helper. The repair uses an explicit revocation-receipt name
+and `String::clone`; no runtime behavior or test assertion changes. The compiler
+diagnostics are the reproduction, so no speculative instrumentation or new
+behavior test is added. Corrected root fmt/lint and the full root test remain
+required. A prepared full-test configuration for 4b1c7ac8 was never launched.
+
+Corrected managed root fmt passes in 4.436 s
+(`image-correction-authority-repair-fmt-20260914.json`, log SHA256
+`f4795cddf0c825d8ebd1acd7585bf7ecd3a595755b38b3f8bf0592a9ab50db8d`).
+After canonical 668-file manifest regeneration/check, full root lint passes in
+93.072 s (`image-correction-authority-repair-lint-20260914.json`, log SHA256
+`0c96328de69536e457843eebeab01f01c9c19acf26b5eb26fa5f2a1fc390f20d`).
+The lint source digest is unchanged before/after:
+`670b99de03a67a5d13a89d8bf2a5b160d7d97a66cedf787a15e5de4c3d464d6e`.
+This closes the three diagnosed Clippy errors. Full root testing remains open.
+
+The two authorization runs' exact anonymous PostgreSQL volumes are removed
+after terminal success, proven container absence and zero volume references.
+The first uses its captured container mount; the later run uses the daemon's
+exact named-container create/destroy and matching volume mount/unmount events.
+Both were local anonymous volumes and were removed without force. Receipts:
+`/tmp/engram-image-correction-authorization-20260914-cleanup.json` and
+`/tmp/engram-image-correction-independent-grants-20260914-cleanup.json`.

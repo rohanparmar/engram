@@ -1574,7 +1574,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/authorization.rs",
-      "sha256": "6da8f826c765676b6d5627cbeff7716f990d85c9e6aef9438668e946046a51e2"
+      "sha256": "82f3c26e0fc2d81dbb44051aeb22e1e35edbac93fd1121cf03f3574544d8b6f9"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/compatibility.rs",

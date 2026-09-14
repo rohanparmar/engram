@@ -16956,3 +16956,19 @@ in 110.447 seconds without a production fix; the actual database restart journey
 passes in 80.283 seconds. Root checks and test-delta review remain required.
 The task report preserves separate review axes, exact commands, source/log and
 package identities, failed runs and remaining full-objective requirements.
+
+The clean 4b1c7ac8 test checkpoint receives independent Standards/Spec review.
+Both axes verify closure of the narrow authorization/restart/consumer gaps and
+find no implementation defect. Standards identifies a too-broad unchanged-source
+statement, now scoped to the read-only acceptance receipts; fmt legitimately
+changes source formatting. Root lint fails on three test-helper Clippy warnings
+in 65.315 seconds. Explicit String clones and a distinct revocation-result name
+repair the exact diagnostics; gate retry remains required, and full test was
+not started against the failed checkpoint.
+
+The mechanical repair passes managed root fmt in 4.436 seconds and full root
+lint in 93.072 seconds, with the lint working-source identity unchanged.
+Canonical C-02 regeneration/check covers 668 files. Exact authorized test-volume
+ownership, absence and no-force cleanup receipts are retained. The repaired
+test checkpoint is ready for the required clean-HEAD full root test; no full
+root result or broader integration completion is inferred from lint.

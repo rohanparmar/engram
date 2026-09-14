@@ -99,7 +99,7 @@ async fn revoke_before_waiting_use(
         );
     let revoker = compatibility::blocked_by(&admin, blocker_pid, true).await;
     let address = process.address;
-    let request_path = path.to_owned();
+    let request_path = path.clone();
     let capability = secret.clone();
     let consume = tokio::spawn(async move {
         post(address, &request_path, VERSION, &capability, vec![], None).await
@@ -107,12 +107,12 @@ async fn revoke_before_waiting_use(
     let reader = compatibility::blocked_by(&admin, revoker, true).await;
     assert!(!revoke.is_finished() && !consume.is_finished());
     tx.rollback().await.unwrap();
-    let (revoked, consumed) = tokio::time::timeout(Duration::from_secs(10), async {
+    let (revocation_receipt, consumed) = tokio::time::timeout(Duration::from_secs(10), async {
         tokio::join!(revoke, consume)
     })
     .await
     .unwrap();
-    assert_eq!(revoked.unwrap()["status"], "CAPABILITY_REVOKED");
+    assert_eq!(revocation_receipt.unwrap()["status"], "CAPABILITY_REVOKED");
     assert_eq!(consumed.unwrap().0, StatusCode::FORBIDDEN);
     assert_eq!(
         post(process.address, &path, VERSION, &secret, vec![], None)
@@ -162,7 +162,7 @@ async fn expire_during_entity_wait(
         .unwrap()
         .with_timezone(&chrono::Utc);
     let address = process.address;
-    let request_path = path.to_owned();
+    let request_path = path.clone();
     let consume =
         tokio::spawn(
             async move { post(address, &request_path, VERSION, &secret, vec![], None).await },
