@@ -558,3 +558,77 @@ The configured run's exact captured anonymous PostgreSQL volume is also removed
 without force after container absence and no-reference checks:
 `/tmp/engram-image-history-env-configured-20260914-cleanup.json`.
 The next full run uses the renamed pair and all original required opt-ins.
+
+## Full-root database privilege matrix
+
+The clean `c15564697d59f3189c78153cd255f7f2a1419938` full root run terminates
+with exit3 after 380.751 seconds, at the exact `engram_app` column-privilege
+matrix assertion in `tests/database_security.sql`. Its before/after source
+identity is unchanged. Receipt: `image-correction-full-c1556469-20260914.json`;
+log SHA256 `530c22075b270ad7732c46925924d06c6d011a36f5de5c8267c29dd338dc3d30`.
+The earlier environment failure is passed; this remains a failed full gate.
+
+An owned PostgreSQL instance bootstrapped through canonical `scripts/db.sh up`
+reproduces that same assertion in 0.106 seconds. Comparing actual and expected
+catalog entries finds exactly three omitted INSERT grants on
+`memory_correction_audit`: `audit_contract_version`, `image_root_claim_id` and
+`controller_grant_id`. Migration0045 explicitly grants these columns to its
+invoker audit writer. Add only those three literals to the independent expected
+matrix. The migration, runtime privileges, bidirectional set comparison and
+all prior expected grants remain unchanged.
+
+The diagnostic seam is the existing database security assertion against the
+actual migrated catalog. The private reproducer executes the original security
+SQL through this assertion, without the unrelated later fixture operations:
+`python3 /tmp/engram-image-history-acl-20260914.py check`. Its canonical bootstrap
+log and exact owned container/mount identity are retained under
+`/tmp/engram-image-history-acl-20260914/`. The repaired assertion passes in
+0.097 seconds. Transactional negative controls independently add an unexpected
+UPDATE grant and remove a required INSERT grant; both still produce the exact
+matrix assertion, and disconnect rolls back each injected change. No product
+data, source permission, RLS policy, consent or retained teaching is modified.
+
+| Receipt under `/tmp/engram-durable-gates-20260913/` | Exit / seconds | Log SHA256 |
+| --- | --- | --- |
+| `image-history-acl-red-20260914.json` | 3 / 0.106 | `6d9e8c58c60c32a6662e7bf98e986d425834e0d9df5c7eb13620973ccbcecf2f` |
+| `image-history-acl-green-20260914.json` | 0 / 0.097 | `6a924a1f530d1d31630ef28df0fb8df8f0588692d0a21f720cfdd90becf201e9` |
+| `image-history-acl-extra-grant-20260914.json` | 3 / 0.117, expected refusal | `33c08ec4f8806b9a167efbc62e7f6a68955e16a1976a3d9ddf614d49687cce9a` |
+| `image-history-acl-missing-grant-20260914.json` | 3 / 0.110, expected refusal | `66d223f0d48a5209408681d65686614055b2c167b23024cd65808116d71733ab` |
+
+Each of these read-only source checks records identical before/after working
+source identities. Full migration/security testing, managed root fmt/lint/test
+and independent review remain required. This narrow repair establishes no new
+physical qualification, observation record or joint integration acceptance.
+
+The complete existing `bash tests/database_migrations.sh` then passes in
+73.151 seconds (`image-history-acl-migrations-20260914.json`), including fresh
+apply/rerun, upgrade/repair receipts, generated snapshot and restored-catalog
+equivalence, the entire database security/invariant SQL, role/RLS/ACL controls,
+concurrent migration and atomic failure. Log SHA256:
+`3f25df0cd76cfa1e32e8fa1be3dddfef1de3fc61b7d35b898089dd59c8adecc4`.
+Its before/after working-source digest is identical:
+`827ffdf6b8a6bac4a68d4510ad7077e065ff105bc1a4e09a23d024dc2c722e32`.
+The two injected privilege mutations are confirmed rolled back. Both owned
+containers are absent and their exact recorded volumes are removed without
+force after no-reference checks; receipt
+`/tmp/engram-image-history-acl-20260914-cleanup.json`. The reproducer and logs
+remain explicitly private diagnostic artifacts outside the product checkout.
+
+Managed root fmt passes in 5.003 seconds (`image-history-acl-fmt-20260914.json`,
+log SHA256 `9180ed21c45447121f9166b9448b2e869517f435a27c2c68163e1578509de866`).
+The first lint invocation incorrectly inherits the full-test package-integration
+opt-in; its bare Python package-test call lacks `jsonschema` and exits1 after
+7.479 seconds (`image-history-acl-lint-20260914.json`, log SHA256
+`1a9900c03301871dd7386063339f8cb8796a8ec7e1d333fb2294a10a59831f5a`).
+Restore the established static-lint configuration with that optional integration
+flag set to zero. No test or dependency code changes. Actual installed-package
+integration remains mandatory and enabled by the full root test's explicit
+`uv run --group conformance --group docs` call.
+
+Corrected managed root lint passes in 98.231 seconds
+(`image-history-acl-lint-retry-20260914.json`, log SHA256
+`95fb0f749732f782f8191bbb547bd93201c24fd0e48084341609f3baf499b7d0`).
+Both fmt and corrected lint retain identical before/after working-source digest
+`4b21a92fc7270632d0d0ec05e43b21ea2d3704bd6f5eba7185c39b84ccb0219a`.
+The three-entry repair is ready for independent fixed-point review and the
+clean-HEAD full root retry with all personal, package and frozen-reader opt-ins.

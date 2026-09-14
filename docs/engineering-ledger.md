@@ -16995,3 +16995,29 @@ configured-test database volume is removed after exact identity, absence and
 reference checks. The complete root retry will retain installed-package,
 original personal input and both frozen-reader schedules under the renamed
 explicit baseline variables.
+
+The clean c1556469 full root run passes the earlier environment failure, then
+exits3 after 380.751 seconds at the exact database column-privilege matrix.
+A canonical migrated-database reproduction fails in 0.106 seconds. Catalog
+comparison identifies exactly the three INSERT grants deliberately added by
+migration0045 but omitted from the security test's expected matrix. Add only
+those expected entries; runtime grants, migration and bidirectional comparison
+remain unchanged. The repaired assertion passes, while separate extra-UPDATE
+and missing-INSERT probes still refuse and roll back. The task report retains
+all source/log identities and distinguishes these narrow checks from the
+required full migration/security and root gate retries.
+
+The unchanged existing migration harness passes in 73.151 seconds, including
+the complete security/invariant SQL, schema restoration/catalog comparison,
+upgrade paths and failure atomicity. Both negative privilege injections are
+confirmed rolled back, and the two exact owned test volumes are removed
+without force after container absence and reference checks. Root fmt/lint/test
+and independent review remain required for the repaired checkpoint.
+
+Root fmt passes in 5.003 seconds. An incorrectly inherited optional package
+integration flag makes the first static lint invocation fail on its bare
+Python's missing jsonschema dependency; the established lint configuration
+passes in 98.231 seconds. Installed-package integration remains enabled in the
+full root test under its explicit managed dependency groups. No product or
+dependency changes accompany that invocation repair. Exact terminal receipts,
+source identities and remaining full-gate/review requirements are retained.

@@ -734,7 +734,10 @@ INSERT INTO expected_app_column_privileges (
     ('memory_correction_audit', 'authority_id', 'INSERT'),
     ('memory_correction_audit', 'authority_epoch', 'INSERT'),
     ('memory_correction_audit', 'trace_id', 'INSERT'),
-    ('memory_correction_audit', 'purpose_scope', 'INSERT');
+    ('memory_correction_audit', 'purpose_scope', 'INSERT'),
+    ('memory_correction_audit', 'audit_contract_version', 'INSERT'),
+    ('memory_correction_audit', 'image_root_claim_id', 'INSERT'),
+    ('memory_correction_audit', 'controller_grant_id', 'INSERT');
 
 INSERT INTO expected_app_column_privileges (
     table_name,

@@ -2242,7 +2242,7 @@
     },
     {
       "path": "tests/database_security.sql",
-      "sha256": "9166d88c289bbfac2990c22710c95e2b2ddc11619796aa54d2222b4c6211419d"
+      "sha256": "466c529a7cd798d28c3e6856f73cdc1e56801880c0116a092fca87b6da45ee76"
     },
     {
       "path": "tests/fixtures/homewalk_image_teaching.rs",
