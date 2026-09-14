@@ -1,7 +1,8 @@
 # E-05: Native HUMAN identity correction and installed client
 
 Status: implementation candidate published in [draft PR245](https://github.com/rohanparmar/engram/pull/245);
-final root gates and review of the follow-up remain pending.
+the native SAME-to-UNRESOLVED slice has terminal root-gate evidence and both
+independent reviews. The complete integration remains unverified.
 Branch `task/E-05-homewalk-identity-correction-20260914`,
 base `9cd0d19f225fbc1b6005b88c65c18f6eac13c5af`. The user-assigned Engram
 integration objective and [campaign approvals](../campaigns/persistent-memory/APPROVALS.md)
@@ -148,10 +149,112 @@ all 65 selected source files and packaged bytes were verified. Its wheel SHA-256
 is `c85e41f16dd450d07ab10d711f35e6fba9e1277c09fa18e8df61b7100bd9997f`,
 and source distribution SHA-256 is
 `81eef2df1f1011c53ff5a55218e80b167f851103276efcf152d3e1979c734e1a`.
-PR245 supplies executable setup and public correction calls. These are initial
-candidate identities; a package built from the follow-up must carry its own
-source commit and artifact hashes. Final root gates and review of that fixed
-follow-up remain required.
+PR245 supplies executable setup and public correction calls. These are historical
+initial-candidate identities; the published follow-up identities and terminal
+checks are recorded below.
+
+## Published follow-up and terminal full test
+
+The published runtime and SDK source is clean
+`38f92e58bb6f909eccc9ab1a1cdcc9f7221f510f`. Independent review of this
+fixed follow-up against `fc52efdb` found Standards: zero hard violations and
+zero open smells; Spec: zero findings. The earlier optional P3 is resolved.
+The original reports remain verbatim in the final archive, including their
+historical pending-gate caveats.
+
+| Check | Observed result |
+| --- | --- |
+| Root `just fmt` before the follow-up commit | PASS, 4.516 s; exact staged source unchanged during the run |
+| Root `just lint` at clean `38f92e58` | PASS, 510.291 s; source unchanged |
+| Private package build at clean `38f92e58` | PASS, 0.193 s |
+| Root `just test` at clean `38f92e58` | PASS, 11026.553 s; exit 0 and identical clean before/after source |
+
+The full command was
+`./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just test`.
+It finished at `2026-09-14T23:10:11.049572+00:00`, with final marker
+`Foundation test gate completed.` and log SHA-256
+`71b6b0ea5840b32806fb15804dd6ccaf1274522c4bd47a0a13098321a6961eff`.
+
+The full run includes 435 exact site-ledger passes,
+35 fresh-database projection cases,
+216 Homewalk Python tests, installed-package integration, original personal
+sealer-export and frozen-reader opt-ins, telemetry, conformance and property
+checks. All five dedicated database-process restart cases pass. Four emit JSON
+proof records; the personal-correction case checks the same outage/restart
+helper while libtest captures its successful stdout. Its exact PASS and owned
+container/volume removal are retained in the full log.
+
+One separate persistent-demo real-services unittest was skipped because
+`ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` was not selected. The run also reports four
+skipped mise lock platform entries. Neither is counted as exercised acceptance.
+
+The Rust workspace sweep also marks 616 test entries
+ignored. The archive lists every target, test name and reason and separately
+records whether a same-named PASS occurs elsewhere in the full run. That matching
+name does not claim execution of the ignored binary. There are
+145 distinct ignored names
+without a matching PASS in this log, including standalone original-source probes.
+The configured personal-input journeys above were separately exercised.
+
+The configured native-identity journeys build and install the client in a private
+virtual environment. Their SDK subprocess clears its inherited environment and
+runs from the installation directory. The separately retained publication build
+supplies these artifact hashes; no per-test wheel byte identity is claimed:
+
+- Wheel `engram_native_import_client-0.1.0.dev0-py3-none-any.whl`: SHA-256
+  `8c384f98919bd752a82ac2ddf47cfc1786bc963fd3955e8860e7b99f4c70ffc6`.
+- Source distribution `engram_native_import_client-0.1.0.dev0.tar.gz`: SHA-256
+  `c85c7a8346274973a9d6c4bf9866d5e5f05c3a543c923ce1fc240659853de45a`.
+
+The 65 selected source files, 61 runtime wheel entries and 64 exact source
+distribution entries were verified. The source distribution's project TOML is
+format-only different with identical parsed settings. Embedded provenance names
+the clean source commit. API SHA-256 remains
+`d36f1e345e4f7623a6500cded6e59bbe62f00ce6a0e1f0dac22b5bb39958745f`.
+
+The verified [final evidence archive](../campaigns/persistent-memory/evidence/native-identity-correction-final-38f92e58-20260915.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/native-identity-correction-final-38f92e58-20260915.manifest.json)
+retain 31 individually verified files, including full logs,
+receipts, configuration, independent reviews, package artifacts/provenance and
+owned-resource evidence. Archive SHA-256:
+`bf183cf028e6c5bf33dc3a3ae6c54970f54704fd8a330e155b51f15d9e2689db`.
+Historical preparation records retain the status observed when they were made.
+
+Cleanup followed the terminal gate and ownership watcher. All
+50 recorded containers were absent;
+5 recorded volumes were already absent and
+45 unused anonymous volumes were removed after checking
+their creation identity, labels and lack of references. Known named restart
+volumes were verified absent and were not deletion targets. Bind mounts and
+unrelated resources were preserved. No additional worktree was created.
+
+This closes the full-root evidence gap for the published native reversal slice.
+The exercised inputs remain synthetic, including the actual sealer-produced
+synthetic export. It does not establish physical observation qualification or
+Homewalk-owned joint acceptance. The source/SDK pin remains `38f92e58` when
+terminal evidence documentation is added.
+
+Measured clock/frame/quality and model-qualification reports have not been
+supplied for this Homewalk configuration. Physical observation acceptance
+remains open pending those inputs; receiver and identity implementation continue.
+
+## Terminal documentation checks
+
+The documentation follow-up changes only this report, the append-only ledger,
+the client guide, its generated manifest hash and two evidence artifacts.
+The 677-file contract manifest check passes in 0.099 s;
+root `just fmt` passes in 5.014 s and `just lint`
+in 633.492 s. Formatting normalizes the evidence
+manifest without changing its parsed contents; the archive bytes remain exact.
+The lint run leaves its source unchanged.
+
+Exact receipts, configurations and logs are retained locally under
+`/Users/rohanparmar/Documents/Codex/engram-validation-20260915/native-identity-final-delivery-38f92e58/documentation-checks`.
+Lint log SHA-256: `0597b9bcdf146be3938c099c5a248de2a6d65ae4f8d837850b6d919f60d0abfd`.
+The full test was not repeated for this documentation/evidence follow-up;
+Git comparison against `38f92e58` proves runtime, API, schema, tests and SDK
+sources unchanged. The terminal full-test evidence above remains the applicable
+runtime validation. This final check record is appended after those checks.
 
 ## Compatibility, safety and provenance
 
@@ -185,8 +288,6 @@ has no actual HUMAN teaching or joint LOOP-A/B PASS.
 
 ## Remaining work
 
-- Run and retain final `just fmt`, `just lint`, `just test` and review the fixed
-  follow-up on both axes; refresh the published source/package pin and handoff.
 - Complete further correction cycles, alternative-target corrections and the
   remaining hostile-history validation. Multiple mappings per correction import
   and CONFIRM_NEW correction remain unsupported by this candidate.

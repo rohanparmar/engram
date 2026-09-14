@@ -17099,3 +17099,53 @@ and separate original reviews in a verified ten-file archive. Final complete
 root lint/test and review of the follow-up remain required. Homewalk's acknowledged
 producer tuple and the paused phone state remain unchanged; qualified LOOP-B
 and Homewalk-owned joint acceptance are still open.
+
+
+## 2026-09-15 — Native identity correction full-root evidence
+
+The unchanged clean native source and private SDK pin 38f92e58 completes root
+`just test` with exit0 in 11026.553 seconds at
+2026-09-14T23:10:11.049572+00:00. Its complete log SHA256 is
+71b6b0ea5840b32806fb15804dd6ccaf1274522c4bd47a0a13098321a6961eff.
+All 435 exact site-ledger cases, five dedicated
+database-process restart cases, 35 fresh
+projection databases, installed-package journeys, original personal/frozen-reader
+opt-ins, telemetry, conformance and property gates pass. Four restart JSON records
+are emitted; the fifth personal-correction case captures successful stdout but
+retains its exact PASS and cleanup evidence. One optional persistent-demo
+real-services test was not selected, and mise reports four skipped platform
+entries. The evidence archive preserves these boundaries.
+It also enumerates all 616 ignored Rust test entries
+with target/name/reason and same-named PASS evidence elsewhere in the log;
+145 distinct names have no
+matching PASS. This matching does not claim execution of an ignored binary.
+
+Root formatting before 38f92e58 passes in 4.516 seconds; complete clean-source
+root lint passes in 510.291 seconds and package construction in 0.193 seconds.
+Both fixed follow-up reviews are complete: Standards zero hard violations/open
+smells, Spec zero findings. The installed identity SDK child clears inherited
+environment and uses the private installation directory. The separate publication
+wheel and source distribution are retained with source-bound provenance and exact
+hashes; per-test wheel byte identity is not claimed.
+
+The final archive contains 31 verified files, SHA256
+bf183cf028e6c5bf33dc3a3ae6c54970f54704fd8a330e155b51f15d9e2689db.
+After terminal evidence, all 50 recorded containers
+were absent, 5 recorded volumes were already gone,
+and 45 unused anonymous volumes were removed with identity
+and reference checks. No named volume, source bind mount, unrelated resource,
+phone state or acknowledged Homewalk producer tuple was changed. Only the active
+Engram checkout remains. The task report and client guide publish this completed
+reversal slice; further corrections, scoped positive observation qualification
+and Homewalk-owned joint LOOP-A/B acceptance remain open.
+Measured clock/frame/quality and model-qualification reports have not been
+supplied for the current configuration. Their absence is retained as an explicit
+acceptance requirement while receiver and identity work continue.
+
+Terminal documentation checks: 677-file manifest PASS 0.099 s,
+root fmt PASS 5.014 s, root lint PASS 633.492 s.
+Lint leaves its source unchanged, log SHA256 0597b9bcdf146be3938c099c5a248de2a6d65ae4f8d837850b6d919f60d0abfd.
+Only six documentation/evidence paths differ from runtime pin 38f92e58; the
+full test is not repeated for this follow-up. Formatting preserves parsed
+evidence-manifest values and the verified archive bytes. Exact check records
+are retained with the local final-delivery evidence.

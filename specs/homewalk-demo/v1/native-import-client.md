@@ -64,9 +64,12 @@ actual receiver/database restart and current-authority PostgreSQL proof; the
 [task report](../../../docs/task-reports/E-05-homewalk-identity-correction-20260914.md)
 retains exact source/run identities. Further correction cycles,
 alternative-target corrections and complete hostile
-history validation remain in progress. It is not yet a published native-review
-consumer pin or positive physical-observation qualification. The personal
-image-teaching correction operations below remain separately versioned.
+history validation remain in progress. The native-review source and SDK pin is
+`38f92e58bb6f909eccc9ab1a1cdcc9f7221f510f`, published in
+[PR245](https://github.com/rohanparmar/engram/pull/245) with terminal full-root
+evidence and both independent reviews. This pin does not establish positive
+physical-observation qualification or Homewalk-owned joint acceptance. The
+personal image-teaching correction operations below remain separately versioned.
 
 ## HUMAN image teaching client
 
