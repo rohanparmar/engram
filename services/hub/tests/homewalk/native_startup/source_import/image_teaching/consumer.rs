@@ -1,6 +1,6 @@
 //! Explicit per-run barrier for an external empty-conversation consumer.
 //! A completed barrier is not proof that a model ran; retain its tool transcript.
-use engram_core::proto::Scope;
+use engram_core::{homewalk_source_import::SourceImportContract, proto::Scope};
 use prost::Message;
 use rustix::fs::{Mode, OFlags};
 use serde_json::json;
@@ -65,6 +65,7 @@ impl Consumer {
         address: std::net::SocketAddr,
         scope: &Scope,
         credentials: [&str; 2],
+        contract: SourceImportContract,
     ) -> Self {
         assert!(directory.is_absolute());
         let metadata = fs::symlink_metadata(&directory).unwrap();
@@ -89,6 +90,10 @@ impl Consumer {
                 "scope": scope_path,
                 "memory_capability": credentials[0],
                 "evidence_capability": credentials[1],
+                "source_contract": match contract {
+                    SourceImportContract::Participant => "PARTICIPANT",
+                    SourceImportContract::Personal => "PERSONAL",
+                },
             }))
             .unwrap(),
         );

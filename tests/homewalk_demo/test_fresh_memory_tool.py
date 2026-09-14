@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HOST = ROOT / "tests/homewalk_demo/fresh_memory_tool.py"
 
 
-def prepare_context(directory, scope, base):
+def prepare_context(directory, scope, base, source_contract="PARTICIPANT"):
     scope_file = directory / "scope.pb"
     scope_file.write_bytes(scope.SerializeToString(deterministic=True))
     launcher = directory / "memory-cli.py"
@@ -36,6 +36,7 @@ def prepare_context(directory, scope, base):
                 "scope": str(scope_file),
                 "memory_capability": MEMORY,
                 "evidence_capability": EVIDENCE,
+                "source_contract": source_contract,
             }
         )
     )
@@ -68,6 +69,85 @@ def invoke(context, *arguments, stdout=subprocess.PIPE):
 
 
 class FreshMemoryToolTests(unittest.TestCase):
+    def test_contract_is_explicit_and_wrong_version_never_retries_another_profile(self):
+        scope, report, _, _ = sample()
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            peer([reply(report)], vary=MEMORY_VARY) as (base, requests),
+        ):
+            directory = Path(temporary)
+            context = prepare_context(directory, scope, base, "PERSONAL")
+            original = json.loads(context.read_text())
+            for selection in (None, "AUTO", "personal", False):
+                with self.subTest(selection=selection):
+                    invalid = original | {"source_contract": selection}
+                    if selection is None:
+                        del invalid["source_contract"]
+                    context.write_text(json.dumps(invalid))
+                    result = invoke(context, "query", "camera / α")
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertEqual(requests, [])
+            context.write_text(json.dumps(original))
+            result = invoke(context, "query", "camera / α")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(result.stdout, b"")
+            self.assertEqual(len(requests), 1)
+            self.assertTrue(requests[0][0].startswith("/v2/homewalk/"))
+            self.assertEqual(list(directory.glob("*.mcap")), [])
+
+    def test_personal_context_fixes_v2_reads_and_preserves_current_denial(self):
+        scope, report, source, raw = sample()
+        report["contract_version"] = "engram.homewalk-human-image-teaching/v2"
+        item = report["items"][0]
+        item["image"]["evidence_path"] = item["image"]["evidence_path"].replace("/v1/", "/v2/", 1)
+        source["contract_version"] = "engram.homewalk-source-evidence/v2"
+        headers = [
+            (key, source["contract_version"] if key == "X-Engram-Homewalk-Contract" else value)
+            for key, value in success(source, raw)[0][2]
+        ]
+        denied = HomewalkFailure(code=ENGRAM_ERROR_CODE_UNAUTHORIZED, reason=3).SerializeToString()
+        replies = [
+            reply(report),
+            reply(report),
+            *success(source, raw, headers=headers),
+            (403, "application/x-protobuf", [], denied),
+        ]
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            peer(
+                replies, vary=[MEMORY_VARY, MEMORY_VARY, EVIDENCE_VARY, EVIDENCE_VARY, MEMORY_VARY]
+            ) as (base, requests),
+        ):
+            directory = Path(temporary)
+            context = prepare_context(directory, scope, base, "PERSONAL")
+            invalid = invoke(context, "personal-query", "camera / α")
+            self.assertEqual(invalid.returncode, 2)
+            self.assertEqual(requests, [])
+            first = invoke(context, "query", "camera / α")
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertEqual(json.loads(first.stdout), report)
+            evidence = invoke(
+                context,
+                "evidence",
+                item["effects"]["object_entity_id"],
+                item["effects"]["assertion_event_id"],
+            )
+            self.assertEqual(evidence.returncode, 0, evidence.stderr)
+            artifact = Path(json.loads(evidence.stdout)["evidence_file"])
+            self.assertEqual(artifact.read_bytes(), raw)
+            self.assertEqual(artifact.stat().st_mode & 0o777, 0o600)
+            second = invoke(context, "query-id", item["effects"]["object_entity_id"])
+            self.assertEqual(second.returncode, 1, second.stderr)
+            self.assertEqual(second.stdout, b"")
+            self.assertEqual(json.loads(second.stderr)["error"]["status"], 403)
+            self.assertEqual(list(directory.glob("*.mcap")), [artifact])
+            self.assertEqual(len(requests), 5)
+            self.assertTrue(all(path.startswith("/v2/homewalk/") for path, _ in requests))
+            for result in (invalid, first, evidence, second):
+                for secret in (MEMORY, EVIDENCE):
+                    self.assertNotIn(secret.encode(), result.stdout + result.stderr)
+
     def test_output_loss_is_typed_and_preserves_completed_evidence(self):
         scope, report, source, raw = sample()
         item = report["items"][0]

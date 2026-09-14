@@ -627,3 +627,75 @@ The executable candidate and version combination were published on PR236 and
 Homewalk PR65 comment 5655979728; final frozen-source full gate and adoption
 remain pending. The newer producer qualification report was acknowledged without
 changing the agreed original 3def/29ff/58e receiving tuple.
+
+## Clean runtime acceptance and personal consumer hook, 2026-09-14
+
+Independent Spec verification at clean documentation checkpoint
+`328aead4ac94bc501291d6f7dce4b1e5d5d107fd` closes the obsolete installation
+paragraph finding with no new findings, retained in
+`/tmp/engram-personal-runtime-spec-correction-328aead4.md`. Runtime and SDK
+sources are unchanged from 26b788bc.
+
+Five actual configured cases now pass at clean 328aead4. Every supervised
+receipt records identical clean source before and after:
+
+- Three participant-isolation, startup and pre-material policy-budget cases:
+  49.384 seconds, exit 0; receipt
+  `/tmp/engram-durable-gates-20260913/personal328-boundaries-20260914.json`,
+  log SHA256 `62c7db242813923edafbdf06b51820537b89430221511e6beac89b8fc64e6947`.
+- Installed-client original-source/HUMAN journey, exact replay, cold Hub,
+  image evidence and separate read revocation: 39.952 seconds, exit 0;
+  `/tmp/engram-durable-gates-20260913/personal328-configured-cold-client-20260914.json`,
+  log SHA256 `864b19a77f42356afad706611cf613d873b7a3b044ae5e3516f9a9a27af7ad92`.
+- Actual database-process restart journey: 44.769 seconds, exit 0;
+  `/tmp/engram-durable-gates-20260913/personal328-configured-database-restart-20260914.json`,
+  log SHA256 `b6f3e9e994dafc7060123b36d43d6a0be17295e57f45771fea1e45943f1d7f35`.
+
+The base branch's repeated full-test failures are kernel-confirmed Docker VM
+global OOM. With no running containers, Docker Desktop was restarted with its
+memory setting increased from 8092 to 16384 MiB; the engine reports
+16,746,119,168 bytes of guest memory. These five personal checks run afterward.
+The base full retry is serialized ahead of further personal database work.
+More VM headroom does not establish a root-cause repair or full-root PASS.
+PR65 comment 5655979728 now retains the clean-source configured evidence and
+unchanged producer/validator/publication and runtime/SDK combinations.
+
+The next test-only slice extends the existing private conversational host with
+an explicit launcher-owned `source_contract`, closed to PARTICIPANT/PERSONAL.
+The model still supplies only query/evidence selectors. The original history
+launcher fixes PARTICIPANT; the personal configured case fixes PERSONAL and
+uses the existing installed v2 operations. Missing/unknown profiles and wrong
+response versions fail without trying another endpoint family. Original
+private context, credential redaction, current reads and output publication
+remain in the same host. No production endpoint, policy, SDK, protocol or
+storage contract changes.
+
+The seam is the launched tool process over the public memory/evidence APIs,
+plus the existing configured receiver case. A new personal-host regression
+first fails with OUTPUT_UNAVAILABLE before a public read (0.509 seconds,
+`/tmp/engram-personal-consumer-host-red-20260914.log`). The minimal explicit
+selection makes all four host cases pass in 3.956 seconds; the completed five
+cases, including absent/unknown profiles and wrong-version refusal, pass in
+4.766 seconds (`/tmp/engram-personal-consumer-host-complete-20260914.log`).
+The two compiled completion-file cases pass in 0.02 seconds after a 17.18-second
+build via `cargo test --locked -p engram-hub --test homewalk_native_import consumer:: -- --nocapture`.
+
+The opt-in personal hook opens only after deterministic cold-Hub query and
+exact evidence proof. Its second empty conversation follows independent public
+EvidenceRead/MemoryRead revocation, with unexpired grants checked from the
+public issuance receipts. Both three-minute windows, unchanged inventories,
+subsequent cold restart and no new denied artifact are retained. The ordinary
+case opens no host; the separate database-restart case rejects conversational
+opt-in. Corrected root gates, fixed-point review and actual personal consumer
+proof remain pending. Nonces are not model evidence; physical qualification,
+correction/reversal and Homewalk-owned joint LOOP-A/B remain unverified.
+
+The completed consumer-hook slice passes root fmt in 5.342 seconds and root
+lint in 93.213 seconds. The latter has identical before/after working-source
+SHA256 `de07f095b0f12806875bdaf80bfb99d3814cb6dfc5c458c92e86902767909e42`;
+receipt `/tmp/engram-durable-gates-20260913/personal-consumer-lint-20260914.json`,
+log SHA256 `2aba01b1c17087c90a3deecc6bd4c15054391064a5ed92c423fbbdf47dd15d34`.
+C-02 regenerates canonically and verifies 645 identities. The normal lint
+package opt-in remains disabled; clean-runtime package proof is separately
+retained above. No full-root or actual personal conversation pass is claimed
+by these static and process checks.

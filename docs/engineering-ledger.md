@@ -16865,3 +16865,24 @@ exact readback-verified archive, SHA256
 PR65 comment 5655979728 publishes exact runtime/package/config identities and
 public operations while preserving pending full-root/joint/physical limits.
 No runtime code or agreed producer inputs change in this documentation correction.
+
+## 2026-09-14 — Clean personal acceptance and explicit conversational profile
+
+The installation-documentation finding is independently closed at 328aead4.
+All five configured personal cases pass at that clean, unchanged source:
+three isolation/startup/budget cases, an installed-client cold-Hub journey, and
+an actual PostgreSQL restart journey. The task report retains terminal elapsed
+times and log hashes; PR65 records the result without moving the agreed source
+or SDK tuple. The Docker VM now has a 16384 MiB setting after two kernel-proven
+global OOM failures of the base full suite. More headroom is a validation
+workaround; the full base retry is running and heavy database checks are serial.
+
+The existing test-only conversational host gains an explicit trusted
+PARTICIPANT/PERSONAL profile. A failing personal-process test precedes the fix;
+all five host cases then pass, along with both compiled completion-file cases.
+The personal receiver hook reuses public v2 reads, cold persistence, exact
+evidence and independent public grant revocation. Both empty-conversation
+phases require unexpired read grants and unchanged canonical inventories.
+No production contract, authority, deadline or original source bytes change.
+Actual personal conversational proof, final gates and frozen review remain
+pending; physical qualification and joint LOOP-A/B are not inferred.

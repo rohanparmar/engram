@@ -34,12 +34,20 @@ def run_tool(context_path, arguments):
         if (
             not isinstance(context, dict)
             or set(context)
-            != {"program", "api", "scope", "memory_capability", "evidence_capability"}
+            != {
+                "program",
+                "api",
+                "scope",
+                "memory_capability",
+                "evidence_capability",
+                "source_contract",
+            }
             or not isinstance(context["program"], list)
             or not 1 <= len(context["program"]) <= 4
             or not all(isinstance(part, str) for part in context["program"])
             or not Path(context["program"][0]).is_absolute()
             or not all(isinstance(context[key], str) for key in context if key != "program")
+            or context["source_contract"] not in ("PARTICIPANT", "PERSONAL")
         ):
             raise ValueError
         output = None
@@ -62,7 +70,7 @@ def run_tool(context_path, arguments):
         result = subprocess.run(
             [
                 *context["program"],
-                operation,
+                ("personal-" if context["source_contract"] == "PERSONAL" else "") + operation,
                 "--api",
                 context["api"],
                 "--scope",

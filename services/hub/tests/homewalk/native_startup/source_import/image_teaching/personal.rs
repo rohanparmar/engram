@@ -1,7 +1,7 @@
 //! Original personal export, synthetic local actors, public operator/Hub/SDK only.
 //! No participant enrollment, consent source or consent receiver is constructed.
 
-use super::{fixture, post, setup, teaching, Process};
+use super::{consumer, fixture, post, setup, teaching, Process};
 use crate::native_startup::{client, material, operator, StartupFiles};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use engram_core::event::evidence_object_schema_registration;
@@ -33,7 +33,7 @@ struct PersonalFixture {
     catalog: PathBuf,
     source_configuration: Value,
     capabilities: BTreeMap<&'static str, String>,
-    grant_ids: BTreeMap<&'static str, Value>,
+    grants: BTreeMap<&'static str, Value>,
 }
 
 fn sha(wire: &[u8]) -> String {
@@ -96,7 +96,7 @@ impl PersonalFixture {
             "{}",
             String::from_utf8_lossy(&installed.stderr)
         );
-        let (capabilities, grant_ids) =
+        let (capabilities, grants) =
             provision_capabilities(root, &source_configuration, &all).await;
         let (installation, assertion) = installation(root, &baseline, &original);
         let (documents, access, catalog, source_events) =
@@ -138,7 +138,7 @@ impl PersonalFixture {
             catalog,
             source_configuration,
             capabilities,
-            grant_ids,
+            grants,
         }
     }
 
@@ -241,11 +241,22 @@ impl PersonalFixture {
 
     async fn revoke(&self, capability: &str) {
         let body = json!({"contract_version":"engram.local-homewalk-capability-revoke/v1",
-            "source_configuration":self.source_configuration,"grant_id":self.grant_ids[capability]});
+            "source_configuration":self.source_configuration,"grant_id":self.grants[capability]["grant_id"]});
         assert_eq!(
             invoke(&self.directory.0, "revoke-capability", &body).await["status"],
             "CAPABILITY_REVOKED"
         );
+    }
+
+    fn assert_read_window(&self, remaining: std::time::Duration) {
+        let deadline = chrono::Utc::now() + chrono::Duration::from_std(remaining).unwrap();
+        for capability in ["memory", "evidence"] {
+            let expires = chrono::DateTime::parse_from_rfc3339(
+                self.grants[capability]["expires_at"].as_str().unwrap(),
+            )
+            .unwrap();
+            assert!(expires > deadline, "read grant must remain unexpired");
+        }
     }
 }
 
@@ -304,7 +315,7 @@ async fn provision_capabilities(
     BTreeMap<&'static str, Value>,
 ) {
     let mut result = BTreeMap::new();
-    let mut grant_ids = BTreeMap::new();
+    let mut grants = BTreeMap::new();
     for (name, actor, role, kind) in [
         ("capture", "capture", "CAPTURE", "IMPORT"),
         ("import", "bridge", "BRIDGE", "IMPORT"),
@@ -317,10 +328,10 @@ async fn provision_capabilities(
             "actor_id":all["source_actors"][actor],"source_role":role,"capability_kind":kind,"ttl_ms":600_000,"capability_file":file});
         let receipt = invoke(root, "issue-capability", &body).await;
         assert_eq!(receipt["status"], "CAPABILITY_ISSUED");
-        grant_ids.insert(name, receipt["grant_id"].clone());
+        grants.insert(name, receipt);
         result.insert(name, std::fs::read_to_string(file).unwrap());
     }
-    (result, grant_ids)
+    (result, grants)
 }
 
 fn installation(
@@ -503,6 +514,8 @@ async fn personal_original_teaching_survives_database_process_restart() {
     reason = "ordered public import, HUMAN teaching, cold SDK reads and current capability revocation"
 )]
 async fn exercise(restart_database: bool) {
+    let consumer_control = std::env::var_os("ENGRAM_MEMORY_CONSUMER_CONTROL");
+    assert!(consumer_control.is_none() || !restart_database);
     let cli = tokio::task::spawn_blocking(client::install_cli)
         .await
         .unwrap();
@@ -671,6 +684,26 @@ async fn exercise(restart_database: bool) {
     assert_eq!(current.1, imported.1);
     assert_eq!(client::inventory(&admin).await, retained);
 
+    let consumer = consumer_control.map(|directory| {
+        consumer::Consumer::prepare(
+            directory.into(),
+            &cli.installation.0,
+            cold.address,
+            &scope,
+            [
+                &fixture.capabilities["memory"],
+                &fixture.capabilities["evidence"],
+            ],
+            engram_core::homewalk_source_import::SourceImportContract::Personal,
+        )
+    });
+    if let Some(consumer) = &consumer {
+        fixture
+            .assert_read_window(consumer::PHASE_TIMEOUT * 2 + std::time::Duration::from_secs(10));
+        consumer.checkpoint("authorized").await;
+        assert_eq!(client::inventory(&admin).await, retained);
+    }
+
     fixture.revoke("evidence").await;
     let denied_file = cli.installation.0.join("revoked-teaching.mcap");
     let denied_args = [
@@ -702,6 +735,12 @@ async fn exercise(restart_database: bool) {
             .await,
         403,
     );
+    if let Some(consumer) = &consumer {
+        let after_revocation = client::inventory(&admin).await;
+        consumer.checkpoint("revoked").await;
+        fixture.assert_read_window(std::time::Duration::ZERO);
+        assert_eq!(client::inventory(&admin).await, after_revocation);
+    }
     fixture.files.assert_redacted(&cold.stop());
     let after_revocation = client::inventory(&admin).await;
     let mut cold = fixture.start();

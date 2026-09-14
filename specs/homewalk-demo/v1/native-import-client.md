@@ -146,7 +146,11 @@ PYTHON -I LAUNCHER evidence RETURNED_OBJECT_UUID RETURNED_ASSERTION_EVENT_UUID
 ```
 
 `tests/homewalk_demo/fresh_memory_tool.py` fixes API, Scope, installed command,
-private credentials and new evidence output paths. Query output remains the
+private credentials, the explicit source contract and new evidence output paths.
+The trusted launcher records `source_contract: "PARTICIPANT"` in its private
+context for this case. Missing or unknown selections fail before a public call;
+the model cannot supply the profile or choose an error-recovery fallback.
+Query output remains the
 existing JSON; successful evidence output contains `teaching` (the existing
 selected item) and `evidence_file` (the private completed MCAP). The consumer
 must treat host output loss as a failed call; an MCAP already published by the
@@ -664,3 +668,32 @@ a protected stdout prefix or new evidence artifact. Query/history still exposes
 HUMAN attribution, PROPOSED status, original record/world times and uncertainty;
 it does not choose a winning identity or claim that the taught place is a
 current physical observation.
+
+The same receiver-side conversational checkpoint is available on the explicit
+personal case
+`native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal`.
+Run that case alone through `tests/site-ledger/postgres.sh` with the normal
+pinned test environment and explicit paths: `ENGRAM_PERSONAL_DEVICE_EXPORT`
+for the unchanged original export directory,
+`ENGRAM_PERSONAL_MANIFEST_VALIDATION` for the exact agreed 29ffae6 receipt, and
+`ENGRAM_PERSONAL_ORIGINAL_MCAP` for the original capture member. Set
+`ENGRAM_MEMORY_CONSUMER_CONTROL` to an empty absolute mode-0700 directory.
+The launcher fixes `source_contract: "PERSONAL"`; the consumer uses the same
+`query`, `query-id` and `evidence` arguments above, which launch the installed
+personal commands. Neither the endpoint family nor the capabilities enter its
+prompt.
+
+The first `authorized` checkpoint follows deterministic installed queries and
+exact image-evidence reads after a cold Hub restart. The case separately revokes
+EvidenceRead and MemoryRead through the public operator, proving evidence denial
+while memory is still readable, then memory denial. The second checkpoint is
+`revoked-ready.json`; start another empty conversation and complete `revoked-done`
+only after retaining its actual denied public query and answer. It receives no
+earlier memory or summary. Both checkpoints retain their three-minute deadlines.
+The public capability receipts must show validity for both complete windows plus
+ten seconds before entry, and unexpired read grants after the denial proof.
+Canonical inventories remain unchanged by consumer reads. The existing later
+cold restart independently rechecks both denials and absent new evidence.
+Without the opt-in, no consumer host or barrier is created. The separate actual
+database-restart case remains automated and rejects this conversational opt-in.
+Completion nonces alone do not establish a model run or joint acceptance.

@@ -1494,15 +1494,15 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching.rs",
-      "sha256": "658bd6360724852cdcf61fae6913056ed92efb920b81a7418eeda6769338de04"
+      "sha256": "39ceffd8bd9e3437463747463395c8ec2f717e682442cacab04dc82ae84a2207"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/consumer.rs",
-      "sha256": "3c121b181a9b45b017dfb64e5d28176a0cf5539658111e91fcfc5b6e86a189d7"
+      "sha256": "319bab18b4a2349f0ae6c1ca36f84af1671d7c48215ffe59429755b07bd346c2"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal.rs",
-      "sha256": "fd6ba041c37469d46be52653fd4b4fc9545a4e1a522af4646e9ec4c7b453d0d2"
+      "sha256": "24187cced014a3e05ee66bb5af6244fc0ae3e069eef866783bcd226bce60e712"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/original.rs",
@@ -2082,7 +2082,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "6f93dba385ce038b1fa2115a54af54d1c65080b51900f1767986835217f71f99"
+      "sha256": "f566b9154499b8b5ec4fc56f4ac76b32a93fb2b5af5477b6f305fb0a9721c206"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -2178,7 +2178,7 @@
     },
     {
       "path": "tests/homewalk_demo/fresh_memory_tool.py",
-      "sha256": "a64f88bcc4776097dbd0c04b2d855f294fad20ec9e6da9baa45426cc639f59b5"
+      "sha256": "8f682c5b5e1d16b50bd1164c3aefafe60e207f77cf5b7691f8db05eb1611b761"
     },
     {
       "path": "tests/homewalk_demo/generate_current_consent.py",
@@ -2366,7 +2366,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_fresh_memory_tool.py",
-      "sha256": "973c1a385b782108c93e0b1309e138478b488b32f60294475c614f8ed19619b4"
+      "sha256": "bd2127fa8bc0e8bfa74042b87a64ac7f4f2405f9ded8ca1f70c29e7b34ed0dbb"
     },
     {
       "path": "tests/homewalk_demo/test_human_teaching.py",

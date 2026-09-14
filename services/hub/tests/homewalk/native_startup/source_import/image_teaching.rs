@@ -526,6 +526,7 @@ async fn exercise(journey: Journey) {
                     &memory.secret().expose_header(),
                     &evidence.secret().expose_header(),
                 ],
+                engram_core::homewalk_source_import::SourceImportContract::Participant,
             );
             let remaining = chrono::Duration::from_std(
                 consumer::PHASE_TIMEOUT * 2 + std::time::Duration::from_secs(10),
