@@ -554,6 +554,18 @@ def _validate_bundled_schema(event: event_pb2.EventEnvelope) -> None:
     ):
         _validate_action_outcome_payload(event.payload.value)
     elif schema == (
+        "engram.homewalk.human.image.teaching.corrected",
+        "type.googleapis.com/engram.v1.HomewalkHumanImageCorrection",
+        "homewalk-human-image-correction-v1",
+    ):
+        from engram.homewalk_demo import ContractError
+        from engram.homewalk_image_correction import decode_human_image_correction
+
+        try:
+            decode_human_image_correction(event.payload.value)
+        except ContractError:
+            raise IntegrityError("INVALID_HUMAN_IMAGE_CORRECTION") from None
+    elif schema == (
         "engram.homewalk.human.image.teaching.asserted",
         "type.googleapis.com/engram.v1.HomewalkHumanImageTeaching",
         "homewalk-human-image-teaching-v1",

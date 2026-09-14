@@ -16886,3 +16886,18 @@ phases require unexpired read grants and unchanged canonical inventories.
 No production contract, authority, deadline or original source bytes change.
 Actual personal conversational proof, final gates and frozen review remain
 pending; physical qualification and joint LOOP-A/B are not inferred.
+
+## 2026-09-14 — Explicit HUMAN image-correction source admission
+
+The bounded correction branch reuses the retained fresh-agent checkout; six
+worktrees remain. A separate signed HomewalkHumanImageCorrection payload carries
+same-OBJECT normal_location replacement intent, exact Scope and validity,
+explicit confidence including zero, original correlation and rationale.
+Canonical regeneration produces descriptor 0022 and all language bindings;
+old schemas and policies stay closed. Python and Rust RED/GREEN, explicit
+current REVIEW/source admission and the original image-admission control pass.
+Corrected root lint passes in 189.130 seconds; two actual PostgreSQL cases pass
+in 31.646 seconds with the same source identity. The task report retains exact
+logs, the first lint failure and narrowly owned resource cleanup. This is a
+source-admission checkpoint only: atomic canonical correction, versioned public
+history, concurrency/restart evidence, full root and review remain unfinished.

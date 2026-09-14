@@ -39,6 +39,8 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto, /* tracker*/ nullptr,},
         // ::engram::v1::HomewalkHumanImageTeaching
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto, /* tracker*/ nullptr,},
+        // ::engram::v1::HomewalkHumanImageCorrection
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto, /* tracker*/ nullptr,},
 };
 }  // namespace
 #endif
@@ -949,6 +951,248 @@ const ::_pbi::ClassData* HomewalkHumanImageTeaching_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class HomewalkHumanImageCorrection::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<HomewalkHumanImageCorrection>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_._has_bits_);
+};
+
+constexpr HomewalkHumanImageCorrection::ParseTableT_ HomewalkHumanImageCorrection::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_._has_bits_),
+      0, // no _extensions_
+      10, 120,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294966272,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      10,  // num_field_entries
+      3,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::v1::HomewalkHumanImageCorrection>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // string contract_version = 1 [json_name = "contractVersion"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.contract_version_)}},
+      // .engram.v1.Scope scope = 2 [json_name = "scope"];
+      {::_pbi::TcParser::FastMtS1,
+       {18, 6, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.scope_)}},
+      // bytes source_import_id = 3 [json_name = "sourceImportId"];
+      {::_pbi::TcParser::FastBS1,
+       {26, 1, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.source_import_id_)}},
+      // bytes source_import_request_sha256 = 4 [json_name = "sourceImportRequestSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {34, 2, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.source_import_request_sha256_)}},
+      // bytes image_assertion_event_id = 5 [json_name = "imageAssertionEventId"];
+      {::_pbi::TcParser::FastBS1,
+       {42, 3, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.image_assertion_event_id_)}},
+      // bytes target_claim_id = 6 [json_name = "targetClaimId"];
+      {::_pbi::TcParser::FastBS1,
+       {50, 4, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.target_claim_id_)}},
+      // .engram.v1.CorrectionAssertion correction = 7 [json_name = "correction"];
+      {::_pbi::TcParser::FastMtS1,
+       {58, 7, 1,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.correction_)}},
+      // .engram.v1.TimeInterval world_valid_time = 8 [json_name = "worldValidTime"];
+      {::_pbi::TcParser::FastMtS1,
+       {66, 8, 2,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.world_valid_time_)}},
+      // optional double initial_confidence = 9 [json_name = "initialConfidence"];
+      {::_pbi::TcParser::FastF64S1,
+       {73, 9, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.initial_confidence_)}},
+      // string reason = 10 [json_name = "reason"];
+      {::_pbi::TcParser::FastUS1,
+       {82, 5, 0,
+        PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.reason_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string contract_version = 1 [json_name = "contractVersion"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.contract_version_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // .engram.v1.Scope scope = 2 [json_name = "scope"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.scope_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // bytes source_import_id = 3 [json_name = "sourceImportId"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.source_import_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes source_import_request_sha256 = 4 [json_name = "sourceImportRequestSha256"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.source_import_request_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes image_assertion_event_id = 5 [json_name = "imageAssertionEventId"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.image_assertion_event_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes target_claim_id = 6 [json_name = "targetClaimId"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.target_claim_id_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // .engram.v1.CorrectionAssertion correction = 7 [json_name = "correction"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.correction_), _Internal::kHasBitsOffset + 7, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.v1.TimeInterval world_valid_time = 8 [json_name = "worldValidTime"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.world_valid_time_), _Internal::kHasBitsOffset + 8, 2, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // optional double initial_confidence = 9 [json_name = "initialConfidence"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.initial_confidence_), _Internal::kHasBitsOffset + 9, 0, (0 | ::_fl::kFcOptional | ::_fl::kDouble)},
+      // string reason = 10 [json_name = "reason"];
+      {PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.reason_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::v1::Scope>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::v1::Scope_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::v1::CorrectionAssertion>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::v1::CorrectionAssertion_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::v1::TimeInterval>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::v1::TimeInterval_globals_},
+        #endif
+    }},
+    {{
+      "\46\20\0\0\0\0\0\0\0\0\6\0\0\0\0\0"
+      "engram.v1.HomewalkHumanImageCorrection"
+      "contract_version"
+      "reason"
+    }},
+  };
+}
+
+
+inline constexpr HomewalkHumanImageCorrection::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        contract_version_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        source_import_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        source_import_request_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        image_assertion_event_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        target_claim_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        reason_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        scope_{nullptr},
+        correction_{nullptr},
+        world_valid_time_{nullptr},
+        initial_confidence_{0} {}
+
+template <typename>
+constexpr HomewalkHumanImageCorrection::HomewalkHumanImageCorrection(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL HomewalkHumanImageCorrection::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) HomewalkHumanImageCorrection(arena);
+}
+constexpr auto HomewalkHumanImageCorrection::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(HomewalkHumanImageCorrection), alignof(HomewalkHumanImageCorrection));
+}
+constexpr auto HomewalkHumanImageCorrection::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &HomewalkHumanImageCorrection::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<HomewalkHumanImageCorrection>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &HomewalkHumanImageCorrection::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<HomewalkHumanImageCorrection>(), &HomewalkHumanImageCorrection::ByteSizeLong,
+              &HomewalkHumanImageCorrection::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[5],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct HomewalkHumanImageCorrectionGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr HomewalkHumanImageCorrectionGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 HomewalkHumanImageCorrection_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(HomewalkHumanImageCorrection::InternalGenerateClassData_(
+            _default, &HomewalkHumanImageCorrection_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<HomewalkHumanImageCorrection>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~HomewalkHumanImageCorrectionGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) HomewalkHumanImageCorrection _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<HomewalkHumanImageCorrection>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrectionGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST HomewalkHumanImageCorrectionGlobalsTypeInternal HomewalkHumanImageCorrection_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* HomewalkHumanImageCorrection_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return HomewalkHumanImageCorrection_globals_.GetClassData();
+#else
+  return HomewalkHumanImageCorrection_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 }  // namespace v1
 }  // namespace engram
 static constexpr const ::_pb::EnumDescriptor* PROTOBUF_NONNULL* PROTOBUF_NULLABLE
@@ -1021,6 +1265,29 @@ const ::uint32_t
         8,
         9,
         3,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_._has_bits_),
+        13, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.contract_version_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.scope_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.source_import_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.source_import_request_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.image_assertion_event_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.target_claim_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.correction_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.world_valid_time_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.initial_confidence_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::HomewalkHumanImageCorrection, _impl_.reason_),
+        0,
+        6,
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        9,
+        5,
 };
 
 static const ::_pbi::MigrationSchema
@@ -1030,6 +1297,7 @@ static const ::_pbi::MigrationSchema
         {14, sizeof(::engram::v1::HomewalkImageEntityIntent)},
         {25, sizeof(::engram::v1::HomewalkTeachingImage)},
         {40, sizeof(::engram::v1::HomewalkHumanImageTeaching)},
+        {63, sizeof(::engram::v1::HomewalkHumanImageCorrection)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -1038,61 +1306,78 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::engram::v1::HomewalkImageEntityIntent_globals_,
         &::engram::v1::HomewalkTeachingImage_globals_,
         &::engram::v1::HomewalkHumanImageTeaching_globals_,
+        &::engram::v1::HomewalkHumanImageCorrection_globals_,
 };
 const char descriptor_table_protodef_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
     protodesc_cold) = {
     "\n\'engram/v1/homewalk_image_teaching.prot"
     "o\022\tengram.v1\032\026engram/v1/common.proto\032\035en"
-    "gram/v1/homewalk_demo.proto\"F\n\022HomewalkI"
-    "magePoint\022\021\n\001x\030\001 \001(\001H\000R\001x\210\001\001\022\021\n\001y\030\002 \001(\001H"
-    "\001R\001y\210\001\001B\004\n\002_xB\004\n\002_y\"q\n\030HomewalkNamedImag"
-    "eEntity\022\022\n\004name\030\001 \001(\tR\004name\022A\n\020alias_val"
-    "id_time\030\002 \001(\0132\027.engram.v1.TimeIntervalR\016"
-    "aliasValidTime\"\364\001\n\031HomewalkImageEntityIn"
-    "tent\022N\n\017create_distinct\030\001 \001(\0132#.engram.v"
-    "1.HomewalkNamedImageEntityH\000R\016createDist"
-    "inct\022;\n\031select_existing_entity_id\030\002 \001(\014H"
-    "\000R\026selectExistingEntityId\022>\n\013image_point"
-    "\030\003 \001(\0132\035.engram.v1.HomewalkImagePointR\ni"
-    "magePointB\n\n\010decision\"\221\002\n\025HomewalkTeachi"
-    "ngImage\022:\n\006source\030\001 \001(\0132\".engram.v1.Home"
-    "walkSourceSelectionR\006source\022.\n\023message_w"
-    "ire_sha256\030\002 \001(\014R\021messageWireSha256\022,\n\022h"
-    "eader_wire_sha256\030\003 \001(\014R\020headerWireSha25"
-    "6\0220\n\024pixel_payload_sha256\030\004 \001(\014R\022pixelPa"
-    "yloadSha256\022\024\n\005width\030\005 \001(\rR\005width\022\026\n\006hei"
-    "ght\030\006 \001(\rR\006height\"\270\004\n\032HomewalkHumanImage"
-    "Teaching\022)\n\020contract_version\030\001 \001(\tR\017cont"
-    "ractVersion\022&\n\005scope\030\002 \001(\0132\020.engram.v1.S"
-    "copeR\005scope\022(\n\020source_import_id\030\003 \001(\014R\016s"
-    "ourceImportId\022\?\n\034source_import_request_s"
-    "ha256\030\004 \001(\014R\031sourceImportRequestSha256\0226"
-    "\n\005image\030\005 \001(\0132 .engram.v1.HomewalkTeachi"
-    "ngImageR\005image\022<\n\006object\030\006 \001(\0132$.engram."
-    "v1.HomewalkImageEntityIntentR\006object\022:\n\005"
-    "place\030\007 \001(\0132$.engram.v1.HomewalkImageEnt"
-    "ityIntentR\005place\022A\n\020world_valid_time\030\010 \001"
-    "(\0132\027.engram.v1.TimeIntervalR\016worldValidT"
-    "ime\0222\n\022initial_confidence\030\t \001(\001H\000R\021initi"
-    "alConfidence\210\001\001\022\034\n\tpredicate\030\n \001(\tR\tpred"
-    "icateB\025\n\023_initial_confidenceb\006proto3"
+    "gram/v1/homewalk_demo.proto\032\026engram/v1/m"
+    "emory.proto\"F\n\022HomewalkImagePoint\022\021\n\001x\030\001"
+    " \001(\001H\000R\001x\210\001\001\022\021\n\001y\030\002 \001(\001H\001R\001y\210\001\001B\004\n\002_xB\004\n"
+    "\002_y\"q\n\030HomewalkNamedImageEntity\022\022\n\004name\030"
+    "\001 \001(\tR\004name\022A\n\020alias_valid_time\030\002 \001(\0132\027."
+    "engram.v1.TimeIntervalR\016aliasValidTime\"\364"
+    "\001\n\031HomewalkImageEntityIntent\022N\n\017create_d"
+    "istinct\030\001 \001(\0132#.engram.v1.HomewalkNamedI"
+    "mageEntityH\000R\016createDistinct\022;\n\031select_e"
+    "xisting_entity_id\030\002 \001(\014H\000R\026selectExistin"
+    "gEntityId\022>\n\013image_point\030\003 \001(\0132\035.engram."
+    "v1.HomewalkImagePointR\nimagePointB\n\n\010dec"
+    "ision\"\221\002\n\025HomewalkTeachingImage\022:\n\006sourc"
+    "e\030\001 \001(\0132\".engram.v1.HomewalkSourceSelect"
+    "ionR\006source\022.\n\023message_wire_sha256\030\002 \001(\014"
+    "R\021messageWireSha256\022,\n\022header_wire_sha25"
+    "6\030\003 \001(\014R\020headerWireSha256\0220\n\024pixel_paylo"
+    "ad_sha256\030\004 \001(\014R\022pixelPayloadSha256\022\024\n\005w"
+    "idth\030\005 \001(\rR\005width\022\026\n\006height\030\006 \001(\rR\006heigh"
+    "t\"\270\004\n\032HomewalkHumanImageTeaching\022)\n\020cont"
+    "ract_version\030\001 \001(\tR\017contractVersion\022&\n\005s"
+    "cope\030\002 \001(\0132\020.engram.v1.ScopeR\005scope\022(\n\020s"
+    "ource_import_id\030\003 \001(\014R\016sourceImportId\022\?\n"
+    "\034source_import_request_sha256\030\004 \001(\014R\031sou"
+    "rceImportRequestSha256\0226\n\005image\030\005 \001(\0132 ."
+    "engram.v1.HomewalkTeachingImageR\005image\022<"
+    "\n\006object\030\006 \001(\0132$.engram.v1.HomewalkImage"
+    "EntityIntentR\006object\022:\n\005place\030\007 \001(\0132$.en"
+    "gram.v1.HomewalkImageEntityIntentR\005place"
+    "\022A\n\020world_valid_time\030\010 \001(\0132\027.engram.v1.T"
+    "imeIntervalR\016worldValidTime\0222\n\022initial_c"
+    "onfidence\030\t \001(\001H\000R\021initialConfidence\210\001\001\022"
+    "\034\n\tpredicate\030\n \001(\tR\tpredicateB\025\n\023_initia"
+    "l_confidence\"\243\004\n\034HomewalkHumanImageCorre"
+    "ction\022)\n\020contract_version\030\001 \001(\tR\017contrac"
+    "tVersion\022&\n\005scope\030\002 \001(\0132\020.engram.v1.Scop"
+    "eR\005scope\022(\n\020source_import_id\030\003 \001(\014R\016sour"
+    "ceImportId\022\?\n\034source_import_request_sha2"
+    "56\030\004 \001(\014R\031sourceImportRequestSha256\0227\n\030i"
+    "mage_assertion_event_id\030\005 \001(\014R\025imageAsse"
+    "rtionEventId\022&\n\017target_claim_id\030\006 \001(\014R\rt"
+    "argetClaimId\022>\n\ncorrection\030\007 \001(\0132\036.engra"
+    "m.v1.CorrectionAssertionR\ncorrection\022A\n\020"
+    "world_valid_time\030\010 \001(\0132\027.engram.v1.TimeI"
+    "ntervalR\016worldValidTime\0222\n\022initial_confi"
+    "dence\030\t \001(\001H\000R\021initialConfidence\210\001\001\022\026\n\006r"
+    "eason\030\n \001(\tR\006reasonB\025\n\023_initial_confiden"
+    "ceb\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
-    descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto_deps[2] = {
+    descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto_deps[3] = {
         &::descriptor_table_engram_2fv1_2fcommon_2eproto,
         &::descriptor_table_engram_2fv1_2fhomewalk_5fdemo_2eproto,
+        &::descriptor_table_engram_2fv1_2fmemory_2eproto,
 };
 static ::absl::once_flag descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto = {
     false,
     false,
-    1396,
+    1970,
     descriptor_table_protodef_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto,
     "engram/v1/homewalk_image_teaching.proto",
     &descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto_once,
     descriptor_table_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto_deps,
-    2,
-    5,
+    3,
+    6,
     schemas,
     file_message_globals,
     TableStruct_engram_2fv1_2fhomewalk_5fimage_5fteaching_2eproto::offsets,
@@ -2766,6 +3051,512 @@ void HomewalkHumanImageTeaching::InternalSwap(HomewalkHumanImageTeaching* PROTOB
 }
 
 ::google::protobuf::Metadata HomewalkHumanImageTeaching::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+void HomewalkHumanImageCorrection::clear_scope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.scope_ != nullptr) _impl_.scope_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+void HomewalkHumanImageCorrection::clear_correction() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.correction_ != nullptr) _impl_.correction_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+}
+void HomewalkHumanImageCorrection::clear_world_valid_time() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.world_valid_time_ != nullptr) _impl_.world_valid_time_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+}
+HomewalkHumanImageCorrection::HomewalkHumanImageCorrection(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, HomewalkHumanImageCorrection_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.v1.HomewalkHumanImageCorrection)
+}
+PROTOBUF_NDEBUG_INLINE HomewalkHumanImageCorrection::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::v1::HomewalkHumanImageCorrection& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        contract_version_(arena, from.contract_version_),
+        source_import_id_(arena, from.source_import_id_),
+        source_import_request_sha256_(arena, from.source_import_request_sha256_),
+        image_assertion_event_id_(arena, from.image_assertion_event_id_),
+        target_claim_id_(arena, from.target_claim_id_),
+        reason_(arena, from.reason_) {}
+
+HomewalkHumanImageCorrection::HomewalkHumanImageCorrection(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const HomewalkHumanImageCorrection& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, HomewalkHumanImageCorrection_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  HomewalkHumanImageCorrection* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000040U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_)
+                : nullptr;
+  _impl_.correction_ = (CheckHasBit(cached_has_bits, 0x00000080U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.correction_)
+                : nullptr;
+  _impl_.world_valid_time_ = (CheckHasBit(cached_has_bits, 0x00000100U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.world_valid_time_)
+                : nullptr;
+  _impl_.initial_confidence_ = from._impl_.initial_confidence_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.v1.HomewalkHumanImageCorrection)
+}
+PROTOBUF_NDEBUG_INLINE HomewalkHumanImageCorrection::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        contract_version_(arena),
+        source_import_id_(arena),
+        source_import_request_sha256_(arena),
+        image_assertion_event_id_(arena),
+        target_claim_id_(arena),
+        reason_(arena) {}
+
+inline void HomewalkHumanImageCorrection::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, scope_),
+           0,
+           offsetof(Impl_, initial_confidence_) -
+               offsetof(Impl_, scope_) +
+               sizeof(Impl_::initial_confidence_));
+}
+HomewalkHumanImageCorrection::~HomewalkHumanImageCorrection() {
+  // @@protoc_insertion_point(destructor:engram.v1.HomewalkHumanImageCorrection)
+  SharedDtor(*this);
+}
+inline void HomewalkHumanImageCorrection::SharedDtor(MessageLite& self) {
+  HomewalkHumanImageCorrection& this_ = static_cast<HomewalkHumanImageCorrection&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.contract_version_.Destroy();
+  this_._impl_.source_import_id_.Destroy();
+  this_._impl_.source_import_request_sha256_.Destroy();
+  this_._impl_.image_assertion_event_id_.Destroy();
+  this_._impl_.target_claim_id_.Destroy();
+  this_._impl_.reason_.Destroy();
+  delete this_._impl_.scope_;
+  delete this_._impl_.correction_;
+  delete this_._impl_.world_valid_time_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull HomewalkHumanImageCorrection_class_data_ =
+        HomewalkHumanImageCorrection::InternalGenerateClassData_(HomewalkHumanImageCorrection_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+HomewalkHumanImageCorrection::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&HomewalkHumanImageCorrection_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(HomewalkHumanImageCorrection_class_data_.tc_table);
+  return HomewalkHumanImageCorrection_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+HomewalkHumanImageCorrection::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&HomewalkHumanImageCorrection_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&HomewalkHumanImageCorrection_globals_));
+  return HomewalkHumanImageCorrection_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const HomewalkHumanImageCorrection::ParseTableT_
+    HomewalkHumanImageCorrection::_table_ =
+        HomewalkHumanImageCorrection::InternalGenerateParseTable_(HomewalkHumanImageCorrection_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void HomewalkHumanImageCorrection::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.v1.HomewalkHumanImageCorrection)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.contract_version_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.source_import_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.source_import_request_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.image_assertion_event_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.target_claim_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      _impl_.reason_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      ABSL_DCHECK(_impl_.scope_ != nullptr);
+      _impl_.scope_->Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      ABSL_DCHECK(_impl_.correction_ != nullptr);
+      _impl_.correction_->Clear();
+    }
+  }
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    ABSL_DCHECK(_impl_.world_valid_time_ != nullptr);
+    _impl_.world_valid_time_->Clear();
+  }
+  _impl_.initial_confidence_ = 0;
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL HomewalkHumanImageCorrection::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const HomewalkHumanImageCorrection& this_ = static_cast<const HomewalkHumanImageCorrection&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL HomewalkHumanImageCorrection::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const HomewalkHumanImageCorrection& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.v1.HomewalkHumanImageCorrection)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string contract_version = 1 [json_name = "contractVersion"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_contract_version().empty()) {
+      const ::std::string& _s = this_._internal_contract_version();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.v1.HomewalkHumanImageCorrection.contract_version");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // .engram.v1.Scope scope = 2 [json_name = "scope"];
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        2, *this_._impl_.scope_, this_._impl_.scope_->GetCachedSize(), target,
+        stream);
+  }
+
+  // bytes source_import_id = 3 [json_name = "sourceImportId"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_source_import_id().empty()) {
+      const ::std::string& _s = this_._internal_source_import_id();
+      target = stream->WriteBytesMaybeAliased(3, _s, target);
+    }
+  }
+
+  // bytes source_import_request_sha256 = 4 [json_name = "sourceImportRequestSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_source_import_request_sha256().empty()) {
+      const ::std::string& _s = this_._internal_source_import_request_sha256();
+      target = stream->WriteBytesMaybeAliased(4, _s, target);
+    }
+  }
+
+  // bytes image_assertion_event_id = 5 [json_name = "imageAssertionEventId"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_image_assertion_event_id().empty()) {
+      const ::std::string& _s = this_._internal_image_assertion_event_id();
+      target = stream->WriteBytesMaybeAliased(5, _s, target);
+    }
+  }
+
+  // bytes target_claim_id = 6 [json_name = "targetClaimId"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_target_claim_id().empty()) {
+      const ::std::string& _s = this_._internal_target_claim_id();
+      target = stream->WriteBytesMaybeAliased(6, _s, target);
+    }
+  }
+
+  // .engram.v1.CorrectionAssertion correction = 7 [json_name = "correction"];
+  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        7, *this_._impl_.correction_, this_._impl_.correction_->GetCachedSize(), target,
+        stream);
+  }
+
+  // .engram.v1.TimeInterval world_valid_time = 8 [json_name = "worldValidTime"];
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        8, *this_._impl_.world_valid_time_, this_._impl_.world_valid_time_->GetCachedSize(), target,
+        stream);
+  }
+
+  // optional double initial_confidence = 9 [json_name = "initialConfidence"];
+  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    target = stream->EnsureSpace(target);
+    target = ::_pbi::WireFormatLite::WriteDoubleToArray(
+        9, this_._internal_initial_confidence(), target);
+  }
+
+  // string reason = 10 [json_name = "reason"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (!this_._internal_reason().empty()) {
+      const ::std::string& _s = this_._internal_reason();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.v1.HomewalkHumanImageCorrection.reason");
+      target = stream->WriteStringMaybeAliased(10, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.v1.HomewalkHumanImageCorrection)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t HomewalkHumanImageCorrection::ByteSizeLong(const MessageLite& base) {
+  const HomewalkHumanImageCorrection& this_ = static_cast<const HomewalkHumanImageCorrection&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t HomewalkHumanImageCorrection::ByteSizeLong() const {
+  const HomewalkHumanImageCorrection& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.v1.HomewalkHumanImageCorrection)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  total_size += static_cast<bool>(0x00000200U & cached_has_bits) * 9;
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    // string contract_version = 1 [json_name = "contractVersion"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_contract_version().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_contract_version());
+      }
+    }
+    // bytes source_import_id = 3 [json_name = "sourceImportId"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_source_import_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_source_import_id());
+      }
+    }
+    // bytes source_import_request_sha256 = 4 [json_name = "sourceImportRequestSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_source_import_request_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_source_import_request_sha256());
+      }
+    }
+    // bytes image_assertion_event_id = 5 [json_name = "imageAssertionEventId"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_image_assertion_event_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_image_assertion_event_id());
+      }
+    }
+    // bytes target_claim_id = 6 [json_name = "targetClaimId"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_target_claim_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_target_claim_id());
+      }
+    }
+    // string reason = 10 [json_name = "reason"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!this_._internal_reason().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_reason());
+      }
+    }
+    // .engram.v1.Scope scope = 2 [json_name = "scope"];
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.scope_);
+    }
+    // .engram.v1.CorrectionAssertion correction = 7 [json_name = "correction"];
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.correction_);
+    }
+  }
+   {
+    // .engram.v1.TimeInterval world_valid_time = 8 [json_name = "worldValidTime"];
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.world_valid_time_);
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void HomewalkHumanImageCorrection::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<HomewalkHumanImageCorrection*>(&to_msg);
+  auto& from = static_cast<const HomewalkHumanImageCorrection&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.v1.HomewalkHumanImageCorrection)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_contract_version().empty()) {
+        _this->_internal_set_contract_version(from._internal_contract_version());
+      } else {
+        if (_this->_impl_.contract_version_.IsDefault()) {
+          _this->_internal_set_contract_version("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_source_import_id().empty()) {
+        _this->_internal_set_source_import_id(from._internal_source_import_id());
+      } else {
+        if (_this->_impl_.source_import_id_.IsDefault()) {
+          _this->_internal_set_source_import_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_source_import_request_sha256().empty()) {
+        _this->_internal_set_source_import_request_sha256(from._internal_source_import_request_sha256());
+      } else {
+        if (_this->_impl_.source_import_request_sha256_.IsDefault()) {
+          _this->_internal_set_source_import_request_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_image_assertion_event_id().empty()) {
+        _this->_internal_set_image_assertion_event_id(from._internal_image_assertion_event_id());
+      } else {
+        if (_this->_impl_.image_assertion_event_id_.IsDefault()) {
+          _this->_internal_set_image_assertion_event_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_target_claim_id().empty()) {
+        _this->_internal_set_target_claim_id(from._internal_target_claim_id());
+      } else {
+        if (_this->_impl_.target_claim_id_.IsDefault()) {
+          _this->_internal_set_target_claim_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!from._internal_reason().empty()) {
+        _this->_internal_set_reason(from._internal_reason());
+      } else {
+        if (_this->_impl_.reason_.IsDefault()) {
+          _this->_internal_set_reason("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      ABSL_DCHECK(from._impl_.scope_ != nullptr);
+      if (_this->_impl_.scope_ == nullptr) {
+        _this->_impl_.scope_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_);
+      } else {
+        _this->_impl_.scope_->MergeFrom(*from._impl_.scope_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      ABSL_DCHECK(from._impl_.correction_ != nullptr);
+      if (_this->_impl_.correction_ == nullptr) {
+        _this->_impl_.correction_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.correction_);
+      } else {
+        _this->_impl_.correction_->MergeFrom(*from._impl_.correction_);
+      }
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00000300U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      ABSL_DCHECK(from._impl_.world_valid_time_ != nullptr);
+      if (_this->_impl_.world_valid_time_ == nullptr) {
+        _this->_impl_.world_valid_time_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.world_valid_time_);
+      } else {
+        _this->_impl_.world_valid_time_->MergeFrom(*from._impl_.world_valid_time_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      _this->_impl_.initial_confidence_ = from._impl_.initial_confidence_;
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void HomewalkHumanImageCorrection::CopyFrom(const HomewalkHumanImageCorrection& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.v1.HomewalkHumanImageCorrection)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void HomewalkHumanImageCorrection::InternalSwap(HomewalkHumanImageCorrection* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.contract_version_, &other->_impl_.contract_version_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.source_import_id_, &other->_impl_.source_import_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.source_import_request_sha256_, &other->_impl_.source_import_request_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.image_assertion_event_id_, &other->_impl_.image_assertion_event_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.target_claim_id_, &other->_impl_.target_claim_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.reason_, &other->_impl_.reason_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.initial_confidence_)
+      + sizeof(HomewalkHumanImageCorrection::_impl_.initial_confidence_)
+      - PROTOBUF_FIELD_OFFSET(HomewalkHumanImageCorrection, _impl_.scope_)>(
+          reinterpret_cast<char*>(&_impl_.scope_),
+          reinterpret_cast<char*>(&other->_impl_.scope_));
+}
+
+::google::protobuf::Metadata HomewalkHumanImageCorrection::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // @@protoc_insertion_point(namespace_scope)

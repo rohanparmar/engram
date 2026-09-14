@@ -10,13 +10,15 @@ import type { Scope, TimeInterval } from "./common_pb";
 import { file_engram_v1_common } from "./common_pb";
 import type { HomewalkSourceSelection } from "./homewalk_demo_pb";
 import { file_engram_v1_homewalk_demo } from "./homewalk_demo_pb";
+import type { CorrectionAssertion } from "./memory_pb";
+import { file_engram_v1_memory } from "./memory_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file engram/v1/homewalk_image_teaching.proto.
  */
 export const file_engram_v1_homewalk_image_teaching: GenFile = /*@__PURE__*/
-  fileDesc("CidlbmdyYW0vdjEvaG9tZXdhbGtfaW1hZ2VfdGVhY2hpbmcucHJvdG8SCWVuZ3JhbS52MSJAChJIb21ld2Fsa0ltYWdlUG9pbnQSDgoBeBgBIAEoAUgAiAEBEg4KAXkYAiABKAFIAYgBAUIECgJfeEIECgJfeSJbChhIb21ld2Fsa05hbWVkSW1hZ2VFbnRpdHkSDAoEbmFtZRgBIAEoCRIxChBhbGlhc192YWxpZF90aW1lGAIgASgLMhcuZW5ncmFtLnYxLlRpbWVJbnRlcnZhbCLAAQoZSG9tZXdhbGtJbWFnZUVudGl0eUludGVudBI+Cg9jcmVhdGVfZGlzdGluY3QYASABKAsyIy5lbmdyYW0udjEuSG9tZXdhbGtOYW1lZEltYWdlRW50aXR5SAASIwoZc2VsZWN0X2V4aXN0aW5nX2VudGl0eV9pZBgCIAEoDEgAEjIKC2ltYWdlX3BvaW50GAMgASgLMh0uZW5ncmFtLnYxLkhvbWV3YWxrSW1hZ2VQb2ludEIKCghkZWNpc2lvbiLBAQoVSG9tZXdhbGtUZWFjaGluZ0ltYWdlEjIKBnNvdXJjZRgBIAEoCzIiLmVuZ3JhbS52MS5Ib21ld2Fsa1NvdXJjZVNlbGVjdGlvbhIbChNtZXNzYWdlX3dpcmVfc2hhMjU2GAIgASgMEhoKEmhlYWRlcl93aXJlX3NoYTI1NhgDIAEoDBIcChRwaXhlbF9wYXlsb2FkX3NoYTI1NhgEIAEoDBINCgV3aWR0aBgFIAEoDRIOCgZoZWlnaHQYBiABKA0isQMKGkhvbWV3YWxrSHVtYW5JbWFnZVRlYWNoaW5nEhgKEGNvbnRyYWN0X3ZlcnNpb24YASABKAkSHwoFc2NvcGUYAiABKAsyEC5lbmdyYW0udjEuU2NvcGUSGAoQc291cmNlX2ltcG9ydF9pZBgDIAEoDBIkChxzb3VyY2VfaW1wb3J0X3JlcXVlc3Rfc2hhMjU2GAQgASgMEi8KBWltYWdlGAUgASgLMiAuZW5ncmFtLnYxLkhvbWV3YWxrVGVhY2hpbmdJbWFnZRI0CgZvYmplY3QYBiABKAsyJC5lbmdyYW0udjEuSG9tZXdhbGtJbWFnZUVudGl0eUludGVudBIzCgVwbGFjZRgHIAEoCzIkLmVuZ3JhbS52MS5Ib21ld2Fsa0ltYWdlRW50aXR5SW50ZW50EjEKEHdvcmxkX3ZhbGlkX3RpbWUYCCABKAsyFy5lbmdyYW0udjEuVGltZUludGVydmFsEh8KEmluaXRpYWxfY29uZmlkZW5jZRgJIAEoAUgAiAEBEhEKCXByZWRpY2F0ZRgKIAEoCUIVChNfaW5pdGlhbF9jb25maWRlbmNlYgZwcm90bzM", [file_engram_v1_common, file_engram_v1_homewalk_demo]);
+  fileDesc("CidlbmdyYW0vdjEvaG9tZXdhbGtfaW1hZ2VfdGVhY2hpbmcucHJvdG8SCWVuZ3JhbS52MSJAChJIb21ld2Fsa0ltYWdlUG9pbnQSDgoBeBgBIAEoAUgAiAEBEg4KAXkYAiABKAFIAYgBAUIECgJfeEIECgJfeSJbChhIb21ld2Fsa05hbWVkSW1hZ2VFbnRpdHkSDAoEbmFtZRgBIAEoCRIxChBhbGlhc192YWxpZF90aW1lGAIgASgLMhcuZW5ncmFtLnYxLlRpbWVJbnRlcnZhbCLAAQoZSG9tZXdhbGtJbWFnZUVudGl0eUludGVudBI+Cg9jcmVhdGVfZGlzdGluY3QYASABKAsyIy5lbmdyYW0udjEuSG9tZXdhbGtOYW1lZEltYWdlRW50aXR5SAASIwoZc2VsZWN0X2V4aXN0aW5nX2VudGl0eV9pZBgCIAEoDEgAEjIKC2ltYWdlX3BvaW50GAMgASgLMh0uZW5ncmFtLnYxLkhvbWV3YWxrSW1hZ2VQb2ludEIKCghkZWNpc2lvbiLBAQoVSG9tZXdhbGtUZWFjaGluZ0ltYWdlEjIKBnNvdXJjZRgBIAEoCzIiLmVuZ3JhbS52MS5Ib21ld2Fsa1NvdXJjZVNlbGVjdGlvbhIbChNtZXNzYWdlX3dpcmVfc2hhMjU2GAIgASgMEhoKEmhlYWRlcl93aXJlX3NoYTI1NhgDIAEoDBIcChRwaXhlbF9wYXlsb2FkX3NoYTI1NhgEIAEoDBINCgV3aWR0aBgFIAEoDRIOCgZoZWlnaHQYBiABKA0isQMKGkhvbWV3YWxrSHVtYW5JbWFnZVRlYWNoaW5nEhgKEGNvbnRyYWN0X3ZlcnNpb24YASABKAkSHwoFc2NvcGUYAiABKAsyEC5lbmdyYW0udjEuU2NvcGUSGAoQc291cmNlX2ltcG9ydF9pZBgDIAEoDBIkChxzb3VyY2VfaW1wb3J0X3JlcXVlc3Rfc2hhMjU2GAQgASgMEi8KBWltYWdlGAUgASgLMiAuZW5ncmFtLnYxLkhvbWV3YWxrVGVhY2hpbmdJbWFnZRI0CgZvYmplY3QYBiABKAsyJC5lbmdyYW0udjEuSG9tZXdhbGtJbWFnZUVudGl0eUludGVudBIzCgVwbGFjZRgHIAEoCzIkLmVuZ3JhbS52MS5Ib21ld2Fsa0ltYWdlRW50aXR5SW50ZW50EjEKEHdvcmxkX3ZhbGlkX3RpbWUYCCABKAsyFy5lbmdyYW0udjEuVGltZUludGVydmFsEh8KEmluaXRpYWxfY29uZmlkZW5jZRgJIAEoAUgAiAEBEhEKCXByZWRpY2F0ZRgKIAEoCUIVChNfaW5pdGlhbF9jb25maWRlbmNlIoMDChxIb21ld2Fsa0h1bWFuSW1hZ2VDb3JyZWN0aW9uEhgKEGNvbnRyYWN0X3ZlcnNpb24YASABKAkSHwoFc2NvcGUYAiABKAsyEC5lbmdyYW0udjEuU2NvcGUSGAoQc291cmNlX2ltcG9ydF9pZBgDIAEoDBIkChxzb3VyY2VfaW1wb3J0X3JlcXVlc3Rfc2hhMjU2GAQgASgMEiAKGGltYWdlX2Fzc2VydGlvbl9ldmVudF9pZBgFIAEoDBIXCg90YXJnZXRfY2xhaW1faWQYBiABKAwSMgoKY29ycmVjdGlvbhgHIAEoCzIeLmVuZ3JhbS52MS5Db3JyZWN0aW9uQXNzZXJ0aW9uEjEKEHdvcmxkX3ZhbGlkX3RpbWUYCCABKAsyFy5lbmdyYW0udjEuVGltZUludGVydmFsEh8KEmluaXRpYWxfY29uZmlkZW5jZRgJIAEoAUgAiAEBEg4KBnJlYXNvbhgKIAEoCUIVChNfaW5pdGlhbF9jb25maWRlbmNlYgZwcm90bzM", [file_engram_v1_common, file_engram_v1_homewalk_demo, file_engram_v1_memory]);
 
 /**
  * A point in the exact native pixel buffer, measured from its top-left corner.
@@ -230,4 +232,85 @@ export type HomewalkHumanImageTeaching = Message<"engram.v1.HomewalkHumanImageTe
  */
 export const HomewalkHumanImageTeachingSchema: GenMessage<HomewalkHumanImageTeaching> = /*@__PURE__*/
   messageDesc(file_engram_v1_homewalk_image_teaching, 4);
+
+/**
+ * A new HUMAN-signed correction of the author's own image teaching. This local
+ * profile keeps the original OBJECT, Scope and world-valid interval and selects
+ * an existing ACTIVE PLACE. It never changes the original image/identity choice,
+ * merges Entities, withdraws testimony or establishes an observed location.
+ * The receiver reopens the exact original image and current permissions before
+ * atomically appending a HUMAN PROPOSED Claim and canonical CORRECTS lineage.
+ *
+ * @generated from message engram.v1.HomewalkHumanImageCorrection
+ */
+export type HomewalkHumanImageCorrection = Message<"engram.v1.HomewalkHumanImageCorrection"> & {
+  /**
+   * Exactly "engram.homewalk-human-image-correction/v1".
+   *
+   * @generated from field: string contract_version = 1;
+   */
+  contractVersion: string;
+
+  /**
+   * @generated from field: engram.v1.Scope scope = 2;
+   */
+  scope?: Scope | undefined;
+
+  /**
+   * @generated from field: bytes source_import_id = 3;
+   */
+  sourceImportId: Uint8Array;
+
+  /**
+   * @generated from field: bytes source_import_request_sha256 = 4;
+   */
+  sourceImportRequestSha256: Uint8Array;
+
+  /**
+   * @generated from field: bytes image_assertion_event_id = 5;
+   */
+  imageAssertionEventId: Uint8Array;
+
+  /**
+   * Must identify the current testimony in this original assertion's history.
+   *
+   * @generated from field: bytes target_claim_id = 6;
+   */
+  targetClaimId: Uint8Array;
+
+  /**
+   * Same OBJECT, exactly "normal_location", and a changed existing PLACE value.
+   *
+   * @generated from field: engram.v1.CorrectionAssertion correction = 7;
+   */
+  correction?: CorrectionAssertion | undefined;
+
+  /**
+   * Explicit confirmation of the original world validity, never record time.
+   *
+   * @generated from field: engram.v1.TimeInterval world_valid_time = 8;
+   */
+  worldValidTime?: TimeInterval | undefined;
+
+  /**
+   * Required finite [0,1], including zero; never copied from the target prior.
+   *
+   * @generated from field: optional double initial_confidence = 9;
+   */
+  initialConfidence?: number | undefined;
+
+  /**
+   * Required bounded HUMAN rationale; CORRECTS means the old statement was wrong.
+   *
+   * @generated from field: string reason = 10;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message engram.v1.HomewalkHumanImageCorrection.
+ * Use `create(HomewalkHumanImageCorrectionSchema)` to create a new message.
+ */
+export const HomewalkHumanImageCorrectionSchema: GenMessage<HomewalkHumanImageCorrection> = /*@__PURE__*/
+  messageDesc(file_engram_v1_homewalk_image_teaching, 5);
 

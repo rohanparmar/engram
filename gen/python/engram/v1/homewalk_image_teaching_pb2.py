@@ -24,23 +24,26 @@ _sym_db = _symbol_database.Default()
 
 from engram.v1 import common_pb2 as engram_dot_v1_dot_common__pb2
 from engram.v1 import homewalk_demo_pb2 as engram_dot_v1_dot_homewalk__demo__pb2
+from engram.v1 import memory_pb2 as engram_dot_v1_dot_memory__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\'engram/v1/homewalk_image_teaching.proto\x12\tengram.v1\x1a\x16\x65ngram/v1/common.proto\x1a\x1d\x65ngram/v1/homewalk_demo.proto\"F\n\x12HomewalkImagePoint\x12\x11\n\x01x\x18\x01 \x01(\x01H\x00R\x01x\x88\x01\x01\x12\x11\n\x01y\x18\x02 \x01(\x01H\x01R\x01y\x88\x01\x01\x42\x04\n\x02_xB\x04\n\x02_y\"q\n\x18HomewalkNamedImageEntity\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x41\n\x10\x61lias_valid_time\x18\x02 \x01(\x0b\x32\x17.engram.v1.TimeIntervalR\x0e\x61liasValidTime\"\xf4\x01\n\x19HomewalkImageEntityIntent\x12N\n\x0f\x63reate_distinct\x18\x01 \x01(\x0b\x32#.engram.v1.HomewalkNamedImageEntityH\x00R\x0e\x63reateDistinct\x12;\n\x19select_existing_entity_id\x18\x02 \x01(\x0cH\x00R\x16selectExistingEntityId\x12>\n\x0bimage_point\x18\x03 \x01(\x0b\x32\x1d.engram.v1.HomewalkImagePointR\nimagePointB\n\n\x08\x64\x65\x63ision\"\x91\x02\n\x15HomewalkTeachingImage\x12:\n\x06source\x18\x01 \x01(\x0b\x32\".engram.v1.HomewalkSourceSelectionR\x06source\x12.\n\x13message_wire_sha256\x18\x02 \x01(\x0cR\x11messageWireSha256\x12,\n\x12header_wire_sha256\x18\x03 \x01(\x0cR\x10headerWireSha256\x12\x30\n\x14pixel_payload_sha256\x18\x04 \x01(\x0cR\x12pixelPayloadSha256\x12\x14\n\x05width\x18\x05 \x01(\rR\x05width\x12\x16\n\x06height\x18\x06 \x01(\rR\x06height\"\xb8\x04\n\x1aHomewalkHumanImageTeaching\x12)\n\x10\x63ontract_version\x18\x01 \x01(\tR\x0f\x63ontractVersion\x12&\n\x05scope\x18\x02 \x01(\x0b\x32\x10.engram.v1.ScopeR\x05scope\x12(\n\x10source_import_id\x18\x03 \x01(\x0cR\x0esourceImportId\x12?\n\x1csource_import_request_sha256\x18\x04 \x01(\x0cR\x19sourceImportRequestSha256\x12\x36\n\x05image\x18\x05 \x01(\x0b\x32 .engram.v1.HomewalkTeachingImageR\x05image\x12<\n\x06object\x18\x06 \x01(\x0b\x32$.engram.v1.HomewalkImageEntityIntentR\x06object\x12:\n\x05place\x18\x07 \x01(\x0b\x32$.engram.v1.HomewalkImageEntityIntentR\x05place\x12\x41\n\x10world_valid_time\x18\x08 \x01(\x0b\x32\x17.engram.v1.TimeIntervalR\x0eworldValidTime\x12\x32\n\x12initial_confidence\x18\t \x01(\x01H\x00R\x11initialConfidence\x88\x01\x01\x12\x1c\n\tpredicate\x18\n \x01(\tR\tpredicateB\x15\n\x13_initial_confidenceb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\'engram/v1/homewalk_image_teaching.proto\x12\tengram.v1\x1a\x16\x65ngram/v1/common.proto\x1a\x1d\x65ngram/v1/homewalk_demo.proto\x1a\x16\x65ngram/v1/memory.proto\"F\n\x12HomewalkImagePoint\x12\x11\n\x01x\x18\x01 \x01(\x01H\x00R\x01x\x88\x01\x01\x12\x11\n\x01y\x18\x02 \x01(\x01H\x01R\x01y\x88\x01\x01\x42\x04\n\x02_xB\x04\n\x02_y\"q\n\x18HomewalkNamedImageEntity\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x41\n\x10\x61lias_valid_time\x18\x02 \x01(\x0b\x32\x17.engram.v1.TimeIntervalR\x0e\x61liasValidTime\"\xf4\x01\n\x19HomewalkImageEntityIntent\x12N\n\x0f\x63reate_distinct\x18\x01 \x01(\x0b\x32#.engram.v1.HomewalkNamedImageEntityH\x00R\x0e\x63reateDistinct\x12;\n\x19select_existing_entity_id\x18\x02 \x01(\x0cH\x00R\x16selectExistingEntityId\x12>\n\x0bimage_point\x18\x03 \x01(\x0b\x32\x1d.engram.v1.HomewalkImagePointR\nimagePointB\n\n\x08\x64\x65\x63ision\"\x91\x02\n\x15HomewalkTeachingImage\x12:\n\x06source\x18\x01 \x01(\x0b\x32\".engram.v1.HomewalkSourceSelectionR\x06source\x12.\n\x13message_wire_sha256\x18\x02 \x01(\x0cR\x11messageWireSha256\x12,\n\x12header_wire_sha256\x18\x03 \x01(\x0cR\x10headerWireSha256\x12\x30\n\x14pixel_payload_sha256\x18\x04 \x01(\x0cR\x12pixelPayloadSha256\x12\x14\n\x05width\x18\x05 \x01(\rR\x05width\x12\x16\n\x06height\x18\x06 \x01(\rR\x06height\"\xb8\x04\n\x1aHomewalkHumanImageTeaching\x12)\n\x10\x63ontract_version\x18\x01 \x01(\tR\x0f\x63ontractVersion\x12&\n\x05scope\x18\x02 \x01(\x0b\x32\x10.engram.v1.ScopeR\x05scope\x12(\n\x10source_import_id\x18\x03 \x01(\x0cR\x0esourceImportId\x12?\n\x1csource_import_request_sha256\x18\x04 \x01(\x0cR\x19sourceImportRequestSha256\x12\x36\n\x05image\x18\x05 \x01(\x0b\x32 .engram.v1.HomewalkTeachingImageR\x05image\x12<\n\x06object\x18\x06 \x01(\x0b\x32$.engram.v1.HomewalkImageEntityIntentR\x06object\x12:\n\x05place\x18\x07 \x01(\x0b\x32$.engram.v1.HomewalkImageEntityIntentR\x05place\x12\x41\n\x10world_valid_time\x18\x08 \x01(\x0b\x32\x17.engram.v1.TimeIntervalR\x0eworldValidTime\x12\x32\n\x12initial_confidence\x18\t \x01(\x01H\x00R\x11initialConfidence\x88\x01\x01\x12\x1c\n\tpredicate\x18\n \x01(\tR\tpredicateB\x15\n\x13_initial_confidence\"\xa3\x04\n\x1cHomewalkHumanImageCorrection\x12)\n\x10\x63ontract_version\x18\x01 \x01(\tR\x0f\x63ontractVersion\x12&\n\x05scope\x18\x02 \x01(\x0b\x32\x10.engram.v1.ScopeR\x05scope\x12(\n\x10source_import_id\x18\x03 \x01(\x0cR\x0esourceImportId\x12?\n\x1csource_import_request_sha256\x18\x04 \x01(\x0cR\x19sourceImportRequestSha256\x12\x37\n\x18image_assertion_event_id\x18\x05 \x01(\x0cR\x15imageAssertionEventId\x12&\n\x0ftarget_claim_id\x18\x06 \x01(\x0cR\rtargetClaimId\x12>\n\ncorrection\x18\x07 \x01(\x0b\x32\x1e.engram.v1.CorrectionAssertionR\ncorrection\x12\x41\n\x10world_valid_time\x18\x08 \x01(\x0b\x32\x17.engram.v1.TimeIntervalR\x0eworldValidTime\x12\x32\n\x12initial_confidence\x18\t \x01(\x01H\x00R\x11initialConfidence\x88\x01\x01\x12\x16\n\x06reason\x18\n \x01(\tR\x06reasonB\x15\n\x13_initial_confidenceb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'engram.v1.homewalk_image_teaching_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_HOMEWALKIMAGEPOINT']._serialized_start=109
-  _globals['_HOMEWALKIMAGEPOINT']._serialized_end=179
-  _globals['_HOMEWALKNAMEDIMAGEENTITY']._serialized_start=181
-  _globals['_HOMEWALKNAMEDIMAGEENTITY']._serialized_end=294
-  _globals['_HOMEWALKIMAGEENTITYINTENT']._serialized_start=297
-  _globals['_HOMEWALKIMAGEENTITYINTENT']._serialized_end=541
-  _globals['_HOMEWALKTEACHINGIMAGE']._serialized_start=544
-  _globals['_HOMEWALKTEACHINGIMAGE']._serialized_end=817
-  _globals['_HOMEWALKHUMANIMAGETEACHING']._serialized_start=820
-  _globals['_HOMEWALKHUMANIMAGETEACHING']._serialized_end=1388
+  _globals['_HOMEWALKIMAGEPOINT']._serialized_start=133
+  _globals['_HOMEWALKIMAGEPOINT']._serialized_end=203
+  _globals['_HOMEWALKNAMEDIMAGEENTITY']._serialized_start=205
+  _globals['_HOMEWALKNAMEDIMAGEENTITY']._serialized_end=318
+  _globals['_HOMEWALKIMAGEENTITYINTENT']._serialized_start=321
+  _globals['_HOMEWALKIMAGEENTITYINTENT']._serialized_end=565
+  _globals['_HOMEWALKTEACHINGIMAGE']._serialized_start=568
+  _globals['_HOMEWALKTEACHINGIMAGE']._serialized_end=841
+  _globals['_HOMEWALKHUMANIMAGETEACHING']._serialized_start=844
+  _globals['_HOMEWALKHUMANIMAGETEACHING']._serialized_end=1412
+  _globals['_HOMEWALKHUMANIMAGECORRECTION']._serialized_start=1415
+  _globals['_HOMEWALKHUMANIMAGECORRECTION']._serialized_end=1962
 # @@protoc_insertion_point(module_scope)

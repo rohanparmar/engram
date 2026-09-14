@@ -45,6 +45,7 @@ test_target_for() {
       printf 'homewalk_native_import\n'
       ;;
     image_teaching_cases::image_teaching_source_preserves_exact_human_intent_and_retry \
+      |image_teaching_cases::image_correction_source_uses_explicit_policy_and_current_review \
       |human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
       |human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context \
       |human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes \
@@ -712,6 +713,7 @@ default_tests=(
   inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut
   inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping
   image_teaching_cases::image_teaching_source_preserves_exact_human_intent_and_retry
+  image_teaching_cases::image_correction_source_uses_explicit_policy_and_current_review
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
   human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
   human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes

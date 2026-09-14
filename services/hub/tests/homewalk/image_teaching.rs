@@ -1,9 +1,12 @@
 //! Actual source admission for a new HUMAN decision, before semantic consumption.
 use super::*;
+use engram_core::homewalk_image_correction::image_correction_schema_registrations;
 use engram_core::homewalk_image_teaching::image_teaching_schema_registrations;
 use engram_core::proto::Scope;
 use engram_hub::events::EventAppendDisposition;
-use engram_hub::homewalk::admission::{ImageTeachingAdmissionStore, IssuedCapability};
+use engram_hub::homewalk::admission::{
+    ImageCorrectionAdmissionStore, ImageTeachingAdmissionStore, IssuedCapability,
+};
 
 #[path = "../../../../tests/fixtures/homewalk_image_teaching.rs"]
 mod intent;
@@ -29,6 +32,10 @@ struct Fixture {
 }
 
 async fn fixture() -> Fixture {
+    fixture_with_policy(image_policy).await
+}
+
+async fn fixture_with_policy(policy: fn(Uuid) -> SourceAdmissionPolicySnapshot) -> Fixture {
     let database = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
     let (admin, connection) = tokio_postgres::connect(
         &std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap(),
@@ -44,7 +51,7 @@ async fn fixture() -> Fixture {
         &database,
         context(),
         source_schema_registrations(),
-        image_policy(human),
+        policy(human),
     )
     .await
     .unwrap();
@@ -57,13 +64,10 @@ async fn fixture() -> Fixture {
         )
         .await
         .unwrap();
-    let receiver = ImageTeachingAdmissionStore::open_local_candidate(
-        &database,
-        context(),
-        image_policy(human),
-    )
-    .await
-    .unwrap();
+    let receiver =
+        ImageTeachingAdmissionStore::open_local_candidate(&database, context(), policy(human))
+            .await
+            .unwrap();
     Fixture {
         database,
         admin,
@@ -71,6 +75,106 @@ async fn fixture() -> Fixture {
         operator,
         receiver,
         grant,
+    }
+}
+
+fn correction_policy(actor: Uuid) -> SourceAdmissionPolicySnapshot {
+    let mut body: serde_json::Value =
+        serde_json::from_slice(image_policy(actor).exact_bytes()).unwrap();
+    body["sources"][0]["allowed_event_types"] = serde_json::json!([
+        image_teaching_schema_registrations()[0].event_type,
+        image_correction_schema_registrations()[0].event_type,
+    ]);
+    SourceAdmissionPolicySnapshot::compile(serde_json::to_vec(&body).unwrap().into_boxed_slice())
+        .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "dedicated migrated PostgreSQL source admission"]
+async fn image_correction_source_uses_explicit_policy_and_current_review() {
+    use engram_core::proto::{
+        scalar_value::Value, CorrectionAssertion, HomewalkHumanImageCorrection, ScalarValue,
+    };
+    let mut f = fixture_with_policy(correction_policy).await;
+    let mut event = assertion_event(f.human);
+    let original = engram_core::proto::HomewalkHumanImageTeaching::decode(
+        event.payload.as_ref().unwrap().value.as_slice(),
+    )
+    .unwrap();
+    let intent = HomewalkHumanImageCorrection {
+        contract_version: "engram.homewalk-human-image-correction/v1".into(),
+        scope: original.scope,
+        source_import_id: original.source_import_id,
+        source_import_request_sha256: original.source_import_request_sha256,
+        image_assertion_event_id: Uuid::now_v7().as_bytes().to_vec(),
+        target_claim_id: Uuid::now_v7().as_bytes().to_vec(),
+        correction: Some(CorrectionAssertion {
+            subject_entity_id: Uuid::now_v7().as_bytes().to_vec(),
+            predicate: "normal_location".into(),
+            corrected_value: Some(ScalarValue {
+                value: Some(Value::EntityId(Uuid::now_v7().as_bytes().to_vec())),
+            }),
+        }),
+        world_valid_time: original.world_valid_time,
+        initial_confidence: Some(0.0),
+        reason: "I selected the wrong usual storage place.".into(),
+    };
+    let schema = image_correction_schema_registrations()[0];
+    event.event_type = schema.event_type.into();
+    event.schema_version = schema.schema_version.into();
+    event.payload = Some(prost_types::Any {
+        type_url: schema.payload_type_url.into(),
+        value: intent.encode_to_vec(),
+    });
+    let wire = sign_synthetic_event(event, schema);
+    assert_eq!(
+        f.receiver
+            .append_image_teaching(f.grant.secret(), &wire)
+            .await,
+        Err(HomewalkAdmissionError::InvalidEnvelope)
+    );
+    let mut receiver = ImageCorrectionAdmissionStore::open_local_candidate(
+        &f.database,
+        context(),
+        correction_policy(f.human),
+    )
+    .await
+    .unwrap();
+    let first = receiver
+        .append_image_correction(f.grant.secret(), &wire)
+        .await
+        .unwrap();
+    assert!(matches!(
+        first.disposition,
+        EventAppendDisposition::Accepted(_)
+    ));
+    drop(receiver);
+    let mut receiver = ImageCorrectionAdmissionStore::open_local_candidate(
+        &f.database,
+        context(),
+        correction_policy(f.human),
+    )
+    .await
+    .unwrap();
+    let second = receiver
+        .append_image_correction(f.grant.secret(), &wire)
+        .await
+        .unwrap();
+    assert_eq!(second.event_id, first.event_id);
+    assert!(matches!(
+        second.disposition,
+        EventAppendDisposition::Duplicate(_)
+    ));
+    f.operator.revoke(f.grant.grant_id()).await.unwrap();
+    assert_eq!(
+        receiver
+            .append_image_correction(f.grant.secret(), &wire)
+            .await,
+        Err(HomewalkAdmissionError::AccessDenied)
+    );
+    let counts = f.admin.query_one("SELECT (SELECT count(*) FROM engram.claims), (SELECT count(*) FROM engram.entity_aliases), (SELECT count(*) FROM engram.memory_correction_audit)", &[]).await.unwrap();
+    for index in 0..3 {
+        assert_eq!(counts.get::<_, i64>(index), 0);
     }
 }
 

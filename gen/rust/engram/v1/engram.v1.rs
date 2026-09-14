@@ -5579,6 +5579,41 @@ pub struct HomewalkHumanImageTeaching {
     #[prost(string, tag="10")]
     pub predicate: ::prost::alloc::string::String,
 }
+/// A new HUMAN-signed correction of the author's own image teaching. This local
+/// profile keeps the original OBJECT, Scope and world-valid interval and selects
+/// an existing ACTIVE PLACE. It never changes the original image/identity choice,
+/// merges Entities, withdraws testimony or establishes an observed location.
+/// The receiver reopens the exact original image and current permissions before
+/// atomically appending a HUMAN PROPOSED Claim and canonical CORRECTS lineage.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkHumanImageCorrection {
+    /// Exactly "engram.homewalk-human-image-correction/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub source_import_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_import_request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub image_assertion_event_id: ::prost::alloc::vec::Vec<u8>,
+    /// Must identify the current testimony in this original assertion's history.
+    #[prost(bytes="vec", tag="6")]
+    pub target_claim_id: ::prost::alloc::vec::Vec<u8>,
+    /// Same OBJECT, exactly "normal_location", and a changed existing PLACE value.
+    #[prost(message, optional, tag="7")]
+    pub correction: ::core::option::Option<CorrectionAssertion>,
+    /// Explicit confirmation of the original world validity, never record time.
+    #[prost(message, optional, tag="8")]
+    pub world_valid_time: ::core::option::Option<TimeInterval>,
+    /// Required finite \[0,1\], including zero; never copied from the target prior.
+    #[prost(double, optional, tag="9")]
+    pub initial_confidence: ::core::option::Option<f64>,
+    /// Required bounded HUMAN rationale; CORRECTS means the old statement was wrong.
+    #[prost(string, tag="10")]
+    pub reason: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HomewalkIdentityProbability {
     /// Explicit presence, including zero. Range 0..1,000,000.

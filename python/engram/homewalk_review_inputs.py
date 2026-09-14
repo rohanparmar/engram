@@ -161,6 +161,20 @@ def decode_observation_measurement(wire):
 # An int is a scalar wire kind; a string names a nested message node.
 _FIELDS = {
     # A separate public decoder owns this new root; all old roots stay closed.
+    "image_correction": {
+        1: 2,
+        2: "scope",
+        3: 2,
+        4: 2,
+        5: 2,
+        6: 2,
+        7: "normal_location_correction",
+        8: "interval",
+        9: 1,
+        10: 2,
+    },
+    "normal_location_correction": {1: 2, 2: 2, 3: "entity_value"},
+    "entity_value": {1: 2},
     "image_teaching": {
         1: 2,
         2: "scope",
