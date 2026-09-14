@@ -17083,3 +17083,19 @@ Inspector Clippy passes in 59.446 seconds, including the shared correction tests
 No history assertion, authorization check or contract behavior is removed.
 The native correction report retains the failed gates and their fixes; final
 fixed-commit root checks, independent review and consumer publication remain open.
+
+Draft PR245 publishes the native correction candidate at DCO commit fc52efdb,
+its exact private SDK hashes, executable setup and public calls. Independent
+Standards review reports zero hard violations and one optional P3 naming smell;
+Spec review reports zero actionable findings within this bounded slice. The
+follow-up replaces positional tuple accesses with named state/current/hypothesis
+bindings. Clean fc52efdb root lint exits 101 in 279.702 seconds on two remaining
+large installed-test futures; both journey entry points now box those futures
+without changing assertions. Complete workspace Clippy then passes in 796.881
+seconds with unchanged source throughout. Root formatting before fc52efdb passed
+in 4.554 seconds, and its clean SDK build passed in 0.182 seconds with all 65
+selected files verified. The task report links the four exact terminal receipts
+and separate original reviews in a verified ten-file archive. Final complete
+root lint/test and review of the follow-up remain required. Homewalk's acknowledged
+producer tuple and the paused phone state remain unchanged; qualified LOOP-B
+and Homewalk-owned joint acceptance are still open.

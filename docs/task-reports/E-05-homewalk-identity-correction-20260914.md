@@ -1,7 +1,8 @@
 # E-05: Native HUMAN identity correction and installed client
 
-Status: implementation candidate; root gates, independent review and published
-consumer pin pending. Branch `task/E-05-homewalk-identity-correction-20260914`,
+Status: implementation candidate published in [draft PR245](https://github.com/rohanparmar/engram/pull/245);
+final root gates and review of the follow-up remain pending.
+Branch `task/E-05-homewalk-identity-correction-20260914`,
 base `9cd0d19f225fbc1b6005b88c65c18f6eac13c5af`. The user-assigned Engram
 integration objective and [campaign approvals](../campaigns/persistent-memory/APPROVALS.md)
 authorize this bounded slice despite M2-010 and its M2-001/M2-009 dependencies
@@ -116,7 +117,41 @@ The exact six terminal commands, receipts and logs are retained in the verified
 and [manifest](../campaigns/persistent-memory/evidence/native-identity-correction-review-preparation-20260914.manifest.json):
 12 files, SHA-256
 `97b1b36b87c62b41d9145f0ccfd481ddafeac44495c0a1fbffe052751920e7cd`.
-Final fixed-commit root gates and both independent review axes remain pending.
+The initial candidate was committed with DCO as
+`fc52efdbe89f3036558e3c3f925fbc2ae333ec3f` and published in draft PR245.
+
+## Independent review and follow-up
+
+Both independent review axes used fixed HEAD `fc52efdb` against base `9cd0d19f`.
+The [separate reports](../campaigns/persistent-memory/evidence/native-identity-correction-review-fc52efdb.md)
+record Standards: zero hard violations and one optional P3 naming improvement;
+Spec: zero actionable findings within this slice. The follow-up destructures
+the current mapping result into named state, identity and hypothesis bindings.
+The original review reports remain intact, including their pending-gate caveats.
+
+Root formatting before the candidate commit passed in 4.554 seconds. Clean-source
+root lint at `fc52efdb` exited 101 after 279.702 seconds on two oversized futures
+at the installed receiver/database test entry points. Both entry points now box
+their journey future, preserving every acceptance assertion. Complete workspace
+Clippy, `cargo clippy --workspace --all-targets --locked -- -D warnings`, then
+passed in 796.881 seconds with unchanged source during the run. This workspace
+result does not replace the required complete `just lint` or `just test`.
+
+The four terminal runs and both original review reports are retained in the
+verified [follow-up archive](../campaigns/persistent-memory/evidence/native-identity-correction-review-followup-20260914.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/native-identity-correction-review-followup-20260914.manifest.json):
+10 files, SHA-256
+`b9db14735065cc60a9465eedd3ab83b1e3521ed8f4f0def9402f96088fdeff68`.
+
+The initial private SDK package was built from clean `fc52efdb` in 0.182 seconds;
+all 65 selected source files and packaged bytes were verified. Its wheel SHA-256
+is `c85e41f16dd450d07ab10d711f35e6fba9e1277c09fa18e8df61b7100bd9997f`,
+and source distribution SHA-256 is
+`81eef2df1f1011c53ff5a55218e80b167f851103276efcf152d3e1979c734e1a`.
+PR245 supplies executable setup and public correction calls. These are initial
+candidate identities; a package built from the follow-up must carry its own
+source commit and artifact hashes. Final root gates and review of that fixed
+follow-up remain required.
 
 ## Compatibility, safety and provenance
 
@@ -150,8 +185,8 @@ has no actual HUMAN teaching or joint LOOP-A/B PASS.
 
 ## Remaining work
 
-- Run and retain final `just fmt`, `just lint`, `just test` and both independent
-  review axes; publish a source/package/contract pin and consumer handoff.
+- Run and retain final `just fmt`, `just lint`, `just test` and review the fixed
+  follow-up on both axes; refresh the published source/package pin and handoff.
 - Complete further correction cycles, alternative-target corrections and the
   remaining hostile-history validation. Multiple mappings per correction import
   and CONFIRM_NEW correction remain unsupported by this candidate.

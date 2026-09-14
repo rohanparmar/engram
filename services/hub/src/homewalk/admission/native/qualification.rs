@@ -285,7 +285,7 @@ impl NativeImportOwner {
             let (state, current) = if let (Some(owner), Some(observation)) =
                 (&self.mappings, normalized.and_then(|e| e.get(parent)))
             {
-                let result = owner
+                let (state, current, hypothesis) = owner
                     .read_current_mapping(
                         attempt.tx,
                         attempt.policy,
@@ -295,8 +295,8 @@ impl NativeImportOwner {
                         mapping,
                     )
                     .await?;
-                review_hypothesis = result.2;
-                (result.0, result.1)
+                review_hypothesis = hypothesis;
+                (state, current)
             } else {
                 (
                     match engram_core::proto::HomewalkReviewDecision::try_from(

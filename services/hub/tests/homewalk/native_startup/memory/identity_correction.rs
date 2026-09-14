@@ -65,13 +65,13 @@ async fn admit_review(process: &Process, secret: &str, signed: &[u8], review: Uu
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "installed SDK and real receiver binary against dedicated disposable PostgreSQL"]
 async fn native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart() {
-    journey(false).await;
+    Box::pin(journey(false)).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "actual database process restart requires a single-selector owned container and volume"]
 async fn native_identity_sdk_reconciles_after_committed_loss_and_database_restart() {
-    journey(true).await;
+    Box::pin(journey(true)).await;
 }
 
 #[allow(
