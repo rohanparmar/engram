@@ -17497,3 +17497,12 @@ bytecode quarantine and terminal log. No test invariant was disabled. This close
 the receiver-slice gate receipt only; actual producer adoption and the HUMAN image
 identity/teaching, positive observation/history and joint LOOP-A/LOOP-B work remain
 unfinished. Task report: docs/task-reports/E-05-homewalk-memory-loop-20260912.md.
+
+### 2026-09-13 — E-05 stream correction terminal gate
+
+Clean unchanged 4aeb3b8 passed the complete just test gate with exit 0: 371 selected
+PostgreSQL cases, owned restart, 35 fresh-database projection cases, cross-language
+conformance and property smoke 256 all pass. Formatting, lint and both independent
+reviews had already passed. The stream-binding report retains exact commands,
+the terminal log and all earlier failures. This documentation receipt does not
+establish aa9 import, physical/model qualification or either joint memory loop.
