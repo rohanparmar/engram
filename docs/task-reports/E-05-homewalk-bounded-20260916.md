@@ -96,6 +96,13 @@ package check's parent test host because bare managed Python lacked
 GitHub Actions remains disabled at the maintainer's request. Local validation
 is still required; no hosted result is claimed.
 
+Clean checkpoint `bc016904ef1789a5fa8439045327748e33103d5f` exposed a missing
+Hub dependency edge in the separate fuzz-workspace lock during root lint. Cargo
+regenerated that lock offline, adding the existing sha2 0.11.0 edge with zero
+new package versions; all 276 package identities/checksums are unchanged.
+Locked offline fuzz metadata then passed. The follow-up records that lock in
+the canonical manifest and preserves the failed root receipt.
+
 Configured receipts reside under
 `/Users/rohanparmar/Documents/Codex/engram-validation-20260915/homewalk-bounded-22ba9d8/configured-receiver-3476491a`.
 `receiver-sha-backend3.json` has log SHA-256

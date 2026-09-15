@@ -933,6 +933,10 @@
       "sha256": "27a6a7f7fa5fb956c8641e26767a8126653f3e215b04161090892878b9d13fb9"
     },
     {
+      "path": "services/hub/fuzz/Cargo.lock",
+      "sha256": "d4526165c46f39aec9e51ad4e8bf983ee21d268f9c8121af5b2712a48f33efc9"
+    },
+    {
       "path": "services/hub/src/bin/engram-homewalk-operator.rs",
       "sha256": "9eec771156c9e4e8463aa606381d74b5d323429ddca451d73ca9e2133a876b66"
     },
@@ -2418,7 +2422,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "ebd9bd545279553ce70e6b30b2689de8d36347d0135754e5ef0a1c38057219e9"
+      "sha256": "a69951359f938c7cbda6b577544e6bf06d5bff4927b1eef690cddbd247fce66a"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
