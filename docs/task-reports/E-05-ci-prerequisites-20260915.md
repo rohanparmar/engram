@@ -121,3 +121,41 @@ No new worktree, database container, volume or virtual environment was created
 for this follow-up. No source authority, SDK/API contract, policy, retention,
 qualification or protocol decision changes. Rollback restores the job environment
 and the test assertion, without changing durable application data.
+
+
+## Hosted full-root job budget
+
+Hosted `00101670643ce65216d0a561be0f045786944b61` golden conformance passes
+(job 104268347155). All quality/language-unit, protobuf, property and migration
+checks pass; TypeScript x86_64 passes its same-pin retry after a pnpm download
+socket closed. The locked-toolchain job 104268347037 passes root lint and begins
+77 site-ledger acceptance cases before GitHub cancels it at its configured
+30-minute maximum. The check-run annotation explicitly confirms the timeout.
+No complete hosted root-test result follows from that partial run. Final storage
+at cancellation is 4.8G available, target 1.5G and .cache 2.9G; this is a point-in-time
+observation, not a completed capacity qualification.
+
+Only the locked-toolchain job's wall-clock budget changes from 30 to 180 minutes.
+The previous unchanged clean local ff46 full root gate took 9,533.650 seconds
+(about 159 minutes). This observed baseline justifies a bounded budget for the
+complete required suite; it does not predict Linux duration. Every command,
+security/compatibility check, concurrency rule, permission, source pin and
+resource-cleanup owner is retained. Other jobs retain their existing budgets.
+No runtime, SDK, dependency, schema, policy or generated source changes.
+
+The exact timeout annotation, hosted logs, local baseline receipt, proposed
+one-line patch and its before/after hashes are retained under the durable
+`personal-bridge-signing-final-ff46e3f0/hosted-ci-00101670` evidence directory.
+The timeout assessment remains separate from terminal hosted acceptance.
+
+
+Applied workflow checks, 149 CI selftests, root formatting, strict docs and the
+secret scan pass in 46.286 seconds, log SHA256
+`83f8d0c97cadb73e2885d7b584b5683767d53b4803925fc9aaa5abff32f308ae`. Source is unchanged during that working gate.
+The verified [21-member time-budget archive](../campaigns/persistent-memory/evidence/ci-root-time-budget-20260915.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/ci-root-time-budget-20260915.manifest.json)
+retain hosted timeout and conformance evidence, the local baseline receipt,
+prior source reviews and these applied checks. Every member was reopened and
+byte-compared; the existing limited secret detector reports zero findings.
+Archive SHA256: `72660af25349d3d4dc872ab9fcde7290321ed019ee2959454166069209c784c6`. The completed hosted root suite remains
+pending on the expanded budget.
