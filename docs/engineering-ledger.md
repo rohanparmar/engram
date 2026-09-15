@@ -17558,3 +17558,36 @@ adopted the same runtime and independently matching wheel; its publication/test
 statements remain producer reports. No cause is claimed for the earlier transient
 pending result. Actual producer-to-memory acceptance and both joint loops remain
 NOT_RUN; semantic integration continues.
+
+## 2026-09-13 — E-05 image-teaching reviewed full-gate receipt
+
+- Runtime 4b4cbbe08185723a411710371544131d6444d16b closes Standards and Spec with
+  zero unresolved findings. Root fmt/lint and the full unchanged-pin test retry
+  pass; terminal line76883 of `engram-image-teaching-test-4b4cbbe-retry.log` records
+  exit0 completion. Coverage includes 181 Homewalk Python tests, three package
+  cases, six runtime-login cases, 415 standard PostgreSQL cases, two actual DB
+  process restarts, 35 projection cases, four-language conformance and256 property
+  cases. Lint's one package skip and bare-Python YAML omission remain disclosed.
+- The initial4b full run failed in the existing sync Pause case with Protocol;
+  its isolated case, twenty lost-ack/pause pairs and the case in the full retry
+  pass. No sync code changed and no intermittent cause or fix is claimed.
+- Clean4b SDK qualification passes all three cases in3.069s; exact wheel/sdist/
+  provenance hashes and restart identities are in the final task report. This
+  closes the bounded candidate-free HUMAN teaching delivery on draft PR233;
+  original producer plus synthetic authority remains distinct from participant,
+  physical or joint qualification. Conversational proof, positive observation,
+  correction/reversal and Homewalk-owned LOOP-A/B remain unfinished.
+
+### 2026-09-13 — E-05 full-gate skip clarification
+
+The image-teaching full retry also skips the generic persistent-demo service
+restart case because `ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` was unset. It is
+separate from the two actual native/image PostgreSQL process restarts that pass
+in this gate. Task-report evidence now names this skip explicitly; no runtime
+or test implementation changed.
+
+The full-gate Rust ignore audit accounts for 583 binary/test pairs: 457 directly
+pass elsewhere in the same log, 124 ignored Inspector copies share exact source
+with passing native-import cases, and two independent optional upstream-byte
+and Rerun CLI cases remain unrun. The task report records the exact distinction
+and audit path; no ignored copy is relabeled as executed and no runtime changes.

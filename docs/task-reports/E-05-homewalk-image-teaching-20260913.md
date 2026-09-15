@@ -1,7 +1,7 @@
 # E-05 candidate-free HUMAN image teaching
 
-Status: candidate implementation under the assigned integration objective;
-fixed-point review and full runtime qualification pending.
+Status: reviewed runtime `4b4cbbe08185723a411710371544131d6444d16b` passes the
+full configured test gate. Draft PR233 remains unmerged; joint acceptance is pending.
 Base is the final current-authority delivery
 `34203701c8afed327e201e025279df07ed9c499a`, whose tested runtime is
 `8d9d6deed3ce427019ab13c311a478a58a0844e9` (draft PR232).
@@ -145,10 +145,12 @@ The final migration/security/snapshot run passes in
 caught the missing new table in the exact test privilege matrix. Only the new
 table's intended SELECT/INSERT and readonly denial were added to that matrix.
 
-Full `just test`, independent Standards/Spec review and clean fixed-commit SDK
-qualification remain pending. Root lint's package checks intentionally skip the
-two opt-in installation cases; all three will be run under the explicit offline
-qualification switch at the published runtime pin. Joint LOOP-A/B remain NOT_RUN.
+At that development checkpoint, full `just test`, independent Standards/Spec
+review and clean fixed-commit SDK qualification were pending. Root lint skips
+one opt-in package case (two pass, one skipped), and its bare-Python AppendEvents
+check omits YAML parsing because PyYAML is unavailable. Separate complete package
+qualification and the full gate's docs-environment OpenAPI check are recorded
+below. Joint LOOP-A/B remain NOT_RUN.
 
 ## Reproduction and compatibility
 
@@ -251,3 +253,82 @@ in `/tmp/engram-image-teaching-fmt-3.log`; final root lint also passes in
 `/tmp/engram-image-teaching-lint-4.log`, with workspace/all-target Clippy PASS
 in 9.92 s (`/tmp/engram-image-teaching-clippy-5.log`). The final full gate and
 independent fixed-commit closure reviews remain pending.
+
+## Final reviewed runtime and full-gate receipt
+
+The corrected DCO-signed runtime is
+`4b4cbbe08185723a411710371544131d6444d16b`. Standards and Spec each close with
+zero unresolved findings in `/tmp/engram-image-teaching-standards-4b4cbbe.md`
+and `/tmp/engram-image-teaching-spec-4b4cbbe.md`. These reviews inspect the fixed
+runtime; the following terminal receipt separately establishes the full gate.
+
+The first full run at that pin failed in the existing
+`edge_client_applies_committed_pause_and_persists_ack` case with `Protocol` at
+`services/hub/tests/edge_sync_local_service.rs:465`:
+`/tmp/engram-image-teaching-test-4b4cbbe.log`, exit 1. The unchanged isolated case
+passed in 0.92 s, and twenty lost-ack/pause pairs passed all 40 cases, each with
+its own fresh database. Logs are `/tmp/engram-image-teaching-sync-pause-repro.log`
+and `/tmp/engram-image-teaching-sync-pause-sequence-stress.log`. No sync source
+was changed; the intermittent cause remains unproven.
+
+The full unchanged-pin retry **passes, exit 0**, in
+`/tmp/engram-image-teaching-test-4b4cbbe-retry.log`, terminal line **76883**
+(`Foundation test gate completed.`). It uses the reproduction environment above
+plus `RUST_BACKTRACE=1` and the pinned `just test` command. Observed coverage:
+181 Homewalk Python tests (70.138 s), all three installed-package cases, six
+runtime-login cases, **415 standard PostgreSQL cases plus two actual database
+process restarts**, **35 projection-guard cases**, Python/Rust/TypeScript/C++
+golden conformance and **256 property cases**. The earlier sync Pause case passes
+inside this full retry in 1.00 s. Root fmt/lint pass as recorded above; lint's
+one package skip and unavailable bare-Python YAML parsing are not represented
+as checks that ran inside lint. The explicit package qualification and full
+test's docs-environment OpenAPI execution provide separate coverage.
+
+The full gate also reports one intentional skip in `tests/persistent_demo.py`:
+`test_real_services_restart_without_replacing_owned_state` requires the separate
+`ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` opt-in, which was unset (log line 368).
+That generic persistent-demo integration case was not run by this gate. The two
+actual native/image database-process restart cases reported here did run; they
+do not convert the separate optional case into a pass.
+
+A subsequent binary/test-pair audit also accounts for all 583 Rust pairs marked
+ignored during conformance. Of these, 457 pass in earlier executions in this
+same full log. Another 124 Inspector-binary copies remain ignored; their exact
+shared native-mapping source passes in the native-import binary. Two independent
+optional cases remain unrun: `pinned_original_example_allows_same_byte_input_path_collision`
+requires explicit read-only upstream bytes, and
+`projected_mcap_is_accepted_by_configured_rerun_cli` requires official Rerun
+0.36.0. Exact log references are retained in
+`/tmp/engram-image-teaching-gate-ignore-audit-20260913.json`. Shared source
+coverage is not a claim that the ignored Inspector copies executed.
+
+The image-teaching database restart in the full retry passes in 32.48 s. It
+observes a stopped container and connection refusal, retains database system
+identifier `7684983384060051483` and database OID `23460`, and observes postmaster
+start change from `2026-09-13 11:40:28.389204+00` to
+`2026-09-13 11:40:53.737347+00`. The installed SDK retrieves the retained teaching
+and original evidence without reseeding. Only the owned test container and
+volume are removed. The older native-client database restart passes separately.
+
+Clean SDK source is the same 4b4cbbe runtime (`source_dirty=false`), built by
+`scripts/build_native_import_client.py --output /tmp/engram-image-teaching-sdk-4b4cbbe`.
+All three offline package checks pass in 3.069 s in
+`/tmp/engram-image-teaching-sdk-qualification-4b4cbbe.log`.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| wheel | 179211 | `3eb003e3032a7815b9d2effbfd455b99f592c7c625f356bf8e06f13ccada3c20` |
+| sdist | 137562 | `9d68c96a784f52a10e40a82142dcd380975e4fe2f0424257aab477a92279eda8` |
+| embedded provenance | 14504 | `5c817aad7e71026a9a66ce3cc4ccbcf852327b8638ee285672c783671df8a415` |
+
+The corrected candidate handoff is
+https://github.com/rohanparmar/Homewalk/pull/65#issuecomment-5652754750;
+the final handoff attaches this full-gate receipt. The supported tuple remains
+original producer2271d4846bd3dd2ddcad544d68ef7118fefadfe2, receiving/v5,
+installation/current-authority/v4, current enrollment/attestation/coverage/v2,
+operator wrapper/v3, schema43 and descriptor baseline19. No 014/d015 acceptance
+is inferred. PR234 separately adds the fresh command wrapper; this runtime's
+evidence is the public SDK. Positive observation, identity correction/reversal,
+fresh conversational proof and Homewalk-owned joint LOOP-A/B remain unfinished.
+Original producer bytes with synthetic receiver/HUMAN authority do not establish
+participant approval, actual phone capture or empirical model/metric accuracy.
