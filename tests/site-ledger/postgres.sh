@@ -1153,4 +1153,6 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     || fail "Cargo did not execute the named acceptance case: $acceptance_test"
   [[ "$test_output" == *"test result: ok. 1 passed; 0 failed;"* ]] \
     || fail "Cargo did not report exactly one passing acceptance case: $acceptance_test"
+  # The named case has finished; release only its owned clone before the next case.
+  docker exec "$container" dropdb --username postgres --force "$database_name"
 done

@@ -2706,7 +2706,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "16b835443452e03427737ce01f58bbbb0a3a8a0cb6235d97403d83cf60b025b4"
+      "sha256": "bad2111927490f72d53da33d5a78db4bff36c8949776aef793d6e0aff480d7f7"
     },
     {
       "path": "tests/version_contracts.py",
