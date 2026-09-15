@@ -17519,3 +17519,15 @@ No cause is inferred from the first failure and no deadline/assertion changed.
 Formatting, lint and both independent implementation reviews are complete.
 This documentation-only receipt does not claim actual producer, device, MODEL,
 or joint LOOP-A/LOOP-B acceptance; participant-consent and later memory work remain.
+
+### 2026-09-13 — E-05 aa9 assertion-admission gate completion
+
+Clean implementation pin 82436c62e849cb189fab655db55cb3b3537de35f passed
+formatting, lint, protocol and the full test gate. The full command exited 0,
+including 374 site-ledger case starts with the owned restart case, 35 fresh
+projection databases, four-language conformance and property smoke PASS.
+Standards and Spec each have zero unresolved findings. Draft PR225 publishes
+the explicit aa9 signed-assertion route and exact consumer contract. These are
+synthetic receiver results; native material/consent composition and both joint
+memory loops remain incomplete at this pin. Logs and limitations are retained
+in docs/task-reports/E-05-homewalk-aa9-source-20260912.md.

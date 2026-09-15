@@ -1,8 +1,9 @@
 # E-05 explicit aa9 source assertion receiving
 
-Status: implemented with focused synthetic checks, formatting and affected
-Clippy passing; full lint/test, independent review and fixed consumer publication
-remain pending.
+Status: this bounded assertion-admission slice is published on draft PR225 with
+focused checks, `just fmt`, `just lint`, full `just test` and both independent
+review axes passing at `82436c62e849cb189fab655db55cb3b3537de35f`.
+Joint producer-to-memory acceptance remains NOT_RUN.
 
 Full `just lint` passed at clean `125f4ccb5712d4ec5c4d60c3a9e99117e48ddd73`
 (exit 0, `Static checks completed.`), log `/tmp/engram-aa9-lint-125f4cc.log`.
@@ -15,8 +16,8 @@ hand-edited. New append-only draft 0015 records the changed source-tree hash
 with descriptor bytes identical to 0014 (SHA-256
 `de2d6a22152b9f6f996cd31fcaa0e3647ad9b116cf3a7a13473126c5bd4283cd`). All earlier
 descriptor and validator identities remain untouched. Generation passed in
-`/tmp/engram-aa9-proto-comments.log`; protocol gate, follow-up review and final
-root gates remain pending. Reviews: `/tmp/engram-aa9-standards-125f4cc.md` and
+`/tmp/engram-aa9-proto-comments.log`; the protocol gate and Standards closure
+at 82436c6 pass. Reviews: `/tmp/engram-aa9-standards-125f4cc.md` and
 `/tmp/engram-aa9-spec-125f4cc.md`.
 Initial base: `cf94ae65eb6d45085057ae67c1a083470ec7136e`. The user assigned this
 bounded integration objective independently of task-graph dependency order.
@@ -28,7 +29,8 @@ Merge conflicts were confined to append-only ledger entries and generated
 inventory/list additions: both lane entries and both file lists are preserved,
 then the inventory is regenerated. The operator's 6e3786d full gate separately
 failed its first Python CLI import phase assertion (EVIDENCE_PENDING versus
-required REVIEW_PENDING); that failure is not claimed resolved by this merge.
+required REVIEW_PENDING); its unchanged isolated case and later full rerun both
+passed. That separate result does not replace this branch's full gate.
 
 Homewalk's resealed producer uses an explicit aa9 assertion/profile pair while
 Engram's original five/nine-entry registries intentionally accept only fceb.
@@ -61,6 +63,25 @@ not the actual sealer archive, app capture, native execution or empirical result
 | Actual configured positive/restart | Signed aa9 Event ACCEPTED, process restart without reseeding and exact-byte DUPLICATE passed in 63.26 s; log `/tmp/engram-aa9-public-process-final.log` |
 | Final public source owner rerun | 1 passed in 20.36 s after the configured process scenario, including exact historical receipts and current refusal controls |
 | Formatting / affected Clippy | Formatting passed after frozen dependency setup. Initial Clippy rejected a wildcard production import; explicit imports fixed it and all-target core/Hub Clippy passed in 14.29 s |
+| Final required gates | At clean 82436c6, `just fmt`, `just lint` and `just test` passed. The full test command exited 0 and ended `Foundation test gate completed.` |
+| Independent review | Standards: 0 unresolved, 0 smell findings after the canonical comment correction. Spec: 0 unresolved. |
+
+Final logs: `/tmp/engram-aa9-fmt-final.log`,
+`/tmp/engram-aa9-lint-82436c6.log`, `/tmp/engram-aa9-proto-check-82436c6.log`
+and `/tmp/engram-aa9-test-82436c6.log`. The full test log records 374
+site-ledger case starts, including the owned database/process restart case;
+35 fresh-database projection guard cases; Python/Rust/TypeScript/C++ golden
+conformance; and property smoke PASS. No required check was skipped in the
+successful final gate. These results remain synthetic receiver evidence.
+
+The successful full-gate invocation used the pinned toolchain:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 \
+ENGRAM_TOOL_CACHE_DIR=/Users/rohanparmar/Desktop/engram/.cache/engram-tools \
+ENGRAM_MISE_ROOT=/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64 \
+./scripts/mise.sh exec -- just test
+```
 
 The initial combined Python invocation omitted `tests/homewalk_demo` from
 PYTHONPATH, causing two fixture-module import errors while five startup schema
