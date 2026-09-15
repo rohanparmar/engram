@@ -17380,3 +17380,22 @@ Formatting, regenerated 690-file manifest and workspace/all-target Clippy pass
 in 893.383 seconds. Earlier failed receipts remain evidence.
 Final root lint/test are still pending. The completed lint runs create no Docker
 resource, and the existing single worktree is retained.
+
+
+## 2026-09-15 — E-05 full-root hosted time budget
+
+Hosted 00101670 passes golden conformance and the quality/language/protobuf/
+property/migration checks. Its locked-toolchain job passes root lint, then is
+cancelled at the configured 30-minute deadline after starting 77 site-ledger cases;
+the GitHub annotation confirms the timeout. Only that job's budget changes to
+180 minutes, accommodating the previously observed 159-minute clean local full
+run. All required commands, security/compatibility checks, resource cleanup,
+permissions and other job budgets remain unchanged. Hosted full-root acceptance
+still requires a completed run; 4.8G available at cancellation is not a capacity
+qualification. This follow-up uses the existing checkout and adds no Docker
+resource or worktree. See the CI prerequisites task report and retained receipts.
+
+Applied workflow checks, 149 CI selftests, formatting, strict docs and secret
+checks pass in 46.286 seconds. The verified 21-member timeout evidence archive
+retains the exact failure annotation and source-unchanged local check receipt.
+Expanded-budget hosted root acceptance remains pending.

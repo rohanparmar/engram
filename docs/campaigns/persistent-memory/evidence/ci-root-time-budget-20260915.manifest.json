@@ -1,0 +1,116 @@
+{
+  "created_utc": "2026-09-15T06:43:32.712925+00:00",
+  "archive": "ci-root-time-budget-20260915.tar.gz",
+  "archive_sha256": "72660af25349d3d4dc872ab9fcde7290321ed019ee2959454166069209c784c6",
+  "archive_bytes": 511531,
+  "scope": "Confirmed hosted 30-minute timeout and bounded 180-minute job budget; completed local narrow checks, not full hosted acceptance",
+  "source_base": "00101670643ce65216d0a561be0f045786944b61",
+  "secret_scan": "Existing limited scan_text detector over all UTF-8 members, zero findings",
+  "members": [
+    {
+      "path": "00101670-reviews/engram-signing-ci-followup-spec-review-20260915.md",
+      "bytes": 2688,
+      "sha256": "f7ef726c94b1ff53a6c96fdd01f6f9db53b126dc6d5c00c7d84a0078a3b2f322"
+    },
+    {
+      "path": "00101670-reviews/engram-signing-ci-followup-standards-review-20260915.md",
+      "bytes": 2780,
+      "sha256": "ad421c1b426f8e653627e2173f92f8daef6bf918858d23f646c911d2b45a8948"
+    },
+    {
+      "path": "gates/personal-signing-ci-timeout-checks-00101670-20260915-config.json",
+      "bytes": 2134,
+      "sha256": "148887699cb5429df026c97ffafdcaec99deb757e3fe46a8822a8b6a74755957"
+    },
+    {
+      "path": "gates/personal-signing-ci-timeout-checks-00101670-20260915.json",
+      "bytes": 1331,
+      "sha256": "e62764977ccb2640e38b273060982a38c8855c7f34a41bb490958be7c138e742"
+    },
+    {
+      "path": "gates/personal-signing-ci-timeout-checks-00101670-20260915.log",
+      "bytes": 26742,
+      "sha256": "83f8d0c97cadb73e2885d7b584b5683767d53b4803925fc9aaa5abff32f308ae"
+    },
+    {
+      "path": "hosted/checks-terminal-00101670.json",
+      "bytes": 4527,
+      "sha256": "df43400ef8aa18f224740ae7e65825a7e2166b0bb09197d989082f7ce37ba728"
+    },
+    {
+      "path": "hosted/four-language-golden-event-104268347155.json",
+      "bytes": 215,
+      "sha256": "c5eaf192719083a230c400306a7b998fc4fbcb37fc36aaee32e2731ae5d33c72"
+    },
+    {
+      "path": "hosted/four-language-golden-event-104268347155.log",
+      "bytes": 585601,
+      "sha256": "eec79633b5f0465a534ed32a9fbb58130740be895144611f164c71ba08e7a255"
+    },
+    {
+      "path": "hosted/locked-toolchain-104268347037.json",
+      "bytes": 215,
+      "sha256": "7848834cc1c19ee3aefc47c76730d6026af6ddb3009191f72c3a4094ede705f7"
+    },
+    {
+      "path": "hosted/locked-toolchain-104268347037.log",
+      "bytes": 2306629,
+      "sha256": "9d4b7a5e5265117b6de45b8bed0d6b90886ba2bd6ffedf68f7092dfcb08d6c6b"
+    },
+    {
+      "path": "hosted/locked-toolchain-annotations.json",
+      "bytes": 748,
+      "sha256": "6726576ea1c2f10c3a36afcfb41a3a89d375c937ea3ddbc1d23ebddbb566a7c5"
+    },
+    {
+      "path": "hosted/locked-toolchain-job-terminal.json",
+      "bytes": 3165,
+      "sha256": "e122e21c51a108160b2c7daff22c980ef1adcf1ffb8bd45d0d6289f2cb187209"
+    },
+    {
+      "path": "hosted/timeout-assessment-20260915.json",
+      "bytes": 1716,
+      "sha256": "d447fa65891b99eb6467d96c11af0a7c5df1c2124329dc2594b4bf23053c2079"
+    },
+    {
+      "path": "hosted/timeout-followup-draft/receipt.json",
+      "bytes": 463,
+      "sha256": "a33ff1111363ab6d22afd6a62d6fbf7031c3efc36eb2e2737f19f188ef87bfb0"
+    },
+    {
+      "path": "hosted/timeout-followup-draft/timeout.patch",
+      "bytes": 309,
+      "sha256": "5a7a6bdfbdc519fee9ee4253f1023aeebabee33ce57b490ccd05e737d4c34f69"
+    },
+    {
+      "path": "hosted/unit-typescript-x86_64-104268347110.json",
+      "bytes": 215,
+      "sha256": "ff82ad8a089cf47b1bbabc9d8dbfcac66a7953382a4275c7e967e7c2ede7b78c"
+    },
+    {
+      "path": "hosted/unit-typescript-x86_64-104268347110.log",
+      "bytes": 64790,
+      "sha256": "2e3dfdb2eee4465c7a19a9f463e004845a9daf5c5bc5827a295c5765052db333"
+    },
+    {
+      "path": "hosted/unit-typescript-x86_64-retry-104270775949.json",
+      "bytes": 215,
+      "sha256": "93dac813d274798af0fb0a3bedb67c5d58eeef576396a5239f127ed6aefeacd1"
+    },
+    {
+      "path": "hosted/unit-typescript-x86_64-retry-104270775949.log",
+      "bytes": 89402,
+      "sha256": "8c60aadb14d53d095ba2e89e370a7bd969f073c66f4a44dc7c19e5433af00c82"
+    },
+    {
+      "path": "hosted/unit-typescript-x86_64-retry.json",
+      "bytes": 276,
+      "sha256": "720de4a338368fa0e34fb3fb3ea47dc946426878b6391215c648bcac82b666ee"
+    },
+    {
+      "path": "local-baseline/personal-bridge-signing-full-ff46e3f0-20260915.json",
+      "bytes": 930,
+      "sha256": "008dffbedc64617f4ed2b11eda8141f7f6ccfbc16ffc81f6142022a0b8e75319"
+    }
+  ]
+}
