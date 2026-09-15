@@ -17429,3 +17429,33 @@ job is unavailable due to a GitHub account billing/spending restriction; no
 account change or denied-job retry was attempted. Successor clean root lint/test
 and committed review remain open. No runtime policy, consent/retention rule,
 test assertion, personal approval scope or task acceptance status changes.
+
+
+## 2026-09-15 — Clean b830 receiver evidence and owned-resource repair
+
+Clean 0fe920bc passes formatting/package build (4.617 s), full root lint
+(1,186.921 s), ten original-material regressions (227.492 s), and thirteen exact
+private-input invocations from the root test script (1,096.413 s). All source
+states remain clean and unchanged; all seven observed containers and volumes
+are independently absent. Both aggregate review axes report zero findings.
+The verified 55-member archive has SHA256
+292a69f2edb3018e47f9f5807d136dcccc351d5f0b6b2a1c1b801385c702eea3; exact gate,
+package, binary, review and cleanup identities are in the b830 task report.
+
+Hosted golden passes at the same source tree, but hosted root fails its actual
+Entity-lock observation timeout. Its log does not establish the PostgreSQL
+ENOSPC failure seen separately on parent 394c274b. The aggregate check did not
+start due to a GitHub account billing/spending restriction. Full root acceptance
+is not inferred from narrow tests or earlier ff46 results.
+
+Reviewed parent 07660ea8 adds completed-case database cleanup, with zero findings
+on each review axis. Merge 568ffe6d preserves the exact old child ledger plus
+the parent append and the exact old child harness plus the reviewed two lines.
+Only the generated manifest conflicted; after restoring the child manifest as
+the generator's required parsable seed, canonical regeneration verifies all
+690 files. No digest was hand-edited. Formatting, manifest, strict docs, secrets
+and staged whitespace checks pass in 10.077 seconds. The initial attempt on
+conflict-marked JSON was refused and ran no gate. Successor clean root lint/test
+and SDK publication remain open. One worktree is used; original captures and
+unattributed Docker volumes are retained. No policy, teaching attribution,
+physical qualification or campaign acceptance status changes.
