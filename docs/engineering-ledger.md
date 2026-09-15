@@ -17648,3 +17648,33 @@ along with the optional persistent-demo integration skip and mise platform
 entry skips. Earlier infrastructure failures remain recorded. This pass
 validates the larger-memory environment, not an OOM root-cause repair,
 physical qualification, personal-profile acceptance or joint LOOP-A/B.
+
+## 2026-09-14 — Personal conversational and terminal full-root proof
+
+Both frozen review axes at b5ed0863 return zero findings. Two new conversational
+consumers pass through the configured personal receiver and installed SDK in
+282.142 seconds: three authorized query/evidence calls preserve HUMAN PROPOSED
+testimony and zero initial confidence; the independent second conversation
+returns only the current public denial after separate read-grant revocation.
+The task report retains exact source/package/audit/evidence identities, phase
+timing, immutable inventories, cold restart and narrowly owned resource cleanup.
+A verified 36-file private archive retains the run without adding private
+capture, package or raw model artifacts to Git.
+
+The full root test then passes at the same clean b5ed0863 pin in 4521.923 seconds,
+with identical clean source before/after and log SHA256
+`8dc1395d2d81746a8c9cbc4f2871c4e59e1d440ed27dfe9391db3bccaac22393`.
+All 419 ordinary site-ledger cases, three actual database-restart cases, 35
+projection cases, telemetry, four-language conformance and 256 property cases
+pass. Optional persistent-demo integration and platform-entry skips remain
+explicit in the report. The base branch's terminal documentation is merged
+while preserving both exact ledger histories; runtime and SDK bytes stay at
+the tested pin. Physical/empirical qualification, personal correction/reversal,
+a second personal object and Homewalk-owned joint LOOP-A/B remain unverified.
+
+The documentation merge passes root fmt (4.683 s) and root lint (84.978 s),
+with stable before/after source identity and exact log hashes in the task
+report. Full-root evidence remains the clean b5ed0863 run; the merge changes
+only four documentation/evidence files. Both original ledger histories and
+the incoming fresh-agent report are verified, and review archive readback
+matches both original reports. No physical or joint acceptance status changes.

@@ -1,7 +1,9 @@
 # E-05 personal-device receiving profile
 
-Configured personal receiving and installed-client acceptance are implemented;
-final review, root gates and Homewalk-owned joint adoption remain in progress.
+Configured personal receiving, installed-client acceptance and actual fresh
+conversational proof pass. Both frozen review axes and the full root test pass
+at b5ed0863. Homewalk-owned joint adoption and broader LOOP-A/B acceptance remain
+in progress.
 Branch `task/E-05-homewalk-personal-device-20260913`, fixed base
 `c766111b597865f8137c34c5ea255220d8ef4dfb`. This is the user's bounded integration
 assignment and directly approved personal-device extension. E-05 is absent from
@@ -699,3 +701,219 @@ C-02 regenerates canonically and verifies 645 identities. The normal lint
 package opt-in remains disabled; clean-runtime package proof is separately
 retained above. No full-root or actual personal conversation pass is claimed
 by these static and process checks.
+
+## Frozen personal consumer review, 2026-09-14
+
+The two independent axes reviewed fixed
+`97c3b776c8c788ea48999f7077edb2db330d851c...b5ed08630d22d9a1a474b78dd124a94dca8e74de`,
+including the test-only increment from 328aead4. Their complete reports follow
+verbatim. Their pending-execution statements describe review time; the later
+conversational and terminal root receipts below retain the subsequently
+observed results.
+
+### Standards
+
+Standards review: `97c3b776c8c788ea48999f7077edb2db330d851c...b5ed08630d22d9a1a474b78dd124a94dca8e74de`. Reviewed every incremental `328aead4...b5ed0863` hunk and interactions with the previously reviewed runtime/installation boundaries. The independently closed installation-documentation correction remains closed.
+
+Zero documented violations / zero implementation defects / zero actionable heuristic smells.
+
+`consumer.rs` now requires an explicit `SourceImportContract`; both callers supply their intended profile. The private context remains bounded, owner-checked and restricted by filesystem permissions. `fresh_memory_tool.py` accepts only the closed PARTICIPANT/PERSONAL selection and keeps API, Scope, credentials and output paths under launcher control. Public arguments remain query/evidence selectors; missing or invalid selection and wrong-version responses cannot trigger another profile. Existing participant behavior, credential filtering, current reads, typed output failures and private atomic evidence publication remain intact.
+
+The personal hook follows deterministic cold-Hub reads and exact image-evidence checks. It retains complete public grant receipts, verifies sufficient expiry time before entry, separately revokes EvidenceRead and MemoryRead through the public operator, then checks that grants remain unexpired after the revoked phase. Canonical inventories are compared around both barriers; subsequent cold restart and absent denied output remain covered. Ordinary execution opens no host, and database-restart execution rejects this opt-in. Completion nonces are correctly described as coordination, not proof of a model run.
+
+The retained host RED fails before public dispatch; the completed five-test host suite passes in 4.766 seconds. The task report records two compiled completion tests passing. Verified durable receipts establish five configured cases at clean, unchanged 328aead4 and final lint exit 0 in 93.213 seconds with stable source identity and matching log hashes. Formatting completes; skipped package opt-in is disclosed with separate package evidence retained. This reviewer ran no builds, tests or database work.
+
+All six changed inventory hashes match frozen bytes across 645 entries; the ledger preserves its previous prefix. DCO, settled approval and provenance remain recorded. This increment changes no production/API/SDK, protocol, generated or database bytes, so their preceding compatibility and generated-code review coverage remains applicable.
+
+Actual personal conversational proof and the full R root test remain pending, alongside broader physical/joint acceptance. These are disclosed evidence gaps, not additional implementation findings. All twelve supplied smell heuristics were considered; no new hunk warrants an actionable judgment-call finding.
+
+### Spec
+
+# Spec review — personal conversational hook
+
+Reviewed immutable `97c3b776c8c788ea48999f7077edb2db330d851c...b5ed08630d22d9a1a474b78dd124a94dca8e74de`, focusing on `328aead4..b5ed0863` and interactions with the previously reviewed runtime. Verified base remains `97c3b776`. The exact user objective, approved personal scope and fixed 3def/29ff/58e inputs govern this bounded assignment; campaign status remains PROPOSED. Prior findings remain closed. Read-only source and retained-receipt review; no tests, builds, database operations or repository edits.
+
+**Spec findings: 0.**
+
+**(a) Missing/partial requirements:** none identified within the declared hook. The objective requires “First prove the required questions using deterministic public queries” (`pasted-text-1.txt:149`) and a “minimal tool-facing wrapper” using authorized Engram reads (line 151). The personal barrier follows installed cold-Hub query and exact evidence checks. Actual personal conversational execution and the full R root gate remain explicitly pending; physical qualification, personal correction/reversal and Homewalk-owned joint acceptance are separate unverified objective requirements, not proof supplied by this checkpoint.
+
+**(b) Scope creep:** none. The change is confined to tests, their manifest and handoff/evidence documentation. The trusted launcher selects the closed PARTICIPANT/PERSONAL contract; both callers are explicit. Model arguments cannot choose a profile or invoke a fallback. Production API/SDK, participant behavior and approved policy boundaries are unchanged. This preserves “Source/controller/read capabilities” and “explicit HUMAN confirmation” (`docs/campaigns/persistent-memory/APPROVALS.md:51–53`).
+
+**(c) Incorrect implementation:** none found. The objective requires exact evidence access (line 153) and says “Do not leak denied memory through cached summaries” (line 155). The host forwards current public reads, refuses missing/unknown contracts and wrong response versions, preserves typed denial and publishes no denied teaching output. The personal flow independently revokes EvidenceRead then MemoryRead, checks unexpired issuance receipts and unchanged canonical inventories, and requests a second empty conversation. The handoff correctly requires its retained denied query/answer and states that completion nonces alone do not establish model or joint proof (`specs/homewalk-demo/v1/native-import-client.md:686–699`). Retained five-case host results pass; they are not actual personal-agent acceptance.
+
+Review totals: Standards 0; Spec 0. No unresolved finding on either axis.
+The exact reports are also retained in
+`docs/campaigns/persistent-memory/evidence/personal-consumer-reviews-b5ed0863.tar.gz`,
+2627 bytes, SHA256
+`4eda1eef2b5ee5f6b3d59811fb2737cd6f9cf83caef2187b6364d900e7e9ead5`;
+archive readback matches both original reports exactly.
+
+## Actual personal conversational proof at b5ed0863, 2026-09-14
+
+Two genuinely fresh conversational consumers now pass the configured personal
+receiver journey at clean `b5ed08630d22d9a1a474b78dd124a94dca8e74de`.
+The original producer/validator/publication remains 3def75f/29ffae6/58e01bc.
+The explicitly configured test command was
+`bash tests/homewalk_demo/native_import_postgres.sh native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal`,
+with all three private original-input paths, package integration and
+`ENGRAM_MEMORY_CONSUMER_CONTROL` enabled. The durable receipt records identical
+clean source before and after, exit 0 in 282.142 seconds, from
+2026-09-14T10:04:57.952296Z to 2026-09-14T10:09:40.094561Z:
+`/tmp/engram-durable-gates-20260913/personal-b5ed-conversational-20260914.json`;
+log SHA256 `9585a62d200d84d459f288a4fddfd9d824f2d9c6692a3c904c73ec0723c71394`.
+Two pre-launch Docker-list timeouts (8 and 25 seconds) recovered without a
+restart or other mutation; the fixture started only after a successful empty
+running-container inventory. They are not failed fixture executions.
+
+The existing deterministic case first admits the unchanged original source and
+a separately signed synthetic HUMAN decision through public owners. It creates
+legitimate OBJECT/PLACE identities, stores a HUMAN PROPOSED Claim, reconciles
+the installed client's same key, cold-restarts the Hub and reads the original
+teaching and selected evidence without reseeding. The first external consumer
+then makes three successful installed public commands: name query, exact-ID
+query and exact evidence read. Its 97-word answer preserves HUMAN testimony,
+PROPOSED status, zero initial confidence, canonical Claim/assertion references,
+the evidence link and absence of an independently qualified observation.
+
+After independent public EvidenceRead and MemoryRead revocation, a second new
+consumer makes one current name query. It receives exit 1, empty stdout and
+typed HTTP403/REMOTE_FAILURE. Its 29-word answer reports denial without the
+earlier teaching, place or canonical IDs. The fixture separately checks
+EvidenceRead denial while memory remains readable, subsequent memory denial,
+unexpired grants, unchanged canonical inventories and denial after another
+cold Hub restart. Both phase completions follow actual recorded model calls;
+the parent validates the audits and supplies the exact completion nonce at
+137.628 and 93.877 seconds, within the unchanged three-minute windows.
+
+The consumer tasks are `/root/personal_fresh_authorized_b5ed_20260914` and
+`/root/personal_fresh_second_b5ed_20260914`, both `fork_turns=none`. Neither prompt
+contains an answer, place, canonical ID or capability; the second gets no
+earlier answer or revocation status. Each trusted launcher fixes the PERSONAL
+contract, API, Scope and credentials. This is an instruction-bound public-tool
+consumer proof, not an adversarial filesystem sandbox.
+
+The selected MCAP is 63687 bytes, SHA256
+`2f369282fbbca53ee69e397408d3fa38cd9eb4e5883e72d3e4a92b77b5f77b26`.
+Independent parsing compares all seven selected messages, including channel
+ID, sequence, log/publish clocks and payload, with the unchanged original
+1475138-byte MCAP, SHA256
+`89b212e2770ce52ca9f8745aa364bd1d725ac65f75ee5ae7dad39cbe96d7c266`.
+The whole files differ: the served artifact is a bounded selected-message
+container, not a byte-identical copy of the full original.
+
+The exact installed private package was copied before cleanup. Its provenance
+records `source_commit=b5ed08630d22d9a1a474b78dd124a94dca8e74de` and
+`source_dirty=false`: wheel 182260 bytes, SHA256
+`fbaa1a6c51b755b4d23d4748b4f19ec4c5e7ff4c5aa49184a5996ea49646b521`;
+sdist 140145 bytes, SHA256
+`ec26164d7c87812b3c96630d56ac7929e343c2071b20e9fe5fe3e8bc373d0966`;
+embedded provenance 14735 bytes, SHA256
+`f692e0a4f823338986521dc7f83a1b8f5fdaca32caed29be55bf7d2a6161384a`.
+The production SDK source is unchanged from 26b788bc, but the package bytes
+and provenance identify this tested commit; they do not reuse the 26b788bc
+artifact hashes or imply that Homewalk has adopted a new package.
+
+Private root:
+`/var/folders/1f/gg52xqbs755b3k4spgjxvmgh0000gn/T/engram-personal-consumer-b5ed0863-20260914-yk7p8ku9`.
+It retains exact prepared prompts and transmitted-prompt hashes, spawn metadata,
+raw calls/answers, parent scripts and their identities, validation receipts,
+selected evidence and installed package. Raw authorized audit SHA256:
+`f8084b5956d2abe1b86165599fa369a3175a2039fc51c812e37888258fde7994`;
+denied audit: `fdd4517fcc5aa347970639e2b01f5a3ec4a780a4109316939d8eeddbda5ac90a`.
+The post-run audit retains the independent message comparison and answer review.
+
+The fixture removed its private context, Scope and launcher and its exact
+container. The parent had recorded that running container's ID, creation time
+and sole anonymous PostgreSQL mount before either conversation. After terminal
+success it verified container absence, exact volume identity/creation and no
+remaining container references, removed only that volume without force, and
+verified its absence. Cleanup receipt SHA256:
+`516f8819f4917108c41710d6a1310e539e4692ccda8a2d01d314ddf22682eb89`.
+No old anonymous volume or unrelated container was targeted. Historical
+authorized evidence/audits remain retained under the explicit local policy.
+
+This proves actual configured receiver, installed client and conversational
+execution over unchanged synthetic producer material with synthetic receiver
+authority and HUMAN decisions. Physical capture, empirical observation
+qualification, personal correction/reversal, a second personal object and
+Homewalk-owned joint LOOP-A/B remain separate unverified acceptance cases.
+The personal full-root gate starts afterward at the same clean b5ed0863 pin;
+its terminal result is recorded separately when available.
+
+A durable private copy retains 36 exact files, including both raw conversations,
+prompts, parent scripts, package, evidence and terminal fixture log/configuration:
+`/Users/rohanparmar/Documents/Codex/engram-personal-consumer-b5ed0863-20260914.tar.gz`.
+It is 359601 bytes, SHA256
+`7f8f1bef0da363b6db0d65c6921382b2a65af7e8dec71b7d894f41dcffe024fc`.
+Every archive entry was read back and matched against its original bytes/hash;
+the neighboring `engram-personal-consumer-b5ed0863-20260914-archive.json` retains
+the complete file inventory. Archive and inventory are mode 0600. No private
+capture/audit/package archive is added to Git.
+
+## Terminal personal full-root gate, 2026-09-14
+
+The complete root test passes at clean
+`b5ed08630d22d9a1a474b78dd124a94dca8e74de`, with identical HEAD and empty status
+before and after. Command:
+`./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just test`.
+All three exact original personal-input paths are configured, with
+`ENGRAM_NATIVE_IMPORT_PACKAGE_INTEGRATION=1`. The run starts at
+2026-09-14T10:11:26.127589Z and finishes at 2026-09-14T11:26:48.069728Z:
+exit 0 after **4521.923 seconds**, ending with Foundation test gate completion.
+Receipt `/tmp/engram-durable-gates-20260913/personal-b5ed-full-20260914.json`;
+log SHA256
+`8dc1395d2d81746a8c9cbc4f2871c4e59e1d440ed27dfe9391db3bccaac22393`.
+
+All 419 ordinary site-ledger cases and three actual database-process restart
+cases pass: 422 distinct case headers in total. The restart cases cover the
+installed native client, original image teaching and personal original teaching.
+All 35 projection-guard cases, telemetry, Python/Rust/TypeScript/C++ golden
+conformance and the 256-case property smoke pass. The property seed is
+`a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3`.
+Dedicated PostgreSQL tests ignored by the ordinary Rust invocation run in the
+separate database matrix; those ignores are not missing matrix evidence.
+
+One optional persistent-demo real-services integration case is skipped because
+`ENGRAM_PERSISTENT_DEMO_INTEGRATION` is unset; its six ordinary controls pass.
+Mise updates 28 platform lock entries and skips four unavailable platform
+entries; lockfile drift verification passes with the tracked file unchanged.
+Cached CMake working-compiler checks report skipped; these are configuration
+checks, not unexecuted C++ tests. The larger 16384 MiB Docker setting is the
+same recorded workaround used for the successful base gate; this result does
+not establish an OOM root-cause repair.
+
+The base branch's three documentation commits, ending at
+`743c90a51d4c5d823117a9f2151e90eb019ca624`, are merged afterward. The sole conflict
+is the append-only engineering ledger: both exact histories are preserved,
+followed by this checkpoint's new evidence. No production, SDK, test, protocol,
+configuration or database bytes change relative to tested b5ed0863. The
+following documentation checkpoint records its own format/lint validation;
+the full-root receipt above identifies the actual clean tested pin.
+
+This closes the personal frozen-review, configured-receiver, installed-client,
+actual conversational and full-root gates. Physical capture, empirical spatial
+qualification, personal correction/reversal, a second arbitrary personal object
+and the Homewalk-owned joint LOOP-A/B runner remain unverified. Phone interaction
+remains paused by the owner.
+
+## Documentation merge validation, 2026-09-14
+
+Root `just fmt` passes in 4.683 seconds; root `just lint` passes in 84.978 seconds.
+Both durable receipts preserve the same before/after working-source SHA256
+`486119792e570f21c26e24d7b2deb6c5ce45cf5e92aa5abee424cc6a90216c66` at HEAD b5ed0863:
+`/tmp/engram-durable-gates-20260913/personal-terminal-docs-fmt-20260914.json`
+and `personal-terminal-docs-lint-20260914.json`. Their log SHA256 values are
+`4a45a9a12225d5ab248ea5dcf966d7e78268960263ecc571bcbdb58124a60953`
+and `40e96625407940c1dae506e0a3bd00761e2bf3ebd212915044bf486a7d80e377`.
+The normal lint package opt-in is disabled; the preceding clean full test runs
+it explicitly. No further full-root run is performed for these four
+documentation/evidence files; the preceding complete 4521.923-second gate
+covers the identical executable, test and machine-contract bytes. This final
+receipt paragraph is appended after those checks and passes the narrow diff
+and document-boundary audit before commit.
+
+The merge preserves the complete previous personal ledger prefix and every
+incoming historical ledger section byte-for-byte. The incoming fresh-agent task
+report exactly matches 743c90a5. Both archived review files exactly match their
+original reports. No merge markers remain, and the staged diff contains only
+two task reports, the append-only ledger and the two-report evidence archive.
