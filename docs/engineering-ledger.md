@@ -17298,3 +17298,30 @@ the raw negative-test log. The provisional CI evidence directory is replaced by
 a verified 17-member archive preserving the exact bytes, commands and receipts:
 e6cceb610d7ca2cf9b4b8157afd2cefa08af9b653b36137ec9576c72d6d7b3f1.
 No test output was trimmed and no whitespace rule was relaxed.
+
+
+## 2026-09-15 — E-05 hosted bytecode and aborted-session test assumptions
+
+The d416 signing/CI delivery received zero findings on both final review axes.
+Its failed-job retry reached a generated Python bytecode refusal; golden
+conformance twice failed an incidental heartbeat-count assertion during rejected
+upload retries. Retained runner reports show 8.7G/7.8G free at termination, not a
+completed hosted gate. The original failures remain evidence.
+
+The bounded follow-up disables Python bytecode in the locked-toolchain job and
+keeps the edge test's durable sequence, successful handshakes, binding refusals,
+ticket count and exact completion identities while allowing cancellation to drop
+an aborted session's queued heartbeat. No product runtime logic changes. The
+public generated-code checker has an observed RED/GREEN reproduction; the scratch
+copy was removed. Applied workflow checks, 149 CI selftests and 57 real edge tests
+pass in 177.274 s; root formatting passes in 4.569 s. Local checks used the working
+tree containing the separate pending b830 slice, which is excluded from this
+commit. Complete exact hosted checks and committed follow-up reviews are pending.
+
+E-05-ci-prerequisites-20260915.md records the exact commands, scope and limitations.
+The verified 44-member ci-validation-followup-20260915 archive has SHA256
+75cda23aa01e8c62acf0fcf22baf8a15ad328ab2ea4ec3807d8f76a319b05c8a; it preserves raw
+failed logs and all applied checks without trimming negative-test output. No new
+worktree, Docker resource or virtual environment was used for this follow-up.
+Canonical task statuses, personal approval scope and joint physical/producer
+acceptance remain unchanged and incomplete.

@@ -1,0 +1,232 @@
+{
+  "created_utc": "2026-09-15T05:43:31.317585+00:00",
+  "archive": "ci-validation-followup-20260915.tar.gz",
+  "archive_sha256": "75cda23aa01e8c62acf0fcf22baf8a15ad328ab2ea4ec3807d8f76a319b05c8a",
+  "archive_bytes": 174620,
+  "scope": "Hosted d416 failures, local probes and applied CI follow-up checks; not completed hosted acceptance",
+  "source_base": "d4168c4438f933c4d8f1bb4cd6f4f8f832b8427c",
+  "validation_source": "CI follow-up plus the pending b830 working slice; see exact source receipts",
+  "secret_scan": "Existing scripts/check_secrets.py scan_text, all UTF-8 members, zero findings; limited detector",
+  "members": [
+    {
+      "path": "d416-review/engram-signing-ci-final-spec-review-20260915.md",
+      "bytes": 2590,
+      "sha256": "32804b5d1837baa0f8303af90951459a8e654fe6eba104d8d39b829152569a11"
+    },
+    {
+      "path": "d416-review/engram-signing-ci-final-standards-review-20260915.md",
+      "bytes": 2431,
+      "sha256": "e2d4e9279596bdb75e2e57a9941d29a8030fc9f374b91b9072cbd9b5e0ae7631"
+    },
+    {
+      "path": "gates/personal-signing-ci-followup-checks-d4168c44-20260915-config.json",
+      "bytes": 2819,
+      "sha256": "9736dc27c278f1a9eb6cf0e2114741d7b522141a06becaa1fbe4014f7e358a84"
+    },
+    {
+      "path": "gates/personal-signing-ci-followup-checks-d4168c44-20260915.json",
+      "bytes": 5881,
+      "sha256": "16cf1004a2ef1c4d5911d1e31c85de931ee12bbc934561ffcb5d0752545c5925"
+    },
+    {
+      "path": "gates/personal-signing-ci-followup-checks-d4168c44-20260915.log",
+      "bytes": 7246,
+      "sha256": "3e9a33eff5cade8ce74d79719e0efd6f9346b551488bb63bb4794eabf8c15cf2"
+    },
+    {
+      "path": "gates/personal-signing-ci-followup-fmt-d4168c44-20260915-config.json",
+      "bytes": 2697,
+      "sha256": "e600279232507fd8b61823fd368b0d87d893b4e321aa8be8fac11359aff1f67f"
+    },
+    {
+      "path": "gates/personal-signing-ci-followup-fmt-d4168c44-20260915.json",
+      "bytes": 5763,
+      "sha256": "7a368c6d449fc8f3ff1c9519382e2afb6ba0810018e0dc52beed30f43b22efc0"
+    },
+    {
+      "path": "gates/personal-signing-ci-followup-fmt-d4168c44-20260915.log",
+      "bytes": 10878,
+      "sha256": "0172f3a36d22354857edab556abda6a441c5546b10ea5967debb67ab26175fec"
+    },
+    {
+      "path": "hosted/bytecode-red-green-20260915.json",
+      "bytes": 3192,
+      "sha256": "dbdaf0e0ceb4cafb3f42dcea690da153cbc995db32f954e184999b85efb99ce7"
+    },
+    {
+      "path": "hosted/failed-job-retry-20260915T0510Z.json",
+      "bytes": 277,
+      "sha256": "427b84c441103269d5e4ce1f9b7bdc83fc2ea106bb96bf45fe1a354060edf53f"
+    },
+    {
+      "path": "hosted/followup-draft/followup.patch",
+      "bytes": 1479,
+      "sha256": "a77a0c611691920d834d4860e8dff2e2397e0548a26a1d2e17009038993664c4"
+    },
+    {
+      "path": "hosted/followup-draft/receipt.json",
+      "bytes": 1864,
+      "sha256": "8b4dade1125faec8adb39c9f8e2fa79e57e6bcc2f1546db0f158b6467bf3de17"
+    },
+    {
+      "path": "hosted/followup-formatted.patch",
+      "bytes": 2118,
+      "sha256": "52cb7383e310c28abf9270917fbdaaa1a18dd2bb91a6de00eae3c7d235b8e9d4"
+    },
+    {
+      "path": "hosted/four-language-golden-event.log",
+      "bytes": 202719,
+      "sha256": "468dfbdacb482529e357a75cbf25f42babccb9fa64c5b836cacc6f1e2ca8bfdb"
+    },
+    {
+      "path": "hosted/job-104260878815.log",
+      "bytes": 304148,
+      "sha256": "7fca84151bf580ebe46d679e86656bb8fdbbb1de8c35102f807159852f1c9898"
+    },
+    {
+      "path": "hosted/job-104260880780.log",
+      "bytes": 202912,
+      "sha256": "cb240f21ec78f46e483dfc29352350110455c6f89028a859c65a55cfe57cc227"
+    },
+    {
+      "path": "hosted/locked-toolchain.log",
+      "bytes": 54954,
+      "sha256": "5595d6c12db5ceb0353ca54309a169829c9b4d11e6edad13fb7cb202549dfbfa"
+    },
+    {
+      "path": "probes/edge-library-repeat-20260915/receipt.json",
+      "bytes": 2160,
+      "sha256": "edf3fad4c1869a26bbb7c25a913ecf2a2d28d8faf19a7ba8e3a7a3a416787564"
+    },
+    {
+      "path": "probes/edge-library-repeat-20260915/run-01.log",
+      "bytes": 5139,
+      "sha256": "3b7d4f82687037073a0bcc8b4c9248bf86163db5661c0bb37ea877f977103aa1"
+    },
+    {
+      "path": "probes/edge-library-repeat-20260915/run-02.log",
+      "bytes": 5139,
+      "sha256": "43ba0b79012402ef413500fde2eb6b7e095c5d3b78130d77a631442abb26e554"
+    },
+    {
+      "path": "probes/edge-library-repeat-20260915/run-03.log",
+      "bytes": 5139,
+      "sha256": "9cc4867676d3cbde7ee02829e665c77d411753c1c83c7af129403e062a76f5d1"
+    },
+    {
+      "path": "probes/edge-library-repeat-20260915/run-04.log",
+      "bytes": 5139,
+      "sha256": "24d2d6313a5bf2ca7cf9ecca67e35749a6458f92b1860bbbe0114c0109b6ab8a"
+    },
+    {
+      "path": "probes/edge-library-repeat-20260915/run-05.log",
+      "bytes": 5139,
+      "sha256": "4c83e1aa97c10f5912b04c4ed8c26557ee3732e53bd176d54a3da21b533fc3ce"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/receipt.json",
+      "bytes": 7527,
+      "sha256": "3bdd3af9b3029640c0964e5bed22854413d9e2199cea301c76d42131bb224ea3"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-01.log",
+      "bytes": 223,
+      "sha256": "5158eb94343751c101963ce1cb447ce89a894722c5ee7c170b399d9021b8ae19"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-02.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-03.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-04.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-05.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-06.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-07.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-08.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-09.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-10.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-11.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-12.log",
+      "bytes": 223,
+      "sha256": "cc9f777535bae3941ad696a2b2133de0f5c80b4da38feaced9aeace2dbcb2f29"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-13.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-14.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-15.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-16.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-17.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-18.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-19.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    },
+    {
+      "path": "probes/edge-lifecycle-repeat-20260915/run-20.log",
+      "bytes": 223,
+      "sha256": "12fc03fbc5812e68e82dbae44ada50f7fe3c3462298c0e5767c454184efdacac"
+    }
+  ]
+}
