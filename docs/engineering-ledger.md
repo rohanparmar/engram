@@ -17230,3 +17230,18 @@ superseded after 286.003 seconds with exit 143 for this newly reported integrati
 blocker. Final combined root gates, independent signing reviews and clean SDK
 publication remain required. The narrow path does not establish Homewalk-owned
 LOOP-A/B, measured model/physical qualification or refreshed 92632ec support.
+
+At d48e8473, independent Standards review identifies one P2: the Python personal
+payload needs its registered field/packed-item preflight before typed decoding.
+Spec review has zero findings. The new allocation-order sentinel reproduces the
+omission at 4,097 fields. Reusing the existing scanner with only personal
+acyclic descriptor paths and packed-item counting repairs it without changing
+old roots. Seven signing cases, all 224 Homewalk Python cases (94.600 seconds)
+and all 18 canonical crypto cases (0.162 seconds) pass. Root lint's strict
+MkDocs link failure (31.134 seconds) is repaired by naming the external source
+path directly. The exact unchanged peer reproduction passes with the clean d48
+installed SDK, but the resource repair requires a successor pin. Its temporary
+source-only checkout and interpreter are removed after verification.
+The 44-file verified follow-up archive SHA256 is
+dfe8981f45478e19de90ec81f88ab189cacf43307fbadcceb58dbae1f33995c9.
+Final root checks, follow-up reviews and publication remain open.

@@ -782,7 +782,7 @@
     },
     {
       "path": "python/engram/homewalk_ingest.py",
-      "sha256": "e415ffd6c395b30540b89b64d05c02cee681f7d44313b3b27096be76f4bc72d6"
+      "sha256": "c0725ed7fa9453793894ecda5db8bde4ca21cfb0d429ddef363f089a0088f472"
     },
     {
       "path": "python/engram/homewalk_memory_cli.py",
@@ -798,7 +798,7 @@
     },
     {
       "path": "python/engram/homewalk_review_inputs.py",
-      "sha256": "d96a0d6d4f280fce159d1492ccb008b0fde0e98fed3345444c783b3eb536f6db"
+      "sha256": "e4b71b4e06642766dd3d89be0bccb7637dd079f431248d10f22a3624b81a8bc6"
     },
     {
       "path": "python/engram/homewalk_source_evidence_cli.py",
@@ -2210,7 +2210,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "33982a038ff34b7f03d7f58c0643b137cda1381327e007007c5795df1c31929f"
+      "sha256": "a88c09487d1efebf3d6449a02547e717f6805ccb72cd731dc52abb5d62820cec"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -2642,7 +2642,7 @@
     },
     {
       "path": "tests/homewalk_demo/test_personal_source_signing.py",
-      "sha256": "8f9a25d9bc2b91a53a481f3cccf2cdd6558c38d3fadd03d3312e300ff7451372"
+      "sha256": "aa1620a61a547535e7f3454c6f2c7d357d57f827ca7bc74dee8bec2025643d56"
     },
     {
       "path": "tests/homewalk_demo/test_source_evidence_client.py",

@@ -160,6 +160,19 @@ def decode_observation_measurement(wire):
 # Closed paths, including canonical imported types, checked before decoding.
 # An int is a scalar wire kind; a string names a nested message node.
 _FIELDS = {
+    "personal_verification": {
+        **{tag: 2 for tag in (1, 2, 4, 6, *range(9, 17))},
+        3: "artifact_version",
+        5: 0,
+        7: 0,
+        8: "native_document",
+        17: 0,
+        18: "native_member",
+        19: "packed_enum",
+        20: "artifact_version",
+    },
+    "native_document": {1: 0, 2: "selection", 3: 2, 4: 0},
+    "native_member": {1: "selection", 2: 2, 3: 2, 4: 0},
     # A separate public decoder owns this new root; all old roots stay closed.
     "image_correction": {
         1: 2,
@@ -262,6 +275,9 @@ def _preflight(wire, node):
         while position < len(data):
             count += 1
             _require(count <= 4096)
+            if node == "packed_enum":
+                _, position = varint(data, position)
+                continue
             key, position = varint(data, position)
             definition = _FIELDS[node].get(key >> 3)
             _require(definition is not None)

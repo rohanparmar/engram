@@ -1,0 +1,230 @@
+{
+  "archive": "personal-bridge-signing-preflight-20260915.tar.gz",
+  "sha256": "dfe8981f45478e19de90ec81f88ab189cacf43307fbadcceb58dbae1f33995c9",
+  "source_head": "d48e8473863aadc88ed48e6cbe4ff52cd1c1a940",
+  "working_source_sha256": "6bc121968afd4dcef510dc9e9d775e47547ca77eeaf9e6bbae2c9ae852a5d2b4",
+  "evidence_class": "SIGNING_REVIEW_AND_RESOURCE_PREFLIGHT_NOT_PHYSICAL_QUALIFICATION",
+  "files": [
+    {
+      "path": "gates/identity-same-full-ad0a7c50-20260915-config.json",
+      "bytes": 1957,
+      "sha256": "4e01bed5615e79fc177f57c438050ccef8c9e57c65c3229dab8a4bcd260ab078"
+    },
+    {
+      "path": "gates/identity-same-full-ad0a7c50-20260915.json",
+      "bytes": 932,
+      "sha256": "8ee2ec50f515c26d0a9bbf5de3a9e5be0892f56d18cfe8248705d50f02dabcda"
+    },
+    {
+      "path": "gates/identity-same-full-ad0a7c50-20260915.log",
+      "bytes": 76592,
+      "sha256": "7ba0c50e35b425521635e976c853fd3d294e4247b6d92212a1c7b787b27c2233"
+    },
+    {
+      "path": "gates/personal-bridge-signing-crypto-regression-20260915-config.json",
+      "bytes": 2097,
+      "sha256": "2a91b0a7b7de599c495e3a4fb94792858273089c9483b38ef39aaabdd46e3bba"
+    },
+    {
+      "path": "gates/personal-bridge-signing-crypto-regression-20260915.json",
+      "bytes": 1517,
+      "sha256": "a8b959419c64c3539f46cbbe2abbdbee1f1a2b08cd1fdc15469ae1cfed5cf1cb"
+    },
+    {
+      "path": "gates/personal-bridge-signing-crypto-regression-20260915.log",
+      "bytes": 3029,
+      "sha256": "87cf91dcad2d43b4251ef0bf40693dac4ba84b431d85ef7452bf4ce595ee79be"
+    },
+    {
+      "path": "gates/personal-bridge-signing-homewalk-python-20260915-config.json",
+      "bytes": 2088,
+      "sha256": "6517bc0ec2816e81b7ee0184d75ca87c64ee3da9b7c8ba0c078d76df4f4b7c30"
+    },
+    {
+      "path": "gates/personal-bridge-signing-homewalk-python-20260915.json",
+      "bytes": 1511,
+      "sha256": "5b519f7f64ad9562ee7c8cba0fcbb4e5615115d141b0a194367482d17a2ceb99"
+    },
+    {
+      "path": "gates/personal-bridge-signing-homewalk-python-20260915.log",
+      "bytes": 39369,
+      "sha256": "843f76db26dac6b65271d7a5ad266337caeffb2791067de0b9916b2decdd4b5b"
+    },
+    {
+      "path": "gates/personal-bridge-signing-lint-d48e8473-20260915-config.json",
+      "bytes": 1977,
+      "sha256": "42fb4f511e0681fc553bdc03c265caa1f111349fb92e48d77b25d606a6f846c5"
+    },
+    {
+      "path": "gates/personal-bridge-signing-lint-d48e8473-20260915.json",
+      "bytes": 929,
+      "sha256": "a615fbb279f31485011e7a5e1f604a6f984958b273a18735f9999638c173b901"
+    },
+    {
+      "path": "gates/personal-bridge-signing-lint-d48e8473-20260915.log",
+      "bytes": 27703,
+      "sha256": "e42f45b89a23432433a1631224907e1efdf1f2ba4eef23d64f2acb7a3ad40df8"
+    },
+    {
+      "path": "gates/personal-bridge-signing-package-d48e8473-20260915-config.json",
+      "bytes": 2144,
+      "sha256": "ad0e3486cfaa6bad5d16e9108eb47854de198c7535a241debe19b530d897e88f"
+    },
+    {
+      "path": "gates/personal-bridge-signing-package-d48e8473-20260915.json",
+      "bytes": 1089,
+      "sha256": "e56cd35f2271b47e7db86d50f4f2866fc9156931feb7f8e16e9997f6746df0b4"
+    },
+    {
+      "path": "gates/personal-bridge-signing-package-d48e8473-20260915.log",
+      "bytes": 431,
+      "sha256": "c708a81c8ea1d6ab5e7e3177a4e1ace412b507f03a35a46f5281c61ec32ffebc"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-boundaries-20260915-config.json",
+      "bytes": 2120,
+      "sha256": "ba3df0f89604e0a21f960bb593ff11f5cd8d58323bf9bf3deba3fe9cdaaf8f75"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-boundaries-20260915.json",
+      "bytes": 1534,
+      "sha256": "01f1ac8dbc38146ae745af5ddc621fb13ed56890185e9955c90ba70ff1963bc2"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-boundaries-20260915.log",
+      "bytes": 1438,
+      "sha256": "420f8bb7811aad7193db261d7a94f5a2697998fbd8d8fc666a4d2e883ca156d3"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-fmt-20260915-config.json",
+      "bytes": 1977,
+      "sha256": "7dae66b80a21782b791bb3f14f7cdecf43553b99c984e8fed4efb8ef605b04bf"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-fmt-20260915.json",
+      "bytes": 1323,
+      "sha256": "09217159a26eb768d16419c660067ba037403aea8e80ef3710630704856be86b"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-fmt-20260915.log",
+      "bytes": 10106,
+      "sha256": "bcc1f69238474d36e85ea268a6dbf721329229d3683e1447a2462bf94b9c630a"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-green-20260915-config.json",
+      "bytes": 2110,
+      "sha256": "93a04ad226500ed5e325a2c521a2382f5a2feafdb0120d2771634e20e152ff15"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-green-20260915.json",
+      "bytes": 1452,
+      "sha256": "062e2c282a0b33283cff0a71fcb3fc2d4f591df2f3bb89c2488827bcc803b17f"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-green-20260915.log",
+      "bytes": 1262,
+      "sha256": "253387750e3128fc8cf4b6a5b81d038a7ee44d8cefd3d5e5e59e7566e4a6d512"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-manifest-20260915-config.json",
+      "bytes": 2041,
+      "sha256": "6e60324258dd083615eb4dfc291e25445a26bfa1a1fb5eb483da152af3f42fb1"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-manifest-20260915.json",
+      "bytes": 1418,
+      "sha256": "02cc735c93c20df949dc5d8f3398937699cfae34025476b3a3ecf5bd14b99876"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-manifest-20260915.log",
+      "bytes": 43,
+      "sha256": "e5ccda98dfa2d11142ce4c8715a3eb92d9f45592b027d1966b9af37acfaa9988"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-red-20260915-config.json",
+      "bytes": 2106,
+      "sha256": "9cb502199344e10dad631be77b48c4572f5823786e083ec8a52a899beb00870b"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-red-20260915.json",
+      "bytes": 1290,
+      "sha256": "e954a47507817a55e891d246e5be8bd957d660f8c55afd841ac6bbb819fa745b"
+    },
+    {
+      "path": "gates/personal-bridge-signing-preflight-red-20260915.log",
+      "bytes": 3579,
+      "sha256": "03c6890b6ac9442828b290ec317c534c2e7ffcf7a713625b905fd2a6568a7ca4"
+    },
+    {
+      "path": "gates/personal-bridge-signing-reproduce-d48e8473-20260915-config.json",
+      "bytes": 2166,
+      "sha256": "96e549d7b4313d57c4e6313cb85950509c96f09cd5d9c9ab4bfe5cb74f967888"
+    },
+    {
+      "path": "gates/personal-bridge-signing-reproduce-d48e8473-20260915.json",
+      "bytes": 1107,
+      "sha256": "2dd6717e40faa0518f058d8e9bb5495d064e3413751ec3d128559b855c6186dc"
+    },
+    {
+      "path": "gates/personal-bridge-signing-reproduce-d48e8473-20260915.log",
+      "bytes": 2599,
+      "sha256": "1b8c5d0297b2ab0d5af7ed65d320ad7e595f492157d46761c7f4c2a66a8f9962"
+    },
+    {
+      "path": "package-reproduction/installed-identity.json",
+      "bytes": 16589,
+      "sha256": "a247128805f79ec147f349e2e6b404ab5df5a64f7b82a793ca080a9a108050cf"
+    },
+    {
+      "path": "package-reproduction/receipt.json",
+      "bytes": 1946,
+      "sha256": "0656b233c4f7459a47619338cc319996cd85adf2453771395ad95fd5e7a7af6e"
+    },
+    {
+      "path": "package-reproduction/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "package-reproduction/stdout",
+      "bytes": 621,
+      "sha256": "26de1ad1ed6a06b6a5972e198184c5a4ec9de160c304135a0183652466340fff"
+    },
+    {
+      "path": "package-reproduction/verification.json",
+      "bytes": 12139,
+      "sha256": "2700107b50e5de7a26ac767a90705f624dbec654d1d30bb352d937dcebc04515"
+    },
+    {
+      "path": "resources/reproducer-cleanup.json",
+      "bytes": 652,
+      "sha256": "a2aac1735b1c3ab6c2fd6a49d15ca4b2850516b9d11529fb50041b79af99fc60"
+    },
+    {
+      "path": "resources/superseded-full-cancellation.json",
+      "bytes": 1098,
+      "sha256": "5971e7eb9e6abdd617f15c00504002c35c53b4fdc96d023e679a880cde69d364"
+    },
+    {
+      "path": "resources/superseded-full-ownership.json",
+      "bytes": 318,
+      "sha256": "002c10f332b57a5e4e0e5f80eed157186b8d5aff61d7d88386006c179c2490c1"
+    },
+    {
+      "path": "review/spec.md",
+      "bytes": 2249,
+      "sha256": "a12240a93a28cad25b3dbd96785a6e2f6b431107622f649a7bd0fa1958298d6d"
+    },
+    {
+      "path": "review/standards.md",
+      "bytes": 2597,
+      "sha256": "8e256b822dd9d8365643ae6699e4fdd36b0f556f4acbf728b8a7b0b4fe4240d0"
+    },
+    {
+      "path": "source/working.patch",
+      "bytes": 8023,
+      "sha256": "6bc121968afd4dcef510dc9e9d775e47547ca77eeaf9e6bbae2c9ae852a5d2b4"
+    }
+  ],
+  "verification": "all archive members reopened and byte-compared"
+}

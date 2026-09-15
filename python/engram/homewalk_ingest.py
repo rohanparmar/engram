@@ -20,6 +20,7 @@ from engram.homewalk_demo import (
     decode_import_request,
 )
 from engram.homewalk_operations import _canonical_artifact
+from engram.homewalk_review_inputs import _preflight
 
 ASSESSMENT_VERSION = "engram.homewalk-assessment/v1"
 VERIFICATION_VERSION = "engram.homewalk-source-verification/v1"
@@ -247,6 +248,7 @@ def _decode_verification_profile(
 
 def decode_personal_source_verification(wire: bytes) -> HomewalkSourceVerification:
     """Decode only the personal pair; installed policy and current permission are separate."""
+    _preflight(wire, "personal_verification")
     value = _decode_verification_profile(
         wire,
         PERSONAL_VERIFICATION_VERSION,

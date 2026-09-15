@@ -19,7 +19,8 @@ The repair connects only that exact tuple to the existing closed
 `INVALID_PERSONAL_SOURCE_VERIFICATION`; unregistered triples remain rejected.
 Canonical wire, hashing, key validity, signatures and outer Event checks remain
 unchanged. There is no new protocol, encoder, policy, migration, generated file,
-key enrollment or dependency. The [shared public contract](../../specs/homewalk-demo/v1/native-import-client.md#personal-device-source-and-memory-operations)
+key enrollment or dependency. The shared public contract,
+`specs/homewalk-demo/v1/native-import-client.md`,
 records the tuple, supported signing call and independent receiver prerequisites.
 
 Personal configured-receiver fixtures now construct an unsigned generated Event
@@ -82,3 +83,36 @@ empirical qualification or a real participant teaching. The supported producer
 pair remains 3def75f/29ffae6. The refreshed 92632ec installation is separately
 unsupported; clock/frame/quality and model reports remain unavailable. HUMAN
 testimony stays PROPOSED and distinguishable from qualified observation.
+
+## Review follow-up
+
+At d48e8473, Standards reports one P2 resource-preflight omission and no
+heuristic findings; Spec reports zero findings. The Python signer initially
+reused the closed decoder, which checked field semantics after typed allocation.
+The registered Rust validator also requires descriptor field/packed-item
+preflight before that allocation. A decoder sentinel at the public admission
+boundary reproduces the missing order: 4,097 fields reach the typed parser.
+
+The personal decoder now reuses the existing wire scanner, with only its closed
+descriptor paths and packed-enum item counting added. All old roots remain
+unchanged. The personal descriptor is acyclic with at most three message levels;
+the shared scanner's existing eight-level guard remains within the registered
+32-level ceiling. Nested occurrences and packed items share one 4,096 budget.
+Seven signing tests pass, including independent at-limit/over-limit wires and
+malformed nested/packed input refused before typed payload allocation.
+All 224 Homewalk Python cases pass in 94.600 seconds and all 18 canonical crypto
+cases pass in 0.162 seconds, including frozen Rust aggregate conformance.
+
+Clean d48e8473 root lint failed in 31.134 seconds on a strict MkDocs link outside
+the documentation tree. The report now names that shared source path directly.
+The unchanged peer reproducer passes with the clean d48e8473 installed SDK in
+0.067 seconds, but the reviewed resource repair requires a successor package
+pin. The temporary b92435fd checkout and interpreter have been removed; readback
+shows only the active Engram worktree. The 44-file
+[follow-up archive](../campaigns/persistent-memory/evidence/personal-bridge-signing-preflight-20260915.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/personal-bridge-signing-preflight-20260915.manifest.json)
+retain both review axes, all follow-up terminal receipts, exact source delta,
+package/reproducer evidence, cleanup and the deliberately superseded ad0 full
+receipt. All members were reopened and byte-compared; archive SHA256
+`dfe8981f45478e19de90ec81f88ab189cacf43307fbadcceb58dbae1f33995c9`.
+Final clean root checks, review follow-up and successor publication remain open.

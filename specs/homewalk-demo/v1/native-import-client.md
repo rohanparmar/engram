@@ -718,7 +718,9 @@ reuses `decode_personal_source_verification`: payload version v5, native profile
 `homewalk-3def75f-personal-verification/v1`, personal document roles and native
 authentication NOT_CONFIGURED remain closed. Invalid payloads raise
 `IntegrityError("INVALID_PERSONAL_SOURCE_VERIFICATION")`; other schema triples
-remain `UNREGISTERED_SCHEMA`. Source-policy registration, current BRIDGE role
+remain `UNREGISTERED_SCHEMA`. The existing wire scanner checks the closed
+personal descriptor and the registered 4,096 field/packed-item budget before
+typed payload decoding. Source-policy registration, current BRIDGE role
 and controller authority are receiver checks. Signing grants none of them.
 This addition does not select a refreshed 92632ec installation or qualify clocks,
 coordinate frames, model outputs or physical observations.

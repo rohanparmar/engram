@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -16,6 +17,7 @@ from engram.crypto import (
     verify,
 )
 from engram.homewalk_ingest import decode_personal_source_verification
+from engram.homewalk_demo import ContractError
 from engram.v1.event_pb2 import EventEnvelope
 from engram.v1.homewalk_ingest_pb2 import HomewalkSourceVerification
 
@@ -45,6 +47,47 @@ def unsigned_personal_source_event():
 
 
 class PersonalSourceSigning(unittest.TestCase):
+    def test_registered_field_budget_is_checked_before_typed_payload_allocation(self):
+        event = unsigned_personal_source_event()
+        # Independent wire: 4097 occurrences of imported_revision (field 5).
+        # The decoder sentinel observes the registered allocation boundary, not
+        # a parser implementation; this is not a valid semantic assertion.
+        event.payload.value = b"\x28\x01" * 4097
+        with patch.object(
+            HomewalkSourceVerification,
+            "FromString",
+            side_effect=AssertionError("typed payload allocation preceded resource refusal"),
+        ) as decode:
+            with self.assertRaises(IntegrityError) as caught:
+                admit_event_wire(event.SerializeToString(deterministic=True))
+            self.assertEqual(caught.exception.code, "INVALID_PERSONAL_SOURCE_VERIFICATION")
+            decode.assert_not_called()
+
+    def test_field_and_packed_item_limits_include_nested_messages(self):
+        # Hand-encoded descriptor fields. The collection may reach typed
+        # semantic validation at 4096 total occurrences, never at 4097.
+        for name, wire, reaches_decoder in (
+            ("root_at_limit", b"\x28\x01" * 4096, True),
+            ("nested_at_limit", b"\x42\xfe\x3f" + b"\x08\x01" * 4095, True),
+            ("nested_over_limit", b"\x42\x80\x40" + b"\x08\x01" * 4096, False),
+            ("packed_at_limit", b"\x9a\x01\xff\x1f" + b"\x01" * 4095, True),
+            ("packed_over_limit", b"\x9a\x01\x80\x20" + b"\x01" * 4096, False),
+            ("truncated_packed_varint", b"\x9a\x01\x01\x80", False),
+            ("unknown_nested_field", b"\x42\x03\x98\x06\x01", False),
+        ):
+            with self.subTest(name=name):
+                event = unsigned_personal_source_event()
+                event.payload.value = wire
+                with patch.object(
+                    HomewalkSourceVerification,
+                    "FromString",
+                    side_effect=ContractError("invalid_argument"),
+                ) as decode:
+                    with self.assertRaises(IntegrityError) as caught:
+                        admit_event_wire(event.SerializeToString(deterministic=True))
+                    self.assertEqual(caught.exception.code, "INVALID_PERSONAL_SOURCE_VERIFICATION")
+                    self.assertEqual(decode.call_count, int(reaches_decoder))
+
     def test_public_signer_preserves_registered_personal_assertion(self):
         event = unsigned_personal_source_event()
         original = event.payload.value
