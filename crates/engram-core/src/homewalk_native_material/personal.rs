@@ -63,7 +63,7 @@ pub fn verify_personal_material(
         inputs,
         limits,
         decode_personal_source_verification,
-        ManifestValidationInputs::personal_29ffae6(),
+        &ManifestValidationInputs::personal_29ffae6(),
     )
 }
 
@@ -78,7 +78,7 @@ pub fn verify_personal_b830c82_material(
         inputs,
         limits,
         decode_personal_b830c82_source_verification,
-        ManifestValidationInputs::personal_b830c82(),
+        &ManifestValidationInputs::personal_b830c82(),
     )
 }
 
@@ -91,7 +91,7 @@ fn verify_personal_with_profile(
         crate::proto::HomewalkSourceVerification,
         crate::homewalk_demo::ContractError,
     >,
-    pins: ManifestValidationInputs,
+    pins: &ManifestValidationInputs,
 ) -> Result<PersonalMaterialConsistency, NativeMaterialError> {
     let bytes = MaterialBytes {
         assertion_wire: inputs.assertion_wire,
@@ -113,7 +113,7 @@ fn verify_personal_with_profile(
         bytes,
         limits,
         assertion,
-        ManifestProfile::Personal(&policy, &pins),
+        ManifestProfile::Personal(&policy, pins),
         inputs.authentication,
     )?;
     let privacy_sha256 = verify_personal_privacy(

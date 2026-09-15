@@ -398,7 +398,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_material/personal.rs",
-      "sha256": "e37b74d941fe54af971d7b1d1cfdca4f76124c0b877d41234df225c9a5167854"
+      "sha256": "9d3e4c509f3a3195209406c6f09ad3a8b8fd11109f0af777d18f1a92ea64dee6"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_observations.rs",

@@ -17356,3 +17356,15 @@ public pair, compatibility, provenance and remaining evidence. Final clean-pin
 package/root gates/reviews and Homewalk-owned HUMAN/joint LOOP-A/B acceptance
 remain pending. Canonical task statuses are unchanged; measured reports remain
 unavailable and no empirical thresholds or qualification are fabricated.
+
+
+## 2026-09-15 — E-05 b830 material input borrowing
+
+Root lint on clean `832dad12` reached Clippy and refused the new private helper's
+unconsumed by-value manifest-input argument (exit101, 213.113 seconds). The helper
+and its two profile callers now borrow that map, preserving all public and
+validation semantics. The canonical Homewalk manifest is regenerated; formatting
+and focused core-library Clippy pass (68.639 seconds). The initial committed
+Standards/Spec reviews have zero findings; final root gates on the corrected
+source remain pending. The task report retains the earlier invocation's optional
+package-environment failure separately. No Docker resource or worktree was added.
