@@ -17399,3 +17399,33 @@ Applied workflow checks, 149 CI selftests, formatting, strict docs and secret
 checks pass in 46.286 seconds. The verified 21-member timeout evidence archive
 retains the exact failure annotation and source-unchanged local check receipt.
 Expanded-budget hosted root acceptance remains pending.
+
+
+## 2026-09-15 — Release completed PostgreSQL test databases
+
+The user's cleanup instruction and parent 394c274b hosted PostgreSQL ENOSPC
+failure led to a controlled actual-harness reproduction. At clean child 0fe920bc,
+the first completed clone remains when the second case begins, although both
+actual consent cases pass. The same observer passes on parent 394c274b plus the
+bounded cleanup patch: the exact completed clone is dropped only after Cargo
+and both named-case/one-PASS guards succeed. The shared template, failing-case
+diagnostics and whole-container/volume cleanup remain. Source pins differ and
+are recorded explicitly; a prior cross-invocation probe verdict is invalidated.
+
+The controlled RED takes 118.657 seconds, GREEN 248.629 seconds, and the original
+personal public-signer teaching/database-restart test passes in 97.977 seconds.
+Ten resource guards, seven build-identity guards, root formatting, canonical
+manifest, strict docs and secret scan pass in 12.030 seconds. All three observed
+containers and volumes are independently absent after cleanup; one worktree
+remains. The verified 53-member archive has SHA256
+88b38857cd5a8cebcb8c3ce8d0e86ca0b967fc325cb290f6b0646785c1f73ad8.
+E-05-ci-prerequisites-20260915.md records exact source and evidence boundaries.
+
+Both 394c274b and 0fe920bc hosted golden jobs pass at verified equal source trees.
+Their root jobs fail separately: parent PostgreSQL ENOSPC after 268 case starts;
+child Entity-lock observation timeout after 109, without a PostgreSQL ENOSPC
+error. No storage cause is asserted for the child timeout. The child aggregate
+job is unavailable due to a GitHub account billing/spending restriction; no
+account change or denied-job retry was attempted. Successor clean root lint/test
+and committed review remain open. No runtime policy, consent/retention rule,
+test assertion, personal approval scope or task acceptance status changes.

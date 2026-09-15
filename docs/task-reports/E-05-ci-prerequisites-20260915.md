@@ -1,10 +1,11 @@
 # E-05: Hosted validation prerequisites
 
-Status: the original repair was delivered at `d4168c4438f933c4d8f1bb4cd6f4f8f832b8427c`
-after clean ff46 local full validation. Its two final review axes each found zero
-issues. Hosted retries exposed two further test-environment assumptions; the
-bounded follow-up and its local evidence are recorded below. Complete repaired
-hosted jobs and the follow-up's committed reviews remain pending. This repair preserves the
+Status: parent `394c274b7cc5fbf709077ab34f3ab191566d52a3` has zero findings on
+both review axes and a passing hosted golden job. Its hosted root test failed
+with PostgreSQL ENOSPC. The completed-case database cleanup below passes its
+actual lifecycle and database-restart checks; committed review and complete
+successor root lint/test remain pending. Earlier sections preserve historical
+results and their then-pending work. This repair preserves the
 required build checks while the user-assigned Homewalk integration proceeds.
 It does not change canonical task-graph status or the supported producer pair.
 
@@ -159,3 +160,64 @@ prior source reviews and these applied checks. Every member was reopened and
 byte-compared; the existing limited secret detector reports zero findings.
 Archive SHA256: `72660af25349d3d4dc872ab9fcde7290321ed019ee2959454166069209c784c6`. The completed hosted root suite remains
 pending on the expanded budget.
+
+
+## Release each completed acceptance database
+
+The user requested ongoing worktree and Docker cleanup. The expanded-budget
+parent job 104280935100 reached 268 site-ledger cases before PostgreSQL reported
+`No space left on device`; the current-consent case returned HTTP 503 instead
+of 200. Separately, child `0fe920bc` job 104283734327 reached 109 cases before
+timing out while observing the actual Entity lock. That log has no PostgreSQL
+ENOSPC error; storage is not established as the cause of its lock timeout.
+Both pins' golden jobs passed, with the checked-out PR merge trees verified
+equal to their respective source trees. The child aggregate job did not start:
+GitHub reports failed account payments or a spending-limit restriction. No
+account setting was changed and no denied job was retried.
+
+The harness already creates a separate database clone for every case. It now
+runs `dropdb --force` against that exact owned clone only after Cargo exits and
+both the named-case and one-PASS assertions succeed. The shared template remains
+available to later cases. A failed case still reaches the existing diagnostic
+and container/volume cleanup path. Restart cases finish their outage, retained
+state and fresh-read assertions before the clone is dropped. No application
+database, runtime authorization, consent/retention policy, test selector or
+timing assertion changes. Rollback restores the harness line and regenerates
+the shared manifest; the canonical generator produced this manifest change.
+
+The same read-only observer drives the actual two-case harness, verifies the
+same container ID and mounts at both case boundaries, and queries PostgreSQL's
+database catalog. At clean `0fe920bc`, both actual cases pass but the lifecycle
+check fails: completed database 1 still occupies 25,417,407 bytes when database 2
+starts. At parent `394c274b` plus the archived two-file patch, both cases pass
+and only the template and current clone remain. These are different whole-tree
+pins, not identical-tree A/B runs; the shared selected cases are unchanged.
+An earlier live probe crossed two harness invocations, so its retention verdict
+is invalid. Its raw result and explicit invalidation are retained with the
+controlled replacement evidence.
+
+| Check | Observed result |
+| --- | --- |
+| Controlled lifecycle RED at clean 0fe920bc | Expected exit 1, 118.657 s; both real cases PASS, completed clone retained |
+| Controlled lifecycle GREEN at working parent 394c274b | PASS, 248.629 s; both real cases PASS, completed clone absent, template retained |
+| Original personal teaching with installed public signer and actual PostgreSQL restart | PASS, 97.977 s; same cluster and database OID, observed outage and changed postmaster start time |
+| 10 restart-resource guards, 7 build-identity guards, root formatting, manifest verification, strict docs and secret scan | PASS, 12.030 s |
+
+All three observed containers and their volumes are independently absent after
+normal cleanup. Only one Engram worktree remains. The GREEN, restart and guard
+receipts preserve identical before/after working source with diff SHA256
+`cbd0a5dafb218d9fd4ccee7988c62a55f5b609e47a38a9f6c6c21da30697e418`.
+The [53-member archive](../campaigns/persistent-memory/evidence/ci-case-database-cleanup-20260915.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/ci-case-database-cleanup-20260915.manifest.json)
+retain exact commands, source identities, terminal logs, hosted failures,
+observer and cleanup receipts. Every member was reopened and byte-compared;
+the existing secret rules found no high-confidence matches in member text.
+Archive SHA256: `88b38857cd5a8cebcb8c3ce8d0e86ca0b967fc325cb290f6b0646785c1f73ad8`.
+
+No dependencies, licensed source, protocol or generated binding changes are
+introduced. Archived logs identify execution evidence without capture bytes.
+The original material restart uses synthetic Engram HUMAN assertions and does
+not establish Homewalk-owned teaching, joint acceptance or empirical model/
+physical qualification. This narrow cleanup proof does not replace required
+clean successor root lint/test or prove the hosted storage and lock failures
+are resolved. Those full checks and committed review remain open.
