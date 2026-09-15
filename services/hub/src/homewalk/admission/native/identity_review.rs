@@ -23,7 +23,7 @@ use tokio_postgres::IsolationLevel;
 
 impl HomewalkAdmissionStore<'_> {
     /// Consume a separately admitted HUMAN review without changing import bytes.
-    /// The initial path compensates a mistaken SAME and restores UNRESOLVED.
+    /// Compensate one original SAME with UNRESOLVED or a reviewed SAME target.
     /// Canonical IDs are allocated once by the receiver and exact retries reuse them.
     /// # Errors
     /// Refuses unsupported transitions, stale reviews, changed evidence or expired

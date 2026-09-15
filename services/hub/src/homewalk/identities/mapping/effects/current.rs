@@ -37,6 +37,7 @@ impl NativeIdentityMappingOwner {
     pub(crate) async fn lock_identity_reads(
         &self,
         tx: &Transaction<'_>,
+        policy: &SourceAdmissionPolicySnapshot,
         inputs: &[ReviewedNativeIdentity],
     ) -> Result<(), Error> {
         self.lock_identity_inputs(tx, inputs).await?;
@@ -52,13 +53,53 @@ impl NativeIdentityMappingOwner {
                 .candidate
                 .as_ref()
                 .ok_or(Error::InvalidEnvelope)?;
-            if let Some(row) = tx.query_opt("SELECT observed_entity_id FROM engram.homewalk_external_identities WHERE tenant_id=$1 AND site_id=$2 AND producer_namespace=$3 AND purpose=$4 AND source_session_id=$5 AND identity_kind='OBJECT' AND external_identity_id=$6",
-                &[&self.context.tenant_id(), &self.context.site_id(), &self.context.producer_namespace(), &self.context.purpose(), &reference.source_session_id, &input.declaration.external_identity_id]).await.map_err(|_| Error::Database)? {
-                let observed: Uuid = row.get(0);
-                entities.insert(EntityId::from_bytes(*observed.as_bytes()).map_err(|_| Error::Database)?);
-                if input.review.decision == HomewalkReviewDecision::ConfirmSame as i32 {
-                    entities.insert(EntityId::from_bytes(input.review.target_entity_id.as_slice().try_into().map_err(|_| Error::InvalidEnvelope)?).map_err(|_| Error::InvalidEnvelope)?);
-                }
+            let Some(row) = tx.query_opt("SELECT observed_entity_id,identity_id FROM engram.homewalk_external_identities WHERE tenant_id=$1 AND site_id=$2 AND producer_namespace=$3 AND purpose=$4 AND source_session_id=$5 AND identity_kind='OBJECT' AND external_identity_id=$6",
+                &[&self.context.tenant_id(), &self.context.site_id(), &self.context.producer_namespace(), &self.context.purpose(), &reference.source_session_id, &input.declaration.external_identity_id]).await.map_err(|_| Error::Database)? else { continue; };
+            let observed: Uuid = row.get(0);
+            let identity: Uuid = row.get(1);
+            entities
+                .insert(EntityId::from_bytes(*observed.as_bytes()).map_err(|_| Error::Database)?);
+            if input.review.decision == HomewalkReviewDecision::ConfirmSame as i32 {
+                entities.insert(
+                    EntityId::from_bytes(
+                        input
+                            .review
+                            .target_entity_id
+                            .as_slice()
+                            .try_into()
+                            .map_err(|_| Error::InvalidEnvelope)?,
+                    )
+                    .map_err(|_| Error::InvalidEnvelope)?,
+                );
+            }
+            if !input.review.supersedes_review_event_id.is_empty() {
+                continue;
+            }
+            let Some((event, ids)) = self
+                .existing_effect(tx, policy, input, identity, observed)
+                .await?
+            else {
+                continue;
+            };
+            let Some(corrected) = self
+                .retained_correction(tx, policy, input, (event, &ids))
+                .await?
+            else {
+                continue;
+            };
+            if corrected.input.review.decision == HomewalkReviewDecision::ConfirmSame as i32 {
+                entities.insert(
+                    EntityId::from_bytes(
+                        corrected
+                            .input
+                            .review
+                            .target_entity_id
+                            .as_slice()
+                            .try_into()
+                            .map_err(|_| Error::AccessDenied)?,
+                    )
+                    .map_err(|_| Error::AccessDenied)?,
+                );
             }
         }
         lock_entity_projections(tx, entities)
@@ -144,6 +185,76 @@ impl NativeIdentityMappingOwner {
                 return Err(Error::AccessDenied)
             }
         }
+        let (original_state, original_identity, original_hypothesis) = self
+            .read_canonical_mapping(tx, policy, input, observation, retained, (effect_id, &ids))
+            .await?;
+        if count == 2 {
+            if original_state == IdentityCheckState::Current {
+                return Err(Error::AccessDenied);
+            }
+            let corrected = self
+                .read_correction(tx, policy, input, observation, retained, (effect_id, &ids))
+                .await?;
+            if corrected.input.review.decision == HomewalkReviewDecision::ConfirmSame as i32 {
+                return self
+                    .read_canonical_mapping(
+                        tx,
+                        policy,
+                        &corrected.input,
+                        observation,
+                        retained,
+                        (corrected.event_id, &corrected.ids),
+                    )
+                    .await;
+            }
+            let observed =
+                EntityId::from_bytes(*observed.as_bytes()).map_err(|_| Error::Database)?;
+            let projections = lock_entity_projections(tx, [observed])
+                .await
+                .map_err(|_| Error::AccessDenied)?;
+            let source = projections.get(&observed).ok_or(Error::AccessDenied)?;
+            let state =
+                if source.0 == EntityStatus::Unresolved && source.2.is_none() && source.3.is_none()
+                {
+                    IdentityCheckState::Unresolved
+                } else {
+                    IdentityCheckState::NoLongerCurrent
+                };
+            return Ok((state, None, Some(corrected.ids.hypothesis)));
+        }
+        Ok((original_state, original_identity, original_hypothesis))
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "validate the complete source hypothesis, HUMAN resolution, merge and current projections through one shared read"
+    )]
+    pub(super) async fn read_canonical_mapping(
+        &self,
+        tx: &Transaction<'_>,
+        policy: &SourceAdmissionPolicySnapshot,
+        input: &ReviewedNativeIdentity,
+        observation: &NormalizedEvidenceSelection,
+        retained: &RetainedReviews,
+        mapping: (Uuid, &CanonicalIds),
+    ) -> Result<
+        (
+            IdentityCheckState,
+            Option<CurrentNativeIdentity>,
+            Option<Uuid>,
+        ),
+        Error,
+    > {
+        let (effect_id, ids) = mapping;
+        let observed = ids.observed;
+        let decision = HomewalkReviewDecision::try_from(input.review.decision)
+            .map_err(|_| Error::AccessDenied)?;
+        if !matches!(
+            decision,
+            HomewalkReviewDecision::ConfirmNew | HomewalkReviewDecision::ConfirmSame
+        ) {
+            return Err(Error::AccessDenied);
+        }
         let core = |id: Uuid| EntityId::from_bytes(*id.as_bytes()).map_err(|_| Error::Database);
         let resolved = if decision == HomewalkReviewDecision::ConfirmSame {
             Uuid::from_slice(&input.review.target_entity_id).map_err(|_| Error::InvalidEnvelope)?
@@ -191,7 +302,7 @@ impl NativeIdentityMappingOwner {
         } else {
             HumanIdentityOutcome::ConfirmNewEntity
         };
-        let expected_hypothesis = source_hypothesis(input, observation, model_actor, &ids)?;
+        let expected_hypothesis = source_hypothesis(input, observation, model_actor, ids)?;
         let expected_resolution = IdentityResolution::new(
             ResolutionId::from_bytes(*resolution.as_bytes()).map_err(|_| Error::Database)?,
             EventId::from_bytes(*input.review_id.as_bytes()).map_err(|_| Error::Database)?,
@@ -284,29 +395,6 @@ impl NativeIdentityMappingOwner {
             }
             _ => return Err(Error::AccessDenied),
         };
-        if count == 2 {
-            if current {
-                return Err(Error::AccessDenied);
-            }
-            let corrected = self
-                .read_unresolved_correction(
-                    tx,
-                    policy,
-                    input,
-                    observation,
-                    retained,
-                    (effect_id, &ids),
-                )
-                .await?;
-            let state =
-                if source.0 == EntityStatus::Unresolved && source.2.is_none() && source.3.is_none()
-                {
-                    IdentityCheckState::Unresolved
-                } else {
-                    IdentityCheckState::NoLongerCurrent
-                };
-            return Ok((state, None, Some(corrected)));
-        }
         if !current {
             return Ok((
                 IdentityCheckState::NoLongerCurrent,

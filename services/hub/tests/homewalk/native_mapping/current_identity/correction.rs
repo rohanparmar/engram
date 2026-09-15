@@ -34,7 +34,17 @@ async fn pending_correction() -> PendingCorrection {
 }
 
 pub(crate) async fn prepared_correction() -> PendingCorrection {
-    let (all, mut run, original) = ready_same().await;
+    let (all, run, original) = ready_same().await;
+    prepare_correction_review(all, run, original, HomewalkReviewDecision::Unresolved, None).await
+}
+
+async fn prepare_correction_review(
+    all: Value,
+    mut run: Run,
+    original: HomewalkImportReceipt,
+    decision: HomewalkReviewDecision,
+    target: Option<Uuid>,
+) -> PendingCorrection {
     let original_identity = report(&mut run, &original).await.unwrap();
     let current = original_identity.identities()[0].current().unwrap().clone();
     let (request, payloads) = super::super::second_view::second_inputs(
@@ -49,8 +59,8 @@ pub(crate) async fn prepared_correction() -> PendingCorrection {
         .unwrap()
         .review_receipt_event_ids[0];
     let mut correction = HomewalkReviewReceipt::decode(payloads[prior_review].as_slice()).unwrap();
-    correction.decision = HomewalkReviewDecision::Unresolved as i32;
-    correction.target_entity_id.clear();
+    correction.decision = decision as i32;
+    correction.target_entity_id = target.map_or_else(Vec::new, |id| id.as_bytes().to_vec());
     correction.alternative_entity_ids = vec![current.resolved_entity_id().as_bytes().to_vec()];
     correction
         .supersedes_review_event_id
@@ -227,3 +237,9 @@ mod http;
 
 #[path = "correction/evidence.rs"]
 mod evidence;
+
+#[path = "correction/same.rs"]
+pub(crate) mod same;
+
+#[path = "correction/same_adversarial.rs"]
+mod same_adversarial;

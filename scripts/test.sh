@@ -68,6 +68,7 @@ bash tests/homewalk_demo/runtime_logins_postgres.sh
 ./tests/site-ledger/postgres.sh
 ./tests/site-ledger/postgres.sh native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart
 ./tests/site-ledger/postgres.sh native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart
+./tests/site-ledger/postgres.sh native_startup::memory::identity_correction::native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart
 ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart
 if [[ -n "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -n "${ENGRAM_PERSONAL_MANIFEST_VALIDATION:-}" || -n "${ENGRAM_PERSONAL_ORIGINAL_MCAP:-}" ]]; then
   if [[ -z "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -z "${ENGRAM_PERSONAL_MANIFEST_VALIDATION:-}" || -z "${ENGRAM_PERSONAL_ORIGINAL_MCAP:-}" ]]; then

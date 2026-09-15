@@ -3,6 +3,14 @@
 # Sourced by both gates; this file intentionally declares rather than runs cases.
 # shellcheck disable=SC2034
 current_identity_tests=(
+  native_mapping::current_identity::correction::same_adversarial::native_identity_corrected_same_retired_target_rolls_back_compensation
+  native_mapping::current_identity::correction::same_adversarial::native_identity_corrected_same_hidden_target_denies_read_and_retry
+  native_mapping::current_identity::correction::same_adversarial::native_identity_corrected_same_substituted_model_lineage_denies_read_and_retry
+  native_mapping::current_identity::correction::same_adversarial::native_identity_corrected_same_missing_human_evidence_denies_read_and_retry
+  native_mapping::current_identity::correction::same_adversarial::native_identity_corrected_same_canonical_reversal_keeps_retry_historical
+  native_mapping::current_identity::correction::same_adversarial::native_identity_corrected_same_read_locks_new_target_before_original_pair
+  native_mapping::current_identity::correction::same_adversarial::native_identity_corrected_same_write_locks_new_target_before_original_pair
+  native_mapping::current_identity::correction::same::native_identity_corrected_same_selects_other_known_object_without_rewriting_history
   native_mapping::current_identity::correction::evidence::native_identity_correction_substituted_split_evidence_denies_read_and_retry
   native_mapping::current_identity::correction::evidence::native_identity_correction_retry_missing_human_evidence_refuses_without_repair
   native_mapping::current_identity::correction::evidence::native_identity_correction_missing_human_evidence_refuses_without_repair

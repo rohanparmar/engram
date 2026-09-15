@@ -104,10 +104,12 @@ paths:
         evidence access, and the retained correction author's current REVIEW
         grant. Authenticate the controller before interpreting path or body.
         The HUMAN HomewalkReviewReceipt must already be admitted through the
-        existing review route. The supported transition reverses one original
-        confirmed-SAME mapping to UNRESOLVED through canonical compensating
-        history, keeping its original observed Entity, acquisition, MODEL
-        assessment, import command and receipt. The correction must name the
+        existing review route. The supported correction reverses one original
+        confirmed-SAME mapping and resolves it to UNRESOLVED or another known
+        target from the retained MODEL distribution through canonical
+        compensating history, keeping its original observed Entity, acquisition,
+        MODEL assessment, import command and receipt. A corrected SAME appends
+        a new HUMAN resolution and merge to the selected target. The correction must name the
         exact preceding review and original evidence selection. CONFIRM_NEW,
         additional correction cycles and other transitions remain unsupported.
         This response is a canonical mapping receipt, not import COMPLETE,

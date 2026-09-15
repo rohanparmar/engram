@@ -15,13 +15,14 @@ image_restart_selector="native_startup::source_import::image_teaching::original_
 personal_restart_selector="native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart"
 correction_restart_selector="native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart"
 native_identity_restart_selector="native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart"
+native_same_restart_selector="native_startup::memory::identity_correction::native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart"
 restart_owner=""
 restart_descriptor=""
 build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
-  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$correction_restart_selector" || "$selected" == "$native_identity_restart_selector" ]]; then
+  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$correction_restart_selector" || "$selected" == "$native_identity_restart_selector" || "$selected" == "$native_same_restart_selector" ]]; then
     (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
     restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
     restart_volume="${restart_owner}-data"
@@ -266,6 +267,7 @@ test_target_for() {
       |native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart \
       |native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart \
       |native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart \
+      |native_startup::memory::identity_correction::native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart \
       |native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies \
       |native_startup::operator::operator_registers_explicit_local_scope_without_policy_or_consent \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
@@ -506,12 +508,12 @@ cleanup() {
     docker logs --tail 200 "$container" >&2 || true
   fi
   if [[ -z "$restart_owner" ]]; then
-    docker rm --force "$container" >/dev/null 2>&1 || true
+    docker rm --force --volumes "$container" >/dev/null 2>&1 || true
   else
     cleanup_id="$(docker inspect --format '{{.Id}}' "$container" 2>/dev/null || true)"
     cleanup_label="$(docker inspect --format '{{index .Config.Labels "org.engram.native-db-restart"}}' "$container" 2>/dev/null || true)"
     if [[ -n "$cleanup_id" && "$cleanup_label" == "$restart_owner" && ( -z "${restart_id:-}" || "$cleanup_id" == "$restart_id" ) ]]; then
-      if docker rm --force "$cleanup_id" >/dev/null 2>&1; then
+      if docker rm --force --volumes "$cleanup_id" >/dev/null 2>&1; then
         printf 'Removed owned restart container: %s\n' "$cleanup_id"
       else
         printf 'Owned restart container removal failed\n' >&2

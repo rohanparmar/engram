@@ -324,7 +324,11 @@ async fn native_current_identity_revoked_controller_cannot_reuse_previous_positi
     );
 }
 
-async fn blocked_backend(observer: &tokio_postgres::Client, blockers: &[i32], exclude: i32) -> i32 {
+pub(super) async fn blocked_backend(
+    observer: &tokio_postgres::Client,
+    blockers: &[i32],
+    exclude: i32,
+) -> i32 {
     tokio::time::timeout(std::time::Duration::from_secs(3), async {
         loop {
             if let Some(row) = observer
@@ -398,7 +402,7 @@ async fn native_current_identity_waiting_behind_canonical_reversal_cannot_return
     );
 }
 
-async fn hostile_entity_projection(entity: Uuid, hidden: bool) {
+pub(super) async fn hostile_entity_projection(entity: Uuid, hidden: bool) {
     // Negative storage controls only: never create an accepted qualification row.
     // Restore all user triggers before the real least-privilege Hub read.
     let mut admin = super::super::super::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;

@@ -44,7 +44,7 @@ def consume_native_identity_review(
     previous_mapping_wire,
     timeout_seconds=35.0,
 ):
-    """Reverse an original SAME to UNRESOLVED; retry the same IDs after unknown outcome.
+    """Correct an original SAME; retry the same IDs after unknown outcome.
 
     The review body and previous mapping are caller expectations, not signed
     Events or grants. The HUMAN Event must already be admitted through REVIEW.
@@ -57,7 +57,8 @@ def consume_native_identity_review(
         review = decode_review_receipt(review_receipt_wire)
         previous = decode_entity_mapping(previous_mapping_wire)
         if (
-            review.decision != HOMEWALK_REVIEW_DECISION_UNRESOLVED
+            review.decision
+            not in (HOMEWALK_REVIEW_DECISION_UNRESOLVED, HOMEWALK_REVIEW_DECISION_CONFIRM_SAME)
             or previous.resolution != HOMEWALK_REVIEW_DECISION_CONFIRM_SAME
             or previous.supersedes_mapping_receipt_event_id
             or previous.review_event_ids != [review.supersedes_review_event_id]

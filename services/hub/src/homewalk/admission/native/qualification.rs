@@ -268,7 +268,9 @@ impl NativeImportOwner {
         normalized: Option<&NormalizedIdentityEvidence>,
     ) -> Result<Vec<CandidateIdentityCheck>, Error> {
         if let Some(owner) = &self.mappings {
-            owner.lock_identity_reads(attempt.tx, inputs).await?;
+            owner
+                .lock_identity_reads(attempt.tx, attempt.policy, inputs)
+                .await?;
         }
         let mut checks = Vec::new();
         for input in inputs {

@@ -65,24 +65,36 @@ async fn admit_review(process: &Process, secret: &str, signed: &[u8], review: Uu
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "installed SDK and real receiver binary against dedicated disposable PostgreSQL"]
 async fn native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart() {
-    Box::pin(journey(false)).await;
+    Box::pin(journey(false, false)).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "actual database process restart requires a single-selector owned container and volume"]
 async fn native_identity_sdk_reconciles_after_committed_loss_and_database_restart() {
-    Box::pin(journey(true)).await;
+    Box::pin(journey(true, false)).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "actual database process restart requires a single-selector owned container and volume"]
+async fn native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart() {
+    Box::pin(journey(true, true)).await;
 }
 
 #[allow(
     clippy::too_many_lines,
     reason = "keep committed loss, installed callers and actual cold receiver in one ordered acceptance"
 )]
-async fn journey(restart_database: bool) {
+async fn journey(restart_database: bool, corrected_same: bool) {
     let cli = tokio::task::spawn_blocking(client::install_cli)
         .await
         .unwrap();
-    let pending = native_mapping::current_identity::correction::prepared_correction().await;
+    let pending = if corrected_same {
+        native_mapping::current_identity::correction::same::prepared_same()
+            .await
+            .0
+    } else {
+        native_mapping::current_identity::correction::prepared_correction().await
+    };
     let (all, run, original) = (pending.all, pending.run, pending.original);
     let configuration =
         StartupFiles::from_material(&all, &run.directory.0, &run.document_manifest).await;
@@ -153,7 +165,11 @@ async fn journey(restart_database: bool) {
     let mapping = HomewalkEntityMapping::decode(exact.as_slice()).unwrap();
     assert_eq!(
         mapping.resolution,
-        HomewalkReviewDecision::Unresolved as i32
+        if corrected_same {
+            HomewalkReviewDecision::ConfirmSame
+        } else {
+            HomewalkReviewDecision::Unresolved
+        } as i32
     );
     assert_eq!(
         mapping.observed_entity_id,
@@ -234,5 +250,5 @@ async fn journey(restart_database: bool) {
     );
     assert_eq!(client::inventory(&admin).await, before_denial);
     configuration.assert_redacted(&restarted.stop());
-    println!("native_identity_sdk=installed; review=public_admission; lost_response=committed; retry=exact; receiver_restart=observed; database_restart={restart_database}; revoked={revoked_kind}:403; inputs=synthetic");
+    println!("native_identity_sdk=installed; review=public_admission; corrected_same={corrected_same}; lost_response=committed; retry=exact; receiver_restart=observed; database_restart={restart_database}; revoked={revoked_kind}:403; inputs=synthetic");
 }

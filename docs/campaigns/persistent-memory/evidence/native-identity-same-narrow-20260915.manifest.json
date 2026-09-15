@@ -1,0 +1,784 @@
+{
+  "schema": "engram.local-evidence-archive/v1",
+  "source_base": "9ade08b8257e5e547d5f23b0d7c0c5c54e7dc706",
+  "source_status": "staged WIP; each run retains exact source digest and terminal result",
+  "scope": "Native corrected SAME narrow tests and owned Docker resource cleanup; synthetic source evidence, not physical qualification or joint acceptance",
+  "files": [
+    {
+      "path": "additional-gates/identity-same-restart-ownership-20260915-config.json",
+      "sha256": "b4f236dc8b688bd7b2bb9f091ac97a8978abb0f5bd31f455148d10da50cb6838",
+      "size": 1990
+    },
+    {
+      "path": "additional-gates/identity-same-restart-ownership-20260915.json",
+      "sha256": "75c145a262fd11ddb69a79fe2b80c7b234e01c9baf185e98f98e78685684fa6e",
+      "size": 3915
+    },
+    {
+      "path": "additional-gates/identity-same-restart-ownership-20260915.log",
+      "sha256": "f90205cbd4fdd781cd1743acb491bbf8107bba0a826706e16eea68607db679c8",
+      "size": 109
+    },
+    {
+      "path": "additional-gates/identity-same-sdk-expanded-20260915-config.json",
+      "sha256": "994aa10bb4a0c60a76a02c8068df240b38b34af2294497a14108bc5fac89b7af",
+      "size": 2076
+    },
+    {
+      "path": "additional-gates/identity-same-sdk-expanded-20260915.json",
+      "sha256": "9f06396621fd9743371932407f561e834c216c51f81156b88b2c9a59e989543f",
+      "size": 3949
+    },
+    {
+      "path": "additional-gates/identity-same-sdk-expanded-20260915.log",
+      "sha256": "11550d819c312c5acbe57929941b7f0e2f8701f7f165245e1b53ec53291768e8",
+      "size": 854
+    },
+    {
+      "path": "canonical-green-attempt1/engram-identity-same-canonical-green-attempt1-20260915-cleanup.json",
+      "sha256": "c2e8e6dc5b6284bac29286b694333cf0586f44c5aa9b682b7b42048522f9767d",
+      "size": 983
+    },
+    {
+      "path": "canonical-green-attempt1/engram-identity-same-canonical-green-attempt1-20260915-owned.json",
+      "sha256": "ab6f2ec8372163e67cc8a41063c1a39dd5fe8cae2402239eab8af56ac25ecb0a",
+      "size": 1061
+    },
+    {
+      "path": "canonical-green-attempt1/identity-same-canonical-green-attempt1-20260915-config.json",
+      "sha256": "6222c3f15739130d2ea482e49c33f9eafcd009970d09481d9a96e81fa29ceae5",
+      "size": 2148
+    },
+    {
+      "path": "canonical-green-attempt1/identity-same-canonical-green-attempt1-20260915.json",
+      "sha256": "6b466a7fd3e7dd5d1294b1866db3eccb901f80a03c14f0d9e4e02905f1ef21ff",
+      "size": 3457
+    },
+    {
+      "path": "canonical-green-attempt1/identity-same-canonical-green-attempt1-20260915.log",
+      "sha256": "b180bf0a31ee29db0cd70d5bc72c0083f778ae97b7a26c058daa2a88b4310be5",
+      "size": 4147
+    },
+    {
+      "path": "canonical-green-attempt1/source-manifest.json",
+      "sha256": "bc68793d5ec6baa19d95922861245af72599dbb80ee5b939b2f6960162420f9e",
+      "size": 3506
+    },
+    {
+      "path": "canonical-green-attempt1/source/python/engram/homewalk_identity_client.py",
+      "sha256": "f7ba6a7b356a85b85a17acd5b0ff0a794799f0c7818d1486fbdf50ba7513b052",
+      "size": 4059
+    },
+    {
+      "path": "canonical-green-attempt1/source/services/hub/src/homewalk/admission/native/identity_review.rs",
+      "sha256": "c76d9662669abc323d81e65c2e8995acc9d0a7b2d35cdba4bcff7d48252c7a44",
+      "size": 9146
+    },
+    {
+      "path": "canonical-green-attempt1/source/services/hub/src/homewalk/admission/native/qualification.rs",
+      "sha256": "47c19880b7478a8e0a799b9a2ed93aad7d1edb3bdde8a7b0a4d43d8d54852171",
+      "size": 12440
+    },
+    {
+      "path": "canonical-green-attempt1/source/services/hub/src/homewalk/identities/mapping/effects/correction.rs",
+      "sha256": "5405964fe94016d561611aed9f2774abdf60dd431cee3fdabc6c7a894e8c9ffc",
+      "size": 16356
+    },
+    {
+      "path": "canonical-green-attempt1/source/services/hub/src/homewalk/identities/mapping/effects/current.rs",
+      "sha256": "4e943fef577d641e42cf6d36193ce2397ba1bbcd5bd4489866a39fa3fb6a66df",
+      "size": 18072
+    },
+    {
+      "path": "canonical-green-attempt1/source/services/hub/tests/homewalk/native_mapping/current_identity/correction.rs",
+      "sha256": "c697cc9e96b77f3332af0e61b2161903de9a6bb97db98e8f1f85d85e2b41acf8",
+      "size": 7685
+    },
+    {
+      "path": "canonical-green-attempt1/source/services/hub/tests/homewalk/native_mapping/current_identity/correction/same.rs",
+      "sha256": "afe5852b8c5bb1f40be721b44ed331b7c7f61d1c3b346250a4557792f0e21af9",
+      "size": 8154
+    },
+    {
+      "path": "canonical-green-attempt1/source/services/hub/tests/homewalk/native_mapping/second_view.rs",
+      "sha256": "ca01080353f09713bb755704852aab912dbdb63e40280201bd66f728708ac028",
+      "size": 14476
+    },
+    {
+      "path": "canonical-green-attempt1/source/specs/homewalk-demo/v1/manifest.json",
+      "sha256": "d05746d3f68e72eaee7d7f5382f7dbc3d506ec66c2db3cf21859d0033952b2c5",
+      "size": 116057
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/action_loop_api.sh",
+      "sha256": "9a4acfd3c1da54949023eec9b7518b01cd001c0072698aeb165790be875480b2",
+      "size": 27133
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/database_migrations.sh",
+      "sha256": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+      "size": 42736
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/entity_claims_prototype.sh",
+      "sha256": "8a375d2347a62fcd6db02e61559ccb490164914c448334478f0ef66e9c35346f",
+      "size": 17268
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/homewalk_demo/current_consent_postgres.sh",
+      "sha256": "947f4162f0df52cea2e11a3d1ad1e1cbe8dfff179a90b6939c92f5dafb3f9522",
+      "size": 2947
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/homewalk_demo/current_identity_cases.sh",
+      "sha256": "6281800818ada2e2f0f449c51e0c51f3af627b6a3fb633cedd1bd7aefa082d72",
+      "size": 5455
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/homewalk_demo/generate_manifest.py",
+      "sha256": "dd75f8dd89672c4c439847a9e0478a627159decc204737faf22bce2dd3b109b2",
+      "size": 44152
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/homewalk_demo/native_import_postgres.sh",
+      "sha256": "627729b32c2e849a2674ac61c06f51242e170046671b7024706ddd1db4cfdfde",
+      "size": 2915
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/homewalk_demo/projection_guard_postgres.sh",
+      "sha256": "27a88bc629c03e931facb8bf181611b79602b5d1b7b5b2c81f510bc66429c117",
+      "size": 3908
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/homewalk_demo/runtime_logins_postgres.sh",
+      "sha256": "d8fb6b9f768a2b602076099ac02aa8c4f8ee8b8596ab811488240c512df5aba8",
+      "size": 3645
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/homewalk_demo/test_identity_client.py",
+      "sha256": "55d684ba5dff2e516791065dbe55c636ba0e9e5be76b935d157d992d26676072",
+      "size": 9749
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/memory_compile_api.sh",
+      "sha256": "783f20f4630c90375cf31820b2c5c7ca4b7474864d5677270f5bd3908b95854e",
+      "size": 22722
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/ownership_projection_api.sh",
+      "sha256": "281c55eb4072627b17e9b86aea7cfb02970401fab179527906d273fb2f1ffbcf",
+      "size": 15805
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/site-ledger/append_events_prototype.sh",
+      "sha256": "e666e78999796c164e8180459eb1b5d0416e7fad3fa40785bd5f90a222c1a5e0",
+      "size": 5928
+    },
+    {
+      "path": "canonical-green-attempt1/source/tests/site-ledger/postgres.sh",
+      "sha256": "9e1b4161edeacb6ac3ffb94daca4017513410a75e839b46c012d85189a1043cf",
+      "size": 86665
+    },
+    {
+      "path": "canonical-red-checkpoint.json",
+      "sha256": "53491558db8aa6b43f08e334c686e0ade719f0a959180e54c80af69c8950e70e",
+      "size": 2214
+    },
+    {
+      "path": "canonical-red-evidence/engram-identity-same-canonical-red-20260915-cleanup.json",
+      "sha256": "abb57643732a7da4cf4398b979352b0d684d7da8e8c495eb59f00bf2dac38b87",
+      "size": 2177
+    },
+    {
+      "path": "canonical-red-evidence/engram-identity-same-canonical-red-20260915-owned.json",
+      "sha256": "b79109c7ec265b087b0cc91b974245be949d412db10f0cf2a5ab9ed6032d719a",
+      "size": 1050
+    },
+    {
+      "path": "canonical-red-evidence/engram-identity-same-canonical-red-sorted-20260915-cleanup.json",
+      "sha256": "3f072bce3131c27ea720c66c0d87b20469cfa8b50c95807d5b4bd5b226525fa3",
+      "size": 2184
+    },
+    {
+      "path": "canonical-red-evidence/engram-identity-same-canonical-red-sorted-20260915-owned.json",
+      "sha256": "c002625ebeffbcaf2dd42525db910c2ac98f96adbea2f26f87cd046406cfddf2",
+      "size": 1056
+    },
+    {
+      "path": "canonical-red-evidence/identity-same-canonical-red-20260915-config.json",
+      "sha256": "6e188a4529553afac8aa867502d6042abbd510c1d04b2662fed19a3a6cdcd479",
+      "size": 2126
+    },
+    {
+      "path": "canonical-red-evidence/identity-same-canonical-red-20260915.json",
+      "sha256": "e8c778e5f5c021b565a1a403e41c7ccf3ad3ef85d436ae0cc6f817f64714ea6b",
+      "size": 2004
+    },
+    {
+      "path": "canonical-red-evidence/identity-same-canonical-red-20260915.log",
+      "sha256": "362f27724f6448b0573d9aea2e563602ed8d2509a1ffa2cbbe97fb0135ee095d",
+      "size": 20536
+    },
+    {
+      "path": "canonical-red-evidence/identity-same-canonical-red-sorted-20260915-config.json",
+      "sha256": "bf719b428f37f4707b70334bbdb3f7b6eacebcd33976cb722fc70492935014b9",
+      "size": 2140
+    },
+    {
+      "path": "canonical-red-evidence/identity-same-canonical-red-sorted-20260915.json",
+      "sha256": "19ae9e1ca3fe5289d79aabd21d279b07c09dc9c89cec2c542ccb1d45e863ecfb",
+      "size": 2002
+    },
+    {
+      "path": "canonical-red-evidence/identity-same-canonical-red-sorted-20260915.log",
+      "sha256": "871020edb175a94304f7b7c1613694549016fb127e5a938bbe6094fbdf977724",
+      "size": 16483
+    },
+    {
+      "path": "canonical-red-source-20260915/python/engram/homewalk_identity_client.py",
+      "sha256": "f7ba6a7b356a85b85a17acd5b0ff0a794799f0c7818d1486fbdf50ba7513b052",
+      "size": 4059
+    },
+    {
+      "path": "canonical-red-source-20260915/services/hub/tests/homewalk/native_mapping/current_identity/correction.rs",
+      "sha256": "c697cc9e96b77f3332af0e61b2161903de9a6bb97db98e8f1f85d85e2b41acf8",
+      "size": 7685
+    },
+    {
+      "path": "canonical-red-source-20260915/services/hub/tests/homewalk/native_mapping/current_identity/correction/same.rs",
+      "sha256": "e6646f54b9adaf56428cf6c420a3b0acd531c2e5395e50d52a29f59f0bc65745",
+      "size": 8198
+    },
+    {
+      "path": "canonical-red-source-20260915/services/hub/tests/homewalk/native_mapping/second_view.rs",
+      "sha256": "0a0ec39c0d8cb7157ebfe61a363ba32902026ad5cb9865d43f062a1897d8bd0b",
+      "size": 14476
+    },
+    {
+      "path": "canonical-red-source-20260915/specs/homewalk-demo/v1/manifest.json",
+      "sha256": "a634795aae23dfa49f0830821326ed68396f6cb2ff03964581bf76956422800a",
+      "size": 116057
+    },
+    {
+      "path": "canonical-red-source-20260915/tests/homewalk_demo/current_identity_cases.sh",
+      "sha256": "6281800818ada2e2f0f449c51e0c51f3af627b6a3fb633cedd1bd7aefa082d72",
+      "size": 5455
+    },
+    {
+      "path": "canonical-red-source-20260915/tests/homewalk_demo/generate_manifest.py",
+      "sha256": "dd75f8dd89672c4c439847a9e0478a627159decc204737faf22bce2dd3b109b2",
+      "size": 44152
+    },
+    {
+      "path": "canonical-red-source-20260915/tests/homewalk_demo/test_identity_client.py",
+      "sha256": "697a7c92b8bb7170d606f6091dde237ff0d87ae0d24587442bfa26d4e58dbbf0",
+      "size": 9719
+    },
+    {
+      "path": "correction-regression-green/engram-identity-same-correction-regression-attempt2-20260915-cleanup.json",
+      "sha256": "bc6c02c4a36a5e004a83b4b1f52a2a1059e26b2630f1d8a18636ed190ada4e4f",
+      "size": 995
+    },
+    {
+      "path": "correction-regression-green/engram-identity-same-correction-regression-attempt2-20260915-owned.json",
+      "sha256": "d18d707b9a35c2dfea12b08dbf5c9d2addd55546fabd742fbfed38824f627a1a",
+      "size": 1067
+    },
+    {
+      "path": "correction-regression-green/exact-passes.json",
+      "sha256": "87333c94b30f05cd636bc5722659fb0c6bf17c70861b42084dd816df67aa652f",
+      "size": 1965
+    },
+    {
+      "path": "correction-regression-green/identity-same-correction-regression-attempt2-20260915-config.json",
+      "sha256": "fa4e5bc26459758b0997024c60d35446f1940776b02edf8ac1e860f52a44a9a9",
+      "size": 3849
+    },
+    {
+      "path": "correction-regression-green/identity-same-correction-regression-attempt2-20260915.json",
+      "sha256": "9da1fc7869081eb411b4aad43affb3293d3a137aa833875758e3b7e0e814439e",
+      "size": 5751
+    },
+    {
+      "path": "correction-regression-green/identity-same-correction-regression-attempt2-20260915.log",
+      "sha256": "d053f86f43de96daf3f7ce0bd43f067491bb5bb2765f633578072cf652367e1d",
+      "size": 13011
+    },
+    {
+      "path": "correction-regression-green/source-manifest.json",
+      "sha256": "f5505430ba8f9893ed16158254d5e133c1d401fcc422c7f14cdb798fd0021845",
+      "size": 4313
+    },
+    {
+      "path": "correction-regression-green/source/python/engram/homewalk_identity_client.py",
+      "sha256": "f7ba6a7b356a85b85a17acd5b0ff0a794799f0c7818d1486fbdf50ba7513b052",
+      "size": 4059
+    },
+    {
+      "path": "correction-regression-green/source/scripts/test.sh",
+      "sha256": "9aa3f6b03b0ada8a3e25dd8f62f8d1a8c3bd00401b24bda00d3d73a38637a297",
+      "size": 6770
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/src/homewalk/admission/native/identity_review.rs",
+      "sha256": "c76d9662669abc323d81e65c2e8995acc9d0a7b2d35cdba4bcff7d48252c7a44",
+      "size": 9146
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/src/homewalk/admission/native/qualification.rs",
+      "sha256": "47c19880b7478a8e0a799b9a2ed93aad7d1edb3bdde8a7b0a4d43d8d54852171",
+      "size": 12440
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/src/homewalk/identities/mapping/effects/correction.rs",
+      "sha256": "5405964fe94016d561611aed9f2774abdf60dd431cee3fdabc6c7a894e8c9ffc",
+      "size": 16356
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/src/homewalk/identities/mapping/effects/current.rs",
+      "sha256": "4e943fef577d641e42cf6d36193ce2397ba1bbcd5bd4489866a39fa3fb6a66df",
+      "size": 18072
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/tests/homewalk/native_mapping/current_identity/adversarial.rs",
+      "sha256": "19169e219267a52fb0c5fe697c109f6782a2ff7ccdfc035b5307852d041be9cf",
+      "size": 25556
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/tests/homewalk/native_mapping/current_identity/correction.rs",
+      "sha256": "6eaa780635c1132e30f508c89912d065217c4ed2175930ed20ba7b806c17890c",
+      "size": 7762
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/tests/homewalk/native_mapping/current_identity/correction/same.rs",
+      "sha256": "25509ca4ad225d19099af78cfd86f06287a12fcb8dc7dbe428e3eeb0a74e93b0",
+      "size": 8826
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/tests/homewalk/native_mapping/current_identity/correction/same_adversarial.rs",
+      "sha256": "267e7529bc52bff8dd15cb5ca8cf53e54e541509cf0c21b70bc3b494b4453ea4",
+      "size": 11894
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/tests/homewalk/native_mapping/second_view.rs",
+      "sha256": "ca01080353f09713bb755704852aab912dbdb63e40280201bd66f728708ac028",
+      "size": 14476
+    },
+    {
+      "path": "correction-regression-green/source/services/hub/tests/homewalk/native_startup/memory/identity_correction.rs",
+      "sha256": "fa9a27c918439a514373c0a335f0c07babfb38594e13a9b4103a48e5229b1331",
+      "size": 10109
+    },
+    {
+      "path": "correction-regression-green/source/specs/homewalk-demo/v1/manifest.json",
+      "sha256": "a1b12c286d1f5ccdfd08950ad0e21dc984e2650c899c36d80ebec7a884a59ec5",
+      "size": 116261
+    },
+    {
+      "path": "correction-regression-green/source/tests/action_loop_api.sh",
+      "sha256": "9a4acfd3c1da54949023eec9b7518b01cd001c0072698aeb165790be875480b2",
+      "size": 27133
+    },
+    {
+      "path": "correction-regression-green/source/tests/database_migrations.sh",
+      "sha256": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+      "size": 42736
+    },
+    {
+      "path": "correction-regression-green/source/tests/entity_claims_prototype.sh",
+      "sha256": "8a375d2347a62fcd6db02e61559ccb490164914c448334478f0ef66e9c35346f",
+      "size": 17268
+    },
+    {
+      "path": "correction-regression-green/source/tests/homewalk_demo/current_consent_postgres.sh",
+      "sha256": "947f4162f0df52cea2e11a3d1ad1e1cbe8dfff179a90b6939c92f5dafb3f9522",
+      "size": 2947
+    },
+    {
+      "path": "correction-regression-green/source/tests/homewalk_demo/current_identity_cases.sh",
+      "sha256": "2237b63b23631c0bddaa703b4a69c269a59d590d6724fe30020de50f311378f4",
+      "size": 6431
+    },
+    {
+      "path": "correction-regression-green/source/tests/homewalk_demo/generate_manifest.py",
+      "sha256": "539cff29f37372c858e357bc36559a74edf71e1b260f9fb18dcc1f2abf5b55df",
+      "size": 44250
+    },
+    {
+      "path": "correction-regression-green/source/tests/homewalk_demo/native_import_postgres.sh",
+      "sha256": "627729b32c2e849a2674ac61c06f51242e170046671b7024706ddd1db4cfdfde",
+      "size": 2915
+    },
+    {
+      "path": "correction-regression-green/source/tests/homewalk_demo/projection_guard_postgres.sh",
+      "sha256": "27a88bc629c03e931facb8bf181611b79602b5d1b7b5b2c81f510bc66429c117",
+      "size": 3908
+    },
+    {
+      "path": "correction-regression-green/source/tests/homewalk_demo/runtime_logins_postgres.sh",
+      "sha256": "d8fb6b9f768a2b602076099ac02aa8c4f8ee8b8596ab811488240c512df5aba8",
+      "size": 3645
+    },
+    {
+      "path": "correction-regression-green/source/tests/homewalk_demo/test_identity_client.py",
+      "sha256": "55d684ba5dff2e516791065dbe55c636ba0e9e5be76b935d157d992d26676072",
+      "size": 9749
+    },
+    {
+      "path": "correction-regression-green/source/tests/memory_compile_api.sh",
+      "sha256": "783f20f4630c90375cf31820b2c5c7ca4b7474864d5677270f5bd3908b95854e",
+      "size": 22722
+    },
+    {
+      "path": "correction-regression-green/source/tests/native_db_restart.py",
+      "sha256": "40ba8afebf1da2663c2d0091b8d08a56443dc3d6041c67920dbe1f6526f98db8",
+      "size": 9406
+    },
+    {
+      "path": "correction-regression-green/source/tests/ownership_projection_api.sh",
+      "sha256": "281c55eb4072627b17e9b86aea7cfb02970401fab179527906d273fb2f1ffbcf",
+      "size": 15805
+    },
+    {
+      "path": "correction-regression-green/source/tests/site-ledger/append_events_prototype.sh",
+      "sha256": "e666e78999796c164e8180459eb1b5d0416e7fad3fa40785bd5f90a222c1a5e0",
+      "size": 5928
+    },
+    {
+      "path": "correction-regression-green/source/tests/site-ledger/postgres.sh",
+      "sha256": "16b835443452e03427737ce01f58bbbb0a3a8a0cb6235d97403d83cf60b025b4",
+      "size": 87021
+    },
+    {
+      "path": "database-volume-cleanup/active-probe.py",
+      "sha256": "c8528239f06da3e5fe03f6975bbe2efb1456c16288e8e9e1cf403eda1b3df262",
+      "size": 8814
+    },
+    {
+      "path": "database-volume-cleanup/change-inventory.json",
+      "sha256": "4cfe4997255d50b11400f75a5e3573b2996ed16a60e9cda9124deb643c8878b3",
+      "size": 4639
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-canonical-green-attempt1-20260915-cleanup.json",
+      "sha256": "c2e8e6dc5b6284bac29286b694333cf0586f44c5aa9b682b7b42048522f9767d",
+      "size": 983
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-canonical-green-attempt1-20260915-owned.json",
+      "sha256": "ab6f2ec8372163e67cc8a41063c1a39dd5fe8cae2402239eab8af56ac25ecb0a",
+      "size": 1061
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-correction-regression-attempt1-20260915-cleanup.json",
+      "sha256": "5b02f642b40f0ed93c31cda8f6b4437168080e956eabc7fa5ce4aa277c8fda6e",
+      "size": 995
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-correction-regression-attempt1-20260915-owned.json",
+      "sha256": "de2320eda862ed890a47ea89db93962728b40e5b2e36d0bf82f44bc8b15a4f53",
+      "size": 1067
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-correction-regression-attempt2-20260915-cleanup.json",
+      "sha256": "bc6c02c4a36a5e004a83b4b1f52a2a1059e26b2630f1d8a18636ed190ada4e4f",
+      "size": 995
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-correction-regression-attempt2-20260915-owned.json",
+      "sha256": "d18d707b9a35c2dfea12b08dbf5c9d2addd55546fabd742fbfed38824f627a1a",
+      "size": 1067
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-installed-database-restart-attempt1-20260915-cleanup.json",
+      "sha256": "9ffb01fab2c1dd6640f24bad3adb29a4c807d12a7ea57aa9bb6c862551c18f8b",
+      "size": 985
+    },
+    {
+      "path": "database-volume-cleanup/engram-identity-same-installed-database-restart-attempt1-20260915-owned.json",
+      "sha256": "ee95ae57d6886c432e6c3ec8fa1b8bde4906441806d8fd571534a0ad26165595",
+      "size": 1053
+    },
+    {
+      "path": "database-volume-cleanup/engram-verify-gate-resource-cleanup-20260915.py",
+      "sha256": "58b1655bb0a79434e97ec263e0723fdcd1aa25ccda0d3c9c07ddf27614e8d19b",
+      "size": 2054
+    },
+    {
+      "path": "database-volume-cleanup/fixed-active.json",
+      "sha256": "1b66ba6be5e1cdf000c32a7ee498bed3814f68d67d86a293460cd9f09f323110",
+      "size": 26443
+    },
+    {
+      "path": "database-volume-cleanup/green-probe.py",
+      "sha256": "934318809be5d2c72ab753313bb636318bc0d38c438f6c572a0b7ba74b8330d8",
+      "size": 8009
+    },
+    {
+      "path": "database-volume-cleanup/green.json",
+      "sha256": "110dcb5b01bf3f51c0e4744400a8cc507b19e77b7a6d2d4baee304594da97a47",
+      "size": 287055
+    },
+    {
+      "path": "database-volume-cleanup/old-active.json",
+      "sha256": "b8608baf4bbba10259f85e6f5bee4b5459facc1cfbe36f27ec6b9cbd779fbca5",
+      "size": 29016
+    },
+    {
+      "path": "database-volume-cleanup/postgres-cleanup-summary-four-runs.json",
+      "sha256": "8e0ff48fd16e2212b048a178b3238cbf268fe4936fccbece619131956a3ba78e",
+      "size": 2823
+    },
+    {
+      "path": "database-volume-cleanup/postgres-cleanup-summary.json",
+      "sha256": "00e4434c98fad68124a0fb39a4f999d8be97202409aa03be2722abb24114a4d9",
+      "size": 1985
+    },
+    {
+      "path": "initial-canonical-fixture-failure.json",
+      "sha256": "e0aa3336c579146c9853ca8a6598370d8b29eb1dd615a51d32429e3d4e578260",
+      "size": 746
+    },
+    {
+      "path": "installed-database-restart-green/engram-identity-same-installed-database-restart-attempt1-20260915-cleanup.json",
+      "sha256": "9ffb01fab2c1dd6640f24bad3adb29a4c807d12a7ea57aa9bb6c862551c18f8b",
+      "size": 985
+    },
+    {
+      "path": "installed-database-restart-green/engram-identity-same-installed-database-restart-attempt1-20260915-owned.json",
+      "sha256": "ee95ae57d6886c432e6c3ec8fa1b8bde4906441806d8fd571534a0ad26165595",
+      "size": 1053
+    },
+    {
+      "path": "installed-database-restart-green/identity-same-installed-database-restart-attempt1-20260915-config.json",
+      "sha256": "e157ba09c2e337e28080a7ac555b962744cb0d4d9abf6e3912ee834dcd5f6626",
+      "size": 2167
+    },
+    {
+      "path": "installed-database-restart-green/identity-same-installed-database-restart-attempt1-20260915.json",
+      "sha256": "ea4ea73ff1c641f16e768f0c154d4760e1ff24bb763bcb0a3f5b6404733fd43f",
+      "size": 4057
+    },
+    {
+      "path": "installed-database-restart-green/identity-same-installed-database-restart-attempt1-20260915.log",
+      "sha256": "5803fe1728e0c3805508c910ba7d7e659115f9fa3adbc790d27c2e5380e1c891",
+      "size": 2771
+    },
+    {
+      "path": "installed-database-restart-green/source-manifest.json",
+      "sha256": "f5505430ba8f9893ed16158254d5e133c1d401fcc422c7f14cdb798fd0021845",
+      "size": 4313
+    },
+    {
+      "path": "installed-database-restart-green/source/python/engram/homewalk_identity_client.py",
+      "sha256": "f7ba6a7b356a85b85a17acd5b0ff0a794799f0c7818d1486fbdf50ba7513b052",
+      "size": 4059
+    },
+    {
+      "path": "installed-database-restart-green/source/scripts/test.sh",
+      "sha256": "9aa3f6b03b0ada8a3e25dd8f62f8d1a8c3bd00401b24bda00d3d73a38637a297",
+      "size": 6770
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/src/homewalk/admission/native/identity_review.rs",
+      "sha256": "c76d9662669abc323d81e65c2e8995acc9d0a7b2d35cdba4bcff7d48252c7a44",
+      "size": 9146
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/src/homewalk/admission/native/qualification.rs",
+      "sha256": "47c19880b7478a8e0a799b9a2ed93aad7d1edb3bdde8a7b0a4d43d8d54852171",
+      "size": 12440
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/src/homewalk/identities/mapping/effects/correction.rs",
+      "sha256": "5405964fe94016d561611aed9f2774abdf60dd431cee3fdabc6c7a894e8c9ffc",
+      "size": 16356
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/src/homewalk/identities/mapping/effects/current.rs",
+      "sha256": "4e943fef577d641e42cf6d36193ce2397ba1bbcd5bd4489866a39fa3fb6a66df",
+      "size": 18072
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/tests/homewalk/native_mapping/current_identity/adversarial.rs",
+      "sha256": "19169e219267a52fb0c5fe697c109f6782a2ff7ccdfc035b5307852d041be9cf",
+      "size": 25556
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/tests/homewalk/native_mapping/current_identity/correction.rs",
+      "sha256": "6eaa780635c1132e30f508c89912d065217c4ed2175930ed20ba7b806c17890c",
+      "size": 7762
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/tests/homewalk/native_mapping/current_identity/correction/same.rs",
+      "sha256": "25509ca4ad225d19099af78cfd86f06287a12fcb8dc7dbe428e3eeb0a74e93b0",
+      "size": 8826
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/tests/homewalk/native_mapping/current_identity/correction/same_adversarial.rs",
+      "sha256": "267e7529bc52bff8dd15cb5ca8cf53e54e541509cf0c21b70bc3b494b4453ea4",
+      "size": 11894
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/tests/homewalk/native_mapping/second_view.rs",
+      "sha256": "ca01080353f09713bb755704852aab912dbdb63e40280201bd66f728708ac028",
+      "size": 14476
+    },
+    {
+      "path": "installed-database-restart-green/source/services/hub/tests/homewalk/native_startup/memory/identity_correction.rs",
+      "sha256": "fa9a27c918439a514373c0a335f0c07babfb38594e13a9b4103a48e5229b1331",
+      "size": 10109
+    },
+    {
+      "path": "installed-database-restart-green/source/specs/homewalk-demo/v1/manifest.json",
+      "sha256": "a1b12c286d1f5ccdfd08950ad0e21dc984e2650c899c36d80ebec7a884a59ec5",
+      "size": 116261
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/action_loop_api.sh",
+      "sha256": "9a4acfd3c1da54949023eec9b7518b01cd001c0072698aeb165790be875480b2",
+      "size": 27133
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/database_migrations.sh",
+      "sha256": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+      "size": 42736
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/entity_claims_prototype.sh",
+      "sha256": "8a375d2347a62fcd6db02e61559ccb490164914c448334478f0ef66e9c35346f",
+      "size": 17268
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/homewalk_demo/current_consent_postgres.sh",
+      "sha256": "947f4162f0df52cea2e11a3d1ad1e1cbe8dfff179a90b6939c92f5dafb3f9522",
+      "size": 2947
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/homewalk_demo/current_identity_cases.sh",
+      "sha256": "2237b63b23631c0bddaa703b4a69c269a59d590d6724fe30020de50f311378f4",
+      "size": 6431
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/homewalk_demo/generate_manifest.py",
+      "sha256": "539cff29f37372c858e357bc36559a74edf71e1b260f9fb18dcc1f2abf5b55df",
+      "size": 44250
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/homewalk_demo/native_import_postgres.sh",
+      "sha256": "627729b32c2e849a2674ac61c06f51242e170046671b7024706ddd1db4cfdfde",
+      "size": 2915
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/homewalk_demo/projection_guard_postgres.sh",
+      "sha256": "27a88bc629c03e931facb8bf181611b79602b5d1b7b5b2c81f510bc66429c117",
+      "size": 3908
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/homewalk_demo/runtime_logins_postgres.sh",
+      "sha256": "d8fb6b9f768a2b602076099ac02aa8c4f8ee8b8596ab811488240c512df5aba8",
+      "size": 3645
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/homewalk_demo/test_identity_client.py",
+      "sha256": "55d684ba5dff2e516791065dbe55c636ba0e9e5be76b935d157d992d26676072",
+      "size": 9749
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/memory_compile_api.sh",
+      "sha256": "783f20f4630c90375cf31820b2c5c7ca4b7474864d5677270f5bd3908b95854e",
+      "size": 22722
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/native_db_restart.py",
+      "sha256": "40ba8afebf1da2663c2d0091b8d08a56443dc3d6041c67920dbe1f6526f98db8",
+      "size": 9406
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/ownership_projection_api.sh",
+      "sha256": "281c55eb4072627b17e9b86aea7cfb02970401fab179527906d273fb2f1ffbcf",
+      "size": 15805
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/site-ledger/append_events_prototype.sh",
+      "sha256": "e666e78999796c164e8180459eb1b5d0416e7fad3fa40785bd5f90a222c1a5e0",
+      "size": 5928
+    },
+    {
+      "path": "installed-database-restart-green/source/tests/site-ledger/postgres.sh",
+      "sha256": "16b835443452e03427737ce01f58bbbb0a3a8a0cb6235d97403d83cf60b025b4",
+      "size": 87021
+    },
+    {
+      "path": "rollback-fixture-investigation/engram-identity-same-correction-regression-attempt1-20260915-cleanup.json",
+      "sha256": "5b02f642b40f0ed93c31cda8f6b4437168080e956eabc7fa5ce4aa277c8fda6e",
+      "size": 995
+    },
+    {
+      "path": "rollback-fixture-investigation/engram-identity-same-correction-regression-attempt1-20260915-owned.json",
+      "sha256": "de2320eda862ed890a47ea89db93962728b40e5b2e36d0bf82f44bc8b15a4f53",
+      "size": 1067
+    },
+    {
+      "path": "rollback-fixture-investigation/identity-same-correction-regression-attempt1-20260915-config.json",
+      "sha256": "4b1bed0170068599ed2a1d8783c65f61fae729a3fd80065a2967cba030f82f06",
+      "size": 3849
+    },
+    {
+      "path": "rollback-fixture-investigation/identity-same-correction-regression-attempt1-20260915.json",
+      "sha256": "08e8688d51f31e8c9a87e827539e7f7eda5acca96a26a0b61b03fc6dc6fa79d3",
+      "size": 5688
+    },
+    {
+      "path": "rollback-fixture-investigation/identity-same-correction-regression-attempt1-20260915.log",
+      "sha256": "7617fdf04f5d938de6365deaea8982aca0fdba894961c1649a1f5ba91a548b4b",
+      "size": 63241
+    },
+    {
+      "path": "rollback-fixture-investigation/investigation.json",
+      "sha256": "d0c80cb2edcbb4883b385c3ffee529e494d1ebe709cb93f5e6a9197657b9ad91",
+      "size": 2012
+    },
+    {
+      "path": "rollback-inventory-red.json",
+      "sha256": "9549e389cae7ca69ce952776db259cc7b8f1fff08482a132577b30cf35aac1f5",
+      "size": 664
+    },
+    {
+      "path": "sdk-same-green.json",
+      "sha256": "9b9bf6a9aebb2fa658f5ffd9414b58c356407d8bf7e858ca0850246eb1622e82",
+      "size": 2488
+    },
+    {
+      "path": "sdk-same-green.log",
+      "sha256": "cd046e9395b2dcdf8129c3f513431ffcc74de42311a6077233ce023700cddeb4",
+      "size": 281
+    },
+    {
+      "path": "sdk-same-red.json",
+      "sha256": "12b377001d8d12edff2cbc0fcfae0838270bae1836d9a2322b1a99d66269bd1b",
+      "size": 2488
+    },
+    {
+      "path": "sdk-same-red.log",
+      "sha256": "f8005f7f316b5f2f70401ca62d6bace0fa88a5ea112d8c26fc6f8935205c3fab",
+      "size": 1178
+    },
+    {
+      "path": "sdk-same-regression.json",
+      "sha256": "011a5de096eea656757fb0d29cd1cfd58d911799abb944175cfce9fe44741975",
+      "size": 2401
+    },
+    {
+      "path": "sdk-same-regression.log",
+      "sha256": "5b9c0cc3391bc5ac59d7ad43df04e7ba8747a9c9912472feff1865198bef3ea3",
+      "size": 854
+    }
+  ],
+  "archive": {
+    "name": "native-identity-same-narrow-20260915.tar.gz",
+    "sha256": "8af53cf40c18af910a4de11dfab685be7bd2f728a124a35db281a8475f869a77",
+    "size": 473030,
+    "verified_files": 154
+  }
+}

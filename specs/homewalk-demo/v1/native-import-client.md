@@ -18,19 +18,24 @@ defines its canonical UUIDs, deadlines and typed failures. Successful responses
 are the existing binary `HomewalkEntityMapping`, with no-store and the same
 contract header. No caller supplies newly allocated canonical IDs.
 
-The current consuming path reverses one mistaken original SAME mapping to
-UNRESOLVED. The new HUMAN review names the original review in
+The current consuming path corrects one mistaken original SAME mapping to
+UNRESOLVED or another known OBJECT from the retained MODEL distribution.
+The new HUMAN review names the original review in
 `supersedes_review_event_id`, retains its candidate/source binding and signs
 the exact original MCAP evidence reference in its Event envelope. The receiver
 reopens the original admission registry, source policy, bytes and consent,
 holds the correction author's current REVIEW and controller IMPORT grants,
 and appends a canonical Split, new hypothesis/resolution and signed mapping
-effect. The observed Entity and immutable original import receipt remain intact.
+effect. A corrected SAME also appends the new merge to the reviewed target.
+The observed Entity and immutable original import receipt remain intact.
 
 Repeat the same import/review IDs after an uncertain POST outcome. A fresh
 authorized retry returns the same mapping effects. The canonical identity
-workflow exposes both the compensated old hypothesis and the new unresolved
-case, while the existing native identity report returns UNRESOLVED. Read and
+workflow exposes both the compensated old hypothesis and the new case. The
+native identity report returns UNRESOLVED or the corrected current target with
+its new canonical hypothesis, HUMAN resolution and merge IDs. A later canonical
+reversal withdraws current identity; an exact retry still returns the immutable
+correction receipt without reapplying its merge. Read and
 evidence permissions remain separate; a previous response grants neither.
 
 The Python candidate exposes
@@ -59,17 +64,25 @@ An `ImportClientError` with `outcome_unknown=True` requires reconciliation with
 the same IDs and expectations. A later call always checks current authorization.
 These projection/body decoders never reserialize retained signed Events.
 
-This candidate has receiver-owner, HTTP, installed SDK, committed-response-loss,
-actual receiver/database restart and current-authority PostgreSQL proof; the
+The SAME-to-UNRESOLVED implementation has receiver-owner, HTTP, installed SDK,
+committed-response-loss, actual receiver/database restart and current-authority
+PostgreSQL proof; the
 [task report](../../../docs/task-reports/E-05-homewalk-identity-correction-20260914.md)
-retains exact source/run identities. Further correction cycles,
-alternative-target corrections and complete hostile
-history validation remain in progress. The native-review source and SDK pin is
+retains exact source/run identities. Its native-review source and SDK pin is
 `38f92e58bb6f909eccc9ab1a1cdcc9f7221f510f`, published in
 [PR245](https://github.com/rohanparmar/engram/pull/245) with terminal full-root
 evidence and both independent reviews. This pin does not establish positive
 physical-observation qualification or Homewalk-owned joint acceptance. The
 personal image-teaching correction operations below remain separately versioned.
+
+The additive corrected-SAME candidate is on
+`task/E-05-homewalk-identity-same-20260915`, based on `9ade08b8`.
+Its [task report](../../../docs/task-reports/E-05-homewalk-identity-same-20260915.md)
+records thirteen PostgreSQL correction regressions and an installed SDK journey
+with committed-response loss, actual receiver/database restart and HUMAN REVIEW
+revocation. Root gates, independent reviews and an immutable successor package
+pin remain pending. The older `38f92e58` package does not implement corrected SAME.
+Further correction cycles and complete hostile-history acceptance remain open.
 
 ## HUMAN image teaching client
 

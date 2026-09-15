@@ -6,7 +6,17 @@ use crate::homewalk::admission::qualification::identity::IdentityCheckState;
 use crate::homewalk::identities::mapping::ReviewedNativeIdentityCorrection;
 use crate::homewalk::identities::NormalizedEvidenceSelection;
 use crate::identity::{reverse_merge_in_transaction, IdentityReverseMergeCommand};
-use engram_core::entity::{EventId, MergeId, SplitId};
+use engram_core::entity::{
+    ActorId, EntityId, EventId, HumanIdentityOutcome, IdentityResolution, MergeId, ResolutionId,
+    SplitId,
+};
+
+pub(super) struct RetainedCorrection {
+    pub(super) event_id: Uuid,
+    pub(super) input: ReviewedNativeIdentity,
+    pub(super) ids: CanonicalIds,
+    review_evidence: Vec<engram_core::proto::EvidenceReference>,
+}
 
 pub(crate) fn require_correction_shape(
     original: &ReviewedNativeIdentity,
@@ -30,11 +40,14 @@ pub(crate) fn require_correction_shape(
     {
         return Err(Error::AccessDenied);
     }
-    // The first consuming slice restores ambiguity. CONFIRM_NEW must never be
-    // reset to UNRESOLVED; its forward-history contract remains separate.
+    // Compensate one original SAME through a new HUMAN resolution. CONFIRM_NEW
+    // and further correction cycles retain their separate forward-history contract.
     if !original.review.supersedes_review_event_id.is_empty()
         || original.review.decision != HomewalkReviewDecision::ConfirmSame as i32
-        || replacement.review.decision != HomewalkReviewDecision::Unresolved as i32
+        || !matches!(
+            HomewalkReviewDecision::try_from(replacement.review.decision),
+            Ok(HomewalkReviewDecision::Unresolved | HomewalkReviewDecision::ConfirmSame)
+        )
     {
         return Err(Error::UnsupportedContract);
     }
@@ -42,20 +55,18 @@ pub(crate) fn require_correction_shape(
 }
 
 impl NativeIdentityMappingOwner {
-    pub(super) async fn read_unresolved_correction(
+    pub(super) async fn retained_correction(
         &self,
         tx: &Transaction<'_>,
         policy: &SourceAdmissionPolicySnapshot,
         original: &ReviewedNativeIdentity,
-        observation: &NormalizedEvidenceSelection,
-        retained: &RetainedReviews,
         prior_mapping: (Uuid, &CanonicalIds),
-    ) -> Result<Uuid, Error> {
+    ) -> Result<Option<RetainedCorrection>, Error> {
         let (original_event, prior) = prior_mapping;
-        let row = tx.query_opt("SELECT mapping_event_id,review_event_id FROM engram.homewalk_identity_reviews
+        let Some(row) = tx.query_opt("SELECT mapping_event_id,review_event_id FROM engram.homewalk_identity_reviews
             WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND identity_id=$4 AND supersedes_mapping_event_id=$5",
             &[&self.context.tenant_id(), &self.context.site_id(), &self.context.purpose(), &prior.identity, &original_event])
-            .await.map_err(|_| Error::Database)?.ok_or(Error::AccessDenied)?;
+            .await.map_err(|_| Error::Database)? else { return Ok(None); };
         let review_id: Uuid = row.get(1);
         let (event, _) = crate::homewalk::admission::retained_human_event(
             tx,
@@ -72,18 +83,46 @@ impl NativeIdentityMappingOwner {
         )
         .map_err(|_| Error::AccessDenied)?;
         require_correction_shape(original, &replacement)?;
-        if event.evidence_refs.as_slice() != std::slice::from_ref(observation.selector()) {
-            return Err(Error::AccessDenied);
-        }
         let (id, next) = self
             .existing_effect(tx, policy, &replacement, prior.identity, prior.observed)
             .await?
             .ok_or(Error::AccessDenied)?;
-        if row.get::<_, Uuid>(0) != id {
+        if row.get::<_, Uuid>(0) != id || next.supersedes != Some(original_event) {
             return Err(Error::AccessDenied);
         }
-        self.check_compensation(tx, policy, observation, &replacement, prior_mapping, &next)
-            .await?;
+        Ok(Some(RetainedCorrection {
+            event_id: id,
+            input: replacement,
+            ids: next,
+            review_evidence: event.evidence_refs,
+        }))
+    }
+
+    pub(super) async fn read_correction(
+        &self,
+        tx: &Transaction<'_>,
+        policy: &SourceAdmissionPolicySnapshot,
+        original: &ReviewedNativeIdentity,
+        observation: &NormalizedEvidenceSelection,
+        retained: &RetainedReviews,
+        prior_mapping: (Uuid, &CanonicalIds),
+    ) -> Result<RetainedCorrection, Error> {
+        let corrected = self
+            .retained_correction(tx, policy, original, prior_mapping)
+            .await?
+            .ok_or(Error::AccessDenied)?;
+        if corrected.review_evidence.as_slice() != std::slice::from_ref(observation.selector()) {
+            return Err(Error::AccessDenied);
+        }
+        self.check_compensation(
+            tx,
+            policy,
+            observation,
+            &corrected.input,
+            prior_mapping,
+            &corrected.ids,
+        )
+        .await?;
         let model_actor = Uuid::from_slice(
             &retained
                 .events()
@@ -93,10 +132,10 @@ impl NativeIdentityMappingOwner {
         )
         .map_err(|_| Error::AccessDenied)?;
         let expected = super::super::canonical::source_hypothesis(
-            &replacement,
+            &corrected.input,
             observation,
             model_actor,
-            &next,
+            &corrected.ids,
         )?;
         let case = crate::identity::load_case(tx, expected.hypothesis_id())
             .await
@@ -104,7 +143,7 @@ impl NativeIdentityMappingOwner {
         if !crate::entities::postgres::same_hypothesis(case.hypothesis(), &expected) {
             return Err(Error::AccessDenied);
         }
-        Ok(next.hypothesis)
+        Ok(corrected)
     }
 
     #[allow(
@@ -125,6 +164,8 @@ impl NativeIdentityMappingOwner {
         require_correction_shape(original, replacement)?;
         self.recheck(tx, policy, original.assessment_id).await?;
         let (identity, observed) = self.observed_entity(tx, original).await?;
+        self.lock_identity_reads(tx, policy, &[original.clone(), replacement.clone()])
+            .await?;
         let (original_event, original_ids) = self
             .existing_effect(tx, policy, original, identity, observed)
             .await?
@@ -138,15 +179,19 @@ impl NativeIdentityMappingOwner {
             .existing_effect(tx, policy, replacement, identity, observed)
             .await?
         {
-            self.check_compensation(
-                tx,
-                policy,
-                observation,
-                replacement,
-                (original_event, &original_ids),
-                &ids,
-            )
-            .await?;
+            let (_, _, current_hypothesis) = self
+                .read_current_mapping(
+                    tx,
+                    policy,
+                    original,
+                    observation,
+                    retained,
+                    Some(&correction.original_mapping),
+                )
+                .await?;
+            if current_hypothesis != Some(ids.hypothesis) {
+                return Err(Error::AccessDenied);
+            }
             return self.existing_human_receipt(replacement, retained, event, &ids);
         }
         let count: i64 = tx
@@ -166,7 +211,7 @@ impl NativeIdentityMappingOwner {
         if count != 1 {
             return Err(Error::Conflict);
         }
-        if self
+        let (original_state, _, _) = self
             .read_current_mapping(
                 tx,
                 policy,
@@ -175,10 +220,8 @@ impl NativeIdentityMappingOwner {
                 retained,
                 Some(&correction.original_mapping),
             )
-            .await?
-            .0
-            != IdentityCheckState::Current
-        {
+            .await?;
+        if original_state != IdentityCheckState::Current {
             return Err(Error::Conflict);
         }
         let (actor, _) = self.review_source(tx, policy, replacement).await?;
@@ -230,10 +273,29 @@ impl NativeIdentityMappingOwner {
             &ids,
         )
         .await?;
+        if replacement.review.decision == HomewalkReviewDecision::ConfirmSame as i32 {
+            let (corrected_state, _, _) = self
+                .read_canonical_mapping(
+                    tx,
+                    policy,
+                    replacement,
+                    observation,
+                    retained,
+                    (event, &ids),
+                )
+                .await?;
+            if corrected_state != IdentityCheckState::Current {
+                return Err(Error::AccessDenied);
+            }
+        }
         self.recheck(tx, policy, original.assessment_id).await?;
         self.existing_human_receipt(replacement, retained, event, &ids)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keep the exact original HUMAN Split evidence and replacement resolution bindings in one compensation proof"
+    )]
     async fn check_compensation(
         &self,
         tx: &Transaction<'_>,
@@ -247,7 +309,6 @@ impl NativeIdentityMappingOwner {
         if next.identity != prior.identity
             || next.observed != prior.observed
             || next.supersedes != Some(original_event)
-            || next.merge.is_some()
         {
             return Err(Error::AccessDenied);
         }
@@ -278,6 +339,35 @@ impl NativeIdentityMappingOwner {
             .map_err(|_| Error::AccessDenied)?;
         let split = old.split().ok_or(Error::AccessDenied)?;
         let resolution = new.resolution().ok_or(Error::AccessDenied)?;
+        let selected = match HomewalkReviewDecision::try_from(replacement.review.decision) {
+            Ok(HomewalkReviewDecision::Unresolved) => None,
+            Ok(HomewalkReviewDecision::ConfirmSame) => Some(
+                EntityId::from_bytes(
+                    replacement
+                        .review
+                        .target_entity_id
+                        .as_slice()
+                        .try_into()
+                        .map_err(|_| Error::AccessDenied)?,
+                )
+                .map_err(|_| Error::AccessDenied)?,
+            ),
+            _ => return Err(Error::AccessDenied),
+        };
+        let outcome = selected.map_or(
+            HumanIdentityOutcome::RemainUnresolved,
+            HumanIdentityOutcome::MergeExistingEntity,
+        );
+        let expected_resolution = IdentityResolution::new(
+            ResolutionId::from_bytes(*next.resolution.ok_or(Error::AccessDenied)?.as_bytes())
+                .map_err(|_| Error::AccessDenied)?,
+            EventId::from_bytes(*replacement.review_id.as_bytes())
+                .map_err(|_| Error::AccessDenied)?,
+            ActorId::from_bytes(*actor.as_bytes()).map_err(|_| Error::AccessDenied)?,
+            new.hypothesis(),
+            outcome,
+        )
+        .map_err(|_| Error::AccessDenied)?;
         if Some(Uuid::from_bytes(split.split_id.into_bytes())) != next.split
             || Some(Uuid::from_bytes(split.compensates_merge_id.into_bytes())) != prior.merge
             || split.source_event_id.as_bytes() != replacement.review_id.as_bytes()
@@ -287,16 +377,20 @@ impl NativeIdentityMappingOwner {
             || Some(Uuid::from_bytes(resolution.resolution_id.into_bytes())) != next.resolution
             || resolution.resolution_event_id.as_bytes() != replacement.review_id.as_bytes()
             || resolution.actor_id.as_bytes() != actor.as_bytes()
-            || resolution.outcome != engram_core::entity::HumanIdentityOutcome::RemainUnresolved
-            || resolution.selected_entity_id.is_some()
-            || resolution.selected_probability.is_some()
+            || resolution.outcome != outcome
+            || resolution.selected_entity_id != selected
+            || resolution.selected_probability != expected_resolution.selected_probability()
             || resolution.reason != "Homewalk signed identity review"
             || new.hypothesis().observed_entity_id().as_bytes() != prior.observed.as_bytes()
             || old.hypothesis().observed_entity_id() != new.hypothesis().observed_entity_id()
             || old.hypothesis().evidence_segment_ids().collect::<Vec<_>>()
                 != new.hypothesis().evidence_segment_ids().collect::<Vec<_>>()
-            || new.merge().is_some()
-            || new.split().is_some()
+            || new
+                .merge()
+                .map(|merge| Uuid::from_bytes(merge.merge_id.into_bytes()))
+                != next.merge
+            || next.merge.is_some() != selected.is_some()
+            || (selected.is_none() && new.split().is_some())
         {
             return Err(Error::AccessDenied);
         }

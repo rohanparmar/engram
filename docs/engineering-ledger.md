@@ -17149,3 +17149,43 @@ Only six documentation/evidence paths differ from runtime pin 38f92e58; the
 full test is not repeated for this follow-up. Formatting preserves parsed
 evidence-manifest values and the verified archive bytes. Exact check records
 are retained with the local final-delivery evidence.
+
+
+## 2026-09-15 — Corrected SAME and owned database-volume cleanup
+
+The new bounded native identity slice allows one independently signed HUMAN
+correction from original SAME to another retained MODEL candidate. The canonical
+owner preserves the observed Entity, source probabilities, Events, Claims and
+import bytes while atomically appending the compensating Split and new HUMAN
+resolution/merge. Current reads reopen exact evidence and both signed mappings;
+all original and authenticated corrected targets are locked in EntityId order.
+A later canonical reversal withdraws current identity without reapplying the
+correction on retry. No wire version, migration, policy or generated code changes.
+
+The actual UnsupportedContract RED becomes a canonical PASS in 91.735 seconds.
+Thirteen exact PostgreSQL correction regressions pass in 854.386 seconds. The
+installed SDK public-receiver journey passes after committed-response loss,
+receiver replacement, actual database outage/restart and HUMAN REVIEW revocation
+in 74.770 seconds. The initial extended regression found an overbroad rollback
+oracle: source preflight independently retains the exact authenticated MCAP
+catalog binding. The revised oracle validates only that additional source row
+and requires every canonical identity, Claim and normalized Segment row unchanged.
+Four SDK contract cases and ten restart-ownership checks also pass.
+
+In response to the user's ongoing cleanup request, twelve cleanup calls across
+eleven database harnesses now remove their container-owned anonymous volumes.
+The existing explicit ownership checks for named restart volumes remain intact.
+All 22 actual-function storage probes pass, preserving named controls and bind
+sentinels and retaining exit status. A running-container probe reproduces the
+old leak and confirms the fix. Four actual PostgreSQL runs leave all recorded
+containers and volumes absent without fallback cleanup. No broad prune occurs.
+Only the active Engram checkout remains; no new worktree is created.
+
+The task report `E-05-homewalk-identity-same-20260915.md` retains a verified
+154-file narrow archive, SHA256
+8af53cf40c18af910a4de11dfab685be7bd2f728a124a35db281a8475f869a77.
+Final root gates, both independent reviews and publication remain pending.
+Positive scoped physical qualification and Homewalk-owned joint LOOP-A/B
+acceptance remain open. Homewalk now separately reports owner-resumed phone
+diagnostics and a failed stop/seal; no phone action or new producer adoption is
+performed by this slice, and measurement/model qualification inputs remain absent.

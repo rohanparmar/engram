@@ -62,6 +62,34 @@ def reply(mapping):
 
 
 class IdentityClientTests(unittest.TestCase):
+    def test_same_correction_keeps_the_original_observation_and_new_review(self):
+        from engram.homewalk_identity_client import consume_native_identity_review
+
+        previous, review, corrected = sample()
+        review.decision = p.HOMEWALK_REVIEW_DECISION_CONFIRM_SAME
+        review.target_entity_id = identity(0x40).bytes
+        corrected.resolution = p.HOMEWALK_REVIEW_DECISION_CONFIRM_SAME
+        prior_wire = previous.SerializeToString(deterministic=True)
+        with peer([reply(corrected)], vary=VARY) as (base, received):
+            result = consume_native_identity_review(
+                base,
+                CAPABILITY,
+                str(identity(0x30)),
+                str(identity(0x20)),
+                review.SerializeToString(deterministic=True),
+                previous_mapping_wire=prior_wire,
+            )
+            self.assertEqual(result.mapping.resolution, p.HOMEWALK_REVIEW_DECISION_CONFIRM_SAME)
+            self.assertEqual(result.mapping.observed_entity_id, identity(0x10).bytes)
+            self.assertEqual(result.mapping.review_event_ids, [identity(0x20).bytes])
+            self.assertEqual(result.mapping.alternative_entity_ids, [identity(0x13).bytes])
+            self.assertEqual(
+                result.mapping.supersedes_mapping_receipt_event_id, identity(0x12).bytes
+            )
+            self.assertEqual(previous.SerializeToString(deterministic=True), prior_wire)
+            self.assertEqual(len(received), 1)
+            self.assertEqual(received[0][1]["Content-Length"], "0")
+
     def test_mismatched_review_or_nonoriginal_mapping_refuses_before_dispatch(self):
         from engram.homewalk_identity_client import consume_native_identity_review
 
