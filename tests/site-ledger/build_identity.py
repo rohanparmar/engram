@@ -130,7 +130,8 @@ def run_phase(root, phase, command, environment):
     result = subprocess.run(command, env=child, check=False)
     if phase["optimized"]:
         verify_phase(root, phase, environment)
-    return result.returncode
+    # Preserve the shell's status when a child terminates from a signal.
+    return result.returncode if result.returncode >= 0 else 128 - result.returncode
 
 
 def main():

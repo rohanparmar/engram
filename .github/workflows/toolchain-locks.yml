@@ -17,7 +17,11 @@ jobs:
   locked-toolchain:
     name: locked-toolchain
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
+      CARGO_PROFILE_TEST_DEBUG: "line-tables-only"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,10 +60,38 @@ jobs:
       - name: Bootstrap exact tools and validate locks
         run: ./scripts/bootstrap.sh
 
+      - name: Prepare locked native import dependency for offline tests
+        run: |
+          wheelhouse="${ENGRAM_NATIVE_IMPORT_WHEELHOUSE:-$RUNNER_TEMP/engram-native-import-wheelhouse}"
+          ./scripts/mise.sh exec -- python scripts/prepare_native_import_wheelhouse.py --output "$wheelhouse"
+          printf 'ENGRAM_NATIVE_IMPORT_WHEELHOUSE=%s\n' "$wheelhouse" >> "$GITHUB_ENV"
+
+      - name: Observe disk before heavy validation
+        run: |
+          df -h .
+          df -i .
+          for path in target target/debug/incremental target/debug/deps; do
+            if [ -d "$path" ]; then du -sh "$path"; fi
+          done
+
       - name: Run root static and test gates
         run: |
           ./scripts/mise.sh exec -- just lint
+          df -h .
+          df -i .
+          for path in target target/debug/incremental target/debug/deps; do
+            if [ -d "$path" ]; then du -sh "$path"; fi
+          done
           ./scripts/mise.sh exec -- just test
+
+      - name: Observe disk after heavy validation
+        if: always()
+        run: |
+          df -h .
+          df -i .
+          for path in target target/debug/incremental target/debug/deps; do
+            if [ -d "$path" ]; then du -sh "$path"; fi
+          done
 
       - name: Resolve immutable multiarch container indexes
         env:

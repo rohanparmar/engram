@@ -64,3 +64,19 @@ with canonical phase, decimal-string revision, import ID, direct effect counts
 and typed failure fields. REVIEW_PENDING is not complete/qualified memory, and a
 historical receipt does not grant MemoryRead authority. Existing submit/receipt
 binary output remains unchanged; no polling or automatic retry is added.
+
+Before offline qualification on a fresh supported CPython 3.12 host, prepare the
+native protobuf wheel directly from the canonical lock:
+
+```sh
+./scripts/mise.sh exec -- python scripts/prepare_native_import_wheelhouse.py --output .cache/native-import-wheelhouse
+export ENGRAM_NATIVE_IMPORT_WHEELHOUSE="$PWD/.cache/native-import-wheelhouse"
+```
+
+This setup may download only the selected locked native wheel. It verifies its
+size and SHA256 before storing it; `--offline` verifies an existing wheelhouse.
+Corrupt cached files are refused, not replaced. Offline build/install tests stay
+offline and use the existing wheelhouse environment variable. No installed
+package or resolver-cache metadata is copied, and no pure-Python wheel fallback
+is selected. Supported native setup hosts are macOS arm64/x86_64 and glibc Linux
+aarch64/x86_64; this does not extend product hardware qualification.

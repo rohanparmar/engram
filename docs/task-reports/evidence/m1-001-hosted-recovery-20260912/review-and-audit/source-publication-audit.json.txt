@@ -1,0 +1,675 @@
+{
+  "inspection_head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+  "status": "",
+  "target_source_commits": [
+    "241906bf970f144ce331ec6c90afb6473d8d87f6",
+    "0f7db102ff509a89478af6d43a5577ac8606c639",
+    "44835b3be305664525a8da4e8380d34dd00967bf",
+    "5257b1a20bf2936cec07a28a135046fc19b44bc5"
+  ],
+  "scope": "Commit IDs not reachable from locally known origin refs; all added text, commit messages and introduced full blobs scanned with canonical high-confidence policy. This is publication hygiene, not renewed source admission or security clearance.",
+  "commits": [
+    {
+      "commit": "0f7db102ff509a89478af6d43a5577ac8606c639",
+      "parents": [
+        "fd4a48601ffe2b213539b644724bdb9168ef4757"
+      ],
+      "tree": "100493ce08a739e9a39b794381f0bf81d7381179",
+      "subject": "fix(security): rebuild NATS with current Go",
+      "dco_matches": true,
+      "introduced_paths": [
+        "config/ci-source-gaps.json",
+        "config/container-vulnerability-policy.json",
+        "deploy/compose/.env.example",
+        "deploy/compose/docker-compose.yml",
+        "deploy/compose/nats/Dockerfile",
+        "deploy/compose/nats/Dockerfile.dockerignore",
+        "docs/ci.md",
+        "docs/local-development.md",
+        "docs/security/threat-model.md",
+        "docs/task-reports/M0-011.md",
+        "scripts/dev.sh",
+        "scripts/verify_container_image_inventory.py",
+        "scripts/verify_container_runtime.py",
+        "tests/compose_contracts.py",
+        "tests/compose_lifecycle.sh",
+        "tests/container_digest_selftest.py",
+        "tests/container_digests.py",
+        "tests/repository_structure.sh",
+        "tests/security_baseline_selftest.py",
+        "versions.lock"
+      ]
+    },
+    {
+      "commit": "241906bf970f144ce331ec6c90afb6473d8d87f6",
+      "parents": [
+        "138ce865629605b8742ed9fc2aa65c339ae14780"
+      ],
+      "tree": "3f53a644ce4574e31fe733570d970db4da5d74bc",
+      "subject": "fix(security): remediate util-linux image findings",
+      "dco_matches": true,
+      "introduced_paths": [
+        "config/ci-source-gaps.json",
+        "db/container/Dockerfile",
+        "db/container/README.md",
+        "deploy/compose/migrator/Dockerfile",
+        "docs/engineering-ledger.md",
+        "docs/security/threat-model.md",
+        "docs/task-reports/M0-011.md",
+        "tests/container_digest_selftest.py",
+        "tests/container_digests.py",
+        "tests/database_migrations.sh",
+        "versions.lock"
+      ]
+    },
+    {
+      "commit": "32d4495dea24b380464de3f784df62d0e58bc0c1",
+      "parents": [
+        "a03ca669e5484df67f90d683d5680d36a035265a"
+      ],
+      "tree": "e31d5006c6760d537373f4726271ff58b98dd312",
+      "subject": "fix(security): reject unsafe collector archives",
+      "dco_matches": true,
+      "introduced_paths": [
+        "deploy/compose/otel/Dockerfile",
+        "tests/container_digest_selftest.py",
+        "tests/container_digests.py"
+      ]
+    },
+    {
+      "commit": "44835b3be305664525a8da4e8380d34dd00967bf",
+      "parents": [
+        "bdf6c49d0a3d3effebc8b98dbb20ae77fb0453f3"
+      ],
+      "tree": "8738fc65ee4bc30722e564c36a0e851ac6637047",
+      "subject": "fix(security): close collector receipt review gaps",
+      "dco_matches": true,
+      "introduced_paths": [
+        "deploy/compose/otel/Dockerfile",
+        "docs/ci.md",
+        "docs/engineering-ledger.md",
+        "docs/task-reports/M0-011.md",
+        "tests/container_digest_selftest.py",
+        "tests/container_digests.py"
+      ]
+    },
+    {
+      "commit": "5257b1a20bf2936cec07a28a135046fc19b44bc5",
+      "parents": [
+        "48b55d4c48f8eceeb3c56d462e51a040fc731790"
+      ],
+      "tree": "b7c1e3610452831519de7f8e1f4bf230c9afd3e6",
+      "subject": "security: adjudicate Grafana Tempo findings with VEX",
+      "dco_matches": true,
+      "introduced_paths": [
+        "config/README.md",
+        "config/ci-source-gaps.json",
+        "config/grafana-tempo.openvex.json",
+        "docs/ci.md",
+        "docs/engineering-ledger.md",
+        "docs/security/threat-model.md",
+        "docs/task-reports/M0-011.md",
+        "scripts/security.sh",
+        "scripts/verify_container_scan_reports.py",
+        "tests/container_digest_selftest.py",
+        "tests/container_digests.py",
+        "tests/repository_structure.sh",
+        "tests/security_baseline_selftest.py",
+        "tests/telemetry_contracts.py",
+        "versions.lock"
+      ]
+    },
+    {
+      "commit": "a03ca669e5484df67f90d683d5680d36a035265a",
+      "parents": [
+        "6f10f1f8966d220b00759e0bb7ac184473e98691"
+      ],
+      "tree": "c9d72756b045e0c3025ca1686f9bbc8be42ce69a",
+      "subject": "build(security): rebuild OpenTelemetry collector from source",
+      "dco_matches": true,
+      "introduced_paths": [
+        "config/ci-source-gaps.json",
+        "config/container-vulnerability-policy.json",
+        "deploy/compose/.env.example",
+        "deploy/compose/docker-compose.yml",
+        "deploy/compose/otel/Dockerfile",
+        "deploy/compose/otel/Dockerfile.dockerignore",
+        "docs/ci.md",
+        "docs/engineering-ledger.md",
+        "docs/local-development.md",
+        "docs/security/threat-model.md",
+        "docs/task-reports/M0-011.md",
+        "scripts/dev.sh",
+        "scripts/verify_container_runtime.py",
+        "tests/compose_contracts.py",
+        "tests/container_digest_selftest.py",
+        "tests/container_digests.py",
+        "tests/fixtures/compose/docker",
+        "tests/security_baseline_selftest.py",
+        "tests/telemetry_contracts.py",
+        "versions.lock"
+      ]
+    },
+    {
+      "commit": "bdf6c49d0a3d3effebc8b98dbb20ae77fb0453f3",
+      "parents": [
+        "32d4495dea24b380464de3f784df62d0e58bc0c1"
+      ],
+      "tree": "58da48e8eeeef71b8aaeb7809806c4f903a5a910",
+      "subject": "docs(security): bind OpenTelemetry scan receipt",
+      "dco_matches": true,
+      "introduced_paths": [
+        "config/ci-source-gaps.json",
+        "docs/ci.md",
+        "docs/engineering-ledger.md",
+        "docs/security/receipts/M0-011-otel-arm64.json",
+        "docs/security/threat-model.md",
+        "docs/task-reports/M0-011.md",
+        "tests/container_digest_selftest.py",
+        "tests/container_digests.py"
+      ]
+    }
+  ],
+  "blobs": {
+    "2ca339f76c50252db4181416744970986794d456": {
+      "path": "config/ci-source-gaps.json",
+      "bytes": 4432,
+      "sha256": "73941883d8741697271dc1b609044c391a620a440ac0dcdcce69f1db4189597e",
+      "kind": "text"
+    },
+    "6c0181ce57f3e9b5e6a932948a6f716e40f2fcd1": {
+      "path": "config/container-vulnerability-policy.json",
+      "bytes": 5567,
+      "sha256": "e28abd3c3bea99d57cac969dc582121550f63871f0e9910d832b80dbc72556ae",
+      "kind": "text"
+    },
+    "059d2ff4bcc42afdf6ec880fd29dcf0656a22fea": {
+      "path": "deploy/compose/.env.example",
+      "bytes": 919,
+      "sha256": "5d84a597b9f9ceb427ee6824c2d4bce569c16ec86d4a51c7cafb4dbbed444248",
+      "kind": "text"
+    },
+    "2b5097a809d5d8fb8c07d1acf67c32b1e57e9f9f": {
+      "path": "deploy/compose/docker-compose.yml",
+      "bytes": 15627,
+      "sha256": "8053635a62c444f375e6693778a266d6fb5c585b3b5f2eb0056b54166af27d86",
+      "kind": "text"
+    },
+    "8f123b46cb4cb580214bd0d6dc94c7d4b80d54ef": {
+      "path": "deploy/compose/nats/Dockerfile",
+      "bytes": 2553,
+      "sha256": "e3a080233657cbf38b2f0024aca9f0d40517ccd70f6871e4cf714f0493cec909",
+      "kind": "text"
+    },
+    "38fd153df23d0f23b650580d330dc0f115fc5082": {
+      "path": "deploy/compose/nats/Dockerfile.dockerignore",
+      "bytes": 252,
+      "sha256": "7ca731b506ea928bd8f2ecaafd4e9bce6539634a9e3f0e436843463bee000260",
+      "kind": "text"
+    },
+    "0920f5b0761bd925a14cfdcaee5300e32521716e": {
+      "path": "docs/ci.md",
+      "bytes": 18018,
+      "sha256": "d6321d330a9114c04361ff60d7bc780142acfa520ff7d6d2265c98fe1714d437",
+      "kind": "text"
+    },
+    "87961f7733c2115631aa51fc5262288b235576e2": {
+      "path": "docs/local-development.md",
+      "bytes": 14550,
+      "sha256": "8d4ebd898377f1f137783758f254bc2b98a8537dc6719d8b4e7c1c4341db62da",
+      "kind": "text"
+    },
+    "4b152cc3db75b2ba1c500a2e66e5d129ac8cac94": {
+      "path": "docs/security/threat-model.md",
+      "bytes": 27238,
+      "sha256": "d5394b6bcc88610e805a1e9bff2316397c75454c95e8f2d839de7936a450bd72",
+      "kind": "text"
+    },
+    "96582bd8ee00a0bd9e5497bb09dc790526c90167": {
+      "path": "docs/task-reports/M0-011.md",
+      "bytes": 64138,
+      "sha256": "03c16f0676dc019fce6035fd3279132131e77390b6526cdd3aed3bfe4debfba5",
+      "kind": "text"
+    },
+    "4fdedbc3baef2c28f8ae7d1ca3b1d154a5a9c41b": {
+      "path": "scripts/dev.sh",
+      "bytes": 19357,
+      "sha256": "ff85e9fd3d2423185931bbe623618c58283aecade52b8e994ab6bd2bc64a648b",
+      "kind": "text"
+    },
+    "ee96d5f7893823d3fa323b598f48a3026fb227f6": {
+      "path": "scripts/verify_container_image_inventory.py",
+      "bytes": 28543,
+      "sha256": "57d2b4daab843b0bad3597699c6223765c158d4e6138cc87a7134932c96e59c7",
+      "kind": "text"
+    },
+    "63df62913b6c73fd878d73b628cd100fc5d7b75d": {
+      "path": "scripts/verify_container_runtime.py",
+      "bytes": 7694,
+      "sha256": "b78396f6bd948de02655c6ac049d41c6d19cbb34d69008780a79ac094829cdda",
+      "kind": "text"
+    },
+    "99227be0c4194954a5723bf5955c2d0c1d06332b": {
+      "path": "tests/compose_contracts.py",
+      "bytes": 43991,
+      "sha256": "8fba016a2c135c5955495bf58bb2389db8a14158706a9215ca82abec35677ae4",
+      "kind": "text"
+    },
+    "2434c4fecb8c56b7cefa81e16fc9adbaeb5f4bb5": {
+      "path": "tests/compose_lifecycle.sh",
+      "bytes": 24348,
+      "sha256": "2d808da7284e9ebf2614849c188725d5ecf99d048a83caa2da5ba1cb87c30f18",
+      "kind": "text"
+    },
+    "a84af685d8a0d97bde1e095b69c7535091cf7f2e": {
+      "path": "tests/container_digest_selftest.py",
+      "bytes": 24176,
+      "sha256": "168eef179200bade44d8025b255ff941274a0e8d9ff4144f4192c72e9a0e7c11",
+      "kind": "text"
+    },
+    "8c990eefc2449de37e8b39dfe058843031fb2c06": {
+      "path": "tests/container_digests.py",
+      "bytes": 35013,
+      "sha256": "6b7066119293756d4615ba81dd2993af83839a2cea0e558f9d8b8efeb0b81df4",
+      "kind": "text"
+    },
+    "90bc64f28f861e7f7a5ce61611f1991eb8b18658": {
+      "path": "tests/repository_structure.sh",
+      "bytes": 8069,
+      "sha256": "67ce28b6473efe6c1cf27484eaababf5a6bde3894177db6219343b7a841e1c58",
+      "kind": "text"
+    },
+    "bb196bddc805338774e535a2fa857bd613568b9a": {
+      "path": "tests/security_baseline_selftest.py",
+      "bytes": 116645,
+      "sha256": "e24397fc3d48aa208e9abccaecb1173e478721bf67ff79dc777e089e8436eabe",
+      "kind": "text"
+    },
+    "cac978174c7a667029d7fb838164337423361af5": {
+      "path": "versions.lock",
+      "bytes": 20401,
+      "sha256": "b75a9ff451af2472e28587c354a973f56c60d3e5439a962cff0be4fdc7b72d36",
+      "kind": "text"
+    },
+    "11c43733f86826cd8dddfb4a521037a2f62644ed": {
+      "path": "config/ci-source-gaps.json",
+      "bytes": 4327,
+      "sha256": "49ddf3e510f76590b6f12198de5f3c7668d37a8e942cd544881934cb2b003284",
+      "kind": "text"
+    },
+    "4ff4546495c48a29a0b4751a481af6ce20b26435": {
+      "path": "db/container/Dockerfile",
+      "bytes": 2730,
+      "sha256": "dae93823a9c675950cf5b8a835830b5ba7962ee5a3771a6c22d3d8cf2f0c90da",
+      "kind": "text"
+    },
+    "1e5bfeac7ecb18040401de47e6e4563455e86407": {
+      "path": "db/container/README.md",
+      "bytes": 4564,
+      "sha256": "5d032b054379e37c9e1a09bad551efe7c89a2d0f8c655914e08109826983eba5",
+      "kind": "text"
+    },
+    "c47d3bf815d998ce1066c9804534eccdbe34f377": {
+      "path": "deploy/compose/migrator/Dockerfile",
+      "bytes": 1829,
+      "sha256": "e6c2f33f6f084c0a9c2fa70311eadd1698a8556c8f4b7930cfc2a38c935fbc5f",
+      "kind": "text"
+    },
+    "052bcbc1a85af6669b65b23d385d44cf14bb7b12": {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 818277,
+      "sha256": "89fa051ae3bf9ce42b6a7f8798805d529d6a771df599cb7599680d59e18e4261",
+      "kind": "text"
+    },
+    "435a87cb274b3fba50f6ac071921f39640729834": {
+      "path": "docs/security/threat-model.md",
+      "bytes": 25559,
+      "sha256": "86abf18cbf1f997c8454344f25b76824b453b8f6044290ab86e68d0b16d911cd",
+      "kind": "text"
+    },
+    "10532dc8537eb2d436ba472cad1a49f8450ec167": {
+      "path": "docs/task-reports/M0-011.md",
+      "bytes": 56830,
+      "sha256": "28fea76a0f3d4a842ab5d13e459cfb115f476ce8e18befa85fda75ecbc7c2839",
+      "kind": "text"
+    },
+    "05f71ad9ae21d0208ba28c81cbd204b9fefbbad1": {
+      "path": "tests/container_digest_selftest.py",
+      "bytes": 7396,
+      "sha256": "8dbd783ee5b8c1d2e9538c01a12e3b4aacb2b52b6d685c622c35969266800ee9",
+      "kind": "text"
+    },
+    "20198a0884e8184a45314461c9626e86aa1cc310": {
+      "path": "tests/container_digests.py",
+      "bytes": 14686,
+      "sha256": "dc180b57e8c70a5813ee377d49186f0ace3e562f04c950cfcacd2b161d1ec64a",
+      "kind": "text"
+    },
+    "fd08c2cdc405fcdfc0b58402a8f9a74d2fb336f5": {
+      "path": "tests/database_migrations.sh",
+      "bytes": 42365,
+      "sha256": "c9eee949d0355c0b84f02204a25ca1824d84b0b0220eba0333436c6faabf9e72",
+      "kind": "text"
+    },
+    "c0d693f7a4b3fb21a4b27ce4cb1e9953b67d59f3": {
+      "path": "versions.lock",
+      "bytes": 18498,
+      "sha256": "2cb682295b0fb55bb8167ee9cb03bfc83f8241e1f98657913afbc62ce606cb84",
+      "kind": "text"
+    },
+    "11913811da183dda960dfcd649f3433021694156": {
+      "path": "deploy/compose/otel/Dockerfile",
+      "bytes": 5115,
+      "sha256": "a19f962dfcbb1ffe85897e0ae1c79f5a58f785d4a6247a123391ab5f40452afa",
+      "kind": "text"
+    },
+    "3059198c83a9c77a8d0765e275f92c893f928847": {
+      "path": "tests/container_digest_selftest.py",
+      "bytes": 31580,
+      "sha256": "d9a8dc1816b6547bf6c0f6fc6e9e84e45c38db8f630a0565bd9cebb50a8f03f2",
+      "kind": "text"
+    },
+    "eb24fa7fe770f757788e00b2ea1d64cd5b8a0995": {
+      "path": "tests/container_digests.py",
+      "bytes": 56020,
+      "sha256": "c5b6827e9f3ea6ac983298b336a80c8a5cff3aa03696bdabd013aaffb8b8f7fb",
+      "kind": "text"
+    },
+    "bbfb139eddc9a7b0fda66e14806fcc35df7cf8f7": {
+      "path": "deploy/compose/otel/Dockerfile",
+      "bytes": 5285,
+      "sha256": "c6e7d4bf492038587e38643c2df22d3ad10271a73b164f394a9cc0953241cdc2",
+      "kind": "text"
+    },
+    "04db40419b67720f7eb22b2ca7d3cbfb521fbfb3": {
+      "path": "docs/ci.md",
+      "bytes": 18973,
+      "sha256": "deaa6accb6011c2caa9b1b793ca323f6b77af39c62ab17ea0977a686bdea0fa5",
+      "kind": "text"
+    },
+    "612a21e00704860a245f1880923f7e2bef038e79": {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 838079,
+      "sha256": "c51dedb90be9f0ae7f7240cd61cbe4c0ce056dc09bc897694f4c392501c5f984",
+      "kind": "text"
+    },
+    "bb4219802779c636be0c4ccab7e58d9f0ea24bfe": {
+      "path": "docs/task-reports/M0-011.md",
+      "bytes": 72979,
+      "sha256": "1c74bb4503cf939d90b258b0fc12a89544591ccc933e82b22f3657b37506411a",
+      "kind": "text"
+    },
+    "090e3419ce1e53478b9f90879d92a41ab4b3ca20": {
+      "path": "tests/container_digest_selftest.py",
+      "bytes": 36881,
+      "sha256": "1dedd24bc41d3a6429e1711fd840665a049473c2f2b84b35ec7415e159c272c5",
+      "kind": "text"
+    },
+    "47efec9f26ffd1b65989f5259e031ab42737a995": {
+      "path": "tests/container_digests.py",
+      "bytes": 62049,
+      "sha256": "3b128b97ed713a8a93b2d002d0e9146bed2b8d557512f3dd60a0ca8ae8196543",
+      "kind": "text"
+    },
+    "eabeb02887073082b109291203e29898b24b0bea": {
+      "path": "config/README.md",
+      "bytes": 4987,
+      "sha256": "1f99f5d953a813fc916de7b661320f2fd92f22d75d7aa23cdbcf93c75a21c9af",
+      "kind": "text"
+    },
+    "fe7088fd49d84183df369acd6b6ffbdb15a79579": {
+      "path": "config/ci-source-gaps.json",
+      "bytes": 6493,
+      "sha256": "98aa53d66a1c722a869a5ae9a030b8c9556a65b353da1640ecc67dd6e80d2e3d",
+      "kind": "text"
+    },
+    "cff2d90dac51cb3d72dc2b22fd963c5e8ffec432": {
+      "path": "config/grafana-tempo.openvex.json",
+      "bytes": 2700,
+      "sha256": "b6a9192867713b6e740f2d1d1176e45188ad839e1ec97ce9f8d23d37bf26a12b",
+      "kind": "text"
+    },
+    "7c78729da2e2a1f1b07d82a84e228771b342948c": {
+      "path": "docs/ci.md",
+      "bytes": 23981,
+      "sha256": "a8b07d8d0de2dabd6994f0db528ed5c4c905df7a3010374662a2a6a75d651006",
+      "kind": "text"
+    },
+    "64a63038af69b75c4e3ee593b9a0179a28649ad2": {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 866540,
+      "sha256": "12c53cead5179b75d335f08b2094fc68683052615f805db667b4d8c628b18056",
+      "kind": "text"
+    },
+    "77f5cacd16ed5ad6548fe5add4350ee1a20deb8c": {
+      "path": "docs/security/threat-model.md",
+      "bytes": 33883,
+      "sha256": "5c6e447d1cfc054c72bf8a5ae9ea40872c1b4da1433bf1f7daa9523605bebd86",
+      "kind": "text"
+    },
+    "6f5d51115dba975ecb483d1a67ef2e269fb9237a": {
+      "path": "docs/task-reports/M0-011.md",
+      "bytes": 111714,
+      "sha256": "f41f5f335381c4b9650b0ed8fcbefe96e525238258f65b76549980113183ce7d",
+      "kind": "text"
+    },
+    "2e6418d9ab69764b14b0cd8b9ab86db28d50208f": {
+      "path": "scripts/security.sh",
+      "bytes": 20582,
+      "sha256": "bb3a65082951a24946c8b5e6c7ae7dffdd03bc25ef0ac3cbc3c9b819657167ca",
+      "kind": "text"
+    },
+    "34f7bd78c207643a93ee2e4116feb644fa3c05c3": {
+      "path": "scripts/verify_container_scan_reports.py",
+      "bytes": 45231,
+      "sha256": "a6448294c16d401e29f4da408c75f7b23e3187dee73ebba972758710a4089cc3",
+      "kind": "text"
+    },
+    "f7f71fcade3d2ccc5c4932687e2812a6deb226ed": {
+      "path": "tests/container_digest_selftest.py",
+      "bytes": 57697,
+      "sha256": "f766e1bbff0682f650f4bff25ffecf3e7115ec8165cccafd461edd76fbd4a17e",
+      "kind": "text"
+    },
+    "ceef68302d518451225b3fa07e25b5bdd20084a2": {
+      "path": "tests/container_digests.py",
+      "bytes": 101881,
+      "sha256": "33f66ad95bbbc3c7d40d7b2f9cdb75fdb07eaa5dfbe3739bceff671de758ab85",
+      "kind": "text"
+    },
+    "7fd0ce4b75f5d43036a21f02d6371980da55c180": {
+      "path": "tests/repository_structure.sh",
+      "bytes": 8420,
+      "sha256": "59a8830839937a03958464d2c0ec83808a0a655d1ca742a8fda04cbda81c9683",
+      "kind": "text"
+    },
+    "4c938461da0708dec4d455fac664a0e9a6655812": {
+      "path": "tests/security_baseline_selftest.py",
+      "bytes": 131264,
+      "sha256": "d6805f73ceaef212005d6297bcc7ca77ac7a606212011b43e0442ac694f7536c",
+      "kind": "text"
+    },
+    "ed9369b29fe34a75ed072714d540e47516e2bb26": {
+      "path": "tests/telemetry_contracts.py",
+      "bytes": 48683,
+      "sha256": "2d44025deacabb6c38b3b8eb6750603cd8a2c7f6232a06510e5718a66ac5887d",
+      "kind": "text"
+    },
+    "7a6591ae9ac7ca2a410a7db8c07dfac3ce97fdd1": {
+      "path": "versions.lock",
+      "bytes": 27068,
+      "sha256": "202440d2baf57080136124d09a8524a9624c2e81c0b43b337c9adb10137c3fab",
+      "kind": "text"
+    },
+    "02b2ec95d937955d91afc513549bd9b24bd13846": {
+      "path": "config/ci-source-gaps.json",
+      "bytes": 4576,
+      "sha256": "f1dd09b8c669a6a3eba96f03b707618af4af7db9abe9bfb570001894249f1324",
+      "kind": "text"
+    },
+    "c3ad0d224647de774fec19af1cfe6a7e9792732a": {
+      "path": "config/container-vulnerability-policy.json",
+      "bytes": 5567,
+      "sha256": "0b5b44cf7433d8b461d52ce6f58fbe9e8a482e18c101ede654ccfd6db151301d",
+      "kind": "text"
+    },
+    "7fb6fa4d92339d046070203132c8f859344c51a9": {
+      "path": "deploy/compose/.env.example",
+      "bytes": 919,
+      "sha256": "a1a88c7fb63441c96a7b298354eef14afdd564b42ab4ee0c9c141ebbd79b6319",
+      "kind": "text"
+    },
+    "76c36fdc7606bf53f8ec42da7f18d23b76ebf960": {
+      "path": "deploy/compose/docker-compose.yml",
+      "bytes": 15746,
+      "sha256": "b0826eb5265f48b7569cc8ef30411e930537429625f23094adc4f94d703d56f7",
+      "kind": "text"
+    },
+    "99ec596d971334da82a295fbd293d07d630b9260": {
+      "path": "deploy/compose/otel/Dockerfile",
+      "bytes": 4460,
+      "sha256": "a2dcc5a66bbdc4c6bcfbdb141db5b24e3be26f0b01210fad298a12d485fd4de3",
+      "kind": "text"
+    },
+    "9ac45345e3dec5f5337d8fe8e94cfffabe01767b": {
+      "path": "deploy/compose/otel/Dockerfile.dockerignore",
+      "bytes": 31,
+      "sha256": "7aa2ecc09b445f1f0b56f27bd3899e6b74663d124e940ee15b1ff8eedd5b8fe9",
+      "kind": "text"
+    },
+    "37728f7223e4423bae3c49ed500d4df1213fcf17": {
+      "path": "docs/ci.md",
+      "bytes": 18445,
+      "sha256": "73098b55193cfadf1563d885b0df38449d0d2310f9862f65ae36ad8b775cb9ae",
+      "kind": "text"
+    },
+    "bdcddee280f9bece60d11da34da45130fb4d9303": {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 834470,
+      "sha256": "f57ce50a62cb646c1b9cad3c7b1ff24c8f9d46f0235dd7b63695600ce380c170",
+      "kind": "text"
+    },
+    "8a8f827e5bfa04a3276feb00b47a7f26447e9362": {
+      "path": "docs/local-development.md",
+      "bytes": 15018,
+      "sha256": "eec1f2878543024d213f9119573aadcaffac30b13f48111293c1a27842ec0155",
+      "kind": "text"
+    },
+    "402bfa0576033b9e47e5c06b5d80a61a3c37532f": {
+      "path": "docs/security/threat-model.md",
+      "bytes": 27282,
+      "sha256": "8c4892f6afe7f6f17ce8a1cbccc144e018c24f09bd1961da34572c52519e8272",
+      "kind": "text"
+    },
+    "855169caefea6b9bf2970778d5d51b21a78caec6": {
+      "path": "docs/task-reports/M0-011.md",
+      "bytes": 71116,
+      "sha256": "5e256484db9b0c0d65821e53d6f427babd8e6c4ee20dd3c3d4e807ff3e9654d9",
+      "kind": "text"
+    },
+    "9c9dd0e56711a9e4c3d0dc63bc42d07ca351a934": {
+      "path": "scripts/dev.sh",
+      "bytes": 19390,
+      "sha256": "c4c9db9f3a28ec9e6086a562073b827920e6965a7ee0c0b3e32a5f7ff137f4ca",
+      "kind": "text"
+    },
+    "4f72df92e6760aff53ab6aeb973f8523fb9089ba": {
+      "path": "scripts/verify_container_runtime.py",
+      "bytes": 10827,
+      "sha256": "e6b129daaacee596b7876c9ffdafeb2f3c3ec07902fae990ece69f6c08e17cb3",
+      "kind": "text"
+    },
+    "89484a0398831fd22aaf6fca50e9bde5720f5a5d": {
+      "path": "tests/compose_contracts.py",
+      "bytes": 47693,
+      "sha256": "f8afcab2c42959ba3abedb89fdcc6050ed370f0d840449e678764a8bec523bfe",
+      "kind": "text"
+    },
+    "9219e5a67033dbc4de08cdfb3cf68600d6e13100": {
+      "path": "tests/container_digest_selftest.py",
+      "bytes": 30744,
+      "sha256": "ee19bf197116926bdb96d3554c823c0b0bc7724f55694d78437cd0c882b6a618",
+      "kind": "text"
+    },
+    "daa56b80887483fd303cb8e23bf7b9e6c2ef40c1": {
+      "path": "tests/container_digests.py",
+      "bytes": 54665,
+      "sha256": "0744628a14d781e5386290e90b9d3bf308bd08f257bf3415fbb1835b8c5ebad6",
+      "kind": "text"
+    },
+    "68afd6da1460716583d631ca076e5a16652eeb3b": {
+      "path": "tests/fixtures/compose/docker",
+      "bytes": 4553,
+      "sha256": "e95b734d4738dc7e5d66d252b65863f5bac693616dbcce1c11c9f022b69d819b",
+      "kind": "text"
+    },
+    "5fe33775ff5ed272ce2c2d1632b28d726deb7a3e": {
+      "path": "tests/security_baseline_selftest.py",
+      "bytes": 116645,
+      "sha256": "e4796c486ca0bac820f046fee6eef46c7bf7382193868a66ebda3a8f5ff788af",
+      "kind": "text"
+    },
+    "02b58f8a8cb99b663c80f5f227c671979088e2d9": {
+      "path": "tests/telemetry_contracts.py",
+      "bytes": 45149,
+      "sha256": "4a86f87275df79447e28708b0986b754d9bd827227f71ad8b1c62b6cec19bf76",
+      "kind": "text"
+    },
+    "a0f795c28d585691ca76e96febac80157380273c": {
+      "path": "versions.lock",
+      "bytes": 22602,
+      "sha256": "183be62b8976134ff9508decf6d8753af67f8332ca5b164a549a83fda4330fbb",
+      "kind": "text"
+    },
+    "43cd741917f23bb59e61cd2c301b5e81ce295f63": {
+      "path": "config/ci-source-gaps.json",
+      "bytes": 4407,
+      "sha256": "b99768ca4fd02ebfe8807818f32028a664f707a24d2e6438cf226b9087ccbfa3",
+      "kind": "text"
+    },
+    "d1d60dc8ade235144bc0e5c21a407e4128f6eb9d": {
+      "path": "docs/ci.md",
+      "bytes": 18889,
+      "sha256": "56e36059f481ccfc9be3d8c9e7b32d1fd375dbc81be0da4c49264b773592aa95",
+      "kind": "text"
+    },
+    "be50dccbc5f9c17bbff7b816c90962bc037fad88": {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 837470,
+      "sha256": "37966464ddbe95dbb4ca9eae6bd8abf6a53a6fa23f71168188bcddc2c47ed3e6",
+      "kind": "text"
+    },
+    "aad1c7733baa2f8f300964cc98347cda77ec60a8": {
+      "path": "docs/security/receipts/M0-011-otel-arm64.json",
+      "bytes": 18769,
+      "sha256": "d875741a2795ff5ac716f68e8fefd4d84e92da44506fef0e2ba5f4a11b6d0fa2",
+      "kind": "text"
+    },
+    "8fb19a306d77e281987a4b4d6ce14930b930dc6c": {
+      "path": "docs/security/threat-model.md",
+      "bytes": 27216,
+      "sha256": "acc4b3475acf05ef63d2ccc0677aef88739433e834b43884012fca71abe2e21b",
+      "kind": "text"
+    },
+    "5ea24d00846e6e69436d760ef12d5d1d9c2d1525": {
+      "path": "docs/task-reports/M0-011.md",
+      "bytes": 73468,
+      "sha256": "ea3b28d0560cb1a4337d868ad657618d46bcbb17ed7a6fea4af6ee52061c108a",
+      "kind": "text"
+    },
+    "28bca97d34ba5d9f09b1076b355bf65a77f43982": {
+      "path": "tests/container_digest_selftest.py",
+      "bytes": 33001,
+      "sha256": "01d029b491dd8a51e57eb176d6d0b795d9d4c51f3dc39f0654c5687fd5e8273b",
+      "kind": "text"
+    },
+    "c6efec4ae339f5f666d544ec28e9e4c9abd78dc3": {
+      "path": "tests/container_digests.py",
+      "bytes": 57774,
+      "sha256": "73bcc356e1b6bcfc6b8c8782a2a795e0def215dcd72e3d9b3619b6c210cff4f9",
+      "kind": "text"
+    }
+  },
+  "findings": [],
+  "scanner_sha256": "67f44a0872e4bf625b420546ade38ee33b99269bff3ad8f00a5fcf25c1f1340c"
+}

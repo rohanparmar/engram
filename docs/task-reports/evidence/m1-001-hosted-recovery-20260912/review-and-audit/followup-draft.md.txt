@@ -1,0 +1,71 @@
+# M1-001 first hosted attempt and source-publication diagnosis
+
+This additive checkpoint preserves the original report/spec/task graph, ledger
+history and original 47-member operational packet. A separate rawtext companion
+packet is proposed; nothing has been materialized in the repository yet.
+
+## Actual first hosted results
+
+[PR221](https://github.com/rohanparmar/engram/pull/221) has head
+`9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b` against base
+`4c434a67f26f92a29d45c78b87ab7e7f858ea780`. Both jobs actually checked out
+PR merge `c1fed19c0f5eca0dfe997897dd8d8cec10b56139`.
+
+| Required context | First run/attempt | Observed result |
+|---|---|---|
+| protobuf-contracts | [34654469904](https://github.com/rohanparmar/engram/actions/runs/34654469904), attempt1 | FAILURE during bootstrap. |
+| four-language-golden-event | [34654469770](https://github.com/rohanparmar/engram/actions/runs/34654469770), attempt1 | FAILURE during bootstrap. |
+
+The existing static container-digest check could not access four exact historical
+receipt commits: `241906bf970f144ce331ec6c90afb6473d8d87f6`,
+`0f7db102ff509a89478af6d43a5577ac8606c639`,
+`44835b3be305664525a8da4e8380d34dd00967bf`, and
+`5257b1a20bf2936cec07a28a135046fc19b44bc5`.
+These are actual executed bootstrap failures, not billing speculation or a
+schema/golden-contract result. The contract/conformance steps were not reached.
+Ops10–19 and22–23 retain creation/run/job observations, complete obtained raw
+job logs and terminal run responses; stdout/stderr and capture times remain exact.
+
+## Reproduction and candidate isolation
+
+Publication audit20 and local static21 are distinct from fresh-clone proof.
+The independent normal full GitHub HTTPS clone, without shared objects or
+alternates, was checked out clean at published9d. All four cat-file probes
+failed128; the unchanged canonical static checker failed1 in0.465425791s on
+exactly those four missing objects. Initial clone credential-helper setup failure
+is retained separately; no full bootstrap/container/dependency download occurred.
+
+After explicit authorization, only the four specified SHA closures were fetched
+from the existing local Engram repository using git fetch --no-tags. The SAME
+checker passed in0.926942583s with unchanged HEAD/status/checker bytes, and exact
+commit/tree identities retained. This is local object-injection isolation proof,
+not remote distribution or hosted recovery. The clone is not relabeled a pristine
+remote-only clone after injection. No validator, source receipt identity, test
+expectation, workflow, schema or policy was weakened. Original RED remains.
+
+## Next operational observations — still pending in this draft
+
+- Evidence-tag push and exact remote commit/tag readback: **PENDING**.
+- ci-quality, database and locked-toolchain enablement/readback: **PENDING**.
+- Fresh eligible PR/main event, actual checkout/run IDs and terminal results:
+  **PENDING**; first failed attempts cannot be overwritten by retries.
+- Security-supply-chain remains separately required and blocked on the existing
+  unresolved storage/security admission route. No six-context waiver is implied.
+
+The remaining-workflow preflight establishes the three existing useful execution
+paths and their effects without changing contracts. Final frozen9d Spec/Standards
+reviews cover the earlier documentation/operational packet; they do not approve
+this later recovery checkpoint or declare hosted success.
+
+## Proposed retention scope
+
+`followup-artifact-selection.json` lists each explicit small source, portable raw
+storage path, byte length and SHA256. It includes only completed operations10–23,
+original final reviews/correction checks, finite independent-clone RED/GREEN
+receipts/tools/source identities and remaining-workflow preflight. No clone Git
+store, caches, mutable future operations or original packet recopy is selected.
+Retained Python/Markdown/JSON/YAML bodies all use .txt suffixes. An authored
+portable INDEX will be formatted separately; old nested references retain their
+original discovery meaning. No repository change or commit has occurred here.
+M1-001 remains TODO; all applicable hosted receipts and final review are still
+required before formal closeout. This does not complete real Homewalk/R1.

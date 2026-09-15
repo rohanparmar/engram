@@ -1,0 +1,60 @@
+{
+  "source_head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+  "verified_receipts": [
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/24-evidence-tags-before.json",
+      "sha256": "30fe052b78d6f7493f596b95c4d0e5c613b2605a2bd04dc640bbefd0c3bab026"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/25-publish-evidence-tags.json",
+      "sha256": "470b88e425cffae65871198357595d29da9211cb6172446d65a541240072a93c"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/26-evidence-tags-after.json",
+      "sha256": "8eb1c70937eb34d099d33d00e07b85f08cfadbf4769c45c55a8beeaf7889e7dc"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/27-more-workflows-before.json",
+      "sha256": "8e61ce368aa5ca3e58887be1e73373c47b4f67c465b019f298d8af5cca518cbd"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/28-ci-quality-enable.json",
+      "sha256": "d6995e78f64ca2c27340debc7e36bfccb8181a6c9f40a11602c2350dafbfb3dc"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/29-database-enable.json",
+      "sha256": "25cfd1e4f9b0c5e69a800814b522a0cf1d5a067ee212a4e600bea0fab65fd25e"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/30-toolchain-enable.json",
+      "sha256": "7750ae4e734aaf9edc6ad56e50aa05ae02355f4bec0746336285a29227bebc14"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/31-more-workflows-after.json",
+      "sha256": "1ac1db79ecfa8b38326de73430e1519c6bf9cc1ddaef21158511b88186b827c6"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/32-token-after-more.json",
+      "sha256": "e50ecc1f4ab79240d8123236bf84ea32d7892cc83d58eae243d39dbf889bdb2a"
+    },
+    {
+      "path": "/tmp/engram-m1-hosted-enable-20260912/operations/33-permissions-after-more.json",
+      "sha256": "9befba69e6d7111e58b624667a429eab5b71a80b2fe98fc27f4c07d942e6d290"
+    }
+  ],
+  "new_exact_evidence_tags": {
+    "refs/tags/evidence/M0-011-container-source-0f7db102ff50": "0f7db102ff509a89478af6d43a5577ac8606c639",
+    "refs/tags/evidence/M0-011-container-source-241906bf970f": "241906bf970f144ce331ec6c90afb6473d8d87f6",
+    "refs/tags/evidence/M0-011-container-source-44835b3be305": "44835b3be305664525a8da4e8380d34dd00967bf",
+    "refs/tags/evidence/M0-011-container-source-5257b1a20bf2": "5257b1a20bf2936cec07a28a135046fc19b44bc5"
+  },
+  "additional_active_workflows": {
+    "327150052": "toolchain-locks",
+    "327300619": "database-migrations",
+    "327384095": "ci-quality"
+  },
+  "other_workflow_objects_unchanged": true,
+  "repository_and_default_token_settings_unchanged": true,
+  "hosted_recovery": "NOT_RUN after publication; attempt 1 failures retained separately",
+  "scope": "Original historical commit publication and existing workflow enablement only; no source, policy, receipt hashes, security clearance or task promotion."
+}

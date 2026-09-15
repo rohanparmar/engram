@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "scripts/prepare_native_import_wheelhouse.py",
+    "tests/native_import_wheelhouse.py",
     "tests/site-ledger/build_identity.py",
     "tests/pg_build_identity.py",
     "tests/homewalk_demo/import_http_peer.py",

@@ -433,12 +433,16 @@
       "sha256": "ba2a47fa4d69a9d120b0613d0870cadc13ffe458af6b1214b1b200e9654c737f"
     },
     {
+      "path": "scripts/prepare_native_import_wheelhouse.py",
+      "sha256": "ba8facfc5b75e65e1754c1c0c9ab0f31e11a2178e0f9bcf6db5ae9486a68bfbe"
+    },
+    {
       "path": "scripts/test.sh",
-      "sha256": "35441f6b61267171363b323a3fec757229997a34785357f5c5d356ad5f2674f6"
+      "sha256": "d0483d4fb77483d246f7dd8babb3baa2c1209744136b75ff1f49bae2754505b8"
     },
     {
       "path": "sdk/python/native-import/README.md",
-      "sha256": "2a825a9e32187a14c72f2d69a2bc75bc06f593abefc70ae6085a13a6d10e2fe6"
+      "sha256": "6a48254b668b63264de5f5f38841ac7a03ce0d909ea60cf4a546b520b20d9534"
     },
     {
       "path": "sdk/python/native-import/pyproject.toml",
@@ -1382,7 +1386,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "289db5ff108d949d3b599a124cbfb9cf65745f9ae27a03fa4f97392fe1fd681e"
+      "sha256": "d3e2033a4ba87b5380983b54eeaa035a30e51fb5381686866a0c3760f99311d5"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -1490,11 +1494,11 @@
     },
     {
       "path": "tests/homewalk_demo/projection_guard_postgres.sh",
-      "sha256": "45c123b6339f2f95503e7ae5389206687fe1b5f94856bcf8468839e3dfb9258b"
+      "sha256": "27a88bc629c03e931facb8bf181611b79602b5d1b7b5b2c81f510bc66429c117"
     },
     {
       "path": "tests/homewalk_demo/projection_guard_suite.sh",
-      "sha256": "98d0eeace79ae3fa2ebd7a91a5e7cb4d4a3ef3e59f739efc2f76aa7d7223155c"
+      "sha256": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782"
     },
     {
       "path": "tests/homewalk_demo/test_current_consent_authority.py",
@@ -1609,6 +1613,10 @@
       "sha256": "ea4339dee095d1a2da8fdad8d27b0b63c38dfedd3bced038e9980450b6986184"
     },
     {
+      "path": "tests/native_import_wheelhouse.py",
+      "sha256": "3cef5c74f347a3713a431df85135dbc86c9a5500a62c7e58f54c80d9ac1d819b"
+    },
+    {
       "path": "tests/openapi_native_evidence_contract.py",
       "sha256": "070b11fe104df5109deb4c2bb16ba8f2c7712e5dc76f8f6a1b587a471bdab8be"
     },
@@ -1622,7 +1630,7 @@
     },
     {
       "path": "tests/pg_build_identity.py",
-      "sha256": "65fa973b04a9469508e249cad5e4e578bb61159a487db74f95e7c446c710a7b5"
+      "sha256": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5"
     },
     {
       "path": "tests/postgres_readiness_contract.py",
@@ -1630,7 +1638,7 @@
     },
     {
       "path": "tests/site-ledger/build_identity.py",
-      "sha256": "e8846ec282cf243d92551d9e1b210588b23ad480de26c0992e79cc8681023830"
+      "sha256": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8"
     },
     {
       "path": "tests/site-ledger/owned_restart.py",
@@ -1638,7 +1646,7 @@
     },
     {
       "path": "tests/site-ledger/postgres.sh",
-      "sha256": "f0a9753025220c677eb6ab5e5b467cdd637333da671ff8aaf463c48c1f1243b6"
+      "sha256": "b0196badb2683455829526294f4850d2fc4fc02749249f73a6dcda7d5290872a"
     },
     {
       "path": "tests/version_contracts.py",

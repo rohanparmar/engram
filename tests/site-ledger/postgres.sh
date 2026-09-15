@@ -439,7 +439,7 @@ cleanup() {
     docker logs --tail 200 "$container" >&2 || true
   fi
   if [[ -z "$restart_owner" ]]; then
-    docker rm --force "$container" >/dev/null 2>&1 || true
+    docker rm --force --volumes "$container" >/dev/null 2>&1 || true
   else
     cleanup_id="$(docker inspect --format '{{.Id}}' "$container" 2>/dev/null || true)"
     cleanup_label="$(docker inspect --format '{{index .Config.Labels "org.engram.native-db-restart"}}' "$container" 2>/dev/null || true)"
@@ -1030,4 +1030,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     || fail "Cargo did not execute the named acceptance case: $acceptance_test"
   [[ "$test_output" == *"test result: ok. 1 passed; 0 failed;"* ]] \
     || fail "Cargo did not report exactly one passing acceptance case: $acceptance_test"
+  docker exec "$container" dropdb \
+    --username postgres --maintenance-db postgres "$database_name"
+  printf 'Removed passed selector database: %s (%s)\n' "$database_name" "$acceptance_test"
 done

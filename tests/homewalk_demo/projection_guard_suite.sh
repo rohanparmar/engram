@@ -38,8 +38,20 @@ cases=(
   correction::scope_latch::scope_latch_real_correction_requires_reader_entity_nowait_restart
   restored_rc_edge_exclusion::scope_latch::sql::scope_latch_privilege_and_catalog_boundaries
 )
+build_identity_state="$(mktemp "${TMPDIR:-/tmp}/engram-projection-build-identity.XXXXXX")"
+cleanup() {
+  exit_status=$?
+  trap - EXIT
+  if ! rm -f -- "$build_identity_state"; then
+    if [[ "$exit_status" == 0 ]]; then exit_status=1; fi
+  fi
+  exit "$exit_status"
+}
+trap cleanup EXIT
+python3 "$repo_root/tests/site-ledger/build_identity.py" prepare "$repo_root" "$build_identity_state"
 for acceptance_test in "${cases[@]}"; do
   printf 'Running projection-guard acceptance case: %s\n' "$acceptance_test"
-  bash "$repo_root/tests/homewalk_demo/projection_guard_postgres.sh" "$acceptance_test"
+  python3 "$repo_root/tests/site-ledger/build_identity.py" run "$repo_root" "$build_identity_state" -- \
+    bash "$repo_root/tests/homewalk_demo/projection_guard_postgres.sh" "$acceptance_test"
 done
 printf 'Projection guard matrix passed: %s fresh-database cases.\n' "${#cases[@]}"

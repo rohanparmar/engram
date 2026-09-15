@@ -1,0 +1,328 @@
+{
+  "axis": "Standards",
+  "reviewer": "/root/runtime_census_delivery_standards",
+  "reviewed_at_utc": "2026-09-12T13:36:49.677Z",
+  "branch_merge_base": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+  "slice_base": "0f8471cf1f29d28bb786c443c4090edd32366074",
+  "head": "1b66e0c4cb1dadf1b90bf1447e88c6be7ec44531",
+  "diff_command": "git diff 0f8471cf1f29d28bb786c443c4090edd32366074...1b66e0c4cb1dadf1b90bf1447e88c6be7ec44531",
+  "commit_list": [
+    "1b66e0c4cb1dadf1b90bf1447e88c6be7ec44531 M0-002: bound validation resource accumulation"
+  ],
+  "new_finding_count": 0,
+  "findings": [],
+  "baseline_smell_findings": [],
+  "inherited_findings": [
+    {
+      "commit": "f230ec43b7396c65191925a0ede33e7fd491c6c0",
+      "subject": "M1-001 retain hosted failures and exact source recovery evidence",
+      "status": "OPEN_UNTIL_ACTUAL_COMPLIANT_SQUASH",
+      "scope": "Retained prior review finding; unchanged history not re-reviewed or claimed closed."
+    }
+  ],
+  "status": "NO_NEW_FINDINGS_PREPARATION_ONLY",
+  "task_source": {
+    "path": "Engram_Agent_Task_Graph_v1.0.yaml",
+    "task_id": "M0-002",
+    "task_lines": "153-195",
+    "task_status": "DONE",
+    "dependency": "M0-001",
+    "dependency_lines": "109-152",
+    "dependency_status": "DONE"
+  },
+  "source_sha256": {
+    "docs/engineering-ledger.md": "c38dc1a7631cec2dcc7849ee8aa2b644b710320f9c744f4d7c26684849c7db89",
+    "docs/task-reports/M0-002-validation-resources-20260912.md": "46970e4dc184abe5f73d8fc61f842611f81f224d85676a4a88efb0d20df9191d",
+    "scripts/test.sh": "d0483d4fb77483d246f7dd8babb3baa2c1209744136b75ff1f49bae2754505b8",
+    "specs/homewalk-demo/v1/manifest.json": "e2e1b9b2625eeb63c0008d5e8f05c724ec0102d9651ea1391769212e440a1297",
+    "tests/database_migrations.sh": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+    "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+    "tests/pg_build_identity.py": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5",
+    "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+    "tests/site-ledger/postgres.sh": "b0196badb2683455829526294f4850d2fc4fc02749249f73a6dcda7d5290872a"
+  },
+  "standards_sha256": {
+    "AGENTS.md": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe",
+    "CONTRIBUTING.md": "32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d",
+    ".github/pull_request_template.md": "dcc05f29bcdf6301ae6da87f2d2689366696792d6739ae038e81ec4e111b6b5e",
+    "Engram_Agent_Task_Graph_v1.0.yaml": "e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b",
+    "docs/versioning.md": "fa29472ad9c03704c370958a63c1ac09eb159222c2c856ff7733290f086e9678",
+    "config/version-metadata.toml": "4b8cea7406b3bc4adb3891ed9ebd3aeecd3a28373692d68cde4e819bd8ca16c5",
+    "config/required-checks.json": "367a4aa5a09cb634064f18694aeb6992a94eb025ef5a27f2fba83e7a64b4c579"
+  },
+  "verified": {
+    "clean_candidate": true,
+    "signed_single_commit": true,
+    "changed_paths": 9,
+    "ledger_prefix_preserved": true,
+    "ledger_append_bytes": 792,
+    "manifest_path_count": 416,
+    "manifest_path_inventory_unchanged": true,
+    "manifest_other_metadata_unchanged": true,
+    "manifest_changed_hash_count": 5,
+    "manifest_changed_hashes_match_fixed_git": true,
+    "fmt89_changed_only": "tests/pg_build_identity.py",
+    "manifest91_changed_only": "specs/homewalk-demo/v1/manifest.json",
+    "source_snapshot_after_89_through_93_matches_all_six_changed_implementation_test_files": true,
+    "raw_preparation_logs_match_receipt_hashes": true
+  },
+  "preparation_receipt_directory": "/tmp/engram-hosted-disk-20260912/implementation",
+  "preparation_receipts": {
+    "84-projection-identity-red.json": {
+      "sha256": "e14af4abd5c7d454dadc96fc64afb93293a69b5c5cf2f37b065baab2b5c49281",
+      "log_sha256": "c02ae7227bf97ffe8f06eeff4fd06e226bf871f1259232cc00324c4310215bc9",
+      "command": [
+        "python3",
+        "tests/pg_build_identity.py",
+        "BuildIdentityTests.test_projection_matrix_reuses_one_exact_child_identity"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 0.8981138749804813,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "c55f7f26f946dc195071939cdb1679a61c0493bcf0a2eb8421e62f155a6f034f",
+        "tests/database_migrations.sh": "a5829251b96f2f69908adc4bb760d6d16509181df629a961fd293ed9c341d838",
+        "tests/homewalk_demo/projection_guard_suite.sh": "98d0eeace79ae3fa2ebd7a91a5e7cb4d4a3ef3e59f739efc2f76aa7d7223155c",
+        "tests/pg_build_identity.py": "ea59d8f052b4507503f9e73533285551fdc2b5fe2e12fe0142a1eb81164c5c03",
+        "tests/site-ledger/build_identity.py": "e8846ec282cf243d92551d9e1b210588b23ad480de26c0992e79cc8681023830",
+        "tests/site-ledger/postgres.sh": "b27d880e9fe57ba3a4292d8a475beab3447921e76c21fce6cb8ea13ea0747985"
+      }
+    },
+    "85-projection-identity-green.json": {
+      "sha256": "4150c30e528ef86d482e6e7ecba1aafda7be096e028e4ccc8ee12ad6cbed5c87",
+      "log_sha256": "ad7fe2a8f6904d512c5b418dbb7b25acc0eb1e5cf2deede868219705f477699f",
+      "command": [
+        "python3",
+        "tests/pg_build_identity.py",
+        "BuildIdentityTests.test_projection_matrix_reuses_one_exact_child_identity"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.9478322909853887,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "c55f7f26f946dc195071939cdb1679a61c0493bcf0a2eb8421e62f155a6f034f",
+        "tests/database_migrations.sh": "a5829251b96f2f69908adc4bb760d6d16509181df629a961fd293ed9c341d838",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "ea59d8f052b4507503f9e73533285551fdc2b5fe2e12fe0142a1eb81164c5c03",
+        "tests/site-ledger/build_identity.py": "e8846ec282cf243d92551d9e1b210588b23ad480de26c0992e79cc8681023830",
+        "tests/site-ledger/postgres.sh": "b27d880e9fe57ba3a4292d8a475beab3447921e76c21fce6cb8ea13ea0747985"
+      }
+    },
+    "86-build-identity-signal-red.json": {
+      "sha256": "4edbb319ee52af38ee2a98a2303520c606f04c254fc16115419034bdb7dd4960",
+      "log_sha256": "55977b945fc9d28b57348a3de31eeab26dced10e0b4e573cabcfe753b9f80b2c",
+      "command": [
+        "python3",
+        "tests/pg_build_identity.py",
+        "BuildIdentityTests.test_cli_preserves_shell_status_for_signal_terminated_child"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 0.3957567079924047,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "c55f7f26f946dc195071939cdb1679a61c0493bcf0a2eb8421e62f155a6f034f",
+        "tests/database_migrations.sh": "a5829251b96f2f69908adc4bb760d6d16509181df629a961fd293ed9c341d838",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "ea59d8f052b4507503f9e73533285551fdc2b5fe2e12fe0142a1eb81164c5c03",
+        "tests/site-ledger/build_identity.py": "e8846ec282cf243d92551d9e1b210588b23ad480de26c0992e79cc8681023830",
+        "tests/site-ledger/postgres.sh": "b27d880e9fe57ba3a4292d8a475beab3447921e76c21fce6cb8ea13ea0747985"
+      }
+    },
+    "87-build-identity-signal-green.json": {
+      "sha256": "190fcf3097ba018bcd0da3eeb64d2ec284c563dfec83c19817f04e42707562c8",
+      "log_sha256": "64ef6a1d5dbc4246f2f0b78e2a4fad11112a3c5229a99dfafe49b4cbbccda2ef",
+      "command": [
+        "python3",
+        "tests/pg_build_identity.py",
+        "BuildIdentityTests.test_cli_preserves_shell_status_for_signal_terminated_child"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.3975231249933131,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "c55f7f26f946dc195071939cdb1679a61c0493bcf0a2eb8421e62f155a6f034f",
+        "tests/database_migrations.sh": "a5829251b96f2f69908adc4bb760d6d16509181df629a961fd293ed9c341d838",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "ea59d8f052b4507503f9e73533285551fdc2b5fe2e12fe0142a1eb81164c5c03",
+        "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+        "tests/site-ledger/postgres.sh": "b27d880e9fe57ba3a4292d8a475beab3447921e76c21fce6cb8ea13ea0747985"
+      }
+    },
+    "88-projection-identity-focused.json": {
+      "sha256": "c60eee6bd949f964b19d5d0293b33fa95b6bfb8d055244f59740dd7258795eff",
+      "log_sha256": "230f75593757bd63db0b57bae737da41eab3419b26b8bd8b7b00811ca1039fe1",
+      "command": [
+        "python3",
+        "tests/pg_build_identity.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 5.992890833003912,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "c55f7f26f946dc195071939cdb1679a61c0493bcf0a2eb8421e62f155a6f034f",
+        "tests/database_migrations.sh": "a5829251b96f2f69908adc4bb760d6d16509181df629a961fd293ed9c341d838",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "ea59d8f052b4507503f9e73533285551fdc2b5fe2e12fe0142a1eb81164c5c03",
+        "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+        "tests/site-ledger/postgres.sh": "b27d880e9fe57ba3a4292d8a475beab3447921e76c21fce6cb8ea13ea0747985"
+      }
+    },
+    "89-validation-resources-fmt.json": {
+      "sha256": "4e1798c16558b7908db0b49bf638a4d8811db12558fb51748e801e0c58abc957",
+      "log_sha256": "14956304608d8c83362e06d489b3f7d4cd724e58965845d6b23bb5a0f925da0f",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.718254749983316,
+      "source_unchanged": false,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "d0483d4fb77483d246f7dd8babb3baa2c1209744136b75ff1f49bae2754505b8",
+        "tests/database_migrations.sh": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5",
+        "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+        "tests/site-ledger/postgres.sh": "b0196badb2683455829526294f4850d2fc4fc02749249f73a6dcda7d5290872a"
+      }
+    },
+    "90-validation-resource-syntax.json": {
+      "sha256": "a297499aabdfd83ebbb8196664562d88de78ee0db7dd9475eb7c1ed6529756b6",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": [
+        "bash",
+        "-n",
+        "scripts/test.sh",
+        "tests/database_migrations.sh",
+        "tests/homewalk_demo/projection_guard_suite.sh",
+        "tests/site-ledger/postgres.sh"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.15730454202275723,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "d0483d4fb77483d246f7dd8babb3baa2c1209744136b75ff1f49bae2754505b8",
+        "tests/database_migrations.sh": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5",
+        "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+        "tests/site-ledger/postgres.sh": "b0196badb2683455829526294f4850d2fc4fc02749249f73a6dcda7d5290872a"
+      }
+    },
+    "91-validation-resource-manifest-write.json": {
+      "sha256": "1ea5b4b3bf49a84b69f327a163579ab12b7625cbe789cd9b268d746b45166b1a",
+      "log_sha256": "d7ef1698b2a7cd53d920903d91a4b9e0f99e3e708daf2930d119cbcca45d4228",
+      "command": [
+        "python3",
+        "tests/homewalk_demo/generate_manifest.py",
+        "--write"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.1891724170127418,
+      "source_unchanged": false,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "d0483d4fb77483d246f7dd8babb3baa2c1209744136b75ff1f49bae2754505b8",
+        "tests/database_migrations.sh": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5",
+        "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+        "tests/site-ledger/postgres.sh": "b0196badb2683455829526294f4850d2fc4fc02749249f73a6dcda7d5290872a"
+      }
+    },
+    "92-validation-resource-manifest-check.json": {
+      "sha256": "8c8c3ef7a2edbb73bf0b0f542aeb37cbacfdd95ca091c8e148e4cf2f6be898b9",
+      "log_sha256": "d7ef1698b2a7cd53d920903d91a4b9e0f99e3e708daf2930d119cbcca45d4228",
+      "command": [
+        "python3",
+        "tests/homewalk_demo/generate_manifest.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.20861208299174905,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "d0483d4fb77483d246f7dd8babb3baa2c1209744136b75ff1f49bae2754505b8",
+        "tests/database_migrations.sh": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5",
+        "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+        "tests/site-ledger/postgres.sh": "b0196badb2683455829526294f4850d2fc4fc02749249f73a6dcda7d5290872a"
+      }
+    },
+    "93-validation-resource-all-shell-syntax.json": {
+      "sha256": "c90d983dd2430b6393e2f15612b980e77aa79bd3dfbd45883ca76829c8b71b1c",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": [
+        "bash",
+        "-c",
+        "for script in \"$@\"; do bash -n \"$script\" || exit; done",
+        "--",
+        "scripts/test.sh",
+        "tests/database_migrations.sh",
+        "tests/homewalk_demo/projection_guard_suite.sh",
+        "tests/site-ledger/postgres.sh"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.19443654202041216,
+      "source_unchanged": true,
+      "before_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "after_head": "0f8471cf1f29d28bb786c443c4090edd32366074",
+      "changed_surface_after_snapshot": {
+        "scripts/test.sh": "d0483d4fb77483d246f7dd8babb3baa2c1209744136b75ff1f49bae2754505b8",
+        "tests/database_migrations.sh": "658aba0a9a07552f3d76ff093d6801ba91e524441198bf0484180fee096a9289",
+        "tests/homewalk_demo/projection_guard_suite.sh": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782",
+        "tests/pg_build_identity.py": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5",
+        "tests/site-ledger/build_identity.py": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8",
+        "tests/site-ledger/postgres.sh": "b0196badb2683455829526294f4850d2fc4fc02749249f73a6dcda7d5290872a"
+      }
+    }
+  },
+  "runtime_summary": {
+    "directory": "/tmp/engram-projection-build-identity-20260912/runtime",
+    "files": {
+      "RESULT.md": {
+        "bytes": 1192,
+        "sha256": "ac5d5f1884ebb216e95ce9be39230bd28e4194ee29e984e757b9c9097438eee2"
+      },
+      "RESULT.json": {
+        "bytes": 5290,
+        "sha256": "f36b9409f8271b943c7bda1ad9b8ecc974db70c64b88eebcc7abee556e494b34"
+      }
+    },
+    "attribution": "Root-owned runtime summary read in full and hashed; reviewer did not execute runtime, Docker or tests and did not independently reproduce cleanup.",
+    "reported_head": "1b66e0c4cb1dadf1b90bf1447e88c6be7ec44531",
+    "reported_clean_after": true,
+    "reported_cases": 3,
+    "reported_results": "Each selected case 1 passed, 0 failed, 0 ignored; exact owned containers and anonymous volumes absent after normal cleanup.",
+    "limits": "No full 35-case matrix, hosted acceptance, total disk measurement, savings benchmark or causal SIGBUS attribution."
+  },
+  "boundaries": [
+    "No tests, Docker, generators, formatter, linter, broad scans, source changes or source-census reruns by this reviewer.",
+    "Final lint, hosted root and required security acceptance are not established by this preparation review.",
+    "Disabled required security-supply-chain remains a merge blocker as reported in the fixed task report; repository required-check contract is unchanged.",
+    "Inherited f230 subject-format finding remains open; no compliant squash has occurred.",
+    "Whole Engram, native parity, real Homewalk capture and physical qualification are not promoted."
+  ],
+  "report_markdown": "No new Standards findings in this bounded validation-resource slice. This is preparation review, not whole-branch or merge acceptance.\n\nBranch merge-base: `4c434a67f26f92a29d45c78b87ab7e7f858ea780`.\nSlice: `git diff 0f8471cf1f29d28bb786c443c4090edd32366074...1b66e0c4cb1dadf1b90bf1447e88c6be7ec44531`.\nOne commit: `1b66e0c4 M0-002: bound validation resource accumulation`, with Rohan Parmar's DCO sign-off. M0-002 and its M0-001 dependency are DONE in the exact task graph; this repair promotes no other acceptance.\n\nThe nine-file diff respects AGENTS.md:24–36 and CONTRIBUTING.md:25–34,38–53,74–103. The existing identity helper owns the shared phase; exact source checks, dirty/explicit-override passthrough and all 35 selectors remain intact. The public version sentinel and validated override rules in docs/versioning.md:59–119 are unchanged. Signal-derived child status is preserved without claiming forwarding. Anonymous-volume removal remains confined to ordinary harness containers; the named restart ownership path is unchanged. Disk observations do not suppress test failures. No public contract, migration, generated binding, dependency or provenance policy changes.\n\nRetained operations 84–93 preserve both reproduced failures and subsequent passes. The 11-test result predates formatting; operation 89 changed only the test's formatting, while later source snapshots match the candidate. The generated manifest keeps 416 paths and changes exactly five source hashes. The 792-byte ledger append preserves the complete prior prefix. No smell-baseline finding warrants an additional abstraction.\n\nRoot's separately retained runtime summary binds three passing cases to clean, unchanged `1b66e0c4`, with owned containers/volumes absent after normal cleanup. I read that summary; I ran no tests or Docker. It establishes neither the full matrix nor disk savings or SIGBUS causation.\n\nAGENTS.md:27–31 and CONTRIBUTING.md:61–72,105–110 still require final gate evidence; this review does not establish final lint, hosted-root or security acceptance. The disabled required security workflow remains a merge blocker. The inherited `f230ec43b7396c65191925a0ede33e7fd491c6c0` subject-format finding remains open until an actual compliant squash; unchanged branch history was not re-reviewed. Exact source and evidence hashes are in the companion JSON.\n"
+}
+

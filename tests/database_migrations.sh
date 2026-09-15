@@ -22,7 +22,7 @@ fixture_root=""
 container=""
 cleanup() {
   if [[ -n "$container" ]]; then
-    docker rm --force "$container" >/dev/null 2>&1 || true
+    docker rm --force --volumes "$container" >/dev/null 2>&1 || true
   fi
   if [[ -n "$fixture_root" ]]; then
     python3 "$repo_root/scripts/remove_temp_dir.py" \

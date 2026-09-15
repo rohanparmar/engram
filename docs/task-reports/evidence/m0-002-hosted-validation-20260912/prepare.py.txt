@@ -1,0 +1,111 @@
+"""Prepare only the explicitly selected immutable external evidence, then verify it."""
+import base64
+import datetime
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import time
+
+OUT = Path(__file__).resolve().parent
+REPO = Path("/Users/rohanparmar/Desktop/engram-m1-hosted-closeout-20260912")
+SOURCE = Path("/tmp/engram-hosted-evidence-selection-20260912.json")
+OPS = Path("/tmp/engram-m1-hosted-enable-20260912/operations")
+IMPL = Path("/tmp/engram-hosted-disk-20260912/implementation")
+SYNC = Path("/tmp/engram-sync-lifecycle-20260912")
+sha = lambda b: hashlib.sha256(b).hexdigest()
+selection = json.loads(SOURCE.read_text())
+selected = {m["source_path"]: dict(m) for m in selection["selected_files"]}
+
+def add(path, reason, kind, expected=None):
+    raw = path.read_bytes()
+    if expected is not None and sha(raw) != expected:
+        raise ValueError("source differs from named execution receipt")
+    selected[str(path)] = {"source_path": str(path), "bytes": len(raw), "sha256": sha(raw), "reasons": [reason], "kind": kind}
+
+for number in [105, 106, 107, 108]:
+    path = next(OPS.glob(str(number) + "-*.json"))
+    receipt = json.loads(path.read_text())
+    add(path, "Actual d80 root terminal cancellation/time-limit receipt", "operation_receipt")
+    for record in receipt["outputs"].values():
+        p = OPS / record["path"]
+        if p.stat().st_size != record["bytes"]:
+            raise ValueError("operation size mismatch")
+        add(p, "Actual d80 root terminal metadata/log/annotation", "raw_operation_output", record["sha256"])
+for number in [64, 65, 66]:
+    path = next(IMPL.glob(str(number) + "-*.json"))
+    receipt = json.loads(path.read_text())
+    add(path, "Original sync test/formatter/lint receipt; keep distinct source phases", "original_local_receipt")
+    add(path.with_suffix(".log"), "Original sync test/formatter/lint output", "raw_combined_log", receipt["log_sha256"])
+for name in ["client-before.rs.txt", "client-after.rs.txt", "client-after-diagnostic.rs.txt", "diagnosis.md", "diagnostic-only-successor.json", "implementation-handoff.json", "production-prefix-proof.json", "selected-proposal.md", "source-change.json", "spec-boundaries.json", "spec-boundaries.md"]:
+    add(SYNC / name, "Sync source, original/corrected design and implementation scope", "sync_source_or_provenance")
+for suffix in ["json", "log"]:
+    if (SYNC / ("64-sync-lifecycle." + suffix)).read_bytes() != (IMPL / ("64-sync-lifecycle." + suffix)).read_bytes():
+        raise ValueError("sync receipt aliases diverge")
+    selected[str(IMPL / ("64-sync-lifecycle." + suffix))]["byte_identical_source_aliases"] = [str(SYNC / ("64-sync-lifecycle." + suffix))]
+client = "crates/engram-edge/src/sync/client.rs"
+expected = json.loads((IMPL / "66-sync-lint.json").read_text())["after"]["hashes"][client]
+add(REPO / client, "Exact after-formatter body matched to66; observed snapshot, not separate runtime proof", "receipt_matched_source_body", expected)
+add(SOURCE, "Original selection plan; pending fields are historical and superseded by terminal supplement", "selection_plan")
+add(SOURCE.with_suffix(".md"), "Original human-readable selection plan", "selection_plan")
+checker = REPO / "scripts/check_secrets.py"
+add(checker, "Exact unchanged canonical secret checker used for this preparation", "canonical_checker_source")
+(OUT / "members").mkdir()
+members = []
+for number, (name, record) in enumerate(sorted(selected.items())):
+    path = Path(name)
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("source is not a regular file")
+    raw = path.read_bytes()
+    if len(raw) != record["bytes"] or sha(raw) != record["sha256"]:
+        raise ValueError("selected original changed: " + name)
+    compressed = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=compressed, mtime=0, compresslevel=9) as stream:
+        stream.write(raw)
+    body = compressed.getvalue()
+    stored = base64.b64encode(body) + b"\n"
+    relative = "members/" + format(number, "04d") + "-" + record["sha256"][:16] + ".gz.base64.txt"
+    with (OUT / relative).open("xb") as stream:
+        stream.write(stored)
+    member = {"path": relative, "encoding": "gzip+base64", "bytes": len(stored), "sha256": sha(stored), "gzip_bytes": len(body), "gzip_sha256": sha(body), "gzip_mtime": 0, "original_source": name, "original_bytes": len(raw), "original_sha256": sha(raw), "kind": record["kind"], "reasons": record["reasons"]}
+    if "byte_identical_source_aliases" in record:
+        member["byte_identical_source_aliases"] = record["byte_identical_source_aliases"]
+    members.append(member)
+controls = []
+for name in ["README.md", "prepare.py.txt", "verify.py.txt"]:
+    raw = (OUT / name).read_bytes()
+    controls.append({"path": name, "bytes": len(raw), "sha256": sha(raw)})
+index = {"schema_version": 1, "status": "EXTERNAL_PREPARATION_NOT_FINAL_REVIEW", "encoding": "deterministic gzip mtime=0 then strict standard base64", "members": members, "authored_controls": controls, "existing_git_references": selection["existing_git_references"], "unchanged_existing_body_boundary": selection["unchanged_existing_body_boundary"], "claim_limits": selection["claim_limits"], "supplement": {"d80_root": {"run_id": 34659079370, "job_id": 103457689381, "conclusion": "cancelled", "annotation": "maximum execution time 30m0s", "source": "d80c65ff21c29957d9c3f4d8932b930011ee03d0", "operations": [105, 106, 107, 108], "full_pass": False}, "sync": {"lifecycle64": "six PASS on dirty d80 at f452050f42ab908498b26e838d9f07de276e0beb4892ff7a05ad833c76a2ae18", "diagnostic_successor": "36c5cee8ca321a9d08299d999141b31125b27adf146fec7dc192c18a47cfa8ec", "formatter65_lint66_body": expected, "formatter65_source_changed": True}, "pending": ["New PostgreSQL resource diagnosis/correction", "Successor hosted full acceptance", "Final stored-packet checks and independent review", "M1 and security-required acceptance", "Actual compliant delivery squash subject closure"]}, "authorship": "Prepared by Standards reviewer; own assembly/readback is disclosed self-verification, not independent final delivery review."}
+(OUT / "INDEX.json").write_text(json.dumps(index, indent=2, sort_keys=True) + "\n")
+start = time.monotonic()
+result = subprocess.run([sys.executable, str(OUT / "verify.py.txt"), str(OUT)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+(OUT / "readback.stdout.txt").write_bytes(result.stdout)
+(OUT / "readback.stderr.txt").write_bytes(result.stderr)
+readback = {"command": [sys.executable, "verify.py.txt", str(OUT)], "exit_code": result.returncode, "elapsed_seconds": time.monotonic()-start, "stdout_sha256": sha(result.stdout), "stderr_sha256": sha(result.stderr), "index_sha256": sha((OUT / "INDEX.json").read_bytes())}
+(OUT / "READBACK.json").write_text(json.dumps(readback, indent=2, sort_keys=True) + "\n")
+if result.returncode:
+    raise RuntimeError("strict packet readback failed")
+# One canonical invocation over original bytes; no generated wrapper substitutes.
+paths = [m["original_source"] for m in members]
+python = Path("/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/python/3.12.13/bin/python3")
+if not python.is_file():
+    raise RuntimeError("pinned Python unavailable; canonical scan pending")
+command = [str(python), "-B", str(checker), "--root", str(REPO), *paths]
+env = os.environ.copy()
+env["PYTHONDONTWRITEBYTECODE"] = "1"
+started = datetime.datetime.now(datetime.timezone.utc).isoformat()
+start = time.monotonic()
+result = subprocess.run(command, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+(OUT / "decoded-secrets.stdout.txt").write_bytes(result.stdout)
+(OUT / "decoded-secrets.stderr.txt").write_bytes(result.stderr)
+stable = all(sha(Path(m["original_source"]).read_bytes()) == m["original_sha256"] for m in members)
+scan = {"command": command, "started_at_utc": started, "exit_code": result.returncode, "elapsed_seconds": time.monotonic()-start, "input_count": len(paths), "input_identities": [{"source": m["original_source"], "bytes": m["original_bytes"], "sha256": m["original_sha256"]} for m in members], "checker_sha256": sha(checker.read_bytes()), "original_inputs_unchanged_after_scan": stable, "stdout_sha256": sha(result.stdout), "stderr_sha256": sha(result.stderr), "scope": "One canonical explicit-file scan of ALL original decoded member source paths. No rule, match, stream or failure suppressed. Not a whole-repository, encoded-tree or contribution-history scan."}
+(OUT / "DECODED_SECRETS.json").write_text(json.dumps(scan, indent=2, sort_keys=True) + "\n")
+summary = {"status": "PREPARED" if result.returncode == 0 and stable else "PREPARED_WITH_OPEN_SCAN_OR_STABILITY_FINDING", "index_sha256": sha((OUT / "INDEX.json").read_bytes()), "members": len(members), "decoded_bytes": sum(m["original_bytes"] for m in members), "stored_member_bytes": sum(m["bytes"] for m in members), "readback_exit_code": readback["exit_code"], "canonical_decoded_scan_exit_code": result.returncode, "original_inputs_unchanged": stable, "final_acceptance": False, "packet_files": [{"path": p.relative_to(OUT).as_posix(), "bytes": p.stat().st_size, "sha256": sha(p.read_bytes())} for p in sorted(OUT.iterdir()) if p.is_file()]}
+(OUT / "HANDOFF.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+print(json.dumps({k:v for k,v in summary.items() if k != "packet_files"}, indent=2))

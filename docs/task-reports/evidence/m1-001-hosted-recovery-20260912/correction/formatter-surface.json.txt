@@ -1,0 +1,7 @@
+{
+  "base": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+  "changed_formatter_inputs": [
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/INDEX.json"
+  ],
+  "scope": "Extension selection from unchanged scripts/ci_format.py; only authored index remains, not a broad formatter run."
+}

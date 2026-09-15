@@ -1,0 +1,23 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/python/3.12.13/bin/python3",
+    "tests/container_digests.py"
+  ],
+  "cwd": "/tmp/engram-m1-source-recovery-20260912/independent-github-clone",
+  "started_at": "2026-09-11T22:38:36.611681+00:00",
+  "elapsed_seconds": 0.46542579101515,
+  "exit_code": 1,
+  "outputs": {
+    "stdout": {
+      "path": "14-static-red.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "stderr": {
+      "path": "14-static-red.stderr",
+      "sha256": "b282baac24c1471b6f7c1edc3e98889d6db19c71ec6b8965456d0e782c0eba4d",
+      "bytes": 1032
+    }
+  },
+  "environment_scope": "Git namespace removed; system/global Git config disabled; no bytecode writes"
+}

@@ -43,6 +43,14 @@ fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).expect("fixed UUID")
 }
 
+fn ticket_expiry() -> DateTime<Utc> {
+    DateTime::from_timestamp(
+        (Utc::now() + Duration::minutes(10)).timestamp(),
+        123_456_000,
+    )
+    .expect("fixture expiry has exact microseconds beyond millisecond precision")
+}
+
 fn database_urls() -> (String, String) {
     let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
         .expect("site-ledger test URL supplied by harness");
@@ -109,7 +117,7 @@ async fn evidence_transfer_facts_are_bound_to_one_robot_boot_scope() {
         descriptor: descriptor(),
         token_sha256: [0x42; 32],
         placement: LocalLocator::new("hub-evidence", "scope-bound.mcap").unwrap(),
-        expires_at: Utc::now() + Duration::minutes(10),
+        expires_at: ticket_expiry(),
     };
     let mut first_store = PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
         .await
@@ -538,12 +546,42 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
         token_sha256: [2; 32],
         placement: LocalLocator::new("hub-evidence", "5a/fixture.mcap")
             .expect("fixture placement is safe"),
-        expires_at: Utc::now() + Duration::minutes(10),
+        expires_at: ticket_expiry(),
     };
     assert_eq!(
         issue.descriptor.created_at(),
         DateTime::from_timestamp(1_700_000_000, 123_456_000).unwrap()
     );
+
+    let leap_expiry =
+        DateTime::from_timestamp(issue.expires_at.timestamp() / 60 * 60 + 59, 1_123_456_000)
+            .expect("chrono permits a leap-second representation");
+    for expires_at in [
+        issue.expires_at + Duration::nanoseconds(1),
+        issue.expires_at + Duration::nanoseconds(999),
+        leap_expiry,
+    ] {
+        let unrepresentable = EvidenceTicketIssue {
+            expires_at,
+            ..issue.clone()
+        };
+        assert_eq!(
+            store
+                .issue_ticket(session.lease, &unrepresentable)
+                .await
+                .expect_err("inexact expiry is rejected before a ticket is committed"),
+            EvidenceUploadStoreError::InvalidRequest
+        );
+    }
+    let rejected_count: i64 = admin
+        .query_one(
+            "SELECT count(*) FROM engram.hub_evidence_upload_tickets",
+            &[],
+        )
+        .await
+        .expect("rejected expiry leaves no ticket")
+        .get(0);
+    assert_eq!(rejected_count, 0);
 
     let first = store
         .issue_ticket(session.lease, &issue)
@@ -555,6 +593,7 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
     assert_eq!(first.maximum_bytes, EVIDENCE_BYTES);
     assert_eq!(first.placement, issue.placement);
     assert!(first.issued_at < first.expires_at);
+    assert_eq!(first.expires_at, issue.expires_at);
 
     let replay = store
         .issue_ticket(session.lease, &issue)
@@ -563,6 +602,19 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
     assert_eq!(replay.application, OperationApplication::Replayed);
     assert_eq!(replay.ticket_id, first.ticket_id);
     assert_eq!(replay.issued_at, first.issued_at);
+    assert_eq!(replay.expires_at, first.expires_at);
+
+    let changed_expiry = EvidenceTicketIssue {
+        expires_at: issue.expires_at + Duration::microseconds(1),
+        ..issue.clone()
+    };
+    assert_eq!(
+        store
+            .issue_ticket(session.lease, &changed_expiry)
+            .await
+            .expect_err("a different representable expiry conflicts with the exact ticket"),
+        EvidenceUploadStoreError::IdempotencyConflict
+    );
 
     let boot_b_scope = scope_for(uuid(ROBOT_ID), uuid(OTHER_ROBOT_BOOT_ID));
     let mut boot_b_sync = PostgresSyncStore::open_local_candidate(
@@ -697,7 +749,7 @@ async fn evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor(
         token_sha256: [0x24; 32],
         placement: LocalLocator::new("hub-evidence", "mismatched-provenance.mcap")
             .expect("fixture placement is safe"),
-        expires_at: Utc::now() + Duration::minutes(10),
+        expires_at: ticket_expiry(),
     };
 
     assert_eq!(
@@ -741,7 +793,7 @@ async fn evidence_upload_observation_and_durability_are_distinct_and_idempotent(
         descriptor: descriptor(),
         token_sha256: [2; 32],
         placement: LocalLocator::new("hub-evidence", "5a/fixture.mcap").unwrap(),
-        expires_at: Utc::now() + Duration::minutes(10),
+        expires_at: ticket_expiry(),
     };
     let ticket = store.issue_ticket(session.lease, &issue).await.unwrap();
     assert_eq!(
@@ -923,7 +975,7 @@ async fn concurrent_exact_upload_observations_converge_on_one_row() {
         descriptor: descriptor(),
         token_sha256: [0x52; 32],
         placement: LocalLocator::new("hub-evidence", "concurrent.mcap").unwrap(),
-        expires_at: Utc::now() + Duration::minutes(10),
+        expires_at: ticket_expiry(),
     };
     let mut issuing_store =
         PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())

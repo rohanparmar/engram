@@ -8,7 +8,7 @@ cleanup() {
   status=$?
   trap - EXIT
   docker logs "$container" 2>&1 || true
-  docker rm --force "$container" || true
+  docker rm --force --volumes "$container" || true
   exit "$status"
 }
 docker image inspect "$image" >/dev/null

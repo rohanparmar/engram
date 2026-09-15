@@ -1,0 +1,35 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/python/3.12.13/bin/python3",
+    "tests/container_digests.py"
+  ],
+  "cwd": "/tmp/engram-m1-source-recovery-20260912/independent-github-clone",
+  "exit_code": 0,
+  "elapsed_seconds": 0.9269425829988904,
+  "before": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "checker_sha256": "ddac6db92c9eeec38195f3f74e2d9cce279b5ab37da5d6e7739e1f9f44ec8fa4",
+    "alternates": false
+  },
+  "after": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "checker_sha256": "ddac6db92c9eeec38195f3f74e2d9cce279b5ab37da5d6e7739e1f9f44ec8fa4",
+    "alternates": false
+  },
+  "source_unchanged": true,
+  "outputs": {
+    "stdout": {
+      "path": "16-static-candidate-green.stdout",
+      "bytes": 39,
+      "sha256": "6968627579976dc5a59380426918ec9654312955aab30df10b6173f3d92b716d"
+    },
+    "stderr": {
+      "path": "16-static-candidate-green.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "scope": "Local exact-object injection candidate isolation only; not remote publication proof."
+}
