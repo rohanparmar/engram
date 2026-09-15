@@ -15,8 +15,8 @@ explicit HUMAN teaching confirmation remain required. Startup creates none of
 these prerequisites. No model-derived proposal becomes an accepted Belief.
 
 The executable shared contract remains
-[local receiving](../../specs/homewalk-demo/v1/local-receiving.md#personal-bounded-22ba9d8-receiving-v9)
-and [public clients](../../specs/homewalk-demo/v1/native-import-client.md#personal-bounded-22ba9d8-source-pair).
+[local receiving](https://github.com/rohanparmar/engram/blob/e8275909731b686a27c2ec4f39d704d98a686bef/specs/homewalk-demo/v1/local-receiving.md#personal-bounded-22ba9d8-receiving-v9)
+and [public clients](https://github.com/rohanparmar/engram/blob/e8275909731b686a27c2ec4f39d704d98a686bef/specs/homewalk-demo/v1/native-import-client.md#personal-bounded-22ba9d8-source-pair).
 The new selection is receiving/v9, installation/v7, document manifest/v2,
 source assertion/v7 and evidence/v3. Personal source-import/v2, HUMAN
 teaching/v2 and correction/history/v1 keep their owners and semantics.
