@@ -17544,3 +17544,17 @@ later test/schema/documentation corrections changed no packaged runtime. Exact
 logs and earlier failed gates are retained in the source-only task report.
 This completes the source-only subset, not either joint memory loop: LOOP-A and
 LOOP-B remain NOT_RUN, and selected evidence and semantic owners remain required.
+
+### 2026-09-13 — E-05 source evidence terminal gate and review closure
+
+Tested source `2e95f4aee15b7fdf56b974c7d7df8c28f5b84c22` passes the complete
+foundation gate with exit 0: 390 standard site-ledger cases and the separate
+owned database-process restart (391 total), 35 projection cases, four-language
+conformance and 256-case property smoke. Exact terminal log:
+`/tmp/engram-source-evidence-test-2e95f4a.log`. Formatting and lint pass; both
+independent review axes report zero unresolved findings. Clean SDK/package hashes
+and offline qualification are retained in the task report. Homewalk explicitly
+adopted the same runtime and independently matching wheel; its publication/test
+statements remain producer reports. No cause is claimed for the earlier transient
+pending result. Actual producer-to-memory acceptance and both joint loops remain
+NOT_RUN; semantic integration continues.

@@ -1,8 +1,10 @@
 # E-05 source-only selected evidence
 
 Status: focused owner, HTTP, installed-client/cold-process, authorization and
-legacy regression checks PASS. Full formatting and lint pass; full test and
-independent review closure remain pending. Base: `1ada6ee55b032aa5a6a03fdc4da58eb71a9d54f0`
+legacy regression checks PASS. Full formatting, lint and test pass; independent
+Standards and Spec closure each reports zero unresolved findings at tested source
+`2e95f4aee15b7fdf56b974c7d7df8c28f5b84c22`.
+Base: `1ada6ee55b032aa5a6a03fdc4da58eb71a9d54f0`
 (public consent operator PR227). The user assigned this bounded integration slice
 independently of campaign scheduling. Joint LOOP-A/LOOP-B remain NOT_RUN.
 
@@ -102,7 +104,7 @@ each found two issues; reports are `/tmp/engram-source-evidence-standards-6d5597
 and `/tmp/engram-source-evidence-spec-6d5597d.md`. The Standards axis identified
 missing CLI output-failure tests and inaccurate failure-status documentation;
 the Spec axis identified SDK point-selector acceptance and the same status error.
-No heuristic smells were reported. These corrections await independent closure:
+No heuristic smells were reported. These corrections subsequently passed independent closure:
 
 - Public SDK point-selector vectors first failed four negative subcases, then
   passed with exact time/frame point semantics, orphan-end refusal and frame
@@ -128,7 +130,42 @@ Full formatting and lint after these corrections pass in
 `/tmp/engram-source-evidence-review-fmt.log` and
 `/tmp/engram-source-evidence-review-lint.log`; the latter includes all-target
 Clippy and terminal Static checks completed. The canonical C-02 inventory remains
-490 files. Full testing and independent closure are still required.
+490 files.
+
+## Fixed-source terminal evidence
+
+At clean `2e95f4aee15b7fdf56b974c7d7df8c28f5b84c22`, full `just test` exits 0
+with `Foundation test gate completed.` in
+`/tmp/engram-source-evidence-test-2e95f4a.log`. The log contains 390 standard
+site-ledger selectors, each with exactly one pass, and the separate owned
+database-process restart case (391 PostgreSQL cases total). All 35 fresh-database
+projection cases, Python/Rust/TypeScript/C++ conformance and the 256-case property
+smoke report pass. The restart records a stopped/unavailable database, a new
+PostgreSQL start time and preserved cluster/database identity before the fresh
+client's successful read. Only the owned container and volume are removed.
+
+Standards closure: zero unresolved findings, zero heuristic smells;
+`/tmp/engram-source-evidence-standards-2e95f4a.md`. Spec closure: zero unresolved
+findings; `/tmp/engram-source-evidence-spec-2e95f4a.md`. These reviews cover the
+fixed base above through the tested source; the corrections and original failures
+remain recorded. This terminal run also exercises the configured source-import
+and installed evidence consumer without a retry hiding the earlier unexplained
+EVIDENCE_PENDING result.
+
+The clean SDK at that exact source has `source_dirty:false`, built under
+`/tmp/engram-source-evidence-sdk-2e95f4a/`. Wheel
+`engram_native_import_client-0.1.0.dev0-py3-none-any.whl`: 155385 bytes, SHA-256
+`fef45d8defb970c281e07e97a6ba396fd6332f722f46de36747a835623820e52`.
+Sdist `engram_native_import_client-0.1.0.dev0.tar.gz`: 117311 bytes, SHA-256
+`045eb41b0905853cf021baa3454694d36ad6cee50db76f71c810e52485b7bed0`.
+Build log: `/tmp/engram-source-evidence-sdk-2e95f4a-build.log`; offline package
+qualification passes three tests in 2.007 s in
+`/tmp/engram-source-evidence-package-2e95f4a.log`.
+
+Homewalk explicitly adopted this runtime/SDK combination in PR65 comment
+5649558094, reporting an independently rebuilt identical wheel. That is
+producer-reported package evidence, separate from this receiver's terminal gate;
+its actual configured receiver and joint LOOP-A/LOOP-B remain NOT_RUN here.
 
 No dependency, canonical protobuf or migration changes. Exact retained source
 decoders, canonical MCAP indexing/projection, capability revocation latch, consent
