@@ -17591,3 +17591,17 @@ pass elsewhere in the same log, 124 ignored Inspector copies share exact source
 with passing native-import cases, and two independent optional upstream-byte
 and Rerun CLI cases remain unrun. The task report records the exact distinction
 and audit path; no ignored copy is relabeled as executed and no runtime changes.
+
+- Final runtime a2d7af3d has zero unresolved findings on both review axes and
+  three clean-package passes in 4.755 s. Its first full run failed in an older
+  cold-client phase assertion; the isolated retry passed in 87.12 s, with no
+  proven cause or production fix. The unchanged full retry passes through
+  terminal line 76887: 185 Homewalk, three package, six runtime-login, 415
+  standard PostgreSQL, two real database restarts, 35 projection guards,
+  four-language golden conformance and 256-case require-pass. Both restart
+  containers/volumes were removed. The task report retains exact pins, hashes,
+  failures and restart identities. Full-gate omissions include one generic
+  persistent-demo opt-in, two independent optional Rust cases, and 124 ignored
+  Inspector copies whose shared source passes in the native-import binary;
+  457 other ignored Rust pairs have direct passes in the same log. Command
+  delivery is complete; conversational and joint LOOP-A/B remain NOT_RUN.
