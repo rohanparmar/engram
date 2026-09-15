@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v8.schema.json",
+  "title": "Explicit b830c82 local personal receiving with HUMAN correction history",
+  "$comment": "Approved personal policy applicability only: participant consent NOT_REQUIRED. Explicit descriptor-v6/b830c82/fourth-policy binding, authenticated sources, current controller/read authorization, app credentials, exact documents and HUMAN image confirmation remain required. No participant receiver, enrollment, corpus or HMAC fields. Source-import/v2 and source-evidence/v2 are separately selected; no physical qualification or release. Runtime validates hashes, scopes, time, Unix permissions and database role/policy.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "human_teaching_assertions",
+    "personal_source_verification",
+    "image_teaching",
+    "native_import",
+    "image_history_contract"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.local-homewalk-receiving/v8"
+    },
+    "human_teaching_assertions": {
+      "type": "boolean"
+    },
+    "personal_source_verification": {
+      "type": "boolean"
+    },
+    "image_teaching": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity_privacy_scope"],
+      "properties": {
+        "entity_privacy_scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[!-~]{1,256}$"
+          }
+        }
+      }
+    },
+    "native_import": {
+      "$ref": "#/$defs/native"
+    },
+    "image_history_contract": {
+      "const": "engram.homewalk-image-teaching-history/v1"
+    }
+  },
+  "$defs": {
+    "native": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_manifest",
+        "document_root",
+        "evidence_access",
+        "world_profile",
+        "installation",
+        "limits"
+      ],
+      "properties": {
+        "document_manifest": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/pin"
+        },
+        "document_root": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/path"
+        },
+        "evidence_access": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/access"
+          }
+        },
+        "world_profile": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/pin"
+        },
+        "installation": {
+          "$ref": "#/$defs/installation"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        }
+      }
+    },
+    "installation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "descriptor",
+        "verifier",
+        "export_policy",
+        "maximum_artifact_bytes",
+        "personal_policy"
+      ],
+      "properties": {
+        "descriptor": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        },
+        "verifier": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        },
+        "export_policy": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        },
+        "maximum_artifact_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "personal_policy": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_input_bytes",
+        "max_document_bytes",
+        "max_corpus_bytes",
+        "archive",
+        "tree"
+      ],
+      "properties": {
+        "max_input_bytes": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/limits/properties/max_input_bytes"
+        },
+        "max_document_bytes": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/limits/properties/max_document_bytes"
+        },
+        "max_corpus_bytes": {
+          "const": 0
+        },
+        "archive": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/limits/properties/archive"
+        },
+        "tree": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/limits/properties/tree"
+        }
+      }
+    }
+  }
+}

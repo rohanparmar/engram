@@ -14,8 +14,8 @@ pub use image_teaching::{image_teaching_router, IMAGE_TEACHING_ADMISSION_CONTRAC
 
 pub use aa9_source::{aa9_source_router, AA9_SOURCE_CONTRACT};
 pub use app_source::{
-    app_2271d48_source_router, app_source_router, personal_source_router, APP_SOURCE_CONTRACT,
-    PERSONAL_SOURCE_CONTRACT,
+    app_2271d48_source_router, app_source_router, personal_b830c82_source_router,
+    personal_source_router, APP_SOURCE_CONTRACT, PERSONAL_SOURCE_CONTRACT,
 };
 
 use std::sync::Arc;

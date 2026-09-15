@@ -26,7 +26,7 @@ pub(super) async fn sign(f: &PersonalFixture, cli: &client::Cli, identity: Uuid)
         &f.all,
         actor,
         identity.as_bytes(),
-        personal_source_verification_schema_registrations()[0],
+        f.fixture_profile.registration(),
         f.assertion.encode_to_vec(),
         vec![],
     );

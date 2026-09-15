@@ -1,7 +1,7 @@
 use engram_core::homewalk_ingest::{
     decode_aa9_source_verification, decode_app_2271d48_source_verification,
-    decode_app_source_verification, decode_personal_source_verification,
-    decode_source_verification,
+    decode_app_source_verification, decode_personal_b830c82_source_verification,
+    decode_personal_source_verification, decode_source_verification,
 };
 use engram_core::proto::HomewalkSourceVerification;
 use prost::Message;
@@ -151,4 +151,87 @@ fn personal_registration_retains_original_envelope_and_separates_old_receipts() 
             .decode(&event.encode_to_vec())
             .is_err()
     );
+}
+
+#[test]
+fn personal_b830_is_a_closed_additive_pair_with_an_independent_receipt() {
+    use engram_core::event::SchemaAdmission;
+    use engram_core::homewalk_admission::{
+        personal_b830c82_source_verification_schema_registrations,
+        personal_source_verification_schema_registrations,
+    };
+    use engram_core::proto::EventEnvelope;
+    let old_value = assertion();
+    let mut value = old_value.clone();
+    value.contract_version = "engram.homewalk-source-verification/v6".into();
+    value.native_profile = "homewalk-b830c82-personal-verification/v1".into();
+    assert_eq!(
+        decode_personal_b830c82_source_verification(&value.encode_to_vec()).unwrap(),
+        value
+    );
+    assert!(decode_personal_source_verification(&value.encode_to_vec()).is_err());
+    assert!(decode_personal_b830c82_source_verification(&old_value.encode_to_vec()).is_err());
+    for (field, invalid) in [
+        ("version", "engram.homewalk-source-verification/v5"),
+        ("profile", "homewalk-92632ec-personal-verification/v1"),
+        ("profile", "homewalk-3def75f-personal-verification/v1"),
+    ] {
+        let mut changed = value.clone();
+        if field == "version" {
+            changed.contract_version = invalid.into();
+        } else {
+            changed.native_profile = invalid.into();
+        }
+        assert!(decode_personal_b830c82_source_verification(&changed.encode_to_vec()).is_err());
+    }
+    for authentication in [0, 2, 3] {
+        let mut changed = value.clone();
+        changed.authentication = authentication;
+        assert!(decode_personal_b830c82_source_verification(&changed.encode_to_vec()).is_err());
+    }
+    let old = personal_source_verification_schema_registrations();
+    let new = personal_b830c82_source_verification_schema_registrations();
+    assert_eq!(new.len(), 1);
+    assert_eq!(
+        new[0].schema_version,
+        "homewalk-source-verification-personal-b830c82-v1"
+    );
+    assert_eq!(new[0].descriptor_sha256, old[0].descriptor_sha256);
+    assert_ne!(
+        new[0].validator_manifest_sha256,
+        old[0].validator_manifest_sha256
+    );
+    let mut event =
+        EventEnvelope::decode(include_bytes!("../../../tests/fixtures/golden_event.pb").as_slice())
+            .unwrap();
+    event.event_type = new[0].event_type.into();
+    event.schema_version = new[0].schema_version.into();
+    event.payload = Some(prost_types::Any {
+        type_url: new[0].payload_type_url.into(),
+        value: value.encode_to_vec(),
+    });
+    let wire = event.encode_to_vec();
+    assert_eq!(
+        SchemaAdmission::new(new)
+            .unwrap()
+            .decode(&wire)
+            .unwrap()
+            .original_wire(),
+        wire
+    );
+    assert!(SchemaAdmission::new(old).unwrap().decode(&wire).is_err());
+    event.schema_version = old[0].schema_version.into();
+    assert!(SchemaAdmission::new(old)
+        .unwrap()
+        .decode(&event.encode_to_vec())
+        .is_err());
+    event.payload.as_mut().unwrap().value = old_value.encode_to_vec();
+    assert!(SchemaAdmission::new(old)
+        .unwrap()
+        .decode(&event.encode_to_vec())
+        .is_ok());
+    assert!(SchemaAdmission::new(new)
+        .unwrap()
+        .decode(&event.encode_to_vec())
+        .is_err());
 }

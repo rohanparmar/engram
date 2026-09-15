@@ -17325,3 +17325,34 @@ failed logs and all applied checks without trimming negative-test output. No new
 worktree, Docker resource or virtual environment was used for this follow-up.
 Canonical task statuses, personal approval scope and joint physical/producer
 acceptance remain unchanged and incomplete.
+
+
+## 2026-09-15 — E-05 exact b830 personal source and memory receiver
+
+The user-assigned integration now has an explicit b830c82 producer/validator
+pair from publication 6ee6017. Receiving/v8, installation/v6 and assertion/v6
+select a separate immutable registration and input map; the prior 3def/29ff
+profile remains supported. Existing personal source import, public signing,
+HUMAN teaching, identity, history and authorized evidence owners are reused.
+No participant grant, automatic teaching or physical/model qualification is
+introduced, and the approved personal policy and current-authority checks remain.
+
+Working validation passes 230 Homewalk Python, 18 crypto, 10 restart-selector,
+5 Rust contract, 1 original-material and 6 installation tests. Actual configured
+b830 source/signing/teaching and history survive database outage/restart without
+reseeding; old-profile history and teaching restart regressions also pass. The
+first history run's old fixture checksum failed after successful persistence;
+the corrected test checks original image identity for both profiles and retains
+the old profile's fixed checksum. Failed compiler and runtime receipts remain.
+The repaired three-case runtime gate passes in 360.104 s at unchanged working
+source, log SHA c81f35eba20b1c1bfe9fc04e9e1f7541639d6b8e276b6c40e0d61fd15fc97225.
+
+The verified 49-member personal-b830-narrow-20260915 archive has SHA256
+2089bff4332fb1745c87aee92e3c6e8ae00af41740df40ea651d41856a83bc24 and retains exact
+commands, all terminal receipts, source identities, originals' hash checks and
+cleanup evidence. All six observed containers and six volumes are absent; only
+one worktree was used. E-05-personal-b830c82-20260915.md records the executable
+public pair, compatibility, provenance and remaining evidence. Final clean-pin
+package/root gates/reviews and Homewalk-owned HUMAN/joint LOOP-A/B acceptance
+remain pending. Canonical task statuses are unchanged; measured reports remain
+unavailable and no empirical thresholds or qualification are fabricated.

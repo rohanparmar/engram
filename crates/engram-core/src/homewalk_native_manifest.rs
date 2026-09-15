@@ -375,11 +375,21 @@ impl ManifestValidationInputs {
             .map(|(path, digest)| (path.as_str(), digest.as_str()))
     }
 
-    fn personal_29ffae6() -> Self {
+    pub(crate) fn personal_29ffae6() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
             "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-29ffae6.json"
         ))
         .expect("compiled personal validator pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
+
+    pub(crate) fn personal_b830c82() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-b830c82.json"
+        ))
+        .expect("compiled b830 personal validator pins");
         Self {
             files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
         }
@@ -591,11 +601,19 @@ pub fn decode_personal_manifest_validation_receipt(
     manifest: &NativeSessionManifest,
     limits: ManifestParseLimits,
 ) -> Result<NativeManifestValidationReceipt, Error> {
-    decode_receipt(
+    decode_personal_manifest_receipt_with_inputs(
         wire,
         manifest,
         &ManifestValidationInputs::personal_29ffae6(),
         limits,
-        ReceiptProfile::Personal,
     )
+}
+
+pub(crate) fn decode_personal_manifest_receipt_with_inputs(
+    wire: &[u8],
+    manifest: &NativeSessionManifest,
+    inputs: &ManifestValidationInputs,
+    limits: ManifestParseLimits,
+) -> Result<NativeManifestValidationReceipt, Error> {
+    decode_receipt(wire, manifest, inputs, limits, ReceiptProfile::Personal)
 }

@@ -28,6 +28,7 @@ use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
     NativeHmacSecret, NativeVerifierInstallation, RetainedNativeArtifact,
 };
+use super::native_profile::NativeProfile;
 
 /// Value-free startup failure; source paths, credentials and values are private.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -52,7 +53,7 @@ pub struct LocalReceivingStartup {
     aa9: Option<Aa9SourceAdmissionStore>,
     app: Option<AppSourceAdmissionStore>,
     app_2271d48: Option<AppSourceAdmissionStore>,
-    personal: Option<AppSourceAdmissionStore>,
+    personal: Option<(NativeProfile, AppSourceAdmissionStore)>,
 }
 
 impl LocalReceivingStartup {
@@ -260,10 +261,15 @@ impl LocalReceivingStartup {
         )
         .await
         .map_err(|_| Error)?;
+        let personal_profile = match &config.native_import {
+            Some(wire::ConfiguredNative::Personal { profile, .. }) => Some(*profile),
+            _ => None,
+        };
         let native = match config.native_import {
-            Some(wire::ConfiguredNative::Personal(native)) => {
-                Some(personal_native_owner(native, context).await?)
-            }
+            Some(wire::ConfiguredNative::Personal {
+                config: native,
+                profile,
+            }) => Some(personal_native_owner(native, context, profile).await?),
             Some(wire::ConfiguredNative::Participant(native)) => Some(
                 native_owner(
                     native,
@@ -387,15 +393,28 @@ impl LocalReceivingStartup {
                 policy.exact_bytes().to_vec().into_boxed_slice(),
             )
             .map_err(|_| Error)?;
-            Some(
-                AppSourceAdmissionStore::open_local_personal_candidate(
-                    app_database,
-                    context.clone(),
-                    policy,
-                )
-                .await
-                .map_err(|_| Error)?,
-            )
+            let profile = personal_profile.ok_or(Error)?;
+            let owner = match profile {
+                NativeProfile::Personal3def75f => {
+                    AppSourceAdmissionStore::open_local_personal_candidate(
+                        app_database,
+                        context.clone(),
+                        policy,
+                    )
+                    .await
+                }
+                NativeProfile::PersonalB830c82 => {
+                    AppSourceAdmissionStore::open_local_personal_b830c82_candidate(
+                        app_database,
+                        context.clone(),
+                        policy,
+                    )
+                    .await
+                }
+                _ => return Err(Error),
+            }
+            .map_err(|_| Error)?;
+            Some((profile, owner))
         } else {
             None
         };
@@ -459,10 +478,15 @@ impl LocalReceivingStartup {
                 Mutex::new(app),
             )));
         }
-        if let Some(personal) = self.personal {
-            router = router.merge(crate::http::homewalk::personal_source_router(Arc::new(
-                Mutex::new(personal),
-            )));
+        if let Some((profile, personal)) = self.personal {
+            let mount = match profile {
+                NativeProfile::Personal3def75f => crate::http::homewalk::personal_source_router,
+                NativeProfile::PersonalB830c82 => {
+                    crate::http::homewalk::personal_b830c82_source_router
+                }
+                _ => unreachable!("startup constructs only closed personal source owners"),
+            };
+            router = router.merge(mount(Arc::new(Mutex::new(personal))));
         }
         router
     }
@@ -471,6 +495,7 @@ impl LocalReceivingStartup {
 async fn personal_native_owner(
     config: wire::PersonalNative,
     context: &LocalHomewalkContext,
+    native_profile: NativeProfile,
 ) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
     let limits = config.limits.checked_personal()?;
     pins::path(&config.document_root)?;
@@ -491,7 +516,14 @@ async fn personal_native_owner(
         .personal_policy
         .read(maximum.min(16_384))
         .await?;
-    let installation = NativeVerifierInstallation::from_personal_retained(
+    let install = match native_profile {
+        NativeProfile::Personal3def75f => NativeVerifierInstallation::from_personal_retained,
+        NativeProfile::PersonalB830c82 => {
+            NativeVerifierInstallation::from_personal_b830c82_retained
+        }
+        _ => return Err(Error),
+    };
+    let installation = install(
         RetainedNativeArtifact {
             reference: &descriptor_ref,
             bytes: &descriptor,
@@ -563,7 +595,7 @@ async fn native_owner(
         super::native_profile::NativeProfile::App2271d48 => {
             InstalledConsentAuthority::decode_app_2271d48(&authority_wire)
         }
-        super::native_profile::NativeProfile::Personal3def75f => return Err(Error),
+        NativeProfile::Personal3def75f | NativeProfile::PersonalB830c82 => return Err(Error),
     }
     .map_err(|_| Error)?;
     // Only project an already canonically checked profile. The independent

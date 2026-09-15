@@ -33,6 +33,8 @@ APP_2271D48_VERIFICATION_VERSION = "engram.homewalk-source-verification/v4"
 APP_2271D48_NATIVE_PROFILE = "homewalk-2271d48-app-verification/v1"
 PERSONAL_VERIFICATION_VERSION = "engram.homewalk-source-verification/v5"
 PERSONAL_NATIVE_PROFILE = "homewalk-3def75f-personal-verification/v1"
+PERSONAL_B830C82_VERIFICATION_VERSION = "engram.homewalk-source-verification/v6"
+PERSONAL_B830C82_NATIVE_PROFILE = "homewalk-b830c82-personal-verification/v1"
 VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
 VERIFIED_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
 
@@ -248,11 +250,24 @@ def _decode_verification_profile(
 
 def decode_personal_source_verification(wire: bytes) -> HomewalkSourceVerification:
     """Decode only the personal pair; installed policy and current permission are separate."""
+    return _decode_personal_verification(
+        wire, PERSONAL_VERIFICATION_VERSION, PERSONAL_NATIVE_PROFILE
+    )
+
+
+def decode_personal_b830c82_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode only the exact b830 personal pair; this grants no runtime authority."""
+    return _decode_personal_verification(
+        wire, PERSONAL_B830C82_VERIFICATION_VERSION, PERSONAL_B830C82_NATIVE_PROFILE
+    )
+
+
+def _decode_personal_verification(wire: bytes, version: str, profile: str):
     _preflight(wire, "personal_verification")
     value = _decode_verification_profile(
         wire,
-        PERSONAL_VERIFICATION_VERSION,
-        PERSONAL_NATIVE_PROFILE,
+        version,
+        profile,
         (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13),
     )
     _require(value.authentication == 1)

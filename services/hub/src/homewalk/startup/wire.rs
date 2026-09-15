@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use crate::homewalk::native_profile::NativeProfile;
 use engram_core::homewalk_native_archive::NativeArchiveLimits;
 use engram_core::homewalk_native_material::NativeMaterialLimits;
 use engram_core::homewalk_native_tree::NativeTreeLimits;
@@ -131,7 +132,10 @@ struct PersonalHistoryReceiving {
 
 pub(super) enum ConfiguredNative {
     Participant(Native),
-    Personal(PersonalNative),
+    Personal {
+        config: PersonalNative,
+        profile: NativeProfile,
+    },
 }
 
 #[derive(Deserialize)]
@@ -259,16 +263,26 @@ impl<'de> Deserialize<'de> for Receiving {
                     app_source_verification: false,
                     app_2271d48_source_verification: false,
                     personal_source_verification: value.personal_source_verification,
-                    native_import: Some(ConfiguredNative::Personal(value.native_import)),
+                    native_import: Some(ConfiguredNative::Personal {
+                        config: value.native_import,
+                        profile: NativeProfile::Personal3def75f,
+                    }),
                     image_teaching: Some(value.image_teaching),
                     image_history: false,
                 })
             }
             ReceivingVersion::PersonalHistory(value)
-                if value.contract_version == "engram.local-homewalk-receiving/v7"
-                    && value.image_history_contract
-                        == "engram.homewalk-image-teaching-history/v1" =>
+                if matches!(
+                    value.contract_version.as_str(),
+                    "engram.local-homewalk-receiving/v7" | "engram.local-homewalk-receiving/v8"
+                ) && value.image_history_contract
+                    == "engram.homewalk-image-teaching-history/v1" =>
             {
+                let profile = if value.contract_version == "engram.local-homewalk-receiving/v8" {
+                    NativeProfile::PersonalB830c82
+                } else {
+                    NativeProfile::Personal3def75f
+                };
                 Ok(Self {
                     allow_aa9_native: false,
                     allow_app_native: false,
@@ -278,7 +292,10 @@ impl<'de> Deserialize<'de> for Receiving {
                     app_source_verification: false,
                     app_2271d48_source_verification: false,
                     personal_source_verification: value.personal_source_verification,
-                    native_import: Some(ConfiguredNative::Personal(value.native_import)),
+                    native_import: Some(ConfiguredNative::Personal {
+                        config: value.native_import,
+                        profile,
+                    }),
                     image_teaching: Some(value.image_teaching),
                     image_history: true,
                 })

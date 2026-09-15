@@ -27,7 +27,7 @@ mod refusals;
 mod lost_response;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Journey {
+pub(super) enum Journey {
     Cold,
     DatabaseRestart,
     Authorization,
@@ -204,12 +204,20 @@ async fn personal_image_correction_fences_frozen_reader_after_commit() {
     reason = "ordered original upgrade, immutable correction/retry, cold public reads and independent revocations share one owned fixture"
 )]
 async fn exercise(journey: Journey) {
+    exercise_profile(journey, FixtureProfile::Original3def75f).await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "ordered original import, immutable correction/retry, cold reads and independent revocations share one owned fixture"
+)]
+pub(super) async fn exercise_profile(journey: Journey, fixture_profile: FixtureProfile) {
     let consumer_control = std::env::var_os("ENGRAM_MEMORY_CONSUMER_CONTROL");
     assert!(consumer_control.is_none() || journey == Journey::Cold);
     let cli = tokio::task::spawn_blocking(client::install_cli)
         .await
         .unwrap();
-    let mut f = PersonalFixture::with_correction_permission(true).await;
+    let mut f = PersonalFixture::with_profile(fixture_profile, true).await;
     let mut bootstrap = Process::start(f.files.command());
     let command = f.admit(&cli, &bootstrap).await;
     f.files.assert_redacted(&bootstrap.stop());
@@ -272,7 +280,11 @@ async fn exercise(journey: Journey) {
     // source import, canonical identities, capabilities and original index.
     f.files.assert_redacted(&process.stop());
     let mut config = f.files.receiving();
-    config["contract_version"] = "engram.local-homewalk-receiving/v7".into();
+    config["contract_version"] = match fixture_profile {
+        FixtureProfile::Original3def75f => "engram.local-homewalk-receiving/v7",
+        FixtureProfile::B830c82 => "engram.local-homewalk-receiving/v8",
+    }
+    .into();
     config["image_history_contract"] = HISTORY.into();
     f.files.set_receiving(&config);
     let mut process = f.start();
@@ -459,12 +471,15 @@ async fn exercise(journey: Journey) {
         .await;
     assert!(sdk.0, "{}", String::from_utf8_lossy(&sdk.2));
     assert_eq!(serde_json::from_slice::<Value>(&sdk.1).unwrap(), *item);
-    let selected_bytes = std::fs::read(&selected).unwrap();
-    assert_eq!(selected_bytes.len(), 63687);
-    assert_eq!(
-        sha(&selected_bytes),
-        "2f369282fbbca53ee69e397408d3fa38cd9eb4e5883e72d3e4a92b77b5f77b26"
-    );
+    assert_evidence(&selected, original.image.as_ref().unwrap());
+    if fixture_profile == FixtureProfile::Original3def75f {
+        let selected_bytes = std::fs::read(&selected).unwrap();
+        assert_eq!(selected_bytes.len(), 63687);
+        assert_eq!(
+            sha(&selected_bytes),
+            "2f369282fbbca53ee69e397408d3fa38cd9eb4e5883e72d3e4a92b77b5f77b26"
+        );
+    }
     assert_eq!(
         query(&f, &cold, object, false).await.0,
         StatusCode::BAD_REQUEST

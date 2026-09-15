@@ -97,6 +97,18 @@ if [[ -n "${ENGRAM_PERSONAL_DEVICE_EXPORT:-}" || -n "${ENGRAM_PERSONAL_MANIFEST_
 else
   printf 'Personal original configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
 fi
+if [[ -n "${ENGRAM_PERSONAL_B830C82_EXPORT:-}" || -n "${ENGRAM_PERSONAL_B830C82_MANIFEST_VALIDATION:-}" || -n "${ENGRAM_PERSONAL_B830C82_ORIGINAL_MCAP:-}" ]]; then
+  if [[ -z "${ENGRAM_PERSONAL_B830C82_EXPORT:-}" || -z "${ENGRAM_PERSONAL_B830C82_MANIFEST_VALIDATION:-}" || -z "${ENGRAM_PERSONAL_B830C82_ORIGINAL_MCAP:-}" ]]; then
+    printf 'Personal b830 original acceptance requires all three explicit artifact paths.\n' >&2
+    exit 1
+  fi
+  cargo test --locked -p engram-hub --test homewalk_personal_b830_material -- --ignored --test-threads=1
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::b830c82::personal_b830_receiver_rejects_old_pair_and_participant_configuration
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::b830c82::personal_b830_original_teaching_survives_database_process_restart
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::b830c82::personal_b830_history_survives_database_process_restart
+else
+  printf 'Personal b830 original configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
+fi
 bash tests/homewalk_demo/projection_guard_suite.sh
 python3 tests/mcap_fixture_contracts.py
 python3 tests/compose_contracts.py

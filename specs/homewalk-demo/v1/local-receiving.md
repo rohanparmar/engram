@@ -455,3 +455,49 @@ objects remain readable by name and ID. Explicit history reads check the
 complete bounded chain and current permissions, rather than filtering hidden
 history into an empty success. Validation status and remaining work are recorded
 in the [correction task report](../../../docs/task-reports/E-05-homewalk-teaching-correction-20260914.md).
+
+## Personal b830c82 receiving v8
+
+The b830 successor has a separate closed
+[receiving/v8 schema](../../../config/schema/homewalk-local-receiving-v8.schema.json)
+and [installation/v6 descriptor](../../../config/schema/homewalk-native-installation-v6.schema.json).
+It pairs producer and manifest validator
+`b830c82f0c329e7ca0c84efc737ae5a42aad641d` with the original export published at
+`6ee6017f0eb5e46165c45cceb9ed854f50c5aff6`. The original 3def/29ff installation
+and admission receipts retain their exact identities. Neither a 92632ec build
+nor a moving producer branch selects this successor.
+
+Use the same explicit startup/install commands, app database, source and evidence
+owners, four retained artifact pins, controller policy and resource limits as
+personal receiving/v7. Select `engram.local-homewalk-receiving/v8` and retain the
+required `image_history_contract: engram.homewalk-image-teaching-history/v1`.
+The installation descriptor must independently select
+`engram.homewalk-native-installation/v6`, the full b830 producer revision above
+and `homewalk-b830c82-personal-verification/v1`. Recompute the descriptor reference
+and receiving-file SHA256 after creating that explicit configuration. Mixing the
+old installation and new receiving file, or the new installation and old
+receiving file, is rejected. This is separate installation of a provenance
+profile; it does not migrate old imports into the new source identity.
+
+The signed BRIDGE route is
+`POST /v1/homewalk/source-verifications/personal-b830c82`, using the existing
+`engram.homewalk-personal-source-admission/v1` transport header. Its exact schema
+is `homewalk-source-verification-personal-b830c82-v1`, payload contract
+`engram.homewalk-source-verification/v6`, and native profile
+`homewalk-b830c82-personal-verification/v1`. The Event type and payload type URL
+remain `engram.homewalk.source.verification.recorded` and
+`type.googleapis.com/engram.v1.HomewalkSourceVerification`. Personal document
+roles 1–8, 11, 12, 13 and native authentication `NOT_CONFIGURED` remain mandatory.
+The original package, manifest-validator input map and MCAP STREAM_INDEX build
+revision are checked together. Relabeling an old assertion or installation does
+not repair different original producer bytes.
+
+Source-import/v2, image-teaching/v2, source-evidence/v2 and correction/history/v1
+keep their existing public calls, current authorization and hash domains. Use
+the public personal SDK/CLI operations described in
+[the client contract](native-import-client.md#personal-b830c82-source-pair).
+The approved policy still requires source authentication, current controller/read
+authorization, manual retention rules, revocation and separate HUMAN teaching
+confirmation. Participant fields, HMAC and a participant corpus remain invalid.
+This compatibility profile provides no empirical clock/frame/quality or model
+qualification and is not a Homewalk-owned joint acceptance result.

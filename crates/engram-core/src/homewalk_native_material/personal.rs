@@ -3,11 +3,14 @@
 use super::{
     ManifestProfile, MaterialBytes, NativeMaterialError, NativeMaterialLimits, NativeSourceMaterial,
 };
-use crate::homewalk_ingest::decode_personal_source_verification;
+use crate::homewalk_ingest::{
+    decode_personal_b830c82_source_verification, decode_personal_source_verification,
+};
 use crate::homewalk_native_access_receipts::personal::{
     decode_personal_policy, verify_personal_export, verify_personal_privacy, PersonalDevicePolicy,
 };
 use crate::homewalk_native_access_receipts::NativeAccessReceiptError;
+use crate::homewalk_native_manifest::ManifestValidationInputs;
 use crate::homewalk_native_seal::NativeSealAuthenticationInput;
 use std::fmt;
 
@@ -56,14 +59,48 @@ pub fn verify_personal_material(
     inputs: PersonalMaterialInputs<'_>,
     limits: NativeMaterialLimits,
 ) -> Result<PersonalMaterialConsistency, NativeMaterialError> {
+    verify_personal_with_profile(
+        inputs,
+        limits,
+        decode_personal_source_verification,
+        ManifestValidationInputs::personal_29ffae6(),
+    )
+}
+
+/// Verify the exact b830 personal material under its separately retained input map.
+/// # Errors
+/// Rejects other assertion pairs and every inconsistency or exhausted material budget.
+pub fn verify_personal_b830c82_material(
+    inputs: PersonalMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+) -> Result<PersonalMaterialConsistency, NativeMaterialError> {
+    verify_personal_with_profile(
+        inputs,
+        limits,
+        decode_personal_b830c82_source_verification,
+        ManifestValidationInputs::personal_b830c82(),
+    )
+}
+
+fn verify_personal_with_profile(
+    inputs: PersonalMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    decode: fn(
+        &[u8],
+    ) -> Result<
+        crate::proto::HomewalkSourceVerification,
+        crate::homewalk_demo::ContractError,
+    >,
+    pins: ManifestValidationInputs,
+) -> Result<PersonalMaterialConsistency, NativeMaterialError> {
     let bytes = MaterialBytes {
         assertion_wire: inputs.assertion_wire,
         documents: &inputs.documents,
         selected_members: inputs.selected_members,
     };
     super::preflight_material(&bytes, 0, limits)?;
-    let assertion = decode_personal_source_verification(inputs.assertion_wire)
-        .map_err(|_| NativeMaterialError::InvalidAssertion)?;
+    let assertion =
+        decode(inputs.assertion_wire).map_err(|_| NativeMaterialError::InvalidAssertion)?;
     if !matches!(
         inputs.authentication,
         NativeSealAuthenticationInput::NotConfigured
@@ -76,7 +113,7 @@ pub fn verify_personal_material(
         bytes,
         limits,
         assertion,
-        ManifestProfile::Personal(&policy),
+        ManifestProfile::Personal(&policy, &pins),
         inputs.authentication,
     )?;
     let privacy_sha256 = verify_personal_privacy(

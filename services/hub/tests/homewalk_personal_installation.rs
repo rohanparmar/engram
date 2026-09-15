@@ -70,6 +70,15 @@ impl Fixture {
         edit: impl FnOnce(&mut Value, &mut ArtifactVersion, &mut Vec<u8>),
         maximum: usize,
     ) -> Result<NativeVerifierInstallation, NativeInstallationError> {
+        self.install_profile(edit, maximum, false)
+    }
+
+    fn install_profile(
+        &self,
+        edit: impl FnOnce(&mut Value, &mut ArtifactVersion, &mut Vec<u8>),
+        maximum: usize,
+        b830c82: bool,
+    ) -> Result<NativeVerifierInstallation, NativeInstallationError> {
         let mut personal_wire = serde_json::to_vec(&self.personal).unwrap();
         let mut personal_ref = named_reference(&self.personal, &personal_wire);
         let mut body = self.descriptor.clone();
@@ -82,7 +91,12 @@ impl Fixture {
         let descriptor = named_reference(&body, &wire);
         let verifier = reference(&body["verifier_artifact"]);
         let export = reference(&body["export_policy"]);
-        NativeVerifierInstallation::from_personal_retained(
+        let install = if b830c82 {
+            NativeVerifierInstallation::from_personal_b830c82_retained
+        } else {
+            NativeVerifierInstallation::from_personal_retained
+        };
+        install(
             RetainedNativeArtifact {
                 reference: &descriptor,
                 bytes: &wire,
@@ -353,5 +367,72 @@ fn personal_policy_hash_reference_and_resource_limits_are_independent() {
                 .unwrap_err(),
             NativeInstallationError::ResourceLimit
         );
+    }
+}
+
+#[test]
+fn b830_personal_installation_preserves_policy_and_rejects_mixed_provenance() {
+    let mut f = Fixture::new();
+    f.descriptor["contract_version"] = "engram.homewalk-native-installation/v6".into();
+    f.descriptor["homewalk_revision"] = "b830c82f0c329e7ca0c84efc737ae5a42aad641d".into();
+    f.descriptor["native_profile"] = "homewalk-b830c82-personal-verification/v1".into();
+    let checked = f.install_profile(|_, _, _| {}, 1_048_576, true).unwrap();
+    assert_eq!(checked.verifier_bytes(), f.verifier);
+    assert_eq!(checked.export_policy_bytes(), f.export);
+    assert_eq!(
+        checked.personal_policy_bytes(),
+        Some(serde_json::to_vec(&f.personal).unwrap().as_slice())
+    );
+    assert_eq!(
+        f.install().unwrap_err(),
+        NativeInstallationError::UnsupportedContract
+    );
+    assert_eq!(
+        Fixture::new()
+            .install_profile(|_, _, _| {}, 1_048_576, true)
+            .unwrap_err(),
+        NativeInstallationError::UnsupportedContract
+    );
+    for (field, value) in [
+        ("contract_version", "engram.homewalk-native-installation/v5"),
+        (
+            "homewalk_revision",
+            "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+        ),
+        ("homewalk_revision", "92632ec"),
+        (
+            "native_profile",
+            "homewalk-3def75f-personal-verification/v1",
+        ),
+    ] {
+        assert_eq!(
+            f.install_profile(
+                |body, _, _| {
+                    body[field] = value.into();
+                },
+                1_048_576,
+                true
+            )
+            .unwrap_err(),
+            NativeInstallationError::UnsupportedContract,
+            "{field}"
+        );
+    }
+    for field in [
+        "participant_consent",
+        "retention",
+        "transfer",
+        "teaching",
+        "approval_proposal_sha256",
+    ] {
+        let previous = f.personal[field].clone();
+        f.personal[field] = "unsupported".into();
+        assert_eq!(
+            f.install_profile(|_, _, _| {}, 1_048_576, true)
+                .unwrap_err(),
+            NativeInstallationError::UnsupportedContract,
+            "{field}"
+        );
+        f.personal[field] = previous;
     }
 }

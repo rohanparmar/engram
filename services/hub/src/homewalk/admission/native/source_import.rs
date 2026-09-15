@@ -14,7 +14,7 @@ use crate::homewalk::admission::native_sources::resolve_source_import_for_access
 use crate::homewalk::admission::{NativeEvidenceSelection, SourceImportEvidence};
 use crate::homewalk::app_source_material::{
     verify_app_2271d48_source_material, verify_app_source_material,
-    verify_personal_app_source_material,
+    verify_personal_app_source_material, verify_personal_b830c82_app_source_material,
 };
 use crate::homewalk::native_profile::NativeProfile;
 use engram_core::homewalk_native_material::personal::{
@@ -101,7 +101,9 @@ impl SourceImportVerification {
     ) -> Result<ExactMcapProjection, Error> {
         if !matches!(
             self.retained.profile(),
-            NativeProfile::App2271d48 | NativeProfile::Personal3def75f
+            NativeProfile::App2271d48
+                | NativeProfile::Personal3def75f
+                | NativeProfile::PersonalB830c82
         ) {
             return Err(Error::AccessDenied);
         }
@@ -209,6 +211,7 @@ impl NativeImportOwner {
                 NativeProfile::App8f16d1b
                     | NativeProfile::App2271d48
                     | NativeProfile::Personal3def75f
+                    | NativeProfile::PersonalB830c82
             ) {
             Some(EVIDENCE_WORK.acquire().await.map_err(|_| Error::Database)?)
         } else {
@@ -312,9 +315,9 @@ impl NativeImportOwner {
                         NativeProfile::App2271d48 => {
                             verify_app_2271d48_source_material(inputs, limits, &SOURCE_INDEX_LIMITS)
                         }
-                        NativeProfile::Fceb11b | NativeProfile::Personal3def75f => {
-                            return Err(Error::AccessDenied.into())
-                        }
+                        NativeProfile::Fceb11b
+                        | NativeProfile::Personal3def75f
+                        | NativeProfile::PersonalB830c82 => return Err(Error::AccessDenied.into()),
                     }?;
                     if material.historical_request().tenant_id != binding.native_tenant_id()
                         || material.historical_request().site_id != binding.native_site_id()
@@ -326,10 +329,14 @@ impl NativeImportOwner {
                     SourceMaterial::Participant { material, request }
                 }
                 PreparedSourceAccess::Personal => {
-                    if retained.profile() != NativeProfile::Personal3def75f {
-                        return Err(Error::AccessDenied.into());
-                    }
-                    let material = verify_personal_app_source_material(
+                    let verify = match retained.profile() {
+                        NativeProfile::Personal3def75f => verify_personal_app_source_material,
+                        NativeProfile::PersonalB830c82 => {
+                            verify_personal_b830c82_app_source_material
+                        }
+                        _ => return Err(Error::AccessDenied.into()),
+                    };
+                    let material = verify(
                         PersonalMaterialInputs {
                             assertion_wire: retained.assertion_wire(),
                             documents: document_slices

@@ -722,8 +722,50 @@ remain `UNREGISTERED_SCHEMA`. The existing wire scanner checks the closed
 personal descriptor and the registered 4,096 field/packed-item budget before
 typed payload decoding. Source-policy registration, current BRIDGE role
 and controller authority are receiver checks. Signing grants none of them.
-This addition does not select a refreshed 92632ec installation or qualify clocks,
-coordinate frames, model outputs or physical observations.
+This original registration does not select later producer installations or qualify
+clocks, coordinate frames, model outputs or physical observations. The separately
+pinned b830 successor is described below.
+
+### Personal b830c82 source pair
+
+For the separately installed [b830 receiving/v8 profile](local-receiving.md#personal-b830c82-receiving-v8),
+the public signer selects this exact triple:
+
+```text
+engram.homewalk.source.verification.recorded
+type.googleapis.com/engram.v1.HomewalkSourceVerification
+homewalk-source-verification-personal-b830c82-v1
+```
+
+Use the same `admit_event_wire` → `sign` → `verify` operations with payload
+contract `engram.homewalk-source-verification/v6` and native profile
+`homewalk-b830c82-personal-verification/v1`. Submit the signed Event to
+`POST /v1/homewalk/source-verifications/personal-b830c82`, using
+`engram.homewalk-personal-source-admission/v1` and current BRIDGE Import
+authorization. The b830 decoder is
+`engram.homewalk_ingest.decode_personal_b830c82_source_verification`;
+the public byte-correlation helper is
+`engram.homewalk_source_import.decode_personal_b830c82_source_import_verification`.
+Rust callers select
+`engram_core::homewalk_admission::personal_b830c82_source_verification_schema_registrations()`
+when constructing `event::SchemaAdmission`, then use the existing public
+Event admission and `signature::sign`/`verify` path. Rust's matching payload and
+correlation decoders are `homewalk_ingest::decode_personal_b830c82_source_verification`
+and `homewalk_source_import::decode_personal_b830c82_source_import_verification`.
+The original `personal_source_verification_schema_registrations()` still selects
+only the 3def tuple; it is not a registry for this successor.
+Old and new personal triples cannot substitute assertion payloads or stored
+admission receipts. Both keep the 1 MiB payload and 4,096 field/packed-item budget,
+personal role order, native NOT_CONFIGURED authentication and value-free errors.
+
+The selected producer/validator is
+`b830c82f0c329e7ca0c84efc737ae5a42aad641d`, original publication
+`6ee6017f0eb5e46165c45cceb9ed854f50c5aff6`. Source import, evidence, identity,
+HUMAN teaching, history and memory clients continue to select their existing
+personal contracts below. There is no qualified-observation assertion in this
+source-profile addition. Measured reports remain separate required inputs.
+
+### Personal import and memory clients
 
 `engram.homewalk_source_import` adds
 `decode_personal_source_import_request`, `decode_personal_source_import_verification`

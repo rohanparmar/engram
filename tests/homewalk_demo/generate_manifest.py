@@ -9,6 +9,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-local-receiving-v8.schema.json",
+    "config/schema/homewalk-native-installation-v6.schema.json",
+    "config/schema-registry/homewalk-personal-b830c82-source-verification-v1-validator.json",
+    "specs/homewalk-demo/v1/native-manifest-inputs-personal-b830c82.json",
+    "tests/homewalk_demo/personal_b830_original.rs",
+    "tests/homewalk_demo/test_personal_b830_signing.py",
+    "tests/homewalk_demo/test_personal_b830_contracts.py",
+    "services/hub/tests/homewalk_personal_b830_material.rs",
+    "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/b830c82.rs",
     "tests/homewalk_demo/test_personal_source_signing.py",
     "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/signing.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/correction/same_adversarial.rs",
@@ -698,6 +707,9 @@ def expected_manifest(document):
         "personal_image_teaching_transport_version": "engram.homewalk-human-image-teaching/v2",
         "personal_receiving_contract_version": "engram.local-homewalk-receiving/v6",
         "personal_native_installation_contract_version": "engram.homewalk-native-installation/v5",
+        "personal_b830c82_receiving_contract_version": "engram.local-homewalk-receiving/v8",
+        "personal_b830c82_native_installation_contract_version": "engram.homewalk-native-installation/v6",
+        "personal_b830c82_source_verification_contract_version": "engram.homewalk-source-verification/v6",
         "source_only_import_descriptor_sequence": 16,
         "aa9_native_installation_contract_version": "engram.homewalk-native-installation/v2",
         "aa9_current_consent_authority_contract_version": "engram.current-consent-authority/v2",

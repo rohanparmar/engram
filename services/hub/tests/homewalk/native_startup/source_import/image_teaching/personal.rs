@@ -5,7 +5,10 @@ use super::{consumer, fixture, post, setup, teaching, Process};
 use crate::native_startup::{client, material, operator, StartupFiles};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use engram_core::event::evidence_object_schema_registration;
-use engram_core::homewalk_admission::personal_source_verification_schema_registrations;
+use engram_core::homewalk_admission::{
+    personal_b830c82_source_verification_schema_registrations,
+    personal_source_verification_schema_registrations,
+};
 use engram_core::homewalk_image_teaching::image_teaching_schema_registrations;
 use engram_core::proto::{
     ArtifactVersion, EvidenceKind, EvidenceObject, EvidenceReference, HomewalkSourceImportReceipt,
@@ -21,6 +24,12 @@ use uuid::Uuid;
 #[path = "../../../../../../../tests/homewalk_demo/personal_original.rs"]
 mod original;
 
+#[path = "../../../../../../../tests/homewalk_demo/personal_b830_original.rs"]
+mod b830_original;
+
+#[path = "personal/b830c82.rs"]
+mod b830c82;
+
 #[path = "personal/correction.rs"]
 mod correction;
 
@@ -30,7 +39,30 @@ mod signing;
 const IMPORT: &str = "engram.homewalk-source-import/v2";
 const TEACHING: &str = "engram.homewalk-human-image-teaching/v2";
 
+#[derive(Clone, Copy, PartialEq)]
+enum FixtureProfile {
+    Original3def75f,
+    B830c82,
+}
+
+impl FixtureProfile {
+    fn registration(self) -> engram_core::event::EventSchemaRegistration<'static> {
+        match self {
+            Self::Original3def75f => personal_source_verification_schema_registrations()[0],
+            Self::B830c82 => personal_b830c82_source_verification_schema_registrations()[0],
+        }
+    }
+
+    fn route(self) -> &'static str {
+        match self {
+            Self::Original3def75f => "/v1/homewalk/source-verifications/personal-3def75f",
+            Self::B830c82 => "/v1/homewalk/source-verifications/personal-b830c82",
+        }
+    }
+}
+
 struct PersonalFixture {
+    fixture_profile: FixtureProfile,
     directory: fixture::Directory,
     files: StartupFiles,
     all: Value,
@@ -68,7 +100,24 @@ impl PersonalFixture {
     }
 
     async fn with_correction_permission(correction: bool) -> Self {
-        let original = original::Original::load();
+        Self::with_profile(FixtureProfile::Original3def75f, correction).await
+    }
+
+    async fn with_profile(fixture_profile: FixtureProfile, correction: bool) -> Self {
+        let (original, native_limits) = match fixture_profile {
+            FixtureProfile::Original3def75f => (original::Original::load(), original::limits()),
+            FixtureProfile::B830c82 => {
+                let input = b830_original::Original::load();
+                (
+                    original::Original {
+                        assertion: input.assertion,
+                        documents: input.documents,
+                        mcap: input.mcap,
+                    },
+                    b830_original::limits(),
+                )
+            }
+        };
         let baseline = fixture::fixture();
         let all = json!({"source_profile_utf8":baseline["source_profile_utf8"],
             "source_actors":baseline["source_actors"], "selected_member_base64":STANDARD.encode(&original.mcap)});
@@ -119,24 +168,28 @@ impl PersonalFixture {
         );
         let (capabilities, grants) =
             provision_capabilities(root, &source_configuration, &all).await;
-        let (installation, assertion) = installation(root, &baseline, &original);
+        let (installation, assertion) = installation(root, &baseline, &original, fixture_profile);
         let (documents, access, catalog, source_events) =
             source_files(root, &all, &profile, &original, &assertion);
         let mut limits = material::material_limits();
         limits["max_input_bytes"] = (32 * 1_048_576).into();
         limits["max_corpus_bytes"] = 0.into();
-        let native_limits = original::limits();
         limits["archive"] = json!({"max_archive_bytes":native_limits.archive.max_archive_bytes,
             "max_decoded_bytes":native_limits.archive.max_decoded_bytes,"max_members":native_limits.archive.max_members});
         limits["tree"] = json!({"max_document_bytes":1_048_576,"max_json_nodes":100_000,"max_json_depth":64,
             "max_leaves":4096,"max_tree_nodes":8192,"max_parent_digests":1024,"max_member_bytes":8*1_048_576,
             "max_selected_bytes":16*1_048_576,"max_leaf_bytes":8*1_048_576});
-        let receiving = json!({"contract_version":"engram.local-homewalk-receiving/v6",
+        let mut receiving = json!({"contract_version":"engram.local-homewalk-receiving/v6",
             "human_teaching_assertions":false,"personal_source_verification":true,
             "image_teaching":{"entity_privacy_scope":["captured-human-teaching"]},
             "native_import":{"document_manifest":documents,"document_root":root,"evidence_access":access,
                 "world_profile":material::pin(root,"world.json",fixture::profile().exact_bytes()),
                 "installation":installation,"limits":limits}});
+        if fixture_profile == FixtureProfile::B830c82 {
+            receiving["contract_version"] = "engram.local-homewalk-receiving/v8".into();
+            receiving["image_history_contract"] =
+                "engram.homewalk-image-teaching-history/v1".into();
+        }
         let files = StartupFiles {
             app_database,
             profile,
@@ -151,6 +204,7 @@ impl PersonalFixture {
             root: root.clone(),
         };
         Self {
+            fixture_profile,
             directory,
             files,
             all,
@@ -201,7 +255,7 @@ impl PersonalFixture {
         let wire = signing::sign(self, cli, identity).await;
         let result = post(
             process.address,
-            "/v1/homewalk/source-verifications/personal-3def75f",
+            self.fixture_profile.route(),
             "engram.homewalk-personal-source-admission/v1",
             &self.capabilities["import"],
             wire,
@@ -356,6 +410,7 @@ fn installation(
     root: &Path,
     baseline: &Value,
     original: &original::Original,
+    fixture_profile: FixtureProfile,
 ) -> (Value, HomewalkSourceVerification) {
     let mut descriptor: Value = serde_json::from_str(
         baseline["installation"]["descriptor_utf8"]
@@ -364,9 +419,21 @@ fn installation(
     )
     .unwrap();
     let native: Value = serde_json::from_slice(&original.documents[8]).unwrap();
-    descriptor["contract_version"] = "engram.homewalk-native-installation/v5".into();
-    descriptor["homewalk_revision"] = "3def75fba38da3eb7006c2d34ff1dc32da73018e".into();
-    descriptor["native_profile"] = "homewalk-3def75f-personal-verification/v1".into();
+    let (version, revision, profile) = match fixture_profile {
+        FixtureProfile::Original3def75f => (
+            "engram.homewalk-native-installation/v5",
+            "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+            "homewalk-3def75f-personal-verification/v1",
+        ),
+        FixtureProfile::B830c82 => (
+            "engram.homewalk-native-installation/v6",
+            "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
+            "homewalk-b830c82-personal-verification/v1",
+        ),
+    };
+    descriptor["contract_version"] = version.into();
+    descriptor["homewalk_revision"] = revision.into();
+    descriptor["native_profile"] = profile.into();
     descriptor["native_tenant_id"] = native["tenantID"].clone();
     descriptor["native_site_id"] = native["siteID"].clone();
     let profile: Value =
@@ -518,26 +585,26 @@ fn source_files(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "explicit private original personal export, public operator and configured receiver against disposable PostgreSQL"]
 async fn personal_original_source_and_human_teaching_need_no_participant_journal() {
-    exercise(false).await;
+    exercise(false, FixtureProfile::Original3def75f).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "explicit private original personal export and dedicated owned PostgreSQL restart"]
 async fn personal_original_teaching_survives_database_process_restart() {
-    exercise(true).await;
+    exercise(true, FixtureProfile::Original3def75f).await;
 }
 
 #[allow(
     clippy::too_many_lines,
     reason = "ordered public import, HUMAN teaching, cold SDK reads and current capability revocation"
 )]
-async fn exercise(restart_database: bool) {
+async fn exercise(restart_database: bool, fixture_profile: FixtureProfile) {
     let consumer_control = std::env::var_os("ENGRAM_MEMORY_CONSUMER_CONTROL");
     assert!(consumer_control.is_none() || !restart_database);
     let cli = tokio::task::spawn_blocking(client::install_cli)
         .await
         .unwrap();
-    let fixture = PersonalFixture::new().await;
+    let fixture = PersonalFixture::with_profile(fixture_profile, false).await;
     // Catalog startup indexes already admitted EvidenceObjects. Bootstrap those
     // signed records over the same public receiver before opening the catalog.
     let mut process = Process::start(fixture.files.command());

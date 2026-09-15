@@ -220,6 +220,28 @@ impl NativeVerifierInstallation {
         )
     }
 
+    /// Install only the exact b830 personal descriptor and approved applicability.
+    /// Construction creates no current source/controller/read authority.
+    /// # Errors
+    /// Rejects mixed profiles, unbound policy, unsupported configuration and budgets.
+    pub fn from_personal_b830c82_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        personal_policy: RetainedNativeArtifact<'_>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        Self::from_retained_profile(
+            NativeProfile::PersonalB830c82,
+            descriptor,
+            verifier,
+            export_policy,
+            None,
+            max_artifact_bytes,
+            Some(personal_policy),
+        )
+    }
+
     fn from_retained_profile(
         profile: NativeProfile,
         descriptor: RetainedNativeArtifact<'_>,
@@ -254,7 +276,7 @@ impl NativeVerifierInstallation {
         let body: Descriptor =
             serde_json::from_slice(descriptor.bytes).map_err(|_| Error::InvalidShape)?;
         let (valid_from, valid_until) = body.check(profile)?;
-        if (profile == NativeProfile::Personal3def75f) != personal_policy.is_some() {
+        if profile.is_personal() != personal_policy.is_some() {
             return Err(Error::InvalidShape);
         }
         if body.name != descriptor.reference.name
@@ -360,7 +382,7 @@ impl NativeVerifierInstallation {
         &self,
         context: &LocalHomewalkContext,
     ) -> Result<&ArtifactVersion, Error> {
-        if self.profile != NativeProfile::Personal3def75f {
+        if !self.profile.is_personal() {
             return Err(Error::UnsupportedContract);
         }
         self.check_context(context)?;
@@ -527,7 +549,7 @@ impl Descriptor {
         {
             return Err(Error::UnsupportedContract);
         }
-        let personal = profile == NativeProfile::Personal3def75f;
+        let personal = profile.is_personal();
         if personal != self.personal_policy.is_some()
             || (personal
                 && (self.native_export_purpose != "EXPORT"

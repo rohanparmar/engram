@@ -4,6 +4,7 @@ use super::{
     CapabilityKind, IntoResponse, Mutex, Request, Response, Router, State, StatusCode,
 };
 use crate::homewalk::admission::AppSourceAdmissionStore;
+use crate::homewalk::native_profile::NativeProfile;
 
 type AppStore = Arc<Mutex<AppSourceAdmissionStore>>;
 
@@ -24,25 +25,48 @@ pub fn personal_source_router(store: AppStore) -> Router {
 }
 
 async fn append_personal(State(store): State<AppStore>, request: Request) -> Response {
-    async {
-        let secret = header_secret(request.headers(), CapabilityKind::Import)?;
-        store
-            .lock()
-            .await
-            .authorize_personal(&secret)
-            .await
-            .map_err(status)?;
-        let wire = source_body(request, PERSONAL_SOURCE_CONTRACT).await?;
-        let receipt = store
-            .lock()
-            .await
-            .append_source_verification(&secret, &wire)
-            .await
-            .map_err(status)?;
-        source_response(receipt, PERSONAL_SOURCE_CONTRACT)
-    }
-    .await
-    .unwrap_or_else(IntoResponse::into_response)
+    checked_personal_append(&store, request, NativeProfile::Personal3def75f)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
+/// Mount only with the explicitly constructed b830c82 personal assertion owner.
+pub fn personal_b830c82_source_router(store: AppStore) -> Router {
+    Router::new()
+        .route(
+            "/v1/homewalk/source-verifications/personal-b830c82",
+            post(append_personal_b830c82),
+        )
+        .with_state(store)
+        .layer(axum::middleware::map_response(private_response))
+}
+
+async fn append_personal_b830c82(State(store): State<AppStore>, request: Request) -> Response {
+    checked_personal_append(&store, request, NativeProfile::PersonalB830c82)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
+async fn checked_personal_append(
+    store: &AppStore,
+    request: Request,
+    profile: NativeProfile,
+) -> Result<Response, StatusCode> {
+    let secret = header_secret(request.headers(), CapabilityKind::Import)?;
+    store
+        .lock()
+        .await
+        .authorize_personal(&secret, profile)
+        .await
+        .map_err(status)?;
+    let wire = source_body(request, PERSONAL_SOURCE_CONTRACT).await?;
+    let receipt = store
+        .lock()
+        .await
+        .append_source_verification(&secret, &wire)
+        .await
+        .map_err(status)?;
+    source_response(receipt, PERSONAL_SOURCE_CONTRACT)
 }
 
 /// Mount only with the explicitly constructed app source owner.

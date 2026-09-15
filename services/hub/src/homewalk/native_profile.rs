@@ -7,6 +7,7 @@ pub(crate) enum NativeProfile {
     App8f16d1b,
     App2271d48,
     Personal3def75f,
+    PersonalB830c82,
 }
 
 impl NativeProfile {
@@ -17,6 +18,7 @@ impl NativeProfile {
             Self::App8f16d1b => "8f16d1ba6fe126491ec7607e3101cafb6a4f423d",
             Self::App2271d48 => "2271d4846bd3dd2ddcad544d68ef7118fefadfe2",
             Self::Personal3def75f => "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+            Self::PersonalB830c82 => "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
         }
     }
 
@@ -27,6 +29,7 @@ impl NativeProfile {
             Self::App8f16d1b => "homewalk-8f16d1b-app-verification/v1",
             Self::App2271d48 => "homewalk-2271d48-app-verification/v1",
             Self::Personal3def75f => "homewalk-3def75f-personal-verification/v1",
+            Self::PersonalB830c82 => "homewalk-b830c82-personal-verification/v1",
         }
     }
 
@@ -37,6 +40,7 @@ impl NativeProfile {
             Self::App8f16d1b => "engram.homewalk-native-installation/v3",
             Self::App2271d48 => "engram.homewalk-native-installation/v4",
             Self::Personal3def75f => "engram.homewalk-native-installation/v5",
+            Self::PersonalB830c82 => "engram.homewalk-native-installation/v6",
         }
     }
 
@@ -46,7 +50,11 @@ impl NativeProfile {
             Self::Aa9aad6 => Some("engram.current-consent-authority/v2"),
             Self::App8f16d1b => Some("engram.current-consent-authority/v3"),
             Self::App2271d48 => Some("engram.current-consent-authority/v4"),
-            Self::Personal3def75f => None,
+            Self::Personal3def75f | Self::PersonalB830c82 => None,
         }
+    }
+
+    pub(crate) const fn is_personal(self) -> bool {
+        matches!(self, Self::Personal3def75f | Self::PersonalB830c82)
     }
 }

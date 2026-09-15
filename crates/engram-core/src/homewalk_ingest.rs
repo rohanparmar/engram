@@ -39,6 +39,10 @@ pub const APP_2271D48_NATIVE_PROFILE: &str = "homewalk-2271d48-app-verification/
 pub const PERSONAL_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v5";
 /// Personal producer3def with separately pinned validator29ff; no current authority.
 pub const PERSONAL_NATIVE_PROFILE: &str = "homewalk-3def75f-personal-verification/v1";
+/// Exact successor assertion version; the original personal pair stays fixed.
+pub const PERSONAL_B830C82_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v6";
+/// Explicit b830 producer pairing, never an arbitrary native revision.
+pub const PERSONAL_B830C82_NATIVE_PROFILE: &str = "homewalk-b830c82-personal-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
 /// SHA-256 prefix for the unchanged receipt message with its digest omitted.
@@ -258,10 +262,31 @@ fn decode_verification_with_roles(
 pub fn decode_personal_source_verification(
     wire: &[u8],
 ) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_personal_verification(wire, PERSONAL_VERIFICATION_VERSION, PERSONAL_NATIVE_PROFILE)
+}
+
+/// Decode only the separately registered b830 personal assertion.
+/// # Errors
+/// Rejects other pairs, HMAC claims, wrong document roles and invalid wire.
+pub fn decode_personal_b830c82_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_personal_verification(
+        wire,
+        PERSONAL_B830C82_VERIFICATION_VERSION,
+        PERSONAL_B830C82_NATIVE_PROFILE,
+    )
+}
+
+fn decode_personal_verification(
+    wire: &[u8],
+    version: &str,
+    profile: &str,
+) -> Result<HomewalkSourceVerification, ContractError> {
     let value = decode_verification_with_roles(
         wire,
-        PERSONAL_VERIFICATION_VERSION,
-        PERSONAL_NATIVE_PROFILE,
+        version,
+        profile,
         &[1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13],
     )?;
     check(

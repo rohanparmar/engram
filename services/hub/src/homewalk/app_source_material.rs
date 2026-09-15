@@ -14,7 +14,8 @@ use engram_core::homewalk_app_inventory::{
 use engram_core::homewalk_native_access_receipts::personal::PersonalDevicePolicy;
 use engram_core::homewalk_native_archive::{decode_native_archive, NativeArchiveError};
 use engram_core::homewalk_native_material::personal::{
-    verify_personal_material, PersonalMaterialConsistency, PersonalMaterialInputs,
+    verify_personal_b830c82_material, verify_personal_material, PersonalMaterialConsistency,
+    PersonalMaterialInputs,
 };
 use engram_core::homewalk_native_material::{
     verify_app_2271d48_native_material, verify_app_native_material, NativeMaterialConsistency,
@@ -33,16 +34,56 @@ pub fn verify_personal_app_source_material(
     limits: NativeMaterialLimits,
     mcap_limits: &IndexLimits,
 ) -> Result<PersonalMaterialConsistency, Error> {
+    verify_personal_app_material(
+        inputs,
+        limits,
+        mcap_limits,
+        verify_personal_material,
+        "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+    )
+}
+
+/// Correlate only the exact b830 personal producer and validator pairing.
+/// The original personal profile remains separate; no current permission is granted.
+/// # Errors
+/// Rejects mixed assertion/projector revisions, contradictory originals and exhausted budgets.
+pub fn verify_personal_b830c82_app_source_material(
+    inputs: PersonalMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    mcap_limits: &IndexLimits,
+) -> Result<PersonalMaterialConsistency, Error> {
+    verify_personal_app_material(
+        inputs,
+        limits,
+        mcap_limits,
+        verify_personal_b830c82_material,
+        "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
+    )
+}
+
+fn verify_personal_app_material(
+    inputs: PersonalMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    mcap_limits: &IndexLimits,
+    verify_native: fn(
+        PersonalMaterialInputs<'_>,
+        NativeMaterialLimits,
+    ) -> Result<PersonalMaterialConsistency, Error>,
+    projector_revision: &'static str,
+) -> Result<PersonalMaterialConsistency, Error> {
     let archive_wire = inputs.documents[0];
     let manifest_wire = inputs.documents[1];
-    let material = verify_personal_material(inputs, limits)?;
+    let material = verify_native(inputs, limits)?;
     verify_app_parts(
         archive_wire,
         manifest_wire,
         material.source_material(),
         limits,
         mcap_limits,
-        AppProfile::Personal(material.policy()),
+        AppProfile::Personal {
+            policy: material.policy(),
+            projector_revision,
+        },
     )?;
     Ok(material)
 }
@@ -123,7 +164,10 @@ enum AppProfile<'a> {
         projector_revision: &'static str,
         corpus: &'a [u8],
     },
-    Personal(&'a PersonalDevicePolicy),
+    Personal {
+        policy: &'a PersonalDevicePolicy,
+        projector_revision: &'static str,
+    },
 }
 
 fn verify_app_parts(
@@ -147,14 +191,16 @@ fn verify_app_parts(
         AppProfile::Participant {
             projector_revision, ..
         } => projector_revision,
-        AppProfile::Personal(_) => "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+        AppProfile::Personal {
+            projector_revision, ..
+        } => projector_revision,
     };
     let view = archive::View::new(&archive, &manifest, projector_revision)?;
     let inventory = match profile {
         AppProfile::Participant { .. } => {
             decode_app_source_inventory(view.inventory_bytes()?, 1_048_576)
         }
-        AppProfile::Personal(_) => {
+        AppProfile::Personal { .. } => {
             decode_personal_app_source_inventory(view.inventory_bytes()?, 1_048_576)
         }
     }
@@ -166,7 +212,7 @@ fn verify_app_parts(
         AppProfile::Participant { corpus, .. } => {
             context::verify(&view, inventory.document(), corpus)?;
         }
-        AppProfile::Personal(policy) => {
+        AppProfile::Personal { policy, .. } => {
             personal_context::verify(&view, inventory.document(), policy)?;
         }
     }

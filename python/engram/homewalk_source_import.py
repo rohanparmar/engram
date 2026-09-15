@@ -17,6 +17,7 @@ from engram.homewalk_ingest import (
     decode_aa9_source_verification,
     decode_app_source_verification,
     decode_app_2271d48_source_verification,
+    decode_personal_b830c82_source_verification,
     decode_personal_source_verification,
 )
 from engram.homewalk_operations import _scope
@@ -123,6 +124,13 @@ def decode_personal_source_import_verification(wire: bytes, expected):
     """Correlate the personal pair only; original material and current policy remain required."""
     return _correlate_source_import(
         decode_personal_source_verification(wire), expected, PERSONAL_SOURCE_IMPORT_VERSION
+    )
+
+
+def decode_personal_b830c82_source_import_verification(wire: bytes, expected):
+    """Correlate only the exact b830 assertion and personal v2 source command."""
+    return _correlate_source_import(
+        decode_personal_b830c82_source_verification(wire), expected, PERSONAL_SOURCE_IMPORT_VERSION
     )
 
 

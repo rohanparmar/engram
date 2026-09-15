@@ -2,6 +2,7 @@
 use engram_core::homewalk_admission::{
     app_2271d48_source_verification_schema_registrations,
     app_source_verification_schema_registrations,
+    personal_b830c82_source_verification_schema_registrations,
     personal_source_verification_schema_registrations,
 };
 use engram_core::proto::EventEnvelope;
@@ -60,6 +61,23 @@ impl AppSourceAdmissionStore {
         .await
     }
 
+    /// Open only the separately registered personal b830c82 source assertion.
+    /// # Errors
+    /// Refuses incompatible scope/policy or unavailable canonical storage.
+    pub async fn open_local_personal_b830c82_candidate(
+        database_url: &str,
+        context: LocalHomewalkContext,
+        policy: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, Error> {
+        Self::open(
+            database_url,
+            context,
+            policy,
+            NativeProfile::PersonalB830c82,
+        )
+        .await
+    }
+
     async fn open(
         database_url: &str,
         context: LocalHomewalkContext,
@@ -77,6 +95,9 @@ impl AppSourceAdmissionStore {
                     }
                     NativeProfile::Personal3def75f => {
                         personal_source_verification_schema_registrations()
+                    }
+                    NativeProfile::PersonalB830c82 => {
+                        personal_b830c82_source_verification_schema_registrations()
                     }
                     _ => return Err(Error::InvalidConfiguration),
                 },
@@ -106,9 +127,12 @@ impl AppSourceAdmissionStore {
     pub(crate) async fn authorize_personal(
         &mut self,
         secret: &CapabilitySecret,
+        profile: NativeProfile,
     ) -> Result<(), Error> {
-        self.authorize_profile(secret, NativeProfile::Personal3def75f)
-            .await
+        if !profile.is_personal() {
+            return Err(Error::AccessDenied);
+        }
+        self.authorize_profile(secret, profile).await
     }
 
     async fn authorize_profile(
@@ -156,6 +180,7 @@ pub(super) fn allows_payload(
             app_source_verification_schema_registrations()[0],
             app_2271d48_source_verification_schema_registrations()[0],
             personal_source_verification_schema_registrations()[0],
+            personal_b830c82_source_verification_schema_registrations()[0],
         ]
         .iter()
         .any(|registration| {

@@ -25,7 +25,7 @@ use crate::homewalk_native_consent::{
 };
 use crate::homewalk_native_index::{EntryKind, PackageIndex};
 use crate::homewalk_native_manifest::{
-    decode_manifest_validation_receipt, decode_personal_manifest_validation_receipt,
+    decode_manifest_validation_receipt, decode_personal_manifest_receipt_with_inputs,
     decode_personal_session_manifest, decode_session_manifest, ManifestParseLimits,
     ManifestValidationInputs, NativeManifestError, NativeSessionManifest,
 };
@@ -311,7 +311,7 @@ struct MaterialBytes<'a> {
 #[derive(Clone, Copy)]
 enum ManifestProfile<'a> {
     Participant(&'a ManifestValidationInputs),
-    Personal(&'a PersonalDevicePolicy),
+    Personal(&'a PersonalDevicePolicy, &'a ManifestValidationInputs),
 }
 
 fn verify_package_material(
@@ -485,7 +485,7 @@ fn checked_manifest(
         .map_err(|_| Error::ResourceLimit)?;
     let manifest = match profile {
         ManifestProfile::Participant(_) => decode_session_manifest(inputs.documents[1], parse),
-        ManifestProfile::Personal(policy) => {
+        ManifestProfile::Personal(policy, _) => {
             decode_personal_session_manifest(inputs.documents[1], parse, policy)
         }
     }
@@ -507,9 +507,12 @@ fn checked_manifest(
         ManifestProfile::Participant(pins) => {
             decode_manifest_validation_receipt(inputs.documents[7], &manifest, pins, parse)
         }
-        ManifestProfile::Personal(_) => {
-            decode_personal_manifest_validation_receipt(inputs.documents[7], &manifest, parse)
-        }
+        ManifestProfile::Personal(_, pins) => decode_personal_manifest_receipt_with_inputs(
+            inputs.documents[7],
+            &manifest,
+            pins,
+            parse,
+        ),
     }
     .map_err(|error| match error {
         NativeManifestError::InputLimit => Error::ResourceLimit,

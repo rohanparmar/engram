@@ -12,7 +12,8 @@ use crate::homewalk_demo::{decode_review_receipt, MAX_COMMAND_BYTES};
 use crate::homewalk_ingest::{
     decode_aa9_source_verification, decode_app_2271d48_source_verification,
     decode_app_source_verification, decode_candidate_assessment,
-    decode_personal_source_verification, decode_source_verification,
+    decode_personal_b830c82_source_verification, decode_personal_source_verification,
+    decode_source_verification,
 };
 use crate::homewalk_operations::decode_candidate_batch;
 
@@ -41,6 +42,35 @@ const PERSONAL_DESCRIPTOR: &[u8] = include_bytes!(
 const PERSONAL_MANIFEST: &[u8] = include_bytes!(
     "../../../config/schema-registry/homewalk-personal-source-verification-v1-validator.json"
 );
+const PERSONAL_B830C82_MANIFEST: &[u8] = include_bytes!(
+    "../../../config/schema-registry/homewalk-personal-b830c82-source-verification-v1-validator.json"
+);
+
+/// Separately selected b830 personal registry; historical receipt identities stay fixed.
+#[must_use]
+pub fn personal_b830c82_source_verification_schema_registrations(
+) -> &'static [EventSchemaRegistration<'static>] {
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 1]> =
+        std::sync::LazyLock::new(|| {
+            [EventSchemaRegistration {
+                schema_version: "homewalk-source-verification-personal-b830c82-v1",
+                validator_manifest_sha256: Sha256::digest(PERSONAL_B830C82_MANIFEST).into(),
+                validator: validate_personal_b830c82_verification_payload,
+                ..personal_source_verification_schema_registrations()[0]
+            }]
+        });
+    REGISTRY.as_slice()
+}
+
+fn validate_personal_b830c82_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_personal_b830c82_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
 
 /// Separately selected personal assertion registry; this installs no runtime scope.
 #[must_use]
