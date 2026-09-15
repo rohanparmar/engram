@@ -4,6 +4,17 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
+observe_validation_disk() {
+  [[ "${GITHUB_ACTIONS:-}" == true ]] || return 0
+  printf 'Validation resource snapshot: %s\n' "$1"
+  df -h . || true
+  df -i . || true
+  for directory in "${CARGO_TARGET_DIR:-$repo_root/target}" "$repo_root/.cache"; do
+    if [[ -d "$directory" ]]; then du -sh "$directory" || true; fi
+  done
+  docker system df || true
+}
+
 python3 tests/inspector_ui.py
 python3 tests/native_db_restart.py
 python3 tests/pg_build_identity.py
@@ -64,6 +75,7 @@ python3 tests/remove_temp_dir_selftest.py
 python3 tests/postgres_readiness_contract.py
 ./tests/migration_safety_selftest.sh
 ./tests/database_migrations.sh
+observe_validation_disk after-migrations
 bash tests/homewalk_demo/runtime_logins_postgres.sh
 ./tests/site-ledger/postgres.sh
 ./tests/site-ledger/postgres.sh native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart
@@ -109,11 +121,14 @@ if [[ -n "${ENGRAM_PERSONAL_B830C82_EXPORT:-}" || -n "${ENGRAM_PERSONAL_B830C82_
 else
   printf 'Personal b830 original configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
 fi
+observe_validation_disk after-site-ledger
 bash tests/homewalk_demo/projection_guard_suite.sh
+observe_validation_disk after-projection
 python3 tests/mcap_fixture_contracts.py
 python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh
 ./scripts/telemetry.sh check
+observe_validation_disk before-conformance
 ./scripts/conformance.sh check
 pnpm --filter @engram/golden-conformance exec tsc --noEmit --strict \
   --module NodeNext --moduleResolution NodeNext --target ES2023 --lib ES2023,DOM \

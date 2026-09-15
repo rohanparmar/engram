@@ -1,0 +1,312 @@
+{
+  "base": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+  "scope": "Nine completed enablement operations with exact stdout/stderr; no hosted run evidence. Original draft/tooling use rawtext storage. Explicit finite input set, not recursive operational history.",
+  "members": [
+    {
+      "path": "M1-001-hosted-closeout-attempt.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/M1-001-hosted-closeout-attempt.md",
+      "bytes": 5700,
+      "sha256": "36602fbed99c684e715613b5bcc5eb350b5f241f877d82c2cb6e5130f2241a67"
+    },
+    {
+      "path": "ops.py.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/ops.py",
+      "bytes": 2165,
+      "sha256": "1515f178f9c55c67657cd5d3a03efc481f66bd33540cd61fe8392938dfd7bc7e"
+    },
+    {
+      "path": "enable-request.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/enable-request.json",
+      "bytes": 17,
+      "sha256": "a050ef06ea542b8fd8781f1e945f9adcd03c7ae5190719e66ba826e2059fce12",
+      "original_path": "enable-request.json"
+    },
+    {
+      "path": "enablement-verification.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/enablement-verification.json",
+      "bytes": 2500,
+      "sha256": "2ee382b354509c916021112b88915dec87356e3768de37d8d5d09ed9889959b8",
+      "original_path": "enablement-verification.json"
+    },
+    {
+      "path": "operations/01-permissions-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/01-permissions-before.json",
+      "bytes": 1189,
+      "sha256": "7a357d69e7b9308363d338c80689a3d865ee0fcc1b23f99da1ddad51a583ab98",
+      "original_path": "operations/01-permissions-before.json"
+    },
+    {
+      "path": "operations/01-permissions-before.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/01-permissions-before.stdout",
+      "bytes": 46,
+      "sha256": "32700f5e09febdcc97d40b65c42a1c4b981b4b96af6eb1b8e87c932aba0a71ca"
+    },
+    {
+      "path": "operations/01-permissions-before.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/01-permissions-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/02-workflows-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/02-workflows-before.json",
+      "bytes": 1184,
+      "sha256": "c430c62b8f5e0849e3a514e15bd4f23084493b2f180e96eb26ff1a2df0607d30",
+      "original_path": "operations/02-workflows-before.json"
+    },
+    {
+      "path": "operations/02-workflows-before.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/02-workflows-before.stdout",
+      "bytes": 4624,
+      "sha256": "121fdb484e50df3b8842404e76e339c52ba3d8637c49df28a2059a92d768ec70"
+    },
+    {
+      "path": "operations/02-workflows-before.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/02-workflows-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/03-default-token-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/03-default-token-before.json",
+      "bytes": 1200,
+      "sha256": "4d9ce1b3458d792b288b6def664f2af35c49eb69d627200bf239320cd6e9e03d",
+      "original_path": "operations/03-default-token-before.json"
+    },
+    {
+      "path": "operations/03-default-token-before.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/03-default-token-before.stdout",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+    },
+    {
+      "path": "operations/03-default-token-before.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/03-default-token-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/04-repository-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/04-repository-enable.json",
+      "bytes": 1292,
+      "sha256": "e0463a4d6f7c9a78fb4d55df647f9ce9c30d162b3b16108b49f16d305e2b5308",
+      "original_path": "operations/04-repository-enable.json"
+    },
+    {
+      "path": "operations/04-repository-enable.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/04-repository-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/04-repository-enable.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/04-repository-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/05-proto-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/05-proto-enable.json",
+      "bytes": 1216,
+      "sha256": "7c7ddaede8e4011bf86ce9cc62fe3f3a0a040312490c1023928dc3a28bd6ff34",
+      "original_path": "operations/05-proto-enable.json"
+    },
+    {
+      "path": "operations/05-proto-enable.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/05-proto-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/05-proto-enable.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/05-proto-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/06-conformance-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/06-conformance-enable.json",
+      "bytes": 1229,
+      "sha256": "2e27641750406368e27b9f2023a7d320e9943f52739eac78d14e5ea7573a58cb",
+      "original_path": "operations/06-conformance-enable.json"
+    },
+    {
+      "path": "operations/06-conformance-enable.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/06-conformance-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/06-conformance-enable.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/06-conformance-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/07-permissions-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/07-permissions-after.json",
+      "bytes": 1186,
+      "sha256": "28fd1cd6c1f1053c5f27321a0544ae753df5717991b0a6bfdb79bdfb4da43420",
+      "original_path": "operations/07-permissions-after.json"
+    },
+    {
+      "path": "operations/07-permissions-after.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/07-permissions-after.stdout",
+      "bytes": 69,
+      "sha256": "0bffee97e4ad52676c0127aacb5b4b304a2675f5c524de641acf1326e0b0e857"
+    },
+    {
+      "path": "operations/07-permissions-after.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/07-permissions-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/08-workflows-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/08-workflows-after.json",
+      "bytes": 1182,
+      "sha256": "5c7a90ead683de746a3507af8fcc72e04637a7bb58f100f03844fa687298191d",
+      "original_path": "operations/08-workflows-after.json"
+    },
+    {
+      "path": "operations/08-workflows-after.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/08-workflows-after.stdout",
+      "bytes": 4602,
+      "sha256": "512405737d75ae7ff9c097bdef655ab9c3f6c9ef34a56bd47346aae275ced127"
+    },
+    {
+      "path": "operations/08-workflows-after.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/08-workflows-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/09-default-token-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/09-default-token-after.json",
+      "bytes": 1200,
+      "sha256": "b8abafabdea5d3524ecc2756ce1c6ca2fecace963e3584f94593f5c14a8edf7f",
+      "original_path": "operations/09-default-token-after.json"
+    },
+    {
+      "path": "operations/09-default-token-after.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/09-default-token-after.stdout",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+    },
+    {
+      "path": "operations/09-default-token-after.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/09-default-token-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "standards-preflight.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/standards-preflight.md",
+      "bytes": 3004,
+      "sha256": "1d7014f411f2391b49603e4fc890d4d64ed7c6e00dc29451ac306f8fa3b26cec"
+    },
+    {
+      "path": "standards-preflight.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/standards-preflight.json",
+      "bytes": 15238,
+      "sha256": "8891c4f7d2d09c8fd1454cb8c105b124bc862e0849f708d3b3339bef6aae436a",
+      "original_path": "standards-preflight.json"
+    },
+    {
+      "path": "preflight-api-index.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-api-index.json",
+      "bytes": 1043,
+      "sha256": "6cd24022983f6d6b866e5f798c43518d306f818a99037821c61a84570030e180",
+      "original_path": "preflight-api-index.json"
+    },
+    {
+      "path": "preflight-actions-index.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-actions-index.json",
+      "bytes": 1503,
+      "sha256": "a5f1ca37e1562468798818ccfe52b2bfe5c59d48d4e90637d332d67396bbf5ac",
+      "original_path": "preflight-actions-index.json"
+    },
+    {
+      "path": "preflight-source-proto.yml.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-source-proto.yml.txt",
+      "bytes": 2198,
+      "sha256": "251ba8f6e2a31e25b314addc0912dd290062bbbb8d774a9c5f3767e652eca26a"
+    },
+    {
+      "path": "preflight-source-conformance.yml.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-source-conformance.yml.txt",
+      "bytes": 1561,
+      "sha256": "037bcafc0e388c06adf8a614319dbdc2b40d94ffa9301e9b2fcee082d76a4ebe"
+    },
+    {
+      "path": "preflight-actions-permissions.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-actions-permissions.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "preflight-workflow-token-permissions.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-token-permissions.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "preflight-workflow-states.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-states.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "preflight-actions-permissions.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-actions-permissions.json",
+      "bytes": 46,
+      "sha256": "32700f5e09febdcc97d40b65c42a1c4b981b4b96af6eb1b8e87c932aba0a71ca",
+      "original_path": "preflight-actions-permissions.json"
+    },
+    {
+      "path": "preflight-workflow-token-permissions.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-token-permissions.json",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924",
+      "original_path": "preflight-workflow-token-permissions.json"
+    },
+    {
+      "path": "preflight-workflow-states.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-states.json",
+      "bytes": 4624,
+      "sha256": "121fdb484e50df3b8842404e76e339c52ba3d8637c49df28a2059a92d768ec70",
+      "original_path": "preflight-workflow-states.json"
+    },
+    {
+      "path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json",
+      "bytes": 8031,
+      "sha256": "1ced2fb572a4b6bfa105cbde320ba30cee35cc6e224d7f54f5a8aedc3bddd3c3",
+      "original_path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json"
+    },
+    {
+      "path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml.base64.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml",
+      "bytes": 6951,
+      "sha256": "1f1d66b6cf6ba012185eb653b39076f026887102a6ae1a178e9e2e436a704dc6",
+      "original_path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml",
+      "original_bytes": 5144,
+      "original_sha256": "d59219cb79590abdb877deaa14e3b65a00c05318bf5a6f3b989b9162b5d08c35",
+      "encoding": "base64"
+    },
+    {
+      "path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json",
+      "bytes": 3604,
+      "sha256": "ba2bdd0f93f3b9d555fa94b7d8ebed663a883c611cd52641a9741b6ec2ac1be8",
+      "original_path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json"
+    },
+    {
+      "path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml",
+      "bytes": 1945,
+      "sha256": "c04edf35104c16c8944076df01561748bac9cd10941417e467a236e508e52dda",
+      "original_path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml"
+    }
+  ]
+}

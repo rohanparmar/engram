@@ -17678,3 +17678,183 @@ report. Full-root evidence remains the clean b5ed0863 run; the merge changes
 only four documentation/evidence files. Both original ledger histories and
 the incoming fresh-agent report are verified, and review archive readback
 matches both original reports. No physical or joint acceptance status changes.
+
+
+### 2026-09-12 — M1-001 bounded hosted closeout attempt
+
+At delivered4c434, root enabled repository Actions and existing protobuf327226483/
+conformance327312969 workflows, retaining nine exact request/stdout/stderr records
+and post-state verification. Only enabled=true was sent at repository scope;
+before omitted allowed_actions, after reports all, without claiming an observed
+prior value. Other workflow states and default read/no-review-approval token
+permissions stayed unchanged. This genuine docs-only attempt records useful
+partial CI intent; no hosted run/pass, taskDONE or six-context waiver is claimed.
+The new M1-001 attempt report preserves original report/spec and pending immutable
+PR/head/checkout identities. Root owns PR creation and subsequent run evidence.
+
+
+### 2026-09-12 — M1-001 immutable operational snapshot storage
+
+Before push, retained JSON/YAML operational snapshots were moved byte-for-byte
+to rawtext names so the existing changed-file formatter cannot reinterpret them.
+The authored portable index preserves each original path/source/hash; all 47
+members remain exact. Original checkpoint bdd575d is preserved. No formatter,
+workflow, policy, product or task-state change accompanies this storage correction.
+
+
+### 2026-09-12 — M1-001 first hosted failure and exact-source publication
+
+PR221 head 9d/base 4c actually tested merge c1fed19; first protobuf/conformance
+jobs failed bootstrap on four unavailable historical receipt commits, before
+contract execution. Independent normal-clone RED and exact-four-object local
+injection GREEN isolate publication, with original failures retained. Root then
+published four exact evidence retention tags atomically and verified remote SHAs;
+these are not release/adoption tags. Three additional existing workflows are
+active, with unchanged other/token/repository settings. Five-context hosted
+recovery remains pending; security admission is still disabled/unresolved, not
+waived. New companion rawtext evidence preserves original 47-member packet and
+all source/run boundaries. No task promotion or workflow/validator/source change.
+
+### 2026-09-12 — M1-001 complete-contribution whitespace storage correction
+
+Actual hosted quality job 103448770214 and operation 44 found one retained
+upstream CRLF body outside the prior delta-only whitespace check. Lossless
+base64 storage preserves its exact 5,144 bytes and all 47 original packet source
+bodies through decoding. Complete-base whitespace validation replaces no
+policy or workflow rule; earlier check scopes and failures remain historical.
+
+### 2026-09-12 — M0-002 hosted disk maintenance candidate
+
+Observed conformance job 103448771668 exhausted runner disk after static checks.
+Job-scoped incremental compilation is disabled only for conformance and locked
+root validation, with finite disk observations. All tests, targets, compiler
+checks and pins remain unchanged. Representative macOS target sizes are not
+hosted measurements; repaired hosted acceptance is pending. See the
+[M0-002 maintenance report](task-reports/M0-002-hosted-disk-20260912.md).
+
+### 2026-09-12 — M0-002 native package prerequisite candidate
+
+Fresh-cache offline package qualification reproduced the hosted missing-protobuf
+failure. Lock-selected native wheel preparation and the unchanged three-case
+package qualification then passed with a separate empty cache; isolated runtime
+proof retained the compiled upb backend. Root CI exports the existing verified
+wheelhouse input before offline tests. No pins, client behavior or selectors
+changed; actual hosted root acceptance remains pending. See the
+[package setup report](task-reports/M0-002-native-package-setup-20260912.md).
+
+### 2026-09-12 — M0-002 measured hosted disk follow-up
+
+Incremental-only conformance run 34658264524 exhausted disk again: deps reached
+9.6G while incremental remained 4K; inodes were only 13% used. The next candidate
+reduces dev/test debug information to line tables only in the two hosted full
+jobs, retaining assertions, overflow checks, selectors and file/line backtraces.
+Full variable/type debugging is unavailable in those job artifacts. No savings
+or successor hosted acceptance is claimed; original failures remain retained.
+
+### 2026-09-12 — M3-005 rejected-stream acceptance observation
+
+Line-table conformance run 34659079324 compiled successfully with 3.4G free,
+then exposed a test assumption that every rejected reconnect delivers its
+queued heartbeat. Test-only completion signals now bound separate transcript
+observations; only rejected sessions permit a missing heartbeat. Successful
+traces, refusal, no-extra-PUT and exact durable identity assertions remain.
+The six-case local lifecycle suite passed once on its recorded source delta.
+Production sync is unchanged; task statuses and hosted full acceptance remain
+open. See the [sync correction report](task-reports/M3-005-sync-refusal-trace-20260912.md).
+
+### 2026-09-12 — M0-002 observed root timeout
+
+Root run 34659079370 ended at the configured 30-minute limit after beginning
+139 site-ledger selections; GitHub's annotation confirms the timeout. Root lint
+passed, but full tests and later phases did not complete. The root job receives
+a finite 90-minute allowance with all test deadlines and coverage unchanged.
+Final free disk was 1.6G with target 2.3G; storage attribution remains open.
+Original terminal metadata and the raw partial log are retained separately
+from the new candidate's future results.
+
+### 2026-09-12 — M0-002 successful test clone reclamation
+
+A real PostgreSQL RED retained the first passed selector's 24,753,855-byte clone.
+The minimal successor removes only the current owned clone after both existing
+acceptance checks. Two actual selectors passed, both clones were removed, the
+template stayed intact, and a live client correctly prevented ordinary deletion.
+No test, error, retention rule or caller database is bypassed. Canonical manifest
+generation refreshed only the script hash. Portable evidence excludes unrelated
+host volume names while preserving labelled scoped observations and source hashes.
+See the [storage report](task-reports/M0-002-pg-case-storage-20260912.md).
+
+### 2026-09-12 — M3-004 exact expiry admission after hosted replay failure
+
+Hosted cc9 root validation passed 304 selected PostgreSQL cases and reclaimed
+their clones, then failed identical Evidence ticket replay at selection 305.
+With 5.2G free, the failure was neither timeout nor disk exhaustion. Deterministic
+local RED reproduced accepted nanoseconds losing precision in PostgreSQL;
+admission now refuses submicrosecond and leap-second expiry representations
+before persistence. Exact comparison, committed expired-ticket replay, SQL
+lifetime bounds and current-authority checks remain unchanged. All five existing
+Evidence PostgreSQL selectors passed on the recorded source delta. Full successor
+root acceptance and required security admission remain open; no task is promoted.
+See the [expiry correction report](task-reports/M3-004-ticket-expiry-20260912.md).
+
+
+## 2026-09-12 - M0-002 projection fixture volume cleanup
+
+The normal projection-test EXIT cleanup now requests removal of its own anonymous PostgreSQL volume. One baseline case retained 82,763,776 allocated bytes; fixed positive and intentional exact-selector refusal paths both leave their captured container and volume absent. Original test exits, selectors, migrations and production retention remain unchanged. Canonical manifest regenerated; hosted ENOSPC evidence and local source-bound receipts retained in the [task report](task-reports/M0-002-projection-volume-20260912.md). Full successor and required security acceptance remain open.
+
+## 2026-09-12 - M0-002 validation resource follow-up preparation
+
+The next bounded repair reuses one verified build identity across unchanged
+projection children, preserves signal-derived child exit status, removes the
+ordinary site/migration harnesses' anonymous volumes and observes hosted disk
+state between phases. Eleven focused tests passed after two reproduced failures;
+the existing manifest generator refreshed five hashes among the same 416 paths.
+Actual clean-candidate lifecycle checks, final review and full hosted acceptance
+remain pending. The preceding root failed during linking with a full disk, while
+the same source passed separate conformance; no causal attribution is inferred.
+See the [resource follow-up report](task-reports/M0-002-validation-resources-20260912.md).
+
+### 2026-09-12 - M0-002 focused resource validation completed
+
+Clean signed `1b66e0c` passed one ordinary site-ledger and two successive
+projection cases, each exactly once with zero failures or ignored tests.
+Normal cleanup removed all three owned containers and anonymous volumes.
+The projection pair shared one build identity and emitted three compilation
+markers then none; this is not a disk-saving or performance measurement.
+Formatter and full local lint passed unchanged; independent Standards and Spec
+reviews found no new issue. The portable 634-member archive preserves original
+failures, source-bound runtime evidence and the prior hosted/control results.
+Full modified-matrix, successor hosted and required security acceptance remain
+open. Details and immutable review records are in the same resource report.
+
+
+## 2026-09-15 — M0-002 draft review storage repair
+
+Review of draft PR221 recovered the terminal hosted result at c3a9a8e6:
+formatting refused two original review records with trailing blank lines, and
+the root job failed while its immediate storage report showed a full filesystem.
+The exact formatting error is reproduced locally. Only the two storage
+representations change to deterministic gzip/base64; decoded sizes and SHA256
+remain identical, including the original trailing bytes. The index binds both
+stored and decoded bodies; no whitespace or secret-scanner exception is added.
+A local DCO squash retains the exact c3 source tree under a compliant subject.
+Original remote history remains available and no draft has been merged remotely.
+The required security workflow is restored after its documented August pause;
+hosted capacity, merged-source validation and security acceptance remain open.
+Details: docs/task-reports/M0-002-validation-resources-20260912.md.
+
+
+## 2026-09-15 - E-05 reviewed draft stack integration candidate
+
+All 20 Homewalk draft heads are retained at cffae421 through signed evidence-only
+merges, preserving each existing ledger prefix and the incoming reports. The
+separate PR221 candidate is reproduced under a compliant DCO squash; its two
+original review records use lossless storage with unchanged decoded hashes.
+The combined candidate preserves current CI/SDK/selector/cleanup behavior and
+adds the reviewed exact ticket-expiry guard, bounded peer-completion test,
+shared projection build phase and hosted resource observations. Canonical
+regeneration verifies 690 files. Eleven build-identity/launcher tests pass, as do
+shell syntax, staged whitespace and decoded-review integrity/secret checks.
+Final runtime/root gates and integration review remain pending; no remote merge,
+required-security success, physical qualification or joint-loop acceptance is
+claimed. One worktree is used and cleanup remains confined to owned resources.
+Task report: docs/task-reports/E-05-draft-pr-integration-20260915.md.

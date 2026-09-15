@@ -1,0 +1,25 @@
+{
+  "command": [
+    "git",
+    "checkout",
+    "--detach",
+    "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b"
+  ],
+  "cwd": "/tmp/engram-m1-source-recovery-20260912/independent-github-clone",
+  "started_at": "2026-09-11T22:38:35.956654+00:00",
+  "elapsed_seconds": 0.3267613330099266,
+  "exit_code": 0,
+  "outputs": {
+    "stdout": {
+      "path": "09-checkout.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "stderr": {
+      "path": "09-checkout.stderr",
+      "sha256": "a14486fa566509802e9f140522b3a6a825f90ee9a52e882e8ea541039440bde2",
+      "bytes": 83
+    }
+  },
+  "environment_scope": "Git namespace removed; system/global Git config disabled; no bytecode writes"
+}

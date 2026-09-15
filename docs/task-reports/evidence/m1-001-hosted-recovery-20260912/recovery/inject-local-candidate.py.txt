@@ -1,0 +1,14 @@
+from pathlib import Path
+import subprocess,json,hashlib,os,time
+out=Path(__file__).parent;root=out/'independent-github-clone';env={k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')};env.update(PYTHONDONTWRITEBYTECODE='1',GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM='1')
+revisions=['241906bf970f144ce331ec6c90afb6473d8d87f6','0f7db102ff509a89478af6d43a5577ac8606c639','44835b3be305664525a8da4e8380d34dd00967bf','5257b1a20bf2936cec07a28a135046fc19b44bc5']
+def state():return {'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,env=env,text=True).strip(),'status':subprocess.check_output(['git','status','--porcelain'],cwd=root,env=env,text=True),'checker_sha256':hashlib.sha256((root/'tests/container_digests.py').read_bytes()).hexdigest(),'alternates':(root/'.git/objects/info/alternates').exists()}
+before=state();assert before['head']=='9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b' and not before['status'] and not before['alternates']
+for label,command in [('15-local-object-fetch',['git','fetch','--no-tags','/Users/rohanparmar/Desktop/engram',*revisions]),('16-static-candidate-green',['/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/python/3.12.13/bin/python3','tests/container_digests.py'])]:
+ start=time.monotonic()
+ with (out/(label+'.stdout')).open('xb') as stdout,(out/(label+'.stderr')).open('xb') as stderr:p=subprocess.run(command,cwd=root,env=env,stdout=stdout,stderr=stderr,check=False)
+ after=state();r={'command':command,'cwd':str(root),'exit_code':p.returncode,'elapsed_seconds':time.monotonic()-start,'before':before,'after':after,'source_unchanged':before==after,'outputs':{name:{'path':label+'.'+name,'bytes':(out/(label+'.'+name)).stat().st_size,'sha256':hashlib.sha256((out/(label+'.'+name)).read_bytes()).hexdigest()} for name in ['stdout','stderr']},'scope':'Local exact-object injection candidate isolation only; not remote publication proof.'};(out/(label+'.json')).write_text(json.dumps(r,indent=2)+'\n');print(label,p.returncode,r['elapsed_seconds'],flush=True);assert p.returncode==0 and before==after
+objects=[]
+for revision in revisions:
+ kind=subprocess.check_output(['git','cat-file','-t',revision],cwd=root,env=env,text=True).strip();assert kind=='commit';body=subprocess.check_output(['git','cat-file','commit',revision],cwd=root,env=env);tree=subprocess.check_output(['git','rev-parse',revision+'^{tree}'],cwd=root,env=env,text=True).strip();objects.append({'commit':revision,'type':kind,'tree':tree,'raw_commit_sha256':hashlib.sha256(body).hexdigest()});(out/(revision+'.commit.txt')).write_bytes(body)
+(out/'candidate-object-identities.json').write_text(json.dumps({'objects':objects,'state':state(),'remote_publication_verified':False},indent=2)+'\n')

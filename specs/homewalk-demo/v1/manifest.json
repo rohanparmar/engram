@@ -834,7 +834,7 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "f322aace3648108e488b22d57984ee0d284376cd232dc93a7ea40af1e6fe7da7"
+      "sha256": "13debcb67e90f230f5030baa7a7b55734154fa527678be7bd8134983e476fd6d"
     },
     {
       "path": "sdk/python/native-import/README.md",
@@ -2482,7 +2482,7 @@
     },
     {
       "path": "tests/homewalk_demo/projection_guard_suite.sh",
-      "sha256": "98d0eeace79ae3fa2ebd7a91a5e7cb4d4a3ef3e59f739efc2f76aa7d7223155c"
+      "sha256": "f26b011404a2b472e81a502a3998de0eaa820ed2320c7d9d7448b9161efae782"
     },
     {
       "path": "tests/homewalk_demo/runtime_logins_postgres.sh",
@@ -2726,7 +2726,7 @@
     },
     {
       "path": "tests/pg_build_identity.py",
-      "sha256": "65fa973b04a9469508e249cad5e4e578bb61159a487db74f95e7c446c710a7b5"
+      "sha256": "69d389633f4721ea208438595dd0ddfcab18ec0e1af4aadb18cf024852a270a5"
     },
     {
       "path": "tests/postgres_readiness_contract.py",
@@ -2734,7 +2734,7 @@
     },
     {
       "path": "tests/site-ledger/build_identity.py",
-      "sha256": "e8846ec282cf243d92551d9e1b210588b23ad480de26c0992e79cc8681023830"
+      "sha256": "733335ee56a43a6bcb3d866a3a63f9a7ba69bd477a8d615261eaddb109a154a8"
     },
     {
       "path": "tests/site-ledger/owned_restart.py",

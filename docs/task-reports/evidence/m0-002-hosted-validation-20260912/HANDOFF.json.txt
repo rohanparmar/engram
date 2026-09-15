@@ -1,0 +1,73 @@
+{
+  "canonical_decoded_scan_exit_code": 0,
+  "decoded_bytes": 30006702,
+  "final_acceptance": false,
+  "index_sha256": "8811c8c00eaa960a693a7a7c5fcebc051fe922f5e85a8061c4d9aed2a7b62ab0",
+  "members": 257,
+  "original_inputs_unchanged": true,
+  "packet_files": [
+    {
+      "bytes": 75995,
+      "path": "DECODED_SECRETS.json",
+      "sha256": "e86ad4e14826a5292cbc9e0436a1a4d09f86794d0ff96c798e52ee4837b0bbc3"
+    },
+    {
+      "bytes": 2058,
+      "path": "HANDOFF.md",
+      "sha256": "3d842150f999c831bc21ceb521d2f9889a61dc7ce9a91d22c5500d5dd488f51e"
+    },
+    {
+      "bytes": 190723,
+      "path": "INDEX.json",
+      "sha256": "8811c8c00eaa960a693a7a7c5fcebc051fe922f5e85a8061c4d9aed2a7b62ab0"
+    },
+    {
+      "bytes": 494,
+      "path": "READBACK.json",
+      "sha256": "29e8f268c5675f5638c3a3c4221fa81b9dffe9458c980a60278e9957c7c552a6"
+    },
+    {
+      "bytes": 2501,
+      "path": "README.md",
+      "sha256": "4cbb1498caa70ca085db82d9aa3ba7ad0082c8559613de2c2fa7834686c8d9ca"
+    },
+    {
+      "bytes": 0,
+      "path": "decoded-secrets.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 60,
+      "path": "decoded-secrets.stdout.txt",
+      "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+    },
+    {
+      "bytes": 9463,
+      "path": "prepare.py.txt",
+      "sha256": "b1c35eaceb36858bbaea0fe638810f1e975a04dbfe590e644cba509137c4c192"
+    },
+    {
+      "bytes": 0,
+      "path": "readback.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 213,
+      "path": "readback.stdout.txt",
+      "sha256": "5e57ae20d2c7b215183866ea8894c9d85cf452dfaa5a62fdbeaac6c85334cad3"
+    },
+    {
+      "bytes": 2893,
+      "path": "verify.py.txt",
+      "sha256": "1f9c284aa6b9b01ac2311fc64f20fedd04818de7a52c5cbfc1b975a960441b26"
+    }
+  ],
+  "readback_exit_code": 0,
+  "source_boundary_supplement": {
+    "early_dirty29_to38": "Recorded source hash maps retained; exact missing helper bodies not reconstructed or claimed recovered.",
+    "final704_linux_partial": "Operation86 retains actual three-test no-skip package success and two named installed-PG case successes on source704/merge944987; whole job cancelled.",
+    "later_timeout_and_pg_resource_work": "Not included; subsequent source and acceptance remain pending."
+  },
+  "status": "PREPARED",
+  "stored_member_bytes": 14034265
+}

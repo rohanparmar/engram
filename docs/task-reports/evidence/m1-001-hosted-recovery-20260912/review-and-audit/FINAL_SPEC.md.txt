@@ -1,0 +1,11 @@
+No Spec findings for the assigned documentation and operational-evidence slice.
+
+Fixed head: `9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b`; base/merge-base: `4c434a67f26f92a29d45c78b87ab7e7f858ea780`. The worktree remained clean. The 51-path diff contains only the report, its evidence packet, and 1,249 appended ledger bytes; the base ledger is an exact prefix.
+
+Requirements: M1-001 remains TODO with its existing dependencies and event-envelope acceptance unchanged (`Engram_Agent_Task_Graph_v1.0.yaml:583–610`; accepted RFC 0003:3–17,828–837). The report preserves all six required contexts (`docs/ci.md:15–26`; `config/required-checks.json`) and the exact-head hosted evidence requirement (`docs/task-reports/M1-001.md:277–279`). Hosted acceptance and later delivery identities remain incomplete at this pre-PR snapshot, explicitly rather than accidentally. No requirement is missing from this bounded enablement-attempt record.
+
+Claims: all nine operation receipts have matching raw stdout/stderr hashes, terminal exit zero, the recorded clean base head/status, and the retained recorder identity. Independent before/after derivation confirms the sole requested repository field was `enabled:true`; only protobuf/conformance workflow states changed. Token permissions and seven other workflow states match. The earlier `allowed_actions` value is absent and remains unknown. Configuration success is never represented as hosted PASS, billing diagnosis, or M1 completion. Later external PR/run activity does not invalidate the frozen snapshot.
+
+Retention: all 47 indexed bodies match their lengths, SHA-256 values, external originals, and first-commit bytes. All 21 JSON/YAML raw-text renames preserve those bytes and original-path mappings. The packet has exactly 49 regular files including INDEX/README. Workflow snapshots match the base; both pinned action bodies match retained API content and Git blob identities. Author check receipts preserve their actual dirty-precommit versus clean-DCO scopes; no broad gate is inferred.
+
+No unwanted protocol, generated binding, workflow, task-state, policy, consent, or Homewalk change appears. Review was read-only, with no API action or runtime/test rerun. I authored only a separate, excluded next-work preflight; none of this candidate or its operational recorder.

@@ -1,0 +1,45 @@
+"""Record one explicit hosted-closeout operation without credentials or implicit retries."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+import sys
+import time
+
+ROOT = Path('/Users/rohanparmar/Desktop/engram-m1-hosted-closeout-20260912')
+OUT = Path(__file__).parent / 'operations'
+OUT.mkdir(exist_ok=True)
+label, *command = sys.argv[1:]
+assert label and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-_' for c in label)
+assert command
+paths = {kind: OUT / (label + suffix) for kind, suffix in
+         [('stdout', '.stdout'), ('stderr', '.stderr'), ('receipt', '.json')]}
+assert not any(path.exists() for path in paths.values()), 'Refusing evidence overwrite'
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+def state():
+    return {'head': git('rev-parse', 'HEAD'), 'status': git('status', '--porcelain'),
+            'scope': 'Git head and status only; exact source bodies remain in the named Git revision.'}
+
+before = state()
+started_at = datetime.now(timezone.utc).isoformat()
+start = time.monotonic()
+with paths['stdout'].open('xb') as stdout, paths['stderr'].open('xb') as stderr:
+    result = subprocess.run(command, cwd=ROOT, stdout=stdout, stderr=stderr, check=False)
+after = state()
+receipt = {'command': command, 'cwd': str(ROOT), 'started_at': started_at,
+           'finished_at': datetime.now(timezone.utc).isoformat(),
+           'elapsed_seconds': time.monotonic() - start, 'exit_code': result.returncode,
+           'before': before, 'after': after, 'git_state_unchanged': before == after,
+           'recorder_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+           'outputs': {kind: {'path': path.name, 'bytes': path.stat().st_size,
+                             'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
+                       for kind, path in paths.items() if kind != 'receipt'}}
+with paths['receipt'].open('x') as out:
+    json.dump(receipt, out, indent=2)
+    out.write('\n')
+print(json.dumps({k: v for k, v in receipt.items() if k not in ('before', 'after')}))
+sys.exit(result.returncode)
