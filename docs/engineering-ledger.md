@@ -17245,3 +17245,56 @@ source-only checkout and interpreter are removed after verification.
 The 44-file verified follow-up archive SHA256 is
 dfe8981f45478e19de90ec81f88ab189cacf43307fbadcceb58dbae1f33995c9.
 Final root checks, follow-up reviews and publication remain open.
+
+### 2026-09-15 — Frozen personal signing validation and hosted prerequisites
+
+Clean ff46e3f015d29c3f0b982863bb9328a39cad0168 root lint passed in 576.792
+seconds. The full root test passed in 9,533.650 seconds with identical clean
+source before/after, including Python/Rust/TypeScript/C++ golden conformance and
+256 property histories. Full log SHA256 is
+54bcbad33a4b8715c798626775b5d4e610aa72ed77843aaed846e4f4961aa67b.
+Ten explicit original personal-material cases also passed in 40.740 seconds
+using exact binaries compiled by that run, with zero ignored in that invocation.
+Optional and aliased cases remain explicitly inventoried rather than advertised
+as additional acceptance. The installed public signer/client and original
+personal configured-receiver database-restart journey passed in 98.500 seconds.
+Both signing review axes have zero remaining findings.
+
+All 51 observed test containers and 51 volumes are independently absent after
+the terminal gate. Two older verified inactive Engram harness containers and
+volumes were also removed by exact ID. Only the main Git worktree remains;
+unattributed Docker volumes and original capture evidence were preserved.
+The 61-member verified final archive has SHA256
+44d982971ebda5468395a306be97797f1f6d60a42858321ec1c98f181df21169.
+It retains terminal receipts, original hosted failures, cache reproduction,
+review and cleanup; every member was reopened and byte-compared, and its text
+passed the existing high-confidence secret rules before compression.
+
+PR247's two failing hosted jobs are separate from the local PASS. Golden
+conformance reports linker signal 7 with 19 MB free disk; locked-toolchain
+fails fresh offline SDK installation after its 224 Homewalk Python cases pass.
+An isolated frozen-cache RED/prefetch/GREEN probe installs and imports the same
+verified wheel after preparing the five existing hash-locked runtime packages.
+Both temporary environments and cache are removed. The bounded two-workflow
+repair prepares that cache, disables disposable Cargo incremental/debug-symbol
+output and records runner storage, preserving all test selectors and checks.
+Applied checks, two-axis review and complete repaired hosted jobs remain pending
+at this entry. E-05-ci-prerequisites-20260915.md records the tradeoff and limits.
+
+The next actual producer pairing remains b830c82/6ee6017; its additive receiver
+draft is not yet compiled or published. The original 3def/29ff pair remains the
+supported ff46 signing pin. Homewalk-owned HUMAN teaching, joint LOOP-A/B and
+measured physical/model qualification remain open; no empirical report is
+invented from the source/configuration hashes or synthetic test assertions.
+
+Applied workflow contracts pass in 0.146 seconds, and all 149 positive/negative
+CI selftests pass in 36.055 seconds with unchanged working source. Their exact
+receipts/configurations/logs are retained under evidence/ci-prerequisites-20260915.
+Root formatting passes in 4.633 seconds. Hosted repaired jobs and independent
+committed review are still pending; no additional runtime/SDK pin is claimed.
+
+The first precommit whitespace check rejected an intentionally malformed line in
+the raw negative-test log. The provisional CI evidence directory is replaced by
+a verified 17-member archive preserving the exact bytes, commands and receipts:
+e6cceb610d7ca2cf9b4b8157afd2cefa08af9b653b36137ec9576c72d6d7b3f1.
+No test output was trimmed and no whitespace rule was relaxed.

@@ -18,6 +18,10 @@ jobs:
     name: locked-toolchain
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +60,33 @@ jobs:
       - name: Bootstrap exact tools and validate locks
         run: ./scripts/bootstrap.sh
 
+      - name: Prepare locked dependencies for offline SDK tests
+        run: |
+          set -euo pipefail
+          prefetch_root="$(mktemp -d "$RUNNER_TEMP/engram-native-import-prefetch.XXXXXX")"
+          cleanup_prefetch() {
+            python3 scripts/remove_temp_dir.py --target "$prefetch_root" \
+              --allowed-parent "$RUNNER_TEMP" \
+              --required-prefix engram-native-import-prefetch.
+          }
+          trap cleanup_prefetch EXIT
+          ./scripts/mise.sh exec -- python - <<'PY'
+          from pathlib import Path
+          import tomllib
+          def dependencies(path):
+              return sorted(tomllib.loads(Path(path).read_text())["project"]["dependencies"])
+          if dependencies("sdk/python/native-import/pyproject.toml") != dependencies("python/engram/pyproject.toml"):
+              raise SystemExit("SDK runtime dependencies differ from the locked workspace member")
+          PY
+          ./scripts/mise.sh exec -- uv export --frozen --package engram-physical-ai \
+            --no-dev --no-emit-workspace --format requirements.txt \
+            --output-file "$prefetch_root/requirements.txt"
+          ./scripts/mise.sh exec -- uv pip install --no-config \
+            --python 3.12.13 --no-python-downloads --target "$prefetch_root/site" \
+            --only-binary :all: --require-hashes -r "$prefetch_root/requirements.txt"
+          cleanup_prefetch
+          trap - EXIT
+
       - name: Run root static and test gates
         run: |
           ./scripts/mise.sh exec -- just lint
@@ -68,3 +99,11 @@ jobs:
 
       - name: Reject generated lockfile changes
         run: git diff --exit-code -- Cargo.lock uv.lock pnpm-lock.yaml mise.lock versions.lock
+
+      - name: Report build storage
+        if: ${{ always() }}
+        run: |
+          df -h .
+          for directory in target .cache; do
+            [[ ! -d "$directory" ]] || du -sh "$directory"
+          done
