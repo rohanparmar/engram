@@ -1,4 +1,5 @@
 //! Corrected SAME keeps canonical history, authorization and projection ordering.
+use super::super::super::super::setup;
 use super::super::adversarial::{
     blocked_backend, hostile_entity_projection, prepare_compensation, reverse_same,
 };
@@ -45,7 +46,7 @@ async fn with_verified_catalog_reference(
 ) -> Vec<(String, String)> {
     // The independently committed catalog preflight may publish the already
     // admitted HUMAN Event's exact MCAP selector. It is not an identity effect.
-    let admin = crate::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let context = fixture::context(&pending.all);
     let wire = engram_core::proto::EventEnvelope::decode(pending.signed_review.as_slice()).unwrap();
     assert_eq!(wire.evidence_refs.len(), 1);
@@ -117,7 +118,7 @@ async fn native_identity_corrected_same_hidden_target_denies_read_and_retry() {
 #[ignore = "dedicated disposable PostgreSQL: tests/site-ledger/postgres.sh"]
 async fn native_identity_corrected_same_substituted_model_lineage_denies_read_and_retry() {
     let (mut pending, _, mapping) = Box::pin(corrected_same()).await;
-    let admin = crate::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     // Negative storage fixture: a valid HUMAN actor cannot replace the original MODEL.
     admin
         .batch_execute("BEGIN; ALTER TABLE engram.identity_hypotheses DISABLE TRIGGER USER")
@@ -138,7 +139,7 @@ async fn native_identity_corrected_same_substituted_model_lineage_denies_read_an
 #[ignore = "dedicated disposable PostgreSQL: tests/site-ledger/postgres.sh"]
 async fn native_identity_corrected_same_missing_human_evidence_denies_read_and_retry() {
     let (mut pending, _, _) = Box::pin(corrected_same()).await;
-    let admin = crate::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     // Negative fixture only. Restore every immutability guard before public operations.
     admin
         .batch_execute("BEGIN; ALTER TABLE engram.event_evidence_segments DISABLE TRIGGER USER")
@@ -227,9 +228,9 @@ async fn corrected_target_lock_order(already_corrected: bool) {
         "fixture must expose original-pair-before-correction lock ordering"
     );
     let before = inventory().await;
-    let mut blocker = crate::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
-    let mut high_owner = crate::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
-    let observer = crate::setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let mut blocker = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let mut high_owner = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let monitor = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
     let low_pid: i32 = blocker
         .query_one("SELECT pg_backend_pid()", &[])
         .await
@@ -262,7 +263,7 @@ async fn corrected_target_lock_order(already_corrected: bool) {
         let blockers = [low_pid];
         tokio::select! {
             () = &mut operation => panic!("owner bypassed corrected target projection lock"),
-            _ = blocked_backend(&observer, &blockers, low_pid) => {}
+            _ = blocked_backend(&monitor, &blockers, low_pid) => {}
         }
         let high_tx = high_owner.transaction().await.unwrap();
         for id in [high, observed] {

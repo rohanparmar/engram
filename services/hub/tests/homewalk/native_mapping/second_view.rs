@@ -64,6 +64,10 @@ async fn admit_second_capture(all: &Value, run: &mut Run) {
     ));
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "keep the complete second source binding, MODEL distribution and HUMAN receipt correlated before signing"
+)]
 pub(super) fn second_inputs(
     all: &Value,
     target: Uuid,
@@ -138,7 +142,7 @@ pub(super) fn second_inputs(
         assessment.identity_distribution[1..].sort_by_key(|candidate| {
             match candidate.candidate.as_ref().unwrap() {
                 homewalk_identity_probability::Candidate::KnownEntityId(id) => id.clone(),
-                _ => unreachable!(),
+                homewalk_identity_probability::Candidate::NewEntity(_) => unreachable!(),
             }
         });
         review.alternative_entity_ids = vec![fixture::id(alternative).as_bytes().to_vec()];

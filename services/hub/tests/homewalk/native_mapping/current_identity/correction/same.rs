@@ -65,13 +65,13 @@ pub(crate) async fn prepared_same() -> (PendingCorrection, Uuid) {
     )
     .unwrap();
     (
-        prepare_correction_review(
+        Box::pin(prepare_correction_review(
             all,
             run,
             original,
             HomewalkReviewDecision::ConfirmSame,
             Some(alternative),
-        )
+        ))
         .await,
         alternative,
     )

@@ -114,13 +114,47 @@ rows. The original import receipt remains immutable and REVIEW_PENDING.
 Root formatting has passed during preparation. Final root lint/test, independent
 Standards and Spec review, and publication remain pending for this candidate.
 
+## Independent review and root-gate preparation
+
+The first DCO-signed candidate is
+`d7d836a78610507ea3aceba7219b0b9bc6ac432e`. Both independent reviews used the
+fixed `9ade08b8...d7d836a7` diff. The [separate reports](../campaigns/persistent-memory/evidence/native-identity-same-review-d7d836a7.md)
+record Standards: zero hard violations and one optional low-priority duplication
+heuristic; Spec: zero actionable findings. The short target conversions remain
+explicit to preserve their different malformed-input and retained-history error
+classifications. Review does not replace terminal root validation.
+
+Clean-source root lint at `d7d836a7` exits 101 in 183.098 seconds. The new shared
+fixture referred to `crate::setup`, which exists in the Hub integration target
+but not when Inspector includes the same module. A relative shared-module import
+repairs all six uses; its dependent query type error disappears. The lock monitor
+is renamed to distinguish it from the observed Entity. The first targeted
+Inspector all-targets Clippy then exits 101 in 42.388 seconds on an enum wildcard,
+two oversized preparation futures and the complete second-source fixture length.
+The follow-up matches the exact enum variant, boxes the two preparation futures
+and documents why the source-bound batch/MODEL/HUMAN builder stays together.
+No production owner behavior or acceptance assertion changes in these repairs.
+
+The same Inspector Clippy command then passes in 46.166 seconds with unchanged
+source during the run:
+`cargo clippy -p engram-inspector-api --all-targets --locked -- -D warnings`.
+Root formatting passes in 4.476 seconds and the 679-file manifest in 0.101 seconds.
+The verified [preparation archive](../campaigns/persistent-memory/evidence/native-identity-same-review-preparation-20260915.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/native-identity-same-review-preparation-20260915.manifest.json)
+retain nine terminal runs, both original reviews and the exact fixture follow-up:
+32 files, SHA-256
+`12a59f5fd97b391d9eede9371a6e18d337ac200c64bb115e108df710fc3c9cbb`.
+Complete final root lint/test, follow-up review and package publication remain
+required for this checkpoint.
+
 ## Boundaries and follow-up
 
 Further correction cycles, correction after CONFIRM_NEW, general multi-mapping
 corrections, and teaching through corrected SAME remain separate work. This
 candidate does not claim complete hostile-history acceptance, positive scoped
 LOOP-B observation qualification, physical model accuracy or Homewalk-owned
-producer-to-memory joint acceptance. The previously acknowledged Homewalk input tuple is unchanged by this slice.
+producer-to-memory joint acceptance. The previously acknowledged Homewalk input
+tuple is unchanged by this slice.
 Homewalk separately reports owner-resumed attended phone diagnostics in
 [its coordination comment](https://github.com/rohanparmar/Homewalk/issues/65#issuecomment-5672719618),
 including finite clock brackets but a failed stop/seal. This is producer-reported

@@ -17189,3 +17189,18 @@ Positive scoped physical qualification and Homewalk-owned joint LOOP-A/B
 acceptance remain open. Homewalk now separately reports owner-resumed phone
 diagnostics and a failed stop/seal; no phone action or new producer adoption is
 performed by this slice, and measurement/model qualification inputs remain absent.
+
+The DCO candidate d7d836a7 receives independent Standards review with zero hard
+violations and one optional duplication heuristic, and Spec review with zero
+findings. Clean root lint exits101 after 183.098 seconds because the new fixture's
+crate-root setup path does not exist in Inspector's shared inclusion. Relative
+setup imports and a clearer lock-monitor name repair that failure. Targeted
+Inspector Clippy then exposes two large preparation futures, an enum wildcard
+and the complete second-source fixture length. The follow-up boxes those futures,
+names the exact variant and documents the complete correlated fixture boundary.
+The same all-targets Inspector check passes in 46.166 seconds; root fmt passes
+in 4.476 seconds and the 679-file manifest in 0.101 seconds. No production logic
+or assertion is weakened. The verified 32-file preparation archive preserves all
+nine terminal runs, both reviews and the exact repair, SHA256
+12a59f5fd97b391d9eede9371a6e18d337ac200c64bb115e108df710fc3c9cbb.
+Final clean root lint/test, follow-up review and publication remain required.

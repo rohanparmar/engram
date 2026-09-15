@@ -35,7 +35,14 @@ async fn pending_correction() -> PendingCorrection {
 
 pub(crate) async fn prepared_correction() -> PendingCorrection {
     let (all, run, original) = ready_same().await;
-    prepare_correction_review(all, run, original, HomewalkReviewDecision::Unresolved, None).await
+    Box::pin(prepare_correction_review(
+        all,
+        run,
+        original,
+        HomewalkReviewDecision::Unresolved,
+        None,
+    ))
+    .await
 }
 
 async fn prepare_correction_review(
