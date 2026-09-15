@@ -190,8 +190,8 @@ fn verify_app_parts(
     let projector_revision = match profile {
         AppProfile::Participant {
             projector_revision, ..
-        } => projector_revision,
-        AppProfile::Personal {
+        }
+        | AppProfile::Personal {
             projector_revision, ..
         } => projector_revision,
     };

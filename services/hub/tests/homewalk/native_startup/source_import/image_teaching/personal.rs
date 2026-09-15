@@ -10,6 +10,7 @@ use engram_core::homewalk_admission::{
     personal_source_verification_schema_registrations,
 };
 use engram_core::homewalk_image_teaching::image_teaching_schema_registrations;
+use engram_core::homewalk_native_material::NativeMaterialLimits;
 use engram_core::proto::{
     ArtifactVersion, EvidenceKind, EvidenceObject, EvidenceReference, HomewalkSourceImportReceipt,
     HomewalkSourceImportRequest, HomewalkSourceVerification, PrivacyClass, RetentionClass,
@@ -46,6 +47,23 @@ enum FixtureProfile {
 }
 
 impl FixtureProfile {
+    fn load_original(self) -> (original::Original, NativeMaterialLimits) {
+        match self {
+            Self::Original3def75f => (original::Original::load(), original::limits()),
+            Self::B830c82 => {
+                let input = b830_original::Original::load();
+                (
+                    original::Original {
+                        assertion: input.assertion,
+                        documents: input.documents,
+                        mcap: input.mcap,
+                    },
+                    b830_original::limits(),
+                )
+            }
+        }
+    }
+
     fn registration(self) -> engram_core::event::EventSchemaRegistration<'static> {
         match self {
             Self::Original3def75f => personal_source_verification_schema_registrations()[0],
@@ -104,20 +122,7 @@ impl PersonalFixture {
     }
 
     async fn with_profile(fixture_profile: FixtureProfile, correction: bool) -> Self {
-        let (original, native_limits) = match fixture_profile {
-            FixtureProfile::Original3def75f => (original::Original::load(), original::limits()),
-            FixtureProfile::B830c82 => {
-                let input = b830_original::Original::load();
-                (
-                    original::Original {
-                        assertion: input.assertion,
-                        documents: input.documents,
-                        mcap: input.mcap,
-                    },
-                    b830_original::limits(),
-                )
-            }
-        };
+        let (original, native_limits) = fixture_profile.load_original();
         let baseline = fixture::fixture();
         let all = json!({"source_profile_utf8":baseline["source_profile_utf8"],
             "source_actors":baseline["source_actors"], "selected_member_base64":STANDARD.encode(&original.mcap)});

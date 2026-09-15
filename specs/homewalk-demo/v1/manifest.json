@@ -1090,7 +1090,7 @@
     },
     {
       "path": "services/hub/src/homewalk/app_source_material.rs",
-      "sha256": "1198a02476edf6ba9c3942571effbd2c0f411b8eb43dded4606f4aadeb178fc6"
+      "sha256": "445553c31bdbfbc2831be1f36390b70fae1afa847db79f775779fa05ed44e6a6"
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/archive.rs",
@@ -1618,7 +1618,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal.rs",
-      "sha256": "294f064591f7b8b05d360acef4d7ee322577e7619d7024defff46d76edfdbd79"
+      "sha256": "17722f8e4768a15c3181890f5372b0108ae8ff52f619e983cfee5705d521cec2"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/b830c82.rs",

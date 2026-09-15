@@ -17368,3 +17368,15 @@ and focused core-library Clippy pass (68.639 seconds). The initial committed
 Standards/Spec reviews have zero findings; final root gates on the corrected
 source remain pending. The task report retains the earlier invocation's optional
 package-environment failure separately. No Docker resource or worktree was added.
+
+
+## 2026-09-15 — E-05 b830 all-target lint closure
+
+Root Clippy exposes duplicate projector-selection arms and then an oversized
+shared test constructor. The matching patterns now share their identical body;
+the existing test-profile enum loads its own original bytes and limits. No
+assertion, source pin, budget, public behavior or lint policy is weakened.
+Formatting, regenerated 690-file manifest and workspace/all-target Clippy pass
+in 893.383 seconds. Earlier failed receipts remain evidence.
+Final root lint/test are still pending. The completed lint runs create no Docker
+resource, and the existing single worktree is retained.
