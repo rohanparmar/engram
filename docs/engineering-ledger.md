@@ -17459,3 +17459,29 @@ conflict-marked JSON was refused and ran no gate. Successor clean root lint/test
 and SDK publication remain open. One worktree is used; original captures and
 unattributed Docker volumes are retained. No policy, teaching attribution,
 physical qualification or campaign acceptance status changes.
+
+
+## 2026-09-15 — Terminal b830 root validation and resource cleanup
+
+Clean receiver/SDK 8faadd8c passes formatting/package build in 4.625 s, root lint
+in 1,182.976 s and the full root test in 12,248.475 s. Every gate retains identical
+clean source before/after. The root includes 447 site-ledger cases, 35 projection
+cases, all thirteen exact private-input invocations, four-language conformance
+and 256 property histories. Original producer bytes and actual database restarts
+are verified with synthetic Engram actors/HUMAN assertions. The root's 153 Rust
+cases without an earlier same-target PASS and one skipped Python service-restart
+opt-in remain explicitly recorded; a passing gate does not erase those skips.
+
+All 54 test-owned containers and 54 volumes are independently absent after normal
+cleanup; lint creates none and one worktree remains. No broad Docker prune runs.
+The 70-member terminal evidence archive is 327,654 bytes, SHA256
+f8b914f23d4b50904aaa9109ef13c7ccca0356af579d14486f84806ee083080c. Every member
+reopens byte-equal and existing secret rules find no match in member text.
+The b830 task report records exact gate logs, unchanged SDK source/package
+identities, zero-findings Standards/Spec reviews and all hosted no-start records.
+
+The runtime/SDK pin remains 8faadd8c when publishing this evidence. GitHub's
+payment/spending-limit restriction leaves hosted validation unavailable at 8fa
+and parent 076; no account change or denied-job retry occurs. The larger producer
+contract needs a separately validated receiver. Actual owner teaching, joint
+LOOP-A/B and empirical qualification remain open; no policy or task status changes.
