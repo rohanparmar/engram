@@ -498,7 +498,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_bounded_manifest.rs",
-      "sha256": "8c341791dbdd134391b79082d2aeed07cbbb705128bbd39b8b936747ac2cf399"
+      "sha256": "74dc837b985c6f8873b9ce9c608d76491c363d47367933931000f5417fff379d"
     },
     {
       "path": "crates/engram-core/tests/homewalk_human_teaching_contract.rs",
@@ -546,7 +546,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_seal.rs",
-      "sha256": "ce68d4a649de65d4e825f6fa59d825d1122a32776c1253bfe4cb6f705bd05e99"
+      "sha256": "a110fe9a36e73f8033822e76caf08171f60c1a4abe00e44bed0e39264c3a288d"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_tree.rs",
@@ -1050,7 +1050,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native.rs",
-      "sha256": "be49164afe4017cac3c71f91fdeff55a66e9421fddbfc01c8e56771270352ad2"
+      "sha256": "7d1277355125f0b21ee5693342daae1134acd07ac22aac1e0eec5e68e74025be"
     },
     {
       "path": "services/hub/src/homewalk/admission/native/access.rs",
@@ -1094,7 +1094,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native/source_import.rs",
-      "sha256": "9b43b3050d9569e771145df83b418f9d947ebe7c8d22dac9d5124d99cbbfa5fc"
+      "sha256": "a1a3795c84bed217c105582dfc843f4852a8d8d9c631a2f1be14f3330e5df190"
     },
     {
       "path": "services/hub/src/homewalk/admission/native_evidence.rs",
@@ -1106,7 +1106,7 @@
     },
     {
       "path": "services/hub/src/homewalk/admission/native_evidence/resource_tests.rs",
-      "sha256": "a59e1f48dd4e39dfec89cf07fc154e805d56d262557f74cf7e2b5ff9fd419db5"
+      "sha256": "1a139f4032f772e468aa582953aa50b3fba83ea0ce2248cab9c958b7b806dd5f"
     },
     {
       "path": "services/hub/src/homewalk/admission/native_sources.rs",
@@ -1494,7 +1494,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/correction/evidence.rs",
-      "sha256": "7c87a3910f7759816f5d3d8ed80ac038d641363d18d6a9088296f9bd3d3c6876"
+      "sha256": "bd9db189e42d08f3536e1051adf803f1647e985d1e3a614983ecb20ce883fb85"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping/current_identity/correction/http.rs",
@@ -1658,15 +1658,15 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching.rs",
-      "sha256": "d58edba9306aaa2c4569134f99702026a8485aca2b1467a1ad6046266fce054d"
+      "sha256": "509f13cbb33f3d234743535a24580589f6dcd3917220c38c8d731643090eb25b"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/consumer.rs",
-      "sha256": "7a25ce9ff35c8345c78bc9e451ccdd9aed51f0a46e41d7dfcfe09bd299b16827"
+      "sha256": "125ec5180f4002e31de01e7b64e8ea134e0ebbfdf64938147f24c18aaeb7e9ca"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal.rs",
-      "sha256": "9c3df896b33c83c5aeb2debb5eb26918919820e4773f3c8851ed4d4c7f850a64"
+      "sha256": "94d257e07d8a169b51835710b96286882290a6caf271c466d8be97e1a7255c60"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/b830c82.rs",

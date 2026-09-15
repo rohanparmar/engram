@@ -17870,3 +17870,14 @@ resource-ownership checks pass. The detailed [task report](task-reports/E-05-hom
 records inputs, failed attempts, observed results and remaining gates. Owned test
 containers/volumes are removed; 90 preexisting volumes remain. Physical/model
 qualification and the Homewalk-owned joint runner are still unavailable.
+
+## 2026-09-16 - E-05 bounded workspace lint repair
+
+The full target check exposed a stale evidence-projection test call and fixture
+lint failures beyond the focused runtime suites. The repair preserves all
+assertions, budgets and authorization, shares the existing checked evidence-ID
+collection, and passes formatted workspace/all-targets Clippy. The narrow
+manifest/seal suite passes 21 cases with two explicit original-input ignores;
+the 256/257-message projection case also passes. Final clean root validation
+remains pending. Failed receipts and source fingerprints are retained in the
+bounded [task report](task-reports/E-05-homewalk-bounded-20260916.md).

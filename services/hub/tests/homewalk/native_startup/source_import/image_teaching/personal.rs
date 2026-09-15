@@ -98,6 +98,28 @@ impl FixtureProfile {
             Self::Bounded22ba9d8 => "/v1/homewalk/source-verifications/personal-bounded-22ba9d8",
         }
     }
+
+    fn receiving_limits(self, native_limits: NativeMaterialLimits) -> Value {
+        let mut limits = material::material_limits();
+        limits["max_input_bytes"] = (32 * 1_048_576).into();
+        limits["max_corpus_bytes"] = 0.into();
+        limits["archive"] = json!({"max_archive_bytes":native_limits.archive.max_archive_bytes,
+            "max_decoded_bytes":native_limits.archive.max_decoded_bytes,"max_members":native_limits.archive.max_members});
+        limits["tree"] = json!({"max_document_bytes":1_048_576,"max_json_nodes":100_000,"max_json_depth":64,
+            "max_leaves":4096,"max_tree_nodes":8192,"max_parent_digests":1024,"max_member_bytes":8*1_048_576,
+            "max_selected_bytes":16*1_048_576,"max_leaf_bytes":8*1_048_576});
+        if self == Self::Bounded22ba9d8 {
+            limits["max_input_bytes"] = native_limits.max_input_bytes.into();
+            limits["max_document_bytes"] = native_limits.max_document_bytes.into();
+            let tree = native_limits.tree;
+            limits["tree"] = json!({"max_document_bytes":tree.max_document_bytes,
+                "max_json_nodes":tree.max_json_nodes,"max_json_depth":tree.max_json_depth,
+                "max_leaves":tree.max_leaves,"max_tree_nodes":tree.max_tree_nodes,
+                "max_parent_digests":tree.max_parent_digests,"max_member_bytes":tree.max_member_bytes,
+                "max_selected_bytes":tree.max_selected_bytes,"max_leaf_bytes":tree.max_leaf_bytes});
+        }
+        limits
+    }
 }
 
 struct PersonalFixture {
@@ -197,24 +219,7 @@ impl PersonalFixture {
         let (installation, assertion) = installation(root, &baseline, &original, fixture_profile);
         let (documents, access, catalog, source_events) =
             source_files(root, &all, &profile, &original, &assertion, fixture_profile);
-        let mut limits = material::material_limits();
-        limits["max_input_bytes"] = (32 * 1_048_576).into();
-        limits["max_corpus_bytes"] = 0.into();
-        limits["archive"] = json!({"max_archive_bytes":native_limits.archive.max_archive_bytes,
-            "max_decoded_bytes":native_limits.archive.max_decoded_bytes,"max_members":native_limits.archive.max_members});
-        limits["tree"] = json!({"max_document_bytes":1_048_576,"max_json_nodes":100_000,"max_json_depth":64,
-            "max_leaves":4096,"max_tree_nodes":8192,"max_parent_digests":1024,"max_member_bytes":8*1_048_576,
-            "max_selected_bytes":16*1_048_576,"max_leaf_bytes":8*1_048_576});
-        if fixture_profile == FixtureProfile::Bounded22ba9d8 {
-            limits["max_input_bytes"] = native_limits.max_input_bytes.into();
-            limits["max_document_bytes"] = native_limits.max_document_bytes.into();
-            let tree = native_limits.tree;
-            limits["tree"] = json!({"max_document_bytes":tree.max_document_bytes,
-                "max_json_nodes":tree.max_json_nodes,"max_json_depth":tree.max_json_depth,
-                "max_leaves":tree.max_leaves,"max_tree_nodes":tree.max_tree_nodes,
-                "max_parent_digests":tree.max_parent_digests,"max_member_bytes":tree.max_member_bytes,
-                "max_selected_bytes":tree.max_selected_bytes,"max_leaf_bytes":tree.max_leaf_bytes});
-        }
+        let limits = fixture_profile.receiving_limits(native_limits);
         let mut receiving = json!({"contract_version":"engram.local-homewalk-receiving/v6",
             "human_teaching_assertions":false,"personal_source_verification":true,
             "image_teaching":{"entity_privacy_scope":["captured-human-teaching"]},
@@ -326,7 +331,7 @@ impl PersonalFixture {
                 &self.all,
                 command,
                 receipt,
-                bounded_image_source_limits(),
+                &bounded_image_source_limits(),
             )
         } else {
             teaching(&self.all, command, receipt)
@@ -552,6 +557,18 @@ fn installation(
     (config, assertion)
 }
 
+fn selected_rgb_ordinal(mcap: &[u8]) -> u64 {
+    let index =
+        engram_mcap_adapter::index_bytes(mcap, None, &bounded_image_source_limits()).unwrap();
+    let mut selected = index
+        .messages
+        .iter()
+        .filter(|message| message.sequence == 2);
+    let frame = selected.next().unwrap().channel_message_ordinal;
+    assert!(selected.next().is_none());
+    frame
+}
+
 fn source_files(
     root: &Path,
     all: &Value,
@@ -565,18 +582,7 @@ fn source_files(
     let mut access = Vec::new();
     let mut events = Vec::new();
     let bounded = fixture_profile == FixtureProfile::Bounded22ba9d8;
-    let selected_frame = bounded.then(|| {
-        let index =
-            engram_mcap_adapter::index_bytes(&original.mcap, None, &bounded_image_source_limits())
-                .unwrap();
-        let mut selected = index
-            .messages
-            .iter()
-            .filter(|message| message.sequence == 2);
-        let frame = selected.next().unwrap().channel_message_ordinal;
-        assert!(selected.next().is_none());
-        frame
-    });
+    let selected_frame = bounded.then(|| selected_rgb_ordinal(&original.mcap));
     let mut sources = assertion
         .documents
         .iter()
@@ -645,15 +651,10 @@ fn source_files(
             }],
         ));
     }
-    let document_profile = if bounded {
-        "engram.local-native-documents/v2"
+    let (document_profile, maximum_document_bytes) = if bounded {
+        ("engram.local-native-documents/v2", 1_073_741_824_u64)
     } else {
-        "engram.local-native-documents/v1"
-    };
-    let maximum_document_bytes = if bounded {
-        1_073_741_824_u64
-    } else {
-        8 * 1_048_576
+        ("engram.local-native-documents/v1", 8 * 1_048_576)
     };
     let documents = json!({"profile":document_profile,"root_id":root_id,
         "tenant_id":profile["tenant_id"],"site_id":profile["site_id"],"actor_id":profile["operator_actor_id"],

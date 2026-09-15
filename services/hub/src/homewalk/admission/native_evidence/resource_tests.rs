@@ -82,9 +82,14 @@ fn native_evidence_preserves_256_selected_messages_and_refuses_257() {
         } else {
             let prepared =
                 prepared.unwrap_or_else(|_| panic!("256 real selected records must fit"));
-            let projection = prepared.project(&bytes).unwrap_or_else(|_| {
-                panic!("256 selected original messages must also fit the derived MCAP")
-            });
+            let projection = prepared
+                .project(
+                    &bytes,
+                    &crate::homewalk::native_profile::SOURCE_INDEX_LIMITS,
+                )
+                .unwrap_or_else(|_| {
+                    panic!("256 selected original messages must also fit the derived MCAP")
+                });
             assert_eq!(projection.source_coordinates.len(), 256);
             assert_eq!(projection.source_byte_integrity_sha256.as_bytes(), &digest);
             assert_ne!(projection.bytes, bytes);

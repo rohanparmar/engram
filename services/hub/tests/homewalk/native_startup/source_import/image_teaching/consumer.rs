@@ -21,6 +21,7 @@ pub(super) struct Consumer {
     run_id: Uuid,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct ReadContracts {
     pub source: SourceImportContract,
     pub history: bool,

@@ -81,7 +81,7 @@ fn teaching(
     command: &engram_core::proto::HomewalkSourceImportRequest,
     receipt: &HomewalkSourceImportReceipt,
 ) -> HomewalkHumanImageTeaching {
-    teaching_with_source_limits(all, command, receipt, image_source_limits())
+    teaching_with_source_limits(all, command, receipt, &image_source_limits())
 }
 
 fn image_source_limits() -> engram_mcap_adapter::IndexLimits {
@@ -103,7 +103,7 @@ fn teaching_with_source_limits(
     all: &Value,
     command: &engram_core::proto::HomewalkSourceImportRequest,
     receipt: &HomewalkSourceImportReceipt,
-    limits: engram_mcap_adapter::IndexLimits,
+    limits: &engram_mcap_adapter::IndexLimits,
 ) -> HomewalkHumanImageTeaching {
     let context = fixture::context(all);
     let bytes = fixture::bytes(&all["selected_member_base64"]);
@@ -111,7 +111,7 @@ fn teaching_with_source_limits(
     visit_indexed_messages(
         &bytes,
         AdapterByteSha256::from_bytes(Sha256::digest(&bytes).into()),
-        &limits,
+        limits,
         |fact, wire| {
             if fact.sequence == 2 {
                 let frame = decode_app_rgb_frame(wire, 67_108_864).unwrap();

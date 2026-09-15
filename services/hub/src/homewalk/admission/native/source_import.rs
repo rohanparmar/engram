@@ -2,7 +2,7 @@
 
 use super::access::{InstalledAccess, PreparedSourceAccess};
 use super::{
-    catalog_read_bytes, consent_error, database_time, evidence_id, preflight, ArtifactVersion,
+    catalog_read_bytes, consent_error, database_time, evidence_ids, preflight, ArtifactVersion,
     ConsentUseRequest, Error, EvidenceCatalogError, LocalHomewalkContext, NativeImportFailure,
     NativeImportOwner, NativeMaterialConsistency, NativeMaterialInputs, NativeSourceIo,
     RetainedNativeSources, ReviewAccess, SchemaAdmission, SourceAdmissionPolicySnapshot,
@@ -274,16 +274,7 @@ impl NativeImportOwner {
                 selected,
             )
             .await?;
-        let mut evidence_ids = Vec::new();
-        for source in documents
-            .iter()
-            .map(VerifiedNativeDocumentBytes::source)
-            .chain(members.iter().map(VerifiedNativeMemberBytes::source))
-        {
-            evidence_ids.push(evidence_id(&retained, source)?);
-        }
-        evidence_ids.sort();
-        evidence_ids.dedup();
+        let evidence_ids = evidence_ids(&retained, &documents, &members)?;
         let context = attempt.context.clone();
         let limits = self.limits;
         let source_index_limits = retained.profile().source_index_limits();

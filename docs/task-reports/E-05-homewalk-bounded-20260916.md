@@ -103,6 +103,20 @@ new package versions; all 276 package identities/checksums are unchanged.
 Locked offline fuzz metadata then passed. The follow-up records that lock in
 the canonical manifest and preserves the failed root receipt.
 
+The next clean root lint run cleared strict documentation after two shared
+contract links were pinned to immutable source URLs. Its all-targets Rust check
+then exposed a stale unit-test projection call and fixture lint failures not
+covered by the earlier focused runtime commands. The call now selects the same
+legacy source limits explicitly. Test futures are boxed where required, borrowed
+limits remain borrowed, and oversized fixture/test setup is separated without
+removing assertions or changing budgets. Production preflight reuses the
+installed profile, and both import paths share their unchanged evidence-ID
+collection/sort/deduplication. The formatted workspace/all-targets Clippy check
+passed in 19.122 seconds; final clean root gates still follow this repair.
+All attempts remain under
+`bounded-clippy-profile-refactor*`. Narrow manifest/seal tests passed (21 cases,
+two original-input ignores), as did the 256/257-message evidence-projection test.
+
 Configured receipts reside under
 `/Users/rohanparmar/Documents/Codex/engram-validation-20260915/homewalk-bounded-22ba9d8/configured-receiver-3476491a`.
 `receiver-sha-backend3.json` has log SHA-256
@@ -133,4 +147,7 @@ Independent SHA-delta review found zero documented Standards violations and
 zero Spec defects. One low-priority duplication heuristic was retained with an
 explicit disposition: tiny private encoders avoid adding a dependency from
 archive/tree owners to the material owner or introducing a general module.
-Full integrated review and root evidence are still required before delivery.
+The full integrated review found zero documented Standards violations and one
+Spec wording issue, which was corrected to identify the selected profile's
+limits. Review of the subsequent lint repair and final root evidence remain
+required before delivery.

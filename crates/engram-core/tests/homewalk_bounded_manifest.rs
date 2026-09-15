@@ -124,7 +124,16 @@ fn bounded_manifest_requires_explicit_source_profile_and_preserves_personal_inva
             "{pointer}"
         );
     }
-    let mut missing = source;
+}
+
+#[test]
+fn bounded_manifest_refuses_missing_source_profile_and_wrong_personal_scope() {
+    let fixture = fixture();
+    let policy =
+        decode_personal_policy(fixture["policy_json"].as_str().unwrap().as_bytes(), 4096).unwrap();
+    let mut missing: Value =
+        serde_json::from_str(fixture["manifest_json"].as_str().unwrap()).unwrap();
+    let limits = ManifestParseLimits::new(1_000_000, 16).unwrap();
     missing["extensions"]
         .as_object_mut()
         .unwrap()

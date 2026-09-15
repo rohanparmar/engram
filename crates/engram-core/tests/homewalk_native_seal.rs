@@ -575,7 +575,7 @@ fn bounded_receipts_reject_mixed_versions_and_keep_closed_metadata_and_byte_budg
         );
     }
     let relabelled = change(&legacy["receipts"][0], "seal_utf8", |v| {
-        v["schema_version"] = "1.1.0".into()
+        v["schema_version"] = "1.1.0".into();
     });
     assert_eq!(
         check_profile(&legacy, &relabelled, 1_048_576, true).unwrap_err(),
@@ -615,7 +615,7 @@ fn bounded_receipts_reject_mixed_versions_and_keep_closed_metadata_and_byte_budg
     }
     for required in [0, 1, 135_266_304, 4_294_967_296u64, 4_294_967_297] {
         let changed = change(r, "seal_utf8", |v| {
-            v["required_space_bytes"] = required.into()
+            v["required_space_bytes"] = required.into();
         });
         assert_eq!(
             check_profile(&c, &changed, 1_048_576, true).unwrap_err(),

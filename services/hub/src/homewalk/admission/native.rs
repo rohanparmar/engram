@@ -380,6 +380,7 @@ impl NativeImportOwner {
         let retained = attempt.resolve().await?;
         let at = database_time(attempt.tx).await?;
         let installation = Arc::clone(&self.installation);
+        let profile = installation.native_profile();
         let binding = installation
             .bind(attempt.context, &retained, at)
             .map_err(|_| Error::AccessDenied)?;
@@ -395,7 +396,7 @@ impl NativeImportOwner {
             0,
             catalog_bytes,
             self.limits,
-            self.installation.native_profile(),
+            profile,
         )?;
         let request = consent_request(attempt.context, &retained, assertion)?;
         let corpus = self
@@ -410,7 +411,7 @@ impl NativeImportOwner {
             corpus.exact_bytes().len(),
             catalog_bytes,
             self.limits,
-            self.installation.native_profile(),
+            profile,
         )?;
         let io = attempt.io();
         let source_use = SourceUse::Participant(&request);
@@ -423,15 +424,7 @@ impl NativeImportOwner {
         let (members, selected_evidence) = self
             .read_members(&io, sources, assertion, source_use, selected)
             .await?;
-        let mut evidence_ids = Vec::new();
-        for document in &documents {
-            evidence_ids.push(evidence_id(sources, document.source())?);
-        }
-        for member in &members {
-            evidence_ids.push(evidence_id(sources, member.source())?);
-        }
-        evidence_ids.sort();
-        evidence_ids.dedup();
+        let evidence_ids = evidence_ids(sources, &documents, &members)?;
         let context = attempt.context.clone();
         let limits = self.limits;
         // The core parses bounded exact inputs off the async executor. Timing out
@@ -775,6 +768,24 @@ fn consent_request(
         *retained.request().request_sha256(),
     )
     .map_err(consent_error)
+}
+
+fn evidence_ids(
+    retained: &RetainedNativeSources,
+    documents: &[VerifiedNativeDocumentBytes],
+    members: &[VerifiedNativeMemberBytes],
+) -> Result<Vec<Vec<u8>>, Error> {
+    let mut ids = Vec::new();
+    for source in documents
+        .iter()
+        .map(VerifiedNativeDocumentBytes::source)
+        .chain(members.iter().map(VerifiedNativeMemberBytes::source))
+    {
+        ids.push(evidence_id(retained, source)?);
+    }
+    ids.sort();
+    ids.dedup();
+    Ok(ids)
 }
 
 fn evidence_id(
