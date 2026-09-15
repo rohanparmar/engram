@@ -512,7 +512,12 @@ async fn run() -> Result<(), String> {
     )
     .await
     .map_err(|_| "local-development Site Event sink could not open".to_owned())?;
-    let local_evidence_http = build_local_evidence_http(&config, &mut homewalk_store).await?;
+    let local_evidence_limits = receiving
+        .as_ref()
+        .and_then(LocalReceivingStartup::bounded_source_index_limits)
+        .unwrap_or_else(prototype_evidence_limits);
+    let local_evidence_http =
+        build_local_evidence_http(&config, &mut homewalk_store, local_evidence_limits).await?;
     let local_evidence_upload_http = build_local_evidence_upload_http(&config)?;
     let (grpc_listener, http_listener) = bind_listeners(&config).await?;
     let grpc_address = listener_address(&grpc_listener, "gRPC")?;
@@ -830,6 +835,7 @@ fn local_source_admission_policy(
 async fn build_local_evidence_http(
     config: &Config,
     homewalk: &mut Option<HomewalkAdmissionStore<'static>>,
+    local_limits: IndexLimits,
 ) -> Result<Option<axum::Router>, String> {
     let Some(evidence) = config.evidence.as_ref() else {
         return Ok(None);
@@ -841,7 +847,7 @@ async fn build_local_evidence_http(
                 &config.scope,
                 &local_evidence.manifest_path,
                 &local_evidence.evidence_root,
-                prototype_evidence_limits(),
+                local_limits,
             )
             .await
             .map_err(|_| "local evidence catalog could not open".to_owned())?;

@@ -6,6 +6,7 @@ use engram_core::homewalk_admission::{
     app_2271d48_source_verification_schema_registrations,
     app_source_verification_schema_registrations,
     personal_b830c82_source_verification_schema_registrations,
+    personal_bounded_source_verification_schema_registrations,
     personal_source_verification_schema_registrations, source_schema_registrations,
 };
 use engram_core::homewalk_review_inputs::reviewed_source_schema_registrations;
@@ -28,6 +29,7 @@ pub(crate) fn decode_retained_source(
         app_2271d48_source_verification_schema_registrations(),
         personal_source_verification_schema_registrations(),
         personal_b830c82_source_verification_schema_registrations(),
+        personal_bounded_source_verification_schema_registrations(),
     ] {
         let admission = SchemaAdmission::new(registrations).map_err(|_| Error::Database)?;
         if let Ok(event) = admission.decode(wire) {

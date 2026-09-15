@@ -52,10 +52,51 @@ pub fn verify_app_checkpoint_journal(
     maximum_journal_bytes: usize,
     maximum_records: usize,
 ) -> Result<AppCheckpointJournal, Error> {
+    verify_journal(
+        journal,
+        mcap,
+        expected_head,
+        maximum_journal_bytes,
+        maximum_records,
+        64 * 1_048_576,
+    )
+}
+
+/// Check the explicitly selected bounded source's unchanged HWMCAPJ1 chain.
+/// Only the complete MCAP byte ceiling increases to 512 MiB; journal/record
+/// ceilings and every original chain check remain unchanged. This verifies
+/// retained byte ranges, never MCAP structure, recovery, authority or qualification.
+/// # Errors
+/// Returns the same value-free failures as [`verify_app_checkpoint_journal`].
+pub fn verify_bounded_app_checkpoint_journal(
+    journal: &[u8],
+    mcap: &[u8],
+    expected_head: &[u8; 32],
+    maximum_journal_bytes: usize,
+    maximum_records: usize,
+) -> Result<AppCheckpointJournal, Error> {
+    verify_journal(
+        journal,
+        mcap,
+        expected_head,
+        maximum_journal_bytes,
+        maximum_records,
+        512 * 1_048_576,
+    )
+}
+
+fn verify_journal(
+    journal: &[u8],
+    mcap: &[u8],
+    expected_head: &[u8; 32],
+    maximum_journal_bytes: usize,
+    maximum_records: usize,
+    maximum_mcap_bytes: usize,
+) -> Result<AppCheckpointJournal, Error> {
     if maximum_journal_bytes == 0
         || maximum_records == 0
         || journal.len() > maximum_journal_bytes.min(64 * 1_048_576)
-        || mcap.len() > 64 * 1_048_576
+        || mcap.len() > maximum_mcap_bytes
     {
         return Err(Error::ResourceLimit);
     }

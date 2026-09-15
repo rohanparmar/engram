@@ -242,6 +242,28 @@ impl NativeVerifierInstallation {
         )
     }
 
+    /// Retain only the exact bounded personal descriptor and approved policy.
+    /// Construction grants no source/controller/read authority or native qualification.
+    /// # Errors
+    /// Rejects mixed profiles, unbound policy, unsupported configuration and budgets.
+    pub fn from_personal_bounded_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        personal_policy: RetainedNativeArtifact<'_>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        Self::from_retained_profile(
+            NativeProfile::PersonalBounded22ba9d8,
+            descriptor,
+            verifier,
+            export_policy,
+            None,
+            max_artifact_bytes,
+            Some(personal_policy),
+        )
+    }
+
     fn from_retained_profile(
         profile: NativeProfile,
         descriptor: RetainedNativeArtifact<'_>,

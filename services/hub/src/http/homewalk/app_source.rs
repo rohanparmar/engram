@@ -47,6 +47,23 @@ async fn append_personal_b830c82(State(store): State<AppStore>, request: Request
         .unwrap_or_else(IntoResponse::into_response)
 }
 
+/// Mount only with the explicitly constructed bounded 22ba9d8 personal owner.
+pub fn personal_bounded_source_router(store: AppStore) -> Router {
+    Router::new()
+        .route(
+            "/v1/homewalk/source-verifications/personal-bounded-22ba9d8",
+            post(append_personal_bounded),
+        )
+        .with_state(store)
+        .layer(axum::middleware::map_response(private_response))
+}
+
+async fn append_personal_bounded(State(store): State<AppStore>, request: Request) -> Response {
+    checked_personal_append(&store, request, NativeProfile::PersonalBounded22ba9d8)
+        .await
+        .unwrap_or_else(IntoResponse::into_response)
+}
+
 async fn checked_personal_append(
     store: &AppStore,
     request: Request,

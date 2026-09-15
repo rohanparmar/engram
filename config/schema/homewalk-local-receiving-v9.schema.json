@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v9.schema.json",
+  "title": "Explicit bounded 22ba9d8 local personal receiving with HUMAN correction history",
+  "$comment": "Approved personal policy applicability only: participant consent NOT_REQUIRED. Explicit descriptor-v7/22ba9d8/fourth-policy binding, authenticated sources, current controller/read authorization, app credentials, exact documents and HUMAN image confirmation remain required. No participant receiver, enrollment, corpus or HMAC fields. Source-import/v2 and source-evidence/v2 are separately selected; no physical qualification or release. Runtime validates hashes, scopes, time, Unix permissions and database role/policy. Only this profile selects local-native-documents/v2, 1 GiB archives and 512 MiB MCAP originals; selected evidence output remains 64 MiB.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "human_teaching_assertions",
+    "personal_source_verification",
+    "image_teaching",
+    "native_import",
+    "image_history_contract"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.local-homewalk-receiving/v9"
+    },
+    "human_teaching_assertions": {
+      "type": "boolean"
+    },
+    "personal_source_verification": {
+      "type": "boolean"
+    },
+    "image_teaching": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity_privacy_scope"],
+      "properties": {
+        "entity_privacy_scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[!-~]{1,256}$"
+          }
+        }
+      }
+    },
+    "native_import": {
+      "$ref": "#/$defs/native"
+    },
+    "image_history_contract": {
+      "const": "engram.homewalk-image-teaching-history/v1"
+    }
+  },
+  "$defs": {
+    "native": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_manifest",
+        "document_root",
+        "evidence_access",
+        "world_profile",
+        "installation",
+        "limits"
+      ],
+      "properties": {
+        "document_manifest": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/pin"
+        },
+        "document_root": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/path"
+        },
+        "evidence_access": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/access"
+          }
+        },
+        "world_profile": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/pin"
+        },
+        "installation": {
+          "$ref": "#/$defs/installation"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        }
+      }
+    },
+    "installation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "descriptor",
+        "verifier",
+        "export_policy",
+        "maximum_artifact_bytes",
+        "personal_policy"
+      ],
+      "properties": {
+        "descriptor": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        },
+        "verifier": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        },
+        "export_policy": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        },
+        "maximum_artifact_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "personal_policy": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/artifact"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_input_bytes",
+        "max_document_bytes",
+        "max_corpus_bytes",
+        "archive",
+        "tree"
+      ],
+      "properties": {
+        "max_input_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483648
+        },
+        "max_document_bytes": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/limits/properties/max_document_bytes"
+        },
+        "max_corpus_bytes": {
+          "const": 0
+        },
+        "archive": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_archive_bytes", "max_decoded_bytes", "max_members"],
+          "properties": {
+            "max_archive_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1073741824
+            },
+            "max_decoded_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1073741824
+            },
+            "max_members": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536
+            }
+          }
+        },
+        "tree": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_document_bytes",
+            "max_json_nodes",
+            "max_json_depth",
+            "max_leaves",
+            "max_tree_nodes",
+            "max_parent_digests",
+            "max_member_bytes",
+            "max_selected_bytes",
+            "max_leaf_bytes"
+          ],
+          "properties": {
+            "max_document_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 268435456
+            },
+            "max_json_nodes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4000000
+            },
+            "max_json_depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "max_leaves": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "max_tree_nodes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000001
+            },
+            "max_parent_digests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "max_member_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1073741824
+            },
+            "max_selected_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483648
+            },
+            "max_leaf_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1073741824
+            }
+          }
+        }
+      }
+    }
+  }
+}

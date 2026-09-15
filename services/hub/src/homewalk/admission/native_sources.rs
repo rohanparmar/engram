@@ -8,11 +8,13 @@ use engram_core::homewalk_admission::{
     app_2271d48_source_verification_schema_registrations,
     app_source_verification_schema_registrations,
     personal_b830c82_source_verification_schema_registrations,
+    personal_bounded_source_verification_schema_registrations,
     personal_source_verification_schema_registrations, source_verification_schema_registration,
 };
 use engram_core::homewalk_source_import::{
     decode_app_2271d48_source_import_verification, decode_app_source_import_verification,
-    decode_personal_b830c82_source_import_verification, decode_personal_source_import_verification,
+    decode_personal_b830c82_source_import_verification,
+    decode_personal_bounded_source_import_verification, decode_personal_source_import_verification,
     decode_source_import_verification, SourceImportContract,
 };
 use engram_core::proto::{EventEnvelope, HomewalkSourceVerification};
@@ -144,6 +146,10 @@ fn registered_profile(event: &EventEnvelope) -> Result<NativeProfile, Error> {
             NativeProfile::PersonalB830c82,
             personal_b830c82_source_verification_schema_registrations()[0],
         ),
+        (
+            NativeProfile::PersonalBounded22ba9d8,
+            personal_bounded_source_verification_schema_registrations()[0],
+        ),
     ]
     .into_iter()
     .find_map(|(profile, registration)| {
@@ -190,6 +196,7 @@ pub(super) async fn resolve_source_import_for_access(
         NativeProfile::App2271d48 => decode_app_2271d48_source_import_verification,
         NativeProfile::Personal3def75f => decode_personal_source_import_verification,
         NativeProfile::PersonalB830c82 => decode_personal_b830c82_source_import_verification,
+        NativeProfile::PersonalBounded22ba9d8 => decode_personal_bounded_source_import_verification,
         NativeProfile::Fceb11b => return Err(Error::AccessDenied),
     };
     let assertion = decode(

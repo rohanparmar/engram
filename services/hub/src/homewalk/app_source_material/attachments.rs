@@ -55,14 +55,14 @@ impl View<'_, '_> {
         parents: &[&str],
     ) -> Result<(), Error> {
         let metadata = self.attachment(row)?;
-        let common = self.attachment(self.role("STREAM_INDEX")?.0)?;
+        let common = &self.inventory_attachment;
         let build = &metadata["build"];
         let runtime = &metadata["runtime_manifest"];
         check_build(build, Some(self.projector_revision))?;
         check(
             runtime
                 == &json!({"schema_version":"homewalk.package-projection-runtime/v1",
-            "implementation":"FOUNDATION_CANONICAL_JSON_AND_VERIFIED_MCAP_SNAPSHOT", "profile":"homewalk.stopped-capture-sensor-views/v1",
+            "implementation":"FOUNDATION_CANONICAL_JSON_AND_VERIFIED_MCAP_SNAPSHOT", "profile":self.source_profile(),
             "operating_system":text(&runtime["operating_system"])?, "bundle_identifier":text(&runtime["bundle_identifier"])?,
             "compiler_identity":"RECORDED_IN_SEPARATE_BUILD_QUALIFICATION"})
                 && !text(&runtime["operating_system"])?.is_empty()
@@ -90,7 +90,7 @@ impl View<'_, '_> {
         let session = text(&self.manifest["session_id"])?;
         let scope = session.split(':').nth(3).ok_or(Error::InvalidDocument)?;
         let primary = joined(&[
-            "homewalk.stopped-capture-sensor-views/v1",
+            self.source_profile(),
             session,
             text(&row["role"])?,
             "",
@@ -106,9 +106,7 @@ impl View<'_, '_> {
         let entry = self
             .archive
             .index()
-            .entries()
-            .iter()
-            .find(|entry| entry.path() == path)
+            .entry_by_path(&path)
             .ok_or(Error::InvalidDocument)?;
         check(
             entry.privacy_label() == "RESTRICTED"

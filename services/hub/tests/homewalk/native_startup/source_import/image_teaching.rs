@@ -81,9 +81,10 @@ fn teaching(
     command: &engram_core::proto::HomewalkSourceImportRequest,
     receipt: &HomewalkSourceImportReceipt,
 ) -> HomewalkHumanImageTeaching {
-    let context = fixture::context(all);
-    let bytes = fixture::bytes(&all["selected_member_base64"]);
-    let mut image = None;
+    teaching_with_source_limits(all, command, receipt, image_source_limits())
+}
+
+fn image_source_limits() -> engram_mcap_adapter::IndexLimits {
     let mut limits = crate::native_mcap_members::index_limits();
     limits.max_file_bytes = 67_108_864;
     limits.max_record_bytes = 67_108_864;
@@ -95,6 +96,18 @@ fn teaching(
     limits.max_message_bytes = 67_108_864;
     limits.max_metadata_bytes = 16_777_216;
     limits.max_attachment_records = 65_536;
+    limits
+}
+
+fn teaching_with_source_limits(
+    all: &Value,
+    command: &engram_core::proto::HomewalkSourceImportRequest,
+    receipt: &HomewalkSourceImportReceipt,
+    limits: engram_mcap_adapter::IndexLimits,
+) -> HomewalkHumanImageTeaching {
+    let context = fixture::context(all);
+    let bytes = fixture::bytes(&all["selected_member_base64"]);
+    let mut image = None;
     visit_indexed_messages(
         &bytes,
         AdapterByteSha256::from_bytes(Sha256::digest(&bytes).into()),
@@ -537,8 +550,11 @@ async fn exercise(journey: Journey) {
                     &memory.secret().expose_header(),
                     &evidence.secret().expose_header(),
                 ],
-                engram_core::homewalk_source_import::SourceImportContract::Participant,
-                false,
+                consumer::ReadContracts {
+                    source: engram_core::homewalk_source_import::SourceImportContract::Participant,
+                    history: false,
+                    bounded_evidence: false,
+                },
             );
             let remaining = chrono::Duration::from_std(
                 consumer::PHASE_TIMEOUT * 2 + std::time::Duration::from_secs(10),

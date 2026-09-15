@@ -17858,3 +17858,15 @@ Final runtime/root gates and integration review remain pending; no remote merge,
 required-security success, physical qualification or joint-loop acceptance is
 claimed. One worktree is used and cleanup remains confined to owned resources.
 Task report: docs/task-reports/E-05-draft-pr-integration-20260915.md.
+
+## 2026-09-16 - E-05 bounded original receiver and memory evidence
+
+The 22ba9d8 producer / ba715806 validator pair now selects receiving/v9 and
+evidence/v3 explicitly. Original-byte and complete-lineage verification retains
+existing authority, HUMAN attribution and deadlines. The installed public SDK
+retrieves teaching and exact evidence after receiver and database restart;
+correction/history also survives database restart. All 49 public-client and
+resource-ownership checks pass. The detailed [task report](task-reports/E-05-homewalk-bounded-20260916.md)
+records inputs, failed attempts, observed results and remaining gates. Owned test
+containers/volumes are removed; 90 preexisting volumes remain. Physical/model
+qualification and the Homewalk-owned joint runner are still unavailable.

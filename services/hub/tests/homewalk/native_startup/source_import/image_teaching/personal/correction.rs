@@ -233,7 +233,7 @@ pub(super) async fn exercise_profile(journey: Journey, fixture_profile: FixtureP
     .await;
     assert_eq!(imported.0, StatusCode::OK);
     let receipt = HomewalkSourceImportReceipt::decode(imported.1.as_slice()).unwrap();
-    let mut original = teaching(&f.all, &command, &receipt);
+    let mut original = f.teaching(&command, &receipt);
     std::fs::write(&cli.scope, original.scope.as_ref().unwrap().encode_to_vec()).unwrap();
     original.initial_confidence = Some(0.75);
     let (assertion, first) = teach(&f, &process, &original).await;
@@ -283,6 +283,7 @@ pub(super) async fn exercise_profile(journey: Journey, fixture_profile: FixtureP
     config["contract_version"] = match fixture_profile {
         FixtureProfile::Original3def75f => "engram.local-homewalk-receiving/v7",
         FixtureProfile::B830c82 => "engram.local-homewalk-receiving/v8",
+        FixtureProfile::Bounded22ba9d8 => "engram.local-homewalk-receiving/v9",
     }
     .into();
     config["image_history_contract"] = HISTORY.into();
@@ -680,8 +681,11 @@ pub(super) async fn exercise_profile(journey: Journey, fixture_profile: FixtureP
             cold.address,
             original.scope.as_ref().unwrap(),
             [&f.capabilities["memory"], &f.capabilities["evidence"]],
-            engram_core::homewalk_source_import::SourceImportContract::Personal,
-            true,
+            consumer::ReadContracts {
+                source: engram_core::homewalk_source_import::SourceImportContract::Personal,
+                history: true,
+                bounded_evidence: fixture_profile == FixtureProfile::Bounded22ba9d8,
+            },
         ))
     } else {
         None

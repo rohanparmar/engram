@@ -6,13 +6,16 @@ use super::{
     controls::{closed, milliseconds, recorded_time, sorted_digests},
     digest, sha, text, Error, Value,
 };
-use engram_core::homewalk_app_inventory::{verify_app_checkpoint_journal, AppInventoryDocument};
+use engram_core::homewalk_app_inventory::{
+    verify_app_checkpoint_journal, verify_bounded_app_checkpoint_journal, AppInventoryDocument,
+};
 use engram_mcap_adapter::RawMcapIndex;
 
 pub(super) fn verify(
     view: &View<'_, '_>,
     inventory: &AppInventoryDocument,
     index: &RawMcapIndex,
+    lineage_groups: usize,
 ) -> Result<(), Error> {
     let terminal = view.original_json(inventory, "capture.terminal.json", 2 * 1_048_576)?;
     envelope(&terminal, &inventory.session_id)?;
@@ -35,7 +38,12 @@ pub(super) fn verify(
     )?;
     receipt(&stop, "", "schemaVersion sessionID acquisitionSourceSHA256 producerQuiescedObservedAtUnixMilliseconds timeSemantics parentStartReceiptSHA256", &[])?;
     mcap(&terminal, inventory, index)?;
-    verify_app_checkpoint_journal(
+    let verify_journal = if view.bounded {
+        verify_bounded_app_checkpoint_journal
+    } else {
+        verify_app_checkpoint_journal
+    };
+    verify_journal(
         view.original_bytes(inventory, "capture.checkpoints")?,
         view.artifact(&inventory.mcap_artifact_id)?.1,
         &digest(text(&terminal["mcapCloseReceipt"]["contentChainSHA256"])?)?,
@@ -44,13 +52,14 @@ pub(super) fn verify(
     )
     .map_err(super::inventory_error)?;
     // Source aliases share one primary. Embedded privacy/consent, inventory and
-    // the three verified RGB extraction artifacts are the only added primaries.
+    // the three verified RGB extraction artifacts and every checked bounded
+    // lineage group are the only added primaries.
     let originals: std::collections::BTreeSet<_> = inventory
         .original_files
         .iter()
         .map(|row| &row.artifact_id)
         .collect();
-    check(view.artifacts.len() == originals.len() + 6)
+    check(view.artifacts.len() == originals.len() + 6 + lineage_groups)
 }
 
 fn envelope(terminal: &Value, session: &str) -> Result<(), Error> {

@@ -35,6 +35,8 @@ PERSONAL_VERIFICATION_VERSION = "engram.homewalk-source-verification/v5"
 PERSONAL_NATIVE_PROFILE = "homewalk-3def75f-personal-verification/v1"
 PERSONAL_B830C82_VERIFICATION_VERSION = "engram.homewalk-source-verification/v6"
 PERSONAL_B830C82_NATIVE_PROFILE = "homewalk-b830c82-personal-verification/v1"
+PERSONAL_BOUNDED_VERIFICATION_VERSION = "engram.homewalk-source-verification/v7"
+PERSONAL_BOUNDED_NATIVE_PROFILE = "homewalk-22ba9d8-personal-bounded-verification/v1"
 VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
 VERIFIED_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
 
@@ -259,6 +261,13 @@ def decode_personal_b830c82_source_verification(wire: bytes) -> HomewalkSourceVe
     """Decode only the exact b830 personal pair; this grants no runtime authority."""
     return _decode_personal_verification(
         wire, PERSONAL_B830C82_VERIFICATION_VERSION, PERSONAL_B830C82_NATIVE_PROFILE
+    )
+
+
+def decode_personal_bounded_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode the exact bounded pair; installed policy and current authority remain separate."""
+    return _decode_personal_verification(
+        wire, PERSONAL_BOUNDED_VERIFICATION_VERSION, PERSONAL_BOUNDED_NATIVE_PROFILE
     )
 
 

@@ -8,25 +8,6 @@ use engram_mcap_adapter::projection::{
 };
 use engram_mcap_adapter::{index_bytes, AdapterByteSha256, IndexLimits};
 
-// Shared ceiling for source-only material and selected-message composition.
-// Installed catalog and native-input limits must independently pass first.
-pub(in crate::homewalk::admission) const SOURCE_INDEX_LIMITS: IndexLimits = IndexLimits {
-    max_file_bytes: 67_108_864,
-    max_record_bytes: 67_108_864,
-    max_chunks: 65_536,
-    max_decoded_chunk_bytes: 67_108_864,
-    max_total_decoded_chunk_bytes: 67_108_864,
-    max_schema_records: 4096,
-    max_schema_bytes: 16_777_216,
-    max_channel_records: 65_535,
-    max_message_records: 1_000_000,
-    max_message_bytes: 67_108_864,
-    max_metadata_records: 65_536,
-    max_metadata_bytes: 16_777_216,
-    max_string_bytes: 4096,
-    max_attachment_records: 65_536,
-};
-
 /// Buffered derived MCAP with original selected messages and exact source lineage.
 /// Only the current source-import owner can construct this result.
 pub struct SourceImportEvidence {
@@ -83,12 +64,12 @@ impl PreparedEvidence {
     pub(in crate::homewalk::admission) fn project(
         &self,
         bytes: &[u8],
+        limits: &IndexLimits,
     ) -> Result<ExactMcapProjection, NativeImportFailure> {
         // Explicit ceiling for this unreleased local representation. The catalog's
         // installed policy and its own limits must already have passed as well.
-        let limits = SOURCE_INDEX_LIMITS;
         let expected = AdapterByteSha256::from_bytes(self.content);
-        let index = index_bytes(bytes, Some(expected), &limits)
+        let index = index_bytes(bytes, Some(expected), limits)
             .map_err(|error| projection_error(&ProjectionError::SourceRejected(error)))?;
         let coordinates = self
             .messages
@@ -124,7 +105,7 @@ impl PreparedEvidence {
             bytes,
             expected,
             &coordinates,
-            &limits,
+            limits,
             &ProjectionLimits {
                 max_selected_messages: 256,
                 max_output_bytes: 67_108_864,

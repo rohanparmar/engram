@@ -8,7 +8,7 @@ mod wire;
 use std::collections::BTreeMap;
 use std::fmt;
 
-use sha2::{Digest, Sha256};
+use sha2_auth::{Digest, Sha256};
 
 use crate::homewalk_native_index::{EntryKind, PackageIndex};
 use wire::{BuildRequest, HashLeaf as Leaf, HashNode as Node, HashTree as Tree, Projection};
@@ -153,7 +153,15 @@ fn require(ok: bool, error: Error) -> Result<(), Error> {
     }
 }
 fn hash(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    hex(&Sha256::digest(bytes))
+}
+fn hex(bytes: &[u8]) -> String {
+    use fmt::Write;
+    let mut result = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(result, "{byte:02x}").expect("String write");
+    }
+    result
 }
 fn digest(value: &str) -> Result<[u8; 32], Error> {
     require(
@@ -206,6 +214,28 @@ pub fn verify_full_hash_tree(
     inputs: NativeTreeInputs<'_>,
     limits: NativeTreeLimits,
 ) -> Result<NativeTreeConsistency, Error> {
+    verify_hash_tree(inputs, limits, 67_108_864)
+}
+
+/// Verify the complete tree for a separately selected bounded native archive.
+/// The 1 GiB aggregate member ceiling is distinct from the legacy 64 MiB
+/// ceiling. Caller budgets, all byte materializations, native hash preimages,
+/// lineage, scope and receipt checks use the same owner as the legacy path.
+/// # Errors
+/// Rejects exceeded budgets, malformed or mismatched documents/members and
+/// invalid trees or receipts. A result does not grant import or read authority.
+pub fn verify_bounded_full_hash_tree(
+    inputs: NativeTreeInputs<'_>,
+    limits: NativeTreeLimits,
+) -> Result<NativeTreeConsistency, Error> {
+    verify_hash_tree(inputs, limits, 1_073_741_824)
+}
+
+fn verify_hash_tree(
+    inputs: NativeTreeInputs<'_>,
+    limits: NativeTreeLimits,
+    maximum_member_bytes: u64,
+) -> Result<NativeTreeConsistency, Error> {
     let mut parser = json::Preflight::new(limits)?;
     parser.check(inputs.tree_document)?;
     parser.check(inputs.verification_document)?;
@@ -223,7 +253,7 @@ pub fn verify_full_hash_tree(
         Error::HashMismatch,
     )?;
     validate_request(&tree, &projection, inputs.index, limits)?;
-    validate_members(&inputs, limits)?;
+    validate_members(&inputs, limits, maximum_member_bytes)?;
     let count = tree.leaves.len();
     let mut coverage = [0usize; 7];
     let mut previous = None;
@@ -369,7 +399,11 @@ fn validate_request(
     Ok(())
 }
 
-fn validate_members(inputs: &NativeTreeInputs<'_>, limits: NativeTreeLimits) -> Result<(), Error> {
+fn validate_members(
+    inputs: &NativeTreeInputs<'_>,
+    limits: NativeTreeLimits,
+    maximum_member_bytes: u64,
+) -> Result<(), Error> {
     require(
         inputs.members.len() == inputs.index.entries().len() + 1,
         Error::MemberMismatch,
@@ -381,7 +415,7 @@ fn validate_members(inputs: &NativeTreeInputs<'_>, limits: NativeTreeLimits) -> 
             .checked_add(u64::try_from(bytes.len()).map_err(|_| Error::ResourceLimit)?)
             .ok_or(Error::ResourceLimit)?;
         require(
-            total <= limits.max_member_bytes.min(67_108_864),
+            total <= limits.max_member_bytes.min(maximum_member_bytes),
             Error::ResourceLimit,
         )?;
     }
@@ -545,7 +579,7 @@ impl Framed {
         self.frame(key, &value.to_be_bytes());
     }
     fn finish(self) -> String {
-        format!("{:x}", self.0.finalize())
+        hex(&self.0.finalize())
     }
 }
 fn leaf_frames(h: &mut Framed, leaf: &Leaf, length: bool) {

@@ -2,11 +2,12 @@ use engram_core::homewalk_native_archive::NativeArchive;
 use engram_core::homewalk_native_archive::{decode_native_archive, NativeArchiveLimits};
 use engram_core::homewalk_native_index::decode_package_index;
 use engram_core::homewalk_native_seal::{
-    verify_package_receipts, NativeAuthenticationConsistency, NativePackageReceiptConsistency,
-    NativeSealAuthenticationInput, NativeSealError,
+    verify_bounded_package_receipts, verify_package_receipts, NativeAuthenticationConsistency,
+    NativePackageReceiptConsistency, NativeSealAuthenticationInput, NativeSealError,
 };
 use engram_core::homewalk_native_tree::{
-    verify_full_hash_tree, NativeTreeConsistency, NativeTreeInputs, NativeTreeLimits,
+    verify_bounded_full_hash_tree, verify_full_hash_tree, NativeTreeConsistency, NativeTreeError,
+    NativeTreeInputs, NativeTreeLimits,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -87,6 +88,19 @@ fn check(
     receipt: &Value,
     maximum: usize,
 ) -> Result<NativePackageReceiptConsistency, NativeSealError> {
+    check_profile(c, receipt, maximum, false)
+}
+fn check_profile(
+    c: &Value,
+    receipt: &Value,
+    maximum: usize,
+    bounded: bool,
+) -> Result<NativePackageReceiptConsistency, NativeSealError> {
+    let verify = if bounded {
+        verify_bounded_package_receipts
+    } else {
+        verify_package_receipts
+    };
     let key = receipt["key_hex"].as_str().map(hex);
     let auth = key
         .as_ref()
@@ -97,7 +111,7 @@ fn check(
             }
         });
     composition(c, |archive, tree| {
-        verify_package_receipts(
+        verify(
             receipt["seal_utf8"].as_str().unwrap().as_bytes(),
             receipt["verification_utf8"].as_str().unwrap().as_bytes(),
             archive,
@@ -480,4 +494,243 @@ fn actual_64_mib_archive_receipts_compose_at_native_byte_endpoint() {
         }
     )
     .is_err());
+}
+
+/// Uses the existing independent Python receipt oracle and its unchanged v1
+/// preimages with the successor's explicitly selected schema field.
+fn bounded_fixture() -> Value {
+    let output = std::process::Command::new("python3")
+        .args([
+            "-c",
+            r#"import json, sys
+sys.path.insert(0, sys.argv[1])
+from generate_native_seal import composition, receipts
+v = composition()
+v["receipts"] = [receipts(v, key=key, seal_changes={"schema_version": "1.1.0"})
+                 for key in (None, bytes(range(32)), bytes(range(64)), bytes(range(65)), bytes(range(128)))]
+print(json.dumps(v))"#,
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/homewalk_demo"),
+        ])
+        .env("PYTHONDONTWRITEBYTECODE", "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn bounded_receipt_profile_retains_v1_hash_domains_and_supplied_key_matching() {
+    let c = bounded_fixture();
+    for r in c["receipts"].as_array().unwrap() {
+        let checked = check_profile(&c, r, 1_048_576, true).unwrap();
+        assert_eq!(checked.seal_receipt_sha256_hex(), r["expected_seal"]);
+        assert_eq!(
+            checked.verification_receipt_sha256_hex(),
+            r["expected_verification"]
+        );
+        assert_eq!(
+            checked.unsigned_receipt_sha256_hex(),
+            r["expected_unsigned"]
+        );
+        assert_eq!(
+            checked.authentication(),
+            if r["key_hex"].is_null() {
+                NativeAuthenticationConsistency::NotConfigured
+            } else {
+                NativeAuthenticationConsistency::HmacMatched
+            }
+        );
+        assert_eq!(
+            check(&c, r, 1_048_576).unwrap_err(),
+            NativeSealError::InvalidShape
+        );
+        if !r["key_hex"].is_null() {
+            let mut wrong_key = r.clone();
+            wrong_key["key_hex"] = "ff".repeat(32).into();
+            assert_eq!(
+                check_profile(&c, &wrong_key, 1_048_576, true).unwrap_err(),
+                NativeSealError::AuthenticationMismatch
+            );
+            let mut wrong_id = r.clone();
+            wrong_id["expected_key_id"] = "different-receiver-key".into();
+            assert_eq!(
+                check_profile(&c, &wrong_id, 1_048_576, true).unwrap_err(),
+                NativeSealError::AuthenticationMismatch
+            );
+        }
+    }
+}
+
+#[test]
+fn bounded_receipts_reject_mixed_versions_and_keep_closed_metadata_and_byte_budgets() {
+    let legacy = fixture();
+    for r in legacy["receipts"].as_array().unwrap() {
+        assert_eq!(
+            check_profile(&legacy, r, 1_048_576, true).unwrap_err(),
+            NativeSealError::InvalidShape
+        );
+    }
+    let relabelled = change(&legacy["receipts"][0], "seal_utf8", |v| {
+        v["schema_version"] = "1.1.0".into()
+    });
+    assert_eq!(
+        check_profile(&legacy, &relabelled, 1_048_576, true).unwrap_err(),
+        NativeSealError::HashMismatch
+    );
+    let c = bounded_fixture();
+    let r = &c["receipts"][0];
+    for target in ["seal_utf8", "verification_utf8"] {
+        for version in ["1.0.0", "2.0.0"] {
+            let changed = change(r, target, |v| v["schema_version"] = version.into());
+            assert_eq!(
+                check_profile(&c, &changed, 1_048_576, true).unwrap_err(),
+                NativeSealError::InvalidShape
+            );
+        }
+        for (field, value) in [
+            ("session_id", json!("changed")),
+            ("archive_size_bytes", json!(1)),
+            ("receipt_sha256", json!("f".repeat(64))),
+            ("unexpected", json!(true)),
+        ] {
+            let changed = change(r, target, |v| v[field] = value);
+            assert!(
+                check_profile(&c, &changed, 1_048_576, true).is_err(),
+                "{target} {field}"
+            );
+        }
+        let mut padded = r.clone();
+        let mut raw = r[target].as_str().unwrap().to_owned();
+        raw.extend(std::iter::repeat_n(' ', 1_048_576 - raw.len()));
+        padded[target] = raw.into();
+        assert!(check_profile(&c, &padded, 1_048_576, true).is_ok());
+        assert_eq!(
+            check_profile(&c, &padded, 1_048_575, true).unwrap_err(),
+            NativeSealError::ResourceLimit
+        );
+    }
+    for required in [0, 1, 135_266_304, 4_294_967_296u64, 4_294_967_297] {
+        let changed = change(r, "seal_utf8", |v| {
+            v["required_space_bytes"] = required.into()
+        });
+        assert_eq!(
+            check_profile(&c, &changed, 1_048_576, true).unwrap_err(),
+            NativeSealError::MetadataMismatch
+        );
+    }
+    for maximum in [0, 1, 1_048_577, usize::MAX] {
+        assert_eq!(
+            check_profile(&c, r, maximum, true).unwrap_err(),
+            NativeSealError::ResourceLimit
+        );
+    }
+}
+
+/// Complete output of the pinned actual sealer; the producer input is synthetic.
+#[test]
+#[ignore = "requires ENGRAM_PERSONAL_BOUNDED_EXPORT with the exact 22ba9d8 export"]
+fn bounded_producer_archive_full_tree_and_receipts_compose_without_import_authority() {
+    use engram_core::homewalk_native_archive::decode_bounded_native_archive;
+    let export = std::path::PathBuf::from(
+        std::env::var_os("ENGRAM_PERSONAL_BOUNDED_EXPORT").expect("explicit retained export path"),
+    );
+    let raw = std::fs::read(export.join("capture.homewalk")).unwrap();
+    let archive = decode_bounded_native_archive(
+        &raw,
+        NativeArchiveLimits {
+            max_archive_bytes: 1_073_741_824,
+            max_decoded_bytes: 1_073_741_824,
+            max_members: 65_536,
+        },
+    )
+    .unwrap();
+    let members = archive
+        .members()
+        .iter()
+        .map(|v| (v.path(), v.decoded_bytes()))
+        .collect();
+    let tree_raw = std::fs::read(export.join("hash-tree.json")).unwrap();
+    let projection_raw = std::fs::read(export.join("tree-verification.json")).unwrap();
+    let inputs = NativeTreeInputs {
+        tree_document: &tree_raw,
+        verification_document: &projection_raw,
+        archive_sha256: archive.archive_sha256(),
+        index: archive.index(),
+        members: &members,
+    };
+    let limits = NativeTreeLimits {
+        max_document_bytes: 268_435_456,
+        max_json_nodes: 4_000_000,
+        max_json_depth: 64,
+        max_leaves: 1_000_000,
+        max_tree_nodes: 2_000_000,
+        max_parent_digests: 1024,
+        max_member_bytes: 1_073_741_824,
+        max_selected_bytes: 1_073_741_824,
+        max_leaf_bytes: 1_073_741_824,
+    };
+    assert_eq!(
+        verify_full_hash_tree(inputs, limits).unwrap_err(),
+        NativeTreeError::ResourceLimit
+    );
+    assert_eq!(
+        verify_bounded_full_hash_tree(
+            inputs,
+            NativeTreeLimits {
+                max_member_bytes: 498_039_317,
+                ..limits
+            }
+        )
+        .unwrap_err(),
+        NativeTreeError::ResourceLimit
+    );
+    let tree = verify_bounded_full_hash_tree(inputs, limits).unwrap();
+    assert_eq!(tree.leaf_count(), 43_615);
+    assert_eq!(
+        tree.root_sha256().as_slice(),
+        hex("14ee29837d3536b996bbdcc60863b4a048ab2fc54531a08f432164fed8f84d41")
+    );
+    let seal = std::fs::read(export.join("package-seal.json")).unwrap();
+    let verification = std::fs::read(export.join("package-verification.json")).unwrap();
+    let checked = verify_bounded_package_receipts(
+        &seal,
+        &verification,
+        &archive,
+        &tree,
+        NativeSealAuthenticationInput::NotConfigured,
+        1_048_576,
+    )
+    .unwrap();
+    assert_eq!(
+        checked.authentication(),
+        NativeAuthenticationConsistency::NotConfigured
+    );
+    assert_eq!(
+        checked.archive_sha256_hex(),
+        "d633d5559cfa45ab67600edd14e32bdc80e86980bb6a56c74b882cfc8976c802"
+    );
+    assert_eq!(
+        checked.seal_receipt_sha256_hex(),
+        "53a300b638f2bd191e8ac7385c7a08889e3d8a9c33a1028945ce3605917c9eb4"
+    );
+    assert_eq!(
+        checked.verification_receipt_sha256_hex(),
+        "d67f19dfbf44ac5a586c4e62f43360ac8a863512a91690f4de4f59471cb6f791"
+    );
+    assert_eq!(
+        verify_package_receipts(
+            &seal,
+            &verification,
+            &archive,
+            &tree,
+            NativeSealAuthenticationInput::NotConfigured,
+            1_048_576
+        )
+        .unwrap_err(),
+        NativeSealError::ResourceLimit
+    );
 }

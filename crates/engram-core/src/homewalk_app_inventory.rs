@@ -6,7 +6,9 @@ mod rgb;
 mod validation;
 mod wire;
 
-pub use checkpoints::{verify_app_checkpoint_journal, AppCheckpointJournal};
+pub use checkpoints::{
+    verify_app_checkpoint_journal, verify_bounded_app_checkpoint_journal, AppCheckpointJournal,
+};
 
 pub use header::{
     decode_app_frame_dimensions, decode_app_message_header, decode_app_topic_header,
@@ -51,6 +53,39 @@ impl fmt::Display for AppInventoryError {
 impl std::error::Error for AppInventoryError {}
 type Error = AppInventoryError;
 
+struct InventoryProfile {
+    schema_version: &'static str,
+    inventory_contract: &'static str,
+    source_profile: &'static str,
+    lineage_contract: Option<&'static str>,
+    maximum_wire_bytes: usize,
+    maximum_original_files: usize,
+    maximum_original_hashes: usize,
+    maximum_source_bytes: u64,
+}
+
+const LEGACY_INVENTORY: InventoryProfile = InventoryProfile {
+    schema_version: "1.0.0",
+    inventory_contract: "homewalk.complete-mcap-source-inventory/v1",
+    source_profile: "homewalk.stopped-capture-sensor-views/v1",
+    lineage_contract: None,
+    maximum_wire_bytes: 1_048_576,
+    maximum_original_files: 1000,
+    maximum_original_hashes: 128,
+    maximum_source_bytes: 64 * 1_048_576,
+};
+
+const BOUNDED_PERSONAL_INVENTORY: InventoryProfile = InventoryProfile {
+    schema_version: "2.0.0",
+    inventory_contract: "homewalk.complete-mcap-source-inventory/v2",
+    source_profile: "homewalk.stopped-capture-sensor-views/v2",
+    lineage_contract: Some("homewalk.source-lineage-group/v1"),
+    maximum_wire_bytes: 256 * 1_048_576,
+    maximum_original_files: 24_000,
+    maximum_original_hashes: 24_000,
+    maximum_source_bytes: 512 * 1_048_576,
+};
+
 /// Immutable declared inventory, not proof that originals or messages exist.
 /// Only the composing source owner can correlate it with checked original bytes.
 ///
@@ -91,22 +126,30 @@ pub fn decode_app_source_inventory(
     wire: &[u8],
     maximum_bytes: usize,
 ) -> Result<AppSourceInventory, Error> {
-    decode_inventory(wire, maximum_bytes, APP_CATALOG_IDENTIFIER)
+    decode_inventory(
+        wire,
+        maximum_bytes,
+        APP_CATALOG_IDENTIFIER,
+        &LEGACY_INVENTORY,
+    )
 }
 
 fn decode_inventory(
     wire: &[u8],
     maximum_bytes: usize,
     catalog: &str,
+    profile: &InventoryProfile,
 ) -> Result<AppSourceInventory, Error> {
-    if maximum_bytes == 0 || wire.len() > maximum_bytes.min(1_048_576) {
+    if maximum_bytes == 0 || wire.len() > maximum_bytes.min(profile.maximum_wire_bytes) {
         return Err(Error::ResourceLimit);
     }
     let document: AppInventoryDocument =
         serde_json::from_slice(wire).map_err(|_| Error::InvalidJson)?;
-    if document.schema_version != "1.0.0"
-        || document.inventory_contract != "homewalk.complete-mcap-source-inventory/v1"
-        || document.profile != "homewalk.stopped-capture-sensor-views/v1"
+    if document.schema_version != profile.schema_version
+        || document.inventory_contract != profile.inventory_contract
+        || document.profile != profile.source_profile
+        || document.lineage_contract.as_deref() != profile.lineage_contract
+        || document.source_lineage_sha256.is_some() != profile.lineage_contract.is_some()
         || document.evidence_root_semantics
             != "ONE_SHARED_ACQUISITION_CONTAINER_NOT_INDEPENDENT_SENSOR_ROOTS"
         || document.catalog_sha256 != catalog
@@ -115,12 +158,12 @@ fn decode_inventory(
         return Err(Error::UnsupportedProfile);
     }
     if document.channels.len() != 15
-        || !(1..=1000).contains(&document.original_files.len())
+        || !(1..=profile.maximum_original_files).contains(&document.original_files.len())
         || !(1..=32768).contains(&document.clock_segments.len())
     {
         return Err(Error::InvalidInventory);
     }
-    validation::validate(&document)?;
+    validation::validate(&document, profile)?;
     Ok(AppSourceInventory {
         document,
         raw_sha256: Sha256::digest(wire).into(),
@@ -135,5 +178,28 @@ pub fn decode_personal_app_source_inventory(
     wire: &[u8],
     maximum_bytes: usize,
 ) -> Result<AppSourceInventory, Error> {
-    decode_inventory(wire, maximum_bytes, PERSONAL_APP_CATALOG_IDENTIFIER)
+    decode_inventory(
+        wire,
+        maximum_bytes,
+        PERSONAL_APP_CATALOG_IDENTIFIER,
+        &LEGACY_INVENTORY,
+    )
+}
+
+/// Decode the explicitly selected bounded personal v2 inventory declarations.
+/// Declared lineage roots do not establish original bytes, group closure,
+/// current authorization or independent physical evidence.
+/// # Errors
+/// Rejects legacy or mixed profiles, malformed lineage, inconsistent facts and
+/// caller or profile resource-limit excess without truncating originals.
+pub fn decode_bounded_personal_app_source_inventory(
+    wire: &[u8],
+    maximum_bytes: usize,
+) -> Result<AppSourceInventory, Error> {
+    decode_inventory(
+        wire,
+        maximum_bytes,
+        PERSONAL_APP_CATALOG_IDENTIFIER,
+        &BOUNDED_PERSONAL_INVENTORY,
+    )
 }

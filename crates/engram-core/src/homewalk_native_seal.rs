@@ -185,9 +185,81 @@ pub fn verify_package_receipts(
     authentication: NativeSealAuthenticationInput<'_>,
     maximum_document_bytes: usize,
 ) -> Result<NativePackageReceiptConsistency, Error> {
+    verify_receipts(
+        seal_wire,
+        verification_wire,
+        archive,
+        tree,
+        authentication,
+        maximum_document_bytes,
+        ReceiptProfile::LEGACY,
+    )
+}
+
+/// Check separately selected bounded-profile 1.1.0 seal and verification
+/// receipts against the complete archive and full tree. The existing receipt
+/// hash/HMAC domains and 1 MiB receipt budgets remain unchanged. This proves
+/// consistency only; current source/key authority and import permission belong
+/// to the receiving Hub.
+/// # Errors
+/// Rejects mixed/unknown profiles, exceeded budgets and every malformed,
+/// mismatched receipt, including every supplied-key/authentication mismatch.
+pub fn verify_bounded_package_receipts(
+    seal_wire: &[u8],
+    verification_wire: &[u8],
+    archive: &NativeArchive<'_>,
+    tree: &NativeTreeConsistency,
+    authentication: NativeSealAuthenticationInput<'_>,
+    maximum_document_bytes: usize,
+) -> Result<NativePackageReceiptConsistency, Error> {
+    verify_receipts(
+        seal_wire,
+        verification_wire,
+        archive,
+        tree,
+        authentication,
+        maximum_document_bytes,
+        ReceiptProfile::BOUNDED,
+    )
+}
+
+#[derive(Clone, Copy)]
+struct ReceiptProfile {
+    schema_version: &'static str,
+    maximum_archive_bytes: usize,
+    maximum_required_space: u64,
+}
+impl ReceiptProfile {
+    const LEGACY: Self = Self {
+        schema_version: "1.0.0",
+        maximum_archive_bytes: 67_108_864,
+        maximum_required_space: 135_266_304,
+    };
+    const BOUNDED: Self = Self {
+        schema_version: "1.1.0",
+        maximum_archive_bytes: 1_073_741_824,
+        maximum_required_space: 4_294_967_296,
+    };
+}
+
+fn verify_receipts(
+    seal_wire: &[u8],
+    verification_wire: &[u8],
+    archive: &NativeArchive<'_>,
+    tree: &NativeTreeConsistency,
+    authentication: NativeSealAuthenticationInput<'_>,
+    maximum_document_bytes: usize,
+    profile: ReceiptProfile,
+) -> Result<NativePackageReceiptConsistency, Error> {
+    // The shared archive type can now come from either decoder. Preserve the
+    // selected receipt profile's original archive boundary at this public seam.
+    require(
+        archive.exact_bytes().len() <= profile.maximum_archive_bytes,
+        Error::ResourceLimit,
+    )?;
     let seal: wire::Seal = parse(seal_wire, maximum_document_bytes)?;
     let verification: wire::Verification = parse(verification_wire, maximum_document_bytes)?;
-    check_seal(&seal, archive, tree)?;
+    check_seal(&seal, archive, tree, profile)?;
     let authentication = check_authentication(&seal, authentication)?;
     check_verification(&verification, &seal, archive, authentication)?;
     Ok(NativePackageReceiptConsistency {
@@ -203,9 +275,12 @@ fn check_seal(
     s: &wire::Seal,
     archive: &NativeArchive<'_>,
     tree: &NativeTreeConsistency,
+    profile: ReceiptProfile,
 ) -> Result<(), Error> {
     require(
-        s.schema_version == "1.0.0" && s.archive_profile == "HOMEWALK_ZIP_V1" && s.status == "PASS",
+        s.schema_version == profile.schema_version
+            && s.archive_profile == "HOMEWALK_ZIP_V1"
+            && s.status == "PASS",
         Error::InvalidShape,
     )?;
     let path = &s.destination_path;
@@ -284,7 +359,8 @@ fn check_seal(
         .and_then(|v| v.checked_add(1_048_576))
         .ok_or(Error::ResourceLimit)?;
     require(
-        (1..=135_266_304).contains(&s.required_space_bytes) && s.required_space_bytes == space,
+        (1..=profile.maximum_required_space).contains(&s.required_space_bytes)
+            && s.required_space_bytes == space,
         Error::MetadataMismatch,
     )?;
     check_seal_hashes(s)
@@ -399,7 +475,7 @@ fn check_verification(
         NativeAuthenticationConsistency::NotConfigured => "NOT_CONFIGURED",
     };
     require(
-        v.schema_version == "1.0.0" && v.status == "PASS",
+        v.schema_version == s.schema_version && v.status == "PASS",
         Error::InvalidShape,
     )?;
     require(

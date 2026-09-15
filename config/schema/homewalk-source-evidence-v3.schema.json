@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-source-evidence-v3.schema.json",
+  "title": "Authorized selected MCAP evidence - bounded personal source",
+  "$comment": "Selected only by bounded receiving/v9 and installation/v7. Resource URIs remain /v2/homewalk/source-imports; the explicit representation header is evidence/v3. Legacy v1/v2 remain unchanged; only original file_bytes becomes at most 512 MiB. Projection and each selected message retain 64 MiB bounds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "representation",
+    "import_id",
+    "checked_at",
+    "request_sha256",
+    "receipt_revision",
+    "receipt_sha256",
+    "scope",
+    "source_policy_sha256",
+    "event_id",
+    "event_wire_sha256",
+    "reference_ordinal",
+    "evidence_id",
+    "selector_profile",
+    "content_sha256",
+    "file_bytes",
+    "privacy_class",
+    "topic",
+    "selection",
+    "messages",
+    "projection_sha256",
+    "projection_bytes"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-source-evidence/v3"
+    },
+    "representation": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/representation"
+    },
+    "import_id": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/import_id"
+    },
+    "checked_at": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/checked_at"
+    },
+    "request_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/request_sha256"
+    },
+    "receipt_revision": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/receipt_revision"
+    },
+    "receipt_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/receipt_sha256"
+    },
+    "scope": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/scope"
+    },
+    "source_policy_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/source_policy_sha256"
+    },
+    "event_id": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/event_id"
+    },
+    "event_wire_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/event_wire_sha256"
+    },
+    "reference_ordinal": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/reference_ordinal"
+    },
+    "evidence_id": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/evidence_id"
+    },
+    "selector_profile": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/selector_profile"
+    },
+    "content_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/content_sha256"
+    },
+    "file_bytes": {
+      "type": "string",
+      "pattern": "^(?:[1-9][0-9]{0,7}|[1-4][0-9]{8}|5[0-2][0-9]{7}|53[0-5][0-9]{6}|536[0-7][0-9]{5}|5368[0-6][0-9]{4}|536870[0-8][0-9]{2}|53687090[0-9]|53687091[0-1]|536870912)$"
+    },
+    "privacy_class": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/privacy_class"
+    },
+    "topic": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/topic"
+    },
+    "selection": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/selection"
+    },
+    "messages": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/messages"
+    },
+    "projection_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/projection_sha256"
+    },
+    "projection_bytes": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json#/properties/projection_bytes"
+    }
+  }
+}

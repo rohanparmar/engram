@@ -1,0 +1,16 @@
+{
+  "contract_version": "engram.homewalk-personal-manifest-inputs/v1",
+  "source_revision": "22ba9d8782713267f78d9e222faa77fe8a51889e",
+  "validator_revision": "ba71580688d9a646d18f4684c08a93c5e6209bb9",
+  "publication_revision": "0f2c467dbc9fcc6bf07713539d5d3b7e6e3866e6",
+  "validation_profile": "PERSONAL_DEVICE_BOUNDED_1_2",
+  "files": {
+    "docs/contracts/personal-bounded-export.md": "9cd2212afb95ec7f1486f9956bac63ad671742b871af095c157be65f459974b0",
+    "examples/session-manifest-personal-bounded.json": "993fe77b9916cc5ce4323f19cb993f42dc8792c631c0b4a07e8e4e74a9683bb5",
+    "proto/homewalk/v2/session.proto": "3186b6955a2197b5b60f44d7c61deaeeae420f0ac8ba7b7fb9f625c626baff26",
+    "schemas/privacy-label-personal-device.schema.json": "751029ec9bac5f14f98b41471bcc631d9cbeef1c3768ae281260e8a21b712403",
+    "schemas/session-manifest-personal-bounded.schema.json": "00a75cfeae693bdc51551c4b3eba63b57fcafb35195d446f6789c46b1009d790",
+    "tools/privacy_contract.py": "7517533e564b80c022b2c2b78917831f1a9983618a11fb42659f004ec9b0f3ed",
+    "tools/session_manifest_contract.py": "d6985176fb78a2f66b742650f1af045f5ef87a75bec7271168c4a2736b4a1c44"
+  }
+}

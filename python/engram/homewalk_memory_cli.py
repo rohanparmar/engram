@@ -17,7 +17,7 @@ from engram.homewalk_image_correction_client import (
     read_image_teaching_history_evidence,
 )
 from engram.homewalk_source_evidence_cli import _publish
-from engram.homewalk_source_evidence_client import _unique
+from engram.homewalk_source_evidence_client import SourceEvidenceContract, _unique
 from engram.homewalk_source_import import SourceImportContract
 from engram.v1.common_pb2 import Scope
 
@@ -43,6 +43,8 @@ def main(argv=None):
         else:
             for flag in ("object-id", "assertion", "output"):
                 command.add_argument("--" + flag, required=True)
+            if name.startswith("personal-"):
+                command.add_argument("--evidence-contract", choices=("personal-bounded",))
     try:
         arguments = parser.parse_args(argv)
         contract = (
@@ -92,6 +94,13 @@ def main(argv=None):
                 arguments.object_id,
                 arguments.assertion,
                 **({} if history else {"source_contract": contract}),
+                evidence_contract=(
+                    SourceEvidenceContract.PERSONAL_BOUNDED
+                    if arguments.evidence_contract == "personal-bounded"
+                    else None
+                )
+                if contract is SourceImportContract.PERSONAL
+                else None,
             )
             wire = result.history_json if history else result.teaching_json
     except ImportClientError as error:

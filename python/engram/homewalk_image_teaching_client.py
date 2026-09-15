@@ -25,6 +25,7 @@ from engram.homewalk_source_evidence_client import (
     SourceEvidence,
     SourceEvidenceReference,
     read_source_evidence,
+    _evidence_contract,
     _number,
     _object,
     _sha,
@@ -490,6 +491,7 @@ def read_image_teaching_evidence(
     *,
     timeout_seconds=35.0,
     source_contract=SourceImportContract.PARTICIPANT,
+    evidence_contract=None,
 ):
     """Requery the teaching, then fetch fresh authorized metadata and original bytes.
 
@@ -499,7 +501,7 @@ def read_image_teaching_evidence(
     """
     _transport_arguments(api_base, memory_capability, timeout_seconds)
     _transport_arguments(api_base, evidence_capability, timeout_seconds)
-    _source_api_version(source_contract)
+    evidence_contract = _evidence_contract(source_contract, evidence_contract)
     try:
         _uuid(object_id)
         _uuid(assertion_event_id)
@@ -533,6 +535,7 @@ def read_image_teaching_evidence(
             teaching,
             deadline,
             source_contract,
+            evidence_contract,
         )
         return ImageTeachingEvidence(
             json.dumps(teaching, separators=(",", ":"), allow_nan=False).encode(), source
@@ -549,6 +552,7 @@ def _read_selected_image_evidence(
     teaching,
     deadline,
     source_contract,
+    evidence_contract=None,
 ):
     image = teaching["image"]
     reference = SourceEvidenceReference(
@@ -565,6 +569,7 @@ def _read_selected_image_evidence(
         expected_scope,
         timeout_seconds=_remaining(deadline),
         source_contract=source_contract,
+        evidence_contract=evidence_contract,
     )
     messages = [
         message

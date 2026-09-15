@@ -43,6 +43,11 @@ pub const PERSONAL_NATIVE_PROFILE: &str = "homewalk-3def75f-personal-verificatio
 pub const PERSONAL_B830C82_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v6";
 /// Explicit b830 producer pairing, never an arbitrary native revision.
 pub const PERSONAL_B830C82_NATIVE_PROFILE: &str = "homewalk-b830c82-personal-verification/v1";
+/// Unreleased bounded assertion; every older source pairing stays immutable.
+pub const PERSONAL_BOUNDED_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v7";
+/// Exact producer22ba/validatorba715806 pairing, never arbitrary source qualification.
+pub const PERSONAL_BOUNDED_NATIVE_PROFILE: &str =
+    "homewalk-22ba9d8-personal-bounded-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
 /// SHA-256 prefix for the unchanged receipt message with its digest omitted.
@@ -293,6 +298,19 @@ fn decode_personal_verification(
         value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
     )?;
     Ok(value)
+}
+
+/// Decode only the separately selected bounded personal assertion.
+/// # Errors
+/// Rejects mixed profiles, HMAC claims, wrong document roles and invalid wire.
+pub fn decode_personal_bounded_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_personal_verification(
+        wire,
+        PERSONAL_BOUNDED_VERIFICATION_VERSION,
+        PERSONAL_BOUNDED_NATIVE_PROFILE,
+    )
 }
 
 fn native_documents(

@@ -28,7 +28,13 @@ from engram.homewalk_image_teaching_client import (
     _read_selected_image_evidence,
 )
 from engram.homewalk_image_correction import SCHEMA, VERSION, decode_human_image_correction
-from engram.homewalk_source_evidence_client import SourceEvidence, _object, _unique, _uuid
+from engram.homewalk_source_evidence_client import (
+    SourceEvidence,
+    _evidence_contract,
+    _object,
+    _unique,
+    _uuid,
+)
 from engram.homewalk_source_import import SourceImportContract
 
 HISTORY_CONTRACT = "engram.homewalk-image-teaching-history/v1"
@@ -290,6 +296,7 @@ def read_image_teaching_history_evidence(
     assertion_event_id,
     *,
     timeout_seconds=35.0,
+    evidence_contract=None,
 ):
     """Requery the whole history, then obtain current-authorized original metadata/bytes.
 
@@ -298,6 +305,7 @@ def read_image_teaching_history_evidence(
     """
     _transport_arguments(api_base, memory_capability, timeout_seconds)
     _transport_arguments(api_base, evidence_capability, timeout_seconds)
+    evidence_contract = _evidence_contract(SourceImportContract.PERSONAL, evidence_contract)
     try:
         _uuid(object_id)
         _uuid(assertion_event_id)
@@ -330,6 +338,7 @@ def read_image_teaching_history_evidence(
             history["original"],
             deadline,
             SourceImportContract.PERSONAL,
+            evidence_contract,
         )
         return ImageTeachingHistoryEvidence(
             json.dumps(history, separators=(",", ":"), allow_nan=False).encode(), source

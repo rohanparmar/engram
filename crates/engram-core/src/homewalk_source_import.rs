@@ -12,7 +12,7 @@ use crate::homewalk_demo::{
 use crate::homewalk_ingest::{
     decode_aa9_source_verification, decode_app_2271d48_source_verification,
     decode_app_source_verification, decode_personal_b830c82_source_verification,
-    decode_personal_source_verification,
+    decode_personal_bounded_source_verification, decode_personal_source_verification,
 };
 use crate::proto::{
     HomewalkFailureReason as Reason, HomewalkSourceImportPhase as Phase,
@@ -269,6 +269,21 @@ pub fn decode_personal_b830c82_source_import_verification(
 ) -> Result<HomewalkSourceVerification, ContractError> {
     correlate_source_import(
         decode_personal_b830c82_source_verification(wire)?,
+        expected,
+        SourceImportContract::Personal,
+    )
+}
+
+/// Correlate the exact bounded assertion with the unchanged personal v2 command.
+/// Installed scope and current source/controller permission remain owner checks.
+/// # Errors
+/// Rejects other assertion pairs, participant commands and mismatched source closure.
+pub fn decode_personal_bounded_source_import_verification(
+    wire: &[u8],
+    expected: &ValidatedSourceImportRequest,
+) -> Result<HomewalkSourceVerification, ContractError> {
+    correlate_source_import(
+        decode_personal_bounded_source_verification(wire)?,
         expected,
         SourceImportContract::Personal,
     )

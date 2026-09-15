@@ -15,6 +15,8 @@ image_restart_selector="native_startup::source_import::image_teaching::original_
 personal_restart_selector="native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart"
 personal_b830_restart_selector="native_startup::source_import::image_teaching::personal::b830c82::personal_b830_original_teaching_survives_database_process_restart"
 personal_b830_history_restart_selector="native_startup::source_import::image_teaching::personal::b830c82::personal_b830_history_survives_database_process_restart"
+personal_bounded_restart_selector="native_startup::source_import::image_teaching::personal::bounded::personal_bounded_teaching_survives_database_process_restart"
+personal_bounded_history_restart_selector="native_startup::source_import::image_teaching::personal::bounded::personal_bounded_history_survives_database_process_restart"
 correction_restart_selector="native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart"
 native_identity_restart_selector="native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart"
 native_same_restart_selector="native_startup::memory::identity_correction::native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart"
@@ -24,7 +26,7 @@ build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
-  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$personal_b830_restart_selector" || "$selected" == "$personal_b830_history_restart_selector" || "$selected" == "$correction_restart_selector" || "$selected" == "$native_identity_restart_selector" || "$selected" == "$native_same_restart_selector" ]]; then
+  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$personal_b830_restart_selector" || "$selected" == "$personal_b830_history_restart_selector" || "$selected" == "$personal_bounded_restart_selector" || "$selected" == "$personal_bounded_history_restart_selector" || "$selected" == "$correction_restart_selector" || "$selected" == "$native_identity_restart_selector" || "$selected" == "$native_same_restart_selector" ]]; then
     (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
     restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
     restart_volume="${restart_owner}-data"
@@ -124,6 +126,11 @@ test_target_for() {
       |native_startup::source_import::image_teaching::original_image_teaching_query_rechecks_consent_after_entity_lock_wait \
       |native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart \
       |native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
+      |native_startup::source_import::image_teaching::personal::personal_bounded_original_teaching_reopens_after_receiver_restart \
+      |native_startup::source_import::image_teaching::personal::bounded::personal_bounded_teaching_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::bounded::personal_bounded_history_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::bounded::personal_bounded_receiver_rejects_mixed_profiles_without_writes \
+      |native_startup::source_import::image_teaching::personal::bounded::personal_bounded_receiver_preserves_declared_and_operator_byte_limits \
       |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_preserves_original_history_after_cold_restart \
       |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_rechecks_controller_and_rolls_back_failed_append \
       |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart \
@@ -1147,7 +1154,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
       "$acceptance_test" -- --exact --ignored --test-threads=1
     )
   fi
-  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" || "$acceptance_test" == "$personal_restart_selector" || "$acceptance_test" == "$personal_b830_restart_selector" || "$acceptance_test" == "$personal_b830_history_restart_selector" || "$acceptance_test" == native_startup::memory::identity_correction::* ]]; then test_command+=(--show-output); fi
+  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" || "$acceptance_test" == "$personal_restart_selector" || "$acceptance_test" == "$personal_b830_restart_selector" || "$acceptance_test" == "$personal_b830_history_restart_selector" || "$acceptance_test" == "$personal_bounded_restart_selector" || "$acceptance_test" == "$personal_bounded_history_restart_selector" || "$acceptance_test" == native_startup::memory::identity_correction::* ]]; then test_command+=(--show-output); fi
   if ! test_output="$(python3 "$repo_root/tests/site-ledger/build_identity.py" run \
     "$repo_root" "$build_identity_state" -- "${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2

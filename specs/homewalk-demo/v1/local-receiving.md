@@ -501,3 +501,60 @@ authorization, manual retention rules, revocation and separate HUMAN teaching
 confirmation. Participant fields, HMAC and a participant corpus remain invalid.
 This compatibility profile provides no empirical clock/frame/quality or model
 qualification and is not a Homewalk-owned joint acceptance result.
+
+### Personal bounded 22ba9d8 receiving v9
+
+The bounded personal profile pins producer
+`22ba9d8782713267f78d9e222faa77fe8a51889e`, manifest validator and policy
+implementation `ba71580688d9a646d18f4684c08a93c5e6209bb9`, and publication
+`0f2c467dbc9fcc6bf07713539d5d3b7e6e3866e6` separately. Use
+[receiving/v9](../../../config/schema/homewalk-local-receiving-v9.schema.json)
+and [installation/v7](../../../config/schema/homewalk-native-installation-v7.schema.json).
+Retain the same explicit local source policy, BRIDGE/HUMAN sources, controller,
+read capabilities, persistence and operator provisioning described above. Startup
+creates no authority. Participant consent is NOT_REQUIRED only under the
+approved installed personal policy; source authentication, retention, revocation
+and explicit HUMAN teaching remain required.
+
+`POST /v1/homewalk/source-verifications/personal-bounded-22ba9d8` requires the
+existing `engram.homewalk-personal-source-admission/v1` transport, outer schema
+`homewalk-source-verification-personal-bounded-22ba9d8-v1`, payload contract
+`engram.homewalk-source-verification/v7`, and native profile
+`homewalk-22ba9d8-personal-bounded-verification/v1`. The public SDK signer and
+`decode_personal_bounded_source_verification` select this tuple explicitly.
+Personal source-import/v2, HUMAN teaching/v2 and correction/history/v1 retain
+their canonical owners, hashes and semantic meanings.
+
+The native document manifest uses `engram.local-native-documents/v2` with the
+same closed fields as v1. Its operator `maximum_document_bytes` is at most
+1,073,741,824 and may be tighter. Archive input is at most 1 GiB, each source MCAP
+at most 512 MiB, and each other document at most 256 MiB. MCAP aggregate decoded
+chunks/message bytes are at most 512 MiB; individual records and chunks remain
+at most 64 MiB. All selected-profile inventory, count, clock, frame and image
+budgets remain enforced. Selected output remains at most 64 MiB and 256 messages.
+Old document, receiving, installation and source versions retain their limits;
+mixed profiles fail closed. Use an optimized receiver build for the bounded
+source; the 20-second material, 30-second receiver and 35-second SDK deadlines
+remain unchanged. Local execution measurements are recorded in the task report,
+not a hardware capacity guarantee.
+
+Bounded evidence requires the separately selected
+[source-evidence/v3 representation](../../../api/homewalk-source-evidence-v3.openapi.yaml).
+The resource remains `/v2/homewalk/source-imports/{import}/evidence/{event}/{ordinal}`
+and its `/mcap` suffix, matching the teaching's original `evidence_path`.
+`X-Engram-Homewalk-Contract` and returned metadata must be
+`engram.homewalk-source-evidence/v3`. Only original `file_bytes` has the larger
+512 MiB ceiling; neither the evidence body nor each selected message gets a
+larger allowance. Legacy v1/v2 headers are refused by the bounded owner.
+Metadata never authorizes a later read; every read rechecks current permissions,
+original bytes and revocation. No version upgrade or cached fallback occurs.
+
+The complete producer fixture contains a 508,680,740-byte archive and
+155,779,484-byte original MCAP. Its 21,629 source paths retain 21,628 distinct
+original digests and 171 lineage groups with two roots. Those groups preserve
+original acquisition correlation and never create independent evidence. This is
+producer-authored synthetic input; supplied actor/HUMAN provisioning remains
+synthetic. The pinned clock uncertainty is unbounded. Physical capture,
+measurement/model qualification and the Homewalk-owned joint runner remain
+separate acceptance requirements. Inspector identity-reader/v1 still has its
+64 MiB source ceiling; this bounded receiver selection does not widen it.

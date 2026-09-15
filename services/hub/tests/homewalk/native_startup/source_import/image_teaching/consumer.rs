@@ -21,6 +21,12 @@ pub(super) struct Consumer {
     run_id: Uuid,
 }
 
+pub(super) struct ReadContracts {
+    pub source: SourceImportContract,
+    pub history: bool,
+    pub bounded_evidence: bool,
+}
+
 fn write_new(path: &Path, bytes: &[u8]) {
     let mut file = OpenOptions::new()
         .write(true)
@@ -65,10 +71,12 @@ impl Consumer {
         address: std::net::SocketAddr,
         scope: &Scope,
         credentials: [&str; 2],
-        contract: SourceImportContract,
-        history: bool,
+        contracts: ReadContracts,
     ) -> Self {
-        assert!(!history || contract == SourceImportContract::Personal);
+        assert!(
+            !(contracts.history || contracts.bounded_evidence)
+                || contracts.source == SourceImportContract::Personal
+        );
         assert!(directory.is_absolute());
         let metadata = fs::symlink_metadata(&directory).unwrap();
         assert!(metadata.is_dir());
@@ -90,13 +98,16 @@ impl Consumer {
             "scope": scope_path,
             "memory_capability": credentials[0],
             "evidence_capability": credentials[1],
-            "source_contract": match contract {
+            "source_contract": match contracts.source {
                 SourceImportContract::Participant => "PARTICIPANT",
                 SourceImportContract::Personal => "PERSONAL",
             },
         });
-        if history {
+        if contracts.history {
             context["memory_contract"] = "IMAGE_HISTORY".into();
+        }
+        if contracts.bounded_evidence {
+            context["evidence_contract"] = "PERSONAL_BOUNDED".into();
         }
         write_new(&context_path, &serde_json::to_vec(&context).unwrap());
         let host = Path::new(env!("CARGO_MANIFEST_DIR"))

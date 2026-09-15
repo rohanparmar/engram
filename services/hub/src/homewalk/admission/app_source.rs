@@ -3,6 +3,7 @@ use engram_core::homewalk_admission::{
     app_2271d48_source_verification_schema_registrations,
     app_source_verification_schema_registrations,
     personal_b830c82_source_verification_schema_registrations,
+    personal_bounded_source_verification_schema_registrations,
     personal_source_verification_schema_registrations,
 };
 use engram_core::proto::EventEnvelope;
@@ -78,6 +79,23 @@ impl AppSourceAdmissionStore {
         .await
     }
 
+    /// Open only the separately registered bounded 22ba9d8 personal assertion.
+    /// # Errors
+    /// Refuses incompatible scope/policy or unavailable canonical storage.
+    pub async fn open_local_personal_bounded_candidate(
+        database_url: &str,
+        context: LocalHomewalkContext,
+        policy: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, Error> {
+        Self::open(
+            database_url,
+            context,
+            policy,
+            NativeProfile::PersonalBounded22ba9d8,
+        )
+        .await
+    }
+
     async fn open(
         database_url: &str,
         context: LocalHomewalkContext,
@@ -98,6 +116,9 @@ impl AppSourceAdmissionStore {
                     }
                     NativeProfile::PersonalB830c82 => {
                         personal_b830c82_source_verification_schema_registrations()
+                    }
+                    NativeProfile::PersonalBounded22ba9d8 => {
+                        personal_bounded_source_verification_schema_registrations()
                     }
                     _ => return Err(Error::InvalidConfiguration),
                 },
@@ -181,6 +202,7 @@ pub(super) fn allows_payload(
             app_2271d48_source_verification_schema_registrations()[0],
             personal_source_verification_schema_registrations()[0],
             personal_b830c82_source_verification_schema_registrations()[0],
+            personal_bounded_source_verification_schema_registrations()[0],
         ]
         .iter()
         .any(|registration| {

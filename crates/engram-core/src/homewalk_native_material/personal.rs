@@ -4,7 +4,8 @@ use super::{
     ManifestProfile, MaterialBytes, NativeMaterialError, NativeMaterialLimits, NativeSourceMaterial,
 };
 use crate::homewalk_ingest::{
-    decode_personal_b830c82_source_verification, decode_personal_source_verification,
+    decode_personal_b830c82_source_verification, decode_personal_bounded_source_verification,
+    decode_personal_source_verification,
 };
 use crate::homewalk_native_access_receipts::personal::{
     decode_personal_policy, verify_personal_export, verify_personal_privacy, PersonalDevicePolicy,
@@ -64,6 +65,7 @@ pub fn verify_personal_material(
         limits,
         decode_personal_source_verification,
         &ManifestValidationInputs::personal_29ffae6(),
+        false,
     )
 }
 
@@ -79,6 +81,24 @@ pub fn verify_personal_b830c82_material(
         limits,
         decode_personal_b830c82_source_verification,
         &ManifestValidationInputs::personal_b830c82(),
+        false,
+    )
+}
+
+/// Verify the exact bounded producer22ba/validatorba715806 package as one profile.
+/// Personal policy/privacy/export checks remain unchanged and grant no current access.
+/// # Errors
+/// Rejects mixed assertions or package profiles, configured HMAC, inconsistencies and limits.
+pub fn verify_personal_bounded_material(
+    inputs: PersonalMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+) -> Result<PersonalMaterialConsistency, NativeMaterialError> {
+    verify_personal_with_profile(
+        inputs,
+        limits,
+        decode_personal_bounded_source_verification,
+        &ManifestValidationInputs::personal_bounded_ba715806(),
+        true,
     )
 }
 
@@ -92,6 +112,7 @@ fn verify_personal_with_profile(
         crate::homewalk_demo::ContractError,
     >,
     pins: &ManifestValidationInputs,
+    bounded: bool,
 ) -> Result<PersonalMaterialConsistency, NativeMaterialError> {
     let bytes = MaterialBytes {
         assertion_wire: inputs.assertion_wire,
@@ -113,7 +134,11 @@ fn verify_personal_with_profile(
         bytes,
         limits,
         assertion,
-        ManifestProfile::Personal(&policy, pins),
+        if bounded {
+            ManifestProfile::PersonalBounded(&policy)
+        } else {
+            ManifestProfile::Personal(&policy, pins)
+        },
         inputs.authentication,
     )?;
     let privacy_sha256 = verify_personal_privacy(

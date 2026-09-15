@@ -4,12 +4,12 @@ mod container;
 mod literal;
 
 use crate::homewalk_native_index::{decode_package_index, NativeIndexError, PackageIndex};
-use sha2::{Digest, Sha256};
+use sha2_auth::{Digest, Sha256};
 use std::borrow::Cow;
 use std::fmt;
 
 /// Explicit receiving-owner budgets, including the index in every aggregate.
-/// Values must be nonzero and cannot exceed the native execution ceilings.
+/// Values must be nonzero and cannot exceed the selected native execution ceilings.
 #[derive(Clone, Copy, Debug)]
 pub struct NativeArchiveLimits {
     pub max_archive_bytes: usize,
@@ -146,8 +146,30 @@ pub fn decode_native_archive(
     wire: &[u8],
     limits: NativeArchiveLimits,
 ) -> Result<NativeArchive<'_>, Error> {
-    if !(1..=67_108_864).contains(&limits.max_archive_bytes)
-        || !(1..=67_108_864).contains(&limits.max_decoded_bytes)
+    decode_archive(wire, limits, 67_108_864)
+}
+
+/// Decode the same closed native container under the explicitly selected bounded
+/// profile's 1 GiB archive and aggregate decoded-byte ceilings. Smaller caller
+/// budgets still apply. This grants no source, controller or read authority and
+/// does not verify the hash tree, source manifest, MCAP semantics or receipts.
+/// # Errors
+/// Preserves every failure of [`decode_native_archive`], with separate larger
+/// byte ceilings; no partial member set is returned when any budget is exceeded.
+pub fn decode_bounded_native_archive(
+    wire: &[u8],
+    limits: NativeArchiveLimits,
+) -> Result<NativeArchive<'_>, Error> {
+    decode_archive(wire, limits, 1_073_741_824)
+}
+
+fn decode_archive(
+    wire: &[u8],
+    limits: NativeArchiveLimits,
+    maximum_execution_bytes: usize,
+) -> Result<NativeArchive<'_>, Error> {
+    if !(1..=maximum_execution_bytes).contains(&limits.max_archive_bytes)
+        || !(1..=maximum_execution_bytes).contains(&limits.max_decoded_bytes)
         || !(1..=65_536).contains(&limits.max_members)
         || wire.is_empty()
         || wire.len() > limits.max_archive_bytes
@@ -172,7 +194,7 @@ pub fn decode_native_archive(
             || entry.uncompressed_size_bytes()
                 != u64::try_from(member.decoded.len()).map_err(|_| Error::ResourceLimit)?
             || entry.compression() != method
-            || entry.content_sha256() != format!("{:x}", Sha256::digest(member.decoded_bytes()))
+            || entry.content_sha256() != sha256_hex(member.decoded_bytes())
         {
             return Err(Error::MemberMismatch);
         }
@@ -183,4 +205,13 @@ pub fn decode_native_archive(
         index,
         members,
     })
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use fmt::Write;
+    let mut result = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        write!(result, "{byte:02x}").expect("String write");
+    }
+    result
 }

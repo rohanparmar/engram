@@ -282,3 +282,127 @@ fn runtime_boundary(name: &str) -> Vec<u8> {
     );
     result.stdout
 }
+
+/// Retained output of the pinned actual sealer, with synthetic producer input.
+#[test]
+#[ignore = "requires ENGRAM_PERSONAL_BOUNDED_EXPORT with the exact 22ba9d8 export"]
+fn bounded_archive_keeps_complete_producer_members_under_separate_limits() {
+    use engram_core::homewalk_native_archive::decode_bounded_native_archive;
+    let export = std::path::PathBuf::from(
+        std::env::var_os("ENGRAM_PERSONAL_BOUNDED_EXPORT").expect("explicit retained export path"),
+    );
+    let wire = std::fs::read(export.join("capture.homewalk")).unwrap();
+    assert_eq!(wire.len(), 508_680_740);
+    assert_eq!(
+        decode_native_archive(&wire, limits()).unwrap_err(),
+        Error::ResourceLimit
+    );
+    let selected = NativeArchiveLimits {
+        max_archive_bytes: 1_073_741_824,
+        max_decoded_bytes: 1_073_741_824,
+        max_members: 65_536,
+    };
+    let archive = decode_bounded_native_archive(&wire, selected).unwrap();
+    assert_eq!(
+        hex(archive.archive_sha256()),
+        "d633d5559cfa45ab67600edd14e32bdc80e86980bb6a56c74b882cfc8976c802"
+    );
+    assert_eq!(archive.members().len(), 43_613);
+    assert_eq!(archive.index().entries().len(), 43_612);
+    let mcap = archive.member_by_path("evidence/streams/4a927558c139511e7178ea436a1d836b56b5ef5b05285464b5904720de2516ef.mcap").unwrap();
+    assert_eq!(mcap.decoded_bytes().len(), 155_779_484);
+    assert_eq!(
+        archive
+            .members()
+            .iter()
+            .map(|member| member.decoded_bytes().len())
+            .sum::<usize>(),
+        498_039_318
+    );
+    assert_eq!(
+        decode_bounded_native_archive(
+            &wire,
+            NativeArchiveLimits {
+                max_archive_bytes: wire.len() - 1,
+                ..selected
+            }
+        )
+        .unwrap_err(),
+        Error::ResourceLimit
+    );
+}
+
+#[test]
+fn bounded_archive_keeps_caller_budgets_and_all_native_corruption_refusals() {
+    use engram_core::homewalk_native_archive::decode_bounded_native_archive;
+    let fixture = fixture();
+    let wire = decode(fixture["archive_base64"].as_str().unwrap());
+    let selected = NativeArchiveLimits {
+        max_archive_bytes: 1_073_741_824,
+        max_decoded_bytes: 1_073_741_824,
+        max_members: 65_536,
+    };
+    decode_bounded_native_archive(&wire, selected).unwrap();
+    for changed in [
+        NativeArchiveLimits {
+            max_archive_bytes: 0,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_decoded_bytes: 0,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_members: 0,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_archive_bytes: 1_073_741_825,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_decoded_bytes: 1_073_741_825,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_members: 65_537,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_archive_bytes: wire.len() - 1,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_decoded_bytes: usize::try_from(fixture["decoded_bytes"].as_u64().unwrap()).unwrap()
+                - 1,
+            ..selected
+        },
+        NativeArchiveLimits {
+            max_members: fixture["members"].as_array().unwrap().len() - 1,
+            ..selected
+        },
+    ] {
+        assert_eq!(
+            decode_bounded_native_archive(&wire, changed).unwrap_err(),
+            Error::ResourceLimit
+        );
+    }
+    assert_eq!(
+        decode_bounded_native_archive(&[], selected).unwrap_err(),
+        Error::ResourceLimit
+    );
+    for case in fixture["cases"].as_array().unwrap() {
+        let changed = decode(case["archive_base64"].as_str().unwrap());
+        let error = decode_bounded_native_archive(&changed, selected)
+            .expect_err(case["name"].as_str().unwrap());
+        if case["error"] == "Index" {
+            assert!(
+                matches!(error, Error::Index(_)),
+                "{}: {error:?}",
+                case["name"]
+            );
+        } else {
+            assert_eq!(format!("{error:?}"), case["error"], "{}", case["name"]);
+        }
+    }
+}

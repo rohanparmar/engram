@@ -908,3 +908,54 @@ The authorized barrier follows a cold restart with both corrections retained;
 the revoked barrier follows separate evidence and memory denial checks. The
 normal three-minute deadlines, grant-validity checks and inventory invariants
 apply. Database-restart and frozen-reader cases reject this interactive opt-in.
+
+## Personal bounded 22ba9d8 source pair
+
+The exact producer, validator, receiving/v9 and installation/v7 pairing is
+specified in [local receiving](local-receiving.md#personal-bounded-22ba9d8-receiving-v9).
+The source admission route is
+`POST /v1/homewalk/source-verifications/personal-bounded-22ba9d8` with the existing
+personal-source-admission/v1 transport. Sign the exact registered source Event
+using the installed SDK. Use
+`decode_personal_bounded_source_import_verification(wire, expected_request)` for
+explicit assertion-to-command correlation. Source-import remains personal/v2;
+signing or correlation alone is not native verification or current authority.
+
+For this installation only, evidence reads explicitly select
+`SourceEvidenceContract.PERSONAL_BOUNDED` from
+`engram.homewalk_source_evidence_client`. Pass
+`source_contract=SourceImportContract.PERSONAL` and
+`evidence_contract=SourceEvidenceContract.PERSONAL_BOUNDED` to
+`get_source_evidence_metadata`, `read_source_evidence` and
+`read_image_teaching_evidence`. For the personal-only
+`read_image_teaching_history_evidence`, pass the same `evidence_contract`.
+Memory and history query calls keep their existing contracts. The evidence URI
+stays under source-import/v2 while its header and metadata select evidence/v3.
+Defaults remain legacy v1/v2; mismatched or unknown selections are refused
+without an automatic retry against another version.
+
+Installed `engram-evidence personal-metadata`, `engram-evidence personal-mcap`,
+`engram-memory personal-evidence` and
+`engram-memory personal-history-evidence` require the explicit flag
+`--evidence-contract personal-bounded`. Existing private credentials, scope,
+selectors, new-file output and typed failures are unchanged. For example:
+
+```sh
+engram-memory personal-evidence --api http://127.0.0.1:8080 \
+  --scope /absolute/private/scope.pb --object-id RETURNED_OBJECT_UUID \
+  --assertion ORIGINAL_ASSERTION_EVENT_UUID --evidence-contract personal-bounded \
+  --output /absolute/private/new-bounded-evidence.mcap \
+  < /absolute/private/evidence-credentials.json
+```
+
+The trusted fresh-consumer context additionally fixes
+`evidence_contract: "PERSONAL_BOUNDED"` together with
+`source_contract: "PERSONAL"`; `memory_contract: "IMAGE_HISTORY"` remains optional.
+The conversational arguments stay `query`, `query-id` and `evidence`. The model
+cannot select a contract or repair denied access. Each invocation uses fresh
+public reads; failures publish no cached answer prefix or new evidence file.
+
+These interfaces retain HUMAN attribution, PROPOSED status, immutable earlier
+claims/evidence and original uncertainty. They do not establish a qualified
+physical observation. Use the task report's exact tested source/package pins;
+Homewalk-owned joint acceptance and unavailable empirical reports remain open.
