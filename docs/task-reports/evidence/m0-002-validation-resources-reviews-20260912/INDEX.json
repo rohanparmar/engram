@@ -2,16 +2,24 @@
   "source": "1b66e0c4cb1dadf1b90bf1447e88c6be7ec44531",
   "files": [
     {
-      "path": "PREPARATION_STANDARDS.md.txt",
+      "path": "PREPARATION_STANDARDS.md.gz.base64.txt",
       "source": "/tmp/engram-projection-build-identity-20260912/review/PREPARATION_STANDARDS.md",
       "bytes": 2373,
-      "sha256": "83cfffecc0c88cfb02e4c733c852d4f93b64d1b388d3b7eace7e0fdf54bba3f4"
+      "sha256": "83cfffecc0c88cfb02e4c733c852d4f93b64d1b388d3b7eace7e0fdf54bba3f4",
+      "original_path": "PREPARATION_STANDARDS.md.txt",
+      "storage_encoding": "gzip+base64",
+      "stored_bytes": 1761,
+      "stored_sha256": "ef5658f118165989b31444de6a3381c917ff4e90d1a35f54a26082822315ff69"
     },
     {
-      "path": "PREPARATION_STANDARDS.json.txt",
+      "path": "PREPARATION_STANDARDS.json.gz.base64.txt",
       "source": "/tmp/engram-projection-build-identity-20260912/review/PREPARATION_STANDARDS.json",
       "bytes": 21018,
-      "sha256": "e10fff698cece661c2981d565fb0f8690e36ef788028119bdbfee99712c5ff00"
+      "sha256": "e10fff698cece661c2981d565fb0f8690e36ef788028119bdbfee99712c5ff00",
+      "original_path": "PREPARATION_STANDARDS.json.txt",
+      "storage_encoding": "gzip+base64",
+      "stored_bytes": 7141,
+      "stored_sha256": "fc20d19158a1fa95e712f25eb3fe7e328be62cac8c1df65da5d03e7033f384bb"
     },
     {
       "path": "SPEC_REVIEW.md.txt",

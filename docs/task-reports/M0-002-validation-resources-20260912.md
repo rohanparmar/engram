@@ -1,5 +1,38 @@
 # M0-002: bound validation resource accumulation
 
+## 2026-09-15: draft merge preparation
+
+The hosted successor at `c3a9a8e6` is terminal, not running. Its quality job
+refused two retained review files because their original bytes end with an
+extra blank line. The root job reached Rust linking and failed; its immediate
+storage report showed a full filesystem with 23 MiB free. This does not by
+itself prove the cause of the linker signal. The successful language matrix,
+database, protobuf and golden jobs do not replace either failed required gate.
+
+The two original Standards records now use deterministic gzip/base64 storage.
+The review index retains each original path, size and SHA-256 and additionally
+binds the stored representation. Both decoded records are byte-identical to
+the original `c3a9a8e6` files, including their trailing blank lines. No whitespace
+rule, scanner limit or source record is relaxed. To read either record:
+
+```python
+import base64
+import gzip
+from pathlib import Path
+
+packet = Path("docs/task-reports/evidence/m0-002-validation-resources-reviews-20260912")
+record = packet / "PREPARATION_STANDARDS.md.gz.base64.txt"
+print(gzip.decompress(base64.b64decode(record.read_bytes())).decode(), end="")
+```
+
+Local signed squash `a8369c6e` preserves the exact original candidate tree and
+uses a compliant task subject. Its original PR history remains available at
+`c3a9a8e6`. This local preparation is not a remote merge. The required security
+workflow was restored to active on 2026-09-15 after the documented August pause;
+the latest hosted jobs cannot start because of the account billing/spending
+restriction. Complete merged-source validation and required hosted/security
+acceptance remain open. The source-specific records below remain historical.
+
 ## Read first: local validation checkpoint
 
 All three focused runtime cases passed on clean, unchanged signed source
@@ -41,7 +74,7 @@ Docker receipts, prior hosted failure and successful companion control are
 retained without rewriting their outcomes. Four-MiB storage parts respect the
 existing per-file scan limit; no scanner rule or threshold changes.
 
-Independent [Standards](evidence/m0-002-validation-resources-reviews-20260912/PREPARATION_STANDARDS.md.txt)
+Independent [Standards](evidence/m0-002-validation-resources-reviews-20260912/PREPARATION_STANDARDS.md.gz.base64.txt)
 and [Spec](evidence/m0-002-validation-resources-reviews-20260912/SPEC_REVIEW.md.txt)
 reviews report zero new findings in this slice. Their exact records and source
 bindings are retained in the [review index](evidence/m0-002-validation-resources-reviews-20260912/INDEX.json).

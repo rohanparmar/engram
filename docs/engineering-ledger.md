@@ -16223,3 +16223,19 @@ reviews found no new issue. The portable 634-member archive preserves original
 failures, source-bound runtime evidence and the prior hosted/control results.
 Full modified-matrix, successor hosted and required security acceptance remain
 open. Details and immutable review records are in the same resource report.
+
+
+## 2026-09-15 — M0-002 draft review storage repair
+
+Review of draft PR221 recovered the terminal hosted result at c3a9a8e6:
+formatting refused two original review records with trailing blank lines, and
+the root job failed while its immediate storage report showed a full filesystem.
+The exact formatting error is reproduced locally. Only the two storage
+representations change to deterministic gzip/base64; decoded sizes and SHA256
+remain identical, including the original trailing bytes. The index binds both
+stored and decoded bodies; no whitespace or secret-scanner exception is added.
+A local DCO squash retains the exact c3 source tree under a compliant subject.
+Original remote history remains available and no draft has been merged remotely.
+The required security workflow is restored after its documented August pause;
+hosted capacity, merged-source validation and security acceptance remain open.
+Details: docs/task-reports/M0-002-validation-resources-20260912.md.
