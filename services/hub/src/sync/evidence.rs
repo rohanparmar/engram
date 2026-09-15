@@ -226,6 +226,7 @@ pub struct EvidenceTicketIssue {
     pub descriptor: ExactEvidenceDescriptor,
     pub token_sha256: [u8; 32],
     pub placement: LocalLocator,
+    /// Exact `PostgreSQL` microseconds; submicrosecond and leap-second values are rejected.
     pub expires_at: DateTime<Utc>,
 }
 
@@ -749,9 +750,12 @@ fn validate_issue(
     scope: &LocalSyncScope,
     issue: &EvidenceTicketIssue,
 ) -> Result<(), EvidenceUploadStoreError> {
+    let expiry_nanos = issue.expires_at.timestamp_subsec_nanos();
     if issue.descriptor.site_id != scope.trusted().site_id()
         || issue.message_id.is_empty()
         || issue.message_id.len() > MAX_MESSAGE_ID_BYTES
+        || expiry_nanos >= 1_000_000_000
+        || !expiry_nanos.is_multiple_of(1_000)
     {
         return Err(EvidenceUploadStoreError::InvalidRequest);
     }

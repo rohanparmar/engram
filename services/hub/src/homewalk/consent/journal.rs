@@ -89,6 +89,10 @@ impl fmt::Debug for CurrentConsentJournal {
 }
 
 impl CurrentConsentJournal {
+    pub(crate) const fn native_profile(&self) -> crate::homewalk::native_profile::NativeProfile {
+        self.authority.native_profile()
+    }
+
     /// Recheck current journal state before protected I/O; this returns no permit.
     ///
     /// # Errors
@@ -178,6 +182,13 @@ impl CurrentConsentJournal {
             },
         )
         .await?;
+        let historical = body
+            .historical_corpus
+            .as_ref()
+            .map(|source| {
+                super::validation::source_bytes(source, authority.profile.maximum_corpus_bytes)
+            })
+            .transpose()?;
         insert_manifest(
             &tx,
             authority,
@@ -185,7 +196,7 @@ impl CurrentConsentJournal {
             head.revision,
             body.imported_revision,
             &super::hex::<32>(&body.manifest_sha256)?,
-            &corpus,
+            historical.as_deref().unwrap_or(&corpus),
         )
         .await?;
         retain_sources(&tx, authority, &body, head.revision, &sources).await?;

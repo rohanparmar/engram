@@ -12,10 +12,16 @@ mod history;
 mod lifecycle;
 #[path = "homewalk/current_consent_limits.rs"]
 mod limits;
+#[path = "homewalk/current_consent_operator.rs"]
+mod operator;
+#[path = "homewalk/current_consent_original.rs"]
+mod original;
 #[path = "homewalk/current_consent_races.rs"]
 mod races;
 #[path = "homewalk/current_consent_setup.rs"]
 mod setup;
+#[path = "homewalk/current_consent_source_scope.rs"]
+mod source_scope;
 #[path = "homewalk/current_consent_tickets.rs"]
 mod tickets;
 #[path = "homewalk/current_consent_transactions.rs"]
@@ -30,7 +36,47 @@ fn installed_consent_keys_are_explicit_without_enrolling_authority() {
 
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_original_history_requires_independent_current_grant() {
+    original::original_history().await;
+}
+
+#[tokio::test]
+#[ignore = "independently signed original-history inputs through disposable PostgreSQL"]
+async fn current_consent_original_attestations_are_closed_and_bound() {
+    original::closed_attestations().await;
+}
+
+#[tokio::test]
+#[ignore = "synthetic historical withdrawal through the public consent owner"]
+async fn current_consent_historical_withdrawal_survives_new_current_grant() {
+    original::historical_withdrawal().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_original_resealed_substitutions_are_denied() {
+    original::resealed_substitutions().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_historical_selection_cannot_authorize_current_use() {
+    original::historical_selection().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
+async fn current_consent_original_current_withdrawal_survives_retry_and_reopen() {
+    original::withdrawal().await;
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/current_consent_postgres.sh"]
 async fn current_consent_receiver() {
+    let receiver = setup::connect("ENGRAM_CURRENT_CONSENT_OWNER_URL").await;
+    let roles = receiver.query_one("SELECT pg_has_role(session_user,'engram_app','MEMBER'),pg_has_role(session_user,'engram_consent_receiver','MEMBER')", &[]).await.unwrap();
+    assert!(!roles.get::<_, bool>(0));
+    assert!(roles.get::<_, bool>(1));
     let mut journal = defaults::receiver().await;
     let fixture = defaults::fixture();
     let head = journal

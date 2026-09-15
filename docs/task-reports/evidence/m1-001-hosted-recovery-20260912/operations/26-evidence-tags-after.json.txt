@@ -1,0 +1,40 @@
+{
+  "command": [
+    "git",
+    "ls-remote",
+    "origin",
+    "refs/tags/evidence/M0-011-container-source-241906bf970f",
+    "refs/tags/evidence/M0-011-container-source-0f7db102ff50",
+    "refs/tags/evidence/M0-011-container-source-44835b3be305",
+    "refs/tags/evidence/M0-011-container-source-5257b1a20bf2"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-m1-hosted-closeout-20260912",
+  "started_at": "2026-09-11T22:47:00.009291+00:00",
+  "finished_at": "2026-09-11T22:47:01.181327+00:00",
+  "elapsed_seconds": 1.1719480000028852,
+  "exit_code": 0,
+  "before": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "after": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "git_state_unchanged": true,
+  "recorder_sha256": "1515f178f9c55c67657cd5d3a03efc481f66bd33540cd61fe8392938dfd7bc7e",
+  "outputs": {
+    "stdout": {
+      "path": "26-evidence-tags-after.stdout",
+      "bytes": 388,
+      "sha256": "a5940242e0ead61c04ac7139fe40c9f106a318ecb1eebb09093bc21c5e1b7cdb"
+    },
+    "stderr": {
+      "path": "26-evidence-tags-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

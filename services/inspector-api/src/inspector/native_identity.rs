@@ -132,7 +132,7 @@ async fn read(
     }
     Ok(([("content-type", "application/json")], body).into_response())
 }
-fn map_error(error: world::InspectorWorldError) -> InspectorHttpError {
+pub(super) fn map_error(error: world::InspectorWorldError) -> InspectorHttpError {
     use world::InspectorWorldError as E;
     match error {
         E::OwnerUnavailable => InspectorHttpError::not_configured(),

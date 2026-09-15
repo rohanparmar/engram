@@ -1,0 +1,32 @@
+{
+  "applicability": "DEGRADED",
+  "artifact_count": 37,
+  "capability_count": 1,
+  "clock_count": 2,
+  "contract_version": "1.0.0",
+  "degraded_state": "SENSOR_VIEW_METADATA; COMPLETE_SOURCE_CHANNELS_RETAINED; NO_METRIC_OR_SEMANTIC_QUALIFICATION",
+  "exit_code": 0,
+  "input_sha256": {
+    "docs/contracts/session-manifest.md": "b56bdd2dbc674f3ae6896146d5fc186ab512f0e90f1b8af762438873d4fc0cf0",
+    "examples/session-manifest.json": "5551dc29cff399f01d229043938f06cbe5425b5cde1d7529be1b083ad887b32a",
+    "manifest/session.json": "62e7c07c9c7b766c5113e5fbe789eb1380130ad44eb11a6920baf29359f76b6a",
+    "proto/homewalk/v2/session.proto": "3186b6955a2197b5b60f44d7c61deaeeae420f0ac8ba7b7fb9f625c626baff26",
+    "schemas/privacy-label.schema.json": "f6321b64cea577c463ad4f0a613fd055792abecbfe51fe2e03f53816e6156c4f",
+    "schemas/session-manifest.schema.json": "83804eced27472409e89d759e1551c46698271f5b82adb8db63c9ab654406ee1"
+  },
+  "interruption_count": 0,
+  "manifest_path": "manifest/session.json",
+  "manifest_sha256": "e768b0b232f02c11d6c16e98c9636bbef5aabb49d1c2b3c2a361c9863846cf1f",
+  "media_payload_reads": 0,
+  "model_count": 0,
+  "operation_id": "session-manifest-17d66a1794233585fa98e001",
+  "parent_receipt_sha256": "6d7c6b212121b5cb2404e845a2affeb2d437b57e233c58492c2f933ac98f82f2",
+  "participant_count": 1,
+  "privacy_label": "RESTRICTED",
+  "receipt_sha256": "c3fbc83021a502a60f9e970f19928cf144b491988b43cd9edbe742334882768b",
+  "repository_root": "/private/tmp/homewalk-export-receipts-publication-8f16d1b/native-document-validation/manifest-input",
+  "schema_version": "1.0.0",
+  "session_id": "hw:v2:session:11111111111111111111111111111111:22222222222222222222222222222222",
+  "status": "PASS",
+  "stream_count": 1
+}

@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use crate::homewalk::native_profile::NativeProfile;
 use engram_core::homewalk_native_archive::NativeArchiveLimits;
 use engram_core::homewalk_native_material::NativeMaterialLimits;
 use engram_core::homewalk_native_tree::NativeTreeLimits;
@@ -14,12 +15,296 @@ use super::{
     Error,
 };
 
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent explicit admission flags and version-specific native installation availability"
+)]
+pub(super) struct Receiving {
+    pub allow_aa9_native: bool,
+    pub allow_app_native: bool,
+    pub allow_app_2271d48_native: bool,
+    pub human_teaching_assertions: bool,
+    pub aa9_source_verification: bool,
+    pub app_source_verification: bool,
+    pub app_2271d48_source_verification: bool,
+    pub native_import: Option<ConfiguredNative>,
+    pub personal_source_verification: bool,
+    pub image_teaching: Option<ImageTeaching>,
+    pub image_history: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ReceivingVersion {
+    Original(OriginalReceiving),
+    Aa9(Aa9Receiving),
+    App(AppReceiving),
+    App2271d48(App2271d48Receiving),
+    ImageTeaching(ImageTeachingReceiving),
+    Personal(PersonalReceiving),
+    PersonalHistory(PersonalHistoryReceiving),
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Receiving {
-    pub contract_version: String,
-    pub human_teaching_assertions: bool,
-    pub native_import: Option<Native>,
+struct OriginalReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    native_import: Option<Native>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Aa9Receiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    aa9_source_verification: bool,
+    native_import: Option<Native>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AppReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    aa9_source_verification: bool,
+    app_source_verification: bool,
+    native_import: Option<Native>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "four independent explicit admission opt-ins are required by the closed receiving/v4 contract"
+)]
+struct App2271d48Receiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    aa9_source_verification: bool,
+    app_source_verification: bool,
+    app_2271d48_source_verification: bool,
+    native_import: Option<Native>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ImageTeaching {
+    pub entity_privacy_scope: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "closed v5 retains four independent source flags plus explicit image configuration"
+)]
+struct ImageTeachingReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    aa9_source_verification: bool,
+    app_source_verification: bool,
+    app_2271d48_source_verification: bool,
+    image_teaching: ImageTeaching,
+    native_import: Native,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PersonalReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    personal_source_verification: bool,
+    image_teaching: ImageTeaching,
+    native_import: PersonalNative,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PersonalHistoryReceiving {
+    contract_version: String,
+    human_teaching_assertions: bool,
+    personal_source_verification: bool,
+    image_teaching: ImageTeaching,
+    native_import: PersonalNative,
+    image_history_contract: String,
+}
+
+pub(super) enum ConfiguredNative {
+    Participant(Native),
+    Personal {
+        config: PersonalNative,
+        profile: NativeProfile,
+    },
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PersonalNative {
+    pub document_manifest: Pin,
+    pub document_root: PathBuf,
+    pub evidence_access: Vec<Entry>,
+    pub world_profile: Pin,
+    pub installation: PersonalInstallation,
+    pub limits: Limits,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PersonalInstallation {
+    pub descriptor: Artifact,
+    pub verifier: Artifact,
+    pub export_policy: Artifact,
+    pub personal_policy: Artifact,
+    pub maximum_artifact_bytes: u64,
+}
+
+impl<'de> Deserialize<'de> for Receiving {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keep each closed version's explicit opt-ins visible without shared permissive defaults"
+    )]
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        match ReceivingVersion::deserialize(deserializer)? {
+            ReceivingVersion::Original(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v1" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: false,
+                    allow_app_native: false,
+                    allow_app_2271d48_native: false,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: false,
+                    app_source_verification: false,
+                    app_2271d48_source_verification: false,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
+                    image_teaching: None,
+                    image_history: false,
+                })
+            }
+            ReceivingVersion::Aa9(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v2" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: true,
+                    allow_app_native: false,
+                    allow_app_2271d48_native: false,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: value.aa9_source_verification,
+                    app_source_verification: false,
+                    app_2271d48_source_verification: false,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
+                    image_teaching: None,
+                    image_history: false,
+                })
+            }
+            ReceivingVersion::App(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v3" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: true,
+                    allow_app_native: true,
+                    allow_app_2271d48_native: false,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: value.aa9_source_verification,
+                    app_source_verification: value.app_source_verification,
+                    app_2271d48_source_verification: false,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
+                    image_teaching: None,
+                    image_history: false,
+                })
+            }
+            ReceivingVersion::App2271d48(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v4" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: true,
+                    allow_app_native: true,
+                    allow_app_2271d48_native: true,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: value.aa9_source_verification,
+                    app_source_verification: value.app_source_verification,
+                    app_2271d48_source_verification: value.app_2271d48_source_verification,
+                    native_import: value.native_import.map(ConfiguredNative::Participant),
+                    personal_source_verification: false,
+                    image_teaching: None,
+                    image_history: false,
+                })
+            }
+            ReceivingVersion::ImageTeaching(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v5" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: true,
+                    allow_app_native: true,
+                    allow_app_2271d48_native: true,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: value.aa9_source_verification,
+                    app_source_verification: value.app_source_verification,
+                    app_2271d48_source_verification: value.app_2271d48_source_verification,
+                    image_teaching: Some(value.image_teaching),
+                    image_history: false,
+                    native_import: Some(ConfiguredNative::Participant(value.native_import)),
+                    personal_source_verification: false,
+                })
+            }
+            ReceivingVersion::Personal(value)
+                if value.contract_version == "engram.local-homewalk-receiving/v6" =>
+            {
+                Ok(Self {
+                    allow_aa9_native: false,
+                    allow_app_native: false,
+                    allow_app_2271d48_native: false,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: false,
+                    app_source_verification: false,
+                    app_2271d48_source_verification: false,
+                    personal_source_verification: value.personal_source_verification,
+                    native_import: Some(ConfiguredNative::Personal {
+                        config: value.native_import,
+                        profile: NativeProfile::Personal3def75f,
+                    }),
+                    image_teaching: Some(value.image_teaching),
+                    image_history: false,
+                })
+            }
+            ReceivingVersion::PersonalHistory(value)
+                if matches!(
+                    value.contract_version.as_str(),
+                    "engram.local-homewalk-receiving/v7" | "engram.local-homewalk-receiving/v8"
+                ) && value.image_history_contract
+                    == "engram.homewalk-image-teaching-history/v1" =>
+            {
+                let profile = if value.contract_version == "engram.local-homewalk-receiving/v8" {
+                    NativeProfile::PersonalB830c82
+                } else {
+                    NativeProfile::Personal3def75f
+                };
+                Ok(Self {
+                    allow_aa9_native: false,
+                    allow_app_native: false,
+                    allow_app_2271d48_native: false,
+                    human_teaching_assertions: value.human_teaching_assertions,
+                    aa9_source_verification: false,
+                    app_source_verification: false,
+                    app_2271d48_source_verification: false,
+                    personal_source_verification: value.personal_source_verification,
+                    native_import: Some(ConfiguredNative::Personal {
+                        config: value.native_import,
+                        profile,
+                    }),
+                    image_teaching: Some(value.image_teaching),
+                    image_history: true,
+                })
+            }
+            _ => Err(serde::de::Error::custom(
+                "unsupported local receiving profile",
+            )),
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -124,10 +409,19 @@ pub(super) fn bounded(value: u64, maximum: u64) -> Result<usize, Error> {
 
 impl Limits {
     pub fn checked(&self) -> Result<NativeMaterialLimits, Error> {
+        self.checked_with_corpus(bounded(self.max_corpus_bytes, 67_108_864)?)
+    }
+    pub fn checked_personal(&self) -> Result<NativeMaterialLimits, Error> {
+        if self.max_corpus_bytes != 0 {
+            return Err(Error);
+        }
+        self.checked_with_corpus(0)
+    }
+    fn checked_with_corpus(&self, corpus: usize) -> Result<NativeMaterialLimits, Error> {
         Ok(NativeMaterialLimits {
             max_input_bytes: bounded(self.max_input_bytes, 1_073_741_824)?,
             max_document_bytes: bounded(self.max_document_bytes, 268_435_456)?,
-            max_corpus_bytes: bounded(self.max_corpus_bytes, 67_108_864)?,
+            max_corpus_bytes: corpus,
             archive: NativeArchiveLimits {
                 max_archive_bytes: bounded(self.archive.bytes, 67_108_864)?,
                 max_decoded_bytes: bounded(self.archive.decoded_bytes, 67_108_864)?,

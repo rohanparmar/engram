@@ -23,6 +23,26 @@ pub const ASSESSMENT_VERSION: &str = "engram.homewalk-assessment/v1";
 pub const VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v1";
 /// Exact original producer contract set; see the immutable full pin in C-02.
 pub const NATIVE_PROFILE: &str = "homewalk-fceb11b-native-verification/v1";
+/// Explicit additive source assertion version for the aa9 native profile.
+pub const AA9_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v2";
+/// Exact aa9 producer contract set; it does not upgrade the original decoder.
+pub const AA9_NATIVE_PROFILE: &str = "homewalk-aa9aad6-native-verification/v1";
+/// Explicit unsigned app assertion; previous native profiles retain their decoders.
+pub const APP_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v3";
+/// Fixed app producer contract set, not a claim of source or physical qualification.
+pub const APP_NATIVE_PROFILE: &str = "homewalk-8f16d1b-app-verification/v1";
+/// Explicit unsigned assertion for the separately installed 2271d48 app profile.
+pub const APP_2271D48_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v4";
+/// Fixed 2271d48 producer pairing; the original app decoder remains unchanged.
+pub const APP_2271D48_NATIVE_PROFILE: &str = "homewalk-2271d48-app-verification/v1";
+/// Explicit personal assertion; older participant profiles retain their contracts.
+pub const PERSONAL_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v5";
+/// Personal producer3def with separately pinned validator29ff; no current authority.
+pub const PERSONAL_NATIVE_PROFILE: &str = "homewalk-3def75f-personal-verification/v1";
+/// Exact successor assertion version; the original personal pair stays fixed.
+pub const PERSONAL_B830C82_VERIFICATION_VERSION: &str = "engram.homewalk-source-verification/v6";
+/// Explicit b830 producer pairing, never an arbitrary native revision.
+pub const PERSONAL_B830C82_NATIVE_PROFILE: &str = "homewalk-b830c82-personal-verification/v1";
 /// New required import inputs; existing v1 commands and digests are unchanged.
 pub const VERIFIED_IMPORT_VERSION: &str = "engram.homewalk-import/v2";
 /// SHA-256 prefix for the unchanged receipt message with its digest omitted.
@@ -145,9 +165,68 @@ pub fn decode_verified_import_request(
 pub fn decode_source_verification(
     wire: &[u8],
 ) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_verification_profile(wire, VERIFICATION_VERSION, NATIVE_PROFILE)
+}
+
+/// Decode only the explicitly selected aa9 assertion profile. Shape validity
+/// conveys no source authentication, native execution or current permission.
+///
+/// # Errors
+/// Rejects unknown wire, incomplete identities and any other profile pairing.
+pub fn decode_aa9_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_verification_profile(wire, AA9_VERIFICATION_VERSION, AA9_NATIVE_PROFILE)
+}
+
+/// Decode the explicit unsigned app assertion with separately installed export
+/// provenance. Shape validity grants neither native authenticity nor current access.
+/// # Errors
+/// Rejects other profile pairs, HMAC claims and all incomplete native assertions.
+pub fn decode_app_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_verification_profile(wire, APP_VERIFICATION_VERSION, APP_NATIVE_PROFILE)?;
+    check(
+        value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
+    )?;
+    Ok(value)
+}
+
+/// Decode only the explicit unsigned 2271d48 pairing, without source authority.
+/// # Errors
+/// Rejects other profile pairs, native authentication substitution and invalid wire.
+pub fn decode_app_2271d48_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_verification_profile(
+        wire,
+        APP_2271D48_VERIFICATION_VERSION,
+        APP_2271D48_NATIVE_PROFILE,
+    )?;
+    check(
+        value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
+    )?;
+    Ok(value)
+}
+
+fn decode_verification_profile(
+    wire: &[u8],
+    version: &str,
+    profile: &str,
+) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_verification_with_roles(wire, version, profile, &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+}
+
+fn decode_verification_with_roles(
+    wire: &[u8],
+    version: &str,
+    profile: &str,
+    document_roles: &[i32],
+) -> Result<HomewalkSourceVerification, ContractError> {
     let value: HomewalkSourceVerification = decode_closed(wire)?;
     require(
-        value.contract_version == VERIFICATION_VERSION && value.native_profile == NATIVE_PROFILE,
+        value.contract_version == version && value.native_profile == profile,
         ContractError::UnsupportedContract,
     )?;
     check(opaque_id(&value.source_session_id) && value.imported_revision > 0)?;
@@ -172,15 +251,57 @@ pub fn decode_source_verification(
             && matches!(value.authentication, 1 | 2)
             && value.verified_aspects == [1, 2, 3, 4],
     )?;
-    native_documents(&value)?;
+    native_documents(&value, document_roles)?;
     native_members(&value)?;
     Ok(value)
 }
 
-fn native_documents(value: &HomewalkSourceVerification) -> Result<(), ContractError> {
-    check(value.documents.len() == 10)?;
+/// Decode only the explicit personal assertion, never a participant-mode fallback.
+/// # Errors
+/// Rejects other pairs, HMAC claims, wrong document roles and invalid wire.
+pub fn decode_personal_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_personal_verification(wire, PERSONAL_VERIFICATION_VERSION, PERSONAL_NATIVE_PROFILE)
+}
+
+/// Decode only the separately registered b830 personal assertion.
+/// # Errors
+/// Rejects other pairs, HMAC claims, wrong document roles and invalid wire.
+pub fn decode_personal_b830c82_source_verification(
+    wire: &[u8],
+) -> Result<HomewalkSourceVerification, ContractError> {
+    decode_personal_verification(
+        wire,
+        PERSONAL_B830C82_VERIFICATION_VERSION,
+        PERSONAL_B830C82_NATIVE_PROFILE,
+    )
+}
+
+fn decode_personal_verification(
+    wire: &[u8],
+    version: &str,
+    profile: &str,
+) -> Result<HomewalkSourceVerification, ContractError> {
+    let value = decode_verification_with_roles(
+        wire,
+        version,
+        profile,
+        &[1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13],
+    )?;
+    check(
+        value.authentication == crate::proto::HomewalkNativeAuthentication::NotConfigured as i32,
+    )?;
+    Ok(value)
+}
+
+fn native_documents(
+    value: &HomewalkSourceVerification,
+    roles: &[i32],
+) -> Result<(), ContractError> {
+    check(value.documents.len() == roles.len())?;
     let mut seen = BTreeSet::new();
-    for (document, role) in value.documents.iter().zip(1..=10) {
+    for (document, role) in value.documents.iter().zip(roles.iter().copied()) {
         check(
             document.role == role && document.exact_sha256.len() == 32 && document.byte_count > 0,
         )?;

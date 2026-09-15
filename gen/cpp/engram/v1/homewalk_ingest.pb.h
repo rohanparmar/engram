@@ -188,6 +188,9 @@ enum HomewalkNativeDocumentRole : int {
   HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT = 8,
   HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT = 9,
   HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT = 10,
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_POLICY = 11,
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_EXPORT = 12,
+  HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_PRIVACY_EXPORT = 13,
   HomewalkNativeDocumentRole_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   HomewalkNativeDocumentRole_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -198,11 +201,11 @@ extern const uint32_t HomewalkNativeDocumentRole_internal_data_[];
 inline constexpr HomewalkNativeDocumentRole HomewalkNativeDocumentRole_MIN =
     static_cast<HomewalkNativeDocumentRole>(0);
 inline constexpr HomewalkNativeDocumentRole HomewalkNativeDocumentRole_MAX =
-    static_cast<HomewalkNativeDocumentRole>(10);
+    static_cast<HomewalkNativeDocumentRole>(13);
 [[nodiscard]] inline bool HomewalkNativeDocumentRole_IsValid(int value) {
-  return 0 <= value && value <= 10;
+  return 0 <= value && value <= 13;
 }
-inline constexpr int HomewalkNativeDocumentRole_ARRAYSIZE = 10 + 1;
+inline constexpr int HomewalkNativeDocumentRole_ARRAYSIZE = 13 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 HomewalkNativeDocumentRole_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(HomewalkNativeDocumentRole) {
@@ -217,7 +220,7 @@ template <typename T>
 }
 template <>
 [[nodiscard]] inline const ::std::string& HomewalkNativeDocumentRole_Name(HomewalkNativeDocumentRole value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<HomewalkNativeDocumentRole_descriptor, 0, 10>(
+  return ::google::protobuf::internal::NameOfDenseEnum<HomewalkNativeDocumentRole_descriptor, 0, 13>(
       static_cast<int>(value));
 }
 [[nodiscard]] inline bool HomewalkNativeDocumentRole_Parse(

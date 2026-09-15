@@ -3,6 +3,7 @@ import {
   openNativeIdentityReport,
   openNativeMeasurementReport,
   readNativeSourceEvidence,
+  readNativeHumanTeaching,
 } from "./client.js";
 
 class CliError extends Error {
@@ -15,15 +16,18 @@ class CliError extends Error {
 function argumentsForRead(args) {
   const [operation, ...options] = args;
   const evidenceRead = operation === "evidence";
+  const teachingRead = operation === "teaching";
   if (
-    !["identity", "measurements", "evidence"].includes(operation) ||
-    options.length !== (evidenceRead ? 8 : 4)
+    !["identity", "measurements", "evidence", "teaching"].includes(operation) ||
+    options.length !== (evidenceRead ? 8 : teachingRead ? 6 : 4)
   ) {
     throw new CliError("INVALID_ARGUMENTS");
   }
   const allowed = evidenceRead
     ? ["--api", "--import", "--event", "--ordinal"]
-    : ["--api", "--import"];
+    : teachingRead
+      ? ["--api", "--import", "--assertion"]
+      : ["--api", "--import"];
   const values = new Map();
   for (let index = 0; index < options.length; index += 2) {
     const key = options[index];
@@ -60,15 +64,18 @@ function argumentsForRead(args) {
   ) {
     throw new CliError("INVALID_ARGUMENTS");
   }
-  const eventId = values.get("--event");
+  const eventId = values.get(teachingRead ? "--assertion" : "--event");
   const ordinal = values.get("--ordinal");
   if (
-    evidenceRead &&
-    (!/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+    (evidenceRead || teachingRead) &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
       eventId ?? "",
-    ) ||
-      !/^(0|[1-9][0-9]{0,2})$/.test(ordinal ?? "") ||
-      Number(ordinal) > 255)
+    )
+  )
+    throw new CliError("INVALID_ARGUMENTS");
+  if (
+    evidenceRead &&
+    (!/^(0|[1-9][0-9]{0,2})$/.test(ordinal ?? "") || Number(ordinal) > 255)
   )
     throw new CliError("INVALID_ARGUMENTS");
   return { operation, base: url.origin, importId, eventId, ordinal };
@@ -137,7 +144,9 @@ async function main() {
             token,
             evidenceToken,
           )
-        : await read(base, importId, token);
+        : operation === "teaching"
+          ? await readNativeHumanTeaching(base, importId, eventId, token)
+          : await read(base, importId, token);
   } catch {
     // Upstream errors can contain URLs or response bytes. Never print them.
     throw new CliError("READ_UNAVAILABLE");

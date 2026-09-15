@@ -63,6 +63,8 @@ const HOMEWALK_PROFILE_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_FILE";
 const HOMEWALK_PROFILE_SHA256: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_PROFILE_SHA256";
 const HOMEWALK_RECEIVING_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_FILE";
 const HOMEWALK_RECEIVING_SHA256: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_SHA256";
+const NATIVE_IDENTITY_WRITER_FILE: &str = "ENGRAM_HUB_LOCAL_NATIVE_IDENTITY_WRITER_FILE";
+const NATIVE_IDENTITY_WRITER_SHA256: &str = "ENGRAM_HUB_LOCAL_NATIVE_IDENTITY_WRITER_SHA256";
 const MAX_SOURCE_POLICY_BYTES: u64 = 1_048_576;
 const GRPC_BIND: &str = "ENGRAM_HUB_LOCAL_GRPC_BIND";
 const HTTP_BIND: &str = "ENGRAM_HUB_LOCAL_HTTP_BIND";
@@ -110,6 +112,7 @@ struct Config {
     source_policy_file: Option<SourcePolicyFile>,
     homewalk_profile: Option<SourcePolicyFile>,
     homewalk_receiving: Option<SourcePolicyFile>,
+    native_identity_writer: Option<SourcePolicyFile>,
     grpc_bind: SocketAddr,
     http_bind: SocketAddr,
     scope: TrustedEventScope,
@@ -169,6 +172,8 @@ impl Config {
             HOMEWALK_PROFILE_SHA256,
             HOMEWALK_RECEIVING_FILE,
             HOMEWALK_RECEIVING_SHA256,
+            NATIVE_IDENTITY_WRITER_FILE,
+            NATIVE_IDENTITY_WRITER_SHA256,
         ] {
             let value = std::env::var_os(name)
                 .map(std::ffi::OsString::into_string)
@@ -188,6 +193,10 @@ impl Config {
         let source_policy_file = source_policy_file(&mut read)?;
         let homewalk_profile = homewalk_profile_file(&mut read)?;
         let homewalk_receiving = receiving_profile_file(&mut read)?;
+        let native_identity_writer = identity_writer_profile_file(&mut read)?;
+        if native_identity_writer.is_some() && homewalk_receiving.is_none() {
+            return Err("Native identity writer requires explicit Homewalk receiving".to_owned());
+        }
         if homewalk_receiving.is_some() && homewalk_profile.is_none() {
             return Err(
                 "Homewalk receiving requires an explicit pinned Homewalk profile".to_owned(),
@@ -217,6 +226,12 @@ impl Config {
         .map_err(|_| "trusted local sync Scope requires UUIDv7 identities".to_owned())?;
         let workload_tls = workload_tls_config(&mut read)?;
         let evidence = evidence_config(&mut read)?;
+        if native_identity_writer.is_some() && !matches!(&evidence, Some(EvidenceConfig::Local(_)))
+        {
+            return Err(
+                "Native identity writer requires an explicit local MCAP catalog".to_owned(),
+            );
+        }
         let evidence_upload = evidence_upload_config(&mut read)?;
         let backpressure =
             backpressure_config(&mut read, workload_tls.is_some(), evidence_upload.is_some())?;
@@ -225,6 +240,7 @@ impl Config {
             source_policy_file,
             homewalk_profile,
             homewalk_receiving,
+            native_identity_writer,
             grpc_bind,
             http_bind,
             scope,
@@ -430,7 +446,7 @@ fn validate_evidence_http_capability(capability: &str) -> Result<(), String> {
 
 #[tokio::main]
 async fn main() {
-    if let Err(message) = run().await {
+    if let Err(message) = Box::pin(run()).await {
         eprintln!("{message}");
         std::process::exit(1);
     }
@@ -445,7 +461,7 @@ async fn run() -> Result<(), String> {
     let policy = local_source_admission_policy(config.source_policy_file.as_ref())?;
     let policy_bytes = policy.exact_bytes().to_vec();
     let context = load_homewalk_context(&config)?;
-    let receiving = if let Some(pin) = &config.homewalk_receiving {
+    let mut receiving = if let Some(pin) = &config.homewalk_receiving {
         Some(
             LocalReceivingStartup::from_pinned_file(
                 &pin.path,
@@ -462,6 +478,30 @@ async fn run() -> Result<(), String> {
     } else {
         None
     };
+    if let Some(pin) = &config.native_identity_writer {
+        use std::fmt::Write as _;
+        let digest = pin
+            .sha256
+            .iter()
+            .fold(String::with_capacity(64), |mut text, byte| {
+                let _ = write!(text, "{byte:02x}");
+                text
+            });
+        receiving = Some(
+            receiving
+                .take()
+                .ok_or_else(|| "Native identity writer requires Homewalk receiving".to_owned())?
+                .with_native_identity_writer(
+                    &pin.path,
+                    &digest,
+                    context.as_ref().ok_or_else(|| {
+                        "Native identity writer requires a source profile".to_owned()
+                    })?,
+                )
+                .await
+                .map_err(|error| error.to_string())?,
+        );
+    }
     let mut homewalk_store = build_homewalk_store(&config, &policy_bytes, context).await?;
     let registrations = adapter_schema_registrations();
     let sink = SiteEventBatchSink::open_local_candidate(
@@ -639,6 +679,22 @@ fn receiving_profile_file(
     })
     .map_err(|_| {
         "Homewalk receiving requires a bounded absolute path and exact SHA-256 together".to_owned()
+    })
+}
+
+fn identity_writer_profile_file(
+    read: &mut impl FnMut(&str) -> Option<String>,
+) -> Result<Option<SourcePolicyFile>, String> {
+    source_policy_file(&mut |name| {
+        read(if name == SOURCE_POLICY_FILE {
+            NATIVE_IDENTITY_WRITER_FILE
+        } else {
+            NATIVE_IDENTITY_WRITER_SHA256
+        })
+    })
+    .map_err(|_| {
+        "Native identity writer requires a bounded absolute path and exact SHA-256 together"
+            .to_owned()
     })
 }
 

@@ -15,6 +15,7 @@ from engram.v1.homewalk_demo_pb2 import (
     HomewalkImportRequest,
     HomewalkImportReceipt,
     HomewalkImportPhase,
+    HomewalkEntityMapping,
     HomewalkReviewReceipt,
     HOMEWALK_REVIEW_DECISION_CONFIRM_NEW,
     HOMEWALK_REVIEW_DECISION_CONFIRM_SAME,
@@ -109,6 +110,44 @@ def decode_review_receipt(wire: bytes) -> HomewalkReviewReceipt:
     return review
 
 
+def decode_entity_mapping(wire: bytes) -> HomewalkEntityMapping:
+    """Check the existing mapping projection shape, never identity or read authority."""
+    mapping = _decode_closed(wire, HomewalkEntityMapping)
+    _entity_mapping(mapping)
+    return mapping
+
+
+def _entity_mapping(mapping):
+    _require(
+        mapping.mapping_version == IDENTITY_VERSION
+        and _opaque_id(mapping.producer_namespace)
+        and _opaque_id(mapping.external_candidate_id)
+        and _uuid_v7(mapping.observed_entity_id)
+        and _uuid_v7(mapping.identity_hypothesis_id)
+        and _uuid_v7(mapping.mapping_receipt_event_id)
+        and (
+            not mapping.supersedes_mapping_receipt_event_id
+            or (
+                _uuid_v7(mapping.supersedes_mapping_receipt_event_id)
+                and mapping.supersedes_mapping_receipt_event_id != mapping.mapping_receipt_event_id
+            )
+        )
+        and (not mapping.alternative_entity_ids or _ids(mapping.alternative_entity_ids))
+        and _ids(mapping.source_event_ids)
+        and _ids(mapping.review_event_ids)
+    )
+    if mapping.resolution in (
+        HOMEWALK_REVIEW_DECISION_CONFIRM_NEW,
+        HOMEWALK_REVIEW_DECISION_REJECT,
+    ):
+        _require(not mapping.alternative_entity_ids)
+    else:
+        _require(
+            mapping.resolution
+            in (HOMEWALK_REVIEW_DECISION_CONFIRM_SAME, HOMEWALK_REVIEW_DECISION_UNRESOLVED)
+        )
+
+
 def decode_import_receipt(
     wire: bytes, expected: ValidatedImportRequest, scope
 ) -> HomewalkImportReceipt:
@@ -176,38 +215,18 @@ def _receipt_effects(receipt, request):
     previous = None
     mapped_reviews = set()
     for mapping in receipt.entity_mappings:
+        _entity_mapping(mapping)
         key = (mapping.producer_namespace, mapping.external_candidate_id)
         _require(
-            mapping.mapping_version == IDENTITY_VERSION
-            and all(_opaque_id(value) for value in key)
-            and (previous is None or previous < key)
-            and _uuid_v7(mapping.observed_entity_id)
-            and _uuid_v7(mapping.identity_hypothesis_id)
-            and _uuid_v7(mapping.mapping_receipt_event_id)
-            and (
-                not mapping.supersedes_mapping_receipt_event_id
-                or (
-                    _uuid_v7(mapping.supersedes_mapping_receipt_event_id)
-                    and mapping.supersedes_mapping_receipt_event_id
-                    != mapping.mapping_receipt_event_id
-                )
-            )
-            and (not mapping.alternative_entity_ids or _ids(mapping.alternative_entity_ids))
-            and _ids(mapping.source_event_ids)
-            and _ids(mapping.review_event_ids)
+            (previous is None or previous < key)
             and set(mapping.source_event_ids) <= set(receipt.accepted_event_ids)
             and set(mapping.review_event_ids) <= set(request.review_receipt_event_ids)
         )
-        if mapping.resolution == p.HOMEWALK_REVIEW_DECISION_CONFIRM_NEW:
-            _require(not mapping.alternative_entity_ids)
-        elif mapping.resolution == p.HOMEWALK_REVIEW_DECISION_CONFIRM_SAME:
-            pass
-        elif mapping.resolution == p.HOMEWALK_REVIEW_DECISION_UNRESOLVED:
+        if mapping.resolution in (
+            p.HOMEWALK_REVIEW_DECISION_UNRESOLVED,
+            p.HOMEWALK_REVIEW_DECISION_REJECT,
+        ):
             _require(not complete)
-        elif mapping.resolution == p.HOMEWALK_REVIEW_DECISION_REJECT:
-            _require(not complete and not mapping.alternative_entity_ids)
-        else:
-            raise ContractError("invalid_argument")
         previous = key
         mapped_reviews.update(mapping.review_event_ids)
     if receipt.HasField("failure"):

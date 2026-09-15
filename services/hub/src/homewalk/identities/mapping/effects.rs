@@ -1,5 +1,6 @@
 //! Signed mapping effects and 0033 indexes, composing optional canonical Claims.
 
+mod correction;
 mod current;
 mod human_existing;
 
@@ -61,6 +62,8 @@ impl NativeIdentityMappingOwner {
                         Some(new_id(tx).await?)
                     },
                     merge: None,
+                    split: None,
+                    supersedes: None,
                 },
             )
         };
@@ -124,6 +127,9 @@ impl NativeIdentityMappingOwner {
             input.assessment_id.as_bytes().to_vec(),
             input.review_id.as_bytes().to_vec(),
         ];
+        if !effect.supersedes_mapping_receipt_event_id.is_empty() {
+            parents.push(effect.supersedes_mapping_receipt_event_id.clone());
+        }
         parents.sort();
         let envelope = EventEnvelope {
             event_id: id.as_bytes().to_vec(),
@@ -206,10 +212,10 @@ impl NativeIdentityMappingOwner {
         let batch = Uuid::from_slice(&candidate.candidate_batch_event_id)
             .map_err(|_| Error::InvalidEnvelope)?;
         tx.execute("INSERT INTO engram.homewalk_identity_reviews
-            (mapping_event_id,tenant_id,site_id,purpose,purpose_scope,identity_id,candidate_batch_event_id,external_candidate_id,candidate_sha256,assessment_event_id,review_event_id,hypothesis_id,resolution_id)
-            VALUES($1,$2,$3,$4,ARRAY[$4::text],$5,$6,$7,$8,$9,$10,$11,$12)",
+            (mapping_event_id,tenant_id,site_id,purpose,purpose_scope,identity_id,candidate_batch_event_id,external_candidate_id,candidate_sha256,assessment_event_id,review_event_id,hypothesis_id,resolution_id,compensation_split_id,supersedes_mapping_event_id)
+            VALUES($1,$2,$3,$4,ARRAY[$4::text],$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
             &[&id,&self.context.tenant_id(),&self.context.site_id(),&self.context.purpose(),&ids.identity,&batch,
-                &candidate.external_candidate_id,&candidate.candidate_sha256,&input.assessment_id,&input.review_id,&ids.hypothesis,&ids.resolution])
+                &candidate.external_candidate_id,&candidate.candidate_sha256,&input.assessment_id,&input.review_id,&ids.hypothesis,&ids.resolution,&ids.split,&ids.supersedes])
             .await.map_err(|_| Error::Database)?;
         Ok(())
     }
@@ -240,6 +246,8 @@ impl NativeIdentityMappingOwner {
             } else {
                 Some(Uuid::from_slice(&actual.entity_merge_id).map_err(|_| Error::Database)?)
             },
+            split: row.get(8),
+            supersedes: row.get(9),
         };
         let reference = input
             .declaration
@@ -252,8 +260,7 @@ impl NativeIdentityMappingOwner {
             || row.get::<_, String>(3) != reference.external_candidate_id
             || row.get::<_, Vec<u8>>(4) != reference.candidate_sha256
             || row.get::<_, Uuid>(5) != input.assessment_id
-            || row.get::<_, Option<Uuid>>(8).is_some()
-            || row.get::<_, Option<Uuid>>(9).is_some()
+            || ids.supersedes.is_some() == input.review.supersedes_review_event_id.is_empty()
         {
             return Err(Error::AccessDenied);
         }
@@ -340,6 +347,9 @@ fn effect(
             .resolution
             .map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
         entity_merge_id: ids.merge.map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
-        ..Default::default()
+        compensation_split_id: ids.split.map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
+        supersedes_mapping_receipt_event_id: ids
+            .supersedes
+            .map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
     }
 }

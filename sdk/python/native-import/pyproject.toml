@@ -10,11 +10,13 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-dependencies = ["protobuf==7.36.1"]
+dependencies = ["protobuf==7.36.1", "blake3==1.0.9", "cryptography==50.0.1"]
 classifiers = ["Private :: Do Not Upload"]
 
 [project.scripts]
 engram-import = "engram.homewalk_client_cli:main"
+engram-evidence = "engram.homewalk_source_evidence_cli:main"
+engram-memory = "engram.homewalk_memory_cli:main"
 
 [tool.uv.build-backend]
 module-name = "engram"

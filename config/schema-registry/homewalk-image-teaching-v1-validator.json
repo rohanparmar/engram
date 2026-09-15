@@ -1,0 +1,40 @@
+{
+  "validator_bundle": "engram.homewalk-human-image-teaching/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION_OR_QUALIFICATION",
+  "descriptor": "proto/compatibility/draft-baselines/0019-homewalk-image-teaching.binpb",
+  "descriptor_sha256": "49482d93bcf1bdba8ec577945c4f22ec65d5ace568a083e8fa636bc7dac1b914",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.human.image.teaching.asserted",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkHumanImageTeaching",
+      "schema_version": "homewalk-human-image-teaching-v1",
+      "required_source_role": "HUMAN"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-closed-field-path-preflight-v1-including-whole-payload",
+    "closed-protobuf-known-field-equality-v1",
+    "explicit-create-or-select-for-both-typed-endpoints-v1",
+    "exact-source-selector-original-image-hashes-and-dimensions-v1",
+    "explicit-world-validity-and-microsecond-alias-validity-v1",
+    "present-finite-zero-inclusive-human-prior-and-image-points-v1"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_occurrences_including_nested": 4096,
+    "message_nesting_depth": 8,
+    "individual_string_or_bytes": 256
+  },
+  "owner_checks_required_separately": [
+    "complete-new-HUMAN-signed-Event-and-current-Review-admission",
+    "original-registries-integrity-source-policy-and-canonical-actor",
+    "SOURCE_VERIFIED-request-hash-and-current-import-controller",
+    "exactly-one-original-RGB-match-inside-retained-source-selector",
+    "unchanged-original-clocks-uncertainty-and-frame-lineage",
+    "explicit-OBJECT_INSTANCE-and-PLACE-canonical-Entity-alias-effects",
+    "atomic-HUMAN-PROPOSED-Claim-and-DERIVED_FROM-correlation",
+    "current-consent-source-policy-catalog-and-final-transaction-rechecks",
+    "read-existing-only-without-state-repair-and-current-memory-permission",
+    "no-MODEL-AR-or-independent-root-fabrication-no-qualified-observation"
+  ]
+}

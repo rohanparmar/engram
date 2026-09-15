@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v3.schema.json",
+  "title": "Explicit local Homewalk receiving startup v3",
+  "$comment": "Adds separately selected unsigned app source admission and native installation. Existing source registrations, policies, consent and qualification are unchanged; the complete v1 nested native inputs and current owner checks remain required.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "human_teaching_assertions",
+    "aa9_source_verification",
+    "app_source_verification"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.local-homewalk-receiving/v3"
+    },
+    "human_teaching_assertions": {
+      "type": "boolean"
+    },
+    "aa9_source_verification": {
+      "type": "boolean"
+    },
+    "native_import": {
+      "anyOf": [
+        {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/native"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "app_source_verification": {
+      "type": "boolean"
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "human_teaching_assertions": {
+          "const": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "aa9_source_verification": {
+          "const": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "app_source_verification": {
+          "const": true
+        }
+      }
+    },
+    {
+      "required": ["native_import"],
+      "properties": {
+        "native_import": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/native"
+        }
+      }
+    }
+  ]
+}

@@ -160,7 +160,50 @@ def decode_observation_measurement(wire):
 # Closed paths, including canonical imported types, checked before decoding.
 # An int is a scalar wire kind; a string names a nested message node.
 _FIELDS = {
+    "personal_verification": {
+        **{tag: 2 for tag in (1, 2, 4, 6, *range(9, 17))},
+        3: "artifact_version",
+        5: 0,
+        7: 0,
+        8: "native_document",
+        17: 0,
+        18: "native_member",
+        19: "packed_enum",
+        20: "artifact_version",
+    },
+    "native_document": {1: 0, 2: "selection", 3: 2, 4: 0},
+    "native_member": {1: "selection", 2: 2, 3: 2, 4: 0},
     # A separate public decoder owns this new root; all old roots stay closed.
+    "image_correction": {
+        1: 2,
+        2: "scope",
+        3: 2,
+        4: 2,
+        5: 2,
+        6: 2,
+        7: "normal_location_correction",
+        8: "interval",
+        9: 1,
+        10: 2,
+    },
+    "normal_location_correction": {1: 2, 2: 2, 3: "entity_value"},
+    "entity_value": {1: 2},
+    "image_teaching": {
+        1: 2,
+        2: "scope",
+        3: 2,
+        4: 2,
+        5: "teaching_image",
+        6: "image_entity_intent",
+        7: "image_entity_intent",
+        8: "interval",
+        9: 1,
+        10: 2,
+    },
+    "teaching_image": {1: "selection", 2: 2, 3: 2, 4: 2, 5: 0, 6: 0},
+    "image_entity_intent": {1: "named_image_entity", 2: 2, 3: "image_point"},
+    "named_image_entity": {1: 2, 2: "interval"},
+    "image_point": {1: 1, 2: 1},
     "human_teaching_assertion": {1: 2, 2: "teaching", 3: 1},
     "declaration": {1: 2, 2: "candidate", 3: 0, 4: 0, 5: 2, 6: "selection"},
     "effect": {
@@ -232,6 +275,9 @@ def _preflight(wire, node):
         while position < len(data):
             count += 1
             _require(count <= 4096)
+            if node == "packed_enum":
+                _, position = varint(data, position)
+                continue
             key, position = varint(data, position)
             definition = _FIELDS[node].get(key >> 3)
             _require(definition is not None)

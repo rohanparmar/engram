@@ -92,7 +92,7 @@ pub async fn admit_source(
     )
     .unwrap();
     let mut ledger = SiteEventLedger::open_local_candidate(
-        &std::env::var("ENGRAM_CURRENT_CONSENT_OWNER_URL").unwrap(),
+        &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
         SiteEventContext::new(
             id("tenant_id"),
             id("site_id"),

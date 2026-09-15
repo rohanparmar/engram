@@ -10,13 +10,13 @@ import zipfile
 
 from generate_fixtures import message, uuid
 from generate_ingest import verification
-from generate_native_composition import document, fixtures, sha
+from generate_native_composition import build, document, fixtures, sha
 from generate_native_access_receipts import rehash
 from generate_native_seal import receipts
 from generate_native_archive import archive as encode_archive, fixed_literals
 from generate_native_index_vectors import canonical, seal as seal_index
 from generate_native_manifest import receipt as manifest_receipt, seal as seal_manifest
-from generate_native_tree import digest, leaf_fields, rebuild, root
+from generate_native_tree import KINDS, digest, leaf_fields, rebuild, root
 
 OUTPUT = (
     Path(__file__).resolve().parents[2] / "specs/homewalk-demo/v1/fixtures/native-material.json"
@@ -34,6 +34,16 @@ def assertion(bundle, artifact_path=None):
     verified = json.loads(docs["PACKAGE_VERIFICATION_RECEIPT"])
     path = artifact_path or bundle["member_paths"]["evidence"]
     entry = next(entry for entry in index["entries"] if entry["path"] == path)
+    artifact_id = entry["artifact_id"]
+    if entry["kind"] == "EVIDENCE_LOG":
+        (artifact,) = (
+            item
+            for item in manifest["artifacts"]
+            if item["role"] == "EVIDENCE_LOG"
+            and item["sha256"] == entry["content_sha256"]
+            and item["size_bytes"] == entry["uncompressed_size_bytes"]
+        )
+        artifact_id = artifact["artifact_id"]
     fields = verification() | {
         4: [manifest["session_id"]],
         6: [bytes.fromhex(sha(docs["ARCHIVE"]))],
@@ -61,7 +71,7 @@ def assertion(bundle, artifact_path=None):
             message(
                 {
                     1: [message({1: [uuid(1)], 2: [0]})],
-                    2: [entry["artifact_id"]],
+                    2: [artifact_id],
                     3: [bytes.fromhex(entry["content_sha256"])],
                     4: [entry["uncompressed_size_bytes"]],
                 }
@@ -95,21 +105,38 @@ def changed_privacy(bundle, path, replacement, *, indexed_artifact_privacy=None)
     for key in path[:-1]:
         target = target[key]
     target[path[-1]] = replacement
+    return changed_manifest(bundle, value, indexed_artifact_privacy=indexed_artifact_privacy)
+
+
+def changed_manifest(
+    bundle, value, *, indexed_artifact_privacy=None, index_overrides=None, member_replacements=None
+):
+    """Rebuild a synthetic counterexample with an explicitly supplied manifest.
+
+    Caller owns changed declarations and explicitly replaced members. All other
+    members remain exact. These new Engram bytes never claim producer execution.
+    """
+    bundle = copy.deepcopy(bundle)
+    value = copy.deepcopy(value)
+    docs = [base64.b64decode(item["base64"]) for item in bundle["documents"]]
     seal_manifest(value)
     manifest_raw = (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
     with zipfile.ZipFile(io.BytesIO(docs[0])) as archive:
         members = {p: archive.read(p) for p in archive.namelist()}
+    for old_path, (new_path, raw) in (member_replacements or {}).items():
+        del members[old_path]
+        members[new_path] = raw
     members["manifest/session.json"] = manifest_raw
     tree, projection, index = json.loads(docs[5]), json.loads(docs[6]), json.loads(docs[2])
+    for entry in index["entries"]:
+        entry.update((index_overrides or {}).get(entry["path"], {}))
     if indexed_artifact_privacy is not None:
         # A lower package default permits this entry intrinsically; only the
         # manifest-to-selected-index-member guard should reject a downgrade.
         index["privacy_label"] = "CONFIDENTIAL"
         projection["build_request"]["privacy_label"] = "CONFIDENTIAL"
         selected_entry = next(
-            entry
-            for entry in index["entries"]
-            if entry["path"] == bundle["member_paths"]["evidence"]
+            entry for entry in index["entries"] if entry["path"] == bundle["member_paths"]["stream"]
         )
         selected_entry["privacy_label"] = indexed_artifact_privacy
     leaves = tree["leaves"]
@@ -117,6 +144,28 @@ def changed_privacy(bundle, path, replacement, *, indexed_artifact_privacy=None)
     leaves[manifest_leaf].update(content_sha256=sha(manifest_raw), length_bytes=len(manifest_raw))
     leaves[manifest_leaf]["leaf_sha256"] = digest("leaf", leaf_fields(leaves[manifest_leaf], True))
     projection["leaf_bindings"][manifest_leaf]["length_bytes"] = len(manifest_raw)
+    if member_replacements:
+        for leaf, binding in zip(leaves, projection["leaf_bindings"], strict=True):
+            old_path = binding["member_path"]
+            if old_path in member_replacements:
+                new_path, raw = member_replacements[old_path]
+                binding.update(member_path=new_path, length_bytes=len(raw))
+                leaf.update(
+                    content_sha256=sha(raw),
+                    length_bytes=len(raw),
+                    logical_id=leaf["logical_id"].rsplit("/", 1)[0] + "/" + sha(raw),
+                )
+            if "parent_sha256" in (index_overrides or {}).get(old_path, {}):
+                leaf["parent_sha256"] = index_overrides[old_path]["parent_sha256"]
+            leaf["leaf_sha256"] = digest("leaf", leaf_fields(leaf, True))
+        ordered = sorted(
+            zip(leaves, projection["leaf_bindings"], strict=True),
+            key=lambda pair: (KINDS.index(pair[0]["kind"]), pair[0]["logical_id"]),
+        )
+        leaves = [leaf for leaf, _ in ordered]
+        projection["leaf_bindings"] = [binding for _, binding in ordered]
+        for leaf_index, binding in enumerate(projection["leaf_bindings"]):
+            binding["leaf_index"] = leaf_index
     content_root = root(leaves[:-1], "content-root")
     final_raw = canonical({"content_root_sha256": content_root, "status": "PASS"})
     old_final = projection["leaf_bindings"][-1]["member_path"]
@@ -222,6 +271,7 @@ def cases(base):
 
     fields, member = assertion(base)
     add("base", base)
+    add("native-evidence-log-without-artifact-duplicate", build(duplicate_stream_artifact=False))
     other = copy.deepcopy(base["other_scope"])
     other["scope_name"] = "other"
     add("independent-other-scope", other)

@@ -20,7 +20,7 @@ pub(super) fn reviewed_policy(actors: &[Uuid; 5]) -> SourceAdmissionPolicySnapsh
         .unwrap()
 }
 
-async fn reviewed_fixture() -> (
+pub(super) async fn reviewed_fixture() -> (
     String,
     tokio_postgres::Client,
     [Uuid; 5],

@@ -267,6 +267,149 @@ export async function openNativeIdentityReport(
   );
 }
 
+export function validateNativeHumanTeaching(
+  payload,
+  expectedImport = null,
+  expectedAssertion = null,
+) {
+  measurementObject(
+    payload,
+    [
+      "contract_version",
+      "import_id",
+      "assertion_event_id",
+      "claim_id",
+      "subject_entity_id",
+      "predicate",
+      "place_entity_id",
+      "claim_status",
+      "proposer_type",
+      "source_event_id",
+      "proposed_by_actor_id",
+      "valid_from",
+      "valid_until",
+      "recorded_at",
+      "initial_confidence",
+      "initial_confidence_ieee754_hex",
+      "independently_observed",
+      "source_evidence",
+    ],
+    "Native HUMAN teaching",
+  );
+  if (
+    payload.contract_version !== "engram.native-human-teaching-read/draft-v1" ||
+    payload.predicate !== "normal_location" ||
+    payload.claim_status !== "PROPOSED" ||
+    payload.proposer_type !== "HUMAN" ||
+    payload.independently_observed !== false
+  )
+    throw new Error(
+      "Native teaching must remain an attributed HUMAN PROPOSED Claim.",
+    );
+  for (const field of [
+    "import_id",
+    "assertion_event_id",
+    "claim_id",
+    "subject_entity_id",
+    "place_entity_id",
+    "source_event_id",
+    "proposed_by_actor_id",
+  ])
+    measurementUuid(payload[field], field);
+  if (
+    (expectedImport && payload.import_id !== expectedImport) ||
+    (expectedAssertion && payload.assertion_event_id !== expectedAssertion) ||
+    payload.source_event_id !== payload.assertion_event_id
+  )
+    throw new Error(
+      "Native teaching source correlation does not match the request.",
+    );
+  const start = measurementTime(payload.valid_from, "Teaching valid_from");
+  if (
+    payload.valid_until !== null &&
+    measurementTime(payload.valid_until, "Teaching valid_until") <= start
+  )
+    throw new Error("Teaching valid interval is empty or reversed.");
+  measurementTime(payload.recorded_at, "Teaching recorded_at");
+  if (
+    typeof payload.initial_confidence !== "number" ||
+    !Number.isFinite(payload.initial_confidence) ||
+    payload.initial_confidence < 0 ||
+    payload.initial_confidence > 1
+  )
+    throw new Error("Teaching must retain a finite HUMAN prior in [0,1].");
+  if (
+    typeof payload.initial_confidence_ieee754_hex !== "string" ||
+    !/^[0-9a-f]{16}$/.test(payload.initial_confidence_ieee754_hex)
+  )
+    throw new Error("Teaching must retain the exact HUMAN prior bits.");
+  const prior = new DataView(new ArrayBuffer(8));
+  prior.setBigUint64(0, BigInt(`0x${payload.initial_confidence_ieee754_hex}`));
+  // JSON number serialization may collapse signed zero; the hex retains that sign.
+  if (prior.getFloat64(0) !== payload.initial_confidence)
+    throw new Error("Teaching prior bits and numeric value disagree.");
+  const selections = array(payload.source_evidence, "source_evidence");
+  if (selections.length === 0 || selections.length > 256)
+    throw new Error(
+      "Teaching source evidence exceeds its bounded selection limit.",
+    );
+  const seen = new Set();
+  for (const selection of selections) {
+    measurementObject(
+      selection,
+      ["event_id", "reference_ordinal", "evidence_path"],
+      "Teaching evidence",
+    );
+    measurementUuid(selection.event_id, "Teaching source Event");
+    const ordinal = selection.reference_ordinal;
+    const key = `${selection.event_id}/${ordinal}`;
+    if (
+      !Number.isInteger(ordinal) ||
+      ordinal < 0 ||
+      ordinal > 255 ||
+      seen.has(key) ||
+      selection.evidence_path !==
+        `/v1/homewalk/imports/${payload.import_id}/evidence/${key}`
+    )
+      throw new Error(
+        "Teaching evidence must be an exact unique import-bound selection.",
+      );
+    seen.add(key);
+  }
+  return payload;
+}
+
+export async function readNativeHumanTeaching(
+  apiBase,
+  importId,
+  assertionId,
+  capability,
+  fetcher = globalThis.fetch,
+  signal = null,
+) {
+  const token = requireCapability(capability, "Memory Inspector");
+  const id = requireUuid(importId, "Import ID");
+  const assertion = requireUuid(assertionId, "HUMAN assertion Event ID");
+  const url = apiUrl(
+    apiBase,
+    `/v1/homewalk/imports/${id}/human-teachings/${assertion}`,
+  );
+  const deadline = AbortSignal.timeout(35_000);
+  return validateNativeHumanTeaching(
+    await nativeSourceJson(fetcher, url.href, {
+      headers: {
+        Accept: "application/json",
+        [MEMORY_CAPABILITY_HEADER]: token,
+      },
+      cache: "no-store",
+      redirect: "error",
+      signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+    }),
+    id,
+    assertion,
+  );
+}
+
 function measurementObject(value, fields, label) {
   if (
     !value ||

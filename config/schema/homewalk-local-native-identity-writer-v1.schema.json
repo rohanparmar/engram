@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-native-identity-writer-v1.schema.json",
+  "title": "Explicit local native identity writer startup v1",
+  "$comment": "Private startup descriptor, not registration, source policy, consent, qualification or Authority. Runtime rejects duplicate fields and reuses canonical pin, KeyValidity, LocalModelBindingContext, PrivacyScope, NativeMappingPolicy and MergePolicy validators. Descriptor and 32-byte raw Ed25519 secret are separately SHA256-pinned regular private files. Existing current registry and policy owners authorize every effect. The descriptor cannot supply model probabilities or review decisions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "source_profile_sha256",
+    "identity",
+    "signing_key"
+  ],
+  "properties": {
+    "contract_version": { "const": "engram.local-native-identity-writer/v1" },
+    "source_profile_sha256": { "$ref": "#/$defs/sha256" },
+    "signing_key": { "$ref": "#/$defs/pin" },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signer_actor_id",
+        "valid_from_seconds",
+        "valid_from_nanos",
+        "valid_until_seconds",
+        "valid_until_nanos",
+        "model_registrar_profile",
+        "privacy_pairs",
+        "entity_privacy_scope",
+        "merge_minimum_probability",
+        "merge_probability_tolerance"
+      ],
+      "properties": {
+        "signer_actor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "valid_from_seconds": {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 9223372036854775807
+        },
+        "valid_from_nanos": { "$ref": "#/$defs/nanos" },
+        "valid_until_seconds": {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 9223372036854775807
+        },
+        "valid_until_nanos": { "$ref": "#/$defs/nanos" },
+        "model_registrar_profile": { "$ref": "#/$defs/pin" },
+        "privacy_pairs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["native", "engram"],
+            "properties": {
+              "native": {
+                "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
+              },
+              "engram": {
+                "enum": [
+                  "PRIVACY_CLASS_PUBLIC",
+                  "PRIVACY_CLASS_SITE_INTERNAL",
+                  "PRIVACY_CLASS_PERSONAL",
+                  "PRIVACY_CLASS_SENSITIVE_PERSONAL",
+                  "PRIVACY_CLASS_RESTRICTED_OPERATIONAL",
+                  "PRIVACY_CLASS_SAFETY_CRITICAL"
+                ]
+              }
+            }
+          }
+        },
+        "entity_privacy_scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[!-~]+$"
+          }
+        },
+        "merge_minimum_probability": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "merge_probability_tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.000001
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "nanos": { "type": "integer", "minimum": 0, "maximum": 999999999 },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^/[^\\u0000\\r\\n]*$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 //! Historical native per-request receipts, never current consent or permission.
 
+pub mod personal;
+
 use crate::homewalk_native_json::encode;
 use crate::homewalk_native_timestamp::timestamp_micros;
 use serde::{Deserialize, Serialize};

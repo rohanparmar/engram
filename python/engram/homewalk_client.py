@@ -12,9 +12,17 @@ from uuid import UUID
 
 from engram.homewalk_demo import _decode_closed, decode_import_failure
 from engram.homewalk_ingest import decode_verified_import_request, decode_verified_import_receipt
+from engram.homewalk_source_import import (
+    SourceImportContract,
+    decode_source_import_request,
+    decode_source_import_receipt,
+    decode_personal_source_import_request,
+    decode_personal_source_import_receipt,
+)
 from engram.homewalk_operations import _scope
 from engram.v1.common_pb2 import Scope
 from engram.v1.homewalk_demo_pb2 import HomewalkFailure, HomewalkImportReceipt
+from engram.v1.homewalk_source_import_pb2 import HomewalkSourceImportReceipt
 
 
 @dataclass(frozen=True, repr=False)
@@ -27,6 +35,18 @@ class VerifiedImportReceipt:
 
     def __repr__(self) -> str:
         return "VerifiedImportReceipt(<redacted>)"
+
+
+@dataclass(frozen=True, repr=False)
+class SourceImportReceipt:
+    original_wire: bytes
+
+    @property
+    def receipt(self) -> HomewalkSourceImportReceipt:
+        return HomewalkSourceImportReceipt.FromString(self.original_wire)
+
+    def __repr__(self) -> str:
+        return "SourceImportReceipt(<redacted>)"
 
 
 class ImportClientError(Exception):
@@ -106,7 +126,7 @@ class _DeadlineSocket:
         self.sock.close()
 
 
-def _arguments(api_base, capability, command_bytes, expected_scope, timeout_seconds):
+def _transport_arguments(api_base, capability, timeout_seconds):
     try:
         if not isinstance(api_base, str) or any(ord(c) <= 32 for c in api_base):
             raise ValueError
@@ -137,12 +157,33 @@ def _arguments(api_base, capability, command_bytes, expected_scope, timeout_seco
             or timeout_seconds > 35
         ):
             raise ValueError
+        return "127.0.0.1" if url.hostname == "localhost" else url.hostname, port
+    except Exception:
+        raise ImportClientError("INVALID_ARGUMENT") from None
+
+
+def _source_api_version(contract):
+    if not isinstance(contract, SourceImportContract):
+        raise ImportClientError("INVALID_ARGUMENT")
+    return contract.api_version
+
+
+def _arguments(
+    api_base, capability, command_bytes, expected_scope, timeout_seconds, source_contract=None
+):
+    host, port = _transport_arguments(api_base, capability, timeout_seconds)
+    try:
         scope = Scope()
         scope.CopyFrom(expected_scope)
         scope = _decode_closed(scope.SerializeToString(deterministic=True), Scope)
         _scope(scope)
-        expected = decode_verified_import_request(command_bytes)
-        return "127.0.0.1" if url.hostname == "localhost" else url.hostname, port, expected, scope
+        decoder = {
+            None: decode_verified_import_request,
+            SourceImportContract.PARTICIPANT: decode_source_import_request,
+            SourceImportContract.PERSONAL: decode_personal_source_import_request,
+        }[source_contract]
+        expected = decoder(command_bytes)
+        return host, port, expected, scope
     except Exception:
         raise ImportClientError("INVALID_ARGUMENT") from None
 
@@ -200,21 +241,133 @@ def get_verified_import(
     )
 
 
-def _response(response, method, expected, scope, import_id):
+def reconcile_source_import(
+    api_base: str,
+    capability: str,
+    idempotency_key: str,
+    command_bytes: bytes,
+    expected_scope: Scope,
+    *,
+    timeout_seconds: float = 35.0,
+) -> SourceImportReceipt:
+    """Submit the explicit source-only command; this never fabricates review fields."""
+    return _reconcile_source_import(
+        api_base,
+        capability,
+        idempotency_key,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PARTICIPANT,
+    )
+
+
+def reconcile_personal_source_import(
+    api_base, capability, idempotency_key, command_bytes, expected_scope, *, timeout_seconds=35.0
+) -> SourceImportReceipt:
+    """Submit only the approved personal source-import/v2 wire to its explicit route."""
+    return _reconcile_source_import(
+        api_base,
+        capability,
+        idempotency_key,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PERSONAL,
+    )
+
+
+def _reconcile_source_import(
+    api_base, capability, idempotency_key, command_bytes, expected_scope, timeout_seconds, contract
+):
+    if not isinstance(idempotency_key, str) or not re.fullmatch(
+        r"[A-Za-z0-9._:-]{1,128}", idempotency_key
+    ):
+        raise ImportClientError("INVALID_ARGUMENT")
+    return _exchange(
+        api_base,
+        capability,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        "POST",
+        f"/{contract.api_version}/homewalk/source-imports",
+        idempotency_key,
+        source_contract=contract,
+    )
+
+
+def get_source_import(
+    api_base: str,
+    capability: str,
+    import_id: str,
+    command_bytes: bytes,
+    expected_scope: Scope,
+    *,
+    timeout_seconds: float = 35.0,
+) -> SourceImportReceipt:
+    """Read correlated source-only receipt metadata, never present evidence permission."""
+    return _get_source_import(
+        api_base,
+        capability,
+        import_id,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PARTICIPANT,
+    )
+
+
+def get_personal_source_import(
+    api_base, capability, import_id, command_bytes, expected_scope, *, timeout_seconds=35.0
+) -> SourceImportReceipt:
+    """Read only a correlated personal v2 receipt; metadata grants no later access."""
+    return _get_source_import(
+        api_base,
+        capability,
+        import_id,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        SourceImportContract.PERSONAL,
+    )
+
+
+def _get_source_import(
+    api_base, capability, import_id, command_bytes, expected_scope, timeout_seconds, contract
+):
+    try:
+        identity = UUID(import_id)
+        if identity.version != 7 or str(identity) != import_id:
+            raise ValueError
+    except Exception:
+        raise ImportClientError("INVALID_ARGUMENT") from None
+    return _exchange(
+        api_base,
+        capability,
+        command_bytes,
+        expected_scope,
+        timeout_seconds,
+        "GET",
+        f"/{contract.api_version}/homewalk/source-imports/" + import_id,
+        None,
+        identity.bytes,
+        source_contract=contract,
+    )
+
+
+def _response_wire(
+    response, method, allowed_statuses, media_type, maximum, vary, *, empty_error_bodies=False
+):
     def one(name):
         values = response.headers.get_all(name, [])
         if len(values) != 1:
             raise ValueError
         return values[0]
 
-    allowed_statuses = (
-        (200, 400, 403, 404, 408, 503)
-        if method == "GET"
-        else (200, 400, 403, 408, 409, 413, 415, 503)
-    )
     if response.status not in allowed_statuses:
         raise ValueError
-    if one("Cache-Control") != "no-store" or one("Vary") != "X-Engram-Import-Capability":
+    if one("Cache-Control") != "no-store" or one("Vary") != vary:
         raise ValueError
     if response.headers.get_all("Content-Encoding"):
         raise ValueError
@@ -229,16 +382,19 @@ def _response(response, method, expected, scope, import_id):
         # Select its existing dechunker after validating the singleton coding.
         response.chunked = True
         response.chunk_left = None
-    limit = 1_048_576 if response.status == 200 else 1024
-    if (
-        not (response.status == 404 and method == "GET")
-        and one("Content-Type") != "application/x-protobuf"
+    limit = maximum if response.status == 200 else 1024
+    empty_failure = empty_error_bodies and response.status != 200
+    if empty_failure:
+        if response.headers.get_all("Content-Type"):
+            raise ValueError
+    elif not (response.status == 404 and method == "GET") and one("Content-Type") != (
+        media_type if response.status == 200 else "application/x-protobuf"
     ):
         raise ValueError
     length = None
     if lengths:
         text = lengths[0].strip()
-        if not re.fullmatch(r"[0-9]+", text) or len(text.lstrip("0")) > 7:
+        if not re.fullmatch(r"[0-9]+", text) or len(text.lstrip("0")) > len(str(limit)):
             raise ValueError
         length = int(text.lstrip("0") or "0")
         if length > limit:
@@ -253,10 +409,15 @@ def _response(response, method, expected, scope, import_id):
             raise ValueError
         raise ImportClientError("NOT_VISIBLE", status=404)
     if response.status == 200:
-        receipt = decode_verified_import_receipt(wire, expected, scope)
-        if import_id is not None and receipt.import_id != import_id:
+        return wire
+    if empty_failure:
+        if wire:
             raise ValueError
-        return VerifiedImportReceipt(wire)
+        raise ImportClientError(
+            "REMOTE_FAILURE",
+            status=response.status,
+            outcome_unknown=method == "POST" and response.status in (408, 503),
+        )
     failure = decode_import_failure(wire)
     from engram.v1 import homewalk_demo_pb2 as p
 
@@ -284,6 +445,26 @@ def _response(response, method, expected, scope, import_id):
     )
 
 
+def _response(response, method, expected, scope, import_id, source_contract=None):
+    allowed = (
+        (200, 400, 403, 404, 408, 503)
+        if method == "GET"
+        else (200, 400, 403, 408, 409, 413, 415, 503)
+    )
+    wire = _response_wire(
+        response, method, allowed, "application/x-protobuf", 1_048_576, "X-Engram-Import-Capability"
+    )
+    decoder = {
+        None: decode_verified_import_receipt,
+        SourceImportContract.PARTICIPANT: decode_source_import_receipt,
+        SourceImportContract.PERSONAL: decode_personal_source_import_receipt,
+    }[source_contract]
+    receipt = decoder(wire, expected, scope)
+    if import_id is not None and receipt.import_id != import_id:
+        raise ValueError
+    return SourceImportReceipt(wire) if source_contract is not None else VerifiedImportReceipt(wire)
+
+
 def _exchange(
     api_base,
     capability,
@@ -294,10 +475,35 @@ def _exchange(
     path,
     key,
     import_id=None,
+    *,
+    source_contract=None,
 ):
     host, port, expected, scope = _arguments(
-        api_base, capability, command_bytes, expected_scope, timeout_seconds
+        api_base, capability, command_bytes, expected_scope, timeout_seconds, source_contract
     )
+    headers = {
+        "Content-Type": "application/x-protobuf",
+        "Accept": "application/x-protobuf",
+        "X-Engram-Homewalk-Contract": source_contract.value
+        if source_contract is not None
+        else "engram.homewalk-import/v2",
+        "X-Engram-Import-Capability": capability,
+    }
+    if key is not None:
+        headers["Idempotency-Key"] = key
+    return _send_request(
+        host,
+        port,
+        timeout_seconds,
+        method,
+        path,
+        headers,
+        command_bytes if method == "POST" else None,
+        lambda response: _response(response, method, expected, scope, import_id, source_contract),
+    )
+
+
+def _send_request(host, port, timeout_seconds, method, path, headers, body, read_response):
     connection = HTTPConnection(host, port, timeout=timeout_seconds)
     status = None
     dispatched = False
@@ -310,20 +516,12 @@ def _exchange(
         sock.settimeout(_remaining(deadline))
         sock.connect((host, port))
         connection.sock = _DeadlineSocket(sock, deadline)
-        headers = {
-            "Content-Type": "application/x-protobuf",
-            "Accept": "application/x-protobuf",
-            "X-Engram-Homewalk-Contract": "engram.homewalk-import/v2",
-            "X-Engram-Import-Capability": capability,
-        }
-        if key is not None:
-            headers["Idempotency-Key"] = key
         dispatched = method == "POST"
-        connection.request(method, path, command_bytes if method == "POST" else None, headers)
+        connection.request(method, path, body, headers)
         response = connection.getresponse()
         status = response.status
         with response:
-            result = _response(response, method, expected, scope, import_id)
+            result = read_response(response)
             _remaining(deadline)
             return result
     except ImportClientError:

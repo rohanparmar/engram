@@ -1,0 +1,39 @@
+{
+  "validator_bundle": "engram.homewalk-human-image-correction/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION_OR_QUALIFICATION",
+  "descriptor": "proto/compatibility/draft-baselines/0022-homewalk-image-correction.binpb",
+  "descriptor_sha256": "74bd026b2ce85120c5167633f2b7dd0dfdb384bee45280a262dec90aafa431ca",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.human.image.teaching.corrected",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkHumanImageCorrection",
+      "schema_version": "homewalk-human-image-correction-v1",
+      "required_source_role": "HUMAN"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-closed-field-path-preflight-v1-including-whole-payload",
+    "closed-protobuf-known-field-equality-v1",
+    "exact-source-import-original-assertion-and-target-claim-ids-v1",
+    "normal-location-entity-value-and-explicit-scope-validity-v1",
+    "present-finite-zero-inclusive-human-prior-and-bounded-rationale-v1"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_occurrences_including_nested": 4096,
+    "message_nesting_depth": 8,
+    "individual_string_or_bytes": 256
+  },
+  "owner_checks_required_separately": [
+    "explicit-personal-correction-installation-and-preexisting-source-policy-permission",
+    "new-HUMAN-signed-Event-and-current-Review-admission",
+    "original-author-equality-current-import-controller-and-exact-original-source-access",
+    "current-target-same-OBJECT-exact-Scope-world-interval-and-changed-ACTIVE-PLACE",
+    "reopened-exact-original-image-evidence-and-normalized-lineage",
+    "atomic-HUMAN-PROPOSED-Claim-CORRECTS-DERIVED_FROM-and-discriminated-audit",
+    "exact-retry-conflict-and-stale-target-serialization",
+    "current-revocation-expiry-and-final-transaction-rechecks",
+    "correction-aware-history-with-legacy-reader-refusal",
+    "no-AuthorityReceipt-fabrication-Belief-promotion-identity-reversal-or-observation"
+  ]
+}

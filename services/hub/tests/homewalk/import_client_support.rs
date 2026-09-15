@@ -69,7 +69,7 @@ impl Cli {
             .await
     }
 
-    async fn invoke_operation(
+    pub(super) async fn invoke_operation(
         &self,
         base: &str,
         secret: &str,
@@ -210,6 +210,14 @@ fn run_cli(
     } else {
         command.args(["--key", key]);
     }
+    run_private_command(command, secret.as_bytes(), &[secret])
+}
+
+pub(super) fn run_private_command(
+    mut command: Command,
+    input: &[u8],
+    secrets: &[&str],
+) -> (bool, Vec<u8>, Vec<u8>) {
     let mut child = OwnedChild(
         command
             .stdin(Stdio::piped())
@@ -218,10 +226,10 @@ fn run_cli(
             .spawn()
             .unwrap(),
     );
-    let mut input = child.0.stdin.take().unwrap();
-    input.write_all(secret.as_bytes()).unwrap();
-    input.write_all(b"\n").unwrap();
-    drop(input);
+    let mut stdin = child.0.stdin.take().unwrap();
+    stdin.write_all(input).unwrap();
+    stdin.write_all(b"\n").unwrap();
+    drop(stdin);
     let stdout = child.0.stdout.take().unwrap();
     let stderr = child.0.stderr.take().unwrap();
     let output = std::thread::spawn(move || bounded(stdout, 1_048_576));
@@ -242,13 +250,15 @@ fn run_cli(
     };
     let stdout = output.join().unwrap();
     let stderr = errors.join().unwrap();
-    for bytes in [&stdout, &stderr] {
-        assert!(
-            !bytes
-                .windows(secret.len())
-                .any(|part| part == secret.as_bytes()),
-            "capability must never appear in CLI output"
-        );
+    for secret in secrets {
+        for bytes in [&stdout, &stderr] {
+            assert!(
+                !bytes
+                    .windows(secret.len())
+                    .any(|part| part == secret.as_bytes()),
+                "capability must never appear in CLI output"
+            );
+        }
     }
     (status.success(), stdout, stderr)
 }

@@ -27,7 +27,7 @@ use uuid::Uuid;
 use super::{CapabilityKind, CapabilitySecret, HomewalkAdmissionError as Error, SourceRole};
 use crate::events::{
     append_local_candidate_event_in_transaction, scope_transaction, EventAppendDisposition,
-    EventAppendResult, SiteEventContext, SiteEventLedger,
+    EventAppendResult, SiteEventContext, SiteEventLedger, SiteEventLedgerError,
 };
 
 /// Trusted local composition dimensions, never accepted from an HTTP body.
@@ -297,14 +297,28 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         registry: &'registry [EventSchemaRegistration<'registry>],
         policy: SourceAdmissionPolicySnapshot,
     ) -> Result<Self, Error> {
+        Self::open_local_candidate_typed(database_url, context, registry, policy)
+            .await
+            .map_err(|_| Error::InvalidConfiguration)
+    }
+
+    /// Preserve canonical construction errors for explicit local operator output.
+    /// The original public constructor retains its existing failure mapping.
+    pub(crate) async fn open_local_candidate_typed(
+        database_url: &str,
+        context: LocalHomewalkContext,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        policy: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, SiteEventLedgerError> {
         let ledger = SiteEventLedger::open_local_candidate(
             database_url,
-            context.event_context(context.operator)?,
+            context
+                .event_context(context.operator)
+                .map_err(|_| SiteEventLedgerError::InvalidContext)?,
             registry,
             policy,
         )
-        .await
-        .map_err(|_| Error::InvalidConfiguration)?;
+        .await?;
         Ok(Self {
             ledger,
             context,
@@ -442,6 +456,10 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             .await
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "retain the ordered current authorization and exact source admission transaction across explicit profiles"
+    )]
     pub(super) async fn append_profiled_source(
         &mut self,
         secret: &CapabilitySecret,
@@ -502,12 +520,30 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             SourceProfile::HumanTeaching => {
                 super::human_teaching::allows_payload(source.role, kind, event)
             }
+            SourceProfile::ImageTeaching => {
+                super::image_teaching::allows_payload(source.role, kind, event)
+            }
+            SourceProfile::ImageCorrection => {
+                super::image_correction::allows_payload(source.role, kind, event)
+            }
+            SourceProfile::Aa9Verification => {
+                super::aa9_source::allows_payload(source.role, kind, event)
+            }
+            SourceProfile::AppVerification => {
+                super::app_source::allows_payload(source.role, kind, event)
+            }
         };
         if !allowed {
             return Err(Error::AccessDenied);
         }
         if matches!(profile, SourceProfile::HumanTeaching) {
             super::human_teaching::require_scope(&self.context, event)?;
+        }
+        if matches!(profile, SourceProfile::ImageTeaching) {
+            super::image_teaching::require_scope(&self.context, event)?;
+        }
+        if matches!(profile, SourceProfile::ImageCorrection) {
+            super::image_correction::require_scope(&self.context, event)?;
         }
         let context = self.context.event_context(source.actor)?;
         scope_transaction(&transaction, &context)
@@ -525,14 +561,15 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         )
         .await
         .map_err(|_| Error::Database)?;
-        if matches!(profile, SourceProfile::HumanTeaching)
-            && matches!(
-                result.disposition,
-                EventAppendDisposition::Rejected(
-                    crate::events::EventAppendReason::IdentityConflict
-                )
-            )
-        {
+        if matches!(
+            profile,
+            SourceProfile::HumanTeaching
+                | SourceProfile::ImageTeaching
+                | SourceProfile::ImageCorrection
+        ) && matches!(
+            result.disposition,
+            EventAppendDisposition::Rejected(crate::events::EventAppendReason::IdentityConflict)
+        ) {
             return Err(Error::Conflict);
         }
         if !matches!(
@@ -617,6 +654,10 @@ pub(super) enum SourceProfile {
     Original,
     Reviewed,
     HumanTeaching,
+    ImageTeaching,
+    ImageCorrection,
+    Aa9Verification,
+    AppVerification,
 }
 
 // One closed role ceiling for new ingress and retained source reads. This does

@@ -268,7 +268,9 @@ impl NativeImportOwner {
         normalized: Option<&NormalizedIdentityEvidence>,
     ) -> Result<Vec<CandidateIdentityCheck>, Error> {
         if let Some(owner) = &self.mappings {
-            owner.lock_identity_reads(attempt.tx, inputs).await?;
+            owner
+                .lock_identity_reads(attempt.tx, attempt.policy, inputs)
+                .await?;
         }
         let mut checks = Vec::new();
         for input in inputs {
@@ -285,7 +287,7 @@ impl NativeImportOwner {
             let (state, current) = if let (Some(owner), Some(observation)) =
                 (&self.mappings, normalized.and_then(|e| e.get(parent)))
             {
-                let result = owner
+                let (state, current, hypothesis) = owner
                     .read_current_mapping(
                         attempt.tx,
                         attempt.policy,
@@ -295,14 +297,8 @@ impl NativeImportOwner {
                         mapping,
                     )
                     .await?;
-                if result.0 != IdentityCheckState::Unavailable {
-                    let retained = mapping.ok_or(Error::AccessDenied)?;
-                    review_hypothesis = Some(
-                        uuid::Uuid::from_slice(&retained.identity_hypothesis_id)
-                            .map_err(|_| Error::AccessDenied)?,
-                    );
-                }
-                result
+                review_hypothesis = hypothesis;
+                (state, current)
             } else {
                 (
                     match engram_core::proto::HomewalkReviewDecision::try_from(

@@ -30,41 +30,16 @@ pub(super) async fn resolve(
     id: Uuid,
     retained: &RetainedReviews,
 ) -> Result<HumanTeachingSource, Error> {
-    let row = tx.query_opt("SELECT s.event_id,s.wire_sha256,g.actor_id,g.source_role,g.capability_kind,
-        r.protobuf,r.schema_receipt,r.integrity_profile,r.integrity_receipt,r.source_policy_profile,
-        r.source_policy_receipt,r.policy_snapshot_sha256,r.policy_epoch::text,
-        r.payload_type_url,r.admission_scope,r.purpose_scope AS admission_purposes,
-        e.event_type,e.schema_version,e.payload,e.content_hash,e.privacy_class::text,e.purpose_scope
-        FROM engram.homewalk_source_admissions s
-        JOIN engram.homewalk_capability_grants g USING (tenant_id,site_id,grant_id)
-        JOIN engram.actors a ON (a.tenant_id,a.site_id,a.actor_id,a.actor_type)=(g.tenant_id,g.site_id,g.actor_id,g.actor_type)
-        JOIN engram.events e ON (e.tenant_id,e.site_id,e.event_id,e.source_actor_id)=(s.tenant_id,s.site_id,s.event_id,g.actor_id)
-        JOIN engram.event_admission_records r ON (r.tenant_id,r.site_id,r.event_id)=(s.tenant_id,s.site_id,s.event_id)
-        WHERE s.event_id=$1 AND s.profile_sha256=$2 AND s.producer_namespace=$3 AND s.purpose=$4",
-        &[&id, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str()])
-        .await.map_err(|_| Error::Database)?.ok_or(Error::AccessDenied)?;
-    let wire: Vec<u8> = row.get("protobuf");
-    let wire_sha256: [u8; 32] = Sha256::digest(&wire).into();
-    let registry =
-        SchemaAdmission::new(human_teaching_schema_registrations()).map_err(|_| Error::Database)?;
-    let matched = policy
-        .evaluate(registry.decode(&wire).map_err(|_| Error::AccessDenied)?)
-        .map_err(|_| Error::AccessDenied)?;
-    check_stored_receipts(&row, context, policy, &matched)?;
-    let event = matched.event();
-    if row.get::<_, Vec<u8>>("wire_sha256") != wire_sha256
-        || row.get::<_, &str>("source_role") != SourceRole::Human.as_str()
-        || row.get::<_, &str>("capability_kind") != CapabilityKind::Review.as_str()
-        || event.event_id != id.as_bytes()
-        || event.source_actor_id != row.get::<_, Uuid>("actor_id").as_bytes()
-        || event.tenant_id != context.tenant.as_bytes()
-        || event.site_id != context.site.as_bytes()
-        || event.privacy_class != context.privacy as i32
-        || !event.robot_id.is_empty()
-        || !event.robot_boot_id.is_empty()
-        || event.source_sequence.is_some()
-        || !super::human_teaching::allows_payload(SourceRole::Human, CapabilityKind::Review, event)
-    {
+    let (event, wire_sha256) = retained_human_event(
+        tx,
+        context,
+        policy,
+        id,
+        human_teaching_schema_registrations(),
+    )
+    .await?;
+    let event = &event;
+    if !super::human_teaching::allows_payload(SourceRole::Human, CapabilityKind::Review, event) {
         return Err(Error::AccessDenied);
     }
     super::human_teaching::require_scope(context, event)?;
@@ -176,4 +151,84 @@ async fn require_unique(
         }
     }
     Ok(())
+}
+
+pub(crate) async fn retained_human_event(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    policy: &SourceAdmissionPolicySnapshot,
+    id: Uuid,
+    registrations: &[engram_core::event::EventSchemaRegistration<'_>],
+) -> Result<(EventEnvelope, [u8; 32]), Error> {
+    let row = tx.query_opt("SELECT s.event_id,s.wire_sha256,g.actor_id,g.source_role,g.capability_kind,
+        r.protobuf,r.schema_receipt,r.integrity_profile,r.integrity_receipt,r.source_policy_profile,
+        r.source_policy_receipt,r.policy_snapshot_sha256,r.policy_epoch::text,
+        r.payload_type_url,r.admission_scope,r.purpose_scope AS admission_purposes,
+        e.event_type,e.schema_version,e.payload,e.content_hash,e.privacy_class::text,e.purpose_scope
+        FROM engram.homewalk_source_admissions s
+        JOIN engram.homewalk_capability_grants g USING (tenant_id,site_id,grant_id)
+        JOIN engram.actors a ON (a.tenant_id,a.site_id,a.actor_id,a.actor_type)=(g.tenant_id,g.site_id,g.actor_id,g.actor_type)
+        JOIN engram.events e ON (e.tenant_id,e.site_id,e.event_id,e.source_actor_id)=(s.tenant_id,s.site_id,s.event_id,g.actor_id)
+        JOIN engram.event_admission_records r ON (r.tenant_id,r.site_id,r.event_id)=(s.tenant_id,s.site_id,s.event_id)
+        WHERE s.event_id=$1 AND s.profile_sha256=$2 AND s.producer_namespace=$3 AND s.purpose=$4",
+        &[&id, &&context.fingerprint[..], &context.producer.as_str(), &context.purpose.as_str()])
+        .await.map_err(|_| Error::Database)?.ok_or(Error::AccessDenied)?;
+    let wire: Vec<u8> = row.get("protobuf");
+    let wire_sha256: [u8; 32] = Sha256::digest(&wire).into();
+    let registry = SchemaAdmission::new(registrations).map_err(|_| Error::Database)?;
+    // First enforce the exact expected HUMAN payload family. Its admission
+    // receipt must still be reopened under the original complete registry.
+    registry.decode(&wire).map_err(|_| Error::AccessDenied)?;
+    let validated = super::schemas::decode_configured_or_retained_source(
+        &registry,
+        &wire,
+        &row.get::<_, Vec<u8>>("schema_receipt"),
+    )?;
+    let matched = policy
+        .evaluate(validated)
+        .map_err(|_| Error::AccessDenied)?;
+    check_stored_receipts(&row, context, policy, &matched)?;
+    let event = matched.event();
+    if row.get::<_, Vec<u8>>("wire_sha256") != wire_sha256
+        || row.get::<_, &str>("source_role") != SourceRole::Human.as_str()
+        || row.get::<_, &str>("capability_kind") != CapabilityKind::Review.as_str()
+        || event.event_id != id.as_bytes()
+        || event.source_actor_id != row.get::<_, Uuid>("actor_id").as_bytes()
+        || event.tenant_id != context.tenant.as_bytes()
+        || event.site_id != context.site.as_bytes()
+        || event.privacy_class != context.privacy as i32
+        || !event.robot_id.is_empty()
+        || !event.robot_boot_id.is_empty()
+        || event.source_sequence.is_some()
+    {
+        return Err(Error::AccessDenied);
+    }
+    Ok((event.clone(), wire_sha256))
+}
+
+/// Hold the revocation latch for the retained author's original REVIEW grant.
+/// A historical source admission cannot authorize a new canonical mutation.
+pub(super) async fn require_current_human_review(
+    tx: &Transaction<'_>,
+    context: &LocalHomewalkContext,
+    event: &EventEnvelope,
+) -> Result<(), Error> {
+    let id = Uuid::from_slice(&event.event_id).map_err(|_| Error::AccessDenied)?;
+    let actor = Uuid::from_slice(&event.source_actor_id).map_err(|_| Error::AccessDenied)?;
+    let digest: Vec<u8> = tx.query_opt("SELECT g.token_sha256 FROM engram.homewalk_source_admissions s
+        JOIN engram.homewalk_capability_grants g USING(tenant_id,site_id,grant_id)
+        WHERE s.tenant_id=$1 AND s.site_id=$2 AND s.event_id=$3 AND s.profile_sha256=$4 AND s.purpose=$5",
+        &[&context.tenant_id(), &context.site_id(), &id, &&context.profile_sha256()[..], &context.purpose()])
+        .await.map_err(|_| Error::Database)?.ok_or(Error::AccessDenied)?.get(0);
+    super::postgres::lock(tx, &digest).await?;
+    let row = tx.query_opt("SELECT g.grant_id FROM engram.homewalk_capability_grants g
+        JOIN engram.actors a ON (a.tenant_id,a.site_id,a.actor_id,a.actor_type)=(g.tenant_id,g.site_id,g.actor_id,g.actor_type)
+        WHERE g.token_sha256=$1 AND g.tenant_id=$2 AND g.site_id=$3 AND g.profile_sha256=$4
+        AND g.producer_namespace=$5 AND g.purpose=$6 AND g.actor_id=$7 AND g.source_role='HUMAN'
+        AND g.capability_kind='REVIEW' AND g.issued_at<=clock_timestamp() AND g.expires_at>clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM engram.homewalk_capability_revocations r WHERE r.grant_id=g.grant_id)",
+        &[&digest, &context.tenant_id(), &context.site_id(), &&context.profile_sha256()[..],
+            &context.producer_namespace(), &context.purpose(), &actor])
+        .await.map_err(|_| Error::Database)?;
+    row.ok_or(Error::AccessDenied).map(|_| ())
 }

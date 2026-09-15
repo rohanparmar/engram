@@ -495,3 +495,79 @@ adds an explicitly configured source-time/uncertainty consumer beside identity
 reads. Retained SERVICE measurements and conservative candidate reasons remain
 separate from canonical observations. Original source selectors, exact times and
 signed versus installed artifacts stay visible; missing uncertainty is not zero.
+
+## Candidate-free HUMAN image teaching
+
+The additive [image-teaching HTTP contract](../../../api/homewalk-image-teaching-v1.openapi.yaml)
+and [canonical payload](../../../proto/engram/v1/homewalk_image_teaching.proto)
+provide explicit OBJECT_INSTANCE + PLACE creation/selection and attributed
+normal_location memory. [Receiving/v5](local-receiving.md#explicit-human-image-teaching)
+and the [public Python client](native-import-client.md#human-image-teaching-client)
+are separately selected. This is local draft implementation, not a released EMP
+profile or joint LOOP-A/B acceptance; delivery evidence is in the
+[task report](../../../docs/task-reports/E-05-homewalk-image-teaching-20260913.md).
+
+The new HUMAN source triple is
+`engram.homewalk.human.image.teaching.asserted`,
+`type.googleapis.com/engram.v1.HomewalkHumanImageTeaching`, and
+`homewalk-human-image-teaching-v1`. The one-entry registry and baseline 0019 are
+explicit. Existing registries, signed sources, source policy and native profile
+pins are not upgraded by admitting this payload.
+
+After a source-only import is SOURCE_VERIFIED, a separately authenticated HUMAN
+creates a new complete Event. Each endpoint explicitly chooses CREATE_DISTINCT
+(name plus alias-valid interval) or SELECT_EXISTING (an exact already returned
+canonical ID). CREATE_DISTINCT allocates Entity and sourced NAME alias IDs once;
+even identical names produce distinct identities. Selection requires the exact
+active visible OBJECT_INSTANCE or PLACE and installed Entity privacy scope.
+Both choices carry no MODEL candidates, distributions or invented AR anchors.
+Optional normalized raw-buffer image points are finite 2D HUMAN selections;
+they supply no metric geometry, extent, clock accuracy or qualification.
+
+The image is bound to an original signed source Event/reference ordinal within
+that import, exact original message/header/pixel hashes and dimensions. The full
+original selector is enforced before narrowing to exactly one RGB message.
+The message must belong to the exact `/homewalk/v2/rgb` protobuf channel and
+`homewalk.v2.topics.v1.RgbFrame` protobuf schema, with an APPLICABLE original
+header. An RGB-shaped opaque payload on another channel is not a teaching image.
+No nearest/first-frame substitution or duplicate match is allowed. The producer's
+original unresolved confirmations remain unchanged supporting provenance; they
+are never rewritten as this later HUMAN decision. Current 2271d48 installation,
+exact original material, current source policy and consent still apply.
+
+Consumption atomically creates/selects both endpoints, optional aliases, one
+canonical HUMAN PROPOSED Claim and its complete DERIVED_FROM source relation,
+then retains their immutable correlation under migration 0043. Claim world
+validity preserves nanoseconds; NAME alias validity must explicitly fit the
+existing microsecond owner. A finite prior in [0,1] is required, including zero.
+No Belief is forced or source-import phase advanced. TEACHING_STORED is this
+operation's state. Lost-response reconciliation repeats the same Event bytes and
+import/Event pair, rechecking current permission and exact prior effects.
+
+Fresh MemoryRead queries accept exactly one full name or canonical object ID.
+Name matches retain multiple object IDs and all their bounded teachings, including
+the original naming testimony; they do not choose a usual-location winner.
+Every query reopens existing canonical state and original evidence under current
+authorization and consent. Reads do not repair missing indexes or return a cached
+prefix on failure. Responses distinguish HUMAN/PROPOSED testimony from physical
+observation, preserve record/world times and original optional uncertainty, and
+link the existing separately authorized source-evidence MCAP interface. The
+returned container can include other messages permitted by the source selector;
+the exact teaching image is identified by its hashes and original coordinates.
+
+Receiver acceptance for this slice covers original producer RGB with separately
+synthetic current authority, fresh installed signing/client operations, immutable
+retry, cold restart, name query, exact evidence, missing/corrupt material and
+public participant withdrawal. Qualification of an independently observed change,
+identity correction/reversal composition and Homewalk-owned joint acceptance
+remain separate unfinished work; the original campaign criteria are unchanged.
+
+The [fresh memory tool commands](native-import-client.md#fresh-memory-tool-command)
+expose these exact authorized reads to a new conversational consumer. The runner
+injects credentials privately; the model supplies only query terms or returned
+canonical references. Acceptance requires deterministic query/history and exact
+evidence first, then an empty-conversation consumer whose answer cites those
+fresh results. Repeat after restart and after denial: no denied facts may be
+reused from prior output. Commands preserve the existing HUMAN/PROPOSED and
+unqualified-observation boundary. Receiver tests, a fresh conversational run and
+the Homewalk-owned joint LOOP-A/B run remain separately evidenced cases.

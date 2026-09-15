@@ -143,7 +143,7 @@ where
         event_id: Uuid,
         reference_ordinal: usize,
     ) -> Result<(ResolvedEvidence, EvidenceReference), EvidenceCatalogError> {
-        self.open_checked_event_reference(event_id, reference_ordinal, None)
+        self.open_checked_event_reference(event_id, reference_ordinal, None, false)
             .await
     }
 
@@ -153,7 +153,18 @@ where
         reference_ordinal: usize,
         exact_wire: &[u8],
     ) -> Result<ResolvedEvidence, EvidenceCatalogError> {
-        self.open_checked_event_reference(event_id, reference_ordinal, Some(exact_wire))
+        self.open_checked_event_reference(event_id, reference_ordinal, Some(exact_wire), false)
+            .await
+            .map(|(resolved, _)| resolved)
+    }
+
+    pub(crate) async fn open_existing_exact_event_reference(
+        &self,
+        event_id: Uuid,
+        reference_ordinal: usize,
+        exact_wire: &[u8],
+    ) -> Result<ResolvedEvidence, EvidenceCatalogError> {
+        self.open_checked_event_reference(event_id, reference_ordinal, Some(exact_wire), true)
             .await
             .map(|(resolved, _)| resolved)
     }
@@ -259,6 +270,7 @@ where
         event_id: Uuid,
         reference_ordinal: usize,
         expected_wire: Option<&[u8]>,
+        require_existing: bool,
     ) -> Result<(ResolvedEvidence, EvidenceReference), EvidenceCatalogError> {
         let mut client = self.connect().await?;
         let exact_event_wire = self.load_exact_event_wire(&mut client, event_id).await?;
@@ -276,7 +288,7 @@ where
             .cloned()
             .ok_or(EvidenceCatalogError::InvalidReference)?;
 
-        let store = if self.read_only {
+        let store = if self.read_only || require_existing {
             PostgresMcapCatalogStore::new_read_only(client)
         } else {
             PostgresMcapCatalogStore::new(client)

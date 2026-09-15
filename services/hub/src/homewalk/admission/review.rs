@@ -40,8 +40,7 @@ pub struct ResolvedReviews {
 pub(crate) struct RetainedReviews {
     pub(super) resolved: ResolvedReviews,
     pub(super) request: ValidatedVerifiedImportRequest,
-    pub(super) sources: BTreeMap<Vec<u8>, Vec<u8>>,
-    events: BTreeMap<Vec<u8>, EventEnvelope>,
+    native: Box<super::native_sources::RetainedNativeSources>,
 }
 
 impl RetainedReviews {
@@ -50,7 +49,7 @@ impl RetainedReviews {
     }
 
     pub(crate) fn exact_sources(&self) -> &BTreeMap<Vec<u8>, Vec<u8>> {
-        &self.sources
+        self.native.exact_sources()
     }
 
     pub(crate) fn request(&self) -> &ValidatedVerifiedImportRequest {
@@ -58,7 +57,11 @@ impl RetainedReviews {
     }
 
     pub(crate) fn events(&self) -> &BTreeMap<Vec<u8>, EventEnvelope> {
-        &self.events
+        self.native.events()
+    }
+
+    pub(crate) fn native_sources(&self) -> &super::native_sources::RetainedNativeSources {
+        &self.native
     }
 }
 
@@ -202,7 +205,7 @@ pub(super) async fn resolve_reviews_for_access(
     if sources.len() != ids.len() {
         return Err(Error::AccessDenied);
     }
-    let checked = checked_payloads(tx, context, admission, policy, &sources).await?;
+    let checked = checked_payloads(tx, context, admission, policy, &sources, false).await?;
     let verification = decode_import_verification(
         checked
             .payloads
@@ -213,14 +216,21 @@ pub(super) async fn resolve_reviews_for_access(
     .map_err(|_| Error::InvalidEnvelope)?;
     let correlation = correlate_reviews(&request, &checked.payloads, profile)
         .map_err(|_| Error::InvalidEnvelope)?;
+    let native = super::native_sources::RetainedNativeSources::from_checked(
+        sources,
+        checked.events,
+        request.request().source_verification_event_id.clone(),
+        verification.clone(),
+        *request.request_sha256(),
+        &inner.source_manifest_sha256,
+    )?;
     let retained = RetainedReviews {
         resolved: ResolvedReviews {
             correlation,
             request_sha256: *request.request_sha256(),
         },
         request,
-        sources,
-        events: checked.events,
+        native: Box::new(native),
     };
     for selection in retained
         .request()
@@ -263,7 +273,7 @@ pub(crate) async fn recheck_review_controller(
     recheck_review_access(tx, context, policy, ReviewAccess::Import(secret)).await
 }
 
-async fn recheck_review_access(
+pub(super) async fn recheck_review_access(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     policy: &SourceAdmissionPolicySnapshot,
@@ -275,17 +285,18 @@ async fn recheck_review_access(
     access.authorize(tx, context).await
 }
 
-struct CheckedPayloads {
-    payloads: BTreeMap<Vec<u8>, Vec<u8>>,
-    events: BTreeMap<Vec<u8>, EventEnvelope>,
+pub(super) struct CheckedPayloads {
+    pub(super) payloads: BTreeMap<Vec<u8>, Vec<u8>>,
+    pub(super) events: BTreeMap<Vec<u8>, EventEnvelope>,
 }
 
-async fn checked_payloads(
+pub(super) async fn checked_payloads(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
     admission: &SchemaAdmission<'_>,
     policy: &SourceAdmissionPolicySnapshot,
     sources: &BTreeMap<Vec<u8>, Vec<u8>>,
+    source_only: bool,
 ) -> Result<CheckedPayloads, Error> {
     let ids = sources
         .keys()
@@ -334,7 +345,11 @@ async fn checked_payloads(
             || !event.event().robot_id.is_empty()
             || !event.event().robot_boot_id.is_empty()
             || event.event().source_sequence.is_some()
-            || !allows_reviewed_source_payload(role, expected_kind, event.event())
+            || !(if source_only {
+                allows_native_source_payload(role, expected_kind, event.event())
+            } else {
+                allows_reviewed_source_payload(role, expected_kind, event.event())
+            })
         {
             return Err(Error::AccessDenied);
         }
@@ -351,6 +366,31 @@ async fn checked_payloads(
         events.insert(id.as_bytes().to_vec(), event.event().clone());
     }
     Ok(CheckedPayloads { payloads, events })
+}
+
+fn allows_native_source_payload(
+    role: SourceRole,
+    kind: CapabilityKind,
+    event: &EventEnvelope,
+) -> bool {
+    if super::app_source::allows_payload(role, kind, event) {
+        return true;
+    }
+    let registration = match (role, kind) {
+        (SourceRole::Capture, CapabilityKind::Import) => {
+            engram_core::event::evidence_object_schema_registration()
+        }
+        (SourceRole::Bridge, CapabilityKind::Import) => {
+            engram_core::homewalk_admission::aa9_source_verification_schema_registrations()[0]
+        }
+        _ => return false,
+    };
+    event.event_type == registration.event_type
+        && event.schema_version == registration.schema_version
+        && event
+            .payload
+            .as_ref()
+            .is_some_and(|payload| payload.type_url == registration.payload_type_url)
 }
 
 pub(super) fn check_stored_receipts(

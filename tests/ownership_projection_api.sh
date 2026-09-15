@@ -19,7 +19,7 @@ cleanup() {
     kill "$server_pid" >/dev/null 2>&1 || true
     wait "$server_pid" >/dev/null 2>&1 || true
   fi
-  docker rm --force "$container" >/dev/null 2>&1 || true
+  docker rm --force --volumes "$container" >/dev/null 2>&1 || true
   python3 "$repo_root/scripts/remove_temp_dir.py" \
     --target "$temporary" \
     --allowed-parent "$temp_parent" \

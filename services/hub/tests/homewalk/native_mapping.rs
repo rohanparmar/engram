@@ -41,7 +41,7 @@ mod proposed_claims;
 pub(crate) mod second_view;
 
 #[path = "native_mapping/human_teaching_claims.rs"]
-mod human_teaching_claims;
+pub(crate) mod human_teaching_claims;
 
 fn id(number: u64) -> Uuid {
     Uuid::parse_str(&format!("01989abc-0000-7000-8000-{number:012x}")).unwrap()

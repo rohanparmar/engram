@@ -51,7 +51,8 @@ impl NativeImportOwner {
                 .exact_sources()
                 .get(&ancillary.event_id)
                 .ok_or(Error::AccessDenied)?;
-            self.consent
+            self.access
+                .participant()?
                 .check_current_in_transaction(
                     attempt.tx,
                     &verified.request,
@@ -71,7 +72,8 @@ impl NativeImportOwner {
                 )
                 .await
                 .map_err(|_| Error::AccessDenied)?;
-            self.consent
+            self.access
+                .participant()?
                 .check_current_in_transaction(
                     attempt.tx,
                     &verified.request,
@@ -337,7 +339,7 @@ pub(super) fn charge_mapping_reads(
     inputs: &[ReviewedNativeIdentity],
     max_input_bytes: usize,
     owner: &crate::homewalk::identities::NativeIdentityMappingOwner,
-) -> Result<(), Error> {
+) -> Result<usize, Error> {
     // Fail closed before any extra source I/O. Repeated original/MCAP reads
     // count against the same aggregate import budget, not a new allowance.
     let mut total = verified.input_bytes;
@@ -355,7 +357,7 @@ pub(super) fn charge_mapping_reads(
             }
         }
     }
-    Ok(())
+    Ok(total)
 }
 
 fn check_claim_sources(
@@ -410,9 +412,10 @@ fn record_mapping_receipt(
     });
     receipt.entity_mappings = mappings;
     for source in &verified.ancillary {
-        verified
-            .evidence_ids
-            .push(evidence_id(&verified.retained, &source.source)?);
+        verified.evidence_ids.push(evidence_id(
+            verified.retained.native_sources(),
+            &source.source,
+        )?);
     }
     verified.evidence_ids.sort();
     verified.evidence_ids.dedup();

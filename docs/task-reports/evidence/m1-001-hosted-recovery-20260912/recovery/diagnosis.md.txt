@@ -1,0 +1,66 @@
+# Independent GitHub clone reproduction — M1 hosted bootstrap
+
+**RED reproduced on published source without shared objects.** Existing static
+`python tests/container_digests.py` exits1 in 0.465425791s with
+exactly the four unavailable receipt-source commits seen in both hosted jobs.
+No validator/source changed.
+
+Independent clone: `/tmp/engram-m1-source-recovery-20260912/independent-github-clone`.
+Normal full HTTPS GitHub clone with `--no-local --no-checkout`, detached published
+`9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b`. Status empty before/after,
+not shallow, no object alternates/reference sharing. Remote is GitHub with normal
+all-heads fetch. Clone08 took62.971036s; checkout09 passed. Exact commands and
+separate stdout/stderr hashes are in numbered receipts.
+
+Initial01 failed before checkout because sanitized global Git config removed the
+private-repo credential helper. Corrected08 explicitly uses existing
+`gh auth git-credential`, without tokens in argv/logs or remote mutation.
+Original01 script/output/receipt remain. A later report-only parser initially
+looked for errors in stdout rather than stderr; its limitation is preserved in
+diagnosis-parser-setup.txt. Neither failure is relabeled as the canonical RED.
+
+Explicit git cat-file checks10–13 each exit128:
+
+- `241906bf970f144ce331ec6c90afb6473d8d87f6`
+- `0f7db102ff509a89478af6d43a5577ac8606c639`
+- `44835b3be305664525a8da4e8380d34dd00967bf`
+- `5257b1a20bf2936cec07a28a135046fc19b44bc5`
+
+The checker uses stdlib and existing dockerfile_contract/versions_lock modules.
+No --remote flag, image pull/container, bootstrap/full suite or new dependency/
+runtime download. Python is existing pinned3.12.13. Checker source SHA256:
+`ddac6db92c9eeec38195f3f74e2d9cce279b5ab37da5d6e7739e1f9f44ec8fa4`.
+RED stderr SHA256: `b282baac24c1471b6f7c1edc3e98889d6db19c71ec6b8965456d0e782c0eba4d`;
+stdout is empty with SHA256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+
+The normal published clone lacks exact historical objects required by retained
+provenance. Hosted failures were at c1fed19 PR merge checkout; independent9d
+reproduces their four error identities. This supports missing published history,
+not an EventEnvelope semantic failure. Local objects elsewhere do not prove
+normal-clone publication. No objects injected, refs/tags pushed or remote changed.
+Root owns recovery; the clean clone awaits explicitly provided objects and one
+same-check rerun. No GREEN is claimed.
+
+## Subsequent authorized local candidate recovery — GREEN
+
+After the independent remote-clone RED above, root authorized exact-object
+injection: `git fetch --no-tags /Users/rohanparmar/Desktop/engram` followed by
+only the four listed SHAs. Receipt15 exits0 in0.141522625s. No alternate/shared
+object directory, source checkout/edit, tag/branch publication or remote mutation.
+The earlier diagnosis body is retained as diagnosis-before-injection.md.
+
+The SAME pinned Python/static checker command then exits0 in
+0.926942583s (receipt16): `Container digest static checks passed.`.
+Stdout SHA256 `6968627579976dc5a59380426918ec9654312955aab30df10b6173f3d92b716d`;
+stderr SHA256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+HEAD stays9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b, status stays empty,
+checker bytes unchanged and alternates absent. candidate-object-identities.json
+retains every exact commit/tree/raw-commit SHA256; raw commit bodies are adjacent.
+
+The narrow difference is four historical source-object closures in this clone's
+object store. This is local candidate isolation proof, not proof GitHub now
+publishes them or hosted jobs pass. Remote evidence-tag readback and actual fresh
+hosted checkout/retry are root-owned follow-up; no second clone or extra gate is
+needed here. Original hosted failure, clone-setup failure, remote RED and this
+injected GREEN remain separate. The independent clone is retained with explicit
+injection provenance for inspection, not relabeled a pristine remote-only clone.

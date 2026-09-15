@@ -6,17 +6,34 @@ use std::io::Read as _;
 mod current_read;
 mod native_evidence;
 pub use current_read::{NativeReadCandidates, NativeReadConsumption};
-pub use native_evidence::{NativeEvidenceReadError, NativeEvidenceSelection, NativeSourceEvidence};
+pub use native_evidence::{
+    NativeEvidenceReadError, NativeEvidenceSelection, NativeSourceEvidence, SourceImportEvidence,
+};
+mod aa9_source;
+mod app_source;
 mod human_teaching;
 mod human_teaching_resolution;
+pub(crate) use human_teaching_resolution::retained_human_event;
+mod image_correction;
+mod image_teaching;
 pub(crate) mod imports;
 mod native;
+pub(crate) mod native_sources;
 mod postgres;
 pub(crate) mod qualification;
 pub(crate) mod review;
 mod schemas;
+mod source_evidence;
+pub use aa9_source::Aa9SourceAdmissionStore;
+pub use app_source::AppSourceAdmissionStore;
 pub use human_teaching::HumanTeachingAdmissionStore;
-pub use native::NativeImportOwner;
+pub use image_correction::ImageCorrectionAdmissionStore;
+pub use image_teaching::{
+    ImageCorrectionMemory, ImageCorrectionResult, ImageCorrectionSelection,
+    ImageTeachingAdmissionStore, ImageTeachingMemory, ImageTeachingQuery, ImageTeachingRead,
+    ImageTeachingResult,
+};
+pub use native::{NativeHumanTeaching, NativeImportOwner};
 pub use postgres::{
     AuthorizedSource, HomewalkAdmissionStore, IssuedCapability, LocalHomewalkContext,
 };

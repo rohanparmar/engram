@@ -1,0 +1,40 @@
+{
+  "validator_bundle": "engram.homewalk-personal-b830c82-source-verification/v1",
+  "status": "LOCAL_NON_PRODUCTION_NOT_SOURCE_ACTIVATION",
+  "homewalk_revision": "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
+  "manifest_validator_revision": "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
+  "contract_version": "engram.homewalk-source-verification/v6",
+  "native_profile": "homewalk-b830c82-personal-verification/v1",
+  "descriptor": "proto/compatibility/draft-baselines/0020-homewalk-personal-document-roles.binpb",
+  "descriptor_sha256": "774288045cefb27eb3858502348c8c40f9fc2f1ef949119af1b9e31d4fb0a2cd",
+  "registrations": [
+    {
+      "event_type": "engram.homewalk.source.verification.recorded",
+      "payload_type_url": "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+      "schema_version": "homewalk-source-verification-personal-b830c82-v1",
+      "required_actor_role": "BRIDGE"
+    }
+  ],
+  "ordered_validators": [
+    "bounded-descriptor-field-and-packed-item-preflight-v1",
+    "closed-protobuf-known-field-equality-v1",
+    "homewalk-personal-v6-assertion-and-exact-b830c82-profile-pairing",
+    "homewalk-personal-exact-roles-1-through-8-11-12-13-and-member-identity",
+    "explicit-unsigned-native-material-with-installed-signed-export-provenance"
+  ],
+  "limits": {
+    "payload_bytes": 1048576,
+    "field_and_packed_item_occurrences_including_nested": 4096,
+    "message_nesting_depth": 32
+  },
+  "owner_checks_required_separately": [
+    "exact-wire-signature-and-current-source-policy",
+    "authenticated-scope-producer-purpose-and-actor-role",
+    "current-controller-capability-expiry-and-revocation",
+    "explicit-installed-approved-personal-native-operator-scope",
+    "native-verifier-execution-and-exact-document-member-evidence",
+    "complete-app-source-inventory-and-original-mcap-correlations",
+    "personal-policy-not-required-scope-purpose-privacy-export-and-manual-deletion",
+    "explicit-human-teaching-confirmation-and-separate-qualified-observation"
+  ]
+}

@@ -664,6 +664,26 @@ $$;
 ALTER FUNCTION engram.admit_sync_pause(p_control_request_id uuid, p_robot_id uuid, p_robot_boot_id uuid, p_reason text, p_lifetime_milliseconds bigint) OWNER TO engram_owner;
 
 --
+-- Name: append_image_memory_correction_audit(uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, bytea, text[], uuid, uuid); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.append_image_memory_correction_audit(p_event uuid, p_tenant uuid, p_site uuid, p_target uuid, p_new uuid, p_corrects uuid, p_evidence uuid, p_actor uuid, p_trace bytea, p_purposes text[], p_root uuid, p_controller uuid) RETURNS TABLE(correction_event_id uuid)
+    LANGUAGE sql
+    SET search_path TO 'pg_catalog'
+    AS $$
+    INSERT INTO engram.memory_correction_audit AS inserted (
+        correction_event_id,tenant_id,site_id,target_claim_id,new_claim_id,corrects_edge_id,
+        evidence_edge_id,actor_id,authority_id,authority_epoch,trace_id,purpose_scope,
+        audit_contract_version,image_root_claim_id,controller_grant_id)
+    SELECT p_event,p_tenant,p_site,p_target,p_new,p_corrects,p_evidence,p_actor,NULL,NULL,p_trace,p_purposes,2,p_root,p_controller
+    WHERE engram.context_matches(p_tenant,p_site,p_purposes)
+    ON CONFLICT DO NOTHING RETURNING inserted.correction_event_id
+$$;
+
+
+ALTER FUNCTION engram.append_image_memory_correction_audit(p_event uuid, p_tenant uuid, p_site uuid, p_target uuid, p_new uuid, p_corrects uuid, p_evidence uuid, p_actor uuid, p_trace bytea, p_purposes text[], p_root uuid, p_controller uuid) OWNER TO engram_owner;
+
+--
 -- Name: append_memory_correction_audit(uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, numeric, bytea, text[]); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -715,6 +735,74 @@ CREATE FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count 
 
 
 ALTER FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) OWNER TO engram_owner;
+
+--
+-- Name: check_homewalk_image_teaching(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.check_homewalk_image_teaching() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM engram.homewalk_imports i
+        JOIN engram.homewalk_source_admissions a ON (a.tenant_id,a.site_id,a.event_id)=
+            (i.tenant_id,i.site_id,NEW.assertion_event_id)
+        JOIN engram.homewalk_capability_grants g ON (g.tenant_id,g.site_id,g.grant_id)=
+            (a.tenant_id,a.site_id,a.grant_id)
+        JOIN engram.events e ON (e.tenant_id,e.site_id,e.event_id)=
+            (a.tenant_id,a.site_id,a.event_id)
+        WHERE (i.tenant_id,i.site_id,i.import_id)=(NEW.tenant_id,NEW.site_id,NEW.source_import_id)
+          AND i.contract_version IN ('engram.homewalk-source-import/v1', 'engram.homewalk-source-import/v2')
+          AND i.purpose=NEW.purpose AND i.profile_sha256=NEW.profile_sha256
+          AND i.producer_namespace=NEW.producer_namespace
+          AND i.request_sha256=NEW.source_import_request_sha256
+          AND a.purpose=NEW.purpose AND a.profile_sha256=NEW.profile_sha256
+          AND a.producer_namespace=NEW.producer_namespace AND a.wire_sha256=NEW.assertion_wire_sha256
+          AND g.source_role='HUMAN' AND g.capability_kind='REVIEW'
+          AND e.event_type='engram.homewalk.human.image.teaching.asserted'
+          AND e.schema_version='homewalk-human-image-teaching-v1'
+          AND e.source_actor_id=g.actor_id
+    ) OR NOT EXISTS (
+        SELECT 1 FROM engram.homewalk_identity_evidence h
+        WHERE (h.tenant_id,h.site_id,h.purpose,h.source_event_id,h.reference_ordinal,h.evidence_segment_id)=
+            (NEW.tenant_id,NEW.site_id,NEW.purpose,NEW.source_event_id,NEW.reference_ordinal,NEW.evidence_segment_id)
+    ) OR NOT EXISTS (
+        SELECT 1 FROM engram.entities o JOIN engram.entities p USING(tenant_id,site_id)
+        WHERE (o.tenant_id,o.site_id,o.entity_id,p.entity_id)=
+            (NEW.tenant_id,NEW.site_id,NEW.object_entity_id,NEW.place_entity_id)
+          AND o.entity_type='OBJECT_INSTANCE' AND p.entity_type='PLACE'
+          AND o.status='ACTIVE' AND p.status='ACTIVE'
+          AND o.purpose_scope=NEW.purpose_scope AND p.purpose_scope=NEW.purpose_scope
+          AND o.privacy_scope=NEW.entity_privacy_scope AND p.privacy_scope=NEW.entity_privacy_scope
+    ) OR NOT EXISTS (
+        SELECT 1 FROM engram.claims c WHERE (c.tenant_id,c.site_id,c.claim_id,c.source_event_id)=
+            (NEW.tenant_id,NEW.site_id,NEW.claim_id,NEW.assertion_event_id)
+          AND c.subject_entity_id=NEW.object_entity_id AND c.object_entity_id=NEW.place_entity_id
+          AND c.predicate='normal_location' AND c.proposer_type='HUMAN' AND c.status='PROPOSED'
+          AND c.proposer_version='engram.human-image-normal-location-claim/v1'
+          AND c.purpose_scope=NEW.purpose_scope
+    ) THEN
+        RAISE EXCEPTION 'image teaching prerequisites unavailable' USING ERRCODE='23514';
+    END IF;
+    IF (NEW.object_alias_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM engram.entity_aliases a WHERE (a.tenant_id,a.site_id,a.alias_id,a.entity_id,a.source_event_id)=
+            (NEW.tenant_id,NEW.site_id,NEW.object_alias_id,NEW.object_entity_id,NEW.assertion_event_id)
+          AND a.alias_kind='NAME' AND a.version=1 AND a.purpose_scope=NEW.purpose_scope
+    )) OR (NEW.place_alias_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM engram.entity_aliases a WHERE (a.tenant_id,a.site_id,a.alias_id,a.entity_id,a.source_event_id)=
+            (NEW.tenant_id,NEW.site_id,NEW.place_alias_id,NEW.place_entity_id,NEW.assertion_event_id)
+          AND a.alias_kind='NAME' AND a.version=1 AND a.purpose_scope=NEW.purpose_scope
+    )) THEN
+        RAISE EXCEPTION 'image teaching aliases unavailable' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.check_homewalk_image_teaching() OWNER TO engram_owner;
 
 --
 -- Name: claim_edge_cycle_family(engram.claim_edge_kind); Type: FUNCTION; Schema: engram; Owner: engram_owner
@@ -2834,6 +2922,161 @@ $$;
 ALTER FUNCTION engram.guard_identity_resolution_outcome_insert() OWNER TO engram_owner;
 
 --
+-- Name: guard_image_memory_correction_audit(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_image_memory_correction_audit() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE h engram.homewalk_image_teachings%ROWTYPE; root_claim engram.claims%ROWTYPE;
+    target_claim engram.claims%ROWTYPE; correcting_claim engram.claims%ROWTYPE;
+BEGIN
+    IF NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]::text[]
+        OR NEW.actor_id IS DISTINCT FROM engram.current_actor_id()
+        OR engram.context_matches(NEW.tenant_id,NEW.site_id,NEW.purpose_scope) IS DISTINCT FROM true
+        OR current_setting('engram.image_history_contract',true) IS DISTINCT FROM 'engram.homewalk-image-teaching-history/v1'
+    THEN RAISE EXCEPTION 'image correction prerequisites unavailable' USING ERRCODE='23514'; END IF;
+    PERFORM engram.lock_image_teaching_history(NEW.tenant_id,NEW.site_id,NEW.purpose_scope[1],true);
+    PERFORM engram.require_image_correction_audit_visibility();
+    SELECT * INTO h FROM engram.homewalk_image_teachings
+        WHERE (tenant_id,site_id,claim_id)=(NEW.tenant_id,NEW.site_id,NEW.image_root_claim_id)
+            AND purpose_scope=NEW.purpose_scope;
+    IF NOT FOUND THEN RAISE EXCEPTION 'image correction root unavailable' USING ERRCODE='23514'; END IF;
+    SELECT e.content_hash INTO NEW.event_content_sha256
+    FROM engram.events e JOIN engram.event_admission_records a USING(tenant_id,site_id,event_id)
+    JOIN engram.homewalk_source_admissions s USING(tenant_id,site_id,event_id)
+    JOIN engram.homewalk_capability_grants g ON g.grant_id=s.grant_id
+    JOIN engram.homewalk_capability_grants controller ON controller.grant_id=NEW.controller_grant_id
+    JOIN engram.events original ON (original.tenant_id,original.site_id,original.event_id)=
+        (h.tenant_id,h.site_id,h.assertion_event_id)
+    JOIN engram.homewalk_imports i ON (i.tenant_id,i.site_id,i.import_id)=
+        (h.tenant_id,h.site_id,h.source_import_id)
+    WHERE (e.tenant_id,e.site_id,e.event_id)=(NEW.tenant_id,NEW.site_id,NEW.correction_event_id)
+        AND e.event_type='engram.homewalk.human.image.teaching.corrected'
+        AND e.schema_version='homewalk-human-image-correction-v1'
+        AND a.payload_type_url='type.googleapis.com/engram.v1.HomewalkHumanImageCorrection'
+        AND substring(a.schema_receipt FROM 98 FOR 32)=decode('74bd026b2ce85120c5167633f2b7dd0dfdb384bee45280a262dec90aafa431ca','hex')
+        AND substring(a.schema_receipt FROM 130 FOR 32)=decode('c0ba2873c922596bce9c0ad3f70230f0a82029a35e2196f26b65442152772d2b','hex')
+        AND a.purpose_scope=NEW.purpose_scope AND e.purpose_scope=NEW.purpose_scope
+        AND e.trace_id IS NOT DISTINCT FROM NEW.trace_id AND e.privacy_class=original.privacy_class
+        AND e.source_actor_id=NEW.actor_id AND original.source_actor_id=NEW.actor_id
+        AND s.profile_sha256=h.profile_sha256 AND s.producer_namespace=h.producer_namespace
+        AND s.purpose=h.purpose AND s.wire_sha256=public.digest(a.protobuf,'sha256')
+        AND (g.tenant_id,g.site_id,g.purpose,g.profile_sha256,g.producer_namespace)=
+            (h.tenant_id,h.site_id,h.purpose,h.profile_sha256,h.producer_namespace)
+        AND g.actor_id=NEW.actor_id AND g.source_role='HUMAN' AND g.capability_kind='REVIEW'
+        AND g.issued_at<=clock_timestamp() AND g.expires_at>clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM engram.homewalk_capability_revocations v WHERE v.grant_id=g.grant_id)
+        AND (controller.tenant_id,controller.site_id,controller.purpose,controller.profile_sha256,controller.producer_namespace)=
+            (h.tenant_id,h.site_id,h.purpose,h.profile_sha256,h.producer_namespace)
+        AND controller.source_role IN ('HUMAN','BRIDGE') AND controller.capability_kind='IMPORT'
+        AND controller.issued_at<=clock_timestamp() AND controller.expires_at>clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM engram.homewalk_capability_revocations v WHERE v.grant_id=controller.grant_id)
+        AND i.contract_version='engram.homewalk-source-import/v2'
+        AND i.purpose=h.purpose AND i.profile_sha256=h.profile_sha256 AND i.producer_namespace=h.producer_namespace
+        AND i.request_sha256=h.source_import_request_sha256;
+    IF NOT FOUND THEN RAISE EXCEPTION 'image correction source unavailable' USING ERRCODE='23514'; END IF;
+    SELECT * INTO root_claim FROM engram.claims WHERE (tenant_id,site_id,claim_id)=(NEW.tenant_id,NEW.site_id,h.claim_id);
+    IF NOT FOUND THEN RAISE EXCEPTION 'image correction Claim unavailable' USING ERRCODE='23514'; END IF;
+    SELECT * INTO target_claim FROM engram.claims WHERE (tenant_id,site_id,claim_id)=(NEW.tenant_id,NEW.site_id,NEW.target_claim_id);
+    IF NOT FOUND THEN RAISE EXCEPTION 'image correction Claim unavailable' USING ERRCODE='23514'; END IF;
+    SELECT * INTO correcting_claim FROM engram.claims WHERE (tenant_id,site_id,claim_id)=(NEW.tenant_id,NEW.site_id,NEW.new_claim_id);
+    IF NOT FOUND THEN RAISE EXCEPTION 'image correction Claim unavailable' USING ERRCODE='23514'; END IF;
+    IF NEW.target_claim_id<>h.claim_id AND NOT EXISTS (
+        SELECT 1 FROM engram.memory_correction_audit WHERE tenant_id=NEW.tenant_id AND site_id=NEW.site_id
+            AND audit_contract_version=2 AND image_root_claim_id=h.claim_id AND new_claim_id=NEW.target_claim_id)
+    THEN RAISE EXCEPTION 'image correction target unavailable' USING ERRCODE='23514'; END IF;
+    IF root_claim.source_event_id<>h.assertion_event_id OR root_claim.subject_entity_id<>h.object_entity_id
+        OR root_claim.object_entity_id<>h.place_entity_id OR root_claim.proposer_version<>'engram.human-image-normal-location-claim/v1'
+        OR correcting_claim.proposer_version<>'engram.human-image-normal-location-correction/v1'
+        OR correcting_claim.source_event_id<>NEW.correction_event_id
+        OR correcting_claim.object_entity_id IS NOT DISTINCT FROM target_claim.object_entity_id
+        OR correcting_claim.object_entity_id IS NULL OR correcting_claim.unit IS NOT NULL
+        OR target_claim.object_entity_id IS NULL OR target_claim.unit IS NOT NULL
+        OR root_claim.claim_contract_version<>1 OR root_claim.predicate<>'normal_location'
+        OR root_claim.value_kind<>'ENTITY' OR root_claim.subject_entity_id<>h.object_entity_id
+        OR root_claim.proposer_type<>'HUMAN' OR root_claim.status<>'PROPOSED' OR root_claim.proposed_by_actor_id<>NEW.actor_id
+        OR root_claim.authority_id IS NOT NULL OR root_claim.authority_epoch IS NOT NULL
+        OR target_claim.claim_contract_version<>1 OR target_claim.predicate<>'normal_location'
+        OR target_claim.value_kind<>'ENTITY' OR target_claim.subject_entity_id<>h.object_entity_id
+        OR target_claim.proposer_type<>'HUMAN' OR target_claim.status<>'PROPOSED' OR target_claim.proposed_by_actor_id<>NEW.actor_id
+        OR target_claim.authority_id IS NOT NULL OR target_claim.authority_epoch IS NOT NULL
+        OR correcting_claim.claim_contract_version<>1 OR correcting_claim.predicate<>'normal_location'
+        OR correcting_claim.value_kind<>'ENTITY' OR correcting_claim.subject_entity_id<>h.object_entity_id
+        OR correcting_claim.proposer_type<>'HUMAN' OR correcting_claim.status<>'PROPOSED' OR correcting_claim.proposed_by_actor_id<>NEW.actor_id
+        OR correcting_claim.authority_id IS NOT NULL OR correcting_claim.authority_epoch IS NOT NULL
+        OR target_claim.organization_scope_id IS DISTINCT FROM root_claim.organization_scope_id
+        OR target_claim.household_scope_id IS DISTINCT FROM root_claim.household_scope_id
+        OR target_claim.user_scope_id IS DISTINCT FROM root_claim.user_scope_id
+        OR target_claim.robot_scope_id IS DISTINCT FROM root_claim.robot_scope_id
+        OR target_claim.task_scope_id IS DISTINCT FROM root_claim.task_scope_id
+        OR target_claim.purpose_scope IS DISTINCT FROM root_claim.purpose_scope
+        OR target_claim.scope_time IS DISTINCT FROM root_claim.scope_time
+        OR target_claim.scope_valid_from_seconds IS DISTINCT FROM root_claim.scope_valid_from_seconds
+        OR target_claim.scope_valid_from_nanos IS DISTINCT FROM root_claim.scope_valid_from_nanos
+        OR target_claim.scope_valid_until_seconds IS DISTINCT FROM root_claim.scope_valid_until_seconds
+        OR target_claim.scope_valid_until_nanos IS DISTINCT FROM root_claim.scope_valid_until_nanos
+        OR target_claim.visibility_groups IS DISTINCT FROM root_claim.visibility_groups
+        OR target_claim.privacy_class IS DISTINCT FROM root_claim.privacy_class
+        OR target_claim.valid_from_seconds IS DISTINCT FROM root_claim.valid_from_seconds
+        OR target_claim.valid_from_nanos IS DISTINCT FROM root_claim.valid_from_nanos
+        OR target_claim.valid_until_seconds IS DISTINCT FROM root_claim.valid_until_seconds
+        OR target_claim.valid_until_nanos IS DISTINCT FROM root_claim.valid_until_nanos
+        OR correcting_claim.organization_scope_id IS DISTINCT FROM root_claim.organization_scope_id
+        OR correcting_claim.household_scope_id IS DISTINCT FROM root_claim.household_scope_id
+        OR correcting_claim.user_scope_id IS DISTINCT FROM root_claim.user_scope_id
+        OR correcting_claim.robot_scope_id IS DISTINCT FROM root_claim.robot_scope_id
+        OR correcting_claim.task_scope_id IS DISTINCT FROM root_claim.task_scope_id
+        OR correcting_claim.purpose_scope IS DISTINCT FROM root_claim.purpose_scope
+        OR correcting_claim.scope_time IS DISTINCT FROM root_claim.scope_time
+        OR correcting_claim.scope_valid_from_seconds IS DISTINCT FROM root_claim.scope_valid_from_seconds
+        OR correcting_claim.scope_valid_from_nanos IS DISTINCT FROM root_claim.scope_valid_from_nanos
+        OR correcting_claim.scope_valid_until_seconds IS DISTINCT FROM root_claim.scope_valid_until_seconds
+        OR correcting_claim.scope_valid_until_nanos IS DISTINCT FROM root_claim.scope_valid_until_nanos
+        OR correcting_claim.visibility_groups IS DISTINCT FROM root_claim.visibility_groups
+        OR correcting_claim.privacy_class IS DISTINCT FROM root_claim.privacy_class
+        OR correcting_claim.valid_from_seconds IS DISTINCT FROM root_claim.valid_from_seconds
+        OR correcting_claim.valid_from_nanos IS DISTINCT FROM root_claim.valid_from_nanos
+        OR correcting_claim.valid_until_seconds IS DISTINCT FROM root_claim.valid_until_seconds
+        OR correcting_claim.valid_until_nanos IS DISTINCT FROM root_claim.valid_until_nanos
+        OR root_claim.purpose_scope<>NEW.purpose_scope
+    THEN RAISE EXCEPTION 'image correction Claim invariant violation' USING ERRCODE='23514'; END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM engram.entities o JOIN engram.entities p USING(tenant_id,site_id)
+        WHERE (o.tenant_id,o.site_id,o.entity_id,p.entity_id)=
+            (h.tenant_id,h.site_id,h.object_entity_id,correcting_claim.object_entity_id)
+            AND o.entity_type='OBJECT_INSTANCE' AND p.entity_type='PLACE'
+            AND o.status='ACTIVE' AND p.status='ACTIVE'
+            AND o.merge_target_entity_id IS NULL AND p.merge_target_entity_id IS NULL
+            AND o.purpose_scope=NEW.purpose_scope AND p.purpose_scope=NEW.purpose_scope
+            AND o.privacy_scope=h.entity_privacy_scope AND p.privacy_scope=h.entity_privacy_scope)
+        OR NOT EXISTS (SELECT 1 FROM engram.claim_edges edge
+            WHERE (edge.tenant_id,edge.site_id,edge.edge_id)=(NEW.tenant_id,NEW.site_id,NEW.corrects_edge_id)
+                AND edge.claim_edge_contract_version=1 AND edge.edge_kind='CORRECTS'
+                AND edge.from_claim_id=NEW.new_claim_id AND edge.to_claim_id=NEW.target_claim_id
+                AND edge.source_event_id=NEW.correction_event_id AND edge.proposed_by_actor_id=NEW.actor_id
+                AND edge.purpose_scope=NEW.purpose_scope AND edge.authority_id IS NULL AND edge.authority_epoch IS NULL)
+        OR NOT EXISTS (SELECT 1 FROM engram.claim_edges edge
+            WHERE (edge.tenant_id,edge.site_id,edge.edge_id)=(NEW.tenant_id,NEW.site_id,NEW.evidence_edge_id)
+                AND edge.claim_edge_contract_version=1 AND edge.edge_kind='DERIVED_FROM'
+                AND edge.from_claim_id=NEW.new_claim_id AND edge.to_claim_id IS NULL
+                AND edge.target_event_id=h.source_event_id AND edge.target_evidence_reference_ordinal=h.reference_ordinal
+                AND edge.source_event_id=NEW.correction_event_id AND edge.proposed_by_actor_id=NEW.actor_id
+                AND edge.purpose_scope=NEW.purpose_scope AND edge.authority_id IS NULL AND edge.authority_epoch IS NULL)
+        OR NOT EXISTS (SELECT 1 FROM engram.homewalk_identity_evidence e
+            WHERE (e.tenant_id,e.site_id,e.purpose,e.source_event_id,e.reference_ordinal,e.evidence_segment_id)=
+                (h.tenant_id,h.site_id,h.purpose,h.source_event_id,h.reference_ordinal,h.evidence_segment_id))
+    THEN RAISE EXCEPTION 'image correction lineage unavailable' USING ERRCODE='23514'; END IF;
+    NEW.accepted_at := clock_timestamp();
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_image_memory_correction_audit() OWNER TO engram_owner;
+
+--
 -- Name: guard_memory_correction_audit_parents(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -3397,6 +3640,32 @@ $$;
 
 
 ALTER FUNCTION engram.lock_homewalk_capability_revocation() OWNER TO engram_owner;
+
+--
+-- Name: lock_image_teaching_history(uuid, uuid, text, boolean); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.lock_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text, p_exclusive boolean) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE key bigint;
+BEGIN
+    IF p_exclusive IS NULL OR p_tenant IS DISTINCT FROM engram.current_tenant_id()
+        OR p_site IS DISTINCT FROM engram.current_site_id()
+        OR p_purpose IS DISTINCT FROM engram.current_purpose()
+        OR engram.current_actor_id() IS NULL OR p_tenant IS NULL OR p_site IS NULL
+        OR p_purpose IS NULL OR p_purpose='*'
+        OR current_setting('transaction_isolation')<>'read committed'
+    THEN RAISE EXCEPTION 'image teaching history unavailable' USING ERRCODE='P7505'; END IF;
+    key := hashtextextended('engram.image-teaching-history/v1'||chr(31)||p_tenant::text||chr(31)||p_site::text||chr(31)||p_purpose,0);
+    IF p_exclusive THEN PERFORM pg_advisory_xact_lock(key);
+    ELSE PERFORM pg_advisory_xact_lock_shared(key); END IF;
+END
+$$;
+
+
+ALTER FUNCTION engram.lock_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text, p_exclusive boolean) OWNER TO engram_owner;
 
 --
 -- Name: prepare_claim_edge_record_time(); Type: FUNCTION; Schema: engram; Owner: engram_owner
@@ -5079,6 +5348,66 @@ $$;
 ALTER FUNCTION engram.require_identity_resolution_outcome() OWNER TO engram_owner;
 
 --
+-- Name: require_image_correction_audit_visibility(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_image_correction_audit_visibility() RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE relation_name text; relation_id oid; policy_count bigint; policies_match boolean;
+BEGIN
+    FOREACH relation_name IN ARRAY ARRAY['memory_correction_audit','claims','claim_edges'] LOOP
+    relation_id := to_regclass('engram.'||relation_name);
+    IF current_user <> 'engram_app' OR NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_roles WHERE rolname=current_user
+            AND NOT rolsuper AND NOT rolbypassrls AND NOT rolinherit)
+        OR NOT has_table_privilege(current_user,relation_id,'SELECT')
+        OR NOT row_security_active(relation_id)
+        OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class WHERE oid=relation_id
+            AND relrowsecurity AND relforcerowsecurity)
+    THEN RAISE EXCEPTION 'image teaching history unavailable' USING ERRCODE='P7505'; END IF;
+    SELECT count(*), bool_and(
+        (polname='engram_context_guard' AND NOT polpermissive
+            AND pg_get_expr(polqual,polrelid)='engram.context_matches(tenant_id, site_id, purpose_scope)')
+        OR (polname='engram_app_operation' AND polpermissive AND pg_get_expr(polqual,polrelid)='true'))
+    INTO policy_count,policies_match FROM pg_catalog.pg_policy
+    WHERE polrelid=relation_id AND polcmd IN ('r','*') AND EXISTS (
+        SELECT 1 FROM unnest(polroles) AS policy_role WHERE CASE WHEN policy_role=0 THEN true
+            ELSE pg_has_role(current_user,policy_role,'USAGE') END);
+    IF policy_count<>2 OR policies_match IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'image teaching history unavailable' USING ERRCODE='P7505';
+    END IF;
+    END LOOP;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_image_correction_audit_visibility() OWNER TO engram_owner;
+
+--
+-- Name: require_image_teaching_history(uuid, uuid, text); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text) RETURNS boolean
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    PERFORM engram.require_image_correction_audit_visibility();
+    PERFORM engram.lock_image_teaching_history(p_tenant,p_site,p_purpose,false);
+    -- RLS can run before the caller's name/ID predicate. Check protocol support
+    -- only for selected roots in the reader, never for unrelated scanned rows.
+    -- Frozen readers reject CORRECTS in their subsequent canonical lineage read;
+    -- READ COMMITTED plus this shared latch orders it after a waiting correction.
+    RETURN true;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text) OWNER TO engram_owner;
+
+--
 -- Name: require_site_event_admission(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -5946,6 +6275,73 @@ $$;
 
 
 ALTER FUNCTION engram.verify_belief_projection_revision() OWNER TO engram_owner;
+
+--
+-- Name: homewalk_runtime_logins_valid(boolean); Type: FUNCTION; Schema: engram_meta; Owner: engram_owner
+--
+
+CREATE FUNCTION engram_meta.homewalk_runtime_logins_valid(require_dedicated boolean DEFAULT false) RETURNS boolean
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'engram_meta', 'public'
+    AS $_$
+DECLARE
+    retained engram_meta.homewalk_runtime_logins%ROWTYPE;
+    capabilities oid[];
+    runtime oid[] := ARRAY[]::oid[];
+    protected oid[];
+    database_id oid := (SELECT oid FROM pg_database WHERE datname=current_database());
+BEGIN
+    SELECT array_agg(oid) INTO capabilities FROM pg_roles
+        WHERE rolname IN ('engram_owner','engram_app','engram_readonly','engram_consent_receiver')
+          AND NOT (rolcanlogin OR rolsuper OR rolinherit OR rolcreatedb
+                   OR rolcreaterole OR rolreplication OR rolbypassrls);
+    IF cardinality(capabilities) IS DISTINCT FROM 4 THEN RETURN false; END IF;
+    SELECT * INTO retained FROM engram_meta.homewalk_runtime_logins;
+    IF FOUND THEN
+        runtime := ARRAY[retained.app_login_oid,retained.consent_login_oid];
+        IF retained.database_oid<>database_id OR retained.database_name<>current_database()
+            OR retained.cluster_identifier<>(SELECT system_identifier::text FROM pg_control_system())
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.app_role_oid AND rolname='engram_app')
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.consent_role_oid AND rolname='engram_consent_receiver')
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.grantor_oid AND rolsuper)
+            OR NOT EXISTS (SELECT FROM pg_roles WHERE oid=retained.provisioner_oid AND rolsuper)
+        THEN RETURN false; END IF;
+        IF (SELECT count(*) FROM pg_authid r WHERE r.oid=ANY(runtime)
+            AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolinherit OR r.rolcreatedb
+                OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls)
+            AND r.rolconnlimit=-1 AND r.rolvaliduntil IS NULL
+            AND left(r.rolpassword,14)='SCRAM-SHA-256$'
+            AND ((r.oid=retained.app_login_oid AND r.rolname=retained.app_login
+                    AND digest(r.rolpassword,'sha256')=retained.app_verifier_sha256)
+              OR (r.oid=retained.consent_login_oid AND r.rolname=retained.consent_login
+                    AND digest(r.rolpassword,'sha256')=retained.consent_verifier_sha256)))<>2
+        THEN RETURN false; END IF;
+        IF (SELECT count(*) FROM pg_auth_members m
+            WHERE NOT m.admin_option AND NOT m.inherit_option AND m.set_option
+              AND m.grantor=retained.grantor_oid
+              AND ((m.oid=retained.app_membership_oid AND m.roleid=retained.app_role_oid AND m.member=retained.app_login_oid)
+                OR (m.oid=retained.consent_membership_oid AND m.roleid=retained.consent_role_oid AND m.member=retained.consent_login_oid)))<>2
+        THEN RETURN false; END IF;
+    END IF;
+    protected := capabilities || runtime;
+    IF EXISTS (SELECT FROM pg_auth_members m
+        WHERE (m.roleid=ANY(protected) OR m.member=ANY(protected) OR m.grantor=ANY(protected))
+          AND NOT (retained.singleton IS TRUE AND NOT m.admin_option AND NOT m.inherit_option
+            AND m.set_option AND m.grantor=retained.grantor_oid
+            AND ((m.oid=retained.app_membership_oid AND m.roleid=retained.app_role_oid AND m.member=retained.app_login_oid)
+              OR (m.oid=retained.consent_membership_oid AND m.roleid=retained.consent_role_oid AND m.member=retained.consent_login_oid))))
+        OR EXISTS (SELECT FROM pg_db_role_setting WHERE setrole=ANY(protected))
+        OR EXISTS (SELECT FROM pg_shdepend d WHERE d.refclassid='pg_authid'::regclass
+            AND d.refobjid=ANY(protected) AND (d.refobjid=ANY(runtime)
+              OR ((retained.singleton IS TRUE OR require_dedicated)
+                AND d.dbid<>database_id)))
+    THEN RETURN false; END IF;
+    RETURN true;
+END
+$_$;
+
+
+ALTER FUNCTION engram_meta.homewalk_runtime_logins_valid(require_dedicated boolean) OWNER TO engram_owner;
 
 SET default_table_access_method = heap;
 
@@ -7720,6 +8116,47 @@ ALTER TABLE ONLY engram.homewalk_identity_reviews FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.homewalk_identity_reviews OWNER TO engram_owner;
 
 --
+-- Name: homewalk_image_teachings; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_image_teachings (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    profile_sha256 bytea NOT NULL,
+    producer_namespace text NOT NULL,
+    assertion_event_id uuid NOT NULL,
+    assertion_wire_sha256 bytea NOT NULL,
+    source_import_id uuid NOT NULL,
+    source_import_request_sha256 bytea NOT NULL,
+    source_event_id uuid NOT NULL,
+    reference_ordinal integer NOT NULL,
+    evidence_segment_id uuid NOT NULL,
+    object_entity_id uuid NOT NULL,
+    place_entity_id uuid NOT NULL,
+    object_alias_id uuid,
+    place_alias_id uuid,
+    claim_id uuid NOT NULL,
+    entity_privacy_scope text[] NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_image_teachings_assertion_wire_sha256_check CHECK ((octet_length(assertion_wire_sha256) = 32)),
+    CONSTRAINT homewalk_image_teachings_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT homewalk_image_teachings_check1 CHECK ((place_entity_id <> object_entity_id)),
+    CONSTRAINT homewalk_image_teachings_entity_privacy_scope_check CHECK (engram.bounded_unique_ascii_tokens(entity_privacy_scope, 256, 256)),
+    CONSTRAINT homewalk_image_teachings_profile_sha256_check CHECK ((octet_length(profile_sha256) = 32)),
+    CONSTRAINT homewalk_image_teachings_purpose_check CHECK ((engram.bounded_unique_ascii_tokens(ARRAY[purpose], 1, 256) AND (purpose <> '*'::text))),
+    CONSTRAINT homewalk_image_teachings_recorded_at_check CHECK (isfinite(recorded_at)),
+    CONSTRAINT homewalk_image_teachings_reference_ordinal_check CHECK (((reference_ordinal >= 0) AND (reference_ordinal <= 255))),
+    CONSTRAINT homewalk_image_teachings_source_import_request_sha256_check CHECK ((octet_length(source_import_request_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.homewalk_image_teachings FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_image_teachings OWNER TO engram_owner;
+
+--
 -- Name: homewalk_import_keys; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -7790,7 +8227,7 @@ CREATE TABLE engram.homewalk_imports (
     recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     contract_version text DEFAULT 'engram.homewalk-import/v1'::text NOT NULL,
     CONSTRAINT homewalk_imports_check CHECK ((purpose_scope = ARRAY[purpose])),
-    CONSTRAINT homewalk_imports_contract_version_check CHECK ((contract_version = ANY (ARRAY['engram.homewalk-import/v1'::text, 'engram.homewalk-import/v2'::text]))),
+    CONSTRAINT homewalk_imports_contract_version_check CHECK ((contract_version = ANY (ARRAY['engram.homewalk-import/v1'::text, 'engram.homewalk-import/v2'::text, 'engram.homewalk-source-import/v1'::text, 'engram.homewalk-source-import/v2'::text]))),
     CONSTRAINT homewalk_imports_import_id_check CHECK ((NOT (uuid_extract_version(import_id) IS DISTINCT FROM 7))),
     CONSTRAINT homewalk_imports_imported_revision_check CHECK (((imported_revision >= (1)::numeric) AND (imported_revision <= '18446744073709551615'::numeric))),
     CONSTRAINT homewalk_imports_producer_namespace_check CHECK (engram.bounded_unique_ascii_tokens(ARRAY[producer_namespace], 1, 256)),
@@ -7801,6 +8238,8 @@ CREATE TABLE engram.homewalk_imports (
 CASE contract_version
     WHEN 'engram.homewalk-import/v1'::text THEN '454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563100'::text
     WHEN 'engram.homewalk-import/v2'::text THEN '454e4752414d00484f4d4557414c4b5f494d504f52545f5245515545535400563200'::text
+    WHEN 'engram.homewalk-source-import/v1'::text THEN '454e4752414d00484f4d4557414c4b5f534f555243455f494d504f52545f5245515545535400563100'::text
+    WHEN 'engram.homewalk-source-import/v2'::text THEN '454e4752414d00484f4d4557414c4b5f534f555243455f494d504f52545f5245515545535400563200'::text
     ELSE NULL::text
 END, 'hex'::text) || request_wire), 'sha256'::text))),
     CONSTRAINT homewalk_imports_request_sha256_check CHECK ((octet_length(request_sha256) = 32)),
@@ -8548,22 +8987,28 @@ CREATE TABLE engram.memory_correction_audit (
     corrects_edge_id uuid NOT NULL,
     evidence_edge_id uuid,
     actor_id uuid NOT NULL,
-    authority_id uuid NOT NULL,
-    authority_epoch numeric(20,0) NOT NULL,
+    authority_id uuid,
+    authority_epoch numeric(20,0),
     event_content_sha256 bytea NOT NULL,
     trace_id bytea,
     accepted_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     purpose_scope text[] NOT NULL,
+    audit_contract_version smallint DEFAULT 1 NOT NULL,
+    image_root_claim_id uuid,
+    controller_grant_id uuid,
     CONSTRAINT memory_correction_audit_actor_id_check CHECK ((NOT (uuid_extract_version(actor_id) IS DISTINCT FROM 7))),
     CONSTRAINT memory_correction_audit_authority_epoch_check CHECK (((authority_epoch >= (0)::numeric) AND (authority_epoch <= '18446744073709551615'::numeric))),
-    CONSTRAINT memory_correction_audit_authority_id_check CHECK ((NOT (uuid_extract_version(authority_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_authority_id_check CHECK (((authority_id IS NULL) OR (NOT (uuid_extract_version(authority_id) IS DISTINCT FROM 7)))),
     CONSTRAINT memory_correction_audit_check CHECK ((target_claim_id <> new_claim_id)),
     CONSTRAINT memory_correction_audit_check1 CHECK (((evidence_edge_id IS NULL) OR (evidence_edge_id <> corrects_edge_id))),
+    CONSTRAINT memory_correction_audit_controller_check CHECK (((controller_grant_id IS NULL) OR (NOT (uuid_extract_version(controller_grant_id) IS DISTINCT FROM 7)))),
     CONSTRAINT memory_correction_audit_correction_event_id_check CHECK ((NOT (uuid_extract_version(correction_event_id) IS DISTINCT FROM 7))),
     CONSTRAINT memory_correction_audit_corrects_edge_id_check CHECK ((NOT (uuid_extract_version(corrects_edge_id) IS DISTINCT FROM 7))),
     CONSTRAINT memory_correction_audit_event_content_sha256_check CHECK ((octet_length(event_content_sha256) = 32)),
     CONSTRAINT memory_correction_audit_evidence_edge_id_check CHECK (((evidence_edge_id IS NULL) OR (NOT (uuid_extract_version(evidence_edge_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT memory_correction_audit_image_root_check CHECK (((image_root_claim_id IS NULL) OR (NOT (uuid_extract_version(image_root_claim_id) IS DISTINCT FROM 7)))),
     CONSTRAINT memory_correction_audit_new_claim_id_check CHECK ((NOT (uuid_extract_version(new_claim_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_profile_check CHECK ((((audit_contract_version = 1) AND (authority_id IS NOT NULL) AND (authority_epoch IS NOT NULL) AND (image_root_claim_id IS NULL) AND (controller_grant_id IS NULL)) OR ((audit_contract_version = 2) AND (authority_id IS NULL) AND (authority_epoch IS NULL) AND (image_root_claim_id IS NOT NULL) AND (controller_grant_id IS NOT NULL) AND (evidence_edge_id IS NOT NULL)))),
     CONSTRAINT memory_correction_audit_purpose_scope_check CHECK (engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256)),
     CONSTRAINT memory_correction_audit_target_claim_id_check CHECK ((NOT (uuid_extract_version(target_claim_id) IS DISTINCT FROM 7))),
     CONSTRAINT memory_correction_audit_trace_id_check CHECK (((trace_id IS NULL) OR (octet_length(trace_id) = 16)))
@@ -9094,6 +9539,48 @@ CREATE TABLE engram.tenants (
 
 
 ALTER TABLE engram.tenants OWNER TO engram_owner;
+
+--
+-- Name: homewalk_runtime_logins; Type: TABLE; Schema: engram_meta; Owner: engram_owner
+--
+
+CREATE TABLE engram_meta.homewalk_runtime_logins (
+    singleton boolean DEFAULT true NOT NULL,
+    provisioning_id uuid NOT NULL,
+    request_sha256 bytea NOT NULL,
+    app_credential_sha256 bytea NOT NULL,
+    consent_credential_sha256 bytea NOT NULL,
+    database_oid oid NOT NULL,
+    database_name name NOT NULL,
+    cluster_identifier text NOT NULL,
+    app_login_oid oid NOT NULL,
+    app_login name NOT NULL,
+    consent_login_oid oid NOT NULL,
+    consent_login name NOT NULL,
+    app_role_oid oid NOT NULL,
+    consent_role_oid oid NOT NULL,
+    app_membership_oid oid NOT NULL,
+    consent_membership_oid oid NOT NULL,
+    grantor_oid oid NOT NULL,
+    provisioner_oid oid NOT NULL,
+    app_verifier_sha256 bytea NOT NULL,
+    consent_verifier_sha256 bytea NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_runtime_logins_app_credential_sha256_check CHECK ((octet_length(app_credential_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_app_verifier_sha256_check CHECK ((octet_length(app_verifier_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_check CHECK ((consent_login_oid <> app_login_oid)),
+    CONSTRAINT homewalk_runtime_logins_check1 CHECK ((consent_login <> app_login)),
+    CONSTRAINT homewalk_runtime_logins_check2 CHECK ((consent_role_oid <> app_role_oid)),
+    CONSTRAINT homewalk_runtime_logins_check3 CHECK ((consent_membership_oid <> app_membership_oid)),
+    CONSTRAINT homewalk_runtime_logins_consent_credential_sha256_check CHECK ((octet_length(consent_credential_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_consent_verifier_sha256_check CHECK ((octet_length(consent_verifier_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_provisioning_id_check CHECK ((NOT (uuid_extract_version(provisioning_id) IS DISTINCT FROM 7))),
+    CONSTRAINT homewalk_runtime_logins_request_sha256_check CHECK ((octet_length(request_sha256) = 32)),
+    CONSTRAINT homewalk_runtime_logins_singleton_check CHECK (singleton)
+);
+
+
+ALTER TABLE engram_meta.homewalk_runtime_logins OWNER TO engram_owner;
 
 --
 -- Name: schema_migrations; Type: TABLE; Schema: engram_meta; Owner: engram_owner
@@ -9899,6 +10386,22 @@ ALTER TABLE ONLY engram.homewalk_identity_reviews
 
 
 --
+-- Name: homewalk_image_teachings homewalk_image_teachings_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_pkey PRIMARY KEY (tenant_id, site_id, purpose, assertion_event_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_claim_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_claim_id_key UNIQUE (tenant_id, site_id, claim_id);
+
+
+--
 -- Name: homewalk_import_keys homewalk_import_keys_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -10611,6 +11114,22 @@ ALTER TABLE ONLY engram.tenants
 
 
 --
+-- Name: homewalk_runtime_logins homewalk_runtime_logins_pkey; Type: CONSTRAINT; Schema: engram_meta; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram_meta.homewalk_runtime_logins
+    ADD CONSTRAINT homewalk_runtime_logins_pkey PRIMARY KEY (singleton);
+
+
+--
+-- Name: homewalk_runtime_logins homewalk_runtime_logins_provisioning_id_key; Type: CONSTRAINT; Schema: engram_meta; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram_meta.homewalk_runtime_logins
+    ADD CONSTRAINT homewalk_runtime_logins_provisioning_id_key UNIQUE (provisioning_id);
+
+
+--
 -- Name: schema_migrations schema_migrations_name_key; Type: CONSTRAINT; Schema: engram_meta; Owner: engram_owner
 --
 
@@ -10879,6 +11398,13 @@ CREATE INDEX evidence_segments_region_3d_idx ON engram.evidence_segments USING g
 
 
 --
+-- Name: homewalk_image_teachings_object; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX homewalk_image_teachings_object ON engram.homewalk_image_teachings USING btree (tenant_id, site_id, purpose, object_entity_id, assertion_event_id);
+
+
+--
 -- Name: hub_evidence_durability_receipts_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
@@ -11005,6 +11531,20 @@ CREATE INDEX mcap_messages_time_idx ON engram.mcap_messages USING btree (tenant_
 
 
 --
+-- Name: memory_correction_audit_image_history; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX memory_correction_audit_image_history ON engram.memory_correction_audit USING btree (tenant_id, site_id, image_root_claim_id, correction_event_id) WHERE (audit_contract_version = 2);
+
+
+--
+-- Name: memory_correction_audit_image_successor; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX memory_correction_audit_image_successor ON engram.memory_correction_audit USING btree (tenant_id, site_id, target_claim_id) WHERE (audit_contract_version = 2);
+
+
+--
 -- Name: memory_correction_audit_scope_time_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
@@ -11065,6 +11605,13 @@ CREATE INDEX sync_control_outcomes_ordered_idx ON engram.sync_control_outcomes U
 --
 
 CREATE INDEX sync_control_requests_pending_dispatch_idx ON engram.sync_control_requests USING btree (tenant_id, site_id, robot_id, robot_boot_id, expires_at, requested_at, control_request_id);
+
+
+--
+-- Name: homewalk_image_teachings check_homewalk_image_teaching; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER check_homewalk_image_teaching BEFORE INSERT ON engram.homewalk_image_teachings FOR EACH ROW EXECUTE FUNCTION engram.check_homewalk_image_teaching();
 
 
 --
@@ -11425,10 +11972,17 @@ CREATE TRIGGER guard_identity_resolution_outcome_insert BEFORE INSERT ON engram.
 
 
 --
+-- Name: memory_correction_audit guard_image_memory_correction_audit; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_image_memory_correction_audit BEFORE INSERT ON engram.memory_correction_audit FOR EACH ROW WHEN ((new.audit_contract_version = 2)) EXECUTE FUNCTION engram.guard_image_memory_correction_audit();
+
+
+--
 -- Name: memory_correction_audit guard_memory_correction_audit_parents; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
-CREATE TRIGGER guard_memory_correction_audit_parents BEFORE INSERT ON engram.memory_correction_audit FOR EACH ROW EXECUTE FUNCTION engram.guard_memory_correction_audit_parents();
+CREATE TRIGGER guard_memory_correction_audit_parents BEFORE INSERT ON engram.memory_correction_audit FOR EACH ROW WHEN ((new.audit_contract_version = 1)) EXECUTE FUNCTION engram.guard_memory_correction_audit_parents();
 
 
 --
@@ -11894,6 +12448,13 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: homewalk_image_teachings reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_image_teachings FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: homewalk_import_keys reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -12342,6 +12903,13 @@ CREATE TRIGGER stamp_recorded_at BEFORE INSERT ON engram.homewalk_identity_revie
 
 
 --
+-- Name: homewalk_image_teachings stamp_recorded_at; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER stamp_recorded_at BEFORE INSERT ON engram.homewalk_image_teachings FOR EACH ROW EXECUTE FUNCTION engram.stamp_homewalk_model_recorded_at();
+
+
+--
 -- Name: homewalk_model_bindings stamp_recorded_at; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -12437,6 +13005,13 @@ CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engr
 --
 
 CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT OR DELETE OR UPDATE ON engram.beliefs_current DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: homewalk_runtime_logins reject_runtime_login_audit_mutation; Type: TRIGGER; Schema: engram_meta; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_runtime_login_audit_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram_meta.homewalk_runtime_logins FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -13503,6 +14078,78 @@ ALTER TABLE ONLY engram.homewalk_identity_reviews
 
 
 --
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_assertion_event_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_assertion_event_fkey FOREIGN KEY (tenant_id, site_id, assertion_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_claim_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_claim_id_fkey FOREIGN KEY (tenant_id, site_id, claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_evidence_segmen_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_evidence_segmen_fkey FOREIGN KEY (tenant_id, site_id, evidence_segment_id) REFERENCES engram.homewalk_identity_evidence(tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_object_alias_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_object_alias_id_fkey FOREIGN KEY (tenant_id, site_id, object_alias_id) REFERENCES engram.entity_aliases(tenant_id, site_id, alias_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_object_entity_i_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_object_entity_i_fkey FOREIGN KEY (tenant_id, site_id, object_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_place_alias_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_place_alias_id_fkey FOREIGN KEY (tenant_id, site_id, place_alias_id) REFERENCES engram.entity_aliases(tenant_id, site_id, alias_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_place_entity_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_place_entity_id_fkey FOREIGN KEY (tenant_id, site_id, place_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_producer_namesp_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_producer_namesp_fkey FOREIGN KEY (tenant_id, site_id, producer_namespace, purpose, source_import_id) REFERENCES engram.homewalk_imports(tenant_id, site_id, producer_namespace, purpose, import_id);
+
+
+--
+-- Name: homewalk_image_teachings homewalk_image_teachings_tenant_id_site_id_purpose_source__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_teachings
+    ADD CONSTRAINT homewalk_image_teachings_tenant_id_site_id_purpose_source__fkey FOREIGN KEY (tenant_id, site_id, purpose, source_event_id, reference_ordinal) REFERENCES engram.homewalk_identity_evidence(tenant_id, site_id, purpose, source_event_id, reference_ordinal);
+
+
+--
 -- Name: homewalk_import_keys homewalk_import_keys_tenant_id_site_id_producer_namespace__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -13860,6 +14507,22 @@ ALTER TABLE ONLY engram.mcap_metadata_records
 
 ALTER TABLE ONLY engram.mcap_schemas
     ADD CONSTRAINT mcap_schemas_tenant_id_site_id_evidence_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id) REFERENCES engram.mcap_catalogs(tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_controller_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_controller_fk FOREIGN KEY (controller_grant_id) REFERENCES engram.homewalk_capability_grants(grant_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_image_root_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_image_root_fk FOREIGN KEY (tenant_id, site_id, image_root_claim_id) REFERENCES engram.homewalk_image_teachings(tenant_id, site_id, claim_id);
 
 
 --
@@ -14395,6 +15058,76 @@ CREATE POLICY consent_receiver_operation ON engram.homewalk_consent_sources TO e
 
 
 --
+-- Name: actors consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.actors AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: event_admission_records consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.event_admission_records AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: events consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.events AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: evidence_objects consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.evidence_objects AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: site_event_local_policy consent_source_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_context_guard ON engram.site_event_local_policy AS RESTRICTIVE FOR SELECT TO engram_consent_receiver USING (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: actors consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.actors FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: event_admission_records consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.event_admission_records FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: events consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.events FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: evidence_objects consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.evidence_objects FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
+-- Name: site_event_local_policy consent_source_read; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY consent_source_read ON engram.site_event_local_policy FOR SELECT TO engram_consent_receiver USING (true);
+
+
+--
 -- Name: action_outcome_evidence engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -14728,6 +15461,13 @@ CREATE POLICY engram_app_operation ON engram.homewalk_identity_evidence TO engra
 --
 
 CREATE POLICY engram_app_operation ON engram.homewalk_identity_reviews TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: homewalk_image_teachings engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_image_teachings TO engram_app USING (true) WITH CHECK (true);
 
 
 --
@@ -15351,6 +16091,13 @@ CREATE POLICY engram_context_guard ON engram.homewalk_identity_evidence AS RESTR
 --
 
 CREATE POLICY engram_context_guard ON engram.homewalk_identity_reviews AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_image_teachings engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_image_teachings AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -15998,6 +16745,13 @@ CREATE POLICY engram_readonly_operation ON engram.homewalk_identity_reviews FOR 
 
 
 --
+-- Name: homewalk_image_teachings engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_image_teachings FOR SELECT TO engram_readonly USING (false);
+
+
+--
 -- Name: homewalk_import_keys engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -16465,6 +17219,19 @@ ALTER TABLE engram.homewalk_identity_evidence ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.homewalk_identity_reviews ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: homewalk_image_teachings homewalk_image_history_contract; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY homewalk_image_history_contract ON engram.homewalk_image_teachings AS RESTRICTIVE FOR SELECT TO engram_app USING (engram.require_image_teaching_history(tenant_id, site_id, purpose));
+
+
+--
+-- Name: homewalk_image_teachings; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_image_teachings ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: homewalk_import_keys; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -16854,6 +17621,14 @@ GRANT ALL ON FUNCTION engram.admit_sync_pause(p_control_request_id uuid, p_robot
 
 
 --
+-- Name: FUNCTION append_image_memory_correction_audit(p_event uuid, p_tenant uuid, p_site uuid, p_target uuid, p_new uuid, p_corrects uuid, p_evidence uuid, p_actor uuid, p_trace bytea, p_purposes text[], p_root uuid, p_controller uuid); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.append_image_memory_correction_audit(p_event uuid, p_tenant uuid, p_site uuid, p_target uuid, p_new uuid, p_corrects uuid, p_evidence uuid, p_actor uuid, p_trace bytea, p_purposes text[], p_root uuid, p_controller uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.append_image_memory_correction_audit(p_event uuid, p_tenant uuid, p_site uuid, p_target uuid, p_new uuid, p_corrects uuid, p_evidence uuid, p_actor uuid, p_trace bytea, p_purposes text[], p_root uuid, p_controller uuid) TO engram_app;
+
+
+--
 -- Name: FUNCTION append_memory_correction_audit(p_correction_event_id uuid, p_tenant_id uuid, p_site_id uuid, p_target_claim_id uuid, p_new_claim_id uuid, p_corrects_edge_id uuid, p_evidence_edge_id uuid, p_actor_id uuid, p_authority_id uuid, p_authority_epoch numeric, p_trace_id bytea, p_purpose_scope text[]); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -16875,6 +17650,13 @@ GRANT ALL ON FUNCTION engram.bounded_canonical_byte_values(wires bytea[], hashes
 
 REVOKE ALL ON FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) TO engram_app;
+
+
+--
+-- Name: FUNCTION check_homewalk_image_teaching(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.check_homewalk_image_teaching() FROM PUBLIC;
 
 
 --
@@ -16933,6 +17715,7 @@ GRANT ALL ON FUNCTION engram.current_tenant_id() TO engram_consent_receiver;
 REVOKE ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) TO engram_app;
 GRANT ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) TO engram_readonly;
+GRANT ALL ON FUNCTION engram.context_matches(row_tenant_id uuid, row_site_id uuid, row_purpose_scope text[]) TO engram_consent_receiver;
 
 
 --
@@ -17100,6 +17883,13 @@ REVOKE ALL ON FUNCTION engram.guard_identity_resolution_outcome_insert() FROM PU
 
 
 --
+-- Name: FUNCTION guard_image_memory_correction_audit(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_image_memory_correction_audit() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION guard_memory_correction_audit_parents(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -17154,6 +17944,14 @@ GRANT ALL ON FUNCTION engram.lock_current_consent(tenant uuid, site uuid, native
 --
 
 REVOKE ALL ON FUNCTION engram.lock_homewalk_capability_revocation() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION lock_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text, p_exclusive boolean); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.lock_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text, p_exclusive boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.lock_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text, p_exclusive boolean) TO engram_app;
 
 
 --
@@ -17315,6 +18113,22 @@ REVOKE ALL ON FUNCTION engram.require_identity_resolution_outcome() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION require_image_correction_audit_visibility(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_image_correction_audit_visibility() FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.require_image_correction_audit_visibility() TO engram_app;
+
+
+--
+-- Name: FUNCTION require_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.require_image_teaching_history(p_tenant uuid, p_site uuid, p_purpose text) TO engram_app;
+
+
+--
 -- Name: FUNCTION require_site_event_admission(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -17347,6 +18161,13 @@ REVOKE ALL ON FUNCTION engram.sync_control_request_hash(request_control_request_
 --
 
 REVOKE ALL ON FUNCTION engram.verify_belief_projection_revision() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION homewalk_runtime_logins_valid(require_dedicated boolean); Type: ACL; Schema: engram_meta; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram_meta.homewalk_runtime_logins_valid(require_dedicated boolean) FROM PUBLIC;
 
 
 --
@@ -17395,6 +18216,7 @@ GRANT SELECT ON TABLE engram.action_proposals TO engram_readonly;
 
 GRANT SELECT ON TABLE engram.actors TO engram_app;
 GRANT SELECT ON TABLE engram.actors TO engram_readonly;
+GRANT SELECT ON TABLE engram.actors TO engram_consent_receiver;
 
 
 --
@@ -18111,6 +18933,7 @@ GRANT SELECT ON TABLE engram.entity_splits TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.event_admission_records TO engram_app;
 GRANT SELECT ON TABLE engram.event_admission_records TO engram_readonly;
+GRANT SELECT ON TABLE engram.event_admission_records TO engram_consent_receiver;
 
 
 --
@@ -18166,6 +18989,7 @@ GRANT SELECT,INSERT ON TABLE engram.event_quarantine TO engram_app;
 
 GRANT SELECT,INSERT ON TABLE engram.events TO engram_app;
 GRANT SELECT ON TABLE engram.events TO engram_readonly;
+GRANT SELECT ON TABLE engram.events TO engram_consent_receiver;
 
 
 --
@@ -18174,6 +18998,7 @@ GRANT SELECT ON TABLE engram.events TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.evidence_objects TO engram_app;
 GRANT SELECT ON TABLE engram.evidence_objects TO engram_readonly;
+GRANT SELECT ON TABLE engram.evidence_objects TO engram_consent_receiver;
 
 
 --
@@ -18259,6 +19084,13 @@ GRANT SELECT,INSERT ON TABLE engram.homewalk_identity_evidence TO engram_app;
 --
 
 GRANT SELECT,INSERT ON TABLE engram.homewalk_identity_reviews TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_image_teachings; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_image_teachings TO engram_app;
 
 
 --
@@ -18584,6 +19416,27 @@ GRANT INSERT(purpose_scope) ON TABLE engram.memory_correction_audit TO engram_ap
 
 
 --
+-- Name: COLUMN memory_correction_audit.audit_contract_version; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(audit_contract_version) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.image_root_claim_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(image_root_claim_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.controller_grant_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(controller_grant_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
 -- Name: TABLE procedure_assessment_access_receipts; Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -18690,6 +19543,7 @@ GRANT SELECT ON TABLE engram.robot_manifest_versions TO engram_readonly;
 --
 
 GRANT SELECT,INSERT ON TABLE engram.site_event_local_policy TO engram_app;
+GRANT SELECT ON TABLE engram.site_event_local_policy TO engram_consent_receiver;
 
 
 --

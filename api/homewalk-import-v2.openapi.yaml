@@ -94,6 +94,79 @@ paths:
           $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/BodyDeadline"
         "503":
           $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable"
+  /v2/homewalk/imports/{import_id}/identity-reviews/{review_event_id}:
+    post:
+      operationId: consumeNativeHomewalkIdentityReview
+      summary: Consume a separately admitted HUMAN correction of a native match
+      description: >-
+        Requires an explicitly configured native identity writer, an immutable
+        REVIEW_PENDING v2 import, current controller IMPORT, current source and
+        evidence access, and the retained correction author's current REVIEW
+        grant. Authenticate the controller before interpreting path or body.
+        The HUMAN HomewalkReviewReceipt must already be admitted through the
+        existing review route. The supported correction reverses one original
+        confirmed-SAME mapping and resolves it to UNRESOLVED or another known
+        target from the retained MODEL distribution through canonical
+        compensating history, keeping its original observed Entity, acquisition,
+        MODEL assessment, import command and receipt. A corrected SAME appends
+        a new HUMAN resolution and merge to the selected target. The correction must name the
+        exact preceding review and original evidence selection. CONFIRM_NEW,
+        additional correction cycles and other transitions remain unsupported.
+        This response is a canonical mapping receipt, not import COMPLETE,
+        an accepted Belief or qualified physical observation. Reconcile an
+        uncertain POST outcome using the same import and review IDs; retries
+        return the same effects under fresh authorization. Body, query and
+        content encoding are forbidden. UUIDs use canonical lowercase v7.
+        The whole operation has a 30-second deadline and the empty-body read
+        has a two-second deadline. No missing canonical state is fabricated.
+      parameters:
+        - name: X-Engram-Homewalk-Contract
+          in: header
+          required: true
+          schema:
+            type: string
+            const: engram.homewalk-identity/v1
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        - name: review_event_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      responses:
+        "200":
+          description: Exact once-allocated canonical HomewalkEntityMapping.
+          headers:
+            Cache-Control:
+              $ref: "./homewalk-demo-v1.openapi.yaml#/components/headers/NoStore"
+            Vary:
+              $ref: "./homewalk-demo-v1.openapi.yaml#/components/headers/VaryCapability"
+            X-Engram-Homewalk-Contract:
+              schema:
+                type: string
+                const: engram.homewalk-identity/v1
+          content:
+            application/x-protobuf:
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/x-protobuf
+                x-engram-message: engram.v1.HomewalkEntityMapping
+        "400":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/InvalidRequest"
+        "403":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Denied"
+        "408":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/BodyDeadline"
+        "409":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Conflict"
+        "503":
+          $ref: "./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable"
 components:
   securitySchemes:
     ImportCapability:

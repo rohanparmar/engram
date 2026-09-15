@@ -54,7 +54,7 @@ impl NativeIdentityMappingOwner {
         if input.review.decision != HomewalkReviewDecision::ConfirmNew as i32 {
             return Err(Error::AccessDenied);
         }
-        let (_, current) = self
+        let (_, current, _) = self
             .read_current_mapping(tx, policy, input, observation, retained, Some(mapping))
             .await?;
         current
@@ -87,7 +87,9 @@ impl NativeIdentityMappingOwner {
                 .clone(),
             review_event_ids: vec![input.review_id.as_bytes().to_vec()],
             mapping_receipt_event_id: effect_id.as_bytes().to_vec(),
-            supersedes_mapping_receipt_event_id: vec![],
+            supersedes_mapping_receipt_event_id: ids
+                .supersedes
+                .map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
         })
     }
 }

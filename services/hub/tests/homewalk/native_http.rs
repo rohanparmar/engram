@@ -61,6 +61,10 @@ struct HttpFixture {
 
 impl HttpFixture {
     async fn new() -> Self {
+        Self::configured(false).await
+    }
+
+    async fn configured(image_teaching: bool) -> Self {
         let all = fixture::fixture();
         let fixture::Prepared {
             store,
@@ -82,7 +86,20 @@ impl HttpFixture {
         )
         .unwrap();
         let store = Arc::new(Mutex::new(store));
-        let app = homewalk::router_with_native_import(store.clone(), fixture::profile(), owner);
+        let app = if image_teaching {
+            homewalk::router_with_native_image_teaching(
+                store.clone(),
+                fixture::profile(),
+                owner,
+                engram_core::entity::PrivacyScope::new(vec![engram_core::entity::ScopeValue::new(
+                    "captured-human-teaching",
+                )
+                .unwrap()])
+                .unwrap(),
+            )
+        } else {
+            homewalk::router_with_native_import(store.clone(), fixture::profile(), owner)
+        };
         Self {
             all,
             app,
@@ -198,6 +215,97 @@ impl http_body::Body for NeverPolledBody {
         _: &mut std::task::Context<'_>,
     ) -> std::task::Poll<Option<Result<http_body::Frame<Self::Data>, Self::Error>>> {
         panic!("unauthorized or invalid native request body must not be polled")
+    }
+}
+
+#[tokio::test]
+#[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
+async fn image_teaching_http_deadline_includes_waiting_for_shared_owners() {
+    use engram_hub::homewalk::admission::{
+        CapabilityKind, ImageTeachingAdmissionStore, SourceRole,
+    };
+    let fixture = HttpFixture::configured(true).await;
+    let memory = fixture
+        .store
+        .lock()
+        .await
+        .issue(
+            fixture::id(&fixture.all["source_actors"]["bridge"]),
+            SourceRole::Bridge,
+            CapabilityKind::MemoryRead,
+            std::time::Duration::from_mins(5),
+        )
+        .await
+        .unwrap();
+    let source = Arc::new(Mutex::new(
+        ImageTeachingAdmissionStore::open_local_candidate(
+            &std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
+            fixture::context(&fixture.all),
+            fixture::source_policy(&fixture.all),
+        )
+        .await
+        .unwrap(),
+    ));
+    let app = fixture
+        .app
+        .merge(homewalk::image_teaching_router(source.clone()));
+    // An occupied real owner must not leave a public request queued forever.
+    // Bodies remain unpolled because no authorization can finish while locked.
+    let _store = fixture.store.lock().await;
+    let _source = source.lock().await;
+    let query = Request::get("/v1/homewalk/image-teachings?object_name=camera")
+        .header(
+            CapabilityKind::MemoryRead.header_name(),
+            memory.secret().expose_header(),
+        )
+        .header(
+            "x-engram-homewalk-contract",
+            engram_core::homewalk_image_teaching::VERSION,
+        )
+        .body(Body::new(NeverPolledBody))
+        .unwrap();
+    let consume = Request::post(format!(
+        "/v1/homewalk/source-imports/{}/image-teachings/{}",
+        uuid::Uuid::now_v7(),
+        uuid::Uuid::now_v7()
+    ))
+    .header(
+        CapabilityKind::Import.header_name(),
+        fixture.grants[2].secret().expose_header(),
+    )
+    .header(
+        "x-engram-homewalk-contract",
+        engram_core::homewalk_image_teaching::VERSION,
+    )
+    .body(Body::new(NeverPolledBody))
+    .unwrap();
+    let admit = Request::post("/v1/homewalk/human-image-teaching-assertions")
+        .header(
+            CapabilityKind::Review.header_name(),
+            fixture.grants[3].secret().expose_header(),
+        )
+        .header(
+            "x-engram-homewalk-contract",
+            homewalk::IMAGE_TEACHING_ADMISSION_CONTRACT,
+        )
+        .header("content-type", "application/x-protobuf")
+        .body(Body::new(NeverPolledBody))
+        .unwrap();
+    let responses = tokio::time::timeout(std::time::Duration::from_secs(32), async {
+        tokio::join!(
+            app.clone().oneshot(query),
+            app.clone().oneshot(consume),
+            app.oneshot(admit)
+        )
+    })
+    .await
+    .expect(
+        "all image operations must end within their HTTP deadline while owner locks remain held",
+    );
+    for response in [responses.0, responses.1, responses.2] {
+        let response = response.unwrap();
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(response.headers()["cache-control"], "no-store");
     }
 }
 

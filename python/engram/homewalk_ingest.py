@@ -20,10 +20,21 @@ from engram.homewalk_demo import (
     decode_import_request,
 )
 from engram.homewalk_operations import _canonical_artifact
+from engram.homewalk_review_inputs import _preflight
 
 ASSESSMENT_VERSION = "engram.homewalk-assessment/v1"
 VERIFICATION_VERSION = "engram.homewalk-source-verification/v1"
 NATIVE_PROFILE = "homewalk-fceb11b-native-verification/v1"
+AA9_VERIFICATION_VERSION = "engram.homewalk-source-verification/v2"
+AA9_NATIVE_PROFILE = "homewalk-aa9aad6-native-verification/v1"
+APP_VERIFICATION_VERSION = "engram.homewalk-source-verification/v3"
+APP_NATIVE_PROFILE = "homewalk-8f16d1b-app-verification/v1"
+APP_2271D48_VERIFICATION_VERSION = "engram.homewalk-source-verification/v4"
+APP_2271D48_NATIVE_PROFILE = "homewalk-2271d48-app-verification/v1"
+PERSONAL_VERIFICATION_VERSION = "engram.homewalk-source-verification/v5"
+PERSONAL_NATIVE_PROFILE = "homewalk-3def75f-personal-verification/v1"
+PERSONAL_B830C82_VERIFICATION_VERSION = "engram.homewalk-source-verification/v6"
+PERSONAL_B830C82_NATIVE_PROFILE = "homewalk-b830c82-personal-verification/v1"
 VERIFIED_IMPORT_VERSION = "engram.homewalk-import/v2"
 VERIFIED_IMPORT_RECEIPT_DOMAIN = b"ENGRAM\0HOMEWALK_IMPORT_RECEIPT\0V2\0"
 
@@ -141,9 +152,36 @@ def decode_candidate_assessment(wire: bytes) -> HomewalkCandidateAssessment:
 
 def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
     """Decode a native producer assertion, not a qualified verification result."""
+    return _decode_verification_profile(wire, VERIFICATION_VERSION, NATIVE_PROFILE)
+
+
+def decode_aa9_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode only explicit aa9 assertion shape, not native execution or permission."""
+    return _decode_verification_profile(wire, AA9_VERIFICATION_VERSION, AA9_NATIVE_PROFILE)
+
+
+def decode_app_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode the explicit unsigned app assertion; installed provenance is separate."""
+    value = _decode_verification_profile(wire, APP_VERIFICATION_VERSION, APP_NATIVE_PROFILE)
+    _require(value.authentication == 1)  # Native NOT_CONFIGURED, not bridge provenance.
+    return value
+
+
+def decode_app_2271d48_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode only the explicit unsigned 2271d48 pairing, without source authority."""
+    value = _decode_verification_profile(
+        wire, APP_2271D48_VERIFICATION_VERSION, APP_2271D48_NATIVE_PROFILE
+    )
+    _require(value.authentication == 1)  # Native NOT_CONFIGURED; not export provenance.
+    return value
+
+
+def _decode_verification_profile(
+    wire: bytes, version: str, profile: str, roles=tuple(range(1, 11))
+) -> HomewalkSourceVerification:
     value = _decode_closed(wire, HomewalkSourceVerification)
     _require(
-        value.contract_version == VERIFICATION_VERSION and value.native_profile == NATIVE_PROFILE,
+        value.contract_version == version and value.native_profile == profile,
         "unsupported_contract",
     )
     _require(_opaque_id(value.source_session_id) and value.imported_revision > 0)
@@ -168,10 +206,10 @@ def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
         and value.archive_byte_count > 0
         and value.authentication in (1, 2)
         and list(value.verified_aspects) == [1, 2, 3, 4]
-        and len(value.documents) == 10
+        and len(value.documents) == len(roles)
     )
     seen = set()
-    for role, document in enumerate(value.documents, 1):
+    for role, document in zip(roles, value.documents, strict=True):
         _require(
             document.role == role
             and document.HasField("source")
@@ -207,6 +245,32 @@ def decode_source_verification(wire: bytes) -> HomewalkSourceVerification:
         _require(members.setdefault(member.manifest_artifact_id, identity) == identity)
         key = (member.source.event_id, member.source.evidence_ref_ordinal)
         _require(key not in documents or documents[key] == identity)
+    return value
+
+
+def decode_personal_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode only the personal pair; installed policy and current permission are separate."""
+    return _decode_personal_verification(
+        wire, PERSONAL_VERIFICATION_VERSION, PERSONAL_NATIVE_PROFILE
+    )
+
+
+def decode_personal_b830c82_source_verification(wire: bytes) -> HomewalkSourceVerification:
+    """Decode only the exact b830 personal pair; this grants no runtime authority."""
+    return _decode_personal_verification(
+        wire, PERSONAL_B830C82_VERIFICATION_VERSION, PERSONAL_B830C82_NATIVE_PROFILE
+    )
+
+
+def _decode_personal_verification(wire: bytes, version: str, profile: str):
+    _preflight(wire, "personal_verification")
+    value = _decode_verification_profile(
+        wire,
+        version,
+        profile,
+        (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13),
+    )
+    _require(value.authentication == 1)
     return value
 
 

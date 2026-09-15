@@ -115,16 +115,17 @@ impl NativeMaterialConsistency {
         maximum_bytes: usize,
     ) -> Result<NativeObservedAnchorConsistency<'_>, Error> {
         if maximum_bytes == 0
-            || exact_ar_bytes.len() > maximum_bytes.min(self.maximum_ancillary_bytes)
+            || exact_ar_bytes.len() > maximum_bytes.min(self.source.maximum_ancillary_bytes)
         {
             return Err(Error::ResourceLimit);
         }
         let artifact = decode_ar_anchor(exact_ar_bytes, maximum_bytes)
             .map_err(|_| Error::InvalidObservation)?;
-        if artifact.session_id() != self.manifest.session_id() {
+        if artifact.session_id() != self.source.manifest.session_id() {
             return Err(Error::SessionMismatch);
         }
         let member = self
+            .source
             .package_index
             .entry_by_artifact_id(artifact.artifact_id())
             .map_err(|_| Error::MemberMismatch)?
@@ -136,6 +137,7 @@ impl NativeMaterialConsistency {
             return Err(Error::MemberMismatch);
         }
         let parent = self
+            .source
             .assertion
             .members
             .iter()
@@ -150,6 +152,7 @@ impl NativeMaterialConsistency {
             return Err(Error::NotApplicable);
         }
         let manifest_parent = self
+            .source
             .manifest
             .artifacts()
             .iter()
@@ -157,7 +160,7 @@ impl NativeMaterialConsistency {
             .ok_or(Error::ParentMismatch)?;
         let privacy = super::privacy_rank(artifact.privacy_label());
         if privacy < super::privacy_rank(manifest_parent.privacy_label())
-            || privacy < super::privacy_rank(self.manifest.privacy_label())
+            || privacy < super::privacy_rank(self.source.manifest.privacy_label())
             || super::privacy_rank(member.privacy_label()) < privacy
         {
             return Err(Error::PrivacyMismatch);

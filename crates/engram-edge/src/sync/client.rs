@@ -2185,10 +2185,14 @@ mod lifecycle_tests {
             .lock()
             .unwrap()
             .insert(evidence.evidence_id());
+        let completion = scripted.lock().unwrap().observe_next_stream();
         assert_eq!(
             synchronize_local_events_until_idle(&ledger_path, config.clone()).await,
             Err(LocalSyncError::Transport),
         );
+        within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, completion)
+            .await
+            .unwrap();
         assert_eq!(upload_count.load(Ordering::SeqCst), 1);
         {
             let state = scripted.lock().unwrap();
@@ -2231,10 +2235,26 @@ mod lifecycle_tests {
             ),
         ];
         for mismatched in mismatched_bindings {
+            let (start, completion) = {
+                let mut state = scripted.lock().unwrap();
+                (state.order.len(), state.observe_next_stream())
+            };
             assert_eq!(
                 synchronize_local_events_until_idle(&ledger_path, mismatched).await,
                 Err(LocalSyncError::LocalInvariant),
             );
+            within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, completion)
+                .await
+                .unwrap();
+            {
+                let state = scripted.lock().unwrap();
+                // Refusal may drop a queued heartbeat before the peer receives it.
+                let rejected_trace = &state.order[start..];
+                assert!(
+                    matches!(rejected_trace, ["hello"] | ["hello", "heartbeat"]),
+                    "unexpected rejected-session trace: {rejected_trace:?}"
+                );
+            }
             assert_eq!(upload_count.load(Ordering::SeqCst), 1);
             assert_eq!(scripted.lock().unwrap().ticket_count, 1);
         }
@@ -2250,7 +2270,14 @@ mod lifecycle_tests {
                 )
                 .unwrap();
 
+        let (recovery_start, completion) = {
+            let mut state = scripted.lock().unwrap();
+            (state.order.len(), state.observe_next_stream())
+        };
         let recovered = synchronize_local_events_until_idle(&ledger_path, config)
+            .await
+            .unwrap();
+        within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, completion)
             .await
             .unwrap();
         assert_eq!(recovered.evidence_uploaded, 1);
@@ -2260,22 +2287,8 @@ mod lifecycle_tests {
             let state = scripted.lock().unwrap();
             assert_eq!(state.ticket_count, 1);
             assert_eq!(
-                state.order,
-                [
-                    "hello",
-                    "heartbeat",
-                    "manifest",
-                    "hello",
-                    "heartbeat",
-                    "hello",
-                    "heartbeat",
-                    "hello",
-                    "heartbeat",
-                    "hello",
-                    "heartbeat",
-                    "complete",
-                    "goodbye",
-                ]
+                &state.order[recovery_start..],
+                &["hello", "heartbeat", "complete", "goodbye"]
             );
         }
         let (receipt_ticket, receipt_message, receipt_trace): (Vec<u8>, Vec<u8>, Vec<u8>) =
@@ -2589,9 +2602,16 @@ mod lifecycle_tests {
         next_response: u8,
         selected_version_override: Option<String>,
         negotiated_version: Option<String>,
+        next_stream_completion: Option<oneshot::Sender<()>>,
     }
 
     impl ScriptState {
+        fn observe_next_stream(&mut self) -> oneshot::Receiver<()> {
+            let (send, receive) = oneshot::channel();
+            assert!(self.next_stream_completion.replace(send).is_none());
+            receive
+        }
+
         fn new(scope: LocalSyncScope, upload_origin: String) -> Self {
             Self {
                 scope,
@@ -2607,6 +2627,7 @@ mod lifecycle_tests {
                 next_response: 150,
                 selected_version_override: None,
                 negotiated_version: None,
+                next_stream_completion: None,
             }
         }
     }
@@ -2656,19 +2677,23 @@ mod lifecycle_tests {
         ) -> Result<Response<Self::SynchronizeStream>, Status> {
             let mut inbound = request.into_inner();
             let state = self.state.clone();
+            let completion = state.lock().unwrap().next_stream_completion.take();
             let (outbound, receiver) = mpsc::channel(4);
             tokio::spawn(async move {
                 let mut session_id = None;
-                while let Ok(Some(request)) = inbound.message().await {
+                'reader: while let Ok(Some(request)) = inbound.message().await {
                     let (responses, close) = scripted_responses(&state, &request, &mut session_id);
                     for response in responses {
                         if outbound.send(Ok(response)).await.is_err() {
-                            return;
+                            break 'reader;
                         }
                     }
                     if close {
-                        return;
+                        break;
                     }
+                }
+                if let Some(completion) = completion {
+                    let _ = completion.send(());
                 }
             });
             Ok(Response::new(Box::pin(ReceiverStream::new(receiver))))

@@ -107,8 +107,10 @@ class NativeMaterialOracle(unittest.TestCase):
             entry = next(
                 e
                 for e in json.loads(docs[2])["entries"]
-                if e["artifact_id"] == artifact["artifact_id"]
+                if e["path"] == f"evidence/streams/{artifact['sha256']}.mcap"
             )
+            self.assertEqual(entry["kind"], "EVIDENCE_LOG")
+            self.assertIsNone(entry["artifact_id"])
             self.assertEqual(artifact["privacy_label"], "RESTRICTED")
             self.assertEqual(
                 entry["privacy_label"], "CONFIDENTIAL" if row["expected_error"] else "RESTRICTED"
@@ -124,6 +126,26 @@ class NativeMaterialOracle(unittest.TestCase):
             selected.append(raw)
         self.assertEqual(len(selected), 2)
         self.assertEqual(selected[0], selected[1])
+
+    def test_native_stream_selection_has_no_duplicate_generic_artifact(self):
+        row = next(
+            row
+            for row in vectors()["cases"]
+            if row["name"] == "native-evidence-log-without-artifact-duplicate"
+        )
+        docs = documents(row)
+        (artifact,) = json.loads(docs[1])["artifacts"]
+        entries = json.loads(docs[2])["entries"]
+        self.assertFalse(any(e["artifact_id"] == artifact["artifact_id"] for e in entries))
+        (entry,) = [e for e in entries if e["content_sha256"] == artifact["sha256"]]
+        self.assertEqual(entry["kind"], "EVIDENCE_LOG")
+        self.assertIsNone(entry["artifact_id"])
+        self.assertEqual(entry["path"], f"evidence/streams/{artifact['sha256']}.mcap")
+        with zipfile.ZipFile(io.BytesIO(docs[0])) as archive:
+            raw = archive.read(entry["path"])
+        self.assertEqual(raw, base64.b64decode(row["selected_members_base64"][0]))
+        self.assertEqual(sha(raw), artifact["sha256"])
+        self.assertEqual(len(raw), artifact["size_bytes"])
 
 
 if __name__ == "__main__":

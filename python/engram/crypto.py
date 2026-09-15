@@ -51,8 +51,11 @@ _MAX_OUTCOME_EVIDENCE: Final = 256
 _MAX_OUTCOME_FAILURE_CODES: Final = 256
 _MAX_OUTCOME_TEXT_BYTES: Final = 256
 _MAX_HUMAN_CORRECTION_BYTES: Final = 4096
+_PACKAGED_PROFILE: Final = Path(__file__).with_name("draft-m1-002-profile.json")
 _PROFILE_MANIFEST: Final = (
-    Path(__file__).resolve().parents[2] / "config/event-integrity/draft-m1-002-profile.json"
+    _PACKAGED_PROFILE
+    if _PACKAGED_PROFILE.is_file()
+    else Path(__file__).resolve().parents[2] / "config/event-integrity/draft-m1-002-profile.json"
 ).read_bytes()
 _PROFILE_SHA256: Final = hashlib.sha256(_PROFILE_MANIFEST).digest()
 _CONSTRUCTOR_TOKEN: Final = object()
@@ -248,7 +251,7 @@ class VerificationKeyRecord:
 
 
 class SchemaValidatedEventEnvelope:
-    """Exact outer wire admitted under the bundled Draft EvidenceObject profile."""
+    """Exact outer wire admitted under one explicitly bundled draft payload schema."""
 
     __slots__ = ("_wire", "_event")
 
@@ -373,7 +376,7 @@ class IntegrityVerifiedEventEnvelope:
 
 
 def admit_event_wire(wire: bytes) -> SchemaValidatedEventEnvelope:
-    """Admit exact canonical wire under the bundled Draft EvidenceObject schema.
+    """Admit exact canonical wire under the explicitly bundled draft payload schemas.
 
     This is a bounded Python reference adapter, not an implementation claim for
     an arbitrary future schema registry.
@@ -550,6 +553,54 @@ def _validate_bundled_schema(event: event_pb2.EventEnvelope) -> None:
         ACTION_OUTCOME_SCHEMA_VERSION,
     ):
         _validate_action_outcome_payload(event.payload.value)
+    elif schema == (
+        "engram.homewalk.source.verification.recorded",
+        "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+        "homewalk-source-verification-personal-3def75f-v1",
+    ):
+        from engram.homewalk_demo import ContractError
+        from engram.homewalk_ingest import decode_personal_source_verification
+
+        try:
+            decode_personal_source_verification(event.payload.value)
+        except ContractError:
+            raise IntegrityError("INVALID_PERSONAL_SOURCE_VERIFICATION") from None
+    elif schema == (
+        "engram.homewalk.source.verification.recorded",
+        "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+        "homewalk-source-verification-personal-b830c82-v1",
+    ):
+        from engram.homewalk_demo import ContractError
+        from engram.homewalk_ingest import decode_personal_b830c82_source_verification
+
+        try:
+            decode_personal_b830c82_source_verification(event.payload.value)
+        except ContractError:
+            raise IntegrityError("INVALID_PERSONAL_SOURCE_VERIFICATION") from None
+    elif schema == (
+        "engram.homewalk.human.image.teaching.corrected",
+        "type.googleapis.com/engram.v1.HomewalkHumanImageCorrection",
+        "homewalk-human-image-correction-v1",
+    ):
+        from engram.homewalk_demo import ContractError
+        from engram.homewalk_image_correction import decode_human_image_correction
+
+        try:
+            decode_human_image_correction(event.payload.value)
+        except ContractError:
+            raise IntegrityError("INVALID_HUMAN_IMAGE_CORRECTION") from None
+    elif schema == (
+        "engram.homewalk.human.image.teaching.asserted",
+        "type.googleapis.com/engram.v1.HomewalkHumanImageTeaching",
+        "homewalk-human-image-teaching-v1",
+    ):
+        from engram.homewalk_demo import ContractError
+        from engram.homewalk_image_teaching import decode_human_image_teaching
+
+        try:
+            decode_human_image_teaching(event.payload.value)
+        except ContractError:
+            raise IntegrityError("INVALID_HUMAN_IMAGE_TEACHING") from None
     else:
         raise IntegrityError("UNREGISTERED_SCHEMA")
     _validate_outer_event_fields(event)

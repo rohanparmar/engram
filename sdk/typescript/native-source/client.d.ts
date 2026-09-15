@@ -166,6 +166,47 @@ export function openNativeMeasurementReport(
   signal?: AbortSignal | null,
 ): Promise<NativeMeasurementExplanation>;
 
+/** Canonical attributed teaching; neither a Belief nor a physical observation. */
+export interface NativeHumanTeaching {
+  contract_version: "engram.native-human-teaching-read/draft-v1";
+  import_id: string;
+  assertion_event_id: string;
+  claim_id: string;
+  subject_entity_id: string;
+  predicate: "normal_location";
+  place_entity_id: string;
+  claim_status: "PROPOSED";
+  proposer_type: "HUMAN";
+  source_event_id: string;
+  proposed_by_actor_id: string;
+  valid_from: ExactInspectorTime;
+  valid_until: ExactInspectorTime | null;
+  recorded_at: ExactInspectorTime;
+  initial_confidence: number;
+  /** Exact binary64 bits, including the sign of zero after JSON number serialization. */
+  initial_confidence_ieee754_hex: string;
+  independently_observed: false;
+  source_evidence: {
+    event_id: string;
+    reference_ordinal: number;
+    evidence_path: string;
+  }[];
+}
+export function validateNativeHumanTeaching(
+  payload: unknown,
+  expectedImport?: string | null,
+  expectedAssertion?: string | null,
+): NativeHumanTeaching;
+/** A fresh authorized loopback read on every invocation; no retained answer or credential cache. */
+export function readNativeHumanTeaching(
+  apiBase: string,
+  importId: string,
+  assertionId: string,
+  capability: string,
+  fetcher?: typeof globalThis.fetch,
+  signal?: AbortSignal | null,
+): Promise<NativeHumanTeaching>;
+
 /** Exact current, import-scoped MCAP selector metadata; no private source locator. */
 export interface NativeSourceEvidence {
   contract_version: "engram.native-source-evidence/draft-v1";

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-source-evidence-v2.schema.json",
+  "title": "Authorized source-only selected MCAP evidence - personal source",
+  "$comment": "Explicit approved personal installation only. Shared bounds and HUMAN semantics reference v1 unchanged; source permission is checked by the receiving owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "representation",
+    "import_id",
+    "checked_at",
+    "request_sha256",
+    "receipt_revision",
+    "receipt_sha256",
+    "scope",
+    "source_policy_sha256",
+    "event_id",
+    "event_wire_sha256",
+    "reference_ordinal",
+    "evidence_id",
+    "selector_profile",
+    "content_sha256",
+    "file_bytes",
+    "privacy_class",
+    "topic",
+    "selection",
+    "messages",
+    "projection_sha256",
+    "projection_bytes"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-source-evidence/v2"
+    },
+    "representation": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/representation"
+    },
+    "import_id": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/import_id"
+    },
+    "checked_at": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/checked_at"
+    },
+    "request_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/request_sha256"
+    },
+    "receipt_revision": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/receipt_revision"
+    },
+    "receipt_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/receipt_sha256"
+    },
+    "scope": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/scope"
+    },
+    "source_policy_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/source_policy_sha256"
+    },
+    "event_id": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/event_id"
+    },
+    "event_wire_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/event_wire_sha256"
+    },
+    "reference_ordinal": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/reference_ordinal"
+    },
+    "evidence_id": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/evidence_id"
+    },
+    "selector_profile": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/selector_profile"
+    },
+    "content_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/content_sha256"
+    },
+    "file_bytes": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/file_bytes"
+    },
+    "privacy_class": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/privacy_class"
+    },
+    "topic": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/topic"
+    },
+    "selection": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/selection"
+    },
+    "messages": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/messages"
+    },
+    "projection_sha256": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/projection_sha256"
+    },
+    "projection_bytes": {
+      "$ref": "https://engram.local/schema/homewalk-source-evidence-v1.schema.json#/properties/projection_bytes"
+    }
+  }
+}

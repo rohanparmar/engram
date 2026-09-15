@@ -1,0 +1,41 @@
+{
+  "command": [
+    "git",
+    "push",
+    "--atomic",
+    "origin",
+    "241906bf970f144ce331ec6c90afb6473d8d87f6:refs/tags/evidence/M0-011-container-source-241906bf970f",
+    "0f7db102ff509a89478af6d43a5577ac8606c639:refs/tags/evidence/M0-011-container-source-0f7db102ff50",
+    "44835b3be305664525a8da4e8380d34dd00967bf:refs/tags/evidence/M0-011-container-source-44835b3be305",
+    "5257b1a20bf2936cec07a28a135046fc19b44bc5:refs/tags/evidence/M0-011-container-source-5257b1a20bf2"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-m1-hosted-closeout-20260912",
+  "started_at": "2026-09-11T22:46:42.083488+00:00",
+  "finished_at": "2026-09-11T22:46:44.161797+00:00",
+  "elapsed_seconds": 2.078194125002483,
+  "exit_code": 0,
+  "before": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "after": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "git_state_unchanged": true,
+  "recorder_sha256": "1515f178f9c55c67657cd5d3a03efc481f66bd33540cd61fe8392938dfd7bc7e",
+  "outputs": {
+    "stdout": {
+      "path": "25-publish-evidence-tags.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "25-publish-evidence-tags.stderr",
+      "bytes": 489,
+      "sha256": "1c6d4f159f9459d88f5b0bacab07ae5d0765864a90cea6b9e58e9efc5b1f5fad"
+    }
+  }
+}

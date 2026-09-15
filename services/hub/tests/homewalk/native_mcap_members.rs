@@ -27,6 +27,8 @@ use super::fixture;
 
 #[path = "native_mcap_members/evidence_read.rs"]
 mod evidence_read;
+#[path = "native_mcap_members/source_evidence.rs"]
+mod source_evidence;
 
 #[derive(Clone)]
 struct CatalogPolicy(fixture::DocumentPolicy, Arc<Control>);
@@ -185,7 +187,19 @@ async fn prepare(selector: EvidenceReference) -> Run {
 }
 
 async fn prepare_with_limits(selector: EvidenceReference, limits: NativeMaterialLimits) -> Run {
-    let all = fixture::fixture();
+    prepare_inputs(selector, limits, false).await
+}
+
+async fn prepare_inputs(
+    selector: EvidenceReference,
+    limits: NativeMaterialLimits,
+    source_only: bool,
+) -> Run {
+    let all = if source_only {
+        super::source_import::inputs()
+    } else {
+        fixture::fixture()
+    };
     let fixture::Prepared {
         mut store,
         journal,
@@ -194,7 +208,11 @@ async fn prepare_with_limits(selector: EvidenceReference, limits: NativeMaterial
         directory,
         document_manifest,
         document_policy,
-    } = fixture::prepare_with_member_reference(&all, Some(selector)).await;
+    } = if source_only {
+        fixture::prepare_source_inputs_with_reference(&all, Some(selector)).await
+    } else {
+        fixture::prepare_with_member_reference(&all, Some(selector)).await
+    };
     let context = fixture::context(&all);
     let manifest: serde_json::Value = serde_json::from_slice(&document_manifest).unwrap();
     let id = |name: &str| {
@@ -239,17 +257,26 @@ async fn prepare_with_limits(selector: EvidenceReference, limits: NativeMaterial
         .unwrap();
     assert_eq!(indexed.message_count(), 4);
     store = store.with_mcap_catalog(catalog.clone()).unwrap();
-    let wire = request.encode_to_vec();
-    store
-        .resolve_reviews(grants[2].secret(), &wire, &fixture::profile())
-        .await
-        .unwrap();
+    let wire = if source_only {
+        super::source_import::request(&all, request.source_verification_event_id).encode_to_vec()
+    } else {
+        let wire = request.encode_to_vec();
+        store
+            .resolve_reviews(grants[2].secret(), &wire, &fixture::profile())
+            .await
+            .unwrap();
+        wire
+    };
     let owner = NativeImportOwner::from_local_sources(
         &context,
         &document_manifest,
         &directory.0,
         NativePolicy(policy),
-        fixture::installation(&all),
+        if source_only {
+            fixture::aa9_installation(&all)
+        } else {
+            fixture::installation(&all)
+        },
         journal,
         limits,
     )
@@ -268,27 +295,26 @@ async fn prepare_with_limits(selector: EvidenceReference, limits: NativeMaterial
 }
 
 fn local_source(directory: &fixture::Directory) -> LocalMcapSource {
-    LocalMcapSource::new(
-        "native-import-fixture",
-        directory.0.clone(),
-        IndexLimits {
-            max_file_bytes: 65_536,
-            max_record_bytes: 65_536,
-            max_chunks: 16,
-            max_decoded_chunk_bytes: 65_536,
-            max_total_decoded_chunk_bytes: 65_536,
-            max_schema_records: 16,
-            max_schema_bytes: 65_536,
-            max_channel_records: 16,
-            max_message_records: 256,
-            max_message_bytes: 65_536,
-            max_metadata_records: 16,
-            max_metadata_bytes: 65_536,
-            max_string_bytes: 4096,
-            max_attachment_records: 16,
-        },
-    )
-    .unwrap()
+    LocalMcapSource::new("native-import-fixture", directory.0.clone(), index_limits()).unwrap()
+}
+
+pub(crate) fn index_limits() -> IndexLimits {
+    IndexLimits {
+        max_file_bytes: 65_536,
+        max_record_bytes: 65_536,
+        max_chunks: 16,
+        max_decoded_chunk_bytes: 65_536,
+        max_total_decoded_chunk_bytes: 65_536,
+        max_schema_records: 16,
+        max_schema_bytes: 65_536,
+        max_channel_records: 16,
+        max_message_records: 256,
+        max_message_bytes: 65_536,
+        max_metadata_records: 16,
+        max_metadata_bytes: 65_536,
+        max_string_bytes: 4096,
+        max_attachment_records: 16,
+    }
 }
 
 fn selector() -> EvidenceReference {

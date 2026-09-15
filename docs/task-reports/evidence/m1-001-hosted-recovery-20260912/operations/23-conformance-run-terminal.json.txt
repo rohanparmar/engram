@@ -1,0 +1,36 @@
+{
+  "command": [
+    "gh",
+    "api",
+    "repos/rohanparmar/engram/actions/runs/34654469770/attempts/1"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-m1-hosted-closeout-20260912",
+  "started_at": "2026-09-11T22:39:05.408995+00:00",
+  "finished_at": "2026-09-11T22:39:05.903980+00:00",
+  "elapsed_seconds": 0.4948778329999186,
+  "exit_code": 0,
+  "before": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "after": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "git_state_unchanged": true,
+  "recorder_sha256": "1515f178f9c55c67657cd5d3a03efc481f66bd33540cd61fe8392938dfd7bc7e",
+  "outputs": {
+    "stdout": {
+      "path": "23-conformance-run-terminal.stdout",
+      "bytes": 12675,
+      "sha256": "8367b9e25aa5969e77119c5ed621942ffd85c52e98a5c6f2e8a221e4b048f56d"
+    },
+    "stderr": {
+      "path": "23-conformance-run-terminal.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

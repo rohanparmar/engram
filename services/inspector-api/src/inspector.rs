@@ -13,6 +13,8 @@ mod native_evidence;
 mod native_identity;
 #[path = "inspector/native_measurements.rs"]
 mod native_measurements;
+#[path = "inspector/native_teaching.rs"]
+mod native_teaching;
 use world::{InspectorWorldRequest, WorldReadFuture};
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -171,6 +173,13 @@ pub(crate) enum RerunOpenError {
 }
 
 pub(crate) trait InspectorData: Send + Sync {
+    fn read_native_teaching(
+        &self,
+        _import: Uuid,
+        _assertion: Uuid,
+    ) -> world::NativeTeachingReadFuture<'_> {
+        Box::pin(async { Err(world::InspectorWorldError::OwnerUnavailable) })
+    }
     fn read_native_evidence(
         &self,
         _selection: engram_hub::homewalk::admission::NativeEvidenceSelection,
@@ -453,6 +462,13 @@ impl InspectorData for PostgresInspectorData {
     fn read_native_identity(&self, import: Uuid) -> world::NativeIdentityReadFuture<'_> {
         Box::pin(self.read_native_identity_inner(import))
     }
+    fn read_native_teaching(
+        &self,
+        import: Uuid,
+        assertion: Uuid,
+    ) -> world::NativeTeachingReadFuture<'_> {
+        Box::pin(self.read_native_teaching_inner(import, assertion))
+    }
 
     fn read_world(&self, request: InspectorWorldRequest) -> WorldReadFuture<'_> {
         Box::pin(self.read_world_inner(request))
@@ -576,6 +592,10 @@ impl InspectorHttpState {
 
 pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
+        .route(
+            "/v1/homewalk/imports/{id}/human-teachings/{assertion_event_id}",
+            get(native_teaching::get),
+        )
         .route(
             "/v1/homewalk/imports/{id}/evidence/{event_id}/{reference_ordinal}",
             get(native_evidence::get),

@@ -1,8 +1,9 @@
 //! Immutable trusted-startup installation, not native execution or permission.
 
+mod personal;
+
 use engram_core::claim::ExactTimestamp;
 use engram_core::entity::ScopeValue;
-use engram_core::homewalk_ingest::decode_import_verification;
 use engram_core::homewalk_native_seal::NativeSealAuthenticationInput;
 use engram_core::proto::{
     ArtifactVersion, HomewalkNativeAuthentication, HomewalkSourceVerification,
@@ -13,12 +14,10 @@ use std::fmt;
 use uuid::Uuid;
 
 use super::admission::{review::RetainedReviews, LocalHomewalkContext};
+use super::native_profile::NativeProfile;
 
 const DESCRIPTOR_LIMIT: usize = 16 * 1024;
 const ARTIFACT_LIMIT: usize = 64 * 1024 * 1024;
-const CONTRACT: &str = "engram.homewalk-native-installation/v1";
-const REVISION: &str = "fceb11b0879f276d4a7094dfaada74a9c7df1810";
-const PROFILE: &str = "homewalk-fceb11b-native-verification/v1";
 
 /// Exact server-retained input. The constructor owns a checked copy, never a path.
 #[derive(Clone, Copy)]
@@ -82,6 +81,7 @@ impl fmt::Debug for NativeHmacSecret {
 /// let forged: NativeVerifierInstallation = serde_json::from_str("{}").unwrap();
 /// ```
 pub struct NativeVerifierInstallation {
+    profile: NativeProfile,
     descriptor: Descriptor,
     descriptor_reference: ArtifactVersion,
     descriptor_bytes: Box<[u8]>,
@@ -92,6 +92,7 @@ pub struct NativeVerifierInstallation {
     authentication: InstalledAuthentication,
     valid_from: ExactTimestamp,
     valid_until: ExactTimestamp,
+    personal_policy: Option<personal::InstalledPersonalPolicy>,
 }
 impl fmt::Debug for NativeVerifierInstallation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -110,6 +111,146 @@ impl NativeVerifierInstallation {
         hmac_secret: Option<NativeHmacSecret>,
         max_artifact_bytes: usize,
     ) -> Result<Self, Error> {
+        Self::from_retained_profile(
+            NativeProfile::Fceb11b,
+            descriptor,
+            verifier,
+            export_policy,
+            hmac_secret,
+            max_artifact_bytes,
+            None,
+        )
+    }
+
+    /// Install the separately versioned aa9 descriptor and exact opaque artifacts.
+    /// This creates no enrollment, source authority or empirical qualification.
+    /// # Errors
+    /// Rejects other profiles and the same bounds, hashes and authentication
+    /// mismatches as [`Self::from_retained`].
+    pub fn from_aa9_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        hmac_secret: Option<NativeHmacSecret>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        Self::from_retained_profile(
+            NativeProfile::Aa9aad6,
+            descriptor,
+            verifier,
+            export_policy,
+            hmac_secret,
+            max_artifact_bytes,
+            None,
+        )
+    }
+
+    /// Install the explicit unsigned app profile and exact opaque artifacts.
+    /// Native authentication stays `NOT_CONFIGURED`; source signatures and current
+    /// consent are checked separately and are not native HMAC verification.
+    /// # Errors
+    /// Rejects HMAC input, other profiles and all ordinary installation failures.
+    pub fn from_app_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        hmac_secret: Option<NativeHmacSecret>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        if hmac_secret.is_some() {
+            return Err(Error::AuthenticationMismatch);
+        }
+        Self::from_retained_profile(
+            NativeProfile::App8f16d1b,
+            descriptor,
+            verifier,
+            export_policy,
+            hmac_secret,
+            max_artifact_bytes,
+            None,
+        )
+    }
+
+    /// Install only the explicit unsigned 2271d48 app descriptor. This neither
+    /// changes prior installations nor grants current source or consent access.
+    /// # Errors
+    /// Rejects other profiles, HMAC input and ordinary installation failures.
+    pub fn from_app_2271d48_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        hmac_secret: Option<NativeHmacSecret>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        if hmac_secret.is_some() {
+            return Err(Error::AuthenticationMismatch);
+        }
+        Self::from_retained_profile(
+            NativeProfile::App2271d48,
+            descriptor,
+            verifier,
+            export_policy,
+            hmac_secret,
+            max_artifact_bytes,
+            None,
+        )
+    }
+
+    /// Install the explicitly approved personal policy and unsigned native
+    /// profile. The fourth artifact is distinct from both opaque producer bodies;
+    /// no participant journal, grant or ownership attestation is manufactured.
+    /// Construction creates no current controller or source/read permission.
+    /// # Errors
+    /// Rejects missing, mixed, unbound, unsupported or over-budget configuration.
+    pub fn from_personal_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        personal_policy: RetainedNativeArtifact<'_>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        Self::from_retained_profile(
+            NativeProfile::Personal3def75f,
+            descriptor,
+            verifier,
+            export_policy,
+            None,
+            max_artifact_bytes,
+            Some(personal_policy),
+        )
+    }
+
+    /// Install only the exact b830 personal descriptor and approved applicability.
+    /// Construction creates no current source/controller/read authority.
+    /// # Errors
+    /// Rejects mixed profiles, unbound policy, unsupported configuration and budgets.
+    pub fn from_personal_b830c82_retained(
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        personal_policy: RetainedNativeArtifact<'_>,
+        max_artifact_bytes: usize,
+    ) -> Result<Self, Error> {
+        Self::from_retained_profile(
+            NativeProfile::PersonalB830c82,
+            descriptor,
+            verifier,
+            export_policy,
+            None,
+            max_artifact_bytes,
+            Some(personal_policy),
+        )
+    }
+
+    fn from_retained_profile(
+        profile: NativeProfile,
+        descriptor: RetainedNativeArtifact<'_>,
+        verifier: RetainedNativeArtifact<'_>,
+        export_policy: RetainedNativeArtifact<'_>,
+        hmac_secret: Option<NativeHmacSecret>,
+        max_artifact_bytes: usize,
+        personal_policy: Option<RetainedNativeArtifact<'_>>,
+    ) -> Result<Self, Error> {
         // Charge all inputs before hashing, parsing or copying any of them.
         if !(1..=ARTIFACT_LIMIT).contains(&max_artifact_bytes)
             || descriptor.bytes.is_empty()
@@ -118,15 +259,26 @@ impl NativeVerifierInstallation {
             || verifier.bytes.len() > max_artifact_bytes
             || export_policy.bytes.is_empty()
             || export_policy.bytes.len() > max_artifact_bytes
+            || personal_policy.is_some_and(|artifact| {
+                artifact.bytes.is_empty()
+                    || artifact.bytes.len() > DESCRIPTOR_LIMIT
+                    || artifact.bytes.len() > max_artifact_bytes
+            })
         {
             return Err(Error::ResourceLimit);
         }
         for artifact in [&descriptor, &verifier, &export_policy] {
             check_artifact(artifact)?;
         }
+        if let Some(artifact) = &personal_policy {
+            check_artifact(artifact)?;
+        }
         let body: Descriptor =
             serde_json::from_slice(descriptor.bytes).map_err(|_| Error::InvalidShape)?;
-        let (valid_from, valid_until) = body.check()?;
+        let (valid_from, valid_until) = body.check(profile)?;
+        if profile.is_personal() != personal_policy.is_some() {
+            return Err(Error::InvalidShape);
+        }
         if body.name != descriptor.reference.name
             || body.version != descriptor.reference.version
             || body.verifier_artifact.reference()? != *verifier.reference
@@ -134,6 +286,9 @@ impl NativeVerifierInstallation {
         {
             return Err(Error::ReferenceMismatch);
         }
+        let personal_policy = personal_policy
+            .map(|artifact| personal::InstalledPersonalPolicy::from_retained(artifact, &body))
+            .transpose()?;
         let authentication = match (&body.authentication, hmac_secret) {
             (Authentication::Hmac { key_id }, Some(secret)) => InstalledAuthentication::Hmac {
                 key_id: key_id.clone(),
@@ -143,6 +298,7 @@ impl NativeVerifierInstallation {
             _ => return Err(Error::AuthenticationMismatch),
         };
         Ok(Self {
+            profile,
             descriptor: body,
             descriptor_reference: descriptor.reference.clone(),
             descriptor_bytes: descriptor.bytes.into(),
@@ -153,7 +309,12 @@ impl NativeVerifierInstallation {
             authentication,
             valid_from,
             valid_until,
+            personal_policy,
         })
+    }
+
+    pub(crate) const fn native_profile(&self) -> NativeProfile {
+        self.profile
     }
 
     /// Pure diagnostic check of the half-open owner-time installation interval.
@@ -190,6 +351,20 @@ impl NativeVerifierInstallation {
     pub fn export_policy_bytes(&self) -> &[u8] {
         &self.export_policy_bytes
     }
+    /// Exact separately retained personal policy identity, never a capability.
+    #[must_use]
+    pub fn personal_policy_reference(&self) -> Option<&ArtifactVersion> {
+        self.personal_policy
+            .as_ref()
+            .map(|policy| &policy.reference)
+    }
+    /// Sensitive trusted policy bytes; callers must not place them in logs.
+    #[must_use]
+    pub fn personal_policy_bytes(&self) -> Option<&[u8]> {
+        self.personal_policy
+            .as_ref()
+            .map(|policy| policy.bytes.as_ref())
+    }
     #[must_use]
     pub fn native_tenant_id(&self) -> &str {
         &self.descriptor.native_tenant_id
@@ -203,16 +378,37 @@ impl NativeVerifierInstallation {
         &self.descriptor.native_export_purpose
     }
 
-    /// `RetainedReviews` already resolves immutable SERVICE/BRIDGE admission and
-    /// current source policy. Re-resolve and bind again after I/O; this is not a
-    /// cached permit. Final owner time and current-consent checks remain required.
-    pub(crate) fn bind<'a>(
-        &'a self,
+    pub(crate) fn check_personal_context(
+        &self,
         context: &LocalHomewalkContext,
-        retained: &RetainedReviews,
-        at: ExactTimestamp,
-    ) -> Result<BoundNativeInstallation<'a>, Error> {
-        self.check_installation_time(at)?;
+    ) -> Result<&ArtifactVersion, Error> {
+        if !self.profile.is_personal() {
+            return Err(Error::UnsupportedContract);
+        }
+        self.check_context(context)?;
+        let policy = self.personal_policy.as_ref().ok_or(Error::InvalidShape)?;
+        policy.check_controller(context)?;
+        Ok(&policy.reference)
+    }
+
+    pub(crate) fn check_personal_capture(
+        &self,
+        context: &LocalHomewalkContext,
+        capture: &engram_core::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+    ) -> Result<(), Error> {
+        self.check_personal_context(context)?;
+        if capture.tenant_id() != self.native_tenant_id()
+            || capture.site_id() != self.native_site_id()
+        {
+            return Err(Error::ScopeMismatch);
+        }
+        self.personal_policy
+            .as_ref()
+            .ok_or(Error::InvalidShape)?
+            .check_capture(capture)
+    }
+
+    fn check_context(&self, context: &LocalHomewalkContext) -> Result<(), Error> {
         let body = &self.descriptor;
         if uuid(&body.engram_tenant_id)? != context.tenant_id()
             || uuid(&body.engram_site_id)? != context.site_id()
@@ -222,10 +418,37 @@ impl NativeVerifierInstallation {
         {
             return Err(Error::ScopeMismatch);
         }
-        let event = retained
-            .events()
-            .get(&retained.request().request().source_verification_event_id)
-            .ok_or(Error::InvalidRetainedVerification)?;
+        Ok(())
+    }
+
+    /// `RetainedReviews` already resolves immutable SERVICE/BRIDGE admission and
+    /// current source policy. Re-resolve and bind again after I/O; this is not a
+    /// cached permit. Final owner time and current-consent checks remain required.
+    pub(crate) fn bind<'a>(
+        &'a self,
+        context: &LocalHomewalkContext,
+        retained: &RetainedReviews,
+        at: ExactTimestamp,
+    ) -> Result<BoundNativeInstallation<'a>, Error> {
+        self.bind_sources(context, retained.native_sources(), at)
+    }
+
+    pub(crate) fn bind_sources<'a>(
+        &'a self,
+        context: &LocalHomewalkContext,
+        retained: &super::admission::native_sources::RetainedNativeSources,
+        at: ExactTimestamp,
+    ) -> Result<BoundNativeInstallation<'a>, Error> {
+        self.check_installation_time(at)?;
+        if let Some(policy) = &self.personal_policy {
+            policy.check_controller(context)?;
+        }
+        if retained.profile() != self.profile {
+            return Err(Error::InvalidRetainedVerification);
+        }
+        self.check_context(context)?;
+        let body = &self.descriptor;
+        let event = retained.assertion_event();
         let actor = Uuid::from_slice(&event.source_actor_id).map_err(|_| Error::ActorMismatch)?;
         if body
             .verification_actor_ids
@@ -234,12 +457,7 @@ impl NativeVerifierInstallation {
         {
             return Err(Error::ActorMismatch);
         }
-        let payload = event
-            .payload
-            .as_ref()
-            .ok_or(Error::InvalidRetainedVerification)?;
-        let assertion = decode_import_verification(&payload.value, retained.request())
-            .map_err(|_| Error::InvalidRetainedVerification)?;
+        let assertion = retained.assertion();
         if assertion.verifier_artifact.as_ref() != Some(&self.verifier_reference)
             || assertion.export_policy.as_ref() != Some(&self.export_policy_reference)
         {
@@ -256,7 +474,7 @@ impl NativeVerifierInstallation {
         }
         Ok(BoundNativeInstallation {
             installation: self,
-            assertion,
+            assertion: assertion.clone(),
         })
     }
 }
@@ -320,14 +538,24 @@ struct Descriptor {
     verifier_artifact: Reference,
     export_policy: Reference,
     authentication: Authentication,
+    #[serde(default, deserialize_with = "present_reference")]
+    personal_policy: Option<Reference>,
 }
 impl Descriptor {
-    fn check(&self) -> Result<(ExactTimestamp, ExactTimestamp), Error> {
-        if self.contract_version != CONTRACT
-            || self.homewalk_revision != REVISION
-            || self.native_profile != PROFILE
+    fn check(&self, profile: NativeProfile) -> Result<(ExactTimestamp, ExactTimestamp), Error> {
+        if self.contract_version != profile.installation()
+            || self.homewalk_revision != profile.revision()
+            || self.native_profile != profile.verification()
         {
             return Err(Error::UnsupportedContract);
+        }
+        let personal = profile.is_personal();
+        if personal != self.personal_policy.is_some()
+            || (personal
+                && (self.native_export_purpose != "EXPORT"
+                    || !matches!(self.authentication, Authentication::SignedExport {})))
+        {
+            return Err(Error::InvalidShape);
         }
         uuid(&self.engram_tenant_id)?;
         uuid(&self.engram_site_id)?;
@@ -402,6 +630,13 @@ struct Reference {
     name: String,
     version: String,
     content_sha256: String,
+}
+fn present_reference<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<Reference>, D::Error> {
+    // Omission is allowed only for old descriptors. A present null must not
+    // become omission and accidentally relax the old closed-shape contract.
+    Reference::deserialize(deserializer).map(Some)
 }
 impl Reference {
     fn reference(&self) -> Result<ArtifactVersion, Error> {

@@ -10,8 +10,8 @@ use engram_core::homewalk_profiles::WorldMemoryProfile;
 use engram_hub::claims::ClaimStoreContext;
 use engram_hub::homewalk::admission::{
     CapabilitySecret, HomewalkAdmissionError, HomewalkAdmissionStore, MeasurementProfile,
-    NativeEvidenceReadError, NativeEvidenceSelection, NativeImportOwner, NativeReadCandidates,
-    NativeReadConsumption, NativeReviewQualification, NativeSourceEvidence,
+    NativeEvidenceReadError, NativeEvidenceSelection, NativeHumanTeaching, NativeImportOwner,
+    NativeReadCandidates, NativeReadConsumption, NativeReviewQualification, NativeSourceEvidence,
 };
 use engram_projection_engine::{
     read_world_memory, read_world_memory_diff, RebuildError, RebuildPoint, WorldDiffRequest,
@@ -41,6 +41,8 @@ pub(crate) type NativeMeasurementReadFuture<'a> =
     Pin<Box<dyn Future<Output = Result<NativeMeasurementRead, InspectorWorldError>> + Send + 'a>>;
 pub(crate) type NativeEvidenceReadFuture<'a> =
     Pin<Box<dyn Future<Output = Result<NativeSourceEvidence, InspectorWorldError>> + Send + 'a>>;
+pub(crate) type NativeTeachingReadFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<NativeHumanTeaching, InspectorWorldError>> + Send + 'a>>;
 type NativeExplanation = (
     Vec<NativeReviewQualification>,
     Option<[engram_core::proto::HomewalkArtifactReference; 3]>,
@@ -276,6 +278,37 @@ impl InspectorWorldView {
     }
 }
 impl PostgresInspectorData {
+    pub(super) async fn read_native_teaching_inner(
+        &self,
+        import: Uuid,
+        assertion: Uuid,
+    ) -> Result<NativeHumanTeaching, InspectorWorldError> {
+        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+            let installed = self
+                .world
+                .as_ref()
+                .ok_or(InspectorWorldError::OwnerUnavailable)?;
+            let mut owner = installed.owner.lock().await;
+            let InstalledWorldReadOwner {
+                store,
+                secret,
+                subject,
+                profile,
+                native,
+                ..
+            } = &mut *owner;
+            let native = native
+                .as_mut()
+                .ok_or(InspectorWorldError::OwnerUnavailable)?;
+            store
+                .read_native_human_teaching(secret, *subject, import, assertion, profile, native)
+                .await
+                .map_err(map_admission)
+        })
+        .await
+        .map_err(|_| InspectorWorldError::Database)?
+    }
+
     pub(super) async fn read_native_evidence_inner(
         &self,
         selection: NativeEvidenceSelection,

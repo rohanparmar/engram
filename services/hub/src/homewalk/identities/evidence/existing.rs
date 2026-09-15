@@ -7,6 +7,55 @@ use super::{
     ResolvedEvidence, Transaction, Uuid, MAX_MESSAGES,
 };
 use prost::Message as _;
+use sha2::{Digest as _, Sha256};
+
+impl NormalizedEvidenceSelection {
+    /// Check another admitted Event's association to this exact signed selector.
+    /// The caller has reopened this selection's original bytes and must retain
+    /// its current source/consent checks through commit. This metadata read does
+    /// not establish new evidence, independence or permission and never repairs.
+    pub(crate) async fn existing_matching_event_segment(
+        &self,
+        tx: &Transaction<'_>,
+        context: &EvidenceAccessContext,
+        event_id: Uuid,
+        expected_wire_sha256: &[u8; 32],
+    ) -> Result<Uuid, Error> {
+        require_context(tx, context).await?;
+        let row = tx
+            .query_opt(
+                "SELECT protobuf FROM engram.event_admission_records
+                WHERE tenant_id=$1 AND site_id=$2 AND event_id=$3",
+                &[
+                    &Uuid::from_bytes(*context.tenant_id()),
+                    &Uuid::from_bytes(*context.site_id()),
+                    &event_id,
+                ],
+            )
+            .await
+            .map_err(database)?
+            .ok_or(Error::NotFound)?;
+        let wire: Vec<u8> = row.get(0);
+        if wire.len() > 1_048_576 || Sha256::digest(&wire).as_slice() != expected_wire_sha256 {
+            return Err(Error::Corrupt);
+        }
+        let event = EventEnvelope::decode(wire.as_slice()).map_err(|_| Error::Corrupt)?;
+        if event.event_id != event_id.as_bytes()
+            || event.tenant_id != context.tenant_id()
+            || event.site_id != context.site_id()
+            || event.evidence_refs.as_slice() != std::slice::from_ref(&self.selector)
+        {
+            return Err(Error::Corrupt);
+        }
+        let source = HomewalkSourceSelection {
+            event_id: event_id.as_bytes().to_vec(),
+            evidence_ref_ordinal: Some(0),
+        };
+        existing_segment(tx, context, &source, &wire, &self.selector, &self.resolved)
+            .await?
+            .ok_or(Error::NotFound)
+    }
+}
 
 /// `None` means an exact scoped normalization index is absent. Catalog/read
 /// errors and inconsistent existing normalization remain errors, never absence.
@@ -60,7 +109,7 @@ async fn reopen_all(
             return Err(Error::LimitExceeded);
         }
         let resolved = verifier
-            .verify(
+            .verify_existing(
                 event_id,
                 usize::try_from(ordinal).map_err(|_| Error::InvalidReference)?,
                 wire,
@@ -109,7 +158,7 @@ async fn reopen_all(
     Ok((!missing_normalization).then_some(NormalizedIdentityEvidence { selections: result }))
 }
 
-async fn existing_segment(
+pub(super) async fn existing_segment(
     tx: &Transaction<'_>,
     context: &EvidenceAccessContext,
     source: &HomewalkSourceSelection,

@@ -73,6 +73,11 @@ separate enrollment/verifier actors, Ed25519 keys and exclusive key-validity
 intervals, the receiver actor, native source revision and the protected
 `source_purpose`. The receiver is local-only until separately qualified TLS and
 real deployment exist. No profile can turn itself into an enrolled authority.
+The explicit `engram.current-consent-authority/v2` selection pins the aa9 native
+revision while retaining these v1 signed command shapes. The public one-shot
+[consent operator](local-operator.md#original-consent-sources-and-signed-journal-commands)
+admits original signed source Events and submits exact enrollment, append, binding
+and suspension commands. It performs no signing or automatic enrollment.
 
 Enrollment, cumulative append and later manifest-binding commands retain exact
 UTF-8 JSON bytes. Detached Ed25519 signatures cover domain-separated command
@@ -107,6 +112,60 @@ and the complete participant coverage must match. Reusing a revision with change
 bytes conflicts. Earlier bindings and historical receipt bytes remain addressable.
 
 ## Checking and transaction order
+
+### Explicit original history with an independently authorized current grant
+
+The additive local `engram.current-consent-owner/v2` is selected only by an
+enrollment/v2 command under the explicit 2271d48 authority/v4. Its closed shapes
+are in `config/schema/homewalk-current-consent-v2.schema.json`. Previous enrollment,
+coverage and authority profiles retain their exact v1 meanings. The four coverage
+obligations above, source authentication, immutable session identity, no-reset
+rule, session locks, database clock and final transaction rechecks still apply.
+
+Enrollment/v2 adds a required `historical_corpus` Source to the existing fields.
+That source retains the exact original corpus, including native proof hashes that
+may predate Engram enrollment. `corpus` is a separate cumulative initial current
+corpus. Both are independently retained enrollment-signer EvidenceObject sources.
+All historical participant values, consent records and revocations must appear
+unchanged, with no omitted or duplicate identity, in the current corpus. Native
+intrinsic validation still checks both corpora. Original proof hashes are never
+rewritten or treated as current controller delegation.
+
+Each participant has exactly one additional, independently authorized GRANTED
+record. Its participant-signed attestation/v2 binds the exact authority-profile
+hash, enrollment, imported revision, original manifest and historical-corpus
+hashes, complete controller key, use mappings, deletion-policy identity, denied
+training and explicit consent/revocation assertions. `current_grant_intent` holds
+every native semantic grant field, excluding only the two top-level derived
+hashes and the two nested authority proof hashes. All nested shapes are closed.
+The existing verifier-signed delegation/v1 binds this exact attestation to the
+participant, authority, native scope and controller signing key.
+
+Complete the grant with those two proof hashes, then compute its existing native
+record and operation hashes. Coverage/v2 binds both raw corpus hashes and the
+exact installed authority, retaining all existing coverage fields; its sorted
+`current_grants` list contains one participant/consent ID/native-record hash/
+attestation hash/delegation hash binding per participant. The owner compares the
+complete validated grant projection to the exact signed intent. Native hashing
+and original bytes retain their existing meaning. Construction order is
+intent → attestation → delegation → completed grant → current corpus → coverage
+→ signed enrollment; no proof contains a hash that depends on itself.
+
+The initial journal head retains the current corpus, while its immutable manifest
+binding retains the separately authenticated historical bytes. Every current-use
+check requires the native evaluator's selected grant hashes to be the independently
+authorized current grants. Historical grants alone never permit use. Applicable
+historical withdrawals still deny use after a later grant; current grant and
+retention expiry remain exclusive. Append/v1 under this enrollment can add
+properly authenticated withdrawals and preserves all records; it cannot add a
+different grant without a separately implemented intent contract. Later manifest
+bindings still require an exact former current head and do not reset history.
+
+This version does not establish a real participant relationship, actual upstream
+withdrawal synchronization, production retention policy or legal sufficiency.
+Those remain explicit authority inputs and qualification requirements. Original
+producer material with synthetic current test keys is a distinct evidence class
+from real participant authority and joint memory-loop acceptance.
 
 Before protected document I/O, the short owner transaction checks the trusted
 enrolled session, exact authenticated assertion's manifest hash/imported revision,
@@ -171,6 +230,14 @@ token or purpose requests use. This is a separate owner scope, not a wildcard or
 broadening of ordinary Event/evidence/import RLS. Canonical source resolution still
 uses its exact independently provisioned consent-source purpose. Immutable guards
 prohibit UPDATE, DELETE and TRUNCATE. No owner/superuser bypass is used by runtime.
+
+Migration 0041 gives this receiver role SELECT on exactly `events`,
+`event_admission_records`, `actors`, `evidence_objects` and
+`site_event_local_policy`, with restrictive canonical `context_matches` RLS and
+the required context-function EXECUTE. The source-read transaction retains the
+receiver role and sets the authority's source purpose; it restores journal owner
+scope before writes. No app membership, source write or other canonical table
+access is granted. Source admission uses a separately validated app-only login.
 
 ## Source provenance and limits
 

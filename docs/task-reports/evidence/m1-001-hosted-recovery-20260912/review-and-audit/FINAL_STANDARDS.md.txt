@@ -1,0 +1,13 @@
+# Final Standards review — M1 hosted enablement attempt
+
+No hard violations or material smell findings. Reviewed clean `9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b` against `4c434a67f26f92a29d45c78b87ab7e7f858ea780`.
+
+The 51-path delta contains only the new report, 47 indexed evidence bodies, packet INDEX/README and appended ledger. Every body is a safe regular file with matching length/SHA256, original external source bytes and initial `bdd575d35d36980ad92e329cfe65260173dcb770` bytes. All 21 JSON/YAML raw-name corrections preserve original-path mappings. The ledger retains its complete base prefix; existing M1 report, task graph, workflows, policies, accepted RFC and generated code are unchanged (AGENTS.md:24–31; CONTRIBUTING.md:79–86).
+
+Independent operations01–09 readback confirms exactly three PUTs: repository enablement with only `{"enabled":true}`, then the two named workflow enables. All commands exited zero and recorded clean unchanged4c Git HEAD/status; that recorder does not claim full source snapshots or hosted execution. Pre-enable `allowed_actions` is absent and remains unknown; the later value is `all`. Selected workflow states and update timestamps changed; the seven other workflow objects and default read/no-review-approval token settings are equal. The report/README accurately separate this from hosted test success (AGENTS.md:32–36; PR template:7–9,28–36).
+
+The corrected index-format check passes on exact retained index bytes. Links and changed-file secret checks pass on unchanged staged snapshots whose 51 file hashes match final9d; the DCO check passes on clean9d. Both commits use M1-001 subjects and valid sign-offs. These narrow receipts are not broad fmt/lint/test or hosted results. No new dependency, public interface, license policy or authority change is introduced; action metadata keeps its pinned source attribution.
+
+M0-004/M0-005 remain DONE and M1-001 TODO. The four other required contexts and exact-source hosted receipt/review requirements remain explicit (task:583–620; docs/ci.md:15–26; M1 report:328–335; RFC0003:842–846). Pre-PR pending fields remain historical; later PR/run evidence requires its own append. No M1 completion or security/physical qualification is established.
+
+I authored the retained preflight and its read-only evidence, not the operations, current report/ledger, packet or storage correction. This review independently checked their current bodies. No API writes, source edits, scans, tests or product runtime were performed.

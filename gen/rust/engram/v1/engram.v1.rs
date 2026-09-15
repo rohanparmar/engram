@@ -5488,6 +5488,132 @@ pub struct HomewalkHumanTeachingAssertion {
     #[prost(double, optional, tag="3")]
     pub initial_confidence: ::core::option::Option<f64>,
 }
+/// A point in the exact native pixel buffer, measured from its top-left corner.
+/// Both finite coordinates in \[0,1\] are required. This is neither a rectangle,
+/// a metric pose nor evidence of an object's physical extent or identity.
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct HomewalkImagePoint {
+    #[prost(double, optional, tag="1")]
+    pub x: ::core::option::Option<f64>,
+    #[prost(double, optional, tag="2")]
+    pub y: ::core::option::Option<f64>,
+}
+/// Explicitly create a distinct canonical Entity and its HUMAN-sourced NAME alias.
+/// Naming validity is required, with microsecond precision for the alias owner.
+/// The name is never a canonical ID or an instruction to merge a lookalike.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkNamedImageEntity {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub alias_valid_time: ::core::option::Option<TimeInterval>,
+}
+/// An explicit HUMAN decision for one endpoint. The containing object/place slot
+/// supplies the required OBJECT_INSTANCE/PLACE kind. Selection must name an active,
+/// visible canonical Entity of that kind; it never grants permission or merges.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkImageEntityIntent {
+    #[prost(message, optional, tag="3")]
+    pub image_point: ::core::option::Option<HomewalkImagePoint>,
+    #[prost(oneof="homewalk_image_entity_intent::Decision", tags="1, 2")]
+    pub decision: ::core::option::Option<homewalk_image_entity_intent::Decision>,
+}
+/// Nested message and enum types in `HomewalkImageEntityIntent`.
+pub mod homewalk_image_entity_intent {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Decision {
+        #[prost(message, tag="1")]
+        CreateDistinct(super::HomewalkNamedImageEntity),
+        #[prost(bytes, tag="2")]
+        SelectExistingEntityId(::prost::alloc::vec::Vec<u8>),
+    }
+}
+/// Select an exact original RgbFrame inside the signed retained source selector.
+/// The full source selector is always enforced first. Exactly one matching RGB
+/// message is required: duplicate matches, absence and nearest-frame substitution
+/// are refused. Header and pixel hashes identify original bytes without claiming
+/// clock certainty, a camera transform, empirical accuracy or independent roots.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkTeachingImage {
+    #[prost(message, optional, tag="1")]
+    pub source: ::core::option::Option<HomewalkSourceSelection>,
+    #[prost(bytes="vec", tag="2")]
+    pub message_wire_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub header_wire_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub pixel_payload_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag="5")]
+    pub width: u32,
+    #[prost(uint32, tag="6")]
+    pub height: u32,
+}
+/// One newly HUMAN-signed complete Event explicitly creates/selects both endpoints
+/// and teaches their usual-location relationship. Original unresolved producer
+/// confirmations remain supporting provenance; they are not rewritten as this
+/// later decision. This requires no MODEL candidate, assessment or fake AR anchor.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkHumanImageTeaching {
+    /// Exactly "engram.homewalk-human-image-teaching/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub source_import_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_import_request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="5")]
+    pub image: ::core::option::Option<HomewalkTeachingImage>,
+    #[prost(message, optional, tag="6")]
+    pub object: ::core::option::Option<HomewalkImageEntityIntent>,
+    #[prost(message, optional, tag="7")]
+    pub place: ::core::option::Option<HomewalkImageEntityIntent>,
+    /// Explicit HUMAN world validity; never copied from record/import time by default.
+    #[prost(message, optional, tag="8")]
+    pub world_valid_time: ::core::option::Option<TimeInterval>,
+    /// Required finite \[0,1\], including zero: an attributed HUMAN prior only.
+    #[prost(double, optional, tag="9")]
+    pub initial_confidence: ::core::option::Option<f64>,
+    /// Exactly "normal_location". A usual location is not a physical observation.
+    #[prost(string, tag="10")]
+    pub predicate: ::prost::alloc::string::String,
+}
+/// A new HUMAN-signed correction of the author's own image teaching. This local
+/// profile keeps the original OBJECT, Scope and world-valid interval and selects
+/// an existing ACTIVE PLACE. It never changes the original image/identity choice,
+/// merges Entities, withdraws testimony or establishes an observed location.
+/// The receiver reopens the exact original image and current permissions before
+/// atomically appending a HUMAN PROPOSED Claim and canonical CORRECTS lineage.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkHumanImageCorrection {
+    /// Exactly "engram.homewalk-human-image-correction/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub source_import_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_import_request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub image_assertion_event_id: ::prost::alloc::vec::Vec<u8>,
+    /// Must identify the current testimony in this original assertion's history.
+    #[prost(bytes="vec", tag="6")]
+    pub target_claim_id: ::prost::alloc::vec::Vec<u8>,
+    /// Same OBJECT, exactly "normal_location", and a changed existing PLACE value.
+    #[prost(message, optional, tag="7")]
+    pub correction: ::core::option::Option<CorrectionAssertion>,
+    /// Explicit confirmation of the original world validity, never record time.
+    #[prost(message, optional, tag="8")]
+    pub world_valid_time: ::core::option::Option<TimeInterval>,
+    /// Required finite \[0,1\], including zero; never copied from the target prior.
+    #[prost(double, optional, tag="9")]
+    pub initial_confidence: ::core::option::Option<f64>,
+    /// Required bounded HUMAN rationale; CORRECTS means the old statement was wrong.
+    #[prost(string, tag="10")]
+    pub reason: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HomewalkIdentityProbability {
     /// Explicit presence, including zero. Range 0..1,000,000.
@@ -5582,10 +5708,26 @@ pub struct HomewalkNativeMemberBinding {
 /// Native verify_package alone does not rebuild the tree at the pinned source.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HomewalkSourceVerification {
-    /// Exactly "engram.homewalk-source-verification/v1".
+    /// The registered outer Event schema selects one exact version/profile pair:
+    /// original homewalk-source-verification-v1 requires
+    /// "engram.homewalk-source-verification/v1"; the separate
+    /// homewalk-source-verification-aa9aad6-v1 requires
+    /// "engram.homewalk-source-verification/v2"; the separate
+    /// homewalk-source-verification-8f16d1b-v1 requires
+    /// "engram.homewalk-source-verification/v3"; the separate
+    /// homewalk-source-verification-2271d48-v1 requires
+    /// "engram.homewalk-source-verification/v4"; the separate
+    /// homewalk-source-verification-personal-3def75f-v1 requires
+    /// "engram.homewalk-source-verification/v5". None permits fallback.
     #[prost(string, tag="1")]
     pub contract_version: ::prost::alloc::string::String,
-    /// Exactly "homewalk-fceb11b-native-verification/v1"; full pin in C-02 profile.
+    /// Original pair: "homewalk-fceb11b-native-verification/v1".
+    /// aa9 pair: "homewalk-aa9aad6-native-verification/v1".
+    /// Unsigned app pairs: "homewalk-8f16d1b-app-verification/v1" and
+    /// "homewalk-2271d48-app-verification/v1" respectively. Full revision and
+    /// validator identities are fixed by the separately registered C-02 profile.
+    /// Personal v5: "homewalk-3def75f-personal-verification/v1", producer3def
+    /// and personal manifest validator29ff pinned separately in C-02.
     #[prost(string, tag="2")]
     pub native_profile: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]
@@ -5598,7 +5740,8 @@ pub struct HomewalkSourceVerification {
     pub archive_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag="7")]
     pub archive_byte_count: u64,
-    /// Exactly roles 1..10 in order, with distinct signed selections.
+    /// Participant v1..v4: exactly roles 1..10 in order. Personal v5: exactly
+    /// roles 1..8,11,12,13 in order. All have distinct signed selections.
     #[prost(message, repeated, tag="8")]
     pub documents: ::prost::alloc::vec::Vec<HomewalkNativeDocument>,
     #[prost(bytes="vec", tag="9")]
@@ -5617,6 +5760,9 @@ pub struct HomewalkSourceVerification {
     pub seal_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="16")]
     pub verification_receipt_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// The app and personal pairs require NOT_CONFIGURED. Installed signed-export
+    /// provenance, original Event signature and current access remain separate;
+    /// participant pairs still require their historical/current consent owners.
     #[prost(enumeration="HomewalkNativeAuthentication", tag="17")]
     pub authentication: i32,
     /// 1..256 entries ordered by (source Event, signed ordinal). Several
@@ -5696,6 +5842,11 @@ pub enum HomewalkNativeDocumentRole {
     ManifestValidationReceipt = 8,
     ConsentReceipt = 9,
     ExportReceipt = 10,
+    /// Personal v5 assertion only. NOT_REQUIRED is an approved policy scope,
+    /// never a participant grant or current controller/read authorization.
+    PersonalDevicePolicy = 11,
+    PersonalDeviceExport = 12,
+    PersonalDevicePrivacyExport = 13,
 }
 impl HomewalkNativeDocumentRole {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -5715,6 +5866,9 @@ impl HomewalkNativeDocumentRole {
             Self::ManifestValidationReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT",
             Self::ConsentReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT",
             Self::ExportReceipt => "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT",
+            Self::PersonalDevicePolicy => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_POLICY",
+            Self::PersonalDeviceExport => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_EXPORT",
+            Self::PersonalDevicePrivacyExport => "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_PRIVACY_EXPORT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -5731,6 +5885,9 @@ impl HomewalkNativeDocumentRole {
             "HOMEWALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALIDATION_RECEIPT" => Some(Self::ManifestValidationReceipt),
             "HOMEWALK_NATIVE_DOCUMENT_ROLE_CONSENT_RECEIPT" => Some(Self::ConsentReceipt),
             "HOMEWALK_NATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT" => Some(Self::ExportReceipt),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_POLICY" => Some(Self::PersonalDevicePolicy),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_EXPORT" => Some(Self::PersonalDeviceExport),
+            "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVICE_PRIVACY_EXPORT" => Some(Self::PersonalDevicePrivacyExport),
             _ => None,
         }
     }
@@ -6087,6 +6244,114 @@ pub struct HomewalkModelBinding {
     /// The signed Event author is a separately configured HUMAN/SERVICE registrar.
     #[prost(bytes="vec", tag="3")]
     pub proposing_actor_id: ::prost::alloc::vec::Vec<u8>,
+}
+/// Bootstrap draft additive C-02 source-only import; not a released EMP contract.
+/// Exact Event admission and current source/controller/read policy remain
+/// separate requirements. Source-import/v1 also requires participant consent.
+/// Explicit source-import/v2 requires an installed approved personal policy with
+/// participant_consent NOT_REQUIRED; the payload cannot select applicability.
+/// No MODEL candidate, qualification or semantic effect is represented.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkSourceImportRequest {
+    /// Exactly "engram.homewalk-source-import/v1" (participant) or
+    /// "engram.homewalk-source-import/v2" (explicit personal receiving only).
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    /// Original opaque Homewalk session, 1..256 UTF-8 bytes without controls.
+    #[prost(string, tag="2")]
+    pub source_session_id: ::prost::alloc::string::String,
+    /// Exact full archive and full manifest-member SHA-256, not self-digests.
+    #[prost(bytes="vec", tag="3")]
+    pub source_package_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// 1..256 distinct UUIDv7 IDs, strictly ordered. The receiver requires the
+    /// exact union of verification and document/member source Events.
+    #[prost(bytes="vec", repeated, tag="5")]
+    pub source_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// 1..256 ordered distinct signed Event/ordinal pairs; ordinal presence is
+    /// required, including zero. Every Event occurs in source_event_ids.
+    #[prost(message, repeated, tag="6")]
+    pub source_evidence: ::prost::alloc::vec::Vec<HomewalkSourceSelection>,
+    /// Positive immutable producer revision; never a floating-point number.
+    #[prost(uint64, tag="7")]
+    pub imported_revision: u64,
+    /// One retained BRIDGE assertion Event, present in source_event_ids.
+    #[prost(bytes="vec", tag="8")]
+    pub source_verification_event_id: ::prost::alloc::vec::Vec<u8>,
+}
+/// Exact source verification journal metadata, not Entity/Claim/Belief state,
+/// a physical observation, or permission to access retained evidence later.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomewalkSourceImportReceipt {
+    /// Exactly "engram.homewalk-source-import/v1" (participant) or
+    /// "engram.homewalk-source-import/v2" (explicit personal receiving only).
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub import_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="HomewalkSourceImportPhase", tag="3")]
+    pub phase: i32,
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub accepted_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="5")]
+    pub verified_evidence_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="9")]
+    pub failure: ::core::option::Option<HomewalkFailure>,
+    #[prost(bytes="vec", tag="10")]
+    pub source_package_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="11")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// SHA-256 of the source-import receipt domain and exact closed message with
+    /// this field omitted: ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0 for v1,
+    /// V2\0 for v2. Request hashes use HOMEWALK_SOURCE_IMPORT_REQUEST with the
+    /// corresponding version. It proves byte correlation, not receiver truth.
+    #[prost(bytes="vec", tag="12")]
+    pub receipt_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="13")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="14")]
+    pub receipt_revision: u64,
+}
+/// A distinct lifecycle: SOURCE_VERIFIED never means semantic import COMPLETE.
+/// Do not decode phase numbers without the owning command/receipt contract.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HomewalkSourceImportPhase {
+    Unspecified = 0,
+    Started = 1,
+    EvidencePending = 2,
+    SourceVerified = 3,
+    Quarantined = 6,
+    Failed = 7,
+}
+impl HomewalkSourceImportPhase {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HOMEWALK_SOURCE_IMPORT_PHASE_UNSPECIFIED",
+            Self::Started => "HOMEWALK_SOURCE_IMPORT_PHASE_STARTED",
+            Self::EvidencePending => "HOMEWALK_SOURCE_IMPORT_PHASE_EVIDENCE_PENDING",
+            Self::SourceVerified => "HOMEWALK_SOURCE_IMPORT_PHASE_SOURCE_VERIFIED",
+            Self::Quarantined => "HOMEWALK_SOURCE_IMPORT_PHASE_QUARANTINED",
+            Self::Failed => "HOMEWALK_SOURCE_IMPORT_PHASE_FAILED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HOMEWALK_SOURCE_IMPORT_PHASE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_STARTED" => Some(Self::Started),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_EVIDENCE_PENDING" => Some(Self::EvidencePending),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_SOURCE_VERIFIED" => Some(Self::SourceVerified),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_QUARANTINED" => Some(Self::Quarantined),
+            "HOMEWALK_SOURCE_IMPORT_PHASE_FAILED" => Some(Self::Failed),
+            _ => None,
+        }
+    }
 }
 include!("engram.v1.tonic.rs");
 // @@protoc_insertion_point(module)

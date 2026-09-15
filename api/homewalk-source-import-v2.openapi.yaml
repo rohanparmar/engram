@@ -1,0 +1,130 @@
+openapi: 3.1.0
+info:
+  title: Engram personal Homewalk source import
+  version: 0.0.2-personal-source-import-unreleased
+  description:
+    Explicit receiving/v6 and installation/v5 bind the approved local personal policy to Homewalk
+    3def75f originals. Participant consent applicability is NOT_REQUIRED. Source authentication, current
+    controller authorization, revocation, exact retained policy and evidence checks remain required. SOURCE_VERIFIED
+    is original-material consistency, without MODEL candidates, HUMAN confirmation, Entity mappings, Claims,
+    Beliefs or empirical qualification.
+x-engram-canonical-proto: proto/engram/v1/homewalk_source_import.proto
+x-engram-contract-version: engram.homewalk-source-import/v2
+x-engram-implementation-status: LOCAL_PERSONAL_SOURCE_IMPORT_REVIEW_PENDING
+security:
+  - ImportCapability: []
+paths:
+  /v2/homewalk/source-imports:
+    post:
+      operationId: beginOrReconcilePersonalHomewalkSourceImport
+      summary: Verify original personal material under one exact permanent command
+      description:
+        Requires the explicitly installed personal owner and current BRIDGE or HUMAN Import
+        capability and source policy. Authorization precedes body reads and permanent-key reservation
+        and repeats before commit. The retained installation binds the approved personal policy, local
+        controller and exact native operator; no missing participant journal or request field selects
+        applicability. The command requires the exact source Event closure and every selected original
+        document/member. Keys and source session/revision share the existing namespace across all four
+        import contracts; changed bytes or version conflict even under a new key. Successful retries reopen
+        originals and recheck current access. Quarantine is terminal. Query parameters and content encoding
+        are forbidden. Binary body limit is 1048576 bytes with a ten-second read deadline. Reconcile ambiguous
+        response loss using the identical command/key. Participant source-import/v1 and old verified-import
+        routes retain their prior requirements and reject this contract.
+      parameters:
+        - $ref: ./homewalk-demo-v1.openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: "#/components/parameters/ContractVersion"
+      requestBody:
+        required: true
+        content:
+          application/x-protobuf:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/x-protobuf
+              x-engram-message: engram.v1.HomewalkSourceImportRequest
+              x-engram-maximum-octets: 1048576
+      responses:
+        "200":
+          $ref: "#/components/responses/SourceImportReceipt"
+        "400":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/InvalidRequest
+        "403":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Denied
+        "408":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/BodyDeadline
+        "409":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Conflict
+        "413":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/TooLarge
+        "415":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/MediaType
+        "503":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable
+  /v2/homewalk/source-imports/{import_id}:
+    parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
+      - $ref: "#/components/parameters/ContractVersion"
+    get:
+      operationId: getPersonalHomewalkSourceImportReceipt
+      summary: Read exact stored source-only receipt metadata
+      description:
+        Requires current Import authorization and source policy. Returns exact committed receipt
+        bytes for the installed personal contract. This metadata operation does not reopen evidence or
+        establish current evidence permission, material integrity or qualification. Absent, hidden and
+        other-version imports share the same empty 404. Request bodies and query parameters are forbidden.
+      responses:
+        "200":
+          $ref: "#/components/responses/SourceImportReceipt"
+        "400":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/InvalidRequest
+        "403":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Denied
+        "404":
+          description: Absent, hidden or other-version import; empty response.
+          headers:
+            Cache-Control:
+              $ref: ./homewalk-demo-v1.openapi.yaml#/components/headers/NoStore
+            Vary:
+              $ref: ./homewalk-demo-v1.openapi.yaml#/components/headers/VaryCapability
+        "408":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/BodyDeadline
+        "503":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable
+components:
+  securitySchemes:
+    ImportCapability:
+      $ref: ./homewalk-demo-v1.openapi.yaml#/components/securitySchemes/ImportCapability
+  parameters:
+    ContractVersion:
+      name: X-Engram-Homewalk-Contract
+      in: header
+      required: true
+      schema:
+        type: string
+        const: engram.homewalk-source-import/v2
+  responses:
+    SourceImportReceipt:
+      description:
+        Closed HomewalkSourceImportReceipt uses dedicated HOMEWALK_SOURCE_IMPORT_REQUEST and
+        HOMEWALK_SOURCE_IMPORT_RECEIPT V2 hash domains. Phases are STARTED, EVIDENCE_PENDING, SOURCE_VERIFIED,
+        QUARANTINED and FAILED. Mapping, Claim and projection fields remain reserved and rejected. Missing
+        material is retryable; corrupt material is quarantined. HTTP 200 delivers a receipt, not semantic
+        completion. Participant decoders reject v2 even when all source selections match.
+      headers:
+        Cache-Control:
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/headers/NoStore
+        Vary:
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/headers/VaryCapability
+      content:
+        application/x-protobuf:
+          schema:
+            type: string
+            format: binary
+            contentMediaType: application/x-protobuf
+            x-engram-message: engram.v1.HomewalkSourceImportReceipt
+            x-engram-maximum-octets: 1048576

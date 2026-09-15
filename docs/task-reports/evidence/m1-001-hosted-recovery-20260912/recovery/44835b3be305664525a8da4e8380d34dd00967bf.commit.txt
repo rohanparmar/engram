@@ -1,0 +1,8 @@
+tree 8738fc65ee4bc30722e564c36a0e851ac6637047
+parent bdf6c49d0a3d3effebc8b98dbb20ae77fb0453f3
+author Rohan Parmar <rohanxparmar@gmail.com> 1787244627 +0530
+committer Rohan Parmar <rohanxparmar@gmail.com> 1787244627 +0530
+
+fix(security): close collector receipt review gaps
+
+Signed-off-by: Rohan Parmar <rohanxparmar@gmail.com>

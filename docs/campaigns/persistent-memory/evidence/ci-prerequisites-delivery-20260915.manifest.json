@@ -1,0 +1,94 @@
+{
+  "archive": "ci-prerequisites-delivery-20260915.tar.gz",
+  "sha256": "e6cceb610d7ca2cf9b4b8157afd2cefa08af9b653b36137ec9576c72d6d7b3f1",
+  "source_base": "ff46e3f015d29c3f0b982863bb9328a39cad0168",
+  "evidence_class": "APPLIED_LOCAL_CI_WORKFLOW_CHECKS_NOT_HOSTED_LINUX_QUALIFICATION",
+  "verification": "all members reopened and byte-compared; original negative-test log bytes preserved",
+  "files": [
+    {
+      "path": "gates/personal-signing-ci-selftests-ff46e3f0-20260915-config.json",
+      "bytes": 1998,
+      "sha256": "8d842763e796cfa85521f814471e1233c170ce4382b344492cdf20fc96a3f624"
+    },
+    {
+      "path": "gates/personal-signing-ci-selftests-ff46e3f0-20260915.json",
+      "bytes": 1787,
+      "sha256": "82144b5cb1a719fef59e17206be273cf686cebaead273db1d5793982bf8fd3b9"
+    },
+    {
+      "path": "gates/personal-signing-ci-selftests-ff46e3f0-20260915.log",
+      "bytes": 917,
+      "sha256": "113a809a1031b087ebaa72511dd9758e67db0823b758cca3bb8aff408414868d"
+    },
+    {
+      "path": "gates/personal-signing-ci-workflows-ff46e3f0-20260915-config.json",
+      "bytes": 2007,
+      "sha256": "5e420fc5a5b1c6709e1aa89c4261f65e4ac2d62d336b81cab700407ff6682543"
+    },
+    {
+      "path": "gates/personal-signing-ci-workflows-ff46e3f0-20260915.json",
+      "bytes": 1795,
+      "sha256": "32720d9171497d96b84e643c91e3d9905f605dfc737992dd0e9185ed6235dbbc"
+    },
+    {
+      "path": "gates/personal-signing-ci-workflows-ff46e3f0-20260915.log",
+      "bytes": 49,
+      "sha256": "2e2af141ded0e426640bad748a42c053e2dcb31c3ad41f1b8865b43c1ea03af3"
+    },
+    {
+      "path": "gates/personal-signing-delivery-docs-ff46e3f0-20260915-config.json",
+      "bytes": 2006,
+      "sha256": "69773374e4b9186764aa271da73243a2b24ed872726a33f063099521c696b178"
+    },
+    {
+      "path": "gates/personal-signing-delivery-docs-ff46e3f0-20260915.json",
+      "bytes": 1938,
+      "sha256": "1280ef6825fd6381e5cbf2cc3595355c39f470bd6556bca7af1ab1bd714214e2"
+    },
+    {
+      "path": "gates/personal-signing-delivery-docs-ff46e3f0-20260915.log",
+      "bytes": 15070,
+      "sha256": "3f4f4215f5634224cbebe256f20a30f390d8e0921e51980287fc71f18bb01885"
+    },
+    {
+      "path": "gates/personal-signing-delivery-fmt-ff46e3f0-20260915-config.json",
+      "bytes": 1979,
+      "sha256": "44923c6a271088727a5e86b036111a236d3dba73e3e94baece32465d7f1c9c28"
+    },
+    {
+      "path": "gates/personal-signing-delivery-fmt-ff46e3f0-20260915.json",
+      "bytes": 1913,
+      "sha256": "88438e2e5b42ea7904c59e1ebea3f4d62cd4ce90ba720ec2244e59a50bf8c3c0"
+    },
+    {
+      "path": "gates/personal-signing-delivery-fmt-ff46e3f0-20260915.log",
+      "bytes": 10856,
+      "sha256": "d822a6622ec7b089ab50dba25c4ac43a62993f867066d4308575d292c30f3112"
+    },
+    {
+      "path": "gates/personal-signing-delivery-secrets-ff46e3f0-20260915-config.json",
+      "bytes": 2010,
+      "sha256": "922bc0e37cd96ff82928a0a1f429cd18a66e543e8ceed9eedbe05cad9065f09a"
+    },
+    {
+      "path": "gates/personal-signing-delivery-secrets-ff46e3f0-20260915.json",
+      "bytes": 1936,
+      "sha256": "776314b2cc78d7afc5b159a6834ca27e4bfaf723217d94ce965570ae30c3e56c"
+    },
+    {
+      "path": "gates/personal-signing-delivery-secrets-ff46e3f0-20260915.log",
+      "bytes": 60,
+      "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+    },
+    {
+      "path": "publication-secret-scan.json",
+      "bytes": 292,
+      "sha256": "4d16b01be595a6526084c47f04355d871efaed65d4c3cc9e36b8e319d1a6d417"
+    },
+    {
+      "path": "staging-whitespace.json",
+      "bytes": 392,
+      "sha256": "791a84ce8ece5ffb60512a4a3ecaebe0db8883a1e47bced781fd67a1223c33d7"
+    }
+  ]
+}

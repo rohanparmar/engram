@@ -126,7 +126,7 @@ pub(super) fn evaluate_current(
     let corpus = decode_consent_corpus(current, authority.profile.maximum_corpus_bytes)
         .map_err(|_| Error::AccessDenied)?;
     let instant = now.to_rfc3339_opts(SecondsFormat::Micros, true);
-    evaluate_consistency(
+    let selected = evaluate_consistency(
         &corpus,
         &ConsentRequest {
             tenant_id: body.native_tenant_id.clone(),
@@ -141,5 +141,15 @@ pub(super) fn evaluate_current(
         },
     )
     .map_err(|_| Error::AccessDenied)?;
+    if body.historical_corpus.is_some()
+        && selected.selected_consent_sha256().iter().any(|hash| {
+            !body
+                .current_grants
+                .iter()
+                .any(|grant| grant.consent_record_sha256 == *hash)
+        })
+    {
+        return Err(Error::AccessDenied);
+    }
     Ok(())
 }

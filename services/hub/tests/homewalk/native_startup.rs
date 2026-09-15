@@ -19,16 +19,50 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::{fixture, setup};
+#[path = "native_startup/aa9.rs"]
+mod aa9;
+#[path = "native_startup/app.rs"]
+mod app;
 #[path = "import_client_support.rs"]
 mod client;
 #[path = "native_startup/cold_client.rs"]
 mod cold_client;
 #[path = "native_startup_material.rs"]
 mod material;
+#[path = "native_startup/memory.rs"]
+mod memory;
+#[path = "native_startup/operator.rs"]
+mod operator;
+#[path = "native_startup/source_import.rs"]
+mod source_import;
 use material::{pin, receiver_only_login};
 
 const RECEIVING_FILE: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_FILE";
 const RECEIVING_SHA: &str = "ENGRAM_HUB_LOCAL_HOMEWALK_RECEIVING_SHA256";
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "actual configured binary against disposable PostgreSQL"]
+async fn image_teaching_startup_rejects_unsupported_native_image_profiles() {
+    let all = fixture::fixture();
+    let prepared = fixture::prepare(&all).await;
+    let mut configuration = StartupFiles::new(&all, &prepared).await;
+    let mut previous = Process::start(configuration.command());
+    assert_eq!(
+        previous
+            .unauthenticated_post("/v1/homewalk/human-image-teaching-assertions")
+            .await,
+        StatusCode::NOT_FOUND
+    );
+    configuration.assert_redacted(&previous.stop());
+    let mut selected = configuration.receiving();
+    selected["contract_version"] = "engram.local-homewalk-receiving/v5".into();
+    selected["aa9_source_verification"] = false.into();
+    selected["app_source_verification"] = false.into();
+    selected["app_2271d48_source_verification"] = false.into();
+    selected["image_teaching"] = json!({"entity_privacy_scope":["captured-human-teaching"]});
+    configuration.set_receiving(&selected);
+    configuration.assert_rejected(configuration.command());
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "dedicated disposable PostgreSQL: tests/homewalk_demo/native_import_postgres.sh"]
@@ -469,7 +503,10 @@ impl StartupFiles {
     }
 
     async fn new(all: &Value, prepared: &fixture::Prepared) -> Self {
-        let root = &prepared.directory.0;
+        Self::from_material(all, &prepared.directory.0, &prepared.document_manifest).await
+    }
+
+    async fn from_material(all: &Value, root: &Path, document_manifest: &[u8]) -> Self {
         let raw_profile = all["source_profile_utf8"].as_str().unwrap().as_bytes();
         let profile: Value = serde_json::from_slice(raw_profile).unwrap();
         let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
@@ -482,8 +519,7 @@ impl StartupFiles {
             .unwrap()
             .get(0);
         let receiver_database = receiver_only_login(&admin).await;
-        let receiving =
-            material::receiving(root, all, &prepared.document_manifest, &receiver_database);
+        let receiving = material::receiving(root, all, document_manifest, &receiver_database);
         Self {
             app_database: std::env::var("ENGRAM_CURRENT_CONSENT_IMPORT_URL").unwrap(),
             profile,
@@ -491,7 +527,7 @@ impl StartupFiles {
             policy_pin: pin(root, "policy.json", &policy),
             receiving_pin: pin(root, "receiving.json", &receiving),
             receiver_database,
-            root: root.clone(),
+            root: root.to_path_buf(),
         }
     }
 
@@ -554,7 +590,7 @@ impl StartupFiles {
 
     fn assert_redacted(&self, output: &str) {
         assert!(!output.contains(&self.app_database));
-        assert!(!output.contains(&self.receiver_database));
+        assert!(self.receiver_database.is_empty() || !output.contains(&self.receiver_database));
         assert!(!output.contains(self.root.to_str().unwrap()));
     }
 
@@ -620,19 +656,31 @@ impl Process {
             address: "127.0.0.1:0".parse().unwrap(),
             stdout: Some(stdout),
         };
-        for _ in 0..500 {
-            if let Ok(line) = receiver.recv_timeout(Duration::from_millis(20)) {
-                if let Some(address) = line.strip_prefix("http=http://") {
-                    process.address = address.parse().unwrap();
-                    return process;
+        // Native receiving and optional identity-writer setup each permit 15 s.
+        // The harness must allow both stages to complete or report their errors.
+        let deadline = std::time::Instant::now() + Duration::from_secs(45);
+        let mut reason = "readiness deadline elapsed".to_owned();
+        while std::time::Instant::now() < deadline {
+            match receiver.recv_timeout(Duration::from_millis(20)) {
+                Ok(line) => {
+                    if let Some(address) = line.strip_prefix("http=http://") {
+                        process.address = address.parse().unwrap();
+                        return process;
+                    }
                 }
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    "stdout closed before readiness".clone_into(&mut reason);
+                    break;
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
-            if process.child.try_wait().unwrap().is_some() {
+            if let Some(status) = process.child.try_wait().unwrap() {
+                reason = format!("process exited: {status}");
                 break;
             }
         }
         let diagnostics = process.stop();
-        panic!("local process failed before readiness: {diagnostics}");
+        panic!("local process failed before readiness ({reason}): {diagnostics}");
     }
 
     async fn post(&self, secret: &str, wire: &[u8]) -> (StatusCode, Vec<u8>) {

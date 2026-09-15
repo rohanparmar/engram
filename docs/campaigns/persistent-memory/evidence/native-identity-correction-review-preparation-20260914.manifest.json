@@ -1,0 +1,274 @@
+{
+  "scope": "Native identity correction root-gate preparation; final fixed-commit gates and review remain pending",
+  "archive": "native-identity-correction-review-preparation-20260914.tar.gz",
+  "archive_sha256": "97b1b36b87c62b41d9145f0ccfd481ddafeac44495c0a1fbffe052751920e7cd",
+  "runs": [
+    {
+      "name": "identity-correction-root-fmt-20260914",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "just",
+        "fmt"
+      ],
+      "state": "FINISHED",
+      "exit_code": 0,
+      "elapsed_seconds": 5.123,
+      "log_sha256": "160a45d113030ba9a38290fcb01437c7169987e8499bf2b2b653e413ae0caa5a",
+      "before": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "bbd2569c261b36c591ddfc2b3ba1ac094969b2c06eddb1f4478db42a3fecb69f"
+      },
+      "after": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "bbd2569c261b36c591ddfc2b3ba1ac094969b2c06eddb1f4478db42a3fecb69f"
+      }
+    },
+    {
+      "name": "identity-correction-root-lint-20260914",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "just",
+        "lint"
+      ],
+      "state": "FINISHED",
+      "exit_code": 1,
+      "elapsed_seconds": 37.606,
+      "log_sha256": "7d21711759ab01e1d46bf03ef81af0f151040712fd38d696affc549dfd7ed234",
+      "before": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "50f13fa730eb41189e1aff6309b1221678d456119f4edcc7d7a9b95cbfcdec9e"
+      },
+      "after": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "50f13fa730eb41189e1aff6309b1221678d456119f4edcc7d7a9b95cbfcdec9e"
+      }
+    },
+    {
+      "name": "identity-correction-root-lint-retry-20260914",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "just",
+        "lint"
+      ],
+      "state": "FINISHED",
+      "exit_code": 101,
+      "elapsed_seconds": 253.248,
+      "log_sha256": "29b6d4264dbdba8455c848434f37e30ff22e922a24ef679f2f13664b1ecbdb2b",
+      "before": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "44c381fe0e9ec17322d43dc21acd190adc2bce95d6a916c0b17a3d9be87c1793"
+      },
+      "after": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "44c381fe0e9ec17322d43dc21acd190adc2bce95d6a916c0b17a3d9be87c1793"
+      }
+    },
+    {
+      "name": "identity-correction-root-fmt-review-20260914",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "just",
+        "fmt"
+      ],
+      "state": "FINISHED",
+      "exit_code": 0,
+      "elapsed_seconds": 4.529,
+      "log_sha256": "721630c7d38228adcf42b3ab1ce9fdd27dcb80db094e362f2dc29d835c9b3ac6",
+      "before": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "4932cb1744c4365512de784a72aad2aea212d32940ee716cec2bcd9442acaed9"
+      },
+      "after": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "5cd3b5c4ebdb2bbe0f5e99c9c67321a9fb2dba141ceab26c033420fe556fa424"
+      }
+    },
+    {
+      "name": "identity-correction-root-lint-review-20260914",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "just",
+        "lint"
+      ],
+      "state": "FINISHED",
+      "exit_code": 101,
+      "elapsed_seconds": 192.202,
+      "log_sha256": "beeb8f6e7d43da03195a853b60276fd511960cffa6c814a945b460cae6043338",
+      "before": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "d8b67eb2995b43b639772ea395970d529dc46aa3517f95bcec392570f23b22e1"
+      },
+      "after": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "d8b67eb2995b43b639772ea395970d529dc46aa3517f95bcec392570f23b22e1"
+      }
+    },
+    {
+      "name": "identity-correction-clippy-fixture-20260914",
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "uv",
+        "run",
+        "--frozen",
+        "--group",
+        "ci",
+        "--group",
+        "docs",
+        "--group",
+        "conformance",
+        "cargo",
+        "clippy",
+        "-p",
+        "engram-inspector-api",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "state": "FINISHED",
+      "exit_code": 0,
+      "elapsed_seconds": 59.446,
+      "log_sha256": "6937ef44fb35cb8d9273ad9c3b2f2e77e02f23b5dead946e7900fac4f3e117e2",
+      "before": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "eb014d9fb5b1e4b8e21af24d082d2b742c48a7fb6863fb46199e2f3789d2a3b7"
+      },
+      "after": {
+        "head": "9cd0d19f225fbc1b6005b88c65c18f6eac13c5af",
+        "status": " M api/homewalk-import-v2.openapi.yaml\n M docs/engineering-ledger.md\n M python/engram/homewalk_demo.py\n M scripts/build_native_import_client.py\n M scripts/test.sh\n M sdk/python/native-import/README.md\n M services/hub/src/homewalk/admission.rs\n M services/hub/src/homewalk/admission/human_teaching_resolution.rs\n M services/hub/src/homewalk/admission/native.rs\n M services/hub/src/homewalk/admission/native/mapping.rs\n M services/hub/src/homewalk/admission/native/qualification.rs\n M services/hub/src/homewalk/identities/evidence.rs\n M services/hub/src/homewalk/identities/evidence/existing.rs\n M services/hub/src/homewalk/identities/mapping.rs\n M services/hub/src/homewalk/identities/mapping/canonical.rs\n M services/hub/src/homewalk/identities/mapping/effects.rs\n M services/hub/src/homewalk/identities/mapping/effects/current.rs\n M services/hub/src/homewalk/identities/mapping/effects/human_existing.rs\n M services/hub/src/http/homewalk.rs\n M services/hub/tests/homewalk/native_mapping/current_identity.rs\n M services/hub/tests/homewalk/native_mapping/second_view.rs\n M services/hub/tests/homewalk/native_startup/memory.rs\n M specs/homewalk-demo/v1/manifest.json\n M specs/homewalk-demo/v1/native-import-client.md\n M tests/homewalk_demo/current_identity_cases.sh\n M tests/homewalk_demo/generate_manifest.py\n M tests/native_db_restart.py\n M tests/native_import_package.py\n M tests/site-ledger/postgres.sh\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.manifest.json\n?? docs/campaigns/persistent-memory/evidence/native-identity-correction-narrow-20260914.tar.gz\n?? docs/task-reports/E-05-homewalk-identity-correction-20260914.md\n?? python/engram/homewalk_identity_client.py\n?? services/hub/src/homewalk/admission/native/identity_review.rs\n?? services/hub/src/homewalk/identities/mapping/effects/correction.rs\n?? services/hub/src/http/homewalk/identity_review.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction.rs\n?? services/hub/tests/homewalk/native_mapping/current_identity/correction/\n?? services/hub/tests/homewalk/native_startup/memory/\n?? tests/homewalk_demo/test_identity_client.py\n",
+        "work_sha256": "eb014d9fb5b1e4b8e21af24d082d2b742c48a7fb6863fb46199e2f3789d2a3b7"
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "identity-correction-clippy-fixture-20260914.json",
+      "bytes": 5431,
+      "sha256": "252bbdcc278b8449ad049ec4156fe250877d2777107fd797cedecb1d614b2d3e"
+    },
+    {
+      "path": "identity-correction-clippy-fixture-20260914.log",
+      "bytes": 678,
+      "sha256": "6937ef44fb35cb8d9273ad9c3b2f2e77e02f23b5dead946e7900fac4f3e117e2"
+    },
+    {
+      "path": "identity-correction-root-fmt-20260914.json",
+      "bytes": 5317,
+      "sha256": "fcaad0eb7274055ebd02593acb4bb8eaf21d1a9c4292497d435e003567d3d1e7"
+    },
+    {
+      "path": "identity-correction-root-fmt-20260914.log",
+      "bytes": 9392,
+      "sha256": "160a45d113030ba9a38290fcb01437c7169987e8499bf2b2b653e413ae0caa5a"
+    },
+    {
+      "path": "identity-correction-root-fmt-review-20260914.json",
+      "bytes": 5317,
+      "sha256": "24ee23e7f4f21aa3e4b6585fe32eb043328873d5a604322e336bff8bca274472"
+    },
+    {
+      "path": "identity-correction-root-fmt-review-20260914.log",
+      "bytes": 9389,
+      "sha256": "721630c7d38228adcf42b3ab1ce9fdd27dcb80db094e362f2dc29d835c9b3ac6"
+    },
+    {
+      "path": "identity-correction-root-lint-20260914.json",
+      "bytes": 5319,
+      "sha256": "fa1b86deb5ac4150a41fad6a777cc1ec4d6e6a3f893a15c0ac330644f2c3b139"
+    },
+    {
+      "path": "identity-correction-root-lint-20260914.log",
+      "bytes": 28344,
+      "sha256": "7d21711759ab01e1d46bf03ef81af0f151040712fd38d696affc549dfd7ed234"
+    },
+    {
+      "path": "identity-correction-root-lint-retry-20260914.json",
+      "bytes": 5322,
+      "sha256": "985a37ca6bc93ae0e1cf6c9d1a1abdc2ac2ace7a44bb56dee6e17624ca3b68d1"
+    },
+    {
+      "path": "identity-correction-root-lint-retry-20260914.log",
+      "bytes": 35179,
+      "sha256": "29b6d4264dbdba8455c848434f37e30ff22e922a24ef679f2f13664b1ecbdb2b"
+    },
+    {
+      "path": "identity-correction-root-lint-review-20260914.json",
+      "bytes": 5322,
+      "sha256": "d0cd51c69ffafa6d8329982417b13164b6cb6b35586bff97e938947608ef392b"
+    },
+    {
+      "path": "identity-correction-root-lint-review-20260914.log",
+      "bytes": 33801,
+      "sha256": "beeb8f6e7d43da03195a853b60276fd511960cffa6c814a945b460cae6043338"
+    }
+  ]
+}

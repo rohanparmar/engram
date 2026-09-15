@@ -19,6 +19,8 @@ pub(super) struct CanonicalIds {
     pub hypothesis: Uuid,
     pub resolution: Option<Uuid>,
     pub merge: Option<Uuid>,
+    pub split: Option<Uuid>,
+    pub supersedes: Option<Uuid>,
 }
 
 pub(super) async fn new_id(tx: &Transaction<'_>) -> Result<Uuid, Error> {
@@ -29,6 +31,33 @@ pub(super) async fn new_id(tx: &Transaction<'_>) -> Result<Uuid, Error> {
 }
 
 impl NativeIdentityMappingOwner {
+    pub(super) async fn review_source(
+        &self,
+        tx: &Transaction<'_>,
+        policy: &engram_core::source_admission::SourceAdmissionPolicySnapshot,
+        input: &ReviewedNativeIdentity,
+    ) -> Result<(Uuid, [u8; 32]), Error> {
+        let (event, wire_sha256) = crate::homewalk::admission::retained_human_event(
+            tx,
+            &self.context,
+            policy,
+            input.review_id,
+            &[engram_core::homewalk_admission::review_schema_registration()],
+        )
+        .await?;
+        let review = engram_core::homewalk_demo::decode_review_receipt(
+            &event.payload.as_ref().ok_or(Error::AccessDenied)?.value,
+        )
+        .map_err(|_| Error::AccessDenied)?;
+        if review != input.review {
+            return Err(Error::AccessDenied);
+        }
+        Ok((
+            Uuid::from_slice(&event.source_actor_id).map_err(|_| Error::AccessDenied)?,
+            wire_sha256,
+        ))
+    }
+
     pub(super) fn entity_context(&self, actor: Uuid) -> Result<EntityRegistryContext, Error> {
         EntityRegistryContext::new(
             self.context.tenant_id(),

@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "engram/v1/homewalk_demo.proto";
+
+// Bootstrap draft additive C-02 source-only import; not a released EMP contract.
+// Exact Event admission and current source/controller/read policy remain
+// separate requirements. Source-import/v1 also requires participant consent.
+// Explicit source-import/v2 requires an installed approved personal policy with
+// participant_consent NOT_REQUIRED; the payload cannot select applicability.
+// No MODEL candidate, qualification or semantic effect is represented.
+message HomewalkSourceImportRequest {
+  // Exactly "engram.homewalk-source-import/v1" (participant) or
+  // "engram.homewalk-source-import/v2" (explicit personal receiving only).
+  string contract_version = 1;
+  // Original opaque Homewalk session, 1..256 UTF-8 bytes without controls.
+  string source_session_id = 2;
+  // Exact full archive and full manifest-member SHA-256, not self-digests.
+  bytes source_package_sha256 = 3;
+  bytes source_manifest_sha256 = 4;
+  // 1..256 distinct UUIDv7 IDs, strictly ordered. The receiver requires the
+  // exact union of verification and document/member source Events.
+  repeated bytes source_event_ids = 5;
+  // 1..256 ordered distinct signed Event/ordinal pairs; ordinal presence is
+  // required, including zero. Every Event occurs in source_event_ids.
+  repeated HomewalkSourceSelection source_evidence = 6;
+  // Positive immutable producer revision; never a floating-point number.
+  uint64 imported_revision = 7;
+  // One retained BRIDGE assertion Event, present in source_event_ids.
+  bytes source_verification_event_id = 8;
+}
+
+// A distinct lifecycle: SOURCE_VERIFIED never means semantic import COMPLETE.
+// Do not decode phase numbers without the owning command/receipt contract.
+enum HomewalkSourceImportPhase {
+  HOMEWALK_SOURCE_IMPORT_PHASE_UNSPECIFIED = 0;
+  HOMEWALK_SOURCE_IMPORT_PHASE_STARTED = 1;
+  HOMEWALK_SOURCE_IMPORT_PHASE_EVIDENCE_PENDING = 2;
+  HOMEWALK_SOURCE_IMPORT_PHASE_SOURCE_VERIFIED = 3;
+  reserved 4, 5;
+  HOMEWALK_SOURCE_IMPORT_PHASE_QUARANTINED = 6;
+  HOMEWALK_SOURCE_IMPORT_PHASE_FAILED = 7;
+}
+
+// Exact source verification journal metadata, not Entity/Claim/Belief state,
+// a physical observation, or permission to access retained evidence later.
+message HomewalkSourceImportReceipt {
+  // Exactly "engram.homewalk-source-import/v1" (participant) or
+  // "engram.homewalk-source-import/v2" (explicit personal receiving only).
+  string contract_version = 1;
+  bytes import_id = 2;
+  HomewalkSourceImportPhase phase = 3;
+  repeated bytes accepted_event_ids = 4;
+  repeated bytes verified_evidence_ids = 5;
+  // These common import positions may not be used for semantic effects here.
+  reserved 6, 7, 8;
+  HomewalkFailure failure = 9;
+  bytes source_package_sha256 = 10;
+  bytes request_sha256 = 11;
+  // SHA-256 of the source-import receipt domain and exact closed message with
+  // this field omitted: ENGRAM\0HOMEWALK_SOURCE_IMPORT_RECEIPT\0V1\0 for v1,
+  // V2\0 for v2. Request hashes use HOMEWALK_SOURCE_IMPORT_REQUEST with the
+  // corresponding version. It proves byte correlation, not receiver truth.
+  bytes receipt_sha256 = 12;
+  Scope scope = 13;
+  uint64 receipt_revision = 14;
+}

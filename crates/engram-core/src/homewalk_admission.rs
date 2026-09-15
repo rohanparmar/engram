@@ -9,7 +9,12 @@ use crate::event::{
     EventSchemaRegistration, PayloadResource, PayloadResourceLimits, PayloadValidationError,
 };
 use crate::homewalk_demo::{decode_review_receipt, MAX_COMMAND_BYTES};
-use crate::homewalk_ingest::{decode_candidate_assessment, decode_source_verification};
+use crate::homewalk_ingest::{
+    decode_aa9_source_verification, decode_app_2271d48_source_verification,
+    decode_app_source_verification, decode_candidate_assessment,
+    decode_personal_b830c82_source_verification, decode_personal_source_verification,
+    decode_source_verification,
+};
 use crate::homewalk_operations::decode_candidate_batch;
 
 const DESCRIPTOR: &[u8] = include_bytes!(
@@ -22,6 +27,132 @@ const INGEST_DESCRIPTOR: &[u8] = include_bytes!(
 );
 const INGEST_MANIFEST: &[u8] =
     include_bytes!("../../../config/schema-registry/homewalk-ingest-v1-validator.json");
+const AA9_MANIFEST: &[u8] = include_bytes!(
+    "../../../config/schema-registry/homewalk-aa9-source-verification-v1-validator.json"
+);
+const APP_MANIFEST: &[u8] = include_bytes!(
+    "../../../config/schema-registry/homewalk-app-source-verification-v1-validator.json"
+);
+const APP_2271D48_MANIFEST: &[u8] = include_bytes!(
+    "../../../config/schema-registry/homewalk-app-2271d48-source-verification-v1-validator.json"
+);
+const PERSONAL_DESCRIPTOR: &[u8] = include_bytes!(
+    "../../../proto/compatibility/draft-baselines/0020-homewalk-personal-document-roles.binpb"
+);
+const PERSONAL_MANIFEST: &[u8] = include_bytes!(
+    "../../../config/schema-registry/homewalk-personal-source-verification-v1-validator.json"
+);
+const PERSONAL_B830C82_MANIFEST: &[u8] = include_bytes!(
+    "../../../config/schema-registry/homewalk-personal-b830c82-source-verification-v1-validator.json"
+);
+
+/// Separately selected b830 personal registry; historical receipt identities stay fixed.
+#[must_use]
+pub fn personal_b830c82_source_verification_schema_registrations(
+) -> &'static [EventSchemaRegistration<'static>] {
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 1]> =
+        std::sync::LazyLock::new(|| {
+            [EventSchemaRegistration {
+                schema_version: "homewalk-source-verification-personal-b830c82-v1",
+                validator_manifest_sha256: Sha256::digest(PERSONAL_B830C82_MANIFEST).into(),
+                validator: validate_personal_b830c82_verification_payload,
+                ..personal_source_verification_schema_registrations()[0]
+            }]
+        });
+    REGISTRY.as_slice()
+}
+
+fn validate_personal_b830c82_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_personal_b830c82_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+/// Separately selected personal assertion registry; this installs no runtime scope.
+#[must_use]
+pub fn personal_source_verification_schema_registrations(
+) -> &'static [EventSchemaRegistration<'static>] {
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 1]> =
+        std::sync::LazyLock::new(|| {
+            [EventSchemaRegistration {
+                schema_version: "homewalk-source-verification-personal-3def75f-v1",
+                descriptor_sha256: Sha256::digest(PERSONAL_DESCRIPTOR).into(),
+                validator_manifest_sha256: Sha256::digest(PERSONAL_MANIFEST).into(),
+                validator: validate_personal_verification_payload,
+                ..app_source_verification_schema_registrations()[0]
+            }]
+        });
+    REGISTRY.as_slice()
+}
+
+fn validate_personal_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_personal_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+/// Separately selected 2271d48 app registry with the unchanged canonical message
+/// descriptor. Original registry/receipt identities and source roles stay fixed.
+#[must_use]
+pub fn app_2271d48_source_verification_schema_registrations(
+) -> &'static [EventSchemaRegistration<'static>] {
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 1]> =
+        std::sync::LazyLock::new(|| {
+            [EventSchemaRegistration {
+                schema_version: "homewalk-source-verification-2271d48-v1",
+                validator_manifest_sha256: Sha256::digest(APP_2271D48_MANIFEST).into(),
+                validator: validate_app_2271d48_verification_payload,
+                ..app_source_verification_schema_registrations()[0]
+            }]
+        });
+    REGISTRY.as_slice()
+}
+
+/// Independently selected unsigned app BRIDGE profile; existing receipts and
+/// registries retain their original descriptor and validator identities.
+#[must_use]
+pub fn app_source_verification_schema_registrations() -> &'static [EventSchemaRegistration<'static>]
+{
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 1]> =
+        std::sync::LazyLock::new(|| {
+            [EventSchemaRegistration {
+                event_type: "engram.homewalk.source.verification.recorded",
+                payload_type_url: "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+                schema_version: "homewalk-source-verification-8f16d1b-v1",
+                descriptor_sha256: Sha256::digest(INGEST_DESCRIPTOR).into(),
+                validator_manifest_sha256: Sha256::digest(APP_MANIFEST).into(),
+                validator: validate_app_verification_payload,
+            }]
+        });
+    REGISTRY.as_slice()
+}
+
+/// Separately selected one-entry aa9 BRIDGE profile. Neither historical source
+/// registry nor its receipt identity changes when this profile is available.
+#[must_use]
+pub fn aa9_source_verification_schema_registrations() -> &'static [EventSchemaRegistration<'static>]
+{
+    static REGISTRY: std::sync::LazyLock<[EventSchemaRegistration<'static>; 1]> =
+        std::sync::LazyLock::new(|| {
+            [EventSchemaRegistration {
+                event_type: "engram.homewalk.source.verification.recorded",
+                payload_type_url: "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+                schema_version: "homewalk-source-verification-aa9aad6-v1",
+                descriptor_sha256: Sha256::digest(INGEST_DESCRIPTOR).into(),
+                validator_manifest_sha256: Sha256::digest(AA9_MANIFEST).into(),
+                validator: validate_aa9_verification_payload,
+            }]
+        });
+    REGISTRY.as_slice()
+}
 
 /// Closed additive source registry. Keep this separate from legacy robot routes
 /// whose registration does not enforce Homewalk's HUMAN/MODEL role boundary.
@@ -110,6 +241,36 @@ fn validate_verification_payload(
 ) -> Result<(), PayloadValidationError> {
     preflight(wire, Kind::Verification, limits)?;
     decode_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+fn validate_aa9_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_aa9_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+fn validate_app_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_app_source_verification(wire)
+        .map(|_| ())
+        .map_err(|_| closed_error())
+}
+
+fn validate_app_2271d48_verification_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight(wire, Kind::Verification, limits)?;
+    decode_app_2271d48_source_verification(wire)
         .map(|_| ())
         .map_err(|_| closed_error())
 }

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v2.schema.json",
+  "title": "Explicit local Homewalk receiving startup v2",
+  "$comment": "Adds an explicit aa9 source-verification receiver. No old source registration, installed policy, consent, native verification or qualification is upgraded. Native receiving inputs retain the complete v1 nested schema and runtime owner checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "human_teaching_assertions",
+    "aa9_source_verification"
+  ],
+  "properties": {
+    "contract_version": { "const": "engram.local-homewalk-receiving/v2" },
+    "human_teaching_assertions": { "type": "boolean" },
+    "aa9_source_verification": { "type": "boolean" },
+    "native_import": {
+      "anyOf": [
+        {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/native"
+        },
+        { "type": "null" }
+      ]
+    }
+  },
+  "anyOf": [
+    { "properties": { "human_teaching_assertions": { "const": true } } },
+    { "properties": { "aa9_source_verification": { "const": true } } },
+    {
+      "required": ["native_import"],
+      "properties": {
+        "native_import": {
+          "$ref": "https://engram.local/schema/homewalk-local-receiving-v1.schema.json#/$defs/native"
+        }
+      }
+    }
+  ]
+}

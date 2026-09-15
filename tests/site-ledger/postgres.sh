@@ -11,13 +11,20 @@ fail() {
 }
 
 restart_selector="native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart"
+image_restart_selector="native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart"
+personal_restart_selector="native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart"
+personal_b830_restart_selector="native_startup::source_import::image_teaching::personal::b830c82::personal_b830_original_teaching_survives_database_process_restart"
+personal_b830_history_restart_selector="native_startup::source_import::image_teaching::personal::b830c82::personal_b830_history_survives_database_process_restart"
+correction_restart_selector="native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart"
+native_identity_restart_selector="native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart"
+native_same_restart_selector="native_startup::memory::identity_correction::native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart"
 restart_owner=""
 restart_descriptor=""
 build_identity_state=""
 restart_volume=""
 unset ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR
 for selected in "$@"; do
-  if [[ "$selected" == "$restart_selector" ]]; then
+  if [[ "$selected" == "$restart_selector" || "$selected" == "$image_restart_selector" || "$selected" == "$personal_restart_selector" || "$selected" == "$personal_b830_restart_selector" || "$selected" == "$personal_b830_history_restart_selector" || "$selected" == "$correction_restart_selector" || "$selected" == "$native_identity_restart_selector" || "$selected" == "$native_same_restart_selector" ]]; then
     (( $# == 1 )) || fail "database restart requires a dedicated single-selector invocation"
     restart_owner="engram-native-db-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
     restart_volume="${restart_owner}-data"
@@ -42,7 +49,9 @@ test_target_for() {
     native_mapping::current_identity::*)
       printf 'homewalk_native_import\n'
       ;;
-    human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
+    image_teaching_cases::image_teaching_source_preserves_exact_human_intent_and_retry \
+      |image_teaching_cases::image_correction_source_uses_explicit_policy_and_current_review \
+      |human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens \
       |human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context \
       |human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes \
       |human_teaching_cases::human_teaching_changed_event_identity_is_a_conflict \
@@ -55,6 +64,13 @@ test_target_for() {
       printf 'homewalk_admission_postgres\n'
       ;;
     current_consent_receiver \
+      |current_consent_original_history_requires_independent_current_grant \
+      |current_consent_original_attestations_are_closed_and_bound \
+      |current_consent_historical_withdrawal_survives_new_current_grant \
+      |current_consent_original_resealed_substitutions_are_denied \
+      |current_consent_historical_selection_cannot_authorize_current_use \
+      |current_consent_original_current_withdrawal_survives_retry_and_reopen \
+      |operator::current_consent_original_public_operator \
       |current_consent_manifest_scope \
       |current_consent_transaction_controls \
       |current_consent_suspension \
@@ -71,7 +87,12 @@ test_target_for() {
       |current_consent_empty_baseline \
       |current_consent_empty_baseline_unknown_basis \
       |current_consent_empty_baseline_unknown_method \
-      |current_consent_empty_baseline_malformed_authority)
+      |current_consent_empty_baseline_malformed_authority \
+      |operator::current_consent_public_operator \
+      |operator::current_consent_public_operator_aa9 \
+      |operator::current_consent_public_operator_app_2271d48 \
+      |operator::current_consent_public_operator_app \
+      |source_scope::current_consent_source_reader_has_only_scoped_select)
       printf 'homewalk_current_consent\n'
       ;;
     native_import_retains_verified_stage_across_retry_and_reopen \
@@ -94,6 +115,26 @@ test_target_for() {
       |native_import_quarantines_changed_consent_receipt \
       |native_import_quarantines_changed_export_receipt \
       |native_import_quarantines_changed_original_member \
+      |native_http::image_teaching_http_deadline_includes_waiting_for_shared_owners \
+      |native_startup::image_teaching_startup_rejects_unsupported_native_image_profiles \
+      |native_startup::source_import::image_teaching::original_image_teaching_creates_both_canonical_endpoints_once \
+      |native_startup::source_import::image_teaching::original_image_teaching_is_queried_by_name_after_cold_restart \
+      |native_startup::source_import::image_teaching::original_image_teaching_reads_refuse_missing_originals_and_withdrawn_consent \
+      |native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history \
+      |native_startup::source_import::image_teaching::original_image_teaching_query_rechecks_consent_after_entity_lock_wait \
+      |native_startup::source_import::image_teaching::original_image_teaching_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::personal_original_source_and_human_teaching_need_no_participant_journal \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_preserves_original_history_after_cold_restart \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_rechecks_controller_and_rolls_back_failed_append \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_waits_for_frozen_reader_before_commit \
+      |native_startup::source_import::image_teaching::personal::correction::personal_image_correction_fences_frozen_reader_after_commit \
+      |native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::b830c82::personal_b830_original_teaching_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::b830c82::personal_b830_history_survives_database_process_restart \
+      |native_startup::source_import::image_teaching::personal::b830c82::personal_b830_receiver_rejects_old_pair_and_participant_configuration \
+      |native_startup::source_import::image_teaching::personal::personal_startup_rejects_participant_fields_and_missing_policy_without_writes \
+      |native_startup::source_import::image_teaching::personal::personal_documents_exceeding_policy_limits_stop_before_material_reads \
       |native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly \
       |native_http::native_http_default_router_does_not_implicitly_install_native_owner \
       |native_http::native_http_reopens_missing_and_tampered_originals \
@@ -101,6 +142,16 @@ test_target_for() {
       |native_http::native_http_authorizes_and_validates_headers_before_polling_body \
       |native_http::native_http_rechecks_controller_after_body_read \
       |native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals \
+      |native_mcap_members::source_evidence::source_only_evidence_returns_exact_selected_messages_after_store_reopen \
+      |native_mcap_members::source_evidence::source_only_evidence_http_returns_correlated_metadata_and_selected_mcap \
+      |native_mcap_members::source_evidence::authorization::source_only_evidence_http_checks_both_current_grants_and_policy_before_input \
+      |native_mcap_members::source_evidence::authorization::source_only_evidence_http_rejects_unsupported_or_unbounded_input_and_nonmembers \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_reopens_every_original_and_never_repairs_missing_binding \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_catalog_revocation_during_original_io \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_signed_withdrawal_during_original_io \
+      |native_mcap_members::source_evidence::lifecycle::source_only_evidence_serializes_evidence_revocation_during_original_io \
+      |native_startup::source_import::evidence::source_only_installed_evidence_reads_after_cold_restart_and_refuses_missing_or_revoked \
+      |native_startup::source_import::evidence::original_2271d48_installed_evidence_survives_restart_and_refuses_missing_or_revoked \
       |native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io \
       |native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants \
       |native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io \
@@ -175,6 +226,7 @@ test_target_for() {
       |native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping \
       |native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping \
       |native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim \
+      |native_mapping::human_teaching_claims::http::native_human_teaching_public_append_preserves_attribution_and_exact_retry \
       |native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim \
       |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event \
       |native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash \
@@ -217,6 +269,12 @@ test_target_for() {
       |native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent \
       |native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller \
       |native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range \
+      |native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart \
+      |native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart \
+      |native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart \
+      |native_startup::memory::identity_correction::native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart \
+      |native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies \
+      |native_startup::operator::operator_registers_explicit_local_scope_without_policy_or_consent \
       |native_startup::native_startup_process_preserves_review_pending_across_restart \
       |native_startup::cold_client::native_installed_client_reconciles_after_receiver_process_restart \
       |native_startup::cold_client::native_installed_client_reconciles_after_database_process_restart \
@@ -226,6 +284,18 @@ test_target_for() {
       |native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration \
       |native_startup::native_startup_rejects_nonregular_or_readable_private_files \
       |native_startup::native_startup_rejects_broad_or_shared_database_credentials \
+      |native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile \
+      |native_startup::app::app_2271d48_source_route_requires_its_explicit_receiving_profile \
+      |native_startup::app::app_source_route_requires_its_explicit_receiving_profile \
+      |native_startup::app::app_2271d48_source_import_rechecks_exact_profiles_before_missing_original_io \
+      |native_startup::app::app_source_import_rechecks_exact_profiles_before_missing_original_io \
+      |native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart \
+      |native_startup::source_import::original_2271d48_installed_client_reconciles_after_cold_receiver_restart \
+      |native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles \
+      |source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation \
+      |source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal \
+      |source_import::personal_command_cannot_select_an_exemption_on_a_participant_owner \
+      |source_import::policy::source_only_current_policy_denial_precedes_body_and_key_or_command_decoding \
       |native_startup::native_startup_human_route_requires_separate_explicit_opt_in \
       |native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded \
       |native_startup::native_startup_never_installs_missing_source_policy \
@@ -271,6 +341,9 @@ test_target_for() {
       ;;
     verified_import_cases::verified_import_retains_outer_command_across_restart_and_version_collisions \
       |reviewed_source_cases::reviewed_source_routes_authorize_before_polling_untrusted_body \
+      |aa9_sources::aa9_source_admission_retains_exact_receipts_and_current_authorization \
+      |app_sources::app_2271d48_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization \
+      |app_sources::app_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization \
       |reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts \
       |reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts \
       |reviewed_source_cases::reviewed_source_http_round_trips_exact_v2_and_rejects_implicit_upgrade \
@@ -390,6 +463,7 @@ test_target_for() {
       |inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation \
       |inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation \
       |inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review \
+      |inspector::world_tests::native::native_teaching::inspector_native_teaching_reads_canonical_human_claim_with_current_access \
       |inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner \
       |inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut \
       |inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping)
@@ -439,12 +513,12 @@ cleanup() {
     docker logs --tail 200 "$container" >&2 || true
   fi
   if [[ -z "$restart_owner" ]]; then
-    docker rm --force "$container" >/dev/null 2>&1 || true
+    docker rm --force --volumes "$container" >/dev/null 2>&1 || true
   else
     cleanup_id="$(docker inspect --format '{{.Id}}' "$container" 2>/dev/null || true)"
     cleanup_label="$(docker inspect --format '{{index .Config.Labels "org.engram.native-db-restart"}}' "$container" 2>/dev/null || true)"
     if [[ -n "$cleanup_id" && "$cleanup_label" == "$restart_owner" && ( -z "${restart_id:-}" || "$cleanup_id" == "$restart_id" ) ]]; then
-      if docker rm --force "$cleanup_id" >/dev/null 2>&1; then
+      if docker rm --force --volumes "$cleanup_id" >/dev/null 2>&1; then
         printf 'Removed owned restart container: %s\n' "$cleanup_id"
       else
         printf 'Owned restart container removal failed\n' >&2
@@ -572,7 +646,7 @@ docker exec "$container" psql \
       NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
     CREATE ROLE engram_consent_import_test LOGIN PASSWORD 'synthetic-import-only'
       NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-    GRANT engram_app,engram_consent_receiver TO engram_consent_test;
+    GRANT engram_consent_receiver TO engram_consent_test;
     GRANT engram_app TO engram_consent_import_test;
     ALTER ROLE engram_consent_import_test SET default_transaction_isolation='repeatable read';
 
@@ -650,9 +724,12 @@ default_tests=(
   inspector::world_tests::native::identity::inspector_native_identity_unresolved_retains_review_navigation
   inspector::world_tests::native::identity::inspector_native_identity_rejected_retains_review_navigation
   inspector::world_tests::native::identity::inspector_native_identity_lookalike_second_view_preserves_distinct_review
+  inspector::world_tests::native::native_teaching::inspector_native_teaching_reads_canonical_human_claim_with_current_access
   inspector::world_tests::native::native_identity_startup::inspector_native_identity_pinned_startup_consumes_current_owner
   inspector::world_tests::native::identity::inspector_world_native_identity_reversal_is_current_at_historical_cut
   inspector::world_tests::native::identity::inspector_world_native_identity_hidden_declaration_cannot_bypass_retained_mapping
+  image_teaching_cases::image_teaching_source_preserves_exact_human_intent_and_retry
+  image_teaching_cases::image_correction_source_uses_explicit_policy_and_current_review
   human_teaching_cases::human_teaching_exact_zero_is_admitted_once_and_reopens
   human_teaching_cases::human_teaching_nested_scope_cannot_escape_receiving_context
   human_teaching_cases::human_teaching_http_is_explicit_and_preserves_old_routes
@@ -664,6 +741,13 @@ default_tests=(
   human_teaching_cases::human_teaching_expiry_at_final_write_rolls_back_every_effect
   human_teaching_cases::human_teaching_http_bounds_body_deadline_and_conflicts
   current_consent_receiver
+  current_consent_original_history_requires_independent_current_grant
+  current_consent_original_attestations_are_closed_and_bound
+  current_consent_historical_withdrawal_survives_new_current_grant
+  current_consent_original_resealed_substitutions_are_denied
+  current_consent_historical_selection_cannot_authorize_current_use
+  current_consent_original_current_withdrawal_survives_retry_and_reopen
+  operator::current_consent_original_public_operator
   current_consent_manifest_scope
   current_consent_transaction_controls
   current_consent_suspension
@@ -681,6 +765,11 @@ default_tests=(
   current_consent_empty_baseline_unknown_basis
   current_consent_empty_baseline_unknown_method
   current_consent_empty_baseline_malformed_authority
+  operator::current_consent_public_operator
+  operator::current_consent_public_operator_aa9
+  operator::current_consent_public_operator_app_2271d48
+  operator::current_consent_public_operator_app
+  source_scope::current_consent_source_reader_has_only_scoped_select
   native_import_retains_verified_stage_across_retry_and_reopen
   native_import_rechecks_every_original_file_after_verified_staging
   native_import_observes_withdrawal_committed_during_document_io
@@ -701,6 +790,13 @@ default_tests=(
   native_import_quarantines_changed_consent_receipt
   native_import_quarantines_changed_export_receipt
   native_import_quarantines_changed_original_member
+  native_http::image_teaching_http_deadline_includes_waiting_for_shared_owners
+  native_startup::image_teaching_startup_rejects_unsupported_native_image_profiles
+  native_startup::source_import::image_teaching::original_image_teaching_creates_both_canonical_endpoints_once
+  native_startup::source_import::image_teaching::original_image_teaching_is_queried_by_name_after_cold_restart
+  native_startup::source_import::image_teaching::original_image_teaching_reads_refuse_missing_originals_and_withdrawn_consent
+  native_startup::source_import::image_teaching::original_image_teaching_preserves_same_name_identities_and_explicit_selection_history
+  native_startup::source_import::image_teaching::original_image_teaching_query_rechecks_consent_after_entity_lock_wait
   native_http::native_http_explicit_owner_verifies_originals_and_retries_exactly
   native_http::native_http_default_router_does_not_implicitly_install_native_owner
   native_http::native_http_reopens_missing_and_tampered_originals
@@ -708,6 +804,16 @@ default_tests=(
   native_http::native_http_authorizes_and_validates_headers_before_polling_body
   native_http::native_http_rechecks_controller_after_body_read
   native_mcap_members::evidence_read::native_evidence_read_reverifies_missing_and_changed_originals
+  native_mcap_members::source_evidence::source_only_evidence_returns_exact_selected_messages_after_store_reopen
+  native_mcap_members::source_evidence::source_only_evidence_http_returns_correlated_metadata_and_selected_mcap
+  native_mcap_members::source_evidence::authorization::source_only_evidence_http_checks_both_current_grants_and_policy_before_input
+  native_mcap_members::source_evidence::authorization::source_only_evidence_http_rejects_unsupported_or_unbounded_input_and_nonmembers
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_reopens_every_original_and_never_repairs_missing_binding
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_catalog_revocation_during_original_io
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_refuses_signed_withdrawal_during_original_io
+  native_mcap_members::source_evidence::lifecycle::source_only_evidence_serializes_evidence_revocation_during_original_io
+  native_startup::source_import::evidence::source_only_installed_evidence_reads_after_cold_restart_and_refuses_missing_or_revoked
+  native_startup::source_import::evidence::original_2271d48_installed_evidence_survives_restart_and_refuses_missing_or_revoked
   native_mcap_members::evidence_read::native_evidence_read_observes_signed_withdrawal_during_original_io
   native_mcap_members::evidence_read::native_evidence_read_refuses_wrong_kind_and_revoked_memory_grants
   native_mcap_members::evidence_read::native_evidence_read_serializes_memory_revocation_during_original_io
@@ -782,6 +888,7 @@ default_tests=(
   native_mapping::human_teaching_claims::currentness::human_rejects_actual_reject_mapping
   native_mapping::human_teaching_claims::currentness::human_rejects_actual_unresolved_mapping
   native_mapping::human_teaching_claims::currentness::human_with_new_model_opt_in_never_creates_first_model_claim
+  native_mapping::human_teaching_claims::http::native_human_teaching_public_append_preserves_attribution_and_exact_retry
   native_mapping::human_teaching_claims::exact_human_zero_prior_creates_independent_proposed_claim
   native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_event
   native_mapping::human_teaching_claims::hostile::human_rejects_other_batch_hash
@@ -824,6 +931,10 @@ default_tests=(
   native_mapping::human_teaching_claims::transactions::human_retry_reopens_original_bytes_and_current_consent
   native_mapping::human_teaching_claims::transactions::human_review_source_does_not_authorize_import_controller
   native_mapping::human_teaching_claims::transactions::human_source_prior_must_be_present_finite_and_in_range
+  native_startup::memory::configured_native_receiver_creates_mapping_and_human_teaching_after_restart
+  native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_receiver_restart
+  native_startup::memory::configured_native_writer_rejects_unpinned_keys_scope_and_implicit_dependencies
+  native_startup::operator::operator_registers_explicit_local_scope_without_policy_or_consent
   native_startup::native_startup_process_preserves_review_pending_across_restart
   native_startup::native_startup_process_opens_actual_mcap_and_preserves_selector
   native_startup::native_startup_default_process_keeps_native_owner_uninstalled
@@ -831,6 +942,18 @@ default_tests=(
   native_startup::native_startup_rejects_changed_closed_or_unbounded_configuration
   native_startup::native_startup_rejects_nonregular_or_readable_private_files
   native_startup::native_startup_rejects_broad_or_shared_database_credentials
+  native_startup::aa9::aa9_source_route_requires_its_explicit_receiving_profile
+  native_startup::app::app_2271d48_source_route_requires_its_explicit_receiving_profile
+  native_startup::app::app_source_route_requires_its_explicit_receiving_profile
+  native_startup::app::app_2271d48_source_import_rechecks_exact_profiles_before_missing_original_io
+  native_startup::app::app_source_import_rechecks_exact_profiles_before_missing_original_io
+  native_startup::source_import::source_only_installed_client_reconciles_after_cold_receiver_restart
+  native_startup::source_import::original_2271d48_installed_client_reconciles_after_cold_receiver_restart
+  native_startup::source_import::source_only_startup_refuses_legacy_and_mixed_native_profiles
+  source_import::source_only_import_verifies_without_model_and_survives_retry_reopen_and_revocation
+  source_import::source_only_import_reopens_missing_and_corrupt_material_and_denies_withdrawal
+  source_import::personal_command_cannot_select_an_exemption_on_a_participant_owner
+  source_import::policy::source_only_current_policy_denial_precedes_body_and_key_or_command_decoding
   native_startup::native_startup_human_route_requires_separate_explicit_opt_in
   native_startup::native_startup_keeps_current_consent_live_after_configuration_is_loaded
   native_startup::native_startup_never_installs_missing_source_policy
@@ -864,6 +987,9 @@ default_tests=(
   review_cases::qualification_cases::expiry::expiry_during_real_normalization_rolls_back_all_new_segments
   review_cases::qualification_cases::retained_containment_uses_verified_measurements
   review_cases::qualification_cases::retained_support_uses_explicit_axis_and_contact_limit
+  aa9_sources::aa9_source_admission_retains_exact_receipts_and_current_authorization
+  app_sources::app_2271d48_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization
+  app_sources::app_source_admission_retains_exact_signed_bytes_and_rechecks_current_authorization
   reviewed_source_cases::reviewed_source_admission_preserves_role_ceiling_and_original_receipts
   reviewed_source_cases::retained_reviews_preserve_mixed_source_profiles_and_reject_changed_receipts
   reviewed_source_cases::reviewed_source_http_round_trips_exact_v2_and_rejects_implicit_upgrade
@@ -966,11 +1092,13 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   if [[ "$test_target" == "homewalk_current_consent" || "$test_target" == "homewalk_native_import" || "$test_target" == "homewalk_import_client_postgres" || "$test_target" == "inspector_native_world" ]]; then
     # Extend only this fresh test database's synthetic site, never the shared
     # template or the scope of any existing acceptance case.
-    docker exec "$container" psql \
-      --no-psqlrc --username postgres --dbname "$database_name" --set ON_ERROR_STOP=1 \
-      --command "UPDATE engram.sites
-        SET purpose_scope=ARRAY['consent-authority','fixture','second-purpose']
-        WHERE site_id='01989abc-0000-7000-8000-000000000003';" >/dev/null
+    if [[ "$acceptance_test" != native_startup::source_import::image_teaching::personal::* ]]; then
+      docker exec "$container" psql \
+        --no-psqlrc --username postgres --dbname "$database_name" --set ON_ERROR_STOP=1 \
+        --command "UPDATE engram.sites
+          SET purpose_scope=ARRAY['consent-authority','fixture','second-purpose']
+          WHERE site_id='01989abc-0000-7000-8000-000000000003';" >/dev/null
+    fi
     export ENGRAM_CURRENT_CONSENT_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:${host_port}/${database_name}"
     export ENGRAM_CURRENT_CONSENT_OWNER_URL="postgresql://engram_consent_test:synthetic-receiver-only@127.0.0.1:${host_port}/${database_name}"
     export ENGRAM_CURRENT_CONSENT_IMPORT_URL="postgresql://engram_consent_import_test:synthetic-import-only@127.0.0.1:${host_port}/${database_name}"
@@ -1019,7 +1147,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
       "$acceptance_test" -- --exact --ignored --test-threads=1
     )
   fi
-  if [[ "$acceptance_test" == "$restart_selector" ]]; then test_command+=(--show-output); fi
+  if [[ "$acceptance_test" == "$restart_selector" || "$acceptance_test" == "$image_restart_selector" || "$acceptance_test" == "$personal_restart_selector" || "$acceptance_test" == "$personal_b830_restart_selector" || "$acceptance_test" == "$personal_b830_history_restart_selector" || "$acceptance_test" == native_startup::memory::identity_correction::* ]]; then test_command+=(--show-output); fi
   if ! test_output="$(python3 "$repo_root/tests/site-ledger/build_identity.py" run \
     "$repo_root" "$build_identity_state" -- "${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2
@@ -1030,4 +1158,6 @@ for acceptance_test in "${acceptance_tests[@]}"; do
     || fail "Cargo did not execute the named acceptance case: $acceptance_test"
   [[ "$test_output" == *"test result: ok. 1 passed; 0 failed;"* ]] \
     || fail "Cargo did not report exactly one passing acceptance case: $acceptance_test"
+  # The named case has finished; release only its owned clone before the next case.
+  docker exec "$container" dropdb --username postgres --force "$database_name"
 done

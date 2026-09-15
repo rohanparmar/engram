@@ -1,0 +1,909 @@
+{
+  "reviewed_at_utc": "2026-09-11T22:43:05.400109+00:00",
+  "worktree": "/Users/rohanparmar/Desktop/engram-m1-hosted-closeout-20260912",
+  "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+  "base": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+  "merge_base": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+  "clean_before_after": true,
+  "changed_paths": [
+    "docs/engineering-ledger.md",
+    "docs/task-reports/M1-001-hosted-closeout-attempt-20260912.md",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/INDEX.json",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/M1-001-hosted-closeout-attempt.md.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/README.md",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/enable-request.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/enablement-verification.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/01-permissions-before.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/01-permissions-before.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/01-permissions-before.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/02-workflows-before.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/02-workflows-before.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/02-workflows-before.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/03-default-token-before.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/03-default-token-before.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/03-default-token-before.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/04-repository-enable.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/04-repository-enable.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/04-repository-enable.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/05-proto-enable.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/05-proto-enable.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/05-proto-enable.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/06-conformance-enable.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/06-conformance-enable.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/06-conformance-enable.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/07-permissions-after.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/07-permissions-after.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/07-permissions-after.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/08-workflows-after.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/08-workflows-after.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/08-workflows-after.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/09-default-token-after.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/09-default-token-after.stderr",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/operations/09-default-token-after.stdout",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/ops.py.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-actions-index.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-actions-permissions.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-actions-permissions.stderr.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-api-index.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-source-conformance.yml.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-source-proto.yml.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-workflow-states.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-workflow-states.stderr.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-workflow-token-permissions.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/preflight-workflow-token-permissions.stderr.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/standards-preflight.json.txt",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/standards-preflight.md.txt"
+  ],
+  "indexed_member_count": 47,
+  "packet_regular_files": 49,
+  "all_indexed_bytes_hashes_sources_and_original_git_bodies_match": true,
+  "raw_rename_count": 21,
+  "members": [
+    {
+      "path": "M1-001-hosted-closeout-attempt.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/M1-001-hosted-closeout-attempt.md",
+      "bytes": 5700,
+      "sha256": "36602fbed99c684e715613b5bcc5eb350b5f241f877d82c2cb6e5130f2241a67"
+    },
+    {
+      "path": "ops.py.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/ops.py",
+      "bytes": 2165,
+      "sha256": "1515f178f9c55c67657cd5d3a03efc481f66bd33540cd61fe8392938dfd7bc7e"
+    },
+    {
+      "path": "enable-request.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/enable-request.json",
+      "bytes": 17,
+      "sha256": "a050ef06ea542b8fd8781f1e945f9adcd03c7ae5190719e66ba826e2059fce12",
+      "original_path": "enable-request.json"
+    },
+    {
+      "path": "enablement-verification.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/enablement-verification.json",
+      "bytes": 2500,
+      "sha256": "2ee382b354509c916021112b88915dec87356e3768de37d8d5d09ed9889959b8",
+      "original_path": "enablement-verification.json"
+    },
+    {
+      "path": "operations/01-permissions-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/01-permissions-before.json",
+      "bytes": 1189,
+      "sha256": "7a357d69e7b9308363d338c80689a3d865ee0fcc1b23f99da1ddad51a583ab98",
+      "original_path": "operations/01-permissions-before.json"
+    },
+    {
+      "path": "operations/01-permissions-before.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/01-permissions-before.stdout",
+      "bytes": 46,
+      "sha256": "32700f5e09febdcc97d40b65c42a1c4b981b4b96af6eb1b8e87c932aba0a71ca"
+    },
+    {
+      "path": "operations/01-permissions-before.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/01-permissions-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/02-workflows-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/02-workflows-before.json",
+      "bytes": 1184,
+      "sha256": "c430c62b8f5e0849e3a514e15bd4f23084493b2f180e96eb26ff1a2df0607d30",
+      "original_path": "operations/02-workflows-before.json"
+    },
+    {
+      "path": "operations/02-workflows-before.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/02-workflows-before.stdout",
+      "bytes": 4624,
+      "sha256": "121fdb484e50df3b8842404e76e339c52ba3d8637c49df28a2059a92d768ec70"
+    },
+    {
+      "path": "operations/02-workflows-before.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/02-workflows-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/03-default-token-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/03-default-token-before.json",
+      "bytes": 1200,
+      "sha256": "4d9ce1b3458d792b288b6def664f2af35c49eb69d627200bf239320cd6e9e03d",
+      "original_path": "operations/03-default-token-before.json"
+    },
+    {
+      "path": "operations/03-default-token-before.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/03-default-token-before.stdout",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+    },
+    {
+      "path": "operations/03-default-token-before.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/03-default-token-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/04-repository-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/04-repository-enable.json",
+      "bytes": 1292,
+      "sha256": "e0463a4d6f7c9a78fb4d55df647f9ce9c30d162b3b16108b49f16d305e2b5308",
+      "original_path": "operations/04-repository-enable.json"
+    },
+    {
+      "path": "operations/04-repository-enable.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/04-repository-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/04-repository-enable.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/04-repository-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/05-proto-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/05-proto-enable.json",
+      "bytes": 1216,
+      "sha256": "7c7ddaede8e4011bf86ce9cc62fe3f3a0a040312490c1023928dc3a28bd6ff34",
+      "original_path": "operations/05-proto-enable.json"
+    },
+    {
+      "path": "operations/05-proto-enable.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/05-proto-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/05-proto-enable.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/05-proto-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/06-conformance-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/06-conformance-enable.json",
+      "bytes": 1229,
+      "sha256": "2e27641750406368e27b9f2023a7d320e9943f52739eac78d14e5ea7573a58cb",
+      "original_path": "operations/06-conformance-enable.json"
+    },
+    {
+      "path": "operations/06-conformance-enable.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/06-conformance-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/06-conformance-enable.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/06-conformance-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/07-permissions-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/07-permissions-after.json",
+      "bytes": 1186,
+      "sha256": "28fd1cd6c1f1053c5f27321a0544ae753df5717991b0a6bfdb79bdfb4da43420",
+      "original_path": "operations/07-permissions-after.json"
+    },
+    {
+      "path": "operations/07-permissions-after.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/07-permissions-after.stdout",
+      "bytes": 69,
+      "sha256": "0bffee97e4ad52676c0127aacb5b4b304a2675f5c524de641acf1326e0b0e857"
+    },
+    {
+      "path": "operations/07-permissions-after.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/07-permissions-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/08-workflows-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/08-workflows-after.json",
+      "bytes": 1182,
+      "sha256": "5c7a90ead683de746a3507af8fcc72e04637a7bb58f100f03844fa687298191d",
+      "original_path": "operations/08-workflows-after.json"
+    },
+    {
+      "path": "operations/08-workflows-after.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/08-workflows-after.stdout",
+      "bytes": 4602,
+      "sha256": "512405737d75ae7ff9c097bdef655ab9c3f6c9ef34a56bd47346aae275ced127"
+    },
+    {
+      "path": "operations/08-workflows-after.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/08-workflows-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/09-default-token-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/09-default-token-after.json",
+      "bytes": 1200,
+      "sha256": "b8abafabdea5d3524ecc2756ce1c6ca2fecace963e3584f94593f5c14a8edf7f",
+      "original_path": "operations/09-default-token-after.json"
+    },
+    {
+      "path": "operations/09-default-token-after.stdout",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/09-default-token-after.stdout",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+    },
+    {
+      "path": "operations/09-default-token-after.stderr",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/09-default-token-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "standards-preflight.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/standards-preflight.md",
+      "bytes": 3004,
+      "sha256": "1d7014f411f2391b49603e4fc890d4d64ed7c6e00dc29451ac306f8fa3b26cec"
+    },
+    {
+      "path": "standards-preflight.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/standards-preflight.json",
+      "bytes": 15238,
+      "sha256": "8891c4f7d2d09c8fd1454cb8c105b124bc862e0849f708d3b3339bef6aae436a",
+      "original_path": "standards-preflight.json"
+    },
+    {
+      "path": "preflight-api-index.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-api-index.json",
+      "bytes": 1043,
+      "sha256": "6cd24022983f6d6b866e5f798c43518d306f818a99037821c61a84570030e180",
+      "original_path": "preflight-api-index.json"
+    },
+    {
+      "path": "preflight-actions-index.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-actions-index.json",
+      "bytes": 1503,
+      "sha256": "a5f1ca37e1562468798818ccfe52b2bfe5c59d48d4e90637d332d67396bbf5ac",
+      "original_path": "preflight-actions-index.json"
+    },
+    {
+      "path": "preflight-source-proto.yml.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-source-proto.yml.txt",
+      "bytes": 2198,
+      "sha256": "251ba8f6e2a31e25b314addc0912dd290062bbbb8d774a9c5f3767e652eca26a"
+    },
+    {
+      "path": "preflight-source-conformance.yml.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-source-conformance.yml.txt",
+      "bytes": 1561,
+      "sha256": "037bcafc0e388c06adf8a614319dbdc2b40d94ffa9301e9b2fcee082d76a4ebe"
+    },
+    {
+      "path": "preflight-actions-permissions.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-actions-permissions.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "preflight-workflow-token-permissions.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-token-permissions.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "preflight-workflow-states.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-states.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "preflight-actions-permissions.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-actions-permissions.json",
+      "bytes": 46,
+      "sha256": "32700f5e09febdcc97d40b65c42a1c4b981b4b96af6eb1b8e87c932aba0a71ca",
+      "original_path": "preflight-actions-permissions.json"
+    },
+    {
+      "path": "preflight-workflow-token-permissions.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-token-permissions.json",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924",
+      "original_path": "preflight-workflow-token-permissions.json"
+    },
+    {
+      "path": "preflight-workflow-states.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-states.json",
+      "bytes": 4624,
+      "sha256": "121fdb484e50df3b8842404e76e339c52ba3d8637c49df28a2059a92d768ec70",
+      "original_path": "preflight-workflow-states.json"
+    },
+    {
+      "path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json",
+      "bytes": 8031,
+      "sha256": "1ced2fb572a4b6bfa105cbde320ba30cee35cc6e224d7f54f5a8aedc3bddd3c3",
+      "original_path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json"
+    },
+    {
+      "path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml",
+      "bytes": 5144,
+      "sha256": "d59219cb79590abdb877deaa14e3b65a00c05318bf5a6f3b989b9162b5d08c35",
+      "original_path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml"
+    },
+    {
+      "path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json",
+      "bytes": 3604,
+      "sha256": "ba2bdd0f93f3b9d555fa94b7d8ebed663a883c611cd52641a9741b6ec2ac1be8",
+      "original_path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json"
+    },
+    {
+      "path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml",
+      "bytes": 1945,
+      "sha256": "c04edf35104c16c8944076df01561748bac9cd10941417e467a236e508e52dda",
+      "original_path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml"
+    }
+  ],
+  "operations": [
+    {
+      "path": "operations/01-permissions-before.json.txt",
+      "sha256": "7a357d69e7b9308363d338c80689a3d865ee0fcc1b23f99da1ddad51a583ab98",
+      "command": [
+        "gh",
+        "api",
+        "repos/rohanparmar/engram/actions/permissions"
+      ],
+      "started_at": "2026-09-11T22:17:23.064549+00:00",
+      "finished_at": "2026-09-11T22:17:23.521504+00:00",
+      "elapsed_seconds": 0.45681941698421724,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "01-permissions-before.stdout",
+          "bytes": 46,
+          "sha256": "32700f5e09febdcc97d40b65c42a1c4b981b4b96af6eb1b8e87c932aba0a71ca"
+        },
+        "stderr": {
+          "path": "01-permissions-before.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/02-workflows-before.json.txt",
+      "sha256": "c430c62b8f5e0849e3a514e15bd4f23084493b2f180e96eb26ff1a2df0607d30",
+      "command": [
+        "gh",
+        "api",
+        "repos/rohanparmar/engram/actions/workflows"
+      ],
+      "started_at": "2026-09-11T22:17:23.084474+00:00",
+      "finished_at": "2026-09-11T22:17:23.587840+00:00",
+      "elapsed_seconds": 0.5032245829934254,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "02-workflows-before.stdout",
+          "bytes": 4624,
+          "sha256": "121fdb484e50df3b8842404e76e339c52ba3d8637c49df28a2059a92d768ec70"
+        },
+        "stderr": {
+          "path": "02-workflows-before.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/03-default-token-before.json.txt",
+      "sha256": "4d9ce1b3458d792b288b6def664f2af35c49eb69d627200bf239320cd6e9e03d",
+      "command": [
+        "gh",
+        "api",
+        "repos/rohanparmar/engram/actions/permissions/workflow"
+      ],
+      "started_at": "2026-09-11T22:17:23.106787+00:00",
+      "finished_at": "2026-09-11T22:17:23.570567+00:00",
+      "elapsed_seconds": 0.463671958015766,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "03-default-token-before.stdout",
+          "bytes": 80,
+          "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+        },
+        "stderr": {
+          "path": "03-default-token-before.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/04-repository-enable.json.txt",
+      "sha256": "e0463a4d6f7c9a78fb4d55df647f9ce9c30d162b3b16108b49f16d305e2b5308",
+      "command": [
+        "gh",
+        "api",
+        "--method",
+        "PUT",
+        "repos/rohanparmar/engram/actions/permissions",
+        "--input",
+        "/tmp/engram-m1-hosted-enable-20260912/enable-request.json"
+      ],
+      "started_at": "2026-09-11T22:18:44.046228+00:00",
+      "finished_at": "2026-09-11T22:18:44.587126+00:00",
+      "elapsed_seconds": 0.5407975410053041,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "04-repository-enable.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "04-repository-enable.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/05-proto-enable.json.txt",
+      "sha256": "7c7ddaede8e4011bf86ce9cc62fe3f3a0a040312490c1023928dc3a28bd6ff34",
+      "command": [
+        "gh",
+        "api",
+        "--method",
+        "PUT",
+        "repos/rohanparmar/engram/actions/workflows/327226483/enable"
+      ],
+      "started_at": "2026-09-11T22:18:44.682651+00:00",
+      "finished_at": "2026-09-11T22:18:45.270665+00:00",
+      "elapsed_seconds": 0.587897375022294,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "05-proto-enable.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "05-proto-enable.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/06-conformance-enable.json.txt",
+      "sha256": "2e27641750406368e27b9f2023a7d320e9943f52739eac78d14e5ea7573a58cb",
+      "command": [
+        "gh",
+        "api",
+        "--method",
+        "PUT",
+        "repos/rohanparmar/engram/actions/workflows/327312969/enable"
+      ],
+      "started_at": "2026-09-11T22:18:45.364709+00:00",
+      "finished_at": "2026-09-11T22:18:46.024059+00:00",
+      "elapsed_seconds": 0.6592205000051763,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "06-conformance-enable.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "06-conformance-enable.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/07-permissions-after.json.txt",
+      "sha256": "28fd1cd6c1f1053c5f27321a0544ae753df5717991b0a6bfdb79bdfb4da43420",
+      "command": [
+        "gh",
+        "api",
+        "repos/rohanparmar/engram/actions/permissions"
+      ],
+      "started_at": "2026-09-11T22:18:46.122453+00:00",
+      "finished_at": "2026-09-11T22:18:46.621701+00:00",
+      "elapsed_seconds": 0.4991362089931499,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "07-permissions-after.stdout",
+          "bytes": 69,
+          "sha256": "0bffee97e4ad52676c0127aacb5b4b304a2675f5c524de641acf1326e0b0e857"
+        },
+        "stderr": {
+          "path": "07-permissions-after.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/08-workflows-after.json.txt",
+      "sha256": "5c7a90ead683de746a3507af8fcc72e04637a7bb58f100f03844fa687298191d",
+      "command": [
+        "gh",
+        "api",
+        "repos/rohanparmar/engram/actions/workflows"
+      ],
+      "started_at": "2026-09-11T22:18:46.149968+00:00",
+      "finished_at": "2026-09-11T22:18:47.049724+00:00",
+      "elapsed_seconds": 0.8996569580049254,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "08-workflows-after.stdout",
+          "bytes": 4602,
+          "sha256": "512405737d75ae7ff9c097bdef655ab9c3f6c9ef34a56bd47346aae275ced127"
+        },
+        "stderr": {
+          "path": "08-workflows-after.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    },
+    {
+      "path": "operations/09-default-token-after.json.txt",
+      "sha256": "b8abafabdea5d3524ecc2756ce1c6ca2fecace963e3584f94593f5c14a8edf7f",
+      "command": [
+        "gh",
+        "api",
+        "repos/rohanparmar/engram/actions/permissions/workflow"
+      ],
+      "started_at": "2026-09-11T22:18:46.174238+00:00",
+      "finished_at": "2026-09-11T22:18:46.659116+00:00",
+      "elapsed_seconds": 0.48477633300353773,
+      "exit_code": 0,
+      "outputs": {
+        "stdout": {
+          "path": "09-default-token-after.stdout",
+          "bytes": 80,
+          "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+        },
+        "stderr": {
+          "path": "09-default-token-after.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "source": {
+        "head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+        "status": "",
+        "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+      }
+    }
+  ],
+  "derived_workflow_changes": {
+    "327312969": {
+      "state": [
+        "disabled_manually",
+        "active"
+      ],
+      "updated_at": [
+        "2026-08-15T22:46:55.000+05:30",
+        "2026-09-12T03:48:45.000+05:30"
+      ]
+    },
+    "327226483": {
+      "state": [
+        "disabled_manually",
+        "active"
+      ],
+      "updated_at": [
+        "2026-08-15T22:46:54.000+05:30",
+        "2026-09-12T03:48:45.000+05:30"
+      ]
+    }
+  },
+  "repository_before": {
+    "enabled": false,
+    "sha_pinning_required": false
+  },
+  "repository_after": {
+    "enabled": true,
+    "allowed_actions": "all",
+    "sha_pinning_required": false
+  },
+  "token_bytes_equal": true,
+  "ledger": {
+    "base_bytes": 1117956,
+    "base_sha256": "c09880689edaa9c3774dd6cb1dc589943cab8487e1b384c1f103a39607bd26fc",
+    "final_bytes": 1119205,
+    "final_sha256": "0fd5f670baf7a3cc0855e53a15bf7e5017c3a110a11ab3bed0c1de4344e69f22",
+    "append_bytes": 1249,
+    "append_sha256": "e33b3cdd05098b765454672fbbc14bd9af147d3f500c3f175cfab0e2a3dbea69",
+    "base_prefix_exact": true
+  },
+  "scoped_author_checks": [
+    {
+      "receipt": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/docs-checks/01-links.json",
+        "bytes": 28288,
+        "sha256": "1d737951b41775b64d0c9ab523339e69c3a7decc0738aaa045ab433a34c087de"
+      },
+      "log": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/docs-checks/01-links.log",
+        "bytes": 50,
+        "sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+      },
+      "exit_code": 0,
+      "before_head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+      "before_dirty": true,
+      "elapsed_seconds": 0.081287709006574
+    },
+    {
+      "receipt": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/docs-checks/02-secrets.json",
+        "bytes": 33270,
+        "sha256": "ae3ac2d8dae5158753100a9bf2cd3ba94e2cf86d260e5621dceab8e58e034484"
+      },
+      "log": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/docs-checks/02-secrets.log",
+        "bytes": 60,
+        "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+      },
+      "exit_code": 0,
+      "before_head": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+      "before_dirty": true,
+      "elapsed_seconds": 0.11364037499879487
+    },
+    {
+      "receipt": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/01-index-format.json",
+        "bytes": 511,
+        "sha256": "ddab8f59277d04342965519481e07ecfd2078c9deae2576188bedb3685f59135"
+      },
+      "log": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/01-index-format.log",
+        "bytes": 87,
+        "sha256": "8f2c83a727c023996ac629fb2005a98d374357c6ce2f10bf7e5b00c2d92c5dc6"
+      },
+      "exit_code": 0,
+      "before_head": null,
+      "before_dirty": false,
+      "elapsed_seconds": 0.07637029100442305
+    },
+    {
+      "receipt": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/02-format-check.json",
+        "bytes": 511,
+        "sha256": "5f431d2844f7ea254849eb77b00921fa0e7df0234e5b665e80f8095c5eb23880"
+      },
+      "log": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/02-format-check.log",
+        "bytes": 66,
+        "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20"
+      },
+      "exit_code": 0,
+      "before_head": null,
+      "before_dirty": false,
+      "elapsed_seconds": 0.06435324999620207
+    },
+    {
+      "receipt": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/03-links.json",
+        "bytes": 27608,
+        "sha256": "42cfc4362908ace67fbbff8032f186cec3543a644711b1edf366cad8e2f7a14f"
+      },
+      "log": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/03-links.log",
+        "bytes": 50,
+        "sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+      },
+      "exit_code": 0,
+      "before_head": "bdd575d35d36980ad92e329cfe65260173dcb770",
+      "before_dirty": true,
+      "elapsed_seconds": 0.11297908300184645
+    },
+    {
+      "receipt": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/04-secrets.json",
+        "bytes": 32672,
+        "sha256": "e57049a691581ca9093332228a36d30b0a2ee55fc2acd91d4290e880e7083498"
+      },
+      "log": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/04-secrets.log",
+        "bytes": 60,
+        "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+      },
+      "exit_code": 0,
+      "before_head": "bdd575d35d36980ad92e329cfe65260173dcb770",
+      "before_dirty": true,
+      "elapsed_seconds": 0.15022270800545812
+    },
+    {
+      "receipt": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/05-dco.json",
+        "bytes": 479,
+        "sha256": "3f3f01b7237229a42017e6944769687b7268c0909ed6d20d922a8f192b3856c3"
+      },
+      "log": {
+        "path": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/05-dco.log",
+        "bytes": 104,
+        "sha256": "d428a7fc890823d911c3a0b5478ff3e00462f9f6a7b19b2a84d0d04c69c9d51b"
+      },
+      "exit_code": 0,
+      "before_head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+      "before_dirty": false,
+      "elapsed_seconds": 0.12515895898104645
+    }
+  ],
+  "source_hashes": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 3126,
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe",
+      "unchanged_from_base": true
+    },
+    {
+      "path": ".agents/skills/code-review/SKILL.md",
+      "bytes": 7271,
+      "sha256": "a7422044ae3818a0ebaecd3842a4be1e88c44bd08d90557efa122c4e6c06abad",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "Engram_Agent_Task_Graph_v1.0.yaml",
+      "bytes": 185014,
+      "sha256": "e05cd77b6bbda314a03e3e7e73850bb2d8e1aedbd8668bd5d4ceca1a83addf5b",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "Engram_Product_Spec_v1.0.md",
+      "bytes": 227621,
+      "sha256": "d8782427a06463906bcadc0ca296aeb765be49e0e46fc48320a5f1359ccaf5c2",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "Engram_Requirements_v1.0.yaml",
+      "bytes": 25991,
+      "sha256": "d71ac039d487aa8b448d57f5de6fc70e38c0e988d1eb9b17aaa2a40e87bfdd57",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "docs/rfcs/0003-event-envelope-admission.md",
+      "bytes": 45568,
+      "sha256": "6723db1ac223fbdc44d05c0be6dd92892d3fa22699e3caea2058e31adbe923f7",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "docs/task-reports/M1-001.md",
+      "bytes": 21973,
+      "sha256": "afff296cc987304ab83e3a4a47a1d6708fb90ad3c74fda4cb0c3d34e84783ba0",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "docs/ci.md",
+      "bytes": 31660,
+      "sha256": "c0ddc3695b851cb239c945ee9acd57954365e98ca885659a776b0ac19119493f",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "config/required-checks.json",
+      "bytes": 1745,
+      "sha256": "367a4aa5a09cb634064f18694aeb6992a94eb025ef5a27f2fba83e7a64b4c579",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "docs/task-reports/M1-001-hosted-closeout-attempt-20260912.md",
+      "bytes": 8549,
+      "sha256": "c42b7e981832cf3628e30c485d7bdf3e5a751921f4448863900fc493a6e3a052",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "docs/engineering-ledger.md",
+      "bytes": 1119205,
+      "sha256": "0fd5f670baf7a3cc0855e53a15bf7e5017c3a110a11ab3bed0c1de4344e69f22",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/INDEX.json",
+      "bytes": 14262,
+      "sha256": "3be4da6c284d5e479211d1e59727f7fb70b7878649db325cfe955fa0dc8d21f0",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/README.md",
+      "bytes": 1103,
+      "sha256": "575e628306182aad937d7063c204f12102aa61a6445c3fc42f478333b99b0bdb",
+      "unchanged_from_base": false
+    },
+    {
+      "path": ".github/workflows/proto.yml",
+      "bytes": 2198,
+      "sha256": "251ba8f6e2a31e25b314addc0912dd290062bbbb8d774a9c5f3767e652eca26a",
+      "unchanged_from_base": true
+    },
+    {
+      "path": ".github/workflows/conformance.yml",
+      "bytes": 1561,
+      "sha256": "037bcafc0e388c06adf8a614319dbdc2b40d94ffa9301e9b2fcee082d76a4ebe",
+      "unchanged_from_base": true
+    }
+  ],
+  "commits": [
+    {
+      "commit": "bdd575d35d36980ad92e329cfe65260173dcb770",
+      "message": "M1-001: record bounded hosted closeout enablement attempt\n\nSigned-off-by: Rohan Parmar <rohanxparmar@gmail.com>\n\n"
+    },
+    {
+      "commit": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+      "message": "M1-001: retain immutable JSON and YAML evidence as raw text\n\nSigned-off-by: Rohan Parmar <rohanxparmar@gmail.com>\n\n"
+    }
+  ],
+  "findings": [],
+  "reviewer_verification_note": "Two initial read-only assertion attempts used mistaken assumptions (per_page parameter and sequential independent GETs); corrected against actual commands/timestamps. These were reviewer inspection errors, not product/receipt failures."
+}

@@ -12,7 +12,8 @@ explicit operation taking the existing Import capability, original native
 import ID, separately admitted assertion Event ID, existing world-memory
 profile and actual installed `NativeImportOwner`. It does not alter the
 original request key, wire, receipt, registry selection or REVIEW_PENDING phase.
-No HTTP route, startup opt-in or reusable verification/permit helper is added.
+The separate public append/read composition below reuses this owner. It adds no
+reusable verification/permit helper and does not change the append artifact.
 
 Existing current Import controller authorization precedes protected lookup and
 is repeated after waits and writes. A valid HUMAN signature alone does not
@@ -76,6 +77,41 @@ conflicting or duplicate assertion Claims refuse without repair. An error expose
 no orphan ID. A receipt is durable append evidence, not a current-use permit.
 Every retry reopens originals and rechecks source, mapping, policy, grants and
 consent. Consent serialization remains held through Claim commit.
+
+## Public append and current read
+
+Configured Hub native receiving mounts POST
+`/v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}`. Both IDs
+are exact lowercase UUIDv7. Send no body, query or content encoding. Headers are
+the current `X-Engram-Import-Capability` and exact
+`X-Engram-Homewalk-Contract: engram.native-human-normal-location-claim/v1`.
+The [OpenAPI](../../../api/homewalk-human-teaching-v1.openapi.yaml) defines the
+receipt and existing typed refusals. Exact retry returns the same Claim ID and
+HUMAN/PROPOSED state, without changing the original import receipt.
+
+The [keyless Inspector installation](native-identity-explanation.md#local-startup)
+mounts GET at the same path, with `X-Engram-Memory-Capability`. The installed
+MemoryRead grant/subject is checked independently. The current original files,
+source policy, consent, exact mapping and complete canonical Claim/DERIVED_FROM
+edges are reopened and rechecked in one bounded transaction. Missing Claims
+remain missing; GET never appends, indexes or repairs bindings. Revoked grants
+or consent return refusal on the next read; missing evidence is unavailable.
+
+The [response schema](../../../api/openapi.yaml) is
+`engram.native-human-teaching-read/draft-v1`: actual Claim/subject/PLACE/source
+and HUMAN actor IDs, `PROPOSED`, exact valid/record times, declared HUMAN prior
+and `initial_confidence_ieee754_hex`, `independently_observed: false`, and up to
+256 exact Event/ordinal evidence paths. The hex preserves signed zero across
+JSON consumers. Evidence paths require separate current evidence authorization
+and presently return selector metadata. They do not yet open raw media.
+
+The [Node SDK/CLI](../../../sdk/typescript/native-source/README.md) exposes
+`readNativeHumanTeaching` and `engram-source teaching`. Every call reads current
+Engram state; it stores no memory summary or credentials. These are source
+attribution tools for a fresh agent, not model-generated answers. Original
+CONFIRM_NEW OBJECT/active canonical PLACE restrictions still apply; imported
+PLACE resolution, SAME/correction history, and qualified observations remain
+separate unfinished integration work.
 
 No schema migration, backfill, generated binding or accepted migration changes.
 Not calling this separate operation leaves the existing receiver unchanged;

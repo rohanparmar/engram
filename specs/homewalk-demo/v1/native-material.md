@@ -38,8 +38,12 @@ sensitive source data and must not be logged as unrestricted payloads.
    checked index and original role 2 bytes to equal `manifest/session.json`.
    Validate the full native manifest and role 8 validation receipt against the
    immutable compiled native schema/input pins. Correlate native session IDs.
-3. Require every imported member to name an actual manifest artifact. Resolve
-   its unique indexed artifact member and correlate complete supplied bytes,
+3. Require every imported member to name an actual manifest artifact. For its
+   `EVIDENCE_LOG` role, the manifest's exact digest selects the unique canonical
+   `evidence/streams/<sha256>.mcap` member. Require indexed `EVIDENCE_LOG` kind
+   and its native-required null artifact ID. Other roles retain the unique
+   explicit artifact-ID lookup; a generic artifact containing equal bytes is
+   never a fallback for a missing stream. Correlate complete supplied bytes,
    actual hash/count, native manifest hash/count and non-downgraded index privacy.
    An index-only artifact, including the synthetic standalone AR anchor, returns
    `NotManifestArtifact`; it is not promoted to a manifest artifact identity.
@@ -91,10 +95,18 @@ including rehashed mixed original documents, full digest-domain mismatches,
 non-manifest imports, HMAC/unsigned controls and rebuilt privacy failures.
 No test-side inequality is claimed as production rejection.
 
+The native-layout regression retains only the EVIDENCE_LOG MCAP entry with a
+null index artifact ID. The manifest still supplies the authoritative selected
+artifact ID. The older synthetic composition also duplicates the MCAP as a
+generic ARTIFACT; this hid the incorrect artifact-ID-only lookup. Those older
+fixture bytes are retained as a compatibility control. The correction follows
+the already pinned native index layout and introduces no source-format alias,
+new identity, qualification or consent decision.
+
 The manifest-to-index privacy boundary has a separate fully rehashed package
 pair: the selected original MCAP and manifest artifact remain RESTRICTED, while
 an intrinsically valid CONFIDENTIAL package default permits either a RESTRICTED
-indexed member (accepted control) or CONFIDENTIAL indexed member (typed
+indexed EVIDENCE_LOG member (accepted control) or CONFIDENTIAL stream member (typed
 `MemberMismatch`). Original archive/index/tree/package receipt hashes are rebuilt
 independently. Removing only the production privacy comparison makes the latter
 reach an erroneous `Ok`; the guard is restored unchanged before final checks.

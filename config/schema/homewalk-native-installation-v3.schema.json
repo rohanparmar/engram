@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-native-installation-v3.schema.json",
+  "title": "Engram trusted app native installation descriptor v3 (8f16d1b)",
+  "$comment": "Trusted startup only. Runtime enforces exact private pins, byte and resource limits, scope, sorted actors, ordered exact timestamps, artifact triples and unsigned native mode. No HMAC secret is accepted. This is not native execution, current consent, empirical qualification or permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "name",
+    "version",
+    "homewalk_revision",
+    "native_profile",
+    "engram_tenant_id",
+    "engram_site_id",
+    "engram_purpose",
+    "producer_namespace",
+    "source_profile_sha256",
+    "native_tenant_id",
+    "native_site_id",
+    "native_export_purpose",
+    "verification_actor_ids",
+    "valid_from",
+    "valid_until",
+    "verifier_artifact",
+    "export_policy",
+    "authentication"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-native-installation/v3"
+    },
+    "name": {
+      "$ref": "#/$defs/opaque"
+    },
+    "version": {
+      "$ref": "#/$defs/opaque"
+    },
+    "homewalk_revision": {
+      "const": "8f16d1ba6fe126491ec7607e3101cafb6a4f423d"
+    },
+    "native_profile": {
+      "const": "homewalk-8f16d1b-app-verification/v1"
+    },
+    "engram_tenant_id": {
+      "$ref": "#/$defs/uuid7"
+    },
+    "engram_site_id": {
+      "$ref": "#/$defs/uuid7"
+    },
+    "engram_purpose": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/scope"
+        },
+        {
+          "not": {
+            "const": "*"
+          }
+        }
+      ]
+    },
+    "producer_namespace": {
+      "$ref": "#/$defs/scope"
+    },
+    "source_profile_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "native_tenant_id": {
+      "type": "string",
+      "pattern": "^tenant:[a-z0-9][a-z0-9._-]{2,63}$"
+    },
+    "native_site_id": {
+      "type": "string",
+      "pattern": "^hw:v2:site:0{32}:(?!0{32}$)[a-f0-9]{32}$"
+    },
+    "native_export_purpose": {
+      "enum": [
+        "BENCHMARK",
+        "CAPTURE",
+        "DELETION",
+        "EXPORT",
+        "RECONSTRUCTION",
+        "REVIEW",
+        "SIMULATION",
+        "SUPPORT"
+      ]
+    },
+    "verification_actor_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/uuid7"
+      }
+    },
+    "valid_from": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "valid_until": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "verifier_artifact": {
+      "$ref": "#/$defs/artifact"
+    },
+    "export_policy": {
+      "$ref": "#/$defs/artifact"
+    },
+    "authentication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "const": "SIGNED_EXPORT_ASSERTION_WITH_NATIVE_AUTH_NOT_CONFIGURED_V1"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "opaque": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$",
+      "$comment": "Runtime counts UTF-8 bytes, not JSON Schema Unicode code points."
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[!-~]{1,256}$"
+    },
+    "uuid7": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "timestamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "nanos"],
+      "properties": {
+        "seconds": {
+          "type": "integer",
+          "minimum": -62135596800,
+          "maximum": 253402300799
+        },
+        "nanos": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999999
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "content_sha256"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/opaque"
+        },
+        "version": {
+          "$ref": "#/$defs/opaque"
+        },
+        "content_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

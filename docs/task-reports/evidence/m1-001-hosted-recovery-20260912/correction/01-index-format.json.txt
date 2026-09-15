@@ -1,0 +1,12 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/node_modules/.bin/prettier",
+    "--write",
+    "docs/task-reports/evidence/m1-001-hosted-closeout-20260912/INDEX.json"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 0.07637029100442305,
+  "before_index_sha256": "3be4da6c284d5e479211d1e59727f7fb70b7878649db325cfe955fa0dc8d21f0",
+  "after_index_sha256": "3be4da6c284d5e479211d1e59727f7fb70b7878649db325cfe955fa0dc8d21f0",
+  "log_sha256": "8f2c83a727c023996ac629fb2005a98d374357c6ce2f10bf7e5b00c2d92c5dc6"
+}

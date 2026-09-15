@@ -1,0 +1,12 @@
+{
+  "command": [
+    "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+    "verify.py.txt",
+    "/private/tmp/engram-hosted-portable-evidence-20260912"
+  ],
+  "elapsed_seconds": 0.09525774998473935,
+  "exit_code": 0,
+  "index_sha256": "8811c8c00eaa960a693a7a7c5fcebc051fe922f5e85a8061c4d9aed2a7b62ab0",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "5e57ae20d2c7b215183866ea8894c9d85cf452dfaa5a62fdbeaac6c85334cad3"
+}

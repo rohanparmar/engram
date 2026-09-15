@@ -1,0 +1,36 @@
+{
+  "command": [
+    "gh",
+    "api",
+    "repos/rohanparmar/engram/actions/permissions/workflow"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-m1-hosted-closeout-20260912",
+  "started_at": "2026-09-11T22:47:40.023129+00:00",
+  "finished_at": "2026-09-11T22:47:40.604050+00:00",
+  "elapsed_seconds": 0.5808307499974035,
+  "exit_code": 0,
+  "before": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "after": {
+    "head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+    "status": "",
+    "scope": "Git head and status only; exact source bodies remain in the named Git revision."
+  },
+  "git_state_unchanged": true,
+  "recorder_sha256": "1515f178f9c55c67657cd5d3a03efc481f66bd33540cd61fe8392938dfd7bc7e",
+  "outputs": {
+    "stdout": {
+      "path": "32-token-after-more.stdout",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+    },
+    "stderr": {
+      "path": "32-token-after-more.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

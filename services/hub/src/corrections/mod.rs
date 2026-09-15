@@ -23,6 +23,7 @@ use uuid::Uuid;
 
 use crate::claims::{ClaimStoreContext, ClaimStoreError};
 
+pub(crate) mod image;
 mod postgres;
 
 pub use postgres::CorrectionStore;

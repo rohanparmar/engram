@@ -5,7 +5,9 @@
 
 #![forbid(unsafe_code)]
 
+mod message_visit;
 pub mod projection;
+pub use message_visit::{visit_indexed_messages, MessageVisitError};
 
 use std::cmp;
 use std::collections::{BTreeMap, HashMap};
@@ -112,6 +114,8 @@ pub struct RawMetadataFact {
 pub struct RawMcapIndex {
     pub byte_integrity_sha256: AdapterByteSha256,
     pub file_bytes: u64,
+    /// Physical chunk count checked against structure and any retained summary.
+    pub chunk_count: u64,
     pub schemas: Vec<RawSchemaFact>,
     pub channels: Vec<RawChannelFact>,
     pub messages: Vec<RawMessageFact>,
@@ -606,6 +610,7 @@ fn parse_bytes(
     Ok(RawMcapIndex {
         byte_integrity_sha256: digest,
         file_bytes: bytes.len() as u64,
+        chunk_count: preflight.chunk_count,
         schemas: observed.schemas,
         channels: observed.channels,
         messages: observed.messages,

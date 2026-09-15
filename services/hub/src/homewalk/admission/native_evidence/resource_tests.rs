@@ -82,6 +82,12 @@ fn native_evidence_preserves_256_selected_messages_and_refuses_257() {
         } else {
             let prepared =
                 prepared.unwrap_or_else(|_| panic!("256 real selected records must fit"));
+            let projection = prepared.project(&bytes).unwrap_or_else(|_| {
+                panic!("256 selected original messages must also fit the derived MCAP")
+            });
+            assert_eq!(projection.source_coordinates.len(), 256);
+            assert_eq!(projection.source_byte_integrity_sha256.as_bytes(), &digest);
+            assert_ne!(projection.bytes, bytes);
             let result = prepared.finish(
                 ExactTimestamp::new(1_700_000_000, 0).unwrap(),
                 [1; 32],

@@ -307,6 +307,14 @@ fn version(actual: &str, expected: &str) -> Result<(), ContractError> {
 
 #[derive(Clone, Copy)]
 enum Node {
+    ImageCorrection,
+    NormalLocationCorrection,
+    EntityValue,
+    ImageTeaching,
+    TeachingImage,
+    ImageEntityIntent,
+    NamedImageEntity,
+    ImagePoint,
     HumanTeachingAssertion,
     Declaration,
     Effect,
@@ -330,6 +338,22 @@ pub(crate) fn preflight_human_teaching(
 ) -> Result<(), PayloadValidationError> {
     wire_check(!wire.is_empty() && wire.len() <= MAX_COMMAND_BYTES)?;
     scan(wire, Node::HumanTeachingAssertion, 1, &mut 0, limits)
+}
+
+pub(crate) fn preflight_image_teaching(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    wire_check(!wire.is_empty() && wire.len() <= MAX_COMMAND_BYTES)?;
+    scan(wire, Node::ImageTeaching, 1, &mut 0, limits)
+}
+
+pub(crate) fn preflight_image_correction(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    wire_check(!wire.is_empty() && wire.len() <= MAX_COMMAND_BYTES)?;
+    scan(wire, Node::ImageCorrection, 1, &mut 0, limits)
 }
 
 // Reject unknown paths and budget field occurrences before allocating generated
@@ -389,23 +413,37 @@ fn scan(
         )?;
         let key = decode_varint(&mut wire).map_err(|_| closed_error())?;
         let (kind, child) = match (node, key >> 3) {
+            (Node::ImageCorrection | Node::ImageTeaching, 2) | (Node::Teaching, 3) => {
+                (2, Some(Node::Scope))
+            }
+            (Node::ImageCorrection, 7) => (2, Some(Node::NormalLocationCorrection)),
+            (Node::NormalLocationCorrection, 3) => (2, Some(Node::EntityValue)),
+            (Node::ImageTeaching, 5) => (2, Some(Node::TeachingImage)),
+            (Node::ImageTeaching, 6 | 7) => (2, Some(Node::ImageEntityIntent)),
+            (Node::ImageEntityIntent, 1) => (2, Some(Node::NamedImageEntity)),
+            (Node::ImageEntityIntent, 3) => (2, Some(Node::ImagePoint)),
             (Node::HumanTeachingAssertion, 2) => (2, Some(Node::Teaching)),
             (Node::Declaration | Node::Effect | Node::Teaching | Node::Measurement, 2) => {
                 (2, Some(Node::Candidate))
             }
-            (Node::Declaration, 6) | (Node::Teaching, 9) | (Node::Measurement, 3) => {
-                (2, Some(Node::Selection))
-            }
+            (Node::TeachingImage, 1)
+            | (Node::Declaration, 6)
+            | (Node::Teaching, 9)
+            | (Node::Measurement, 3) => (2, Some(Node::Selection)),
             (Node::Measurement, 4..=6) => (2, Some(Node::Artifact)),
             (Node::Measurement, 8) | (Node::Interval, 1 | 2) => (2, Some(Node::Timestamp)),
-            (Node::Measurement | Node::Scope, 9) | (Node::Teaching, 8) => (2, Some(Node::Interval)),
+            (Node::ImageCorrection | Node::ImageTeaching | Node::Teaching, 8)
+            | (Node::NamedImageEntity, 2)
+            | (Node::Measurement | Node::Scope, 9) => (2, Some(Node::Interval)),
             (Node::Measurement, 11 | 12) => (2, Some(Node::Region)),
-            (Node::HumanTeachingAssertion, 3)
+            (Node::ImageCorrection | Node::ImageTeaching, 9)
+            | (Node::ImagePoint, 1 | 2)
+            | (Node::HumanTeachingAssertion, 3)
             | (Node::Measurement, 13 | 14)
             | (Node::Region, 2..=7) => (1, None),
             (Node::Artifact, 2) => (2, Some(Node::ArtifactVersion)),
-            (Node::Teaching, 3) => (2, Some(Node::Scope)),
-            (Node::Timestamp, 1 | 2)
+            (Node::TeachingImage, 5 | 6)
+            | (Node::Timestamp, 1 | 2)
             | (Node::Scope, 11)
             | (Node::Measurement, 10)
             | (Node::Artifact, 1 | 3)
@@ -413,9 +451,21 @@ fn scan(
             | (Node::Effect, 7 | 8 | 12)
             | (Node::Candidate, 3)
             | (Node::Selection, 2) => (0, None),
-            (Node::Declaration, 1 | 5)
+            (Node::ImageTeaching, 1 | 3 | 4 | 10)
+            | (Node::ImageCorrection, 1 | 3..=6 | 10)
+            | (Node::NormalLocationCorrection, 1 | 2)
+            | (Node::TeachingImage, 2..=4)
+            | (Node::ImageEntityIntent, 2)
+            | (Node::Declaration, 1 | 5)
             | (Node::Candidate, 1 | 2 | 4..=7)
-            | (Node::HumanTeachingAssertion | Node::Selection | Node::Region, 1)
+            | (
+                Node::EntityValue
+                | Node::NamedImageEntity
+                | Node::HumanTeachingAssertion
+                | Node::Selection
+                | Node::Region,
+                1,
+            )
             | (Node::Effect, 1 | 3..=6 | 9..=11 | 13..=16)
             | (Node::Teaching, 1 | 4..=7 | 10)
             | (Node::Scope, 1..=8 | 10)

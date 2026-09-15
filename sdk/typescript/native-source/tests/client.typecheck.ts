@@ -54,7 +54,21 @@ import { renderNativeMeasurementReport } from "../client.js";
 import {
   readNativeSourceEvidence,
   validateNativeSourceEvidence,
+  readNativeHumanTeaching,
+  validateNativeHumanTeaching,
 } from "../client.js";
+const teaching = validateNativeHumanTeaching(input);
+const teachingRead: Promise<typeof teaching> = readNativeHumanTeaching(
+  "http://127.0.0.1",
+  "import",
+  "assertion",
+  "capability",
+);
+void teachingRead;
+// @ts-expect-error a retained HUMAN teaching is not independent observation
+teaching.independently_observed = true;
+// @ts-expect-error native human teaching does not promote a Claim to a Belief
+teaching.claim_status = "VERIFIED";
 const evidence = validateNativeSourceEvidence(input);
 const evidenceRead: Promise<typeof evidence> = readNativeSourceEvidence(
   "http://127.0.0.1",

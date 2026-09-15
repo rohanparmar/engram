@@ -1,0 +1,28 @@
+[
+  {
+    "endpoint": "repos/actions/checkout/contents/action.yml?ref=3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "method": "GET",
+    "exit_code": 0,
+    "observed_utc": "2026-09-11T22:18:32.472633+00:00",
+    "response_path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.api.json",
+    "response_sha256": "1ced2fb572a4b6bfa105cbde320ba30cee35cc6e224d7f54f5a8aedc3bddd3c3",
+    "body_path": "actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1.action.yml",
+    "bytes": 5144,
+    "sha256": "d59219cb79590abdb877deaa14e3b65a00c05318bf5a6f3b989b9162b5d08c35",
+    "git_blob": "5b0524f730db83f9513c18ab31a6c086c7239076",
+    "html_url": "https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/action.yml"
+  },
+  {
+    "endpoint": "repos/actions/cache/contents/action.yml?ref=55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+    "method": "GET",
+    "exit_code": 0,
+    "observed_utc": "2026-09-11T22:18:32.984423+00:00",
+    "response_path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.api.json",
+    "response_sha256": "ba2bdd0f93f3b9d555fa94b7d8ebed663a883c611cd52641a9741b6ec2ac1be8",
+    "body_path": "actions-cache-55cc8345863c7cc4c66a329aec7e433d2d1c52a9.action.yml",
+    "bytes": 1945,
+    "sha256": "c04edf35104c16c8944076df01561748bac9cd10941417e467a236e508e52dda",
+    "git_blob": "2606455d4cedc2a06e05c1bf7feb8cc41aaf28f9",
+    "html_url": "https://github.com/actions/cache/blob/55cc8345863c7cc4c66a329aec7e433d2d1c52a9/action.yml"
+  }
+]

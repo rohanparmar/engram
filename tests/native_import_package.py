@@ -30,7 +30,11 @@ class NativeImportPackageTests(unittest.TestCase):
             self.assertEqual(manifest["contract_version"], "engram.native-import-package/v1")
             paths = {item["source"] for item in manifest["files"]}
             self.assertIn("python/engram/homewalk_client.py", paths)
+            self.assertIn("python/engram/homewalk_identity_client.py", paths)
             self.assertIn("python/engram/homewalk_client_cli.py", paths)
+            self.assertIn("python/engram/homewalk_source_evidence_client.py", paths)
+            self.assertIn("python/engram/homewalk_source_evidence_cli.py", paths)
+            self.assertIn("python/engram/homewalk_memory_cli.py", paths)
             self.assertIn("gen/python/engram/v1/homewalk_ingest_pb2.py", paths)
             self.assertIn("LICENSE", paths)
             self.assertIn("NOTICE", paths)
@@ -124,13 +128,17 @@ class NativeImportPackageTests(unittest.TestCase):
                 str(python),
                 "-I",
                 "-c",
-                "import engram.homewalk_client, engram.homewalk_client_cli; "
+                "import engram.homewalk_client, engram.homewalk_client_cli, engram.homewalk_source_evidence_client, engram.homewalk_source_evidence_cli, engram.homewalk_memory_cli, engram.crypto, engram.homewalk_image_teaching; "
                 "from importlib.metadata import version; "
                 "print(version('engram-native-import-client'))",
             )
             self.assertEqual(result.stdout.strip(), "0.1.0.dev0")
             help_result = run(str(venv / "bin/engram-import"), "--help")
             self.assertIn("usage", help_result.stdout.lower())
+            evidence_help = run(str(venv / "bin/engram-evidence"), "--help")
+            self.assertIn("mcap", evidence_help.stdout)
+            memory_help = run(str(venv / "bin/engram-memory"), "--help")
+            self.assertIn("evidence", memory_help.stdout)
             # Actual installed executable outside checkout; peer supplies synthetic wire,
             # separate from actual configured-owner/DB acceptance.
             sys.path.insert(0, str(ROOT / "tests/homewalk_demo"))
@@ -175,6 +183,28 @@ class NativeImportPackageTests(unittest.TestCase):
             self.assertEqual(status.stderr, "")
             self.assertEqual(len(requests), 1)
             self.assertEqual(requests[0][0], "GET")
+            from source_evidence_peer import peer as memory_peer
+            from test_image_teaching_client import MEMORY_VARY, reply, sample
+
+            scope, report, _, _ = sample()
+            (outside / "scope.pb").write_bytes(scope.SerializeToString(deterministic=True))
+            with memory_peer([reply(report)], vary=MEMORY_VARY) as (base, requests):
+                facts = run(
+                    str(venv / "bin/engram-memory"),
+                    "query",
+                    "--api",
+                    base,
+                    "--scope",
+                    str(outside / "scope.pb"),
+                    "--object-name",
+                    "camera / α",
+                    input=json.dumps(
+                        {"memory_capability": "synthetic-memory-capability-for-tests"}
+                    ),
+                )
+            self.assertEqual(json.loads(facts.stdout), report)
+            self.assertEqual(facts.stderr, "")
+            self.assertEqual(len(requests), 1)
 
     def test_in_repository_destination_is_refused_before_creation(self):
         destination = ROOT / ".cache/native-import-forbidden-package"

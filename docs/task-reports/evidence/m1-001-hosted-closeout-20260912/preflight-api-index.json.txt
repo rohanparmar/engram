@@ -1,0 +1,26 @@
+[
+  {
+    "endpoint": "repos/rohanparmar/engram/actions/permissions",
+    "method": "GET",
+    "exit_code": 0,
+    "observed_utc": "2026-09-11T22:16:53.394890+00:00",
+    "path": "/tmp/engram-m1-hosted-enable-20260912/preflight-actions-permissions.json",
+    "sha256": "32700f5e09febdcc97d40b65c42a1c4b981b4b96af6eb1b8e87c932aba0a71ca"
+  },
+  {
+    "endpoint": "repos/rohanparmar/engram/actions/permissions/workflow",
+    "method": "GET",
+    "exit_code": 0,
+    "observed_utc": "2026-09-11T22:16:53.886553+00:00",
+    "path": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-token-permissions.json",
+    "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+  },
+  {
+    "endpoint": "repos/rohanparmar/engram/actions/workflows?per_page=100",
+    "method": "GET",
+    "exit_code": 0,
+    "observed_utc": "2026-09-11T22:16:54.392208+00:00",
+    "path": "/tmp/engram-m1-hosted-enable-20260912/preflight-workflow-states.json",
+    "sha256": "121fdb484e50df3b8842404e76e339c52ba3d8637c49df28a2059a92d768ec70"
+  }
+]

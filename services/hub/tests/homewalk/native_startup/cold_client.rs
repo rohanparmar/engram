@@ -32,11 +32,12 @@ use super::{fixture, setup, Process, StartupFiles};
 type PostedCommands = Vec<(String, Vec<u8>)>;
 
 #[derive(Clone)]
-struct Relay {
-    upstream: SocketAddr,
-    posts: Arc<Mutex<PostedCommands>>,
-    drop_success: Arc<AtomicBool>,
-    receipt_path: PathBuf,
+pub(super) struct Relay {
+    pub(super) upstream: SocketAddr,
+    pub(super) path: String,
+    pub(super) posts: Arc<Mutex<PostedCommands>>,
+    pub(super) drop_success: Arc<AtomicBool>,
+    pub(super) receipt_path: PathBuf,
 }
 
 // Only the public HTTP transport is altered. The receipt must come from the
@@ -44,13 +45,13 @@ struct Relay {
 async fn forward(State(relay): State<Relay>, request: Request) -> Response {
     tokio::time::timeout(Duration::from_secs(35), async {
         let (mut parts, body) = request.into_parts();
-        let key = parts.headers["idempotency-key"]
-            .to_str()
-            .unwrap()
-            .to_owned();
+        let key = parts.headers.get("idempotency-key").map_or_else(
+            || parts.uri.path().to_owned(),
+            |value| value.to_str().unwrap().to_owned(),
+        );
         let bytes = to_bytes(body, 1_048_576).await.unwrap();
         relay.posts.lock().await.push((key, bytes.to_vec()));
-        parts.uri = format!("http://{}/v2/homewalk/imports", relay.upstream)
+        parts.uri = format!("http://{}{}", relay.upstream, relay.path)
             .parse()
             .unwrap();
         parts.headers.insert(
@@ -81,19 +82,19 @@ async fn forward(State(relay): State<Relay>, request: Request) -> Response {
     .expect("test HTTP forwarding must finish within the import deadline")
 }
 
-struct Forwarder {
-    base: String,
+pub(super) struct Forwarder {
+    pub(super) base: String,
     task: tokio::task::JoinHandle<()>,
 }
 
 impl Forwarder {
-    async fn start(relay: Relay) -> Self {
+    pub(super) async fn start(relay: Relay) -> Self {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
             .await
             .unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let app = Router::new()
-            .route("/v2/homewalk/imports", post(forward))
+            .route(&relay.path, post(forward))
             .with_state(relay);
         Self {
             base,
@@ -101,7 +102,7 @@ impl Forwarder {
         }
     }
 
-    async fn stop(mut self) {
+    pub(super) async fn stop(mut self) {
         self.task.abort();
         assert!((&mut self.task).await.unwrap_err().is_cancelled());
     }
@@ -166,6 +167,52 @@ async fn database_identity(admin: &tokio_postgres::Client) -> (String, String, S
     (row.get(0), row.get(1), row.get(2))
 }
 
+pub(super) async fn restart_owned_database(
+    admin: tokio_postgres::Client,
+) -> tokio_postgres::Client {
+    let before = database_identity(&admin).await;
+    drop(admin);
+    let proof = tokio::task::spawn_blocking(|| {
+        let descriptor = std::env::var("ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR")
+            .expect("only the dedicated owned-container harness may restart PostgreSQL");
+        let output = std::process::Command::new("python3")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/site-ledger/owned_restart.py"
+            ))
+            .arg(descriptor)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "owned PostgreSQL restart failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    })
+    .await
+    .unwrap();
+    assert_eq!(proof["observed_stopped"], true);
+    assert_eq!(proof["database_unavailable_observed"], true);
+    assert_eq!(proof["ready"], true);
+    let admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
+    let after = database_identity(&admin).await;
+    assert_ne!(
+        before.0, after.0,
+        "PostgreSQL postmaster must actually change"
+    );
+    assert_eq!(
+        (&before.1, &before.2),
+        (&after.1, &after.2),
+        "same cluster and database must survive"
+    );
+    println!(
+        "native_database_restart_proof={}",
+        serde_json::json!({"resource": proof, "before": before, "after": after})
+    );
+    admin
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "keep persisted caller input, actual restarts and current-state refusals in one ordered acceptance"
@@ -212,6 +259,7 @@ async fn journey(restart_database: bool) {
     let posts = Arc::new(Mutex::new(Vec::new()));
     let forwarder = Forwarder::start(Relay {
         upstream: receiver.address,
+        path: "/v2/homewalk/imports".into(),
         posts: Arc::clone(&posts),
         drop_success: Arc::new(AtomicBool::new(true)),
         receipt_path: oracle_receipt.clone(),
@@ -263,46 +311,7 @@ async fn journey(restart_database: bool) {
     }
     let first_pid = stop(&mut receiver, &configuration, &secret);
     if restart_database {
-        let before = database_identity(&admin).await;
-        drop(admin);
-        let proof = tokio::task::spawn_blocking(|| {
-            let descriptor = std::env::var("ENGRAM_NATIVE_DB_RESTART_DESCRIPTOR")
-                .expect("only the dedicated owned-container harness may restart PostgreSQL");
-            let output = std::process::Command::new("python3")
-                .arg(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/../../tests/site-ledger/owned_restart.py"
-                ))
-                .arg(descriptor)
-                .output()
-                .unwrap();
-            assert!(
-                output.status.success(),
-                "owned PostgreSQL restart failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
-        })
-        .await
-        .unwrap();
-        assert_eq!(proof["observed_stopped"], true);
-        assert_eq!(proof["database_unavailable_observed"], true);
-        assert_eq!(proof["ready"], true);
-        admin = setup::connect("ENGRAM_CURRENT_CONSENT_ADMIN_URL").await;
-        let after = database_identity(&admin).await;
-        assert_ne!(
-            before.0, after.0,
-            "PostgreSQL postmaster must actually change"
-        );
-        assert_eq!(
-            (&before.1, &before.2),
-            (&after.1, &after.2),
-            "same cluster and database must survive"
-        );
-        println!(
-            "native_database_restart_proof={}",
-            serde_json::json!({"resource": proof, "before": before, "after": after})
-        );
+        admin = restart_owned_database(admin).await;
         assert_eq!(inventory(&admin).await, committed);
         assert_eq!(retained_files(&configuration.root), originals);
     }

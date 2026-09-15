@@ -218,14 +218,30 @@ fn privacy_rank(value: &Value) -> Result<usize, Error> {
 }
 
 pub(super) fn manifest(value: &Value) -> Result<(), Error> {
+    manifest_with_policy(value, None)
+}
+
+pub(super) fn personal_manifest(
+    value: &Value,
+    policy: &crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+) -> Result<(), Error> {
+    manifest_with_policy(value, Some(policy))
+}
+
+fn manifest_with_policy(
+    value: &Value,
+    policy: Option<&crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy>,
+) -> Result<(), Error> {
     object(value, "schema_version package_format_version manifest_sha256 session_id site_id participant_ids device capabilities clocks streams privacy models interruptions artifacts status created_at_utc closed_at_utc parent_receipt_sha256 applicability degraded_state", "extensions")?;
-    if value["schema_version"] != "1.0.0" || value["package_format_version"] != "1.0.0" {
+    let version = if policy.is_some() { "1.1.0" } else { "1.0.0" };
+    if value["schema_version"] != version || value["package_format_version"] != "1.0.0" {
         return Err(Error::UnsupportedVersion);
     }
     sha(&value["manifest_sha256"])?;
     let site = identifier(&value["site_id"], "site", None)?;
     identifier(&value["session_id"], "session", Some(site))?;
-    sorted_strings(&value["participant_ids"], 1, 64, |id| {
+    let (minimum, maximum) = if policy.is_some() { (0, 0) } else { (1, 64) };
+    sorted_strings(&value["participant_ids"], minimum, maximum, |id| {
         identifier(id, "participant", Some(site)).map(|_| ())
     })?;
     let device = &value["device"];
@@ -280,7 +296,11 @@ pub(super) fn manifest(value: &Value) -> Result<(), Error> {
         })?;
         sha(&interruption["operation_receipt_sha256"])?;
     }
-    privacy(&value["privacy"], value)?;
+    if let Some(policy) = policy {
+        personal_privacy(value, policy)?;
+    } else {
+        privacy(&value["privacy"], value)?;
+    }
     references(value, clocks, streams, artifacts, interruptions)?;
     let created = timestamp(&value["created_at_utc"])?;
     if status == "OPEN" {
@@ -311,6 +331,25 @@ pub(super) fn manifest(value: &Value) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+fn personal_privacy(
+    value: &Value,
+    policy: &crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+) -> Result<(), Error> {
+    check(value["site_id"] == policy.site_id() && value["session_id"] == policy.session_id())?;
+    crate::homewalk_native_access_receipts::personal::verify_personal_privacy(
+        policy,
+        &homewalk_native_json::encode(&value["privacy"]).map_err(|_| Error::InvalidJson)?,
+        1_048_576,
+    )
+    .map(|_| ())
+    .map_err(|error| match error {
+        crate::homewalk_native_access_receipts::NativeAccessReceiptError::ResourceLimit => {
+            Error::InputLimit
+        }
+        _ => Error::InvalidShape,
+    })
 }
 
 fn validate_device(device: &Value) -> Result<(), Error> {

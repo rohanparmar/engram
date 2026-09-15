@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-personal-device-policy-v1.schema.json",
+  "title": "Engram explicitly installed local personal-device policy v1",
+  "$comment": "A reference to the settled scoped proposal, not cryptographic evidence of human approval. Only a trusted operator may supply this configuration after approval. Runtime binds exact scope and artifact triples to installation v5 and preserves independent current capabilities. Unknown, duplicate, null, missing and over-budget input refuses.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "name",
+    "version",
+    "approval_proposal_sha256",
+    "capture_scope",
+    "participant_consent",
+    "privacy_label",
+    "retention",
+    "transfer",
+    "teaching",
+    "engram_tenant_id",
+    "engram_site_id",
+    "engram_purpose",
+    "producer_namespace",
+    "source_profile_sha256",
+    "native_tenant_id",
+    "native_site_id",
+    "controller_actor_id",
+    "native_operator_id"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-personal-device-policy/v1"
+    },
+    "name": {
+      "$ref": "#/$defs/opaque"
+    },
+    "version": {
+      "$ref": "#/$defs/opaque"
+    },
+    "approval_proposal_sha256": {
+      "const": "8f9df0182ce68b25167fa00bff0097f1c20a48121165b6c13875c9d3fe91114d"
+    },
+    "capture_scope": {
+      "const": "LOCAL_IPHONE_PERSONAL_OBJECT_PLACE"
+    },
+    "participant_consent": {
+      "const": "NOT_REQUIRED"
+    },
+    "privacy_label": {
+      "const": "RESTRICTED"
+    },
+    "retention": {
+      "const": "UNTIL_MANUAL_DELETION"
+    },
+    "transfer": {
+      "const": "MANUAL_EXPORT_ONLY"
+    },
+    "teaching": {
+      "const": "HUMAN_CONFIRMATION_REQUIRED"
+    },
+    "engram_tenant_id": {
+      "$ref": "#/$defs/uuid7"
+    },
+    "engram_site_id": {
+      "$ref": "#/$defs/uuid7"
+    },
+    "engram_purpose": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/scope"
+        },
+        {
+          "not": {
+            "const": "*"
+          }
+        }
+      ]
+    },
+    "producer_namespace": {
+      "$ref": "#/$defs/scope"
+    },
+    "source_profile_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "native_tenant_id": {
+      "type": "string",
+      "pattern": "^tenant:[a-z0-9][a-z0-9._-]{2,63}$"
+    },
+    "native_site_id": {
+      "type": "string",
+      "pattern": "^hw:v2:site:0{32}:(?!0{32}$)[a-f0-9]{32}$"
+    },
+    "controller_actor_id": {
+      "$ref": "#/$defs/uuid7"
+    },
+    "native_operator_id": {
+      "type": "string",
+      "pattern": "^hw:v2:participant:(?!0{32}:)[a-f0-9]{32}:(?!0{32}$)[a-f0-9]{32}$",
+      "$comment": "Runtime requires the same native site component as the installation. This native identifier is not an enrolled participant or canonical Engram Actor."
+    }
+  },
+  "$defs": {
+    "opaque": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$",
+      "$comment": "Runtime counts UTF-8 bytes, not JSON Schema Unicode code points."
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[!-~]{1,256}$"
+    },
+    "uuid7": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

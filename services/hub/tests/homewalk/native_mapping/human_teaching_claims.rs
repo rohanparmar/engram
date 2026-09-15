@@ -23,6 +23,8 @@ use super::{fixture, fixture_data, inputs, prepare_with, reconcile, Run};
 mod currentness;
 #[path = "human_teaching_claims/hostile.rs"]
 mod hostile;
+#[path = "human_teaching_claims/http.rs"]
+mod http;
 #[path = "human_teaching_claims/multiselector.rs"]
 mod multiselector;
 #[path = "human_teaching_claims/races.rs"]
@@ -32,14 +34,14 @@ mod retry_state;
 #[path = "human_teaching_claims/transactions.rs"]
 mod transactions;
 
-fn teaching_fixture() -> Value {
+pub(crate) fn teaching_fixture() -> Value {
     let mut all = fixture_data();
     all["canonical_place_id"] = json!(Uuid::now_v7());
     all["extra_human_event_types"] = json!([human_teaching_schema_registrations()[0].event_type]);
     all
 }
 
-async fn create_place(all: &Value) {
+pub(crate) async fn create_place(all: &Value) {
     create_endpoint(all, EntityType::Place, "native-fixture-private").await;
 }
 
@@ -77,7 +79,7 @@ async fn create_endpoint(all: &Value, kind: EntityType, privacy: &str) {
     registry.create_entity(&entity).await.unwrap();
 }
 
-pub(super) async fn admit_assertion(all: &Value, run: &Run) -> Uuid {
+pub(crate) async fn admit_assertion(all: &Value, run: &Run) -> Uuid {
     admit_changed_assertion(all, run, |_| {}).await
 }
 

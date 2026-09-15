@@ -37,7 +37,7 @@ def rescope(value, site):
     return value
 
 
-def build(site="1" * 32, *, consent_inputs=None):
+def build(site="1" * 32, *, consent_inputs=None, duplicate_stream_artifact=True):
     # The receiver fixture supplies actual synthetic attestation/delegation
     # identities before the package is built and coverage is signed. Preserve
     # those inputs; default vectors retain their original historical bytes.
@@ -158,10 +158,12 @@ def build(site="1" * 32, *, consent_inputs=None):
 
     manifest_path = member("SESSION_MANIFEST", manifest_raw)
     stream_path = member("EVIDENCE_LOG", mcap)
-    # The manifest's EVIDENCE_LOG artifact ID and native stream member are distinct
-    # index roles retaining the same actual bytes; not independent evidence roots.
-    evidence_path = member("ARTIFACT", mcap, evidence["artifact_id"])
-    index["entries"][-1]["media_type"] = "application/x-mcap"
+    evidence_path = stream_path
+    # Retain the original synthetic fixture's duplicate for compatibility. The
+    # native-shape regression has only EVIDENCE_LOG with its required null ID.
+    if duplicate_stream_artifact:
+        evidence_path = member("ARTIFACT", mcap, evidence["artifact_id"])
+        index["entries"][-1]["media_type"] = "application/x-mcap"
     anchor_path = member("ARTIFACT", anchor_raw, anchor["artifact_id"])
     clock_path = member("CLOCK_MAPPING", manifest.canonical(value["clocks"][0]))
     first, second = facts["messages_file_order"][:2]

@@ -7,7 +7,7 @@ cleanup() {
   status=$?
   trap - EXIT
   docker logs "$container" 2>&1 || true
-  docker rm --force "$container" || true
+  docker rm --force --volumes "$container" || true
   exit "$status"
 }
 docker image inspect "$image" >/dev/null
@@ -43,7 +43,7 @@ docker exec "$container" psql --no-psqlrc -U postgres -d engram --set ON_ERROR_S
     NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
   CREATE ROLE engram_consent_import_test LOGIN PASSWORD 'synthetic-import-only'
     NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-  GRANT engram_app,engram_consent_receiver TO engram_consent_test;
+  GRANT engram_consent_receiver TO engram_consent_test;
   GRANT engram_app TO engram_consent_import_test;
   ALTER ROLE engram_consent_import_test SET default_transaction_isolation='repeatable read';
 "

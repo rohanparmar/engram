@@ -1,0 +1,12 @@
+{
+  "contract_version": "engram.human-image-normal-location-claim/v1",
+  "source": "independently signed Engram HUMAN image teaching Event",
+  "input": "engram.homewalk-human-image-teaching/v1",
+  "source_profile": "homewalk-2271d48-app-verification/v1",
+  "identity": "explicit CREATE_DISTINCT or SELECT_EXISTING for OBJECT_INSTANCE and PLACE",
+  "evidence": "exactly one original RGB match inside the signed source selector; original clocks and lineage retained",
+  "predicate": "normal_location",
+  "proposer": "HUMAN",
+  "status": "PROPOSED",
+  "qualification": "none; this transformation does not infer a physical observation or promote a Belief"
+}

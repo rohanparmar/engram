@@ -237,6 +237,10 @@ pub fn decode_session_manifest(
 ) -> Result<NativeSessionManifest, Error> {
     let document = validation::parse(wire, limits)?;
     validation::manifest(&document)?;
+    finish_manifest(wire, document)
+}
+
+fn finish_manifest(wire: &[u8], document: Value) -> Result<NativeSessionManifest, Error> {
     let mut material = document.clone();
     material
         .as_object_mut()
@@ -287,7 +291,23 @@ fn hex(bytes: &[u8]) -> String {
     )
 }
 
-/// Immutable installed pins, reviewed from the five exact native `INPUT_PATHS`.
+/// Explicit personal 1.1 manifest consistency under a checked original policy.
+/// The ordinary decoder retains participant semantics. This authenticates no
+/// source and supplies neither a manifest-validation receipt nor current access.
+/// # Errors
+/// Rejects unsupported versions, altered personal policy scope/privacy, invalid
+/// native structure, hashes, references or resource limits.
+pub fn decode_personal_session_manifest(
+    wire: &[u8],
+    limits: ManifestParseLimits,
+    policy: &crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+) -> Result<NativeSessionManifest, Error> {
+    let document = validation::parse(wire, limits)?;
+    validation::personal_manifest(&document, policy)?;
+    finish_manifest(wire, document)
+}
+
+/// Immutable installed pins, reviewed from the exact native `INPUT_PATHS`.
 /// These identify source inputs; they never assert that producer execution ran.
 pub struct ManifestValidationInputs {
     files: BTreeMap<String, String>,
@@ -308,11 +328,71 @@ impl ManifestValidationInputs {
             files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
         }
     }
+    /// Separately reviewed aa9 source pins; no caller-supplied digest constructor.
+    ///
+    /// # Panics
+    /// Only if the compiled, checked-in source-pin contract is malformed.
+    #[must_use]
+    pub fn pinned_aa9aad6() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-aa9aad6.json"
+        ))
+        .expect("compiled aa9 source pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
+    /// Separately audited app source pins; no caller-supplied digest constructor.
+    /// # Panics
+    /// Only if the compiled, checked-in source-pin contract is malformed.
+    #[must_use]
+    pub fn pinned_8f16d1b() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-8f16d1b.json"
+        ))
+        .expect("compiled app source pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
+    /// Independently audited 2271d48 pins; equal input bytes retain distinct provenance.
+    /// # Panics
+    /// Only if the compiled, checked-in source-pin contract is malformed.
+    #[must_use]
+    pub fn pinned_2271d48() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-2271d48.json"
+        ))
+        .expect("compiled 2271d48 source pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
     #[must_use]
     pub fn files(&self) -> impl ExactSizeIterator<Item = (&str, &str)> {
         self.files
             .iter()
             .map(|(path, digest)| (path.as_str(), digest.as_str()))
+    }
+
+    pub(crate) fn personal_29ffae6() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-29ffae6.json"
+        ))
+        .expect("compiled personal validator pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
+
+    pub(crate) fn personal_b830c82() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-b830c82.json"
+        ))
+        .expect("compiled b830 personal validator pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
     }
 }
 
@@ -384,9 +464,53 @@ pub fn decode_manifest_validation_receipt(
     inputs: &ManifestValidationInputs,
     limits: ManifestParseLimits,
 ) -> Result<NativeManifestValidationReceipt, Error> {
+    decode_receipt(wire, manifest, inputs, limits, ReceiptProfile::Participant)
+}
+
+#[derive(Clone, Copy)]
+enum ReceiptProfile {
+    Participant,
+    Personal,
+}
+
+impl ReceiptProfile {
+    const fn version(self) -> &'static str {
+        match self {
+            Self::Participant => "1.0.0",
+            Self::Personal => "1.1.0",
+        }
+    }
+
+    fn validate_shape(self, document: &Value) -> Result<(), Error> {
+        let fields = "schema_version contract_version operation_id status exit_code repository_root manifest_path manifest_sha256 session_id capability_count clock_count stream_count participant_count artifact_count model_count interruption_count media_payload_reads privacy_label parent_receipt_sha256 applicability degraded_state input_sha256 receipt_sha256";
+        match self {
+            Self::Participant => {
+                object(document, fields, "")?;
+            }
+            Self::Personal => {
+                object(document, &format!("{fields} validation_profile"), "")?;
+                if document["validation_profile"] != "PERSONAL_DEVICE_1_1" {
+                    return Err(Error::UnsupportedVersion);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn decode_receipt(
+    wire: &[u8],
+    manifest: &NativeSessionManifest,
+    inputs: &ManifestValidationInputs,
+    limits: ManifestParseLimits,
+    profile: ReceiptProfile,
+) -> Result<NativeManifestValidationReceipt, Error> {
     let document = validation::parse(wire, limits)?;
-    object(&document, "schema_version contract_version operation_id status exit_code repository_root manifest_path manifest_sha256 session_id capability_count clock_count stream_count participant_count artifact_count model_count interruption_count media_payload_reads privacy_label parent_receipt_sha256 applicability degraded_state input_sha256 receipt_sha256", "")?;
-    if document["schema_version"] != "1.0.0" || document["contract_version"] != "1.0.0" {
+    profile.validate_shape(&document)?;
+    if document["schema_version"] != profile.version()
+        || document["contract_version"] != profile.version()
+        || manifest.document["schema_version"] != profile.version()
+    {
         return Err(Error::UnsupportedVersion);
     }
     if document["status"] != "PASS"
@@ -451,7 +575,7 @@ pub fn decode_manifest_validation_receipt(
             return Err(Error::ReceiptMismatch);
         }
     }
-    let identity = serde_json::json!({"version":"1.0.0", "manifest_sha256":manifest.manifest_sha256_hex(), "inputs":document["input_sha256"]});
+    let identity = serde_json::json!({"version":profile.version(), "manifest_sha256":manifest.manifest_sha256_hex(), "inputs":document["input_sha256"]});
     if document["operation_id"] != format!("session-manifest-{}", &hash(&identity)?[..24]) {
         return Err(Error::ReceiptMismatch);
     }
@@ -467,4 +591,29 @@ pub fn decode_manifest_validation_receipt(
         facts: serde_json::from_value(document).map_err(|_| Error::InvalidShape)?,
         raw_sha256: hex(&Sha256::digest(wire)),
     })
+}
+
+/// Explicit personal receipt validation under the separately pinned 29ff validator.
+/// # Errors
+/// Rejects unsupported profiles, altered metadata, input pins or receipt hashes.
+pub fn decode_personal_manifest_validation_receipt(
+    wire: &[u8],
+    manifest: &NativeSessionManifest,
+    limits: ManifestParseLimits,
+) -> Result<NativeManifestValidationReceipt, Error> {
+    decode_personal_manifest_receipt_with_inputs(
+        wire,
+        manifest,
+        &ManifestValidationInputs::personal_29ffae6(),
+        limits,
+    )
+}
+
+pub(crate) fn decode_personal_manifest_receipt_with_inputs(
+    wire: &[u8],
+    manifest: &NativeSessionManifest,
+    inputs: &ManifestValidationInputs,
+    limits: ManifestParseLimits,
+) -> Result<NativeManifestValidationReceipt, Error> {
+    decode_receipt(wire, manifest, inputs, limits, ReceiptProfile::Personal)
 }

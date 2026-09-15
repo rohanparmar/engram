@@ -126,7 +126,8 @@ impl NativeImportOwner {
             .exact_sources()
             .get(&ancillary.event_id)
             .ok_or(Error::AccessDenied)?;
-        self.consent
+        self.access
+            .participant()?
             .check_current_in_transaction(
                 attempt.tx,
                 &verified.request,
@@ -146,7 +147,8 @@ impl NativeImportOwner {
             )
             .await
             .map_err(|_| Error::AccessDenied)?;
-        self.consent
+        self.access
+            .participant()?
             .check_current_in_transaction(
                 attempt.tx,
                 &verified.request,

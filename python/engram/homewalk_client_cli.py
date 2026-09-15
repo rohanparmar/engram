@@ -42,7 +42,7 @@ def _error(code, outcome_unknown=False, status=None, failure=None):
     sys.stderr.write(json.dumps({"error": error}, separators=(",", ":")) + "\n")
 
 
-def _capability():
+def _stdin(maximum):
     descriptor = sys.stdin.fileno()
     was_blocking = os.get_blocking(descriptor)
     data = bytearray()
@@ -53,17 +53,22 @@ def _capability():
             if time.monotonic() >= deadline:
                 raise _InputError
             try:
-                piece = os.read(descriptor, 259 - len(data))
+                piece = os.read(descriptor, maximum + 1 - len(data))
             except BlockingIOError:
                 time.sleep(0.01)
                 continue
             if not piece:
                 break
             data.extend(piece)
-            if len(data) > 258:
+            if len(data) > maximum:
                 raise _InputError
     finally:
         os.set_blocking(descriptor, was_blocking)
+    return bytes(data)
+
+
+def _capability():
+    data = bytearray(_stdin(258))
     if data.endswith(b"\r\n"):
         del data[-2:]
     elif data.endswith(b"\n"):
@@ -76,12 +81,22 @@ def _capability():
 def main(argv=None):
     parser = _Parser(prog="engram-import", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command_name", required=True)
-    for name in ("submit", "receipt", "status"):
+    for name in (
+        "submit",
+        "receipt",
+        "status",
+        "source-submit",
+        "source-receipt",
+        "source-status",
+        "personal-source-submit",
+        "personal-source-receipt",
+        "personal-source-status",
+    ):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument("--api", required=True)
         command.add_argument("--command", required=True)
         command.add_argument("--scope", required=True)
-        command.add_argument("--key" if name == "submit" else "--import", required=True)
+        command.add_argument("--key" if name.endswith("submit") else "--import", required=True)
     try:
         arguments = parser.parse_args(argv)
         from engram.homewalk_demo import _decode_closed
@@ -89,22 +104,37 @@ def main(argv=None):
             ImportClientError,
             get_verified_import,
             reconcile_verified_import,
+            get_source_import,
+            reconcile_source_import,
+            get_personal_source_import,
+            reconcile_personal_source_import,
         )
         from engram.v1.common_pb2 import Scope
 
         command_wire = _file(arguments.command, 1_048_576)
         scope = _decode_closed(_file(arguments.scope, 1_048_576), Scope)
         capability = _capability()
+        personal = arguments.command_name.startswith("personal-source-")
+        source_only = personal or arguments.command_name.startswith("source-")
+        operation = arguments.command_name.removeprefix("personal-").removeprefix("source-")
     except (_InputError, OSError, ValueError):
         _error("INVALID_INPUT")
         return 2
     try:
-        if arguments.command_name == "submit":
-            result = reconcile_verified_import(
-                arguments.api, capability, arguments.key, command_wire, scope
+        if operation == "submit":
+            submit = (
+                reconcile_personal_source_import
+                if personal
+                else (reconcile_source_import if source_only else reconcile_verified_import)
             )
+            result = submit(arguments.api, capability, arguments.key, command_wire, scope)
         else:
-            result = get_verified_import(
+            read = (
+                get_personal_source_import
+                if personal
+                else (get_source_import if source_only else get_verified_import)
+            )
+            result = read(
                 arguments.api, capability, getattr(arguments, "import"), command_wire, scope
             )
     except ImportClientError as error:
@@ -112,9 +142,10 @@ def main(argv=None):
         return 1
     try:
         output = result.original_wire
-        if arguments.command_name == "status":
+        if operation == "status":
             from uuid import UUID
             from engram.v1.homewalk_demo_pb2 import HomewalkImportPhase
+            from engram.v1.homewalk_source_import_pb2 import HomewalkSourceImportPhase
 
             receipt = result.receipt
             failure = receipt.failure if receipt.HasField("failure") else None
@@ -122,7 +153,9 @@ def main(argv=None):
                 json.dumps(
                     {
                         "import_id": str(UUID(bytes=receipt.import_id)),
-                        "phase": HomewalkImportPhase.Name(receipt.phase),
+                        "phase": (
+                            HomewalkSourceImportPhase if source_only else HomewalkImportPhase
+                        ).Name(receipt.phase),
                         "receipt_revision": str(receipt.receipt_revision),
                         "counts": {
                             field: len(getattr(receipt, field))
@@ -133,6 +166,8 @@ def main(argv=None):
                                 "claim_ids",
                                 "projection_receipt_ids",
                             )
+                            if not source_only
+                            or field in ("accepted_event_ids", "verified_evidence_ids")
                         },
                         "failure": None
                         if failure is None
@@ -150,7 +185,7 @@ def main(argv=None):
         sys.stdout.buffer.flush()
     except OSError:
         # A receipt that cannot reach the caller cannot establish its outcome.
-        _error("OUTPUT_UNAVAILABLE", arguments.command_name == "submit")
+        _error("OUTPUT_UNAVAILABLE", operation == "submit")
         # Avoid a second failed flush during interpreter shutdown.
         with open(os.devnull, "wb") as sink:
             os.dup2(sink.fileno(), sys.stdout.fileno())

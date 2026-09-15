@@ -1,0 +1,911 @@
+{
+  "pr_head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b",
+  "base": "4c434a67f26f92a29d45c78b87ab7e7f858ea780",
+  "first_tested_merge": "c1fed19c0f5eca0dfe997897dd8d8cec10b56139",
+  "scope": "Finite completed first hosted failures, source-publication recovery and five-workflow availability; no hosted recovery pass. Original 47-member packet unchanged. Three whitespace-bearing raw logs use lossless base64 text storage; all other member bodies are exact raw text.",
+  "members": [
+    {
+      "path": "operations/10-push-draft.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/10-push-draft.json",
+      "bytes": 1205,
+      "sha256": "e576eb9fdf376bc0a854a30d9cceb2463dabf145094f659146083bf6c26a8f81"
+    },
+    {
+      "path": "operations/10-push-draft.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/10-push-draft.stdout",
+      "bytes": 109,
+      "sha256": "9c0ba03b8ad1f7359589c9c30b07c07ce87f9eb4ad23916817f1563aeb326c08"
+    },
+    {
+      "path": "operations/10-push-draft.stderr.base64.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/10-push-draft.stderr",
+      "bytes": 503,
+      "sha256": "64dc47ec5243d82941829e85afebb163f691fa5ea24c17d83129d5746b856e8f",
+      "original_bytes": 370,
+      "original_sha256": "18210680a9b1ba57b582774071d0585bf2b3860b97759dee93257ab76e9aa4d5",
+      "encoding": "base64"
+    },
+    {
+      "path": "operations/11-create-draft.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/11-create-draft.json",
+      "bytes": 1441,
+      "sha256": "76012a76a8613deef6f4cf45466e777cf5abfa6a9ea9c695b2078143d55fba20"
+    },
+    {
+      "path": "operations/11-create-draft.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/11-create-draft.stdout",
+      "bytes": 47,
+      "sha256": "ebc6448133bf3323966c6d0a02ad420a8570f92b21fe13fcbde90d4fcf7da3b6"
+    },
+    {
+      "path": "operations/11-create-draft.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/11-create-draft.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/12-pr-initial.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/12-pr-initial.json",
+      "bytes": 1165,
+      "sha256": "6d71c0efadbe0cf8fc3f19f35c155a7085f3d124d72ae3713d87460fd2c7b834"
+    },
+    {
+      "path": "operations/12-pr-initial.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/12-pr-initial.stdout",
+      "bytes": 18627,
+      "sha256": "c6cf660fc2bea9f181f63c24d63cb282d202d19c90c8506e742263e292df4be0"
+    },
+    {
+      "path": "operations/12-pr-initial.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/12-pr-initial.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/13-runs-initial.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/13-runs-initial.json",
+      "bytes": 1253,
+      "sha256": "c8856bc59226139af0a68e722aef72c9ed8aac84a83a90a8e11cb133dae3dfb0"
+    },
+    {
+      "path": "operations/13-runs-initial.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/13-runs-initial.stdout",
+      "bytes": 25325,
+      "sha256": "5b08dbed66f7191742f86ed1bdd6fbc3cc55c7c2efe9faad6f73e05bb21a3f9c"
+    },
+    {
+      "path": "operations/13-runs-initial.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/13-runs-initial.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/14-proto-jobs-initial.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/14-proto-jobs-initial.json",
+      "bytes": 1211,
+      "sha256": "ba9946c93d817e8d56dd8ad96e03936c73d3bd79b0668a0ee45217515b30c3d9"
+    },
+    {
+      "path": "operations/14-proto-jobs-initial.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/14-proto-jobs-initial.stdout",
+      "bytes": 2274,
+      "sha256": "adb8a665cfcad03be3d43ffa897a86fa9bb732213a6a6f927b0c0c9b7d43ccd3"
+    },
+    {
+      "path": "operations/14-proto-jobs-initial.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/14-proto-jobs-initial.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/15-conformance-jobs-initial.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/15-conformance-jobs-initial.json",
+      "bytes": 1223,
+      "sha256": "9ba1562229891afeb136987f5cb8c69ad05bdfcdd3399bd37141ad375e7e33f5"
+    },
+    {
+      "path": "operations/15-conformance-jobs-initial.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/15-conformance-jobs-initial.stdout",
+      "bytes": 2250,
+      "sha256": "131e0edccc2cb5785e4b790157f801383f9816d8a35e0f0de6e6b32e0083133b"
+    },
+    {
+      "path": "operations/15-conformance-jobs-initial.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/15-conformance-jobs-initial.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/16-proto-jobs-bootstrap.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/16-proto-jobs-bootstrap.json",
+      "bytes": 1215,
+      "sha256": "297d81da40bf5085103375d78b132b4a15219c558f7aca3bf1cb27533305a9c7"
+    },
+    {
+      "path": "operations/16-proto-jobs-bootstrap.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/16-proto-jobs-bootstrap.stdout",
+      "bytes": 2642,
+      "sha256": "3ad0f20da6779ad900a76a2f744d9f4805c31173ba9aee3a4430c7a84112caaf"
+    },
+    {
+      "path": "operations/16-proto-jobs-bootstrap.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/16-proto-jobs-bootstrap.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/17-conformance-jobs-bootstrap.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/17-conformance-jobs-bootstrap.json",
+      "bytes": 1227,
+      "sha256": "df8274be8de8c304d3ac4fa284eb40a6a2bbe95e5b45f41890874bd2e6442662"
+    },
+    {
+      "path": "operations/17-conformance-jobs-bootstrap.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/17-conformance-jobs-bootstrap.stdout",
+      "bytes": 2661,
+      "sha256": "f0c2dca823e2e601ca5686db716b77be6a567c59a31a5c1b2fb48f17777ac3ed"
+    },
+    {
+      "path": "operations/17-conformance-jobs-bootstrap.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/17-conformance-jobs-bootstrap.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/18-proto-job-log.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/18-proto-job-log.json",
+      "bytes": 1191,
+      "sha256": "410ed4850d7943c3de02746ebc4eecd92b5d9a7689e878f2986920fd764a4297"
+    },
+    {
+      "path": "operations/18-proto-job-log.stdout.base64.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/18-proto-job-log.stdout",
+      "bytes": 106897,
+      "sha256": "5979331bd934566b83e25e757f7e596082fca709ffc268b2c769abca2ba7d274",
+      "original_bytes": 79129,
+      "original_sha256": "46c8e56dce67efb5e0e015bc0920db05531fc9d9f07818bb4bc5df950d129daf",
+      "encoding": "base64"
+    },
+    {
+      "path": "operations/18-proto-job-log.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/18-proto-job-log.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/19-conformance-job-log.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/19-conformance-job-log.json",
+      "bytes": 1204,
+      "sha256": "73b4b91391f84cdf5fe01cc641506923025fc4f347a8ae1677291f2ed5efe1a4"
+    },
+    {
+      "path": "operations/19-conformance-job-log.stdout.base64.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/19-conformance-job-log.stdout",
+      "bytes": 105215,
+      "sha256": "d149e5935b396c0f34636cd8630e2e1dc11db648ec7140bde89d9a4c6431a8f2",
+      "original_bytes": 77885,
+      "original_sha256": "6a234cf35cb81aa56d87c120a025c159dd3f110f11b3d30e9666dbf38a6b7f01",
+      "encoding": "base64"
+    },
+    {
+      "path": "operations/19-conformance-job-log.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/19-conformance-job-log.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/20-source-publication-audit.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/20-source-publication-audit.json",
+      "bytes": 1206,
+      "sha256": "cac3cd581a4a956bd77a74628aa5c3655767742b41cf531d88f730ab29e219c1"
+    },
+    {
+      "path": "operations/20-source-publication-audit.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/20-source-publication-audit.stdout",
+      "bytes": 297,
+      "sha256": "75afc13dbbc7cb75c69152d87239e4dd27ecb244c0a6e919e47a1c0167b30aae"
+    },
+    {
+      "path": "operations/20-source-publication-audit.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/20-source-publication-audit.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/21-local-object-complete-static.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/21-local-object-complete-static.json",
+      "bytes": 1184,
+      "sha256": "34f070fb60ac9070ff290f33b66b006ea766f7fb39b398d925572d7204ea6907"
+    },
+    {
+      "path": "operations/21-local-object-complete-static.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/21-local-object-complete-static.stdout",
+      "bytes": 39,
+      "sha256": "6968627579976dc5a59380426918ec9654312955aab30df10b6173f3d92b716d"
+    },
+    {
+      "path": "operations/21-local-object-complete-static.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/21-local-object-complete-static.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/22-proto-run-terminal.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/22-proto-run-terminal.json",
+      "bytes": 1207,
+      "sha256": "7f433d84f34a387c110914e533089e65b14dd880860c2fb8cbef8a5530278759"
+    },
+    {
+      "path": "operations/22-proto-run-terminal.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/22-proto-run-terminal.stdout",
+      "bytes": 12663,
+      "sha256": "cce3616ac5cb2c653ed17980d3026f4cb070039e4538d7cea56387a288ef5ed1"
+    },
+    {
+      "path": "operations/22-proto-run-terminal.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/22-proto-run-terminal.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/23-conformance-run-terminal.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/23-conformance-run-terminal.json",
+      "bytes": 1219,
+      "sha256": "42961dafc7918cafe493a046af807e21d2362ec3a86792e663eb5c76eb0a255f"
+    },
+    {
+      "path": "operations/23-conformance-run-terminal.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/23-conformance-run-terminal.stdout",
+      "bytes": 12675,
+      "sha256": "8367b9e25aa5969e77119c5ed621942ffd85c52e98a5c6f2e8a221e4b048f56d"
+    },
+    {
+      "path": "operations/23-conformance-run-terminal.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/23-conformance-run-terminal.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review-and-audit/source-publication-audit.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/source-publication-audit.json",
+      "bytes": 25402,
+      "sha256": "7ed53cfaedf51a2d390fd399ff30630368f1ccc47b50adcec5fe655df9312dd1"
+    },
+    {
+      "path": "review-and-audit/ops.py.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/ops.py",
+      "bytes": 2165,
+      "sha256": "1515f178f9c55c67657cd5d3a03efc481f66bd33540cd61fe8392938dfd7bc7e"
+    },
+    {
+      "path": "review-and-audit/FINAL_SPEC.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/FINAL_SPEC.md",
+      "bytes": 2325,
+      "sha256": "ae3231145ae480c168e993570bdab43ec8f4986cf689c1d7e50c0ddda9b1dfa6"
+    },
+    {
+      "path": "review-and-audit/FINAL_SPEC.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/FINAL_SPEC.json",
+      "bytes": 33195,
+      "sha256": "de8525a6bdb099d6105f2fcb94f9e5ad01822857a9c48ce215dcd3b332f74a36"
+    },
+    {
+      "path": "review-and-audit/FINAL_SPEC.inspection.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/FINAL_SPEC.inspection.json",
+      "bytes": 38841,
+      "sha256": "d0b760f31da6873596dc8c0daae40856a24c48a556feecb7e580ce0b03623b8d"
+    },
+    {
+      "path": "review-and-audit/FINAL_STANDARDS.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/FINAL_STANDARDS.md",
+      "bytes": 2531,
+      "sha256": "382deb18c7864a7debf60af18feaa553edd3f318a75101059ff593d8d08fdb4b"
+    },
+    {
+      "path": "review-and-audit/FINAL_STANDARDS.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/FINAL_STANDARDS.json",
+      "bytes": 24707,
+      "sha256": "330a8732434031fe21879b647679448e097082b6ed6626d2fbe5ba3000463c07"
+    },
+    {
+      "path": "review-and-audit/final-standards-packet-readback.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/final-standards-packet-readback.json",
+      "bytes": 29809,
+      "sha256": "1afd2528ff9fee0929b5233e93d65b1baf8d1643955747691ce9059f17cfad64"
+    },
+    {
+      "path": "review-and-audit/remaining-workflow-preflight.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/remaining-workflow-preflight.md",
+      "bytes": 5172,
+      "sha256": "164e9f1d0190caa4c35b535bb4ad0475ca4cf7d7bccc152fba585d42af0557e6"
+    },
+    {
+      "path": "correction/01-index-format.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/01-index-format.json",
+      "bytes": 511,
+      "sha256": "ddab8f59277d04342965519481e07ecfd2078c9deae2576188bedb3685f59135"
+    },
+    {
+      "path": "correction/01-index-format.log.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/01-index-format.log",
+      "bytes": 87,
+      "sha256": "8f2c83a727c023996ac629fb2005a98d374357c6ce2f10bf7e5b00c2d92c5dc6"
+    },
+    {
+      "path": "correction/02-format-check.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/02-format-check.json",
+      "bytes": 511,
+      "sha256": "5f431d2844f7ea254849eb77b00921fa0e7df0234e5b665e80f8095c5eb23880"
+    },
+    {
+      "path": "correction/02-format-check.log.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/02-format-check.log",
+      "bytes": 66,
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20"
+    },
+    {
+      "path": "correction/03-links.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/03-links.json",
+      "bytes": 27608,
+      "sha256": "42cfc4362908ace67fbbff8032f186cec3543a644711b1edf366cad8e2f7a14f"
+    },
+    {
+      "path": "correction/03-links.log.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/03-links.log",
+      "bytes": 50,
+      "sha256": "2bd703b6bf783f6aafe067a609ce4899f1cc80742a044cfcd810713032cf32b6"
+    },
+    {
+      "path": "correction/04-secrets.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/04-secrets.json",
+      "bytes": 32672,
+      "sha256": "e57049a691581ca9093332228a36d30b0a2ee55fc2acd91d4290e880e7083498"
+    },
+    {
+      "path": "correction/04-secrets.log.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/04-secrets.log",
+      "bytes": 60,
+      "sha256": "48cf8f8d676e577c1e79398d282ab66673350491cb8d286a578a09557a8cd705"
+    },
+    {
+      "path": "correction/05-dco.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/05-dco.json",
+      "bytes": 479,
+      "sha256": "3f3f01b7237229a42017e6944769687b7268c0909ed6d20d922a8f192b3856c3"
+    },
+    {
+      "path": "correction/05-dco.log.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/05-dco.log",
+      "bytes": 104,
+      "sha256": "d428a7fc890823d911c3a0b5478ff3e00462f9f6a7b19b2a84d0d04c69c9d51b"
+    },
+    {
+      "path": "correction/freeze.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/freeze.json",
+      "bytes": 627,
+      "sha256": "2353af118b7e541eef75056b97de1302d26be19ba61bc43818396917bbbaa804"
+    },
+    {
+      "path": "correction/formatter-surface.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/formatter-surface.json",
+      "bytes": 297,
+      "sha256": "42b7bb45dcc905269fb51b701b0d67083d813ae539e9b8c605920193888764bd"
+    },
+    {
+      "path": "correction/renames.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/format-storage-correction/renames.json",
+      "bytes": 5084,
+      "sha256": "b578b20a0f2743002b6cfb6e6b757247a9ee15130b32f21584d0c821b560518e"
+    },
+    {
+      "path": "recovery/01-clone.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/01-clone.json",
+      "bytes": 808,
+      "sha256": "b3134d0bc3756f66fac58838c30858319996b3ff1ecfc26d9af50ad6e7fac0ea"
+    },
+    {
+      "path": "recovery/01-clone.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/01-clone.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/01-clone.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/01-clone.stderr",
+      "bytes": 162,
+      "sha256": "58b53b6923cb51a9e6bd246df93e7edb784e7bc569d60d02b965df93ce4c8808"
+    },
+    {
+      "path": "recovery/08-clone-authenticated.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/08-clone-authenticated.json",
+      "bytes": 947,
+      "sha256": "6a26fda82ee0a728e4537e41089a0bc6c41a2614d80890281aecfaa9a73d3157"
+    },
+    {
+      "path": "recovery/08-clone-authenticated.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/08-clone-authenticated.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/08-clone-authenticated.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/08-clone-authenticated.stderr",
+      "bytes": 83,
+      "sha256": "74a82a9e31fcb1b29902704f33e864fda9cf51c17077f68bc2d115408f689706"
+    },
+    {
+      "path": "recovery/09-checkout.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/09-checkout.json",
+      "bytes": 744,
+      "sha256": "7099220bead4a7984ec201acf19163165ea18027e11504696a925348df355549"
+    },
+    {
+      "path": "recovery/09-checkout.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/09-checkout.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/09-checkout.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/09-checkout.stderr",
+      "bytes": 83,
+      "sha256": "a14486fa566509802e9f140522b3a6a825f90ee9a52e882e8ea541039440bde2"
+    },
+    {
+      "path": "recovery/10-missing-object.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/10-missing-object.json",
+      "bytes": 754,
+      "sha256": "0ce86bd700d507d0250ac02125ef026821faaa0783cef7879a50908f4141ba4d"
+    },
+    {
+      "path": "recovery/10-missing-object.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/10-missing-object.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/10-missing-object.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/10-missing-object.stderr",
+      "bytes": 47,
+      "sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+    },
+    {
+      "path": "recovery/11-missing-object.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/11-missing-object.json",
+      "bytes": 754,
+      "sha256": "325656702adae9f0dc2b465d16b412b40dc436bfca18f45ddc955c397bcff115"
+    },
+    {
+      "path": "recovery/11-missing-object.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/11-missing-object.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/11-missing-object.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/11-missing-object.stderr",
+      "bytes": 47,
+      "sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+    },
+    {
+      "path": "recovery/12-missing-object.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/12-missing-object.json",
+      "bytes": 754,
+      "sha256": "70f45c363177301ddc65242fcd8aff062990c16b0186d0bfa9152b387aa9da8b"
+    },
+    {
+      "path": "recovery/12-missing-object.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/12-missing-object.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/12-missing-object.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/12-missing-object.stderr",
+      "bytes": 47,
+      "sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+    },
+    {
+      "path": "recovery/13-missing-object.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/13-missing-object.json",
+      "bytes": 754,
+      "sha256": "b40f91d2a66b4ea05f4ca61459dcaf4035fa12b36fcb0afc35f50844ca943642"
+    },
+    {
+      "path": "recovery/13-missing-object.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/13-missing-object.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/13-missing-object.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/13-missing-object.stderr",
+      "bytes": 47,
+      "sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+    },
+    {
+      "path": "recovery/14-static-red.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/14-static-red.json",
+      "bytes": 797,
+      "sha256": "dd8d31c4b82cbc5054b9e950c07186657df723f1cc62291f14bb54c6c156d7ee"
+    },
+    {
+      "path": "recovery/14-static-red.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/14-static-red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/14-static-red.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/14-static-red.stderr",
+      "bytes": 1032,
+      "sha256": "b282baac24c1471b6f7c1edc3e98889d6db19c71ec6b8965456d0e782c0eba4d"
+    },
+    {
+      "path": "recovery/15-local-object-fetch.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/15-local-object-fetch.json",
+      "bytes": 1334,
+      "sha256": "bdb3bd705e6ff82141ead5879f4c7eb7957b3c6c342d8e5d3bc26661102ed043"
+    },
+    {
+      "path": "recovery/15-local-object-fetch.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/15-local-object-fetch.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/15-local-object-fetch.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/15-local-object-fetch.stderr",
+      "bytes": 343,
+      "sha256": "8dd7dcf57157081d6cfe92402511590b6a043cee17a9541a2283d4a375c6bd95"
+    },
+    {
+      "path": "recovery/16-static-candidate-green.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/16-static-candidate-green.json",
+      "bytes": 1206,
+      "sha256": "d14380c01cea514c80b776e9b8f92ef0897fa2bd4e3403b6068580eed4668598"
+    },
+    {
+      "path": "recovery/16-static-candidate-green.stdout.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/16-static-candidate-green.stdout",
+      "bytes": 39,
+      "sha256": "6968627579976dc5a59380426918ec9654312955aab30df10b6173f3d92b716d"
+    },
+    {
+      "path": "recovery/16-static-candidate-green.stderr.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/16-static-candidate-green.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recovery/reproduce.py.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/reproduce.py",
+      "bytes": 3012,
+      "sha256": "51936ce261b5c49d5d7ab63166a06fac2390960d744173d0c371d1978e6a1e7f"
+    },
+    {
+      "path": "recovery/reproduce-authenticated.py.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/reproduce-authenticated.py",
+      "bytes": 3121,
+      "sha256": "db990766b38d4f54497d72fb0d29b1241e0c9a5b257db14fc04d727a2a668c3c"
+    },
+    {
+      "path": "recovery/inject-local-candidate.py.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/inject-local-candidate.py",
+      "bytes": 2755,
+      "sha256": "9c4490172264dcda6943f1293bfca94a0b6f18038652f6c5d978e935ab7b4c68"
+    },
+    {
+      "path": "recovery/clone-identity.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/clone-identity.json",
+      "bytes": 899,
+      "sha256": "7761b1c88124e3dee9298c99a188fd0aa16552d4dcc7524b1565860f503b1fec"
+    },
+    {
+      "path": "recovery/after.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/after.json",
+      "bytes": 123,
+      "sha256": "1d2a5722047f25d68f26ff3a158a405d8b6d55bed06800a101764bc0e4b40ea7"
+    },
+    {
+      "path": "recovery/candidate-object-identities.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/candidate-object-identities.json",
+      "bytes": 1264,
+      "sha256": "40f50291371a711a0eff5e2257f49efeb6f4fb1dbb23fd2f0d3622820adbaefd"
+    },
+    {
+      "path": "recovery/diagnosis.md.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/diagnosis.md",
+      "bytes": 4010,
+      "sha256": "97bac699a44c7624cbe03f39b0a96e57815cc5e3cd6710fd0b006e6ccc6032bd"
+    },
+    {
+      "path": "recovery/diagnosis-before-injection.md.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/diagnosis-before-injection.md",
+      "bytes": 2469,
+      "sha256": "6d5d39e6506269c8d5705183757a36d3c50e13e53a9ea165b3e1977a96240216"
+    },
+    {
+      "path": "recovery/diagnosis-parser-setup.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/diagnosis-parser-setup.txt",
+      "bytes": 320,
+      "sha256": "34b62026d12d314ba7a6837e8dc09f42e15a7fb6bc83854b74b7220ddeff830f"
+    },
+    {
+      "path": "recovery/recovery-handoff.json.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/recovery-handoff.json",
+      "bytes": 439,
+      "sha256": "c169db5a059b5411d7a2fc1f85a81da1f8b7e28f046ae503aa6bb1088e4dd40f"
+    },
+    {
+      "path": "recovery/241906bf970f144ce331ec6c90afb6473d8d87f6.commit.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/241906bf970f144ce331ec6c90afb6473d8d87f6.commit.txt",
+      "bytes": 327,
+      "sha256": "01184e22a9fe27ec29b08abdf2eada79929c79a454f59fb1723fc6217bdbd075"
+    },
+    {
+      "path": "recovery/0f7db102ff509a89478af6d43a5577ac8606c639.commit.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/0f7db102ff509a89478af6d43a5577ac8606c639.commit.txt",
+      "bytes": 320,
+      "sha256": "0779310422de0e63105fee088b4b9aed4875f30ee9884d5389220611f726b780"
+    },
+    {
+      "path": "recovery/44835b3be305664525a8da4e8380d34dd00967bf.commit.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/44835b3be305664525a8da4e8380d34dd00967bf.commit.txt",
+      "bytes": 327,
+      "sha256": "114d1101cdc5dbbda6b325d0ba74ce97befc6c40f93f9db6f1208e2f3eaebce8"
+    },
+    {
+      "path": "recovery/5257b1a20bf2936cec07a28a135046fc19b44bc5.commit.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/5257b1a20bf2936cec07a28a135046fc19b44bc5.commit.txt",
+      "bytes": 329,
+      "sha256": "21510fa2f5e7786a683f8b87690388b0a83740265fa9dc924f18844705eda269"
+    },
+    {
+      "path": "recovery-checked-source/tests/container_digests.py.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/independent-github-clone/tests/container_digests.py",
+      "bytes": 122467,
+      "sha256": "ddac6db92c9eeec38195f3f74e2d9cce279b5ab37da5d6e7739e1f9f44ec8fa4"
+    },
+    {
+      "path": "recovery-checked-source/scripts/dockerfile_contract.py.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/independent-github-clone/scripts/dockerfile_contract.py",
+      "bytes": 1777,
+      "sha256": "c3d5edd7a8957332442dc1d202f23934a125008299065397a2f746855c226c55"
+    },
+    {
+      "path": "recovery-checked-source/scripts/versions_lock.py.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/independent-github-clone/scripts/versions_lock.py",
+      "bytes": 2656,
+      "sha256": "2d0148d87e5e27382702f607ff465798a7779293cb4b53c527a75d14e59d752b"
+    },
+    {
+      "path": "recovery-checked-source/versions.lock.txt",
+      "source": "/tmp/engram-m1-source-recovery-20260912/independent-github-clone/versions.lock",
+      "bytes": 28999,
+      "sha256": "b22b8f5f4382ff2f173055cfdbc09fed1963c29adda0f4db57aee1cfd1f81781"
+    },
+    {
+      "path": "operations/24-evidence-tags-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/24-evidence-tags-before.json",
+      "bytes": 1411,
+      "sha256": "30fe052b78d6f7493f596b95c4d0e5c613b2605a2bd04dc640bbefd0c3bab026"
+    },
+    {
+      "path": "operations/24-evidence-tags-before.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/24-evidence-tags-before.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/24-evidence-tags-before.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/24-evidence-tags-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/25-publish-evidence-tags.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/25-publish-evidence-tags.json",
+      "bytes": 1590,
+      "sha256": "470b88e425cffae65871198357595d29da9211cb6172446d65a541240072a93c"
+    },
+    {
+      "path": "operations/25-publish-evidence-tags.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/25-publish-evidence-tags.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/25-publish-evidence-tags.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/25-publish-evidence-tags.stderr",
+      "bytes": 489,
+      "sha256": "1c6d4f159f9459d88f5b0bacab07ae5d0765864a90cea6b9e58e9efc5b1f5fad"
+    },
+    {
+      "path": "operations/26-evidence-tags-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/26-evidence-tags-after.json",
+      "bytes": 1412,
+      "sha256": "8eb1c70937eb34d099d33d00e07b85f08cfadbf4769c45c55a8beeaf7889e7dc"
+    },
+    {
+      "path": "operations/26-evidence-tags-after.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/26-evidence-tags-after.stdout",
+      "bytes": 388,
+      "sha256": "a5940242e0ead61c04ac7139fe40c9f106a318ecb1eebb09093bc21c5e1b7cdb"
+    },
+    {
+      "path": "operations/26-evidence-tags-after.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/26-evidence-tags-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/27-more-workflows-before.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/27-more-workflows-before.json",
+      "bytes": 1194,
+      "sha256": "8e61ce368aa5ca3e58887be1e73373c47b4f67c465b019f298d8af5cca518cbd"
+    },
+    {
+      "path": "operations/27-more-workflows-before.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/27-more-workflows-before.stdout",
+      "bytes": 4602,
+      "sha256": "512405737d75ae7ff9c097bdef655ab9c3f6c9ef34a56bd47346aae275ced127"
+    },
+    {
+      "path": "operations/27-more-workflows-before.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/27-more-workflows-before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/28-ci-quality-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/28-ci-quality-enable.json",
+      "bytes": 1227,
+      "sha256": "d6995e78f64ca2c27340debc7e36bfccb8181a6c9f40a11602c2350dafbfb3dc"
+    },
+    {
+      "path": "operations/28-ci-quality-enable.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/28-ci-quality-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/28-ci-quality-enable.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/28-ci-quality-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/29-database-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/29-database-enable.json",
+      "bytes": 1223,
+      "sha256": "25cfd1e4f9b0c5e69a800814b522a0cf1d5a067ee212a4e600bea0fab65fd25e"
+    },
+    {
+      "path": "operations/29-database-enable.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/29-database-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/29-database-enable.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/29-database-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/30-toolchain-enable.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/30-toolchain-enable.json",
+      "bytes": 1224,
+      "sha256": "7750ae4e734aaf9edc6ad56e50aa05ae02355f4bec0746336285a29227bebc14"
+    },
+    {
+      "path": "operations/30-toolchain-enable.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/30-toolchain-enable.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/30-toolchain-enable.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/30-toolchain-enable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/31-more-workflows-after.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/31-more-workflows-after.json",
+      "bytes": 1192,
+      "sha256": "1ac1db79ecfa8b38326de73430e1519c6bf9cc1ddaef21158511b88186b827c6"
+    },
+    {
+      "path": "operations/31-more-workflows-after.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/31-more-workflows-after.stdout",
+      "bytes": 4569,
+      "sha256": "f52e5fed7437a7c5c4d22a34d00d0eb12073408102e6cfaba9453e00638bafeb"
+    },
+    {
+      "path": "operations/31-more-workflows-after.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/31-more-workflows-after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/32-token-after-more.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/32-token-after-more.json",
+      "bytes": 1193,
+      "sha256": "e50ecc1f4ab79240d8123236bf84ea32d7892cc83d58eae243d39dbf889bdb2a"
+    },
+    {
+      "path": "operations/32-token-after-more.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/32-token-after-more.stdout",
+      "bytes": 80,
+      "sha256": "f6e178fc1e56cf43900da383f85398b61de9ae61c6b8433116c1856605745924"
+    },
+    {
+      "path": "operations/32-token-after-more.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/32-token-after-more.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "operations/33-permissions-after-more.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/33-permissions-after-more.json",
+      "bytes": 1196,
+      "sha256": "9befba69e6d7111e58b624667a429eab5b71a80b2fe98fc27f4c07d942e6d290"
+    },
+    {
+      "path": "operations/33-permissions-after-more.stdout.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/33-permissions-after-more.stdout",
+      "bytes": 69,
+      "sha256": "0bffee97e4ad52676c0127aacb5b4b304a2675f5c524de641acf1326e0b0e857"
+    },
+    {
+      "path": "operations/33-permissions-after-more.stderr.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/operations/33-permissions-after-more.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "review-and-audit/recovery-enablement-verification.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/recovery-enablement-verification.json",
+      "bytes": 2957,
+      "sha256": "9fc1915f5cba3271177247c3900ba3816fff26a5a69f87a7385014a69f9c7273"
+    },
+    {
+      "path": "review-and-audit/provenance-recovery-review.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/provenance-recovery-review.md",
+      "bytes": 2701,
+      "sha256": "3e156e0686e6d3518b7e7c57ad56ddd78218ea14ae0d733dd06731100cc372db"
+    },
+    {
+      "path": "review-and-audit/provenance-recovery-review.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/provenance-recovery-review.json",
+      "bytes": 16674,
+      "sha256": "c640c4144a8af52e1c96440c78bd86d61b6b556431bb73ae469d3b3cee14049e"
+    },
+    {
+      "path": "review-and-audit/provenance-recovery-readback.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/provenance-recovery-readback.json",
+      "bytes": 21719,
+      "sha256": "fa4a029de29409640902b9ab3524dded1e12e7c200f66487893ce891b15e0f19"
+    },
+    {
+      "path": "review-and-audit/followup-draft.md.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/followup-draft.md",
+      "bytes": 4257,
+      "sha256": "1f7774c5ae3ca65fc1c1f55f1583d79854356632a9e527628792fefa21b9505d"
+    },
+    {
+      "path": "review-and-audit/followup-artifact-selection.json.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/followup-artifact-selection.json",
+      "bytes": 30350,
+      "sha256": "5b9001785dca6f9d24747bb4c373d2e9764f6f0e1e2323232088317ed7f1a383"
+    },
+    {
+      "path": "review-and-audit/audit_recovery.py.txt",
+      "source": "/tmp/engram-m1-hosted-enable-20260912/audit_recovery.py",
+      "bytes": 3398,
+      "sha256": "989e531ed792ad03ff1879887729b97e77ece0d6087c5cca954fc8b46838891c"
+    }
+  ]
+}

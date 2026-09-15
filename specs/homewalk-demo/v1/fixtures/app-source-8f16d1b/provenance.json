@@ -1,0 +1,81 @@
+{
+  "producer_revision": "8f16d1ba6fe126491ec7607e3101cafb6a4f423d",
+  "publication_revision": "7c126f826e36498607db55e1b00cc17fc6546321",
+  "publication_url": "https://github.com/rohanparmar/Homewalk/tree/7c126f826e36498607db55e1b00cc17fc6546321/reports/engram-native-access-receipts/8f16d1b/publication",
+  "retention_authorization": "docs/campaigns/persistent-memory/APPROVALS.md",
+  "claims": "Original-byte interoperability input only. No current authority, physical capture, model accuracy, independent sensor roots or native binary execution is established by these tests. Unstated authorship/generation history and redistribution license remain UNKNOWN. Original historical times and unbounded uncertainty are retained.",
+  "files": [
+    {
+      "path": "capture.homewalk",
+      "bytes": 1717447,
+      "sha256": "dd072e70d9d0ab90618af406f9d69f21d51c837fed819c391df43acbcc0ea77d",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "session-manifest.json",
+      "bytes": 22258,
+      "sha256": "62e7c07c9c7b766c5113e5fbe789eb1380130ad44eb11a6920baf29359f76b6a",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "package-index.json",
+      "bytes": 44628,
+      "sha256": "c70f8f028e26eb94325c4bad69c86f99aaf66836c78dca106dab2e3293cea712",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "package-seal.json",
+      "bytes": 1294,
+      "sha256": "65fae224fa55b34972b256dd9f9faf50dbfdd317447f6488a59d244e9ef4a084",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "package-verification.json",
+      "bytes": 1095,
+      "sha256": "cf43da37179f0882516e449ee4bcf11e6e18783e2b112cfb3bde3b934d17d1e3",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "hash-tree.json",
+      "bytes": 65702,
+      "sha256": "c13bfc67e8c7a1c5d12b64342d1ce920b57f583c828dbdfc080ce2b264e9dda2",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "tree-verification.json",
+      "bytes": 13761,
+      "sha256": "6b5fe42d6525a7d11c40d99e41091e1aed8fc1cee8b46dff916d8feed3fd67bc",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "manifest-validation.json",
+      "bytes": 1739,
+      "sha256": "0d2b32e0d8fafd78f8e2542e2fc25452dfce43d526bdac036a5a195c5492c363",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "consent-export-receipt.json",
+      "bytes": 691,
+      "sha256": "d178ca9b746999974e017c75671178ee2bf98125e8cc15635edda0fd36f2bb77",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "privacy-export-receipt.json",
+      "bytes": 450,
+      "sha256": "fc2568e355691ebb1f85ec879bae2dcda21876c510cbf1dd0d300cc0d489610a",
+      "origin": "EXACT_HOMEWALK_PUBLICATION_BYTES"
+    },
+    {
+      "path": "historical-corpus.json",
+      "bytes": 2816,
+      "sha256": "5c45fb92671d6cac2d8eb1b05cded7b6d7d07d3a7d7c17620f6fca7680120299",
+      "origin": "ENGRAM_WRAPPER_ORIGINAL_HOMEWALK_RECORD_VALUES"
+    },
+    {
+      "path": "synthetic-assertion.binpb",
+      "bytes": 1388,
+      "sha256": "197d8b297ec684ee1339dcb8395c6a0c5e392ee6d52889850ee6525e87946313",
+      "origin": "ENGRAM_SYNTHETIC_REFERENCE_UUIDS_NOT_ADMITTED_SOURCE"
+    }
+  ]
+}

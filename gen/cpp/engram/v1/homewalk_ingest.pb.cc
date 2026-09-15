@@ -1600,7 +1600,7 @@ const char descriptor_table_protodef_engram_2fv1_2fhomewalk_5fingest_2eproto[] A
     "kCalibrationStatus\022+\n\'HOMEWALK_CALIBRATI"
     "ON_STATUS_UNSPECIFIED\020\000\022+\n\'HOMEWALK_CALI"
     "BRATION_STATUS_UNQUALIFIED\020\001\022*\n&HOMEWALK"
-    "_CALIBRATION_STATUS_CALIBRATED\020\002*\331\004\n\032Hom"
+    "_CALIBRATION_STATUS_CALIBRATED\020\002*\217\006\n\032Hom"
     "ewalkNativeDocumentRole\022-\n)HOMEWALK_NATI"
     "VE_DOCUMENT_ROLE_UNSPECIFIED\020\000\022)\n%HOMEWA"
     "LK_NATIVE_DOCUMENT_ROLE_ARCHIVE\020\001\0222\n.HOM"
@@ -1615,20 +1615,24 @@ const char descriptor_table_protodef_engram_2fv1_2fhomewalk_5fingest_2eproto[] A
     "WALK_NATIVE_DOCUMENT_ROLE_MANIFEST_VALID"
     "ATION_RECEIPT\020\010\0221\n-HOMEWALK_NATIVE_DOCUM"
     "ENT_ROLE_CONSENT_RECEIPT\020\t\0220\n,HOMEWALK_N"
-    "ATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT\020\n*\256\001\n"
-    "\034HomewalkNativeAuthentication\022.\n*HOMEWAL"
-    "K_NATIVE_AUTHENTICATION_UNSPECIFIED\020\000\0221\n"
-    "-HOMEWALK_NATIVE_AUTHENTICATION_NOT_CONF"
-    "IGURED\020\001\022+\n\'HOMEWALK_NATIVE_AUTHENTICATI"
-    "ON_VERIFIED\020\002*\251\002\n HomewalkNativeVerifica"
-    "tionAspect\0223\n/HOMEWALK_NATIVE_VERIFICATI"
-    "ON_ASPECT_UNSPECIFIED\020\000\0220\n,HOMEWALK_NATI"
-    "VE_VERIFICATION_ASPECT_MANIFEST\020\001\022-\n)HOM"
-    "EWALK_NATIVE_VERIFICATION_ASPECT_INDEX\020\002"
-    "\0227\n3HOMEWALK_NATIVE_VERIFICATION_ASPECT_"
-    "ARCHIVE_MEMBERS\020\003\0226\n2HOMEWALK_NATIVE_VER"
-    "IFICATION_ASPECT_FULL_HASH_TREE\020\004b\006proto"
-    "3"
+    "ATIVE_DOCUMENT_ROLE_EXPORT_RECEIPT\020\n\0228\n4"
+    "HOMEWALK_NATIVE_DOCUMENT_ROLE_PERSONAL_D"
+    "EVICE_POLICY\020\013\0228\n4HOMEWALK_NATIVE_DOCUME"
+    "NT_ROLE_PERSONAL_DEVICE_EXPORT\020\014\022@\n<HOME"
+    "WALK_NATIVE_DOCUMENT_ROLE_PERSONAL_DEVIC"
+    "E_PRIVACY_EXPORT\020\r*\256\001\n\034HomewalkNativeAut"
+    "hentication\022.\n*HOMEWALK_NATIVE_AUTHENTIC"
+    "ATION_UNSPECIFIED\020\000\0221\n-HOMEWALK_NATIVE_A"
+    "UTHENTICATION_NOT_CONFIGURED\020\001\022+\n\'HOMEWA"
+    "LK_NATIVE_AUTHENTICATION_VERIFIED\020\002*\251\002\n "
+    "HomewalkNativeVerificationAspect\0223\n/HOME"
+    "WALK_NATIVE_VERIFICATION_ASPECT_UNSPECIF"
+    "IED\020\000\0220\n,HOMEWALK_NATIVE_VERIFICATION_AS"
+    "PECT_MANIFEST\020\001\022-\n)HOMEWALK_NATIVE_VERIF"
+    "ICATION_ASPECT_INDEX\020\002\0227\n3HOMEWALK_NATIV"
+    "E_VERIFICATION_ASPECT_ARCHIVE_MEMBERS\020\003\022"
+    "6\n2HOMEWALK_NATIVE_VERIFICATION_ASPECT_F"
+    "ULL_HASH_TREE\020\004b\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_engram_2fv1_2fhomewalk_5fingest_2eproto_deps[2] = {
@@ -1639,7 +1643,7 @@ static ::absl::once_flag descriptor_table_engram_2fv1_2fhomewalk_5fingest_2eprot
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fv1_2fhomewalk_5fingest_2eproto = {
     false,
     false,
-    4441,
+    4623,
     descriptor_table_protodef_engram_2fv1_2fhomewalk_5fingest_2eproto,
     "engram/v1/homewalk_ingest.proto",
     &descriptor_table_engram_2fv1_2fhomewalk_5fingest_2eproto_once,
@@ -1667,7 +1671,7 @@ HomewalkNativeDocumentRole_descriptor() {
   return file_level_enum_descriptors_engram_2fv1_2fhomewalk_5fingest_2eproto[1];
 }
 PROTOBUF_CONSTINIT const uint32_t HomewalkNativeDocumentRole_internal_data_[] = {
-    720896u, 0u, };
+    917504u, 0u, };
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 HomewalkNativeAuthentication_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_engram_2fv1_2fhomewalk_5fingest_2eproto);

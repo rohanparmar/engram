@@ -23,6 +23,8 @@ mod native_startup;
 mod negative_receipts;
 #[path = "homewalk/current_consent_setup.rs"]
 mod setup;
+#[path = "homewalk/source_import.rs"]
+mod source_import;
 
 #[test]
 fn joined_package_retains_actual_consent_and_installation_bytes() {

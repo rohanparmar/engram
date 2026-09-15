@@ -1,0 +1,218 @@
+openapi: 3.1.0
+info:
+  title: Engram personal selected source evidence
+  version: 0.0.2-personal-source-evidence-unreleased
+  description:
+    Fresh selected-original-message reads require the explicitly installed personal receiving/v6
+    owner, a SOURCE_VERIFIED source-import/v2 receipt and independent current same-actor MemoryRead and
+    EvidenceRead grants. The approved personal policy has participant consent applicability NOT_REQUIRED.
+    Source authorization, controller binding, exact original bytes, revocation and retention remain required.
+    Metadata is not a future read permit, identity, teaching or qualified observation.
+x-engram-contract-version: engram.homewalk-source-evidence/v2
+x-engram-canonical-error-proto: proto/engram/v1/homewalk_demo.proto
+x-engram-implementation-status: LOCAL_PERSONAL_SOURCE_EVIDENCE_REVIEW_PENDING
+security:
+  - MemoryCapability: []
+    EvidenceCapability: []
+paths:
+  /v2/homewalk/source-imports/{import_id}/evidence/{event_id}/{reference_ordinal}:
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+      - $ref: "#/components/parameters/EventId"
+      - $ref: "#/components/parameters/Ordinal"
+      - $ref: "#/components/parameters/ContractVersion"
+    get:
+      operationId: getPersonalHomewalkSourceEvidenceMetadata
+      summary: Reopen selected original evidence and describe exact source coordinates
+      description:
+        Current capabilities and installed source policy are checked before path, contract
+        or body interpretation. The owner opens all required original material, checks the installed personal
+        policy and current source/catalog permission, constructs the bounded selected-message projection,
+        then repeats current checks before release. No catalog binding or import journal entry is created
+        or repaired by this read. Missing, hidden, other-version and non-SOURCE_VERIFIED imports or nonmember
+        selectors are refused. The metadata is not permission for a later MCAP request. Metadata is at
+        most 1048576 bytes. No query, content encoding or nonempty body is accepted. Body intake is bounded
+        at two seconds; the entire request including owner lock wait at thirty seconds.
+      responses:
+        "200":
+          description: Exact source coordinates and derived-container byte correlation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            Vary:
+              $ref: "#/components/headers/Vary"
+            X-Engram-Homewalk-Contract:
+              $ref: "#/components/headers/Contract"
+            X-Engram-Source-Import-Request-Sha256:
+              $ref: "#/components/headers/Sha256"
+            X-Engram-Source-Import-Receipt-Sha256:
+              $ref: "#/components/headers/Sha256"
+            X-Engram-Projection-Sha256:
+              $ref: "#/components/headers/Sha256"
+          content:
+            application/json:
+              schema:
+                $ref: ../config/schema/homewalk-source-evidence-v2.schema.json
+        "400":
+          $ref: "#/components/responses/Invalid"
+        "403":
+          $ref: "#/components/responses/Denied"
+        "408":
+          $ref: "#/components/responses/BodyDeadline"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/Limit"
+        "415":
+          $ref: "#/components/responses/Encoding"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v2/homewalk/source-imports/{import_id}/evidence/{event_id}/{reference_ordinal}/mcap:
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+      - $ref: "#/components/parameters/EventId"
+      - $ref: "#/components/parameters/Ordinal"
+      - $ref: "#/components/parameters/ContractVersion"
+    get:
+      operationId: readPersonalHomewalkSourceEvidenceMcap
+      summary: Retrieve a fresh authorized MCAP containing only selected original messages
+      description:
+        Performs the same complete fresh owner read as metadata. Returns a derived uncompressed
+        MCAP container with original selected payloads, schemas, channels, sequence and log/publish times.
+        It does not return the whole original artifact, unselected messages, attachments or metadata records.
+        Original whole-file SHA and original coordinates are supplied by metadata; the projection header
+        hashes these returned bytes. At most 256 selected messages and 67108864 output bytes are permitted.
+        Source indexing uses an explicit 67108864-byte file/record/decoded-chunk/total-decoded/message-byte
+        ceiling plus bounded record inventories. Installed source/material limits must independently pass.
+        Three projection workers retain their permits through cancellation. No streaming begins before
+        final owner checks and transaction completion. Request/body rules and thirty-second overall deadline
+        match metadata. A later refusal never permits cached fallback.
+      responses:
+        "200":
+          description: Bounded selected original messages in a derived MCAP container.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            Vary:
+              $ref: "#/components/headers/Vary"
+            X-Engram-Homewalk-Contract:
+              $ref: "#/components/headers/Contract"
+            X-Engram-Source-Import-Request-Sha256:
+              $ref: "#/components/headers/Sha256"
+            X-Engram-Source-Import-Receipt-Sha256:
+              $ref: "#/components/headers/Sha256"
+            X-Engram-Projection-Sha256:
+              $ref: "#/components/headers/Sha256"
+          content:
+            application/mcap:
+              schema:
+                type: string
+                format: binary
+                x-engram-maximum-octets: 67108864
+        "400":
+          $ref: "#/components/responses/Invalid"
+        "403":
+          $ref: "#/components/responses/Denied"
+        "408":
+          $ref: "#/components/responses/BodyDeadline"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/Limit"
+        "415":
+          $ref: "#/components/responses/Encoding"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    MemoryCapability:
+      type: apiKey
+      in: header
+      name: X-Engram-Memory-Capability
+    EvidenceCapability:
+      type: apiKey
+      in: header
+      name: X-Engram-Evidence-Capability
+  parameters:
+    ImportId:
+      name: import_id
+      in: path
+      required: true
+      schema:
+        $ref: ../config/schema/homewalk-source-evidence-v1.schema.json#/$defs/uuid
+    EventId:
+      name: event_id
+      in: path
+      required: true
+      schema:
+        $ref: ../config/schema/homewalk-source-evidence-v1.schema.json#/$defs/uuid
+    Ordinal:
+      name: reference_ordinal
+      in: path
+      required: true
+      schema:
+        $ref: ../config/schema/homewalk-source-evidence-v1.schema.json#/$defs/ordinal
+    ContractVersion:
+      name: X-Engram-Homewalk-Contract
+      in: header
+      required: true
+      schema:
+        const: engram.homewalk-source-evidence/v2
+  headers:
+    NoStore:
+      schema:
+        const: no-store
+    Vary:
+      schema:
+        const: X-Engram-Memory-Capability, X-Engram-Evidence-Capability
+    Contract:
+      schema:
+        const: engram.homewalk-source-evidence/v2
+    Sha256:
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+  responses:
+    Failure:
+      description:
+        Canonical value-free engram.v1.HomewalkFailure protobuf. Singleton private response
+        headers are required for failures as well as successful reads.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Vary:
+          $ref: "#/components/headers/Vary"
+      content:
+        application/x-protobuf:
+          schema:
+            type: string
+            format: binary
+            x-engram-message: engram.v1.HomewalkFailure
+            x-engram-maximum-octets: 1024
+    Invalid:
+      $ref: "#/components/responses/Failure"
+      description: INVALID_ARGUMENT or PROTOCOL_VERSION_MISMATCH/UNSUPPORTED_CONTRACT; retryable false.
+    Denied:
+      $ref: "#/components/responses/Failure"
+      description:
+        UNAUTHORIZED/UNTRUSTED_SOURCE; retryable false. Includes hidden/nonmember/unsupported
+        import, changed original evidence and current capability, personal-policy or source denial.
+    BodyDeadline:
+      $ref: "#/components/responses/Failure"
+      description: RETRYABLE/RUNTIME_UNAVAILABLE; retryable true. Two-second body intake exceeded.
+    Conflict:
+      $ref: "#/components/responses/Failure"
+      description: HASH_MISMATCH/DIGEST_CONFLICT; retryable false.
+    Limit:
+      $ref: "#/components/responses/Failure"
+      description:
+        INVALID_ARGUMENT/INVALID_ARGUMENT; retryable false. Source or selected-representation
+        bound exceeded.
+    Encoding:
+      $ref: "#/components/responses/Failure"
+      description: INVALID_ARGUMENT/INVALID_ARGUMENT; retryable false. Content encoding is unsupported.
+    Unavailable:
+      $ref: "#/components/responses/Failure"
+      description:
+        RETRYABLE/RUNTIME_UNAVAILABLE; retryable true. Required storage/originals/owner or
+        overall deadline unavailable.

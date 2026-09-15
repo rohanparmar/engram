@@ -5,8 +5,10 @@ info:
   description: >-
     Explicit one-entry receiving profile for a newly HUMAN-signed complete Event.
     Registration, admission, qualification and accepted memory are separate.
-    This route performs no native evidence I/O or Claim, Edge, identity, Belief,
-    consent-enrollment or physical effects. Old source routes remain unchanged.
+    The assertion-admission route performs no native evidence I/O or Claim,
+    Edge, identity, Belief, consent-enrollment or physical effects. A separate
+    opt-in native route consumes an already admitted assertion into the existing
+    canonical HUMAN Claim owner. Old source routes remain unchanged.
 x-engram-canonical-proto: proto/engram/v1/event.proto
 x-engram-canonical-payload: proto/engram/v1/homewalk_human_teaching.proto
 x-engram-contract-version: engram.homewalk-human-teaching-admission/v1
@@ -75,8 +77,81 @@ paths:
           $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/415
         "503":
           $ref: ./homewalk-sources-v1.openapi.yaml#/paths/~1v1~1homewalk~1sources/post/responses/503
+  /v1/homewalk/imports/{import_id}/human-teachings/{assertion_event_id}:
+    post:
+      operationId: appendNativeHumanTeachingClaim
+      description: >-
+        Explicit native receiver composition only. Consume an existing verified
+        import and separately admitted HUMAN assertion through the existing
+        canonical HUMAN normal_location Claim owner. The current BRIDGE/HUMAN
+        Import controller is checked before path or body interpretation, again
+        in the owner transaction and before commit. Body, query parameters and
+        content encoding are forbidden. Exact retries use the same import and
+        immutable assertion IDs; the assertion owner serializes one canonical
+        Claim and exact DERIVED_FROM evidence edges. Source/candidate, reviewed
+        identity, actual PLACE, current source policy and consent requirements
+        remain unchanged. Missing mappings or ineligible assertions refuse.
+        No request key, import receipt, Claim status, Belief or qualification
+        is upgraded. Success is canonical PROPOSED HUMAN append evidence only.
+      security:
+        - ImportCapability: []
+      parameters:
+        - in: header
+          name: X-Engram-Homewalk-Contract
+          required: true
+          schema:
+            const: engram.native-human-normal-location-claim/v1
+        - in: path
+          name: import_id
+          required: true
+          schema: &uuid7
+            type: string
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        - in: path
+          name: assertion_event_id
+          required: true
+          schema: *uuid7
+      responses:
+        "200":
+          description: Exact canonical append identity; repeat returns the same fields.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  [
+                    contract_version,
+                    import_id,
+                    assertion_event_id,
+                    claim_id,
+                    claim_status,
+                    proposer_type,
+                  ]
+                properties:
+                  contract_version:
+                    const: engram.native-human-normal-location-claim/v1
+                  import_id: *uuid7
+                  assertion_event_id: *uuid7
+                  claim_id: *uuid7
+                  claim_status:
+                    const: PROPOSED
+                  proposer_type:
+                    const: HUMAN
+        "400":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/InvalidRequest
+        "403":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Denied
+        "408":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/BodyDeadline
+        "409":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Conflict
+        "503":
+          $ref: ./homewalk-demo-v1.openapi.yaml#/components/responses/Unavailable
 components:
   securitySchemes:
+    ImportCapability:
+      $ref: ./homewalk-demo-v1.openapi.yaml#/components/securitySchemes/ImportCapability
     ReviewCapability:
       $ref: ./homewalk-sources-v1.openapi.yaml#/components/securitySchemes/ReviewCapability
 x-engram-response-headers:
