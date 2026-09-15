@@ -17605,3 +17605,46 @@ and audit path; no ignored copy is relabeled as executed and no runtime changes.
   Inspector copies whose shared source passes in the native-import binary;
   457 other ignored Rust pairs have direct passes in the same log. Command
   delivery is complete; conversational and joint LOOP-A/B remain NOT_RUN.
+
+## 2026-09-14 — E-05 full-gate infrastructure receipts
+
+Two supervised full attempts preserve clean source 97c3b776 before and after
+execution. The first ends exit 130 after 2,279.572 seconds when the owned Docker
+build stalls in the credential helper. A private anonymous client configuration
+builds the same public pinned image without modifying user credentials. The
+next full attempt ends exit 1 after 2,454.298 seconds: Docker VM kernel evidence
+identifies an out-of-memory kill of the exact projection-test PostgreSQL process,
+followed by dockerd. Both terminal receipts and log hashes are retained in the
+fresh-agent task report. A supported Desktop restart restores Docker, and the
+interrupted projection case passes unchanged in 0.29 seconds. No source fix,
+limit change, global cleanup or full-gate pass is inferred from that narrow
+recovery. PR #235 has been corrected from running to failed; full validation
+and joint LOOP-A/B acceptance remain open.
+
+## 2026-09-14 — E-05 repeated VM OOM and resource adjustment
+
+Clean 748152bf full validation ends exit 125 after 2,528.080 seconds, after 415
+regular site-ledger cases, two actual database-restart cases and 13 projection
+cases complete. Docker fails to start the next owned projection container; the
+guest kernel confirms another global OOM kill of dockerd. The task report
+retains the exact terminal receipt and kernel/log hashes. With no containers
+running, Docker Desktop's memory setting is raised from 8092 MiB to 16384 MiB
+through its supported UI and the VM restarts. The engine reports
+16,746,119,168 bytes of guest memory. Source, deadlines, stopped containers,
+volumes, credentials and other settings remain unchanged. Full validation will
+retry with this headroom; no root-cause repair, full PASS or joint acceptance
+is inferred from the resource change.
+
+## 2026-09-14 — E-05 terminal fresh-consumer full gate
+
+The full root test passes at clean a074e885 with the recorded 16384 MiB Docker
+setting: exit 0 after 3835.227 seconds, identical clean source before/after,
+and terminal Foundation completion. All 415 ordinary site-ledger cases, both
+actual database-restart cases, 35 projection cases, telemetry, four-language
+conformance and 256 property cases pass. The task report retains the command,
+terminal receipt and log SHA256
+`05f0646117b65781cb869ee6d470b7ab4a96d4045edf5633633be84a0a5167e7`,
+along with the optional persistent-demo integration skip and mise platform
+entry skips. Earlier infrastructure failures remain recorded. This pass
+validates the larger-memory environment, not an OOM root-cause repair,
+physical qualification, personal-profile acceptance or joint LOOP-A/B.
