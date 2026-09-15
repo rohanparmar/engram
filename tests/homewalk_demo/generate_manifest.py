@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "tests/homewalk_demo/test_personal_source_signing.py",
+    "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/signing.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/correction/same_adversarial.rs",
     "services/hub/tests/homewalk/native_mapping/current_identity/correction/same.rs",
     "python/engram/homewalk_identity_client.py",

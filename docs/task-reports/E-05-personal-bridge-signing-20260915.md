@@ -1,0 +1,84 @@
+# E-05: Public signing of the personal BRIDGE assertion
+
+Status: implementation candidate; final root checks, independent review and
+successor package publication remain required. Branch
+`task/E-05-personal-bridge-signing-20260915`, base
+`ad0a7c506c3a9aa3823aba8326e9c5b9f87620e2` (PR246).
+The user-assigned producer-to-memory objective authorizes this bounded repair
+while canonical M1-001/M1-002 and their task-graph dependencies remain TODO.
+Existing personal-profile approval and receiver authority requirements apply.
+
+Homewalk's [published reproducer](https://github.com/rohanparmar/Homewalk/tree/166d912e2bc3ef60a395abbd93481ec247bc7108/reports/engram-personal-sdk/signing-reproducer-20260915)
+decodes the supported personal assertion but gets `UNREGISTERED_SCHEMA` from
+the installed public Event signer. The exact personal registration already
+exists in `config/schema-registry/homewalk-personal-source-verification-v1-validator.json`
+and the Rust receiver. The Python bundled allowlist omitted that triple.
+
+The repair connects only that exact tuple to the existing closed
+`decode_personal_source_verification`. Invalid payloads become value-free
+`INVALID_PERSONAL_SOURCE_VERIFICATION`; unregistered triples remain rejected.
+Canonical wire, hashing, key validity, signatures and outer Event checks remain
+unchanged. There is no new protocol, encoder, policy, migration, generated file,
+key enrollment or dependency. The [shared public contract](../../specs/homewalk-demo/v1/native-import-client.md#personal-device-source-and-memory-operations)
+records the tuple, supported signing call and independent receiver prerequisites.
+
+Personal configured-receiver fixtures now construct an unsigned generated Event
+and use a fresh isolated installed Python SDK for admission, signing and
+verification. Exact unsigned outer content and payload are compared after
+removing integrity fields. The existing explicitly provisioned synthetic BRIDGE
+key signs; the real receiver authenticates its current policy and capability.
+The shared unsigned fixture builder also serves existing Rust signing fixtures.
+
+## Observed evidence
+
+The [51-file narrow archive](../campaigns/persistent-memory/evidence/personal-bridge-signing-narrow-20260915.tar.gz)
+and [manifest](../campaigns/persistent-memory/evidence/personal-bridge-signing-narrow-20260915.manifest.json)
+retain exact commands, terminal receipts, logs, source patch/new files, peer
+reproducer and cleanup checks. Every member was reopened and byte-compared.
+Archive SHA256 `195ec8f9e08811689af4bfc6c90e35541d08b8c0e47f30cc3bbfba6d7e162d9e`.
+
+- The new public signing test fails with `UNREGISTERED_SCHEMA` before the repair
+  and passes afterward. Five tests cover exact signing/content retention,
+  unregistered triples, mixed profiles, participant roles, authentication,
+  malformed/unknown/duplicate payload wire and preserved outer checks.
+- All fifteen personal Python cases pass in 7.110 seconds; log SHA256
+  `4432774bd65f43b732ec664467a717afb5d1b867cb4fee438d88ec5f789ab05a`.
+- The actual configured receiver, installed signer/client, original personal
+  export, HUMAN teaching, database outage/restart and current read revocations
+  pass in 107.409 seconds. Log SHA256
+  `f49027336eec0134e9a9b243e6ae20c9d5bc9b136ff0f9a741925e165811fd44`.
+  PostgreSQL postmaster time changed, connections were refused during outage,
+  and cluster 7685568345116287009/database OID 23490 remained unchanged without
+  reseeding. Fresh teaching/evidence reads succeeded; revoked reads returned 403
+  with no protected output, evidence artifact or canonical-row mutation.
+- The exact old b92435fd wheel was rebuilt with SHA256
+  `fd44c17ee8a67ce5d9666ae9d2a634a93dc57c0fd59b5cd3bb1db4ccc62ad2d4`.
+  The unedited Homewalk reproducer against that installed wheel and a clean
+  b92435fd source-only checkout exits1; stdout matches its published SHA256
+  `80517e085c2e2f68cdab6f6de9b577008bf7b723d73762033adaea2a610ad2a4`.
+  A first local wrapper attempt stopped before reproduction because it compared
+  `/tmp` with resolved `/private/tmp`; fixing only that wrapper path check
+  permits the unchanged reproduction. Both wrapper attempts are retained.
+- Root formatting passes in 4.506 seconds and manifest generation in 0.101.
+  Final root lint/test, both independent reviews and clean successor package
+  reproduction remain required at this checkpoint.
+
+The restart harness removed its exact owned container and named volume.
+Independent Docker reads confirmed both absent without fallback deletion.
+One temporary source-only b92435fd checkout and isolated interpreter support the
+unchanged peer reproduction; remove them after successor verification. They do
+not contain a separate build cache or database. Existing capture originals and
+unrelated Docker resources remain outside this cleanup.
+
+The previous clean ad0a7c50 full gate was deliberately superseded after 286.003
+seconds (exit143) to address this actual blocker before another long root run.
+Its terminal receipt is retained separately; it did not pass or create a test
+database. Clean ad0a7c50 lint had passed in 555.363 seconds. Final combined root
+validation belongs at the successor code pin.
+
+This proves a public signing/receiver path with original producer material and
+synthetic local actors. It does not establish Homewalk-owned joint acceptance,
+empirical qualification or a real participant teaching. The supported producer
+pair remains 3def75f/29ffae6. The refreshed 92632ec installation is separately
+unsupported; clock/frame/quality and model reports remain unavailable. HUMAN
+testimony stays PROPOSED and distinguishable from qualified observation.

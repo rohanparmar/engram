@@ -742,7 +742,7 @@
     },
     {
       "path": "python/engram/crypto.py",
-      "sha256": "4dfe1eee084d0d9703da1e8ae3a2810466238c7c784aaad45190dcf4cbdbc8eb"
+      "sha256": "0358d1347f155ae84b30b61ad06d259aa762f46cd481f5b586d2b59e9add6a3a"
     },
     {
       "path": "python/engram/homewalk_client.py",
@@ -826,7 +826,7 @@
     },
     {
       "path": "sdk/python/native-import/README.md",
-      "sha256": "c06982d61af3a4f6501e4c6a4bd8196ee3a7fdd55fc475aeadc4fe6179834173"
+      "sha256": "2407d385d10a464587ec3214d6f5191f0df433dc75e779d500d39d8e3e233686"
     },
     {
       "path": "sdk/python/native-import/pyproject.toml",
@@ -1414,7 +1414,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_import_fixture.rs",
-      "sha256": "fe29cf4b5ac1bca66b794372f44dd09a0f9446d93b5bb70fc7b0bd8f1143268e"
+      "sha256": "cba5164bd1414ff7c5b298f197fd1b9d66f7c9f712e438affbb08b64f7fb51cd"
     },
     {
       "path": "services/hub/tests/homewalk/native_mapping.rs",
@@ -1606,11 +1606,11 @@
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal.rs",
-      "sha256": "a87945f476cfdfc5300154e102d088e9b76d0bbe7577ee62db7bfd9b8f69789a"
+      "sha256": "4629802539ca6df421211dd311699e463481b2055a03e7294681c26fa8f1d4ed"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction.rs",
-      "sha256": "df2fea481b902bbf5735b77f9a143b8156e72816b1b981b2f27fd1ac94b17222"
+      "sha256": "1d67cf8eda1ce040f9b77a6edb196f64f27ac4c48b3ecacf4a70bbd0bc964db6"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/authorization.rs",
@@ -1627,6 +1627,10 @@
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/correction/refusals.rs",
       "sha256": "4697e699ca272fde86e35aadce10a1896383b36ca86b642db48bae08a19100d7"
+    },
+    {
+      "path": "services/hub/tests/homewalk/native_startup/source_import/image_teaching/personal/signing.rs",
+      "sha256": "a62732450475b984a0b9aa38428f2d9d93270998b38044aa0ff8659012608691"
     },
     {
       "path": "services/hub/tests/homewalk/native_startup/source_import/original.rs",
@@ -2206,7 +2210,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "871489486236ebf6c2ce0bcfa70d83529bddbf875535f57af8522a2ccc7a08ef"
+      "sha256": "33982a038ff34b7f03d7f58c0643b137cda1381327e007007c5795df1c31929f"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",
@@ -2322,7 +2326,7 @@
     },
     {
       "path": "tests/homewalk_demo/generate_manifest.py",
-      "sha256": "539cff29f37372c858e357bc36559a74edf71e1b260f9fb18dcc1f2abf5b55df"
+      "sha256": "5279c082a962e7f7f288880da79fe0f5e59fee53aa61fe8a58fb6d8792e96b57"
     },
     {
       "path": "tests/homewalk_demo/generate_model_bindings.py",
@@ -2635,6 +2639,10 @@
     {
       "path": "tests/homewalk_demo/test_personal_source_import.py",
       "sha256": "a21c156a6e14597718fa239a2158ba1e02da1613622ff4969d9a3fc8e7fbf95c"
+    },
+    {
+      "path": "tests/homewalk_demo/test_personal_source_signing.py",
+      "sha256": "8f9a25d9bc2b91a53a481f3cccf2cdd6558c38d3fadd03d3312e300ff7451372"
     },
     {
       "path": "tests/homewalk_demo/test_source_evidence_client.py",

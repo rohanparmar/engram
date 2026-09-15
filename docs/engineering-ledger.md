@@ -17204,3 +17204,29 @@ or assertion is weakened. The verified 32-file preparation archive preserves all
 nine terminal runs, both reviews and the exact repair, SHA256
 12a59f5fd97b391d9eede9371a6e18d337ac200c64bb115e108df710fc3c9cbb.
 Final clean root lint/test, follow-up review and publication remain required.
+
+### 2026-09-15 — Personal BRIDGE public signing repair
+
+Homewalk publication 166d912e supplies a minimal installed-SDK failure for the
+already registered personal source-verification triple. The exact old b92435fd
+wheel is reproduced byte-for-byte; the unchanged peer script exits 1 with the
+same UNREGISTERED_SCHEMA stdout SHA 80517e08. A new local signing test reproduces
+that error. Connecting the exact Python allowlist entry to the existing closed
+personal decoder makes signing pass while malformed payloads, mixed profiles,
+unregistered schemas and invalid outer wire remain refused. No schema, encoder,
+source policy, capability, key enrollment or qualification rule changes.
+
+Fifteen personal Python cases pass in 7.110 seconds. The configured receiver now
+uses the installed public Python signer for its BRIDGE assertion. The original
+personal export, independent synthetic HUMAN teaching, fresh SDK reads, actual
+PostgreSQL outage/restart without reseeding and current read revocations pass
+in 107.409 seconds. Its owned container and volume are independently confirmed
+absent after normal cleanup. The 51-file verified narrow archive SHA256 is
+195ec8f9e08811689af4bfc6c90e35541d08b8c0e47f30cc3bbfba6d7e162d9e;
+E-05-personal-bridge-signing-20260915.md records precise evidence boundaries.
+
+Clean ad0a7c50 root lint passed in 555.363 seconds; its full suite was deliberately
+superseded after 286.003 seconds with exit 143 for this newly reported integration
+blocker. Final combined root gates, independent signing reviews and clean SDK
+publication remain required. The narrow path does not establish Homewalk-owned
+LOOP-A/B, measured model/physical qualification or refreshed 92632ec support.

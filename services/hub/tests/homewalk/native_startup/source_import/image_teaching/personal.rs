@@ -24,6 +24,9 @@ mod original;
 #[path = "personal/correction.rs"]
 mod correction;
 
+#[path = "personal/signing.rs"]
+mod signing;
+
 const IMPORT: &str = "engram.homewalk-source-import/v2";
 const TEACHING: &str = "engram.homewalk-human-image-teaching/v2";
 
@@ -176,7 +179,7 @@ impl PersonalFixture {
         command
     }
 
-    async fn admit(&self, process: &Process) -> HomewalkSourceImportRequest {
+    async fn admit(&self, cli: &client::Cli, process: &Process) -> HomewalkSourceImportRequest {
         for event in &self.source_events {
             let result = post(
                 process.address,
@@ -195,14 +198,7 @@ impl PersonalFixture {
             );
         }
         let identity = Uuid::now_v7();
-        let wire = fixture::signed(
-            &self.all,
-            fixture::id(&self.all["source_actors"]["bridge"]),
-            identity.as_bytes(),
-            personal_source_verification_schema_registrations()[0],
-            self.assertion.encode_to_vec(),
-            vec![],
-        );
+        let wire = signing::sign(self, cli, identity).await;
         let result = post(
             process.address,
             "/v1/homewalk/source-verifications/personal-3def75f",
@@ -545,7 +541,7 @@ async fn exercise(restart_database: bool) {
     // Catalog startup indexes already admitted EvidenceObjects. Bootstrap those
     // signed records over the same public receiver before opening the catalog.
     let mut process = Process::start(fixture.files.command());
-    let command = fixture.admit(&process).await;
+    let command = fixture.admit(&cli, &process).await;
     std::fs::write(&cli.command, command.encode_to_vec()).unwrap();
     let context = fixture::context(&fixture.all);
     let scope = engram_core::proto::Scope {
@@ -858,12 +854,15 @@ fn sha_of_intent(intent: &engram_core::proto::HomewalkHumanImageTeaching) -> Str
 #[ignore = "explicit personal originals, public source admission and declared document budgets"]
 async fn personal_documents_exceeding_policy_limits_stop_before_material_reads() {
     use engram_core::proto::{EngramErrorCode, HomewalkFailureReason};
+    let cli = tokio::task::spawn_blocking(client::install_cli)
+        .await
+        .unwrap();
     let mut fixture = PersonalFixture::new().await;
     let mut receiving = fixture.files.receiving();
     receiving["native_import"]["limits"]["max_document_bytes"] = (8 * 1_048_576).into();
     fixture.files.set_receiving(&receiving);
     let mut bootstrap = Process::start(fixture.files.command());
-    fixture.admit(&bootstrap).await;
+    fixture.admit(&cli, &bootstrap).await;
     fixture.files.assert_redacted(&bootstrap.stop());
     let mut process = fixture.start();
     let original = fixture.assertion.clone();
@@ -877,7 +876,7 @@ async fn personal_documents_exceeding_policy_limits_stop_before_material_reads()
             .find(|document| document.role == role)
             .unwrap()
             .byte_count = 1_048_577;
-        let mut command = fixture.admit(&process).await;
+        let mut command = fixture.admit(&cli, &process).await;
         command.imported_revision = u64::try_from(role).unwrap();
         let result = post(
             process.address,

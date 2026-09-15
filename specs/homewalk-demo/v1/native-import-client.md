@@ -699,6 +699,30 @@ operations remain the default and reject personal contracts.
 | Attributed teaching/history | `GET /v2/homewalk/image-teachings?object_name=...` or `object_id=...`, same teaching/v2 contract |
 | Selected evidence | `GET /v2/homewalk/source-imports/{import_id}/evidence/{event_id}/{ordinal}` and `/mcap`, `engram.homewalk-source-evidence/v2` |
 
+The Python public signer admits the existing personal BRIDGE Event only under
+this exact registered triple:
+
+```text
+engram.homewalk.source.verification.recorded
+type.googleapis.com/engram.v1.HomewalkSourceVerification
+homewalk-source-verification-personal-3def75f-v1
+```
+
+Construct the unsigned `EventEnvelope` with the canonical generated bindings
+and the original personal assertion bytes. Call
+`engram.crypto.sign(engram.crypto.admit_event_wire(unsigned_wire), signing_key).wire`,
+where `signing_key` is a `SigningKeyRecord` with the explicitly provisioned
+BRIDGE key and its real `KeyValidity`. Submit those exact signed bytes to the
+personal assertion route above under current Import authorization. The signer
+reuses `decode_personal_source_verification`: payload version v5, native profile
+`homewalk-3def75f-personal-verification/v1`, personal document roles and native
+authentication NOT_CONFIGURED remain closed. Invalid payloads raise
+`IntegrityError("INVALID_PERSONAL_SOURCE_VERIFICATION")`; other schema triples
+remain `UNREGISTERED_SCHEMA`. Source-policy registration, current BRIDGE role
+and controller authority are receiver checks. Signing grants none of them.
+This addition does not select a refreshed 92632ec installation or qualify clocks,
+coordinate frames, model outputs or physical observations.
+
 `engram.homewalk_source_import` adds
 `decode_personal_source_import_request`, `decode_personal_source_import_verification`
 and `decode_personal_source_import_receipt`. They preserve exact closure and

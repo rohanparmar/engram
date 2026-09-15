@@ -554,6 +554,18 @@ def _validate_bundled_schema(event: event_pb2.EventEnvelope) -> None:
     ):
         _validate_action_outcome_payload(event.payload.value)
     elif schema == (
+        "engram.homewalk.source.verification.recorded",
+        "type.googleapis.com/engram.v1.HomewalkSourceVerification",
+        "homewalk-source-verification-personal-3def75f-v1",
+    ):
+        from engram.homewalk_demo import ContractError
+        from engram.homewalk_ingest import decode_personal_source_verification
+
+        try:
+            decode_personal_source_verification(event.payload.value)
+        except ContractError:
+            raise IntegrityError("INVALID_PERSONAL_SOURCE_VERIFICATION") from None
+    elif schema == (
         "engram.homewalk.human.image.teaching.corrected",
         "type.googleapis.com/engram.v1.HomewalkHumanImageCorrection",
         "homewalk-human-image-correction-v1",

@@ -349,7 +349,7 @@ pub fn request_and_payloads(
     )
 }
 
-pub fn signed(
+pub fn unsigned(
     all: &Value,
     actor: Uuid,
     event_id: &[u8],
@@ -386,7 +386,18 @@ pub fn signed(
         value: payload,
     });
     event.evidence_refs = evidence;
-    let wire = event.encode_to_vec();
+    event.encode_to_vec()
+}
+
+pub fn signed(
+    all: &Value,
+    actor: Uuid,
+    event_id: &[u8],
+    registration: EventSchemaRegistration<'_>,
+    payload: Vec<u8>,
+    evidence: Vec<EvidenceReference>,
+) -> Vec<u8> {
+    let wire = unsigned(all, actor, event_id, registration, payload, evidence);
     let registrations = [registration];
     sign(
         &SchemaAdmission::new(&registrations)

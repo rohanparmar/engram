@@ -211,7 +211,7 @@ async fn exercise(journey: Journey) {
         .unwrap();
     let mut f = PersonalFixture::with_correction_permission(true).await;
     let mut bootstrap = Process::start(f.files.command());
-    let command = f.admit(&bootstrap).await;
+    let command = f.admit(&cli, &bootstrap).await;
     f.files.assert_redacted(&bootstrap.stop());
     let mut process = f.start();
     let imported = post(

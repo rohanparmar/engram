@@ -46,6 +46,10 @@ The HUMAN image client also includes the existing canonical signer, closed input
 validators and exact `config/event-integrity/draft-m1-002-profile.json` bytes as
 `engram/draft-m1-002-profile.json`, permitting isolated use outside the checkout.
 It does not introduce another signing algorithm or create enrolled keys.
+The same public signer also accepts the exact registered personal BRIDGE
+source-verification Event through its existing closed personal validator. See
+the [personal signing contract](../../../specs/homewalk-demo/v1/native-import-client.md#personal-device-source-and-memory-operations)
+for the exact tuple, public call and separate receiver authorization requirements.
 `engram/native_import_provenance.json` records the source Git commit, sampled dirty
 state, exact source/destination map, sizes and SHA-256 hashes. These describe the
 packaged bytes; a dirty-source build is not a release attestation. Canonical files

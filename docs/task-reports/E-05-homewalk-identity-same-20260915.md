@@ -1,7 +1,11 @@
 # E-05: Native corrected-SAME identity and test-volume cleanup
 
-Status: implementation candidate; final root checks, independent review and
-publication remain pending. The complete integration remains unverified.
+Status: published implementation candidate in PR246 at ad0a7c50. Both review axes
+are complete and clean root lint passed in 555.363 seconds. The full root run
+was deliberately superseded after 286.003 seconds (exit143) for the subsequently
+reported public SDK signing blocker; it did not pass. The successor
+[signing task report](E-05-personal-bridge-signing-20260915.md) tracks combined
+final validation. The complete integration remains unverified.
 Branch `task/E-05-homewalk-identity-same-20260915`, base
 `9ade08b8257e5e547d5f23b0d7c0c5c54e7dc706`.
 The user-assigned integration objective and existing bounded
