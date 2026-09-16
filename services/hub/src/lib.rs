@@ -12,6 +12,7 @@ pub mod grpc;
 pub mod homewalk;
 pub mod http;
 pub mod identity;
+pub mod mission;
 pub mod proposals;
 pub mod query;
 pub mod replay;

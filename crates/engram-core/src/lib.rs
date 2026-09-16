@@ -39,6 +39,15 @@ pub mod signature;
 pub mod source_admission;
 pub mod sync;
 
+/// Generated unreleased simulation messages; these grant no physical authority.
+#[allow(clippy::all, clippy::pedantic, dead_code, missing_docs)]
+pub mod demo {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../gen/rust/engram/demo/v1/engram.demo.v1.rs"
+    ));
+}
+
 /// Generated EMP messages and service boundaries.
 #[allow(clippy::all, clippy::pedantic, dead_code, missing_docs)]
 pub mod proto {
