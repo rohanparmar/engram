@@ -144,6 +144,15 @@ the equal-reason patterns were combined without changing test behavior or adding
 a suppression. The first full root test run remains pending; lint failures are
 retained, not presented as successful gates.
 
+Clean `35afffae9d62b789a1bd8a6146754e6defc0eca3` passed
+`35-root-fmt-35afffae` (4.547 seconds, source unchanged), while
+`36-root-lint-35afffae` found the expanded Hub measurement test helper exceeded
+the 100-line limit. Its negative input construction is now a separate helper,
+matching the adjacent teaching tests, with the same cases and assertions.
+`37-qualification-test-clippy` passed all-targets Clippy for both `engram-hub`
+and `engram-inspector-api` in 15.213 seconds. No lint suppression or production
+behavior change was introduced; clean root lint and test remain pending.
+
 Root gate commands use the existing pinned environment:
 
 ```sh

@@ -179,33 +179,9 @@ pub(super) async fn check_teaching(
         .contains(&Reason::TeachingLineageUnavailable));
 }
 
-pub(super) async fn check_measurements(
-    store: &mut HomewalkAdmissionStore<'_>,
-    actors: &[Uuid; 5],
-    grants: &Grants,
-    request: &HomewalkVerifiedImportRequest,
-    ids: &[Vec<u8>],
+fn inconsistent_measurements(
     original: &HomewalkObservationMeasurement,
-) {
-    assert_eq!(
-        append(
-            store,
-            actors[3],
-            &grants[3],
-            "engram.homewalk.observation.measured",
-            original.encode_to_vec(),
-            CapabilityKind::Review
-        )
-        .await
-        .err(),
-        Some(HomewalkAdmissionError::AccessDenied)
-    );
-    let denied = evaluate(store, &grants[2], request, actors[4])
-        .await
-        .unwrap();
-    assert!(denied.candidates()[0]
-        .reasons()
-        .contains(&Reason::MeasurementProfileMismatch));
+) -> Vec<(HomewalkObservationMeasurement, Reason)> {
     let mut cases = Vec::new();
     let mut value = original.clone();
     value.clock_uncertainty_ns = None;
@@ -244,7 +220,37 @@ pub(super) async fn check_measurements(
     value.subject_bounds.as_mut().unwrap().coordinate_frame = "odom".into();
     value.reference_bounds.as_mut().unwrap().coordinate_frame = "odom".into();
     cases.push((value, Reason::MeasurementProfileMismatch));
-    for (value, expected) in cases {
+    cases
+}
+
+pub(super) async fn check_measurements(
+    store: &mut HomewalkAdmissionStore<'_>,
+    actors: &[Uuid; 5],
+    grants: &Grants,
+    request: &HomewalkVerifiedImportRequest,
+    ids: &[Vec<u8>],
+    original: &HomewalkObservationMeasurement,
+) {
+    assert_eq!(
+        append(
+            store,
+            actors[3],
+            &grants[3],
+            "engram.homewalk.observation.measured",
+            original.encode_to_vec(),
+            CapabilityKind::Review
+        )
+        .await
+        .err(),
+        Some(HomewalkAdmissionError::AccessDenied)
+    );
+    let denied = evaluate(store, &grants[2], request, actors[4])
+        .await
+        .unwrap();
+    assert!(denied.candidates()[0]
+        .reasons()
+        .contains(&Reason::MeasurementProfileMismatch));
+    for (value, expected) in inconsistent_measurements(original) {
         engram_core::homewalk_review_inputs::decode_observation_measurement(&value.encode_to_vec())
             .unwrap();
         let new = append(
