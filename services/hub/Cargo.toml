@@ -17,6 +17,7 @@ engram-evidence = { path = "../../crates/engram-evidence", version = "=0.1.0-dev
 engram-identity = { path = "../../crates/engram-identity", version = "=0.1.0-dev.0" }
 engram-ledger = { path = "../../crates/engram-ledger", version = "=0.1.0-dev.0" }
 engram-mcap-adapter = { path = "../../adapters/mcap", version = "=0.1.0-dev.0" }
+engram-mission = { path = "../../crates/engram-mission", version = "=0.1.0-dev.0" }
 engram-query = { path = "../../crates/engram-query", version = "=0.1.0-dev.0" }
 engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" }
 engram-telemetry = { path = "../../crates/engram-telemetry", version = "=0.1.0-dev.0" }
