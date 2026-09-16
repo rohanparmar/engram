@@ -103,6 +103,10 @@ async fn assignment_without_separate_dispatch_profile_cannot_execute() {
 
 #[tokio::test]
 #[ignore = "requires the explicit owned PostgreSQL execution harness"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one canonical Procedure fixture covers reuse and transactional mismatch rejection"
+)]
 async fn profile_reuses_one_exact_procedure_across_tasks_and_missions() {
     use prost::Message;
     use sha2::{Digest, Sha256};
@@ -188,6 +192,29 @@ async fn profile_reuses_one_exact_procedure_across_tasks_and_missions() {
     assert_eq!(
         retained.get::<_, String>(1),
         profile.skills[0].procedure.as_ref().unwrap().goal
+    );
+    let mut unsupported = profile.clone();
+    for binding in &mut unsupported.skills {
+        let procedure = binding.procedure.as_mut().unwrap();
+        procedure.content_hash = vec![7; 32];
+        binding.procedure_sha256 = Sha256::digest(procedure.encode_to_vec()).to_vec();
+        binding.binding_sha256.clear();
+        binding.binding_sha256 = Sha256::digest(binding.encode_to_vec()).to_vec();
+    }
+    assert_eq!(
+        store
+            .configure_execution(
+                &operator,
+                later.scope.mission_id,
+                &unsupported,
+                "content-hash"
+            )
+            .await,
+        Err(MissionError::InvalidArgument)
+    );
+    assert_eq!(
+        store.read(&operator, later.scope.mission_id).await.unwrap(),
+        before
     );
 }
 
@@ -1693,4 +1720,28 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
     assert!(produced_start.is_some() && produced_end.is_some());
     assert_eq!(canonical[0].started_at, produced_start);
     assert_eq!(canonical[0].ended_at, produced_end);
+    // A genuine canonical Outcome makes this lineage fixture FK-valid. An
+    // empty-lineage candidate cannot reuse that immutable Procedure version.
+    let procedure = profile.skills[0].procedure.as_ref().unwrap();
+    let procedure_id = uuid::Uuid::from_slice(&procedure.procedure_id).unwrap();
+    let outcome_id = uuid::Uuid::from_slice(&canonical[0].action_outcome_id).unwrap();
+    admin.execute(
+        "INSERT INTO engram.procedure_source_outcomes(tenant_id,site_id,procedure_id,procedure_version,action_outcome_id,purpose_scope) VALUES($1,$2,$3,$4,$5,ARRAY[$6])",
+        &[&s.tenant_id,&s.site_id,&procedure_id,&procedure.version,&outcome_id,&s.purpose],
+    ).await.unwrap();
+    let mut later = f.definition.clone();
+    later.scope.mission_id = uuid::Uuid::now_v7();
+    later.scope.run_id = uuid::Uuid::now_v7();
+    store.create(&operator, &later, "create").await.unwrap();
+    let before = store.read(&operator, later.scope.mission_id).await.unwrap();
+    assert_eq!(
+        store
+            .configure_execution(&operator, later.scope.mission_id, &profile, "profile")
+            .await,
+        Err(MissionError::IdempotencyConflict)
+    );
+    assert_eq!(
+        store.read(&operator, later.scope.mission_id).await.unwrap(),
+        before
+    );
 }
