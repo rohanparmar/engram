@@ -4,10 +4,7 @@
   "problem": "scope guard traversed pnpm installed dependency links",
   "records": [
     {
-      "argv": [
-        ".venv/bin/python",
-        "tests/swarm/test_foundation.py"
-      ],
+      "argv": [".venv/bin/python", "tests/swarm/test_foundation.py"],
       "exit_code": 1,
       "duration_seconds": 1.2826346670044586,
       "stdout": {
@@ -20,10 +17,7 @@
       }
     },
     {
-      "argv": [
-        ".venv/bin/python",
-        "tests/swarm/test_foundation.py"
-      ],
+      "argv": [".venv/bin/python", "tests/swarm/test_foundation.py"],
       "exit_code": 0,
       "duration_seconds": 1.6186132079456002,
       "stdout": {
