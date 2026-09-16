@@ -18036,3 +18036,55 @@ cross all four generated runtimes, including uint64 values above JavaScript's
 exact range. The thirteen-test contract suite and candidate protocol gate pass;
 failed development attempts are retained. Runtime owners, independent review
 and root implementation gates remain pending in the [SW-01 report](task-reports/SW-01.md).
+
+## 2026-09-17 — SW-11 operator time budget and local Codex probe
+
+The operator's 30-minute total LIVE allowance is recorded as 1,800 seconds.
+Crash-conservative reservation accounting passed six tests, including actual
+process loss and concurrent startup. This is time accounting; production driver
+termination and mission integration remain outstanding. A separate seventeen-case
+forced-provider fixture exercised the installed Codex0.154.0 process: the scoped
+dynamic tool worked; native execution/read routes were rejected; the remaining
+skills helper had an empty catalog. This used a local fake provider and no LIVE
+model calls. [SW-11](task-reports/SW-11.md) retains the tested metadata overrides,
+remaining boundary work, exact hashes and the distinction from live acceptance.
+
+## 2026-09-17 — SW-11 interrupted budget refund correction
+
+Independent Standards review reproduced a partial-write crash that understated
+retained LIVE usage. A new child-process regression failed before the fix. The
+writer now durably invalidates the same locked file before replacement; partial
+records fail closed and never restart the allowance. All seven budget checks
+passed after correction. Review, red/green logs and reproduction are preserved
+in the SW-11 refund evidence archive. Spec review still records the unimplemented
+production driver and LIVE qualification; no provider request was made.
+
+## 2026-09-17 — Integrate frozen swarm components for G1
+
+Integrated reviewed typed contracts, native base physics, the original GPU-checked
+Gaussian worksite/viewer, durable mission assignments and the corrected LIVE time
+accounting primitive. Retained the mission fixed-commit PostgreSQL process/replay
+receipts and canonical migration/security red/green logs. Contracts at b9790dee
+passed exact root fmt (5.183s) and lint (146.307s), clean before and after; both
+independent review axes found no new defect in that bounded addition. Combined
+root checks remain pending. No LIVE provider call, full action loop or acceptance
+rehearsal has run; task and acceptance status remain explicitly incomplete.
+
+## 2026-09-17 — Keep installed pnpm links outside the source guard
+
+The first combined fixed-revision suite failed on installed viewer dependency
+symlinks. The guard now prunes only its exact pnpm install directory after
+checking that the root is not a symlink. Source links and protected bytes remain
+strictly checked. Added regressions cover valid installed links, adjacent source
+links and redirected install roots; red reproduced, then all nine tests passed.
+No external checkout or protected source was accessed or changed.
+
+## 2026-09-17 — Swarm execution profile contract checkpoint
+
+Additive draft26 links simulation execution facts to canonical action types and
+adds measured yaw rate plus independent presentation configuration/sequence.
+Models still cannot supply authority, observations or success. Sixteen contract
+tests and fifteen four-language goldens pass; old nine vector bytes/meanings
+remain unchanged. Candidate protocol checks pass after retaining the failed
+setup/regeneration attempts. Evidence is in the SW-01 sequence26 archive;
+owner/runtime integration, fixed review and full acceptance remain pending.

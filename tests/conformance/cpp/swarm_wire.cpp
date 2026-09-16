@@ -38,6 +38,8 @@ int main(int argc, char** argv) {
       output = roundtrip<MissionHistoryEvent>(input);
     } else if (kind == "presentation") {
       output = roundtrip<PresentationSnapshot>(input);
+    } else if (kind == "execution") {
+      output = roundtrip<MissionExecutionEvent>(input);
     } else {
       return 2;
     }
