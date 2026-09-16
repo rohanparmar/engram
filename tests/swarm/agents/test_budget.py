@@ -63,6 +63,41 @@ class BudgetTests(unittest.TestCase):
             with LiveBudget.reserve(path, total_seconds=1, window_seconds=0.2):
                 pass
 
+    def test_process_loss_during_refund_cannot_undercharge_elapsed_time(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "budget.json"
+            code = """
+from pathlib import Path
+import os
+import time
+from engram_swarm.agents.budget import LiveBudget
+window = LiveBudget.reserve(Path(os.environ['SWARM_TEST_BUDGET']),
+                            total_seconds=10, window_seconds=2)
+time.sleep(1.9)
+original_write = os.write
+def interrupted(descriptor, data):
+    # A real short write stops after the first replacement charge digit.
+    original_write(descriptor, data[:data.index(b': ') + 3])
+    os.fsync(descriptor)
+    os._exit(23)
+os.write = interrupted
+window.finish()
+"""
+            result = subprocess.run(
+                [sys.executable, "-c", code],
+                env={
+                    **os.environ,
+                    "PYTHONPATH": str(ROOT / "python"),
+                    "SWARM_TEST_BUDGET": str(path),
+                },
+                capture_output=True,
+                check=False,
+                timeout=10,
+            )
+            self.assertEqual(result.returncode, 23, result.stderr)
+            with self.assertRaises(BudgetError):
+                LiveBudget.reserve(path, total_seconds=10, window_seconds=8.5)
+
     def test_concurrent_process_cannot_reserve_the_same_campaign_window(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "budget.json"

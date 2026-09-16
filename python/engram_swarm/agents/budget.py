@@ -148,11 +148,18 @@ class LiveBudget:
         if (info.st_dev, info.st_ino) != self._identity:
             raise BudgetError("INVALID_BUDGET_FILE: replaced during reservation")
         data = (json.dumps(self._state, sort_keys=True) + "\n").encode()
+        # Persist an invalid state before overwriting. A short refund write must
+        # never combine new digits with an old charge into valid, lower usage.
+        # Keep the same inode so the reservation lock remains authoritative.
+        os.ftruncate(self._descriptor, 0)
+        os.fsync(self._descriptor)
         os.lseek(self._descriptor, 0, os.SEEK_SET)
         written = 0
         while written < len(data):
-            written += os.write(self._descriptor, data[written:])
-        os.ftruncate(self._descriptor, len(data))
+            count = os.write(self._descriptor, data[written:])
+            if count <= 0:
+                raise BudgetError("BUDGET_WRITE_FAILED")
+            written += count
         os.fsync(self._descriptor)
 
     @property
