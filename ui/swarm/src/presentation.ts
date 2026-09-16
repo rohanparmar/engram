@@ -27,6 +27,8 @@ export type Snapshot = {
   };
   mode: string;
   sceneSha256: string;
+  configurationSha256: string;
+  presentationSequence: string;
   cursor: string;
   bodies: { bodyName: string; pose: Pose }[];
   missionPhase: string;
@@ -153,6 +155,8 @@ export function decodeSnapshot(raw: string, mission: string): Snapshot {
     "time",
     "mode",
     "sceneSha256",
+    "configurationSha256",
+    "presentationSequence",
     "cursor",
     "bodies",
     "missionPhase",
@@ -201,6 +205,10 @@ export function decodeSnapshot(raw: string, mission: string): Snapshot {
   if (time.runId !== scope.runId || !time.dtNumerator || !time.dtDenominator)
     throw new Error("invalid simulation time scope/rate");
   bytesHex(v.sceneSha256, 32);
+  bytesHex(v.configurationSha256, 32);
+  const presentationSequence = uint64(v.presentationSequence);
+  if (presentationSequence === "0")
+    throw new Error("missing positive presentation sequence");
   const cursor = uint64(v.cursor);
   const bodies = list(v.bodies, 512).map((value) => {
     const body = object(value, ["bodyName", "pose"]);
@@ -209,6 +217,9 @@ export function decodeSnapshot(raw: string, mission: string): Snapshot {
   });
   if (new Set(bodies.map((b) => b.bodyName)).size !== bodies.length)
     throw new Error("duplicate body");
+  bodies.sort((a, b) =>
+    a.bodyName < b.bodyName ? -1 : a.bodyName > b.bodyName ? 1 : 0,
+  );
   const events = list(v.events, 128).map((value) => {
     const e = object(value, ["cursor", "kind", "summary", "subjectName"]);
     const event = {
@@ -234,6 +245,8 @@ export function decodeSnapshot(raw: string, mission: string): Snapshot {
       "RUN_MODE_REPLAY",
     ]),
     sceneSha256: v.sceneSha256 as string,
+    configurationSha256: v.configurationSha256 as string,
+    presentationSequence,
     cursor,
     bodies,
     missionPhase: enumName(
@@ -289,8 +302,11 @@ export class SnapshotStream {
             prior.scope[k as keyof Snapshot["scope"]],
         ) ||
         next.sceneSha256 !== prior.sceneSha256 ||
+        next.configurationSha256 !== prior.configurationSha256 ||
         next.mode !== prior.mode ||
         next.sourceKind !== prior.sourceKind ||
+        next.energyMultiplier !== prior.energyMultiplier ||
+        next.wearMultiplier !== prior.wearMultiplier ||
         next.time.dtNumerator !== prior.time.dtNumerator ||
         next.time.dtDenominator !== prior.time.dtDenominator
       )
@@ -300,13 +316,32 @@ export class SnapshotStream {
       const epoch = BigInt(next.time.epoch) - BigInt(prior.time.epoch);
       const tick = BigInt(next.time.tick) - BigInt(prior.time.tick);
       const cursor = BigInt(next.cursor) - BigInt(prior.cursor);
-      if (epoch < 0n || cursor < 0n || (epoch === 0n && tick < 0n))
+      const sequence =
+        BigInt(next.presentationSequence) - BigInt(prior.presentationSequence);
+      if (
+        sequence < 0n ||
+        epoch < 0n ||
+        cursor < 0n ||
+        (epoch === 0n && tick < 0n)
+      )
         return { status: "discarded", snapshot: prior };
-      if (epoch === 0n && tick === 0n && cursor === 0n) {
+      if (sequence === 0n) {
         if (JSON.stringify(next) !== JSON.stringify(prior))
-          throw new Error("conflicting frame at the same epoch/tick/cursor");
+          throw new Error(
+            "conflicting frame at the same presentation sequence",
+          );
         return { status: "heartbeat", snapshot: prior };
       }
+      if (
+        epoch === 0n &&
+        tick === 0n &&
+        JSON.stringify(next.bodies) !== JSON.stringify(prior.bodies)
+      )
+        throw new Error("body poses changed without advancing physics time");
+      if (cursor === 0n && next.missionPhase !== prior.missionPhase)
+        throw new Error(
+          "mission phase changed without advancing durable cursor",
+        );
       this.current = next;
       return { status: epoch > 0n ? "reset" : "accepted", snapshot: next };
     }
