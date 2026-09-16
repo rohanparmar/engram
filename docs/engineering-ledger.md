@@ -18082,3 +18082,7 @@ No external checkout or protected source was accessed or changed.
 ### 2026-09-17 — Swarm migration version metadata correction
 
 The clean faeb9534 integration passed the native component suites, mission PostgreSQL suite, and exact `just fmt`. Exact `just lint` exposed stale database metadata (46 versus canonical migration 0047). Updated the declared schema version and runtime CLI expectation to 47; migration bytes and existing protocol release metadata remain unchanged. The failed attempt is retained in `.cache/swarm-evidence/root-faeb9534-recovery/10-root-lint.*`. Full fixed-revision lint/test and campaign acceptance remain pending.
+
+### 2026-09-17 — Swarm standalone fuzz lock integration
+
+The next fixed lint gate at 3b3b6f92 rejected the standalone Hub fuzz lock because the new local mission dependency was absent. Offline Cargo metadata added only that local package and edge; no registry version or checksum changed. The locked metadata gate now passes. Failed and corrective receipts are in `.cache/swarm-evidence/root-3b3b6f92/` and `.cache/swarm-evidence/fuzz-lock-recovery/`; fixed root gates and campaign acceptance remain pending.
