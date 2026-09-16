@@ -642,7 +642,7 @@ class PresentationSnapshot(_message.Message):
     def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., time: _Optional[_Union[SimulationTime, _Mapping]] = ..., mode: _Optional[_Union[RunMode, str]] = ..., scene_sha256: _Optional[bytes] = ..., cursor: _Optional[int] = ..., bodies: _Optional[_Iterable[_Union[PresentationBody, _Mapping]]] = ..., mission_phase: _Optional[_Union[MissionPhase, str]] = ..., simulated_body_count: _Optional[int] = ..., active_robot_count: _Optional[int] = ..., parked_robot_count: _Optional[int] = ..., logical_agent_count: _Optional[int] = ..., active_model_calls: _Optional[int] = ..., source_kind: _Optional[_Union[SourceKind, str]] = ..., energy_multiplier: _Optional[float] = ..., wear_multiplier: _Optional[float] = ..., events: _Optional[_Iterable[_Union[PresentationEvent, _Mapping]]] = ..., configuration_sha256: _Optional[bytes] = ..., presentation_sequence: _Optional[int] = ...) -> None: ...
 
 class MissionExecutionEvent(_message.Message):
-    __slots__ = ("schema_version", "scope", "actor_id", "coordinator_generation", "idempotency_key", "request_sha256", "mission_sequence", "configured", "requested", "reported", "verified")
+    __slots__ = ("schema_version", "scope", "actor_id", "coordinator_generation", "idempotency_key", "request_sha256", "mission_sequence", "configured", "requested", "reported", "verified", "policy_configured")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     SCOPE_FIELD_NUMBER: _ClassVar[int]
     ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
@@ -654,6 +654,7 @@ class MissionExecutionEvent(_message.Message):
     REQUESTED_FIELD_NUMBER: _ClassVar[int]
     REPORTED_FIELD_NUMBER: _ClassVar[int]
     VERIFIED_FIELD_NUMBER: _ClassVar[int]
+    POLICY_CONFIGURED_FIELD_NUMBER: _ClassVar[int]
     schema_version: str
     scope: Scope
     actor_id: bytes
@@ -665,7 +666,8 @@ class MissionExecutionEvent(_message.Message):
     requested: SimulationExecutionRequested
     reported: SimulationExecutionReported
     verified: SimulationExecutionVerified
-    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., actor_id: _Optional[bytes] = ..., coordinator_generation: _Optional[int] = ..., idempotency_key: _Optional[str] = ..., request_sha256: _Optional[bytes] = ..., mission_sequence: _Optional[int] = ..., configured: _Optional[_Union[SimulationExecutionProfile, _Mapping]] = ..., requested: _Optional[_Union[SimulationExecutionRequested, _Mapping]] = ..., reported: _Optional[_Union[SimulationExecutionReported, _Mapping]] = ..., verified: _Optional[_Union[SimulationExecutionVerified, _Mapping]] = ...) -> None: ...
+    policy_configured: SimulationCedarPolicy
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., actor_id: _Optional[bytes] = ..., coordinator_generation: _Optional[int] = ..., idempotency_key: _Optional[str] = ..., request_sha256: _Optional[bytes] = ..., mission_sequence: _Optional[int] = ..., configured: _Optional[_Union[SimulationExecutionProfile, _Mapping]] = ..., requested: _Optional[_Union[SimulationExecutionRequested, _Mapping]] = ..., reported: _Optional[_Union[SimulationExecutionReported, _Mapping]] = ..., verified: _Optional[_Union[SimulationExecutionVerified, _Mapping]] = ..., policy_configured: _Optional[_Union[SimulationCedarPolicy, _Mapping]] = ...) -> None: ...
 
 class SimulationWorkerBinding(_message.Message):
     __slots__ = ("actor_id", "robot_id", "sensor_actor_id")
@@ -764,7 +766,7 @@ class SimulationResourceFence(_message.Message):
     def __init__(self, resource_name: _Optional[str] = ..., fence: _Optional[int] = ...) -> None: ...
 
 class SimulationDecisionSnapshot(_message.Message):
-    __slots__ = ("execution_profile_sha256", "authenticated_actor_id", "task_name", "task_revision", "robot_revision", "assignment_fence", "resource_fences", "manifest_activation_generation", "manifest_sha256", "authority_grant_id", "authority_epoch", "gateway_monotonic_ns", "expires_monotonic_ns", "policy_logic_version", "current_state_sha256", "run_tick")
+    __slots__ = ("execution_profile_sha256", "authenticated_actor_id", "task_name", "task_revision", "robot_revision", "assignment_fence", "resource_fences", "manifest_activation_generation", "manifest_sha256", "authority_grant_id", "authority_epoch", "gateway_monotonic_ns", "expires_monotonic_ns", "policy_logic_version", "current_state_sha256", "run_tick", "policy_evaluation")
     EXECUTION_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
     AUTHENTICATED_ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
     TASK_NAME_FIELD_NUMBER: _ClassVar[int]
@@ -781,6 +783,7 @@ class SimulationDecisionSnapshot(_message.Message):
     POLICY_LOGIC_VERSION_FIELD_NUMBER: _ClassVar[int]
     CURRENT_STATE_SHA256_FIELD_NUMBER: _ClassVar[int]
     RUN_TICK_FIELD_NUMBER: _ClassVar[int]
+    POLICY_EVALUATION_FIELD_NUMBER: _ClassVar[int]
     execution_profile_sha256: bytes
     authenticated_actor_id: bytes
     task_name: str
@@ -797,7 +800,46 @@ class SimulationDecisionSnapshot(_message.Message):
     policy_logic_version: str
     current_state_sha256: bytes
     run_tick: int
-    def __init__(self, execution_profile_sha256: _Optional[bytes] = ..., authenticated_actor_id: _Optional[bytes] = ..., task_name: _Optional[str] = ..., task_revision: _Optional[int] = ..., robot_revision: _Optional[int] = ..., assignment_fence: _Optional[int] = ..., resource_fences: _Optional[_Iterable[_Union[SimulationResourceFence, _Mapping]]] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., authority_grant_id: _Optional[bytes] = ..., authority_epoch: _Optional[int] = ..., gateway_monotonic_ns: _Optional[int] = ..., expires_monotonic_ns: _Optional[int] = ..., policy_logic_version: _Optional[str] = ..., current_state_sha256: _Optional[bytes] = ..., run_tick: _Optional[int] = ...) -> None: ...
+    policy_evaluation: SimulationCedarEvaluation
+    def __init__(self, execution_profile_sha256: _Optional[bytes] = ..., authenticated_actor_id: _Optional[bytes] = ..., task_name: _Optional[str] = ..., task_revision: _Optional[int] = ..., robot_revision: _Optional[int] = ..., assignment_fence: _Optional[int] = ..., resource_fences: _Optional[_Iterable[_Union[SimulationResourceFence, _Mapping]]] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., authority_grant_id: _Optional[bytes] = ..., authority_epoch: _Optional[int] = ..., gateway_monotonic_ns: _Optional[int] = ..., expires_monotonic_ns: _Optional[int] = ..., policy_logic_version: _Optional[str] = ..., current_state_sha256: _Optional[bytes] = ..., run_tick: _Optional[int] = ..., policy_evaluation: _Optional[_Union[SimulationCedarEvaluation, _Mapping]] = ...) -> None: ...
+
+class SimulationCedarPolicy(_message.Message):
+    __slots__ = ("schema_version", "policy_epoch", "execution_profile_sha256", "cedar_schema_json", "cedar_policy_text", "engine_version", "context_mapping_version", "policy_name", "policy_version")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    POLICY_EPOCH_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    CEDAR_SCHEMA_JSON_FIELD_NUMBER: _ClassVar[int]
+    CEDAR_POLICY_TEXT_FIELD_NUMBER: _ClassVar[int]
+    ENGINE_VERSION_FIELD_NUMBER: _ClassVar[int]
+    CONTEXT_MAPPING_VERSION_FIELD_NUMBER: _ClassVar[int]
+    POLICY_NAME_FIELD_NUMBER: _ClassVar[int]
+    POLICY_VERSION_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    policy_epoch: int
+    execution_profile_sha256: bytes
+    cedar_schema_json: bytes
+    cedar_policy_text: str
+    engine_version: str
+    context_mapping_version: str
+    policy_name: str
+    policy_version: str
+    def __init__(self, schema_version: _Optional[str] = ..., policy_epoch: _Optional[int] = ..., execution_profile_sha256: _Optional[bytes] = ..., cedar_schema_json: _Optional[bytes] = ..., cedar_policy_text: _Optional[str] = ..., engine_version: _Optional[str] = ..., context_mapping_version: _Optional[str] = ..., policy_name: _Optional[str] = ..., policy_version: _Optional[str] = ...) -> None: ...
+
+class SimulationCedarEvaluation(_message.Message):
+    __slots__ = ("policy_epoch", "policy_bundle_sha256", "request_json", "request_sha256", "result", "reason_policy_ids")
+    POLICY_EPOCH_FIELD_NUMBER: _ClassVar[int]
+    POLICY_BUNDLE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_JSON_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_SHA256_FIELD_NUMBER: _ClassVar[int]
+    RESULT_FIELD_NUMBER: _ClassVar[int]
+    REASON_POLICY_IDS_FIELD_NUMBER: _ClassVar[int]
+    policy_epoch: int
+    policy_bundle_sha256: bytes
+    request_json: bytes
+    request_sha256: bytes
+    result: _authorization_pb2.EvaluationResult
+    reason_policy_ids: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, policy_epoch: _Optional[int] = ..., policy_bundle_sha256: _Optional[bytes] = ..., request_json: _Optional[bytes] = ..., request_sha256: _Optional[bytes] = ..., result: _Optional[_Union[_authorization_pb2.EvaluationResult, str]] = ..., reason_policy_ids: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class SimulationExecutionRequested(_message.Message):
     __slots__ = ("intent", "proposal", "decision", "input", "command", "decision_input_blake3")

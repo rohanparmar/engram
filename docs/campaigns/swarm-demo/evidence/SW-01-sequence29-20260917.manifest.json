@@ -1,0 +1,182 @@
+{
+  "schema_version": "engram.swarm.evidence-archive.v1",
+  "archive": "SW-01-sequence29-20260917.tar.gz",
+  "archive_sha256": "6103557e48f2dd390a8201f81522d18949774ce49725156923a01054a5648a64",
+  "entries": [
+    {
+      "path": "contracts-sequence29/01-policy-wire-red.json",
+      "bytes": 2733,
+      "sha256": "9eda41cab10bf1823c6e23ba7a80453f4e819c4b9c890a9ad208d0211e827126"
+    },
+    {
+      "path": "contracts-sequence29/01-policy-wire-red.stderr",
+      "bytes": 5798,
+      "sha256": "3d9ea03fdfb5cf99d435836cca378d8914b4a98c87406f0ad064dc5bf568c4eb"
+    },
+    {
+      "path": "contracts-sequence29/01-policy-wire-red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/02-regenerate.json",
+      "bytes": 3154,
+      "sha256": "c7bbbd424633fc16e3392cc09cf4aa484d4f5d5cb8b75811a84e867be8ea455a"
+    },
+    {
+      "path": "contracts-sequence29/02-regenerate.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/02-regenerate.stdout",
+      "bytes": 139,
+      "sha256": "e15cebf766200efb1b34186cbaed9aa0b1c79705e894d39732394086f396a3f1"
+    },
+    {
+      "path": "contracts-sequence29/03-http.json",
+      "bytes": 3579,
+      "sha256": "efebd28442f306bdf86eab044e11ecd096d2e585ccfe7b16f18fe08aa9d31734"
+    },
+    {
+      "path": "contracts-sequence29/03-http.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/03-http.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/04-goldens.json",
+      "bytes": 3756,
+      "sha256": "c52f0b2f1f9451ebf56b672433eeea903943bc0967c9fa6801c6cf1c9023cf18"
+    },
+    {
+      "path": "contracts-sequence29/04-goldens.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/04-goldens.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/05-policy-wire-green.json",
+      "bytes": 3938,
+      "sha256": "bccca048e92e854718ee250d201f47539720b129366321a00e5e93868162d8f1"
+    },
+    {
+      "path": "contracts-sequence29/05-policy-wire-green.stderr",
+      "bytes": 101,
+      "sha256": "98800759b13a22531fa06ec8930cf93cc9988685fc18b9f51f986a3477f8d7e8"
+    },
+    {
+      "path": "contracts-sequence29/05-policy-wire-green.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/06-descriptor.json",
+      "bytes": 4135,
+      "sha256": "e089d04a177de127720b9f3b5b45c7b8e12001b034ac5bad0658b853db305f9b"
+    },
+    {
+      "path": "contracts-sequence29/06-descriptor.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/06-descriptor.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/07-scoped-format.json",
+      "bytes": 4275,
+      "sha256": "9800813d8d935f8a01b324beccce934467a0b294fed5b75be79512b7970e3069"
+    },
+    {
+      "path": "contracts-sequence29/07-scoped-format.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/07-scoped-format.stdout",
+      "bytes": 23,
+      "sha256": "257e2056c07d2caeafd1fe2ade777c2fe7d25f1092cd23bdcf4cf6c416daac14"
+    },
+    {
+      "path": "contracts-sequence29/08-scoped-lint.json",
+      "bytes": 4271,
+      "sha256": "4589fdca0c4e2ba36f0dac63e79732cc9cc3b093cba7eeff8cf73f63efd36e67"
+    },
+    {
+      "path": "contracts-sequence29/08-scoped-lint.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts-sequence29/08-scoped-lint.stdout",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "contracts-sequence29/09-proto-candidate.json",
+      "bytes": 4231,
+      "sha256": "f52a484b1d1cf0f7117303ce67564c604fdd3a8e71b9cdebd767059e5ac7c625"
+    },
+    {
+      "path": "contracts-sequence29/09-proto-candidate.stderr",
+      "bytes": 102,
+      "sha256": "d200d6d27151c334a4ffe180a13bb4c726b46de44da5de8f52fd983d01e27164"
+    },
+    {
+      "path": "contracts-sequence29/09-proto-candidate.stdout",
+      "bytes": 203,
+      "sha256": "8ad090e830d64cb2d913f407fd19445c325de3da45a3b3eed5f4f7bbbfe96150"
+    },
+    {
+      "path": "contracts-sequence29/11-proto-after-main.json",
+      "bytes": 4234,
+      "sha256": "b354b8f6974d259a170c074749d33797f1e98f76633a8feb9415cabfd1caf2ef"
+    },
+    {
+      "path": "contracts-sequence29/11-proto-after-main.stderr",
+      "bytes": 109,
+      "sha256": "e33e9a226ba2e18538081e53566817c305fb1b98e9b63e9ddb29168d72dd7e32"
+    },
+    {
+      "path": "contracts-sequence29/11-proto-after-main.stdout",
+      "bytes": 1799,
+      "sha256": "9019864031320f6a5182c92dfd314238245c93a99656050f9b9bdde57ec7c260"
+    },
+    {
+      "path": "contracts-sequence29/12-four-language-contracts.json",
+      "bytes": 4170,
+      "sha256": "ae32606cca04c2dfcd23b3e59c4b8b768abdc37d6a2898b4ca8e0c503c377bd8"
+    },
+    {
+      "path": "contracts-sequence29/12-four-language-contracts.stderr",
+      "bytes": 4733,
+      "sha256": "2791860337d9d38a7114d4e540a662780efcef03cf8bded487807a59b8c5bc3a"
+    },
+    {
+      "path": "contracts-sequence29/12-four-language-contracts.stdout",
+      "bytes": 5055,
+      "sha256": "a1402a6e2e044bc8bc96af6ce5451d90bdbfc706a7826749b2f6ccea170a1161"
+    },
+    {
+      "path": "contracts-sequence29/cedar-design-spec.md",
+      "bytes": 3185,
+      "sha256": "0bdc03ccd28b1d6d2880c9a76feebca2552968c2886f18c9bb9762f115dd65e4"
+    },
+    {
+      "path": "contracts-sequence29/descriptor-and-vectors.json",
+      "bytes": 856,
+      "sha256": "79d1d36e86536066daff32a3b368877fe1a3038776b854eb4255e55677411861"
+    }
+  ]
+}

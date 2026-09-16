@@ -18129,3 +18129,7 @@ PR #252 merged at `e4c53310a19cef9275d8dad0fb0807226c265f44`; GitHub and local m
 ### 2026-09-17 — Pin the actual Cedar evaluator dependency
 
 The later execution review found a hardcoded policy Allow. Added exact Cedar 4.12.0 without extension/experimental features, preserving all existing package identities and checksums and synchronizing both Cargo locks. Managed explicit setup, locked offline metadata and the existing lockfile check passed; receipts are archived. This checkpoint supplies packages only: the evaluator correction, exact bundle approval, operative activation and combined runtime acceptance remain pending. No model call or LIVE time was consumed.
+
+### 2026-09-17 — Retain evaluated simulation policy provenance
+
+Draft 29 adds private operator policy facts and actual evaluation receipts linked to canonical Decisions. Models cannot configure a bundle or supply its result. Three focused tests and the contract suite of 23 tests across four languages pass; all 23 prior wire vectors remain exact. The initial baseline-ancestry refusal after main merged is preserved; a normal signed main integration resolved it and the protocol gate passed. No bundle was activated, no policy approval is inferred, and owner/G1/full campaign acceptance remain pending.

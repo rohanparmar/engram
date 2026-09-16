@@ -302,6 +302,30 @@ def vectors():
         "producedAt": "2026-09-16T22:20:00.123456789Z",
         "producedMonotonicNs": "9007199254740993",
     }
+    # These opaque policy/request bytes exercise transport, not Cedar acceptance.
+    policy_document = {
+        "schemaVersion": "engram.swarm-demo/cedar-policy.v1",
+        "policyEpoch": "9007199254740993",
+        "executionProfileSha256": blob(11),
+        "cedarSchemaJson": base64.b64encode(b'{"synthetic_wire_only":true}').decode(),
+        "cedarPolicyText": "forbid(principal, action, resource);\n",
+        "engineVersion": "cedar-policy/4.12.0",
+        "contextMappingVersion": "engram-simulation-cedar-context-v1",
+        "policyName": "synthetic-wire-only",
+        "policyVersion": "1",
+    }
+    policy_bytes = json_format.ParseDict(
+        policy_document, wire.SimulationCedarPolicy()
+    ).SerializeToString(deterministic=True)
+    request_bytes = b'{"context":{"synthetic_wire_only":true}}'
+    policy_evaluation = {
+        "policyEpoch": policy_document["policyEpoch"],
+        "policyBundleSha256": base64.b64encode(hashlib.sha256(policy_bytes).digest()).decode(),
+        "requestJson": base64.b64encode(request_bytes).decode(),
+        "requestSha256": base64.b64encode(hashlib.sha256(request_bytes).digest()).decode(),
+        "result": "EVALUATION_RESULT_DENY",
+        "reasonPolicyIds": ["policy0"],
+    }
     verified = {
         "verification": {
             "verificationId": identifier(54),
@@ -410,6 +434,29 @@ def vectors():
     return (
         initial
         + [
+            (
+                "cedar-policy-configured",
+                "execution",
+                wire.MissionExecutionEvent,
+                {
+                    **execution,
+                    "idempotencyKey": "cedar-policy-configured",
+                    "policyConfigured": policy_document,
+                },
+            ),
+            (
+                "execution-policy-evaluated",
+                "execution",
+                wire.MissionExecutionEvent,
+                {
+                    **execution,
+                    "idempotencyKey": "execution-policy-evaluated",
+                    "requested": {
+                        **requested,
+                        "input": {**requested["input"], "policyEvaluation": policy_evaluation},
+                    },
+                },
+            ),
             (
                 "execution-report-clock",
                 "execution",
