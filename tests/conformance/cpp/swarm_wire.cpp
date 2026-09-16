@@ -34,6 +34,10 @@ int main(int argc, char** argv) {
       output = roundtrip<SkillCommand>(input);
     } else if (kind == "observation") {
       output = roundtrip<RobotObservation>(input);
+    } else if (kind == "history") {
+      output = roundtrip<MissionHistoryEvent>(input);
+    } else if (kind == "presentation") {
+      output = roundtrip<PresentationSnapshot>(input);
     } else {
       return 2;
     }

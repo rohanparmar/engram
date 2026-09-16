@@ -28,6 +28,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "receipt" => roundtrip::<wire::IntentReceipt>(&input)?,
         "command" => roundtrip::<wire::SkillCommand>(&input)?,
         "observation" => roundtrip::<wire::RobotObservation>(&input)?,
+        "history" => roundtrip::<wire::MissionHistoryEvent>(&input)?,
+        "presentation" => roundtrip::<wire::PresentationSnapshot>(&input)?,
         _ => return Err("unsupported message kind".into()),
     };
     io::stdout().write_all(&output)?;

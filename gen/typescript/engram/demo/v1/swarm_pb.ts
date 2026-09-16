@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file engram/demo/v1/swarm.proto.
  */
 export const file_engram_demo_v1_swarm: GenFile = /*@__PURE__*/
-  fileDesc("ChplbmdyYW0vZGVtby92MS9zd2FybS5wcm90bxIOZW5ncmFtLmRlbW8udjEiawoFRXJyb3ISJwoEY29kZRgBIAEoDjIZLmVuZ3JhbS5kZW1vLnYxLkVycm9yQ29kZRIRCglyZXRyeWFibGUYAiABKAgSFgoOY29ycmVsYXRpb25faWQYAyABKAwSDgoGcmVhc29uGAQgASgJIl0KBFBvc2USCwoDeF9tGAEgASgBEgsKA3lfbRgCIAEoARILCgN6X20YAyABKAESCgoCcXgYBCABKAESCgoCcXkYBSABKAESCgoCcXoYBiABKAESCgoCcXcYByABKAEiawoOU2ltdWxhdGlvblRpbWUSDgoGcnVuX2lkGAEgASgMEg0KBWVwb2NoGAIgASgEEgwKBHRpY2sYAyABKAQSFAoMZHRfbnVtZXJhdG9yGAQgASgNEhYKDmR0X2Rlbm9taW5hdG9yGAUgASgNIjgKEUFnZ3JlZ2F0ZVJldmlzaW9uEhEKCWFnZ3JlZ2F0ZRgBIAEoCRIQCghyZXZpc2lvbhgCIAEoBCIkCghOYXZpZ2F0ZRIYChBkZXN0aW5hdGlvbl96b25lGAEgASgJIhwKBFBhcmsSFAoMcGFya2luZ196b25lGAEgASgJIm8KDFNraWxsUmVxdWVzdBIsCghuYXZpZ2F0ZRgBIAEoCzIYLmVuZ3JhbS5kZW1vLnYxLk5hdmlnYXRlSAASJAoEcGFyaxgCIAEoCzIULmVuZ3JhbS5kZW1vLnYxLlBhcmtIAEILCglvcGVyYXRpb24iNwoQQXNzaWdubWVudEludGVudBIRCgl0YXNrX25hbWUYASABKAkSEAoIcm9ib3RfaWQYAiABKAwiYQoLU2tpbGxJbnRlbnQSEQoJdGFza19uYW1lGAEgASgJEhAKCHJvYm90X2lkGAIgASgMEi0KB3JlcXVlc3QYAyABKAsyHC5lbmdyYW0uZGVtby52MS5Ta2lsbFJlcXVlc3QiNAoMQ2FuY2VsSW50ZW50EhQKDGV4ZWN1dGlvbl9pZBgBIAEoDBIOCgZyZWFzb24YAiABKAkitQIKDFdvcmtlckludGVudBIWCg5zY2hlbWFfdmVyc2lvbhgBIAEoCRISCgptaXNzaW9uX2lkGAIgASgMEhcKD2lkZW1wb3RlbmN5X2tleRgDIAEoCRI9ChJleHBlY3RlZF9yZXZpc2lvbnMYBCADKAsyIS5lbmdyYW0uZGVtby52MS5BZ2dyZWdhdGVSZXZpc2lvbhI2Cgphc3NpZ25tZW50GAUgASgLMiAuZW5ncmFtLmRlbW8udjEuQXNzaWdubWVudEludGVudEgAEiwKBXNraWxsGAYgASgLMhsuZW5ncmFtLmRlbW8udjEuU2tpbGxJbnRlbnRIABIuCgZjYW5jZWwYByABKAsyHC5lbmdyYW0uZGVtby52MS5DYW5jZWxJbnRlbnRIAEILCglvcGVyYXRpb24iYAoFU2NvcGUSEQoJdGVuYW50X2lkGAEgASgMEg8KB3NpdGVfaWQYAiABKAwSEgoKbWlzc2lvbl9pZBgDIAEoDBIOCgZydW5faWQYBCABKAwSDwoHcHVycG9zZRgFIAEoCSLIAQoFTGVhc2USEAoIbGVhc2VfaWQYASABKAwSFwoPZ2F0ZXdheV9ib290X2lkGAIgASgMEh4KFmNvb3JkaW5hdG9yX2dlbmVyYXRpb24YAyABKAQSGAoQYXNzaWdubWVudF9mZW5jZRgEIAEoBBIUCgxwb2xpY3lfZXBvY2gYBSABKAQSHAoUZXhwaXJlc19tb25vdG9uaWNfbnMYBiABKAQSEwoLZHVyYXRpb25fbnMYByABKAQSEQoJcmVzb3VyY2VzGAggAygJIoEDCgxTa2lsbENvbW1hbmQSFgoOc2NoZW1hX3ZlcnNpb24YASABKAkSJAoFc2NvcGUYAiABKAsyFS5lbmdyYW0uZGVtby52MS5TY29wZRIUCgxleGVjdXRpb25faWQYAyABKAwSEwoLZGVjaXNpb25faWQYBCABKAwSEAoIcm9ib3RfaWQYBSABKAwSEQoJcnVuX2Vwb2NoGAYgASgEEhQKDHNjZW5lX3NoYTI1NhgHIAEoDBIWCg5iaW5kaW5nX3NoYTI1NhgIIAEoDBIVCg1pbnRlbnRfc2hhMjU2GAkgASgMEiQKBWxlYXNlGAogASgLMhUuZW5ncmFtLmRlbW8udjEuTGVhc2USLQoHcmVxdWVzdBgLIAEoCzIcLmVuZ3JhbS5kZW1vLnYxLlNraWxsUmVxdWVzdBIaChJtYXhfZHVyYXRpb25fdGlja3MYDCABKAQSFQoNbWF4X3NwZWVkX21fcxgNIAEoARIWCg5ldmlkZW5jZV9jbGFzcxgOIAEoCSJhCghPZG9tZXRyeRIiCgRwb3NlGAEgASgLMhQuZW5ncmFtLmRlbW8udjEuUG9zZRIRCglzcGVlZF9tX3MYAiABKAESHgoWcG9zaXRpb25fdW5jZXJ0YWludHlfbRgDIAEoASJFCglQcm94aW1pdHkSDwoHcmFuZ2VfbRgBIAEoARITCgttYXhfcmFuZ2VfbRgCIAEoARISCgpmcmFtZV9uYW1lGAMgASgJIr8DChBSb2JvdE9ic2VydmF0aW9uEhYKDnNjaGVtYV92ZXJzaW9uGAEgASgJEiQKBXNjb3BlGAIgASgLMhUuZW5ncmFtLmRlbW8udjEuU2NvcGUSFgoOb2JzZXJ2YXRpb25faWQYAyABKAwSFAoMZXhlY3V0aW9uX2lkGAQgASgMEhAKCHJvYm90X2lkGAUgASgMEhMKC3NlbnNvcl9uYW1lGAYgASgJEjMKC3NhbXBsZV90aW1lGAcgASgLMh4uZW5ncmFtLmRlbW8udjEuU2ltdWxhdGlvblRpbWUSHQoVc291cmNlX3Byb2ZpbGVfc2hhMjU2GAggASgMEhEKCWF2YWlsYWJsZRgJIAEoCBIXCg92YWxpZF9mb3JfdGlja3MYCiABKAQSFwoPZXZpZGVuY2Vfc2hhMjU2GAsgASgMEhYKDmV2aWRlbmNlX2NsYXNzGAwgASgJEiwKCG9kb21ldHJ5GA0gASgLMhguZW5ncmFtLmRlbW8udjEuT2RvbWV0cnlIABIuCglwcm94aW1pdHkYDiABKAsyGS5lbmdyYW0uZGVtby52MS5Qcm94aW1pdHlIAEIJCgdyZWFkaW5nIqkCCg1BZGFwdGVyUmVwb3J0EhYKDnNjaGVtYV92ZXJzaW9uGAEgASgJEhQKDGV4ZWN1dGlvbl9pZBgCIAEoDBIXCg9nYXRld2F5X2Jvb3RfaWQYAyABKAwSLAoEdGltZRgEIAEoCzIeLmVuZ3JhbS5kZW1vLnYxLlNpbXVsYXRpb25UaW1lEhUKDXJlcG9ydF9jdXJzb3IYBSABKAQSKwoFcGhhc2UYBiABKA4yHC5lbmdyYW0uZGVtby52MS5BZGFwdGVyUGhhc2USFwoPb2JzZXJ2YXRpb25faWRzGAcgAygMEiAKGGVmZmVjdF9jaGVja3BvaW50X3NoYTI1NhgIIAEoDBIkCgVlcnJvchgJIAEoCzIVLmVuZ3JhbS5kZW1vLnYxLkVycm9yIvABChJWZXJpZmljYXRpb25SZXN1bHQSFwoPdmVyaWZpY2F0aW9uX2lkGAEgASgMEhQKDGV4ZWN1dGlvbl9pZBgCIAEoDBIuCgd2ZXJkaWN0GAMgASgOMh0uZW5ncmFtLmRlbW8udjEuRWZmZWN0VmVyZGljdBIRCglwcmVkaWNhdGUYBCABKAkSHwoXdmVyaWZpZXJfcHJvZmlsZV9zaGEyNTYYBSABKAwSFwoPb2JzZXJ2YXRpb25faWRzGAYgAygMEhcKD2V2aWRlbmNlX3NoYTI1NhgHIAMoDBIVCg10YXNrX3JldmlzaW9uGAggASgEIvABCg1JbnRlbnRSZWNlaXB0EhcKD2lkZW1wb3RlbmN5X2tleRgBIAEoCRIVCg1pbnRlbnRfc2hhMjU2GAIgASgMEhIKCm1pc3Npb25faWQYAyABKAwSNAoJcmV2aXNpb25zGAQgAygLMiEuZW5ncmFtLmRlbW8udjEuQWdncmVnYXRlUmV2aXNpb24SFAoMZXZlbnRfY3Vyc29yGAUgASgEEhQKDGV4ZWN1dGlvbl9pZBgGIAEoDBITCgtkZWNpc2lvbl9pZBgHIAEoDBIkCgVlcnJvchgIIAEoCzIVLmVuZ3JhbS5kZW1vLnYxLkVycm9yKmcKB1J1bk1vZGUSGAoUUlVOX01PREVfVU5TUEVDSUZJRUQQABIaChZSVU5fTU9ERV9ERVRFUk1JTklTVElDEAESEQoNUlVOX01PREVfTElWRRACEhMKD1JVTl9NT0RFX1JFUExBWRADKn4KClNvdXJjZUtpbmQSGwoXU09VUkNFX0tJTkRfVU5TUEVDSUZJRUQQABIYChRTT1VSQ0VfS0lORF9BVVRIT1JFRBABEhkKFVNPVVJDRV9LSU5EX0dFTkVSQVRFRBACEh4KGlNPVVJDRV9LSU5EX01JWEVEX0RFQ0xBUkVEEAMq6wEKC1Byb2Nlc3NSb2xlEhwKGFBST0NFU1NfUk9MRV9VTlNQRUNJRklFRBAAEhkKFVBST0NFU1NfUk9MRV9PUEVSQVRPUhABEhsKF1BST0NFU1NfUk9MRV9TVVBFUlZJU09SEAISFwoTUFJPQ0VTU19ST0xFX1dPUktFUhADEhcKE1BST0NFU1NfUk9MRV9EUklWRVIQBBIZChVQUk9DRVNTX1JPTEVfVkVSSUZJRVIQBRIdChlQUk9DRVNTX1JPTEVfUFJFU0VOVEFUSU9OEAYSGgoWUFJPQ0VTU19ST0xFX0VWQUxVQVRPUhAHKr4CCgxNaXNzaW9uUGhhc2USHQoZTUlTU0lPTl9QSEFTRV9VTlNQRUNJRklFRBAAEhkKFU1JU1NJT05fUEhBU0VfQ1JFQVRFRBABEhoKFk1JU1NJT05fUEhBU0VfUExBTk5JTkcQAhIXChNNSVNTSU9OX1BIQVNFX1JFQURZEAMSGQoVTUlTU0lPTl9QSEFTRV9SVU5OSU5HEAQSGwoXTUlTU0lPTl9QSEFTRV9WRVJJRllJTkcQBRIaChZNSVNTSU9OX1BIQVNFX0NPTVBMRVRFEAYSGAoUTUlTU0lPTl9QSEFTRV9QQVVTRUQQBxIcChhNSVNTSU9OX1BIQVNFX1JFQ09WRVJJTkcQCBIZChVNSVNTSU9OX1BIQVNFX0JMT0NLRUQQCRIYChRNSVNTSU9OX1BIQVNFX0ZBSUxFRBAKKsQCCglUYXNrU3RhdGUSGgoWVEFTS19TVEFURV9VTlNQRUNJRklFRBAAEhYKElRBU0tfU1RBVEVfQkxPQ0tFRBABEhQKEFRBU0tfU1RBVEVfUkVBRFkQAhIXChNUQVNLX1NUQVRFX1JFU0VSVkVEEAMSFgoSVEFTS19TVEFURV9SVU5OSU5HEAQSGAoUVEFTS19TVEFURV9WRVJJRllJTkcQBRIXChNUQVNLX1NUQVRFX1ZFUklGSUVEEAYSGwoXVEFTS19TVEFURV9ORUVEU19SRVBMQU4QBxIVChFUQVNLX1NUQVRFX0ZBSUxFRBAIEh4KGlRBU0tfU1RBVEVfT1VUQ09NRV9VTktOT1dOEAkSGwoXVEFTS19TVEFURV9UUkFOU0ZFUlJJTkcQChIYChRUQVNLX1NUQVRFX0NBTkNFTExFRBALKroCCg9Xb3JrZXJMaWZlY3ljbGUSIAocV09SS0VSX0xJRkVDWUNMRV9VTlNQRUNJRklFRBAAEhsKF1dPUktFUl9MSUZFQ1lDTEVfQUNUSVZFEAESHAoYV09SS0VSX0xJRkVDWUNMRV9ERVJBVEVEEAISJQohV09SS0VSX0xJRkVDWUNMRV9TRVJWSUNFX1JFUVVJUkVEEAMSHgoaV09SS0VSX0xJRkVDWUNMRV9TRVJWSUNJTkcQBBIhCh1XT1JLRVJfTElGRUNZQ0xFX1JFUVVBTElGWUlORxAFEhwKGFdPUktFUl9MSUZFQ1lDTEVfUkVUSVJFRBAGEhkKFVdPUktFUl9MSUZFQ1lDTEVfSE9MRBAHEicKI1dPUktFUl9MSUZFQ1lDTEVfUEFSS0VEX1JFUExBQ0VNRU5UEAgq/QQKCUVycm9yQ29kZRIaChZFUlJPUl9DT0RFX1VOU1BFQ0lGSUVEEAASHwobRVJST1JfQ09ERV9JTlZBTElEX0FSR1VNRU5UEAESGwoXRVJST1JfQ09ERV9TQ09QRV9ERU5JRUQQAhIdChlFUlJPUl9DT0RFX1NUQUxFX1JFVklTSU9OEAMSHAoYRVJST1JfQ09ERV9SRVNPVVJDRV9CVVNZEAQSIgoeRVJST1JfQ09ERV9DQVBBQklMSVRZX01JU01BVENIEAUSIAocRVJST1JfQ09ERV9FTkVSR1lfSU5GRUFTSUJMRRAGEiAKHEVSUk9SX0NPREVfSEVBTFRIX0lORUxJR0lCTEUQBxIjCh9FUlJPUl9DT0RFX0VWSURFTkNFX1VOQVZBSUxBQkxFEAgSIAocRVJST1JfQ09ERV9TVEFMRV9PQlNFUlZBVElPThAJEh0KGUVSUk9SX0NPREVfVU5LTk9XTl9FRkZFQ1QQChIiCh5FUlJPUl9DT0RFX1VOU1VQUE9SVEVEX1BST0ZJTEUQCxIgChxFUlJPUl9DT0RFX0RFUEVOREVOQ1lfRkFJTEVEEAwSGwoXRVJST1JfQ09ERV9SQVRFX0xJTUlURUQQDRIgChxFUlJPUl9DT0RFX01PREVMX1VOQVZBSUxBQkxFEA4SHwobRVJST1JfQ09ERV9CVURHRVRfRVhIQVVTVEVEEA8SIwofRVJST1JfQ09ERV9JREVNUE9URU5DWV9DT05GTElDVBAQEhwKGEVSUk9SX0NPREVfQVNTRVRfTUlTU0lORxAREiIKHkVSUk9SX0NPREVfUEhZU0lDU19VTkFWQUlMQUJMRRASKpMCCgxBZGFwdGVyUGhhc2USHQoZQURBUFRFUl9QSEFTRV9VTlNQRUNJRklFRBAAEhoKFkFEQVBURVJfUEhBU0VfQUNDRVBURUQQARIZChVBREFQVEVSX1BIQVNFX1NUQVJURUQQAhIeChpBREFQVEVSX1BIQVNFX0NIRUNLUE9JTlRFRBADEiAKHEFEQVBURVJfUEhBU0VfU1RPUF9SRVFVRVNURUQQBBIZChVBREFQVEVSX1BIQVNFX1NUT1BQRUQQBRIbChdBREFQVEVSX1BIQVNFX0NPTVBMRVRFRBAGEhkKFUFEQVBURVJfUEhBU0VfVU5LTk9XThAHEhgKFEFEQVBURVJfUEhBU0VfRkFJTEVEEAgqgwEKDUVmZmVjdFZlcmRpY3QSHgoaRUZGRUNUX1ZFUkRJQ1RfVU5TUEVDSUZJRUQQABIbChdFRkZFQ1RfVkVSRElDVF9WRVJJRklFRBABEhkKFUVGRkVDVF9WRVJESUNUX0ZBSUxFRBACEhoKFkVGRkVDVF9WRVJESUNUX1VOS05PV04QA2IGcHJvdG8z");
+  fileDesc("ChplbmdyYW0vZGVtby92MS9zd2FybS5wcm90bxIOZW5ncmFtLmRlbW8udjEiawoFRXJyb3ISJwoEY29kZRgBIAEoDjIZLmVuZ3JhbS5kZW1vLnYxLkVycm9yQ29kZRIRCglyZXRyeWFibGUYAiABKAgSFgoOY29ycmVsYXRpb25faWQYAyABKAwSDgoGcmVhc29uGAQgASgJIl0KBFBvc2USCwoDeF9tGAEgASgBEgsKA3lfbRgCIAEoARILCgN6X20YAyABKAESCgoCcXgYBCABKAESCgoCcXkYBSABKAESCgoCcXoYBiABKAESCgoCcXcYByABKAEiawoOU2ltdWxhdGlvblRpbWUSDgoGcnVuX2lkGAEgASgMEg0KBWVwb2NoGAIgASgEEgwKBHRpY2sYAyABKAQSFAoMZHRfbnVtZXJhdG9yGAQgASgNEhYKDmR0X2Rlbm9taW5hdG9yGAUgASgNIjgKEUFnZ3JlZ2F0ZVJldmlzaW9uEhEKCWFnZ3JlZ2F0ZRgBIAEoCRIQCghyZXZpc2lvbhgCIAEoBCIkCghOYXZpZ2F0ZRIYChBkZXN0aW5hdGlvbl96b25lGAEgASgJIhwKBFBhcmsSFAoMcGFya2luZ196b25lGAEgASgJIm8KDFNraWxsUmVxdWVzdBIsCghuYXZpZ2F0ZRgBIAEoCzIYLmVuZ3JhbS5kZW1vLnYxLk5hdmlnYXRlSAASJAoEcGFyaxgCIAEoCzIULmVuZ3JhbS5kZW1vLnYxLlBhcmtIAEILCglvcGVyYXRpb24iNwoQQXNzaWdubWVudEludGVudBIRCgl0YXNrX25hbWUYASABKAkSEAoIcm9ib3RfaWQYAiABKAwiYQoLU2tpbGxJbnRlbnQSEQoJdGFza19uYW1lGAEgASgJEhAKCHJvYm90X2lkGAIgASgMEi0KB3JlcXVlc3QYAyABKAsyHC5lbmdyYW0uZGVtby52MS5Ta2lsbFJlcXVlc3QiNAoMQ2FuY2VsSW50ZW50EhQKDGV4ZWN1dGlvbl9pZBgBIAEoDBIOCgZyZWFzb24YAiABKAkitQIKDFdvcmtlckludGVudBIWCg5zY2hlbWFfdmVyc2lvbhgBIAEoCRISCgptaXNzaW9uX2lkGAIgASgMEhcKD2lkZW1wb3RlbmN5X2tleRgDIAEoCRI9ChJleHBlY3RlZF9yZXZpc2lvbnMYBCADKAsyIS5lbmdyYW0uZGVtby52MS5BZ2dyZWdhdGVSZXZpc2lvbhI2Cgphc3NpZ25tZW50GAUgASgLMiAuZW5ncmFtLmRlbW8udjEuQXNzaWdubWVudEludGVudEgAEiwKBXNraWxsGAYgASgLMhsuZW5ncmFtLmRlbW8udjEuU2tpbGxJbnRlbnRIABIuCgZjYW5jZWwYByABKAsyHC5lbmdyYW0uZGVtby52MS5DYW5jZWxJbnRlbnRIAEILCglvcGVyYXRpb24iYAoFU2NvcGUSEQoJdGVuYW50X2lkGAEgASgMEg8KB3NpdGVfaWQYAiABKAwSEgoKbWlzc2lvbl9pZBgDIAEoDBIOCgZydW5faWQYBCABKAwSDwoHcHVycG9zZRgFIAEoCSLIAQoFTGVhc2USEAoIbGVhc2VfaWQYASABKAwSFwoPZ2F0ZXdheV9ib290X2lkGAIgASgMEh4KFmNvb3JkaW5hdG9yX2dlbmVyYXRpb24YAyABKAQSGAoQYXNzaWdubWVudF9mZW5jZRgEIAEoBBIUCgxwb2xpY3lfZXBvY2gYBSABKAQSHAoUZXhwaXJlc19tb25vdG9uaWNfbnMYBiABKAQSEwoLZHVyYXRpb25fbnMYByABKAQSEQoJcmVzb3VyY2VzGAggAygJIoEDCgxTa2lsbENvbW1hbmQSFgoOc2NoZW1hX3ZlcnNpb24YASABKAkSJAoFc2NvcGUYAiABKAsyFS5lbmdyYW0uZGVtby52MS5TY29wZRIUCgxleGVjdXRpb25faWQYAyABKAwSEwoLZGVjaXNpb25faWQYBCABKAwSEAoIcm9ib3RfaWQYBSABKAwSEQoJcnVuX2Vwb2NoGAYgASgEEhQKDHNjZW5lX3NoYTI1NhgHIAEoDBIWCg5iaW5kaW5nX3NoYTI1NhgIIAEoDBIVCg1pbnRlbnRfc2hhMjU2GAkgASgMEiQKBWxlYXNlGAogASgLMhUuZW5ncmFtLmRlbW8udjEuTGVhc2USLQoHcmVxdWVzdBgLIAEoCzIcLmVuZ3JhbS5kZW1vLnYxLlNraWxsUmVxdWVzdBIaChJtYXhfZHVyYXRpb25fdGlja3MYDCABKAQSFQoNbWF4X3NwZWVkX21fcxgNIAEoARIWCg5ldmlkZW5jZV9jbGFzcxgOIAEoCSJhCghPZG9tZXRyeRIiCgRwb3NlGAEgASgLMhQuZW5ncmFtLmRlbW8udjEuUG9zZRIRCglzcGVlZF9tX3MYAiABKAESHgoWcG9zaXRpb25fdW5jZXJ0YWludHlfbRgDIAEoASJFCglQcm94aW1pdHkSDwoHcmFuZ2VfbRgBIAEoARITCgttYXhfcmFuZ2VfbRgCIAEoARISCgpmcmFtZV9uYW1lGAMgASgJIr8DChBSb2JvdE9ic2VydmF0aW9uEhYKDnNjaGVtYV92ZXJzaW9uGAEgASgJEiQKBXNjb3BlGAIgASgLMhUuZW5ncmFtLmRlbW8udjEuU2NvcGUSFgoOb2JzZXJ2YXRpb25faWQYAyABKAwSFAoMZXhlY3V0aW9uX2lkGAQgASgMEhAKCHJvYm90X2lkGAUgASgMEhMKC3NlbnNvcl9uYW1lGAYgASgJEjMKC3NhbXBsZV90aW1lGAcgASgLMh4uZW5ncmFtLmRlbW8udjEuU2ltdWxhdGlvblRpbWUSHQoVc291cmNlX3Byb2ZpbGVfc2hhMjU2GAggASgMEhEKCWF2YWlsYWJsZRgJIAEoCBIXCg92YWxpZF9mb3JfdGlja3MYCiABKAQSFwoPZXZpZGVuY2Vfc2hhMjU2GAsgASgMEhYKDmV2aWRlbmNlX2NsYXNzGAwgASgJEiwKCG9kb21ldHJ5GA0gASgLMhguZW5ncmFtLmRlbW8udjEuT2RvbWV0cnlIABIuCglwcm94aW1pdHkYDiABKAsyGS5lbmdyYW0uZGVtby52MS5Qcm94aW1pdHlIAEIJCgdyZWFkaW5nIqkCCg1BZGFwdGVyUmVwb3J0EhYKDnNjaGVtYV92ZXJzaW9uGAEgASgJEhQKDGV4ZWN1dGlvbl9pZBgCIAEoDBIXCg9nYXRld2F5X2Jvb3RfaWQYAyABKAwSLAoEdGltZRgEIAEoCzIeLmVuZ3JhbS5kZW1vLnYxLlNpbXVsYXRpb25UaW1lEhUKDXJlcG9ydF9jdXJzb3IYBSABKAQSKwoFcGhhc2UYBiABKA4yHC5lbmdyYW0uZGVtby52MS5BZGFwdGVyUGhhc2USFwoPb2JzZXJ2YXRpb25faWRzGAcgAygMEiAKGGVmZmVjdF9jaGVja3BvaW50X3NoYTI1NhgIIAEoDBIkCgVlcnJvchgJIAEoCzIVLmVuZ3JhbS5kZW1vLnYxLkVycm9yIvABChJWZXJpZmljYXRpb25SZXN1bHQSFwoPdmVyaWZpY2F0aW9uX2lkGAEgASgMEhQKDGV4ZWN1dGlvbl9pZBgCIAEoDBIuCgd2ZXJkaWN0GAMgASgOMh0uZW5ncmFtLmRlbW8udjEuRWZmZWN0VmVyZGljdBIRCglwcmVkaWNhdGUYBCABKAkSHwoXdmVyaWZpZXJfcHJvZmlsZV9zaGEyNTYYBSABKAwSFwoPb2JzZXJ2YXRpb25faWRzGAYgAygMEhcKD2V2aWRlbmNlX3NoYTI1NhgHIAMoDBIVCg10YXNrX3JldmlzaW9uGAggASgEIvABCg1JbnRlbnRSZWNlaXB0EhcKD2lkZW1wb3RlbmN5X2tleRgBIAEoCRIVCg1pbnRlbnRfc2hhMjU2GAIgASgMEhIKCm1pc3Npb25faWQYAyABKAwSNAoJcmV2aXNpb25zGAQgAygLMiEuZW5ncmFtLmRlbW8udjEuQWdncmVnYXRlUmV2aXNpb24SFAoMZXZlbnRfY3Vyc29yGAUgASgEEhQKDGV4ZWN1dGlvbl9pZBgGIAEoDBITCgtkZWNpc2lvbl9pZBgHIAEoDBIkCgVlcnJvchgIIAEoCzIVLmVuZ3JhbS5kZW1vLnYxLkVycm9yIoUDChNNaXNzaW9uSGlzdG9yeUV2ZW50EhYKDnNjaGVtYV92ZXJzaW9uGAEgASgJEiQKBXNjb3BlGAIgASgLMhUuZW5ncmFtLmRlbW8udjEuU2NvcGUSEAoIYWN0b3JfaWQYAyABKAwSHgoWY29vcmRpbmF0b3JfZ2VuZXJhdGlvbhgEIAEoBBIXCg9pZGVtcG90ZW5jeV9rZXkYBSABKAkSFgoOcmVxdWVzdF9zaGEyNTYYBiABKAwSMQoHY3JlYXRlZBgHIAEoCzIeLmVuZ3JhbS5kZW1vLnYxLk1pc3Npb25DcmVhdGVkSAASMAoIYXNzaWduZWQYCCABKAsyHC5lbmdyYW0uZGVtby52MS5UYXNrQXNzaWduZWRIABJBChNzdXBlcnZpc29yX3JlcGxhY2VkGAkgASgLMiIuZW5ncmFtLmRlbW8udjEuU3VwZXJ2aXNvclJlcGxhY2VkSAASGAoQbWlzc2lvbl9zZXF1ZW5jZRgKIAEoBEILCglvcGVyYXRpb24igwIKDk1pc3Npb25DcmVhdGVkEhMKC2dvYWxfc2hhMjU2GAEgASgMEhUKDWRlc2lnbl9zaGEyNTYYAiABKAwSFAoMc2NlbmVfc2hhMjU2GAMgASgMEhYKDnByb2ZpbGVfc2hhMjU2GAQgASgMEhkKEW9wZXJhdG9yX2FjdG9yX2lkGAUgASgMEhsKE3N1cGVydmlzb3JfYWN0b3JfaWQYBiABKAwSNAoFdGFza3MYByADKAsyJS5lbmdyYW0uZGVtby52MS5NaXNzaW9uVGFza0RlZmluaXRpb24SEQoJcm9ib3RfaWRzGAggAygMEhYKDmV2aWRlbmNlX2NsYXNzGAkgASgJIj0KFU1pc3Npb25UYXNrRGVmaW5pdGlvbhIRCgl0YXNrX25hbWUYASABKAkSEQoJcmVzb3VyY2VzGAIgAygJIqEBCgxUYXNrQXNzaWduZWQSEQoJdGFza19uYW1lGAEgASgJEhAKCHJvYm90X2lkGAIgASgMEh4KFnByZXZpb3VzX3Rhc2tfcmV2aXNpb24YAyABKAQSHwoXcHJldmlvdXNfcm9ib3RfcmV2aXNpb24YBCABKAQSGAoQYXNzaWdubWVudF9mZW5jZRgFIAEoBBIRCglyZXNvdXJjZXMYBiADKAkiTgoSU3VwZXJ2aXNvclJlcGxhY2VkEhsKE3N1cGVydmlzb3JfYWN0b3JfaWQYASABKAwSGwoTcHJldmlvdXNfZ2VuZXJhdGlvbhgCIAEoBCJJChBQcmVzZW50YXRpb25Cb2R5EhEKCWJvZHlfbmFtZRgBIAEoCRIiCgRwb3NlGAIgASgLMhQuZW5ncmFtLmRlbW8udjEuUG9zZSJYChFQcmVzZW50YXRpb25FdmVudBIOCgZjdXJzb3IYASABKAQSDAoEa2luZBgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJEhQKDHN1YmplY3RfbmFtZRgEIAEoCSLdBAoUUHJlc2VudGF0aW9uU25hcHNob3QSFgoOc2NoZW1hX3ZlcnNpb24YASABKAkSJAoFc2NvcGUYAiABKAsyFS5lbmdyYW0uZGVtby52MS5TY29wZRIsCgR0aW1lGAMgASgLMh4uZW5ncmFtLmRlbW8udjEuU2ltdWxhdGlvblRpbWUSJQoEbW9kZRgEIAEoDjIXLmVuZ3JhbS5kZW1vLnYxLlJ1bk1vZGUSFAoMc2NlbmVfc2hhMjU2GAUgASgMEg4KBmN1cnNvchgGIAEoBBIwCgZib2RpZXMYByADKAsyIC5lbmdyYW0uZGVtby52MS5QcmVzZW50YXRpb25Cb2R5EjMKDW1pc3Npb25fcGhhc2UYCCABKA4yHC5lbmdyYW0uZGVtby52MS5NaXNzaW9uUGhhc2USHAoUc2ltdWxhdGVkX2JvZHlfY291bnQYCSABKA0SGgoSYWN0aXZlX3JvYm90X2NvdW50GAogASgNEhoKEnBhcmtlZF9yb2JvdF9jb3VudBgLIAEoDRIbChNsb2dpY2FsX2FnZW50X2NvdW50GAwgASgNEhoKEmFjdGl2ZV9tb2RlbF9jYWxscxgNIAEoDRIvCgtzb3VyY2Vfa2luZBgOIAEoDjIaLmVuZ3JhbS5kZW1vLnYxLlNvdXJjZUtpbmQSGQoRZW5lcmd5X211bHRpcGxpZXIYDyABKAESFwoPd2Vhcl9tdWx0aXBsaWVyGBAgASgBEjEKBmV2ZW50cxgRIAMoCzIhLmVuZ3JhbS5kZW1vLnYxLlByZXNlbnRhdGlvbkV2ZW50KmcKB1J1bk1vZGUSGAoUUlVOX01PREVfVU5TUEVDSUZJRUQQABIaChZSVU5fTU9ERV9ERVRFUk1JTklTVElDEAESEQoNUlVOX01PREVfTElWRRACEhMKD1JVTl9NT0RFX1JFUExBWRADKn4KClNvdXJjZUtpbmQSGwoXU09VUkNFX0tJTkRfVU5TUEVDSUZJRUQQABIYChRTT1VSQ0VfS0lORF9BVVRIT1JFRBABEhkKFVNPVVJDRV9LSU5EX0dFTkVSQVRFRBACEh4KGlNPVVJDRV9LSU5EX01JWEVEX0RFQ0xBUkVEEAMq6wEKC1Byb2Nlc3NSb2xlEhwKGFBST0NFU1NfUk9MRV9VTlNQRUNJRklFRBAAEhkKFVBST0NFU1NfUk9MRV9PUEVSQVRPUhABEhsKF1BST0NFU1NfUk9MRV9TVVBFUlZJU09SEAISFwoTUFJPQ0VTU19ST0xFX1dPUktFUhADEhcKE1BST0NFU1NfUk9MRV9EUklWRVIQBBIZChVQUk9DRVNTX1JPTEVfVkVSSUZJRVIQBRIdChlQUk9DRVNTX1JPTEVfUFJFU0VOVEFUSU9OEAYSGgoWUFJPQ0VTU19ST0xFX0VWQUxVQVRPUhAHKr4CCgxNaXNzaW9uUGhhc2USHQoZTUlTU0lPTl9QSEFTRV9VTlNQRUNJRklFRBAAEhkKFU1JU1NJT05fUEhBU0VfQ1JFQVRFRBABEhoKFk1JU1NJT05fUEhBU0VfUExBTk5JTkcQAhIXChNNSVNTSU9OX1BIQVNFX1JFQURZEAMSGQoVTUlTU0lPTl9QSEFTRV9SVU5OSU5HEAQSGwoXTUlTU0lPTl9QSEFTRV9WRVJJRllJTkcQBRIaChZNSVNTSU9OX1BIQVNFX0NPTVBMRVRFEAYSGAoUTUlTU0lPTl9QSEFTRV9QQVVTRUQQBxIcChhNSVNTSU9OX1BIQVNFX1JFQ09WRVJJTkcQCBIZChVNSVNTSU9OX1BIQVNFX0JMT0NLRUQQCRIYChRNSVNTSU9OX1BIQVNFX0ZBSUxFRBAKKsQCCglUYXNrU3RhdGUSGgoWVEFTS19TVEFURV9VTlNQRUNJRklFRBAAEhYKElRBU0tfU1RBVEVfQkxPQ0tFRBABEhQKEFRBU0tfU1RBVEVfUkVBRFkQAhIXChNUQVNLX1NUQVRFX1JFU0VSVkVEEAMSFgoSVEFTS19TVEFURV9SVU5OSU5HEAQSGAoUVEFTS19TVEFURV9WRVJJRllJTkcQBRIXChNUQVNLX1NUQVRFX1ZFUklGSUVEEAYSGwoXVEFTS19TVEFURV9ORUVEU19SRVBMQU4QBxIVChFUQVNLX1NUQVRFX0ZBSUxFRBAIEh4KGlRBU0tfU1RBVEVfT1VUQ09NRV9VTktOT1dOEAkSGwoXVEFTS19TVEFURV9UUkFOU0ZFUlJJTkcQChIYChRUQVNLX1NUQVRFX0NBTkNFTExFRBALKroCCg9Xb3JrZXJMaWZlY3ljbGUSIAocV09SS0VSX0xJRkVDWUNMRV9VTlNQRUNJRklFRBAAEhsKF1dPUktFUl9MSUZFQ1lDTEVfQUNUSVZFEAESHAoYV09SS0VSX0xJRkVDWUNMRV9ERVJBVEVEEAISJQohV09SS0VSX0xJRkVDWUNMRV9TRVJWSUNFX1JFUVVJUkVEEAMSHgoaV09SS0VSX0xJRkVDWUNMRV9TRVJWSUNJTkcQBBIhCh1XT1JLRVJfTElGRUNZQ0xFX1JFUVVBTElGWUlORxAFEhwKGFdPUktFUl9MSUZFQ1lDTEVfUkVUSVJFRBAGEhkKFVdPUktFUl9MSUZFQ1lDTEVfSE9MRBAHEicKI1dPUktFUl9MSUZFQ1lDTEVfUEFSS0VEX1JFUExBQ0VNRU5UEAgq/QQKCUVycm9yQ29kZRIaChZFUlJPUl9DT0RFX1VOU1BFQ0lGSUVEEAASHwobRVJST1JfQ09ERV9JTlZBTElEX0FSR1VNRU5UEAESGwoXRVJST1JfQ09ERV9TQ09QRV9ERU5JRUQQAhIdChlFUlJPUl9DT0RFX1NUQUxFX1JFVklTSU9OEAMSHAoYRVJST1JfQ09ERV9SRVNPVVJDRV9CVVNZEAQSIgoeRVJST1JfQ09ERV9DQVBBQklMSVRZX01JU01BVENIEAUSIAocRVJST1JfQ09ERV9FTkVSR1lfSU5GRUFTSUJMRRAGEiAKHEVSUk9SX0NPREVfSEVBTFRIX0lORUxJR0lCTEUQBxIjCh9FUlJPUl9DT0RFX0VWSURFTkNFX1VOQVZBSUxBQkxFEAgSIAocRVJST1JfQ09ERV9TVEFMRV9PQlNFUlZBVElPThAJEh0KGUVSUk9SX0NPREVfVU5LTk9XTl9FRkZFQ1QQChIiCh5FUlJPUl9DT0RFX1VOU1VQUE9SVEVEX1BST0ZJTEUQCxIgChxFUlJPUl9DT0RFX0RFUEVOREVOQ1lfRkFJTEVEEAwSGwoXRVJST1JfQ09ERV9SQVRFX0xJTUlURUQQDRIgChxFUlJPUl9DT0RFX01PREVMX1VOQVZBSUxBQkxFEA4SHwobRVJST1JfQ09ERV9CVURHRVRfRVhIQVVTVEVEEA8SIwofRVJST1JfQ09ERV9JREVNUE9URU5DWV9DT05GTElDVBAQEhwKGEVSUk9SX0NPREVfQVNTRVRfTUlTU0lORxAREiIKHkVSUk9SX0NPREVfUEhZU0lDU19VTkFWQUlMQUJMRRASKpMCCgxBZGFwdGVyUGhhc2USHQoZQURBUFRFUl9QSEFTRV9VTlNQRUNJRklFRBAAEhoKFkFEQVBURVJfUEhBU0VfQUNDRVBURUQQARIZChVBREFQVEVSX1BIQVNFX1NUQVJURUQQAhIeChpBREFQVEVSX1BIQVNFX0NIRUNLUE9JTlRFRBADEiAKHEFEQVBURVJfUEhBU0VfU1RPUF9SRVFVRVNURUQQBBIZChVBREFQVEVSX1BIQVNFX1NUT1BQRUQQBRIbChdBREFQVEVSX1BIQVNFX0NPTVBMRVRFRBAGEhkKFUFEQVBURVJfUEhBU0VfVU5LTk9XThAHEhgKFEFEQVBURVJfUEhBU0VfRkFJTEVEEAgqgwEKDUVmZmVjdFZlcmRpY3QSHgoaRUZGRUNUX1ZFUkRJQ1RfVU5TUEVDSUZJRUQQABIbChdFRkZFQ1RfVkVSRElDVF9WRVJJRklFRBABEhkKFUVGRkVDVF9WRVJESUNUX0ZBSUxFRBACEhoKFkVGRkVDVF9WRVJESUNUX1VOS05PV04QA2IGcHJvdG8z");
 
 /**
  * @generated from message engram.demo.v1.Error
@@ -841,6 +841,388 @@ export type IntentReceipt = Message<"engram.demo.v1.IntentReceipt"> & {
  */
 export const IntentReceiptSchema: GenMessage<IntentReceipt> = /*@__PURE__*/
   messageDesc(file_engram_demo_v1_swarm, 19);
+
+/**
+ * Trusted mission owner payload in a canonical signed Event. Requesters never
+ * supply this record. Admission matches the exact event/type/version registry.
+ * Sequence allocation, Event append and derived projection share one database
+ * transaction; sequence starts at one and advances under the mission lock.
+ *
+ * @generated from message engram.demo.v1.MissionHistoryEvent
+ */
+export type MissionHistoryEvent = Message<"engram.demo.v1.MissionHistoryEvent"> & {
+  /**
+   * @generated from field: string schema_version = 1;
+   */
+  schemaVersion: string;
+
+  /**
+   * @generated from field: engram.demo.v1.Scope scope = 2;
+   */
+  scope?: Scope | undefined;
+
+  /**
+   * @generated from field: bytes actor_id = 3;
+   */
+  actorId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 coordinator_generation = 4;
+   */
+  coordinatorGeneration: bigint;
+
+  /**
+   * @generated from field: string idempotency_key = 5;
+   */
+  idempotencyKey: string;
+
+  /**
+   * @generated from field: bytes request_sha256 = 6;
+   */
+  requestSha256: Uint8Array;
+
+  /**
+   * @generated from oneof engram.demo.v1.MissionHistoryEvent.operation
+   */
+  operation: {
+    /**
+     * @generated from field: engram.demo.v1.MissionCreated created = 7;
+     */
+    value: MissionCreated;
+    case: "created";
+  } | {
+    /**
+     * @generated from field: engram.demo.v1.TaskAssigned assigned = 8;
+     */
+    value: TaskAssigned;
+    case: "assigned";
+  } | {
+    /**
+     * @generated from field: engram.demo.v1.SupervisorReplaced supervisor_replaced = 9;
+     */
+    value: SupervisorReplaced;
+    case: "supervisorReplaced";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * Mission-local committed order, never a global sequence allocation order.
+   *
+   * @generated from field: uint64 mission_sequence = 10;
+   */
+  missionSequence: bigint;
+};
+
+/**
+ * Describes the message engram.demo.v1.MissionHistoryEvent.
+ * Use `create(MissionHistoryEventSchema)` to create a new message.
+ */
+export const MissionHistoryEventSchema: GenMessage<MissionHistoryEvent> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 20);
+
+/**
+ * @generated from message engram.demo.v1.MissionCreated
+ */
+export type MissionCreated = Message<"engram.demo.v1.MissionCreated"> & {
+  /**
+   * @generated from field: bytes goal_sha256 = 1;
+   */
+  goalSha256: Uint8Array;
+
+  /**
+   * @generated from field: bytes design_sha256 = 2;
+   */
+  designSha256: Uint8Array;
+
+  /**
+   * @generated from field: bytes scene_sha256 = 3;
+   */
+  sceneSha256: Uint8Array;
+
+  /**
+   * @generated from field: bytes profile_sha256 = 4;
+   */
+  profileSha256: Uint8Array;
+
+  /**
+   * @generated from field: bytes operator_actor_id = 5;
+   */
+  operatorActorId: Uint8Array;
+
+  /**
+   * @generated from field: bytes supervisor_actor_id = 6;
+   */
+  supervisorActorId: Uint8Array;
+
+  /**
+   * @generated from field: repeated engram.demo.v1.MissionTaskDefinition tasks = 7;
+   */
+  tasks: MissionTaskDefinition[];
+
+  /**
+   * @generated from field: repeated bytes robot_ids = 8;
+   */
+  robotIds: Uint8Array[];
+
+  /**
+   * @generated from field: string evidence_class = 9;
+   */
+  evidenceClass: string;
+};
+
+/**
+ * Describes the message engram.demo.v1.MissionCreated.
+ * Use `create(MissionCreatedSchema)` to create a new message.
+ */
+export const MissionCreatedSchema: GenMessage<MissionCreated> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 21);
+
+/**
+ * @generated from message engram.demo.v1.MissionTaskDefinition
+ */
+export type MissionTaskDefinition = Message<"engram.demo.v1.MissionTaskDefinition"> & {
+  /**
+   * @generated from field: string task_name = 1;
+   */
+  taskName: string;
+
+  /**
+   * @generated from field: repeated string resources = 2;
+   */
+  resources: string[];
+};
+
+/**
+ * Describes the message engram.demo.v1.MissionTaskDefinition.
+ * Use `create(MissionTaskDefinitionSchema)` to create a new message.
+ */
+export const MissionTaskDefinitionSchema: GenMessage<MissionTaskDefinition> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 22);
+
+/**
+ * Assignment grants task/resource ownership only; it is not execution authority
+ * and establishes no physical custody, observed effect or successful Outcome.
+ *
+ * @generated from message engram.demo.v1.TaskAssigned
+ */
+export type TaskAssigned = Message<"engram.demo.v1.TaskAssigned"> & {
+  /**
+   * @generated from field: string task_name = 1;
+   */
+  taskName: string;
+
+  /**
+   * @generated from field: bytes robot_id = 2;
+   */
+  robotId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 previous_task_revision = 3;
+   */
+  previousTaskRevision: bigint;
+
+  /**
+   * @generated from field: uint64 previous_robot_revision = 4;
+   */
+  previousRobotRevision: bigint;
+
+  /**
+   * @generated from field: uint64 assignment_fence = 5;
+   */
+  assignmentFence: bigint;
+
+  /**
+   * @generated from field: repeated string resources = 6;
+   */
+  resources: string[];
+};
+
+/**
+ * Describes the message engram.demo.v1.TaskAssigned.
+ * Use `create(TaskAssignedSchema)` to create a new message.
+ */
+export const TaskAssignedSchema: GenMessage<TaskAssigned> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 23);
+
+/**
+ * @generated from message engram.demo.v1.SupervisorReplaced
+ */
+export type SupervisorReplaced = Message<"engram.demo.v1.SupervisorReplaced"> & {
+  /**
+   * @generated from field: bytes supervisor_actor_id = 1;
+   */
+  supervisorActorId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 previous_generation = 2;
+   */
+  previousGeneration: bigint;
+};
+
+/**
+ * Describes the message engram.demo.v1.SupervisorReplaced.
+ * Use `create(SupervisorReplacedSchema)` to create a new message.
+ */
+export const SupervisorReplacedSchema: GenMessage<SupervisorReplaced> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 24);
+
+/**
+ * Presentation-only pose of an immutable, registered native model body. This
+ * channel is inaccessible to model workers and does not constitute evidence.
+ *
+ * @generated from message engram.demo.v1.PresentationBody
+ */
+export type PresentationBody = Message<"engram.demo.v1.PresentationBody"> & {
+  /**
+   * @generated from field: string body_name = 1;
+   */
+  bodyName: string;
+
+  /**
+   * @generated from field: engram.demo.v1.Pose pose = 2;
+   */
+  pose?: Pose | undefined;
+};
+
+/**
+ * Describes the message engram.demo.v1.PresentationBody.
+ * Use `create(PresentationBodySchema)` to create a new message.
+ */
+export const PresentationBodySchema: GenMessage<PresentationBody> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 25);
+
+/**
+ * @generated from message engram.demo.v1.PresentationEvent
+ */
+export type PresentationEvent = Message<"engram.demo.v1.PresentationEvent"> & {
+  /**
+   * @generated from field: uint64 cursor = 1;
+   */
+  cursor: bigint;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string summary = 3;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: string subject_name = 4;
+   */
+  subjectName: string;
+};
+
+/**
+ * Describes the message engram.demo.v1.PresentationEvent.
+ * Use `create(PresentationEventSchema)` to create a new message.
+ */
+export const PresentationEventSchema: GenMessage<PresentationEvent> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 26);
+
+/**
+ * Each SSE event named "snapshot" carries one complete read-only snapshot.
+ * Resume sends another complete snapshot. Cursor is durable mission history;
+ * unchanged cursor with newer physics time is valid. Regressing cursor/time or
+ * mismatched scene/run/scope must never drive local animation or state changes.
+ *
+ * @generated from message engram.demo.v1.PresentationSnapshot
+ */
+export type PresentationSnapshot = Message<"engram.demo.v1.PresentationSnapshot"> & {
+  /**
+   * @generated from field: string schema_version = 1;
+   */
+  schemaVersion: string;
+
+  /**
+   * @generated from field: engram.demo.v1.Scope scope = 2;
+   */
+  scope?: Scope | undefined;
+
+  /**
+   * @generated from field: engram.demo.v1.SimulationTime time = 3;
+   */
+  time?: SimulationTime | undefined;
+
+  /**
+   * @generated from field: engram.demo.v1.RunMode mode = 4;
+   */
+  mode: RunMode;
+
+  /**
+   * @generated from field: bytes scene_sha256 = 5;
+   */
+  sceneSha256: Uint8Array;
+
+  /**
+   * @generated from field: uint64 cursor = 6;
+   */
+  cursor: bigint;
+
+  /**
+   * @generated from field: repeated engram.demo.v1.PresentationBody bodies = 7;
+   */
+  bodies: PresentationBody[];
+
+  /**
+   * @generated from field: engram.demo.v1.MissionPhase mission_phase = 8;
+   */
+  missionPhase: MissionPhase;
+
+  /**
+   * @generated from field: uint32 simulated_body_count = 9;
+   */
+  simulatedBodyCount: number;
+
+  /**
+   * @generated from field: uint32 active_robot_count = 10;
+   */
+  activeRobotCount: number;
+
+  /**
+   * @generated from field: uint32 parked_robot_count = 11;
+   */
+  parkedRobotCount: number;
+
+  /**
+   * @generated from field: uint32 logical_agent_count = 12;
+   */
+  logicalAgentCount: number;
+
+  /**
+   * @generated from field: uint32 active_model_calls = 13;
+   */
+  activeModelCalls: number;
+
+  /**
+   * @generated from field: engram.demo.v1.SourceKind source_kind = 14;
+   */
+  sourceKind: SourceKind;
+
+  /**
+   * @generated from field: double energy_multiplier = 15;
+   */
+  energyMultiplier: number;
+
+  /**
+   * @generated from field: double wear_multiplier = 16;
+   */
+  wearMultiplier: number;
+
+  /**
+   * @generated from field: repeated engram.demo.v1.PresentationEvent events = 17;
+   */
+  events: PresentationEvent[];
+};
+
+/**
+ * Describes the message engram.demo.v1.PresentationSnapshot.
+ * Use `create(PresentationSnapshotSchema)` to create a new message.
+ */
+export const PresentationSnapshotSchema: GenMessage<PresentationSnapshot> = /*@__PURE__*/
+  messageDesc(file_engram_demo_v1_swarm, 27);
 
 /**
  * @generated from enum engram.demo.v1.RunMode
