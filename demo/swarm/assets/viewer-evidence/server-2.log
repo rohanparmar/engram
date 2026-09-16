@@ -1,0 +1,27 @@
+RECORDED_NATIVE_PHYSICS_FIXTURE http://127.0.0.1:5187
+127.0.0.1 - - [17/Sep/2026 01:41:37] "GET /v0/swarm/missions/01955000-0000-7000-8000-000000000001/stream HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:29] "GET /?mission=01955000-0000-7000-8000-000000000001 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:29] "GET /assets/index-BwxM0Duv.css HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:29] "GET /assets/index-C_npqVWK.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:30] "GET /v0/swarm/missions/01955000-0000-7000-8000-000000000001/stream HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:30] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/scene-package.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:30] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/collider.glb HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:30] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/light-probes.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:30] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/world.rad HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:45:30] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/robot-visuals.glb HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:14] "GET /?mission=01955000-0000-7000-8000-000000000001 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:14] "GET /assets/index-BwxM0Duv.css HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:14] "GET /assets/index-C_npqVWK.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:14] "GET /v0/swarm/missions/01955000-0000-7000-8000-000000000001/stream HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:14] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/scene-package.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:14] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/collider.glb HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:14] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/light-probes.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /?mission=01955000-0000-7000-8000-000000000001 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /assets/index-BwxM0Duv.css HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /assets/index-C_npqVWK.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /v0/swarm/missions/01955000-0000-7000-8000-000000000001/stream HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/scene-package.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/light-probes.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/collider.glb HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/world.rad HTTP/1.1" 200 -
+127.0.0.1 - - [17/Sep/2026 01:46:15] "GET /v0/swarm/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3/robot-visuals.glb HTTP/1.1" 200 -

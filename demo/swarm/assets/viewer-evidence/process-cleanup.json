@@ -1,0 +1,10 @@
+{
+  "timestamp_utc": "2026-09-16T20:21:09.454521+00:00",
+  "owned_server_pid": 37067,
+  "command": "/Users/rohanparmar/Desktop/engram/.venv/bin/python tests/swarm/viewer/serve_recorded_fixture.py --snapshot /Users/rohanparmar/.cache/engram-swarm-viewer-authored-v1/snapshot.json --asset-root /Users/rohanparmar/.cache/engram-swarm-viewer-authored-v1/workspace/assets/9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3 --dist /Users/rohanparmar/Desktop/engram-swarm-viewer/ui/swarm/dist --port 5187",
+  "signal": "SIGTERM",
+  "owned_browser_session": "swarm-authored-gpu",
+  "browser_close_exit_code": 0,
+  "first_server_pid": 10708,
+  "first_server_exit_code": 143
+}
