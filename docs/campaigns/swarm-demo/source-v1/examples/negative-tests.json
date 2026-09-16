@@ -1,0 +1,357 @@
+[
+  {
+    "schema": "intent.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/intent.v1",
+      "mission_id": "01900000-0000-7000-8000-000000000001",
+      "idempotency_key": "move-first-001",
+      "expected_revisions": {
+        "task.move-first": 0,
+        "robot.C1": 0
+      },
+      "operation": "REQUEST_SKILL",
+      "payload": {
+        "task_id": "move-first",
+        "robot_id": "C1",
+        "skill_request": {
+          "skill": "navigate",
+          "arguments": {
+            "destination_zone": "staging-a"
+          }
+        }
+      },
+      "authorized": true
+    },
+    "reason": "Reject intent.authorized override"
+  },
+  {
+    "schema": "intent.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/intent.v1",
+      "mission_id": "01900000-0000-7000-8000-000000000001",
+      "idempotency_key": "move-first-001",
+      "expected_revisions": {
+        "task.move-first": 0,
+        "robot.C1": 0
+      },
+      "operation": "REQUEST_SKILL",
+      "payload": {
+        "task_id": "move-first",
+        "robot_id": "C1",
+        "skill_request": {
+          "skill": "navigate",
+          "arguments": {
+            "destination_zone": "staging-a"
+          }
+        }
+      },
+      "set_battery_percent": 100
+    },
+    "reason": "Reject intent.set_battery_percent override"
+  },
+  {
+    "schema": "command.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/command.v1",
+      "mission_id": "01900000-0000-7000-8000-000000000001",
+      "execution_id": "01900000-0000-7000-8000-000000000001",
+      "decision_id": "01900000-0000-7000-8000-000000000001",
+      "robot_id": "C1",
+      "run_id": "01900000-0000-7000-8000-000000000001",
+      "run_epoch": 0,
+      "gateway_boot_id": "01900000-0000-7000-8000-000000000001",
+      "assignment_fence": -1,
+      "intent_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "binding_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scene_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "lease_ref": "SYNTHETIC-NOT-A-VALID-LEASE",
+      "expires_gateway_monotonic_ns": "1000000",
+      "skill_request": {
+        "skill": "navigate",
+        "arguments": {
+          "destination_zone": "staging-a"
+        }
+      },
+      "evidence_class": "SIMULATED"
+    },
+    "reason": "Reject command.assignment_fence override"
+  },
+  {
+    "schema": "adapter-report.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/adapter-report.v1",
+      "execution_id": "01900000-0000-7000-8000-000000000001",
+      "run_id": "01900000-0000-7000-8000-000000000001",
+      "epoch": 0,
+      "sequence": "1",
+      "phase": "CHECKPOINTED",
+      "observation_ids": [
+        "01900000-0000-7000-8000-000000000001"
+      ],
+      "durable_checkpoint_id": "synthetic-checkpoint",
+      "failure_code": null,
+      "evidence_class": "SIMULATED",
+      "mission_complete": true
+    },
+    "reason": "Reject adapter-report.mission_complete override"
+  },
+  {
+    "schema": "profile.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/profile.v1",
+      "mode": "AUTO_FALLBACK",
+      "model": "gpt-6-astra",
+      "physics_dt_s": 0.002,
+      "control_hz": 50,
+      "state_hz": 20,
+      "model_concurrency": 4,
+      "live_spend_limit_usd": null,
+      "max_wall_seconds": 1800,
+      "scene_id": "prepared-worksite-v1",
+      "design_id": "solar-compute-v1",
+      "active_robots": [
+        "C1",
+        "C2",
+        "A1",
+        "L1",
+        "I1",
+        "S1"
+      ],
+      "parked_replacements": [
+        "C3"
+      ],
+      "label": "SIMULATED_NOT_HARDWARE_QUALIFIED"
+    },
+    "reason": "Reject profile.mode override"
+  },
+  {
+    "schema": "observation.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/observation.v1",
+      "observation_id": "01900000-0000-7000-8000-000000000001",
+      "run_id": "01900000-0000-7000-8000-000000000001",
+      "epoch": 0,
+      "tick": "500",
+      "sensor_id": "C1.odometry",
+      "robot_id": "C1",
+      "source_profile_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "available": true,
+      "sample_artifact": {
+        "path": "synthetic/example.bin",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size_bytes": 64,
+        "provenance": "AUTHORED",
+        "license_note": "SYNTHETIC_CONTRACT_ONLY; actual asset not supplied"
+      },
+      "uncertainty_note": "Synthetic example, not observed test data",
+      "evidence_class": "HARDWARE"
+    },
+    "reason": "Reject observation.evidence_class override"
+  },
+  {
+    "schema": "scene.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/scene.v1",
+      "scene_id": "prepared-worksite-v1",
+      "source_kind": "MIXED_DECLARED",
+      "units": "m",
+      "up_axis": "Y",
+      "assets": [
+        {
+          "path": "synthetic/example.bin",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size_bytes": 64,
+          "provenance": "AUTHORED",
+          "license_note": "SYNTHETIC_CONTRACT_ONLY; actual asset not supplied"
+        }
+      ],
+      "physics_recipe_path": "synthetic/scene.xml",
+      "view_from_scene": {
+        "position_m": [
+          0,
+          0,
+          0
+        ],
+        "quaternion_xyzw": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ]
+      },
+      "work_zones": [
+        {
+          "id": "assembly-pad",
+          "center": {
+            "position_m": [
+              0,
+              0,
+              0
+            ],
+            "quaternion_xyzw": [
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "half_extents_m": [
+            6,
+            4,
+            0.1
+          ]
+        }
+      ],
+      "evidence_class": "SYNTHETIC_CONTRACT_ONLY"
+    },
+    "reason": "Reject scene.up_axis override"
+  },
+  {
+    "schema": "intent.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/intent.v1",
+      "mission_id": "01900000-0000-7000-8000-000000000001",
+      "idempotency_key": "move-first-001",
+      "expected_revisions": {
+        "task.move-first": 0,
+        "robot.C1": 0
+      },
+      "operation": "REQUEST_SKILL",
+      "payload": {
+        "task_id": "move-first",
+        "robot_id": "C1",
+        "skill_request": {
+          "skill": "navigate",
+          "arguments": {
+            "destination_zone": ""
+          }
+        }
+      }
+    },
+    "reason": "Empty destination rejected"
+  },
+  {
+    "schema": "checkpoint.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/checkpoint.v1",
+      "checkpoint_id": "01900000-0000-7000-8000-000000000001",
+      "run_id": "01900000-0000-7000-8000-000000000001",
+      "epoch": 0,
+      "sim_tick": "500",
+      "database_event_cursor": "12",
+      "gateway_command_cursor": "1",
+      "engine_version": "SYNTHETIC-NOT-A-RUNTIME-PIN",
+      "scene_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "robot_profile_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "controller_profile_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "state_files": [
+        {
+          "path": "synthetic/example.bin",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size_bytes": 64,
+          "provenance": "AUTHORED",
+          "license_note": "SYNTHETIC_CONTRACT_ONLY; actual asset not supplied"
+        }
+      ],
+      "complete_state_families": [
+        "MJDATA_INTEGRATION",
+        "MUTABLE_MJMODEL",
+        "CONTROLLERS",
+        "CONNECTORS_CUSTODY",
+        "ENERGY_HEALTH",
+        "RNG",
+        "COMMAND_JOURNAL",
+        "EVIDENCE_CURSOR"
+      ],
+      "evidence_class": "SIMULATED"
+    },
+    "reason": "Incomplete checkpoint families"
+  },
+  {
+    "schema": "scene.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/scene.v1",
+      "scene_id": "prepared-worksite-v1",
+      "source_kind": "MIXED_DECLARED",
+      "units": "m",
+      "up_axis": "Z",
+      "assets": [
+        {
+          "path": "../private.key",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size_bytes": 64,
+          "provenance": "AUTHORED",
+          "license_note": "SYNTHETIC_CONTRACT_ONLY; actual asset not supplied"
+        }
+      ],
+      "physics_recipe_path": "synthetic/scene.xml",
+      "view_from_scene": {
+        "position_m": [
+          0,
+          0,
+          0
+        ],
+        "quaternion_xyzw": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ]
+      },
+      "work_zones": [
+        {
+          "id": "assembly-pad",
+          "center": {
+            "position_m": [
+              0,
+              0,
+              0
+            ],
+            "quaternion_xyzw": [
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "half_extents_m": [
+            6,
+            4,
+            0.1
+          ]
+        }
+      ],
+      "evidence_class": "SYNTHETIC_CONTRACT_ONLY"
+    },
+    "reason": "Traversal path rejected"
+  },
+  {
+    "schema": "profile.schema.json",
+    "value": {
+      "schema_version": "engram.swarm-demo/profile.v1",
+      "mode": "LIVE",
+      "model": "gpt-6-astra",
+      "physics_dt_s": 0.002,
+      "control_hz": 50,
+      "state_hz": 20,
+      "model_concurrency": 4,
+      "live_spend_limit_usd": null,
+      "max_wall_seconds": 1800,
+      "scene_id": "prepared-worksite-v1",
+      "design_id": "solar-compute-v1",
+      "active_robots": [
+        "C1",
+        "C2",
+        "A1",
+        "L1",
+        "I1",
+        "S1"
+      ],
+      "parked_replacements": [
+        "C3"
+      ],
+      "label": "SIMULATED_NOT_HARDWARE_QUALIFIED"
+    },
+    "reason": "LIVE cannot inherit absent spend budget"
+  }
+]

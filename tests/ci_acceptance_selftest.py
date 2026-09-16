@@ -59,6 +59,11 @@ class CiAcceptanceSelfTest(unittest.TestCase):
             repository = Path(temporary)
             directory = repository / prefix
             shutil.copytree(ROOT / prefix, directory)
+            swarm = Path("docs/campaigns/swarm-demo")
+            shutil.copytree(ROOT / swarm / "source-v1", repository / swarm / "source-v1")
+            shutil.copyfile(
+                ROOT / swarm / "source-v1-import.json", repository / swarm / "source-v1-import.json"
+            )
             original = directory / "validate_demo_bundle.py"
             manifest = directory / "MANIFEST.json"
             original_wire = original.read_bytes()
@@ -83,7 +88,7 @@ class CiAcceptanceSelfTest(unittest.TestCase):
                 original.unlink()
                 original.write_bytes(original_wire)
                 self.assertEqual(manifest.read_bytes(), manifest_wire)
-                self.assertEqual(len(CI_FORMAT.immutable_source_paths()), 11)
+                self.assertEqual(len(CI_FORMAT.immutable_source_paths()), 50)
 
     def test_whole_repository_sources_are_formatter_inputs(self) -> None:
         all_paths = CI_FORMAT.visible_paths()

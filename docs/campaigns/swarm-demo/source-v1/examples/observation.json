@@ -1,0 +1,20 @@
+{
+  "schema_version": "engram.swarm-demo/observation.v1",
+  "observation_id": "01900000-0000-7000-8000-000000000001",
+  "run_id": "01900000-0000-7000-8000-000000000001",
+  "epoch": 0,
+  "tick": "500",
+  "sensor_id": "C1.odometry",
+  "robot_id": "C1",
+  "source_profile_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "available": true,
+  "sample_artifact": {
+    "path": "synthetic/example.bin",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size_bytes": 64,
+    "provenance": "AUTHORED",
+    "license_note": "SYNTHETIC_CONTRACT_ONLY; actual asset not supplied"
+  },
+  "uncertainty_note": "Synthetic example, not observed test data",
+  "evidence_class": "SIMULATED"
+}

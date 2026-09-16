@@ -1,0 +1,25 @@
+{
+  "schema_version": "engram.swarm-demo/profile.v1",
+  "mode": "DETERMINISTIC",
+  "model": "gpt-6-astra",
+  "physics_dt_s": 0.002,
+  "control_hz": 50,
+  "state_hz": 20,
+  "model_concurrency": 4,
+  "live_spend_limit_usd": null,
+  "max_wall_seconds": 1800,
+  "scene_id": "prepared-worksite-v1",
+  "design_id": "solar-compute-v1",
+  "active_robots": [
+    "C1",
+    "C2",
+    "A1",
+    "L1",
+    "I1",
+    "S1"
+  ],
+  "parked_replacements": [
+    "C3"
+  ],
+  "label": "SIMULATED_NOT_HARDWARE_QUALIFIED"
+}

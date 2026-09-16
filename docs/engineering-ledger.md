@@ -17970,3 +17970,27 @@ issue32's Actions re-enable reminder was closed as superseded. Actions remains
 disabled. Historical checkpoints and validation evidence are preserved while
 cleanup stays limited to verified owned resources. This documentation-only
 entry does not change the validated runtime or mark remaining campaign work DONE.
+
+## 2026-09-17 — SW-00 isolated development foundation
+
+The direct Engram-only swarm objective starts a separate campaign from
+`5d808cbf78b883e404950777531360502812a8f4` on
+`task/SW-00-foundation`. All 37 supplied plan files and the attached handoff
+are retained byte for byte; an additional hash-pinned import receipt includes
+the original manifest and authoring validation result. Existing source-plan
+statuses and canonical milestone/specification files remain unchanged.
+
+The new `just swarm-test TARGET` runs an explicitly registered suite and
+preserves its terminal exit. Unknown and unfinished targets fail. Nine
+development tests cover real command dispatch, negative results, source and
+receipt tampering, symlinks, direct forbidden dependencies, launcher argument
+handling and 645 protected existing files. Two existing immutable-import
+formatter tests and the original source validator also pass. The formatter
+uses exact hash-verified exclusions, leaving unlisted files in scope.
+
+The [interim report](task-reports/SW-00.md) and
+[development evidence](campaigns/swarm-demo/evidence/SW-00-development-20260917.manifest.json)
+record actual commands and failures. Root gates, baseline reconciliation,
+independent review and full acceptance remain coordinator-owned and pending.
+No external Homewalk checkout, Cargo target, database, live model, physics
+runtime, source viewer or hosted-CI setting was touched by this slice.

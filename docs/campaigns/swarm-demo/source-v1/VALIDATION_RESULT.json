@@ -1,0 +1,21 @@
+{
+  "handoff_validation": "PASS",
+  "tasks": 40,
+  "required_tasks": 37,
+  "optional_scale_tasks": 3,
+  "acceptance_cases": 37,
+  "required_acceptance_cases": 34,
+  "schemas": 9,
+  "positive_examples": 7,
+  "negative_examples": 11,
+  "dependency_waves": 18,
+  "product_tests": "NOT_RUN",
+  "world_assets": "NOT_INCLUDED",
+  "live_model_calls": 0,
+  "extracted_zip_validation": "PASS",
+  "markdown_local_links": "PASS",
+  "python_syntax": "PASS",
+  "repository_changes": "NONE",
+  "homewalk_changes": "NONE",
+  "independent_product_execution": "NOT_RUN"
+}

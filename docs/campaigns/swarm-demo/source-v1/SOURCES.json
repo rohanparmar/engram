@@ -1,0 +1,119 @@
+[
+  {
+    "id": "E1",
+    "type": "repository",
+    "url": "https://github.com/rohanparmar/engram/blob/09b8c0c53069e9cc9315429ff124c9ba33a797ad/crates/engram-execution/src/lib.rs",
+    "topic": "Canonical run conclusions and effect verdicts"
+  },
+  {
+    "id": "E2",
+    "type": "repository",
+    "url": "https://github.com/rohanparmar/engram/blob/09b8c0c53069e9cc9315429ff124c9ba33a797ad/crates/engram-execution/src/process.rs",
+    "topic": "Existing bounded process v4 protocol"
+  },
+  {
+    "id": "E3",
+    "type": "repository",
+    "url": "https://github.com/rohanparmar/engram/blob/09b8c0c53069e9cc9315429ff124c9ba33a797ad/services/inspector-api/src/actions.rs",
+    "topic": "Starter ownership/decision/execution composition"
+  },
+  {
+    "id": "E4",
+    "type": "repository",
+    "url": "https://github.com/rohanparmar/engram/blob/09b8c0c53069e9cc9315429ff124c9ba33a797ad/Cargo.toml",
+    "topic": "Current Rust workspace"
+  },
+  {
+    "id": "E5",
+    "type": "repository",
+    "url": "https://github.com/rohanparmar/engram/blob/09b8c0c53069e9cc9315429ff124c9ba33a797ad/package.json",
+    "topic": "Current Node/pnpm toolchain"
+  },
+  {
+    "id": "E6",
+    "type": "repository",
+    "url": "https://github.com/rohanparmar/engram/blob/09b8c0c53069e9cc9315429ff124c9ba33a797ad/justfile",
+    "topic": "Existing command surfaces"
+  },
+  {
+    "id": "V1",
+    "type": "repository",
+    "url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/README.md",
+    "topic": "Reference viewer stack and asset pipeline"
+  },
+  {
+    "id": "V2",
+    "type": "repository",
+    "url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/index.ts",
+    "topic": "Scene initialization and game wiring"
+  },
+  {
+    "id": "V3",
+    "type": "repository",
+    "url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/scene.ts",
+    "topic": "Assets, transforms and hand-authored collider"
+  },
+  {
+    "id": "D1",
+    "type": "official_documentation",
+    "url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
+    "topic": "Actual model identifier; account availability must be preflighted",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D2",
+    "type": "official_documentation",
+    "url": "https://developers.openai.com/api/docs/guides/function-calling",
+    "topic": "Application-owned tool execution and strict function tools",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D3",
+    "type": "official_documentation",
+    "url": "https://mujoco.readthedocs.io/en/stable/python.html",
+    "topic": "Native Python bindings, stepping and platform viewer caveats",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D4",
+    "type": "official_documentation",
+    "url": "https://mujoco.readthedocs.io/en/stable/modeling.html",
+    "topic": "Geometry/coordinate/control abstractions and mesh collision behavior",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D5",
+    "type": "official_documentation",
+    "url": "https://mujoco.readthedocs.io/en/stable/APIreference/APIfunctions.html",
+    "topic": "mj_stateSize, mj_getState, mj_setState; extra application/model state remains explicit",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D6",
+    "type": "official_documentation",
+    "url": "https://docs.worldlabs.ai/api",
+    "topic": "Optional offline prepared world exports, not runtime dependency",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D7",
+    "type": "official_documentation",
+    "url": "https://docs.worldlabs.ai/api/interactive-world-examples",
+    "topic": "Prepared interactive worlds and simple collider tooling",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D8",
+    "type": "official_documentation",
+    "url": "https://sparkjs.dev/docs/",
+    "topic": "Renderer integration",
+    "checked_date": "2026-09-16"
+  },
+  {
+    "id": "D9",
+    "type": "official_documentation",
+    "url": "https://cadquery.readthedocs.io/en/latest/importexport.html",
+    "topic": "STEP and assembly export support",
+    "checked_date": "2026-09-16"
+  }
+]

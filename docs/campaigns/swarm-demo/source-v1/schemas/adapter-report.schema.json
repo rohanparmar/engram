@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.invalid/swarm-demo/handoff/v1/adapter-report.schema.json",
+  "title": "adapter-report.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "engram.swarm-demo/adapter-report.v1"
+    },
+    "execution_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "sequence": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "phase": {
+      "enum": [
+        "ACCEPTED",
+        "RUNNING",
+        "CHECKPOINTED",
+        "STOP_REQUESTED",
+        "STOPPED",
+        "COMPLETED",
+        "FAILED",
+        "OUTCOME_UNKNOWN"
+      ]
+    },
+    "observation_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "durable_checkpoint_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "failure_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "evidence_class": {
+      "const": "SIMULATED"
+    }
+  },
+  "required": [
+    "schema_version",
+    "execution_id",
+    "run_id",
+    "epoch",
+    "sequence",
+    "phase",
+    "observation_ids",
+    "durable_checkpoint_id",
+    "failure_code",
+    "evidence_class"
+  ]
+}

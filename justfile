@@ -22,6 +22,10 @@ test:
 doctor:
     ./scripts/doctor.sh
 
+# Run an implemented swarm task suite; unknown/missing suites fail explicitly.
+swarm-test $target:
+    PYTHONDONTWRITEBYTECODE=1 python3 tools/swarm/task_test.py "$target"
+
 # Report the complete source-checkout build identity as stable JSON.
 version:
     ./scripts/mise.sh exec -- ./engram version --json

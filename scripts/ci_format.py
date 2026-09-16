@@ -29,25 +29,46 @@ PRETTIER_EXCLUDED_PATHS = frozenset(
 
 
 def immutable_source_paths() -> set[str]:
-    """Preserve recovered planning artifacts only after verifying their original bytes."""
-    prefix = "docs/campaigns/persistent-memory/sources/"
-    directory = ROOT / prefix
-    manifest = directory / "MANIFEST.json"
-    expected = "c22584dcd6237d2210060b3bcd764d1903e9c144b48dbba16737e0044fa5a146"
-    if directory.is_symlink() or manifest.is_symlink():
-        raise RuntimeError("recovered campaign sources must not be symlinks")
-    wire = manifest.read_bytes()
-    if hashlib.sha256(wire).hexdigest() != expected:
-        raise RuntimeError("recovered campaign manifest digest mismatch")
-    paths = {prefix + "MANIFEST.json"}
-    for entry in json.loads(wire)["files"]:
-        path = directory / entry["name"]
-        if path.is_symlink():
-            raise RuntimeError(f"recovered campaign source is a symlink: {path}")
-        wire = path.read_bytes()
-        if len(wire) != entry["bytes"] or hashlib.sha256(wire).hexdigest() != entry["sha256"]:
-            raise RuntimeError(f"recovered campaign source digest/size mismatch: {path}")
-        paths.add(prefix + entry["name"])
+    """Preserve exact imported planning artifacts only after verifying original bytes."""
+    imports = (
+        (
+            "docs/campaigns/persistent-memory/sources/",
+            "MANIFEST.json",
+            "c22584dcd6237d2210060b3bcd764d1903e9c144b48dbba16737e0044fa5a146",
+            "name",
+        ),
+        (
+            "docs/campaigns/swarm-demo/",
+            "source-v1-import.json",
+            "16196ec0acf75e59608be94db407a8646bef53cbe4ca653c7658c6de8c9e3160",
+            "path",
+        ),
+    )
+    paths = set()
+    for prefix, manifest_name, expected, name_key in imports:
+        directory = ROOT / prefix
+        manifest = directory / manifest_name
+        if any(
+            path.is_symlink() for path in (manifest, *manifest.parents) if path.is_relative_to(ROOT)
+        ):
+            raise RuntimeError("immutable campaign sources must not be symlinks")
+        wire = manifest.read_bytes()
+        if hashlib.sha256(wire).hexdigest() != expected:
+            raise RuntimeError(f"immutable campaign manifest digest mismatch: {manifest}")
+        paths.add(prefix + manifest_name)
+        for entry in json.loads(wire)["files"]:
+            name = entry[name_key]
+            if Path(name).is_absolute() or ".." in Path(name).parts:
+                raise RuntimeError(f"immutable campaign source escapes its directory: {name}")
+            path = directory / name
+            if any(
+                part.is_symlink() for part in (path, *path.parents) if part.is_relative_to(ROOT)
+            ):
+                raise RuntimeError(f"immutable campaign source is a symlink: {path}")
+            wire = path.read_bytes()
+            if len(wire) != entry["bytes"] or hashlib.sha256(wire).hexdigest() != entry["sha256"]:
+                raise RuntimeError(f"immutable campaign source digest/size mismatch: {path}")
+            paths.add(prefix + name)
     return paths
 
 
