@@ -103,6 +103,96 @@ async fn assignment_without_separate_dispatch_profile_cannot_execute() {
 
 #[tokio::test]
 #[ignore = "requires the explicit owned PostgreSQL execution harness"]
+async fn profile_reuses_one_exact_procedure_across_tasks_and_missions() {
+    use prost::Message;
+    use sha2::{Digest, Sha256};
+    let mut f = fixture::Fixture::new();
+    let mut second_task = f.definition.tasks[0].clone();
+    second_task.task_name = "park-second".into();
+    f.definition.tasks.push(second_task);
+    let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    f.setup(&admin).await;
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let mut profile = f.execution_profile(&url).await;
+    let mut second = profile.skills[0].clone();
+    second.task_name = "park-second".into();
+    second.binding_sha256.clear();
+    second.binding_sha256 = Sha256::digest(second.encode_to_vec()).to_vec();
+    profile.skills.push(second);
+    let mut registry = vec![mission_schema_registration()];
+    registry.extend(engram_hub::mission::execution_schema_registrations());
+    let mut store = f.open(&url, &registry).await;
+    let operator = f.actor(ProcessRole::Operator);
+    store
+        .create(&operator, &f.definition, "create")
+        .await
+        .unwrap();
+    store
+        .configure_execution(
+            &operator,
+            f.definition.scope.mission_id,
+            &profile,
+            "profile",
+        )
+        .await
+        .expect("two task bindings can reuse one exact immutable Procedure");
+    let procedure_id =
+        uuid::Uuid::from_slice(&profile.skills[0].procedure.as_ref().unwrap().procedure_id)
+            .unwrap();
+    let original_source: uuid::Uuid = admin
+        .query_one(
+            "SELECT source_event_id FROM engram.procedures WHERE tenant_id=$1 AND site_id=$2 AND procedure_id=$3 AND version='1'",
+            &[&f.definition.scope.tenant_id, &f.definition.scope.site_id, &procedure_id],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    let mut later = f.definition.clone();
+    later.scope.mission_id = uuid::Uuid::now_v7();
+    later.scope.run_id = uuid::Uuid::now_v7();
+    store.create(&operator, &later, "create").await.unwrap();
+    store
+        .configure_execution(&operator, later.scope.mission_id, &profile, "profile")
+        .await
+        .expect("another mission can reuse the exact canonical Procedure");
+    later.scope.mission_id = uuid::Uuid::now_v7();
+    later.scope.run_id = uuid::Uuid::now_v7();
+    store.create(&operator, &later, "create").await.unwrap();
+    let before = store.read(&operator, later.scope.mission_id).await.unwrap();
+    let mut changed = profile.clone();
+    for binding in &mut changed.skills {
+        let procedure = binding.procedure.as_mut().unwrap();
+        procedure.goal = "A changed goal cannot reuse the old version identity".into();
+        binding.procedure_sha256 = Sha256::digest(procedure.encode_to_vec()).to_vec();
+        binding.binding_sha256.clear();
+        binding.binding_sha256 = Sha256::digest(binding.encode_to_vec()).to_vec();
+    }
+    assert_eq!(
+        store
+            .configure_execution(&operator, later.scope.mission_id, &changed, "changed")
+            .await,
+        Err(MissionError::IdempotencyConflict)
+    );
+    assert_eq!(
+        store.read(&operator, later.scope.mission_id).await.unwrap(),
+        before
+    );
+    let retained = admin
+        .query_one(
+            "SELECT source_event_id,goal FROM engram.procedures WHERE tenant_id=$1 AND site_id=$2 AND procedure_id=$3 AND version='1'",
+            &[&f.definition.scope.tenant_id, &f.definition.scope.site_id, &procedure_id],
+        )
+        .await
+        .unwrap();
+    assert_eq!(retained.get::<_, uuid::Uuid>(0), original_source);
+    assert_eq!(
+        retained.get::<_, String>(1),
+        profile.skills[0].procedure.as_ref().unwrap().goal
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires the explicit owned PostgreSQL execution harness"]
 async fn operator_profile_is_append_once_and_rebuild_preserves_it() {
     let f = fixture::Fixture::new();
     let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
@@ -381,6 +471,23 @@ async fn execution_process() {
     let mut store = f
         .open(&std::env::var("ENGRAM_SWARM_TEST_URL").unwrap(), &registry)
         .await;
+    if spec["operation"] == "fifo-observation" {
+        let signed = std::fs::read(spec["signed_event"].as_str().unwrap()).unwrap();
+        let started = std::time::Instant::now();
+        assert_eq!(
+            store
+                .admit_observation(
+                    &f.sensor_actor(),
+                    f.definition.scope.mission_id,
+                    &signed,
+                    std::path::Path::new(spec["artifact_root"].as_str().unwrap()),
+                )
+                .await,
+            Err(MissionError::AdmissionDenied)
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+        return;
+    }
     if let Some(barrier) = spec["barrier"].as_str() {
         std::fs::write(spec["ready"].as_str().unwrap(), b"ready").unwrap();
         let start = std::time::Instant::now();
@@ -828,6 +935,7 @@ async fn native_public_observation_requires_source_scope_and_reopened_exact_evid
     );
     std::fs::remove_file(&evidence).unwrap();
     std::fs::rename(&alias, &evidence).unwrap();
+    process::fifo_observation_refused(&directory, &f.json(), &signed, &evidence).await;
     for table in [
         "swarm_observations",
         "evidence_objects",
