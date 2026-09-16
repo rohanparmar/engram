@@ -164,8 +164,8 @@
         },
         "actorId": "AZAAAAAAcACAAAAAAAAACg==",
         "coordinatorGeneration": "1",
-        "idempotencyKey": "create-mission-001",
         "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "idempotencyKey": "create-mission-001",
         "missionSequence": "1",
         "created": {
           "goalSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
@@ -200,8 +200,8 @@
         },
         "actorId": "AZAAAAAAcACAAAAAAAAACg==",
         "coordinatorGeneration": "1",
-        "idempotencyKey": "assign-move-001",
         "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "idempotencyKey": "assign-move-001",
         "missionSequence": "9007199254740993",
         "assigned": {
           "taskName": "move-first",
@@ -228,9 +228,9 @@
         },
         "actorId": "AZAAAAAAcACAAAAAAAAACg==",
         "coordinatorGeneration": "2",
-        "idempotencyKey": "replace-supervisor-001",
         "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
         "missionSequence": "3",
+        "idempotencyKey": "replace-supervisor-001",
         "supervisorReplaced": {
           "supervisorActorId": "AZAAAAAAcACAAAAAAAAADA==",
           "previousGeneration": "1"
@@ -288,6 +288,351 @@
         ]
       },
       "sha256": "ee4b52809d0652c58ed8756e8da603c89c4a0b8efd11c16bc5d8e648350b9032"
+    },
+    {
+      "name": "presentation-config",
+      "kind": "presentation",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/presentation.v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "time": {
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "epoch": "1",
+          "tick": "14999",
+          "dtNumerator": 1,
+          "dtDenominator": 500
+        },
+        "mode": "RUN_MODE_DETERMINISTIC",
+        "sceneSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "cursor": "9007199254740993",
+        "bodies": [
+          {
+            "bodyName": "C1/base",
+            "pose": {
+              "xM": 1.25,
+              "zM": 0.2,
+              "qw": 1
+            }
+          }
+        ],
+        "missionPhase": "MISSION_PHASE_RUNNING",
+        "simulatedBodyCount": 7,
+        "activeRobotCount": 6,
+        "parkedRobotCount": 1,
+        "logicalAgentCount": 7,
+        "sourceKind": "SOURCE_KIND_AUTHORED",
+        "energyMultiplier": 1,
+        "wearMultiplier": 1,
+        "events": [
+          {
+            "cursor": "9007199254740993",
+            "kind": "task.assigned",
+            "summary": "Assignment accepted; execution pending.",
+            "subjectName": "C1"
+          }
+        ],
+        "configurationSha256": "Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4=",
+        "presentationSequence": "9007199254740993"
+      },
+      "sha256": "dc9197102581aee1c1141dbd5a28de216ac46f48e0e83c8e2374c66ec6571bf2"
+    },
+    {
+      "name": "odometry-yaw-rate",
+      "kind": "observation",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/observation.v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "observationId": "AZAAAAAAcACAAAAAAAAAGQ==",
+        "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+        "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+        "sensorName": "odometry",
+        "sampleTime": {
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "epoch": "1",
+          "tick": "14999",
+          "dtNumerator": 1,
+          "dtDenominator": 500
+        },
+        "sourceProfileSha256": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=",
+        "available": true,
+        "validForTicks": "20",
+        "evidenceSha256": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY=",
+        "evidenceClass": "SIMULATED",
+        "odometry": {
+          "pose": {
+            "xM": 1.25,
+            "yM": -0.125,
+            "zM": 0.15,
+            "qw": 1
+          },
+          "speedMS": 1e-7,
+          "positionUncertaintyM": 0.001,
+          "yawRateRadS": 0.003
+        }
+      },
+      "sha256": "1597d122d4520a60ed7dee3aae50459ded57648db429e41a37b44d36719be65d"
+    },
+    {
+      "name": "execution-configured",
+      "kind": "execution",
+      "json": {
+        "schemaVersion": "swarm-mission-execution-v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "actorId": "AZAAAAAAcACAAAAAAAAACg==",
+        "coordinatorGeneration": "1",
+        "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "missionSequence": "9007199254740993",
+        "idempotencyKey": "execution-configured",
+        "configured": {
+          "schemaVersion": "engram.swarm-demo/execution-profile.v1",
+          "sceneSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+          "physicsProfileSha256": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=",
+          "driverActorId": "AZAAAAAAcACAAAAAAAAAKA==",
+          "verifierActorId": "AZAAAAAAcACAAAAAAAAAKQ==",
+          "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+          "runEpoch": "1",
+          "authorityGrantId": "AZAAAAAAcACAAAAAAAAAKg==",
+          "authorityEpoch": "9007199254740993",
+          "maxLeaseDurationNs": "30000000000",
+          "workers": [
+            {
+              "actorId": "AZAAAAAAcACAAAAAAAAAKw==",
+              "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+              "sensorActorId": "AZAAAAAAcACAAAAAAAAALA=="
+            }
+          ],
+          "skills": [
+            {
+              "taskName": "move-first",
+              "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+              "request": {
+                "navigate": {
+                  "destinationZone": "staging-a"
+                }
+              },
+              "procedure": {
+                "procedureId": "AZAAAAAAcACAAAAAAAAALQ==",
+                "version": "simulation-v1",
+                "goal": "Measured arrival in the accepted named zone.",
+                "contentHash": "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg="
+              },
+              "procedureSha256": "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=",
+              "bindingSha256": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=",
+              "manifestVersion": "simulation-v1",
+              "manifestActivationGeneration": "9007199254740993",
+              "manifestSha256": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=",
+              "maxDurationTicks": "15000",
+              "maxSpeedMS": 0.4,
+              "targetPose": {
+                "xM": 1.25,
+                "zM": 0.15,
+                "qw": 1
+              }
+            }
+          ],
+          "verification": {
+            "verifierProfileSha256": "CgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo=",
+            "positionToleranceM": 0.06,
+            "headingToleranceRad": 0.06,
+            "stoppedSpeedMS": 0.025,
+            "stoppedYawRateRadS": 0.06,
+            "stoppedDurationTicks": "100",
+            "maxObservationAgeTicks": "20",
+            "maxPositionUncertaintyM": 0.01
+          }
+        }
+      },
+      "sha256": "b0b6cbc7cb5fd0d53491ddd28045d3ce2ef2f1b4877be216e37cb8f858266b09"
+    },
+    {
+      "name": "execution-requested",
+      "kind": "execution",
+      "json": {
+        "schemaVersion": "swarm-mission-execution-v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "actorId": "AZAAAAAAcACAAAAAAAAACg==",
+        "coordinatorGeneration": "1",
+        "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "missionSequence": "9007199254740993",
+        "idempotencyKey": "execution-requested",
+        "requested": {
+          "intent": {
+            "schemaVersion": "engram.swarm-demo/intent.v1",
+            "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+            "idempotencyKey": "navigate-first-001",
+            "expectedRevisions": [
+              {
+                "aggregate": "task.move-first",
+                "revision": "9007199254740993"
+              },
+              {
+                "aggregate": "robot.01900000-0000-7000-8000-000000000002",
+                "revision": "7"
+              }
+            ],
+            "skill": {
+              "taskName": "move-first",
+              "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+              "request": {
+                "navigate": {
+                  "destinationZone": "staging-a"
+                }
+              }
+            }
+          },
+          "proposal": {
+            "actionProposalId": "AZAAAAAAcACAAAAAAAAAMg==",
+            "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+            "taskId": "AZAAAAAAcACAAAAAAAAAMw==",
+            "skill": {
+              "skillInvocationId": "AZAAAAAAcACAAAAAAAAANA==",
+              "procedureId": "AZAAAAAAcACAAAAAAAAALQ==",
+              "procedureVersion": "simulation-v1",
+              "skillName": "navigate"
+            }
+          },
+          "decision": {
+            "decisionId": "AZAAAAAAcACAAAAAAAAAFQ==",
+            "actionProposalId": "AZAAAAAAcACAAAAAAAAAMg==",
+            "policyResult": "EVALUATION_RESULT_DENY",
+            "authorityResult": "EVALUATION_RESULT_DENY",
+            "memtrustResult": "EVALUATION_RESULT_ABSTAIN",
+            "finalDecision": "DECISION_DENY",
+            "reasonCodes": ["SYNTHETIC_WIRE_DENIAL"],
+            "riskGroup": "RISK_GROUP_LOW",
+            "riskBudget": 1,
+            "riskUpperBound": 1,
+            "authorityEpoch": "9007199254740993"
+          },
+          "input": {
+            "executionProfileSha256": "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCws=",
+            "authenticatedActorId": "AZAAAAAAcACAAAAAAAAAKw==",
+            "taskName": "move-first",
+            "taskRevision": "9007199254740993",
+            "robotRevision": "7",
+            "assignmentFence": "7",
+            "resourceFences": [
+              {
+                "resourceName": "robot.C1",
+                "fence": "7"
+              }
+            ],
+            "manifestActivationGeneration": "9007199254740993",
+            "manifestSha256": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=",
+            "authorityGrantId": "AZAAAAAAcACAAAAAAAAAKg==",
+            "authorityEpoch": "9007199254740993",
+            "gatewayMonotonicNs": "9007199254740993",
+            "expiresMonotonicNs": "9007229254740993",
+            "policyLogicVersion": "synthetic-wire-only-v1",
+            "currentStateSha256": "DAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw=",
+            "runTick": "9007199254740993"
+          },
+          "decisionInputBlake3": "DQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0="
+        }
+      },
+      "sha256": "8ab19761ea91164ae4aad730705933cb43a4e0f808d1915366f13c49c0e5ef8a"
+    },
+    {
+      "name": "execution-reported",
+      "kind": "execution",
+      "json": {
+        "schemaVersion": "swarm-mission-execution-v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "actorId": "AZAAAAAAcACAAAAAAAAACg==",
+        "coordinatorGeneration": "1",
+        "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "missionSequence": "9007199254740993",
+        "idempotencyKey": "execution-reported",
+        "reported": {
+          "report": {
+            "schemaVersion": "engram.swarm-demo/adapter-report.v1",
+            "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+            "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+            "time": {
+              "runId": "AZAAAAAAcACAAAAAAAAADA==",
+              "epoch": "1",
+              "tick": "14999",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "reportCursor": "9007199254740993",
+            "phase": "ADAPTER_PHASE_UNKNOWN"
+          },
+          "reportEventId": "AZAAAAAAcACAAAAAAAAANQ=="
+        }
+      },
+      "sha256": "86437cfb1510805c7e24f21920e4016dc4bdc56e999146176460409dbf0c64f3"
+    },
+    {
+      "name": "execution-verified",
+      "kind": "execution",
+      "json": {
+        "schemaVersion": "swarm-mission-execution-v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "actorId": "AZAAAAAAcACAAAAAAAAACg==",
+        "coordinatorGeneration": "1",
+        "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "missionSequence": "9007199254740993",
+        "idempotencyKey": "execution-verified",
+        "verified": {
+          "verification": {
+            "verificationId": "AZAAAAAAcACAAAAAAAAANg==",
+            "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+            "verdict": "EFFECT_VERDICT_UNKNOWN",
+            "predicate": "bounded-arrival-v1",
+            "verifierProfileSha256": "CgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo=",
+            "observationIds": ["AZAAAAAAcACAAAAAAAAAGQ=="],
+            "evidenceSha256": ["BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY="],
+            "taskRevision": "9007199254740993"
+          },
+          "outcome": {
+            "actionOutcomeId": "AZAAAAAAcACAAAAAAAAANw==",
+            "actionProposalId": "AZAAAAAAcACAAAAAAAAAMg==",
+            "authorizationDecisionId": "AZAAAAAAcACAAAAAAAAAFQ==",
+            "status": "ACTION_OUTCOME_STATUS_OUTCOME_UNKNOWN",
+            "failureCodes": ["SYNTHETIC_WIRE_UNKNOWN"]
+          },
+          "outcomeEventId": "AZAAAAAAcACAAAAAAAAAOA==",
+          "observationEventIds": ["AZAAAAAAcACAAAAAAAAAOQ=="]
+        }
+      },
+      "sha256": "85d889001051644b4821cc78d09887dda7ed3c5f8bf274e6da4990faf0e8496f"
     }
   ]
 }

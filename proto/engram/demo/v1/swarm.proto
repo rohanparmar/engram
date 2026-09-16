@@ -2,6 +2,9 @@ syntax = "proto3";
 
 package engram.demo.v1;
 
+import "engram/v1/authorization.proto";
+import "engram/v1/skill_ir.proto";
+
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw
 // UUIDv7 bytes unless explicitly described as a local name.
@@ -220,6 +223,8 @@ message Odometry {
   Pose pose = 1;
   double speed_m_s = 2;
   double position_uncertainty_m = 3;
+  // Public measured body yaw rate, required for stopped-duration verification.
+  double yaw_rate_rad_s = 4;
 }
 
 message Proximity {
@@ -395,4 +400,119 @@ message PresentationSnapshot {
   double energy_multiplier = 15;
   double wear_multiplier = 16;
   repeated PresentationEvent events = 17;
+  // Frozen complete runtime configuration preimage, supplied by trusted setup.
+  bytes configuration_sha256 = 18;
+  // Positive publisher-owned order within the authenticated presentation
+  // session; may advance while mission cursor and physics time are unchanged.
+  uint64 presentation_sequence = 19;
+}
+
+// Server-owned SIMULATED execution facts. These do not extend WorkerIntent.
+// All IDs use raw UUIDv7; digests exactly 32 bytes; collection bounds in validator.
+message MissionExecutionEvent {
+  string schema_version = 1; // swarm-mission-execution-v1
+  Scope scope = 2;
+  bytes actor_id = 3;
+  uint64 coordinator_generation = 4;
+  string idempotency_key = 5;
+  bytes request_sha256 = 6;
+  uint64 mission_sequence = 7;
+  oneof operation {
+    SimulationExecutionProfile configured = 8;
+    SimulationExecutionRequested requested = 9;
+    SimulationExecutionReported reported = 10;
+    SimulationExecutionVerified verified = 11;
+  }
+}
+message SimulationWorkerBinding {
+  bytes actor_id = 1;
+  bytes robot_id = 2;
+  // Distinct initially registered sensor signer; never the model worker.
+  bytes sensor_actor_id = 3;
+}
+message SimulationSkillBinding {
+  string task_name = 1;
+  bytes robot_id = 2;
+  SkillRequest request = 3; // exactly one operator-approved navigate/park zone
+  engram.v1.ProcedureVersion procedure = 4;
+  bytes procedure_sha256 = 5; // SHA256 of exact deterministic procedure bytes
+  bytes binding_sha256 = 6; // SHA256 of frozen binding preimage, documented by owner
+  string manifest_version = 7;
+  uint64 manifest_activation_generation = 8;
+  bytes manifest_sha256 = 9;
+  uint64 max_duration_ticks = 10;
+  double max_speed_m_s = 11;
+  // Operator-frozen target for this accepted named zone; never model input.
+  Pose target_pose = 12;
+}
+message SimulationVerificationProfile {
+  bytes verifier_profile_sha256 = 1;
+  double position_tolerance_m = 2;
+  double heading_tolerance_rad = 3;
+  double stopped_speed_m_s = 4;
+  double stopped_yaw_rate_rad_s = 5;
+  uint64 stopped_duration_ticks = 6;
+  uint64 max_observation_age_ticks = 7;
+  double max_position_uncertainty_m = 8;
+}
+message SimulationExecutionProfile {
+  string schema_version = 1; // engram.swarm-demo/execution-profile.v1
+  bytes scene_sha256 = 2;
+  bytes physics_profile_sha256 = 3;
+  bytes driver_actor_id = 4;
+  bytes verifier_actor_id = 5;
+  bytes gateway_boot_id = 6;
+  uint64 run_epoch = 7;
+  bytes authority_grant_id = 8;
+  uint64 authority_epoch = 9;
+  uint64 max_lease_duration_ns = 10;
+  repeated SimulationWorkerBinding workers = 11;
+  repeated SimulationSkillBinding skills = 12;
+  SimulationVerificationProfile verification = 13;
+}
+message SimulationResourceFence {
+  string resource_name = 1;
+  uint64 fence = 2;
+}
+message SimulationDecisionSnapshot {
+  // Server-built current facts. Hash the exact canonical known wire bytes.
+  bytes execution_profile_sha256 = 1;
+  bytes authenticated_actor_id = 2;
+  string task_name = 3;
+  uint64 task_revision = 4;
+  uint64 robot_revision = 5;
+  uint64 assignment_fence = 6;
+  repeated SimulationResourceFence resource_fences = 7;
+  uint64 manifest_activation_generation = 8;
+  bytes manifest_sha256 = 9;
+  bytes authority_grant_id = 10;
+  uint64 authority_epoch = 11;
+  uint64 gateway_monotonic_ns = 12;
+  uint64 expires_monotonic_ns = 13;
+  // Explicit local deterministic profile; not calibrated MemTrust/Cedar output.
+  string policy_logic_version = 14;
+  bytes current_state_sha256 = 15;
+  // Gateway-observed current cut; verification must observe a later effect.
+  uint64 run_tick = 16;
+}
+message SimulationExecutionRequested {
+  WorkerIntent intent = 1;
+  engram.v1.ActionProposal proposal = 2;
+  engram.v1.AuthorizationDecision decision = 3;
+  SimulationDecisionSnapshot input = 4;
+  // Present iff decision USE committed; absent for retained denial.
+  SkillCommand command = 5;
+  bytes decision_input_blake3 = 6;
+}
+message SimulationExecutionReported {
+  AdapterReport report = 1;
+  // UUIDv7 of the admitted driver Event; caller cannot supply report truth.
+  bytes report_event_id = 2;
+}
+message SimulationExecutionVerified {
+  VerificationResult verification = 1;
+  engram.v1.ActionOutcome outcome = 2;
+  bytes outcome_event_id = 3;
+  // Each observation ID resolves to admitted source/robot/run/execution data.
+  repeated bytes observation_event_ids = 4;
 }
