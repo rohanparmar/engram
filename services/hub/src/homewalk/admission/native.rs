@@ -46,6 +46,7 @@ use crate::evidence::native_documents::{VerifiedNativeDocumentBytes, VerifiedNat
 use crate::evidence::{EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalogError};
 use crate::homewalk::consent::{ConsentError, ConsentUseRequest, CurrentConsentJournal};
 use crate::homewalk::native_installation::NativeVerifierInstallation;
+use crate::homewalk::native_profile::NativeProfile;
 
 /// Immutable trusted startup composition and separately credentialed consent
 /// receiver. No HTTP installation, hot rotation, native execution or authority.
@@ -66,6 +67,11 @@ impl fmt::Debug for NativeImportOwner {
 }
 
 impl NativeImportOwner {
+    pub(crate) fn bounded_source_index_limits(&self) -> Option<engram_mcap_adapter::IndexLimits> {
+        let profile = self.installation.native_profile();
+        (profile == NativeProfile::PersonalBounded22ba9d8).then(|| profile.source_index_limits())
+    }
+
     /// Explicit immutable startup opt-in; does not activate policy or create keys.
     /// Installing a read-only mapping owner permanently disables mutations on this owner.
     #[must_use]
@@ -154,7 +160,8 @@ impl NativeImportOwner {
         access: InstalledAccess,
         limits: NativeMaterialLimits,
     ) -> Result<Self, Error> {
-        if !valid_limits(limits) {
+        let profile = installation.native_profile();
+        if !valid_limits(limits, profile) {
             return Err(Error::InvalidConfiguration);
         }
         let context = EvidenceAccessContext::new(
@@ -165,13 +172,13 @@ impl NativeImportOwner {
         )
         .map_err(|_| Error::InvalidConfiguration)?;
         let policy: Box<dyn EvidenceAccessPolicy + Send + Sync> = Box::new(policy);
-        let reader = LocalNativeDocumentReader::from_manifest(
-            document_manifest,
-            context.clone(),
-            root,
-            policy,
-        )
-        .map_err(|_| Error::InvalidConfiguration)?;
+        let construct = if profile == NativeProfile::PersonalBounded22ba9d8 {
+            LocalNativeDocumentReader::from_personal_bounded_manifest
+        } else {
+            LocalNativeDocumentReader::from_manifest
+        };
+        let reader = construct(document_manifest, context.clone(), root, policy)
+            .map_err(|_| Error::InvalidConfiguration)?;
         Ok(Self {
             context,
             reader,
@@ -373,6 +380,7 @@ impl NativeImportOwner {
         let retained = attempt.resolve().await?;
         let at = database_time(attempt.tx).await?;
         let installation = Arc::clone(&self.installation);
+        let profile = installation.native_profile();
         let binding = installation
             .bind(attempt.context, &retained, at)
             .map_err(|_| Error::AccessDenied)?;
@@ -382,7 +390,14 @@ impl NativeImportOwner {
         // Declared whole-object/repeated-member costs are charged before I/O.
         let catalog_bytes = catalog_read_bytes(sources, assertion)?;
         let assertion_len = assertion_bytes.len();
-        preflight(assertion, assertion_len, 0, catalog_bytes, self.limits)?;
+        preflight(
+            assertion,
+            assertion_len,
+            0,
+            catalog_bytes,
+            self.limits,
+            profile,
+        )?;
         let request = consent_request(attempt.context, &retained, assertion)?;
         let corpus = self
             .access
@@ -396,6 +411,7 @@ impl NativeImportOwner {
             corpus.exact_bytes().len(),
             catalog_bytes,
             self.limits,
+            profile,
         )?;
         let io = attempt.io();
         let source_use = SourceUse::Participant(&request);
@@ -408,15 +424,7 @@ impl NativeImportOwner {
         let (members, selected_evidence) = self
             .read_members(&io, sources, assertion, source_use, selected)
             .await?;
-        let mut evidence_ids = Vec::new();
-        for document in &documents {
-            evidence_ids.push(evidence_id(sources, document.source())?);
-        }
-        for member in &members {
-            evidence_ids.push(evidence_id(sources, member.source())?);
-        }
-        evidence_ids.sort();
-        evidence_ids.dedup();
+        let evidence_ids = evidence_ids(sources, &documents, &members)?;
         let context = attempt.context.clone();
         let limits = self.limits;
         // The core parses bounded exact inputs off the async executor. Timing out
@@ -762,6 +770,24 @@ fn consent_request(
     .map_err(consent_error)
 }
 
+fn evidence_ids(
+    retained: &RetainedNativeSources,
+    documents: &[VerifiedNativeDocumentBytes],
+    members: &[VerifiedNativeMemberBytes],
+) -> Result<Vec<Vec<u8>>, Error> {
+    let mut ids = Vec::new();
+    for source in documents
+        .iter()
+        .map(VerifiedNativeDocumentBytes::source)
+        .chain(members.iter().map(VerifiedNativeMemberBytes::source))
+    {
+        ids.push(evidence_id(retained, source)?);
+    }
+    ids.sort();
+    ids.dedup();
+    Ok(ids)
+}
+
 fn evidence_id(
     retained: &RetainedNativeSources,
     source: &HomewalkSourceSelection,
@@ -793,11 +819,11 @@ fn consent_error(error: ConsentError) -> Error {
     }
 }
 
-fn valid_limits(limits: NativeMaterialLimits) -> bool {
+fn valid_limits(limits: NativeMaterialLimits, profile: NativeProfile) -> bool {
     limits.max_input_bytes > 0
         && limits.max_document_bytes > 0
-        && (1..=67_108_864).contains(&limits.archive.max_archive_bytes)
-        && (1..=67_108_864).contains(&limits.archive.max_decoded_bytes)
+        && (1..=profile.archive_byte_limit()).contains(&limits.archive.max_archive_bytes)
+        && (1..=profile.archive_byte_limit()).contains(&limits.archive.max_decoded_bytes)
         && (1..=65_536).contains(&limits.archive.max_members)
         && limits.tree.max_document_bytes > 0
         && limits.tree.max_json_nodes > 0
@@ -815,6 +841,7 @@ fn preflight(
     corpus_bytes: usize,
     catalog_bytes: usize,
     limits: NativeMaterialLimits,
+    profile: NativeProfile,
 ) -> Result<usize, NativeMaterialError> {
     let mut total = assertion_bytes
         .checked_add(corpus_bytes)
@@ -846,7 +873,11 @@ fn preflight(
         // archive/tree set. Reject an impossible declared member before I/O;
         // full decoded aggregate validation still belongs to the core parser.
         if member.byte_count > limits.archive.max_decoded_bytes as u64
-            || member.byte_count > limits.tree.max_member_bytes.min(67_108_864)
+            || member.byte_count
+                > limits
+                    .tree
+                    .max_member_bytes
+                    .min(profile.source_index_limits().max_file_bytes)
         {
             return Err(NativeMaterialError::ResourceLimit);
         }

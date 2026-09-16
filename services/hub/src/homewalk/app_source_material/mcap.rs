@@ -31,6 +31,7 @@ pub(super) fn verify(
     view: &View<'_, '_>,
     inventory: &AppInventoryDocument,
     limits: &IndexLimits,
+    lineage_groups: usize,
 ) -> Result<(), Error> {
     let (_, original) = view.role("EVIDENCE_LOG")?;
     let mut diagnostics: [Diagnostics; 15] = std::array::from_fn(|_| Diagnostics::default());
@@ -45,7 +46,7 @@ pub(super) fn verify(
     let mut prior_order = None;
     let mut first_rgb = None;
     let index = visit_indexed_messages(original, AdapterByteSha256::from_bytes(digest(&inventory.mcap_sha256)?),
-        &bounded_limits(limits), |fact, body| {
+        &bounded_limits(limits, view.bounded), |fact, body| {
             let header = decode_app_message_header(body, limits.max_message_bytes.try_into().unwrap_or(usize::MAX)).map_err(inventory_error)?;
             let native = header.document();
             let row_index = *streams.get(native.stream_id).ok_or(Error::InvalidDocument)?;
@@ -165,12 +166,12 @@ pub(super) fn verify(
         .collect();
     check(clocks == declared_clocks)?;
     manifest_views(view, inventory, &diagnostics)?;
-    super::terminal::verify(view, inventory, &index)
+    super::terminal::verify(view, inventory, &index, lineage_groups)
 }
 
 fn maximum_payload(topic: &str) -> Result<usize, Error> {
     // Pinned 8f generated/Swift catalog caps cover the whole original protobuf.
-    // The receiving profile's 64 MiB aggregate ceiling also remains binding.
+    // The receiver retains its separate 64 MiB individual-message ceiling.
     Ok(
         match topic
             .strip_prefix("/homewalk/v2/")
@@ -329,18 +330,25 @@ fn manifest_views(
     check(view.manifest["clocks"] == Value::Array(clocks.into_values().collect()))
 }
 
-fn bounded_limits(requested: &IndexLimits) -> IndexLimits {
+fn bounded_limits(requested: &IndexLimits, bounded: bool) -> IndexLimits {
+    let complete_bytes = if bounded {
+        512 * 1_048_576
+    } else {
+        64 * 1_048_576
+    };
     IndexLimits {
-        max_file_bytes: requested.max_file_bytes.min(67_108_864),
+        max_file_bytes: requested.max_file_bytes.min(complete_bytes),
         max_record_bytes: requested.max_record_bytes.min(67_108_864),
         max_chunks: requested.max_chunks.min(65_536),
         max_decoded_chunk_bytes: requested.max_decoded_chunk_bytes.min(67_108_864),
-        max_total_decoded_chunk_bytes: requested.max_total_decoded_chunk_bytes.min(67_108_864),
+        max_total_decoded_chunk_bytes: requested.max_total_decoded_chunk_bytes.min(complete_bytes),
         max_schema_records: requested.max_schema_records.min(4096),
         max_schema_bytes: requested.max_schema_bytes.min(16_777_216),
         max_channel_records: requested.max_channel_records.min(65_535),
         max_message_records: requested.max_message_records.min(1_000_000),
-        max_message_bytes: requested.max_message_bytes.min(67_108_864),
+        // The adapter charges all message payloads to this aggregate budget.
+        // Individual records and decoded native messages still cap at 64 MiB.
+        max_message_bytes: requested.max_message_bytes.min(complete_bytes),
         max_metadata_records: requested.max_metadata_records.min(65_536),
         max_metadata_bytes: requested.max_metadata_bytes.min(16_777_216),
         max_string_bytes: requested.max_string_bytes.min(4096),

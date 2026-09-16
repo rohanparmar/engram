@@ -121,6 +121,26 @@ if [[ -n "${ENGRAM_PERSONAL_B830C82_EXPORT:-}" || -n "${ENGRAM_PERSONAL_B830C82_
 else
   printf 'Personal b830 original configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
 fi
+if [[ -n "${ENGRAM_PERSONAL_BOUNDED_EXPORT:-}" || -n "${ENGRAM_PERSONAL_BOUNDED_MANIFEST_VALIDATION:-}" || -n "${ENGRAM_PERSONAL_BOUNDED_ORIGINAL_MCAP:-}" ]]; then
+  if [[ -z "${ENGRAM_PERSONAL_BOUNDED_EXPORT:-}" || -z "${ENGRAM_PERSONAL_BOUNDED_MANIFEST_VALIDATION:-}" || -z "${ENGRAM_PERSONAL_BOUNDED_ORIGINAL_MCAP:-}" ]]; then
+    printf 'Personal bounded acceptance requires all three explicit artifact paths.\n' >&2
+    exit 1
+  fi
+  cargo test --locked -p engram-core \
+    --test homewalk_native_archive --test homewalk_app_inventory --test homewalk_native_seal \
+    --test homewalk_bounded_manifest --test homewalk_personal_bounded_material \
+    bounded -- --include-ignored --test-threads=1
+  cargo test --locked -p engram-hub \
+    --test homewalk_personal_bounded_app_material --test homewalk_personal_bounded_cases \
+    -- --ignored --test-threads=1
+  ./tests/site-ledger/postgres.sh \
+    native_startup::source_import::image_teaching::personal::bounded::personal_bounded_receiver_rejects_mixed_profiles_without_writes \
+    native_startup::source_import::image_teaching::personal::bounded::personal_bounded_receiver_preserves_declared_and_operator_byte_limits
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::bounded::personal_bounded_teaching_survives_database_process_restart
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::bounded::personal_bounded_history_survives_database_process_restart
+else
+  printf 'Personal bounded configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
+fi
 observe_validation_disk after-site-ledger
 bash tests/homewalk_demo/projection_guard_suite.sh
 observe_validation_disk after-projection

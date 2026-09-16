@@ -10,6 +10,7 @@ mod representation;
 
 const CONTRACT: &str = "engram.homewalk-source-evidence/v1";
 const PERSONAL_CONTRACT: &str = "engram.homewalk-source-evidence/v2";
+const PERSONAL_BOUNDED_CONTRACT: &str = "engram.homewalk-source-evidence/v3";
 
 pub(super) async fn metadata(
     State(store): State<Store>,
@@ -66,11 +67,17 @@ async fn consume(
     if request.headers().contains_key(header::CONTENT_ENCODING) {
         return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE.into());
     }
-    let route = native.lock().await.source_route();
-    let contract = if matches!(route, super::ImportRoute::PersonalSource) {
-        PERSONAL_CONTRACT
-    } else {
-        CONTRACT
+    let (route, contract) = {
+        let native = native.lock().await;
+        let route = native.source_route();
+        let contract = if native.owner.bounded_source_index_limits().is_some() {
+            PERSONAL_BOUNDED_CONTRACT
+        } else if matches!(route, super::ImportRoute::PersonalSource) {
+            PERSONAL_CONTRACT
+        } else {
+            CONTRACT
+        };
+        (route, contract)
     };
     match one_header(request.headers(), "x-engram-homewalk-contract") {
         Some(value) if value == contract => (),

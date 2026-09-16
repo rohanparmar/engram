@@ -10,6 +10,14 @@ use sha2::{Digest as _, Sha256};
 #[path = "homewalk_personal_installation/owner.rs"]
 mod owner;
 
+type PersonalInstaller = fn(
+    RetainedNativeArtifact<'_>,
+    RetainedNativeArtifact<'_>,
+    RetainedNativeArtifact<'_>,
+    RetainedNativeArtifact<'_>,
+    usize,
+) -> Result<NativeVerifierInstallation, NativeInstallationError>;
+
 struct Fixture {
     descriptor: Value,
     verifier: Vec<u8>,
@@ -70,14 +78,18 @@ impl Fixture {
         edit: impl FnOnce(&mut Value, &mut ArtifactVersion, &mut Vec<u8>),
         maximum: usize,
     ) -> Result<NativeVerifierInstallation, NativeInstallationError> {
-        self.install_profile(edit, maximum, false)
+        self.install_profile(
+            edit,
+            maximum,
+            NativeVerifierInstallation::from_personal_retained,
+        )
     }
 
     fn install_profile(
         &self,
         edit: impl FnOnce(&mut Value, &mut ArtifactVersion, &mut Vec<u8>),
         maximum: usize,
-        b830c82: bool,
+        install: PersonalInstaller,
     ) -> Result<NativeVerifierInstallation, NativeInstallationError> {
         let mut personal_wire = serde_json::to_vec(&self.personal).unwrap();
         let mut personal_ref = named_reference(&self.personal, &personal_wire);
@@ -91,11 +103,6 @@ impl Fixture {
         let descriptor = named_reference(&body, &wire);
         let verifier = reference(&body["verifier_artifact"]);
         let export = reference(&body["export_policy"]);
-        let install = if b830c82 {
-            NativeVerifierInstallation::from_personal_b830c82_retained
-        } else {
-            NativeVerifierInstallation::from_personal_retained
-        };
         install(
             RetainedNativeArtifact {
                 reference: &descriptor,
@@ -376,7 +383,13 @@ fn b830_personal_installation_preserves_policy_and_rejects_mixed_provenance() {
     f.descriptor["contract_version"] = "engram.homewalk-native-installation/v6".into();
     f.descriptor["homewalk_revision"] = "b830c82f0c329e7ca0c84efc737ae5a42aad641d".into();
     f.descriptor["native_profile"] = "homewalk-b830c82-personal-verification/v1".into();
-    let checked = f.install_profile(|_, _, _| {}, 1_048_576, true).unwrap();
+    let checked = f
+        .install_profile(
+            |_, _, _| {},
+            1_048_576,
+            NativeVerifierInstallation::from_personal_b830c82_retained,
+        )
+        .unwrap();
     assert_eq!(checked.verifier_bytes(), f.verifier);
     assert_eq!(checked.export_policy_bytes(), f.export);
     assert_eq!(
@@ -389,7 +402,11 @@ fn b830_personal_installation_preserves_policy_and_rejects_mixed_provenance() {
     );
     assert_eq!(
         Fixture::new()
-            .install_profile(|_, _, _| {}, 1_048_576, true)
+            .install_profile(
+                |_, _, _| {},
+                1_048_576,
+                NativeVerifierInstallation::from_personal_b830c82_retained
+            )
             .unwrap_err(),
         NativeInstallationError::UnsupportedContract
     );
@@ -411,7 +428,7 @@ fn b830_personal_installation_preserves_policy_and_rejects_mixed_provenance() {
                     body[field] = value.into();
                 },
                 1_048_576,
-                true
+                NativeVerifierInstallation::from_personal_b830c82_retained
             )
             .unwrap_err(),
             NativeInstallationError::UnsupportedContract,
@@ -428,11 +445,94 @@ fn b830_personal_installation_preserves_policy_and_rejects_mixed_provenance() {
         let previous = f.personal[field].clone();
         f.personal[field] = "unsupported".into();
         assert_eq!(
-            f.install_profile(|_, _, _| {}, 1_048_576, true)
-                .unwrap_err(),
+            f.install_profile(
+                |_, _, _| {},
+                1_048_576,
+                NativeVerifierInstallation::from_personal_b830c82_retained
+            )
+            .unwrap_err(),
             NativeInstallationError::UnsupportedContract,
             "{field}"
         );
         f.personal[field] = previous;
+    }
+}
+
+#[test]
+fn bounded_personal_installation_preserves_exact_policy_and_refuses_older_pairs() {
+    let mut fixture = Fixture::new();
+    fixture.descriptor["contract_version"] = "engram.homewalk-native-installation/v7".into();
+    fixture.descriptor["homewalk_revision"] = "22ba9d8782713267f78d9e222faa77fe8a51889e".into();
+    fixture.descriptor["native_profile"] =
+        "homewalk-22ba9d8-personal-bounded-verification/v1".into();
+    let install = NativeVerifierInstallation::from_personal_bounded_retained;
+    let checked = fixture
+        .install_profile(|_, _, _| {}, 1_048_576, install)
+        .unwrap();
+    assert_eq!(checked.verifier_bytes(), fixture.verifier);
+    assert_eq!(checked.export_policy_bytes(), fixture.export);
+    assert_eq!(
+        checked.personal_policy_bytes(),
+        Some(serde_json::to_vec(&fixture.personal).unwrap().as_slice())
+    );
+    for old in [
+        NativeVerifierInstallation::from_personal_retained,
+        NativeVerifierInstallation::from_personal_b830c82_retained,
+    ] {
+        assert_eq!(
+            fixture
+                .install_profile(|_, _, _| {}, 1_048_576, old)
+                .unwrap_err(),
+            NativeInstallationError::UnsupportedContract
+        );
+    }
+    assert_eq!(
+        Fixture::new()
+            .install_profile(|_, _, _| {}, 1_048_576, install)
+            .unwrap_err(),
+        NativeInstallationError::UnsupportedContract
+    );
+    for (field, value) in [
+        ("contract_version", "engram.homewalk-native-installation/v6"),
+        (
+            "homewalk_revision",
+            "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
+        ),
+        (
+            "native_profile",
+            "homewalk-b830c82-personal-verification/v1",
+        ),
+    ] {
+        assert_eq!(
+            fixture
+                .install_profile(
+                    |body, _, _| {
+                        body[field] = value.into();
+                    },
+                    1_048_576,
+                    install
+                )
+                .unwrap_err(),
+            NativeInstallationError::UnsupportedContract,
+            "{field}"
+        );
+    }
+    for field in [
+        "participant_consent",
+        "retention",
+        "transfer",
+        "teaching",
+        "approval_proposal_sha256",
+    ] {
+        let original = fixture.personal[field].clone();
+        fixture.personal[field] = "unsupported".into();
+        assert_eq!(
+            fixture
+                .install_profile(|_, _, _| {}, 1_048_576, install)
+                .unwrap_err(),
+            NativeInstallationError::UnsupportedContract,
+            "{field}"
+        );
+        fixture.personal[field] = original;
     }
 }

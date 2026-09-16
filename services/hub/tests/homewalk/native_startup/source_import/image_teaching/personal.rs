@@ -7,6 +7,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::homewalk_admission::{
     personal_b830c82_source_verification_schema_registrations,
+    personal_bounded_source_verification_schema_registrations,
     personal_source_verification_schema_registrations,
 };
 use engram_core::homewalk_image_teaching::image_teaching_schema_registrations;
@@ -28,8 +29,14 @@ mod original;
 #[path = "../../../../../../../tests/homewalk_demo/personal_b830_original.rs"]
 mod b830_original;
 
+#[path = "../../../../../../../tests/homewalk_demo/personal_bounded_original.rs"]
+mod bounded_original;
+
 #[path = "personal/b830c82.rs"]
 mod b830c82;
+
+#[path = "personal/bounded.rs"]
+mod bounded;
 
 #[path = "personal/correction.rs"]
 mod correction;
@@ -44,6 +51,7 @@ const TEACHING: &str = "engram.homewalk-human-image-teaching/v2";
 enum FixtureProfile {
     Original3def75f,
     B830c82,
+    Bounded22ba9d8,
 }
 
 impl FixtureProfile {
@@ -61,6 +69,17 @@ impl FixtureProfile {
                     b830_original::limits(),
                 )
             }
+            Self::Bounded22ba9d8 => {
+                let input = bounded_original::Original::load();
+                (
+                    original::Original {
+                        assertion: input.assertion,
+                        documents: input.documents,
+                        mcap: input.mcap,
+                    },
+                    bounded_original::limits(),
+                )
+            }
         }
     }
 
@@ -68,6 +87,7 @@ impl FixtureProfile {
         match self {
             Self::Original3def75f => personal_source_verification_schema_registrations()[0],
             Self::B830c82 => personal_b830c82_source_verification_schema_registrations()[0],
+            Self::Bounded22ba9d8 => personal_bounded_source_verification_schema_registrations()[0],
         }
     }
 
@@ -75,7 +95,30 @@ impl FixtureProfile {
         match self {
             Self::Original3def75f => "/v1/homewalk/source-verifications/personal-3def75f",
             Self::B830c82 => "/v1/homewalk/source-verifications/personal-b830c82",
+            Self::Bounded22ba9d8 => "/v1/homewalk/source-verifications/personal-bounded-22ba9d8",
         }
+    }
+
+    fn receiving_limits(self, native_limits: NativeMaterialLimits) -> Value {
+        let mut limits = material::material_limits();
+        limits["max_input_bytes"] = (32 * 1_048_576).into();
+        limits["max_corpus_bytes"] = 0.into();
+        limits["archive"] = json!({"max_archive_bytes":native_limits.archive.max_archive_bytes,
+            "max_decoded_bytes":native_limits.archive.max_decoded_bytes,"max_members":native_limits.archive.max_members});
+        limits["tree"] = json!({"max_document_bytes":1_048_576,"max_json_nodes":100_000,"max_json_depth":64,
+            "max_leaves":4096,"max_tree_nodes":8192,"max_parent_digests":1024,"max_member_bytes":8*1_048_576,
+            "max_selected_bytes":16*1_048_576,"max_leaf_bytes":8*1_048_576});
+        if self == Self::Bounded22ba9d8 {
+            limits["max_input_bytes"] = native_limits.max_input_bytes.into();
+            limits["max_document_bytes"] = native_limits.max_document_bytes.into();
+            let tree = native_limits.tree;
+            limits["tree"] = json!({"max_document_bytes":tree.max_document_bytes,
+                "max_json_nodes":tree.max_json_nodes,"max_json_depth":tree.max_json_depth,
+                "max_leaves":tree.max_leaves,"max_tree_nodes":tree.max_tree_nodes,
+                "max_parent_digests":tree.max_parent_digests,"max_member_bytes":tree.max_member_bytes,
+                "max_selected_bytes":tree.max_selected_bytes,"max_leaf_bytes":tree.max_leaf_bytes});
+        }
+        limits
     }
 }
 
@@ -175,23 +218,21 @@ impl PersonalFixture {
             provision_capabilities(root, &source_configuration, &all).await;
         let (installation, assertion) = installation(root, &baseline, &original, fixture_profile);
         let (documents, access, catalog, source_events) =
-            source_files(root, &all, &profile, &original, &assertion);
-        let mut limits = material::material_limits();
-        limits["max_input_bytes"] = (32 * 1_048_576).into();
-        limits["max_corpus_bytes"] = 0.into();
-        limits["archive"] = json!({"max_archive_bytes":native_limits.archive.max_archive_bytes,
-            "max_decoded_bytes":native_limits.archive.max_decoded_bytes,"max_members":native_limits.archive.max_members});
-        limits["tree"] = json!({"max_document_bytes":1_048_576,"max_json_nodes":100_000,"max_json_depth":64,
-            "max_leaves":4096,"max_tree_nodes":8192,"max_parent_digests":1024,"max_member_bytes":8*1_048_576,
-            "max_selected_bytes":16*1_048_576,"max_leaf_bytes":8*1_048_576});
+            source_files(root, &all, &profile, &original, &assertion, fixture_profile);
+        let limits = fixture_profile.receiving_limits(native_limits);
         let mut receiving = json!({"contract_version":"engram.local-homewalk-receiving/v6",
             "human_teaching_assertions":false,"personal_source_verification":true,
             "image_teaching":{"entity_privacy_scope":["captured-human-teaching"]},
             "native_import":{"document_manifest":documents,"document_root":root,"evidence_access":access,
                 "world_profile":material::pin(root,"world.json",fixture::profile().exact_bytes()),
                 "installation":installation,"limits":limits}});
-        if fixture_profile == FixtureProfile::B830c82 {
-            receiving["contract_version"] = "engram.local-homewalk-receiving/v8".into();
+        if fixture_profile != FixtureProfile::Original3def75f {
+            receiving["contract_version"] = match fixture_profile {
+                FixtureProfile::B830c82 => "engram.local-homewalk-receiving/v8",
+                FixtureProfile::Bounded22ba9d8 => "engram.local-homewalk-receiving/v9",
+                FixtureProfile::Original3def75f => unreachable!(),
+            }
+            .into();
             receiving["image_history_contract"] =
                 "engram.homewalk-image-teaching-history/v1".into();
         }
@@ -280,6 +321,23 @@ impl PersonalFixture {
         command
     }
 
+    fn teaching(
+        &self,
+        command: &HomewalkSourceImportRequest,
+        receipt: &HomewalkSourceImportReceipt,
+    ) -> engram_core::proto::HomewalkHumanImageTeaching {
+        if self.fixture_profile == FixtureProfile::Bounded22ba9d8 {
+            super::teaching_with_source_limits(
+                &self.all,
+                command,
+                receipt,
+                &bounded_image_source_limits(),
+            )
+        } else {
+            teaching(&self.all, command, receipt)
+        }
+    }
+
     async fn memory(
         &self,
         cli: &client::Cli,
@@ -307,6 +365,9 @@ impl PersonalFixture {
         let mut credentials = json!({"memory_capability":secrets[0]});
         if operation == "personal-evidence" || operation == "personal-history-evidence" {
             credentials["evidence_capability"] = secrets[1].clone().into();
+            if self.fixture_profile == FixtureProfile::Bounded22ba9d8 {
+                command.args(["--evidence-contract", "personal-bounded"]);
+            }
         }
         let input = serde_json::to_vec(&credentials).unwrap();
         tokio::task::spawn_blocking(move || {
@@ -435,6 +496,11 @@ fn installation(
             "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
             "homewalk-b830c82-personal-verification/v1",
         ),
+        FixtureProfile::Bounded22ba9d8 => (
+            "engram.homewalk-native-installation/v7",
+            "22ba9d8782713267f78d9e222faa77fe8a51889e",
+            "homewalk-22ba9d8-personal-bounded-verification/v1",
+        ),
     };
     descriptor["contract_version"] = version.into();
     descriptor["homewalk_revision"] = revision.into();
@@ -491,17 +557,32 @@ fn installation(
     (config, assertion)
 }
 
+fn selected_rgb_ordinal(mcap: &[u8]) -> u64 {
+    let index =
+        engram_mcap_adapter::index_bytes(mcap, None, &bounded_image_source_limits()).unwrap();
+    let mut selected = index
+        .messages
+        .iter()
+        .filter(|message| message.sequence == 2);
+    let frame = selected.next().unwrap().channel_message_ordinal;
+    assert!(selected.next().is_none());
+    frame
+}
+
 fn source_files(
     root: &Path,
     all: &Value,
     profile: &Value,
     original: &original::Original,
     assertion: &HomewalkSourceVerification,
+    fixture_profile: FixtureProfile,
 ) -> (Value, Vec<Value>, PathBuf, Vec<Vec<u8>>) {
     let root_id = "native-import-fixture";
     let mut entries = Vec::new();
     let mut access = Vec::new();
     let mut events = Vec::new();
+    let bounded = fixture_profile == FixtureProfile::Bounded22ba9d8;
+    let selected_frame = bounded.then(|| selected_rgb_ordinal(&original.mcap));
     let mut sources = assertion
         .documents
         .iter()
@@ -555,6 +636,12 @@ fn source_files(
             object.encode_to_vec(),
             vec![EvidenceReference {
                 evidence_id: id.as_bytes().to_vec(),
+                frame_start: if mcap { selected_frame } else { None },
+                frame_end: if mcap {
+                    selected_frame.map(|frame| frame + 1)
+                } else {
+                    None
+                },
                 channel_or_topic: if mcap {
                     "/homewalk/v2/rgb".into()
                 } else {
@@ -564,9 +651,14 @@ fn source_files(
             }],
         ));
     }
-    let documents = json!({"profile":"engram.local-native-documents/v1","root_id":root_id,
+    let (document_profile, maximum_document_bytes) = if bounded {
+        ("engram.local-native-documents/v2", 1_073_741_824_u64)
+    } else {
+        ("engram.local-native-documents/v1", 8 * 1_048_576)
+    };
+    let documents = json!({"profile":document_profile,"root_id":root_id,
         "tenant_id":profile["tenant_id"],"site_id":profile["site_id"],"actor_id":profile["operator_actor_id"],
-        "purpose":profile["purpose"],"maximum_document_bytes":8*1_048_576,"entries":entries});
+        "purpose":profile["purpose"],"maximum_document_bytes":maximum_document_bytes,"entries":entries});
     let catalog = json!({"profile":"engram.local-evidence-catalog/v0","rootId":root_id,"tenantId":profile["tenant_id"],
         "siteId":profile["site_id"],"principalId":profile["operator_actor_id"],"purpose":profile["purpose"],
         "entries":[{"evidenceId":Uuid::from_slice(&assertion.members[0].source.as_ref().unwrap().event_id).unwrap(),
@@ -591,6 +683,12 @@ fn source_files(
 #[ignore = "explicit private original personal export, public operator and configured receiver against disposable PostgreSQL"]
 async fn personal_original_source_and_human_teaching_need_no_participant_journal() {
     exercise(false, FixtureProfile::Original3def75f).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "pinned bounded producer originals, installed public SDK and owned PostgreSQL"]
+async fn personal_bounded_original_teaching_reopens_after_receiver_restart() {
+    exercise(false, FixtureProfile::Bounded22ba9d8).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -642,7 +740,15 @@ async fn exercise(restart_database: bool, fixture_profile: FixtureProfile) {
         imported.0
     );
     let receipt = HomewalkSourceImportReceipt::decode(imported.1.as_slice()).unwrap();
-    assert_eq!(receipt.phase, 3);
+    assert_eq!(
+        receipt.phase,
+        3,
+        "failure codes: {:?}",
+        receipt
+            .failure
+            .as_ref()
+            .map(|failure| (failure.code, failure.reason, failure.retryable))
+    );
     assert_eq!(receipt.contract_version, IMPORT);
     let replay = cli
         .invoke_operation(
@@ -655,7 +761,7 @@ async fn exercise(restart_database: bool, fixture_profile: FixtureProfile) {
         .await;
     assert!(replay.0 && replay.2.is_empty(), "{replay:?}");
     assert_eq!(replay.1, imported.1);
-    let intent = teaching(&fixture.all, &command, &receipt);
+    let intent = fixture.teaching(&command, &receipt);
     let identity = Uuid::now_v7();
     let wire = fixture::signed(
         &fixture.all,
@@ -744,6 +850,7 @@ async fn exercise(restart_database: bool, fixture_profile: FixtureProfile) {
         "18446744073709551615"
     );
     assert_eq!(item["image"]["message_wire_sha256"], sha_of_intent(&intent));
+    bounded::assert_evidence_contract(&fixture, &cold, item).await;
     let object = item["effects"]["object_entity_id"].as_str().unwrap();
     let assertion = identity.to_string();
     let opened_file = cli.installation.0.join("personal-teaching.mcap");
@@ -784,8 +891,11 @@ async fn exercise(restart_database: bool, fixture_profile: FixtureProfile) {
                 &fixture.capabilities["memory"],
                 &fixture.capabilities["evidence"],
             ],
-            engram_core::homewalk_source_import::SourceImportContract::Personal,
-            false,
+            consumer::ReadContracts {
+                source: engram_core::homewalk_source_import::SourceImportContract::Personal,
+                history: false,
+                bounded_evidence: fixture_profile == FixtureProfile::Bounded22ba9d8,
+            },
         )
     });
     if let Some(consumer) = &consumer {
@@ -985,6 +1095,8 @@ fn assert_evidence(path: &Path, image: &engram_core::proto::HomewalkTeachingImag
     limits.max_record_bytes = 67_108_864;
     limits.max_schema_bytes = 16_777_216;
     limits.max_message_bytes = 67_108_864;
+    limits.max_decoded_chunk_bytes = 67_108_864;
+    limits.max_total_decoded_chunk_bytes = 67_108_864;
     let mut matched = 0;
     visit_indexed_messages(
         &bytes,
@@ -1009,4 +1121,15 @@ fn assert_evidence(path: &Path, image: &engram_core::proto::HomewalkTeachingImag
     )
     .unwrap();
     assert_eq!(matched, 1);
+}
+
+fn bounded_image_source_limits() -> engram_mcap_adapter::IndexLimits {
+    let mut limits = super::image_source_limits();
+    limits.max_file_bytes = 536_870_912;
+    limits.max_chunks = 65_536;
+    limits.max_decoded_chunk_bytes = 67_108_864;
+    limits.max_total_decoded_chunk_bytes = 536_870_912;
+    limits.max_message_bytes = 536_870_912;
+    limits.max_metadata_records = 65_536;
+    limits
 }

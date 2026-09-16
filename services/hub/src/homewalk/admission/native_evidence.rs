@@ -7,8 +7,8 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 mod projection;
+pub(super) use crate::homewalk::native_profile::SOURCE_INDEX_LIMITS;
 pub use projection::SourceImportEvidence;
-pub(super) use projection::SOURCE_INDEX_LIMITS;
 
 /// Exact import-bound selector, never a grant.
 #[derive(Clone, Copy, Debug)]

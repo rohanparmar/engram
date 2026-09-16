@@ -274,14 +274,16 @@ impl<'de> Deserialize<'de> for Receiving {
             ReceivingVersion::PersonalHistory(value)
                 if matches!(
                     value.contract_version.as_str(),
-                    "engram.local-homewalk-receiving/v7" | "engram.local-homewalk-receiving/v8"
+                    "engram.local-homewalk-receiving/v7"
+                        | "engram.local-homewalk-receiving/v8"
+                        | "engram.local-homewalk-receiving/v9"
                 ) && value.image_history_contract
                     == "engram.homewalk-image-teaching-history/v1" =>
             {
-                let profile = if value.contract_version == "engram.local-homewalk-receiving/v8" {
-                    NativeProfile::PersonalB830c82
-                } else {
-                    NativeProfile::Personal3def75f
+                let profile = match value.contract_version.as_str() {
+                    "engram.local-homewalk-receiving/v9" => NativeProfile::PersonalBounded22ba9d8,
+                    "engram.local-homewalk-receiving/v8" => NativeProfile::PersonalB830c82,
+                    _ => NativeProfile::Personal3def75f,
                 };
                 Ok(Self {
                     allow_aa9_native: false,
@@ -409,22 +411,37 @@ pub(super) fn bounded(value: u64, maximum: u64) -> Result<usize, Error> {
 
 impl Limits {
     pub fn checked(&self) -> Result<NativeMaterialLimits, Error> {
-        self.checked_with_corpus(bounded(self.max_corpus_bytes, 67_108_864)?)
+        self.checked_with_corpus(
+            bounded(self.max_corpus_bytes, 67_108_864)?,
+            NativeProfile::Fceb11b,
+        )
     }
-    pub fn checked_personal(&self) -> Result<NativeMaterialLimits, Error> {
-        if self.max_corpus_bytes != 0 {
+    pub fn checked_personal(&self, profile: NativeProfile) -> Result<NativeMaterialLimits, Error> {
+        if self.max_corpus_bytes != 0 || !profile.is_personal() {
             return Err(Error);
         }
-        self.checked_with_corpus(0)
+        self.checked_with_corpus(0, profile)
     }
-    fn checked_with_corpus(&self, corpus: usize) -> Result<NativeMaterialLimits, Error> {
+    fn checked_with_corpus(
+        &self,
+        corpus: usize,
+        profile: NativeProfile,
+    ) -> Result<NativeMaterialLimits, Error> {
+        let bounded_personal = profile == NativeProfile::PersonalBounded22ba9d8;
+        let input_bytes = if bounded_personal {
+            2_147_483_648
+        } else {
+            1_073_741_824
+        };
+        let archive_bytes = profile.archive_byte_limit() as u64;
+        let parent_digests = if bounded_personal { 1_000_000 } else { 1024 };
         Ok(NativeMaterialLimits {
-            max_input_bytes: bounded(self.max_input_bytes, 1_073_741_824)?,
+            max_input_bytes: bounded(self.max_input_bytes, input_bytes)?,
             max_document_bytes: bounded(self.max_document_bytes, 268_435_456)?,
             max_corpus_bytes: corpus,
             archive: NativeArchiveLimits {
-                max_archive_bytes: bounded(self.archive.bytes, 67_108_864)?,
-                max_decoded_bytes: bounded(self.archive.decoded_bytes, 67_108_864)?,
+                max_archive_bytes: bounded(self.archive.bytes, archive_bytes)?,
+                max_decoded_bytes: bounded(self.archive.decoded_bytes, archive_bytes)?,
                 max_members: bounded(self.archive.members, 65_536)?,
             },
             tree: NativeTreeLimits {
@@ -433,9 +450,9 @@ impl Limits {
                 max_json_depth: bounded(self.tree.json_depth, 64)?,
                 max_leaves: bounded(self.tree.leaves, 1_000_000)?,
                 max_tree_nodes: bounded(self.tree.nodes, 2_000_001)?,
-                max_parent_digests: bounded(self.tree.parent_digests, 1024)?,
+                max_parent_digests: bounded(self.tree.parent_digests, parent_digests)?,
                 max_member_bytes: bounded(self.tree.member_bytes, 1_073_741_824)? as u64,
-                max_selected_bytes: bounded(self.tree.selected_bytes, 1_073_741_824)? as u64,
+                max_selected_bytes: bounded(self.tree.selected_bytes, input_bytes)? as u64,
                 max_leaf_bytes: bounded(self.tree.leaf_bytes, 1_073_741_824)? as u64,
             },
         })

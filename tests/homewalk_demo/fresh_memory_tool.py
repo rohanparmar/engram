@@ -33,7 +33,7 @@ def run_tool(context_path, arguments):
             context = json.loads(source.read(16_385))
         if (
             not isinstance(context, dict)
-            or set(context) - {"memory_contract"}
+            or set(context) - {"memory_contract", "evidence_contract"}
             != {
                 "program",
                 "api",
@@ -52,6 +52,13 @@ def run_tool(context_path, arguments):
                 "memory_contract" in context
                 and (
                     context["memory_contract"] != "IMAGE_HISTORY"
+                    or context["source_contract"] != "PERSONAL"
+                )
+            )
+            or (
+                "evidence_contract" in context
+                and (
+                    context["evidence_contract"] != "PERSONAL_BOUNDED"
                     or context["source_contract"] != "PERSONAL"
                 )
             )
@@ -75,6 +82,8 @@ def run_tool(context_path, arguments):
                     str(output),
                 ],
             )
+        if evidence and context.get("evidence_contract") == "PERSONAL_BOUNDED":
+            selected.extend(["--evidence-contract", "personal-bounded"])
         result = subprocess.run(
             [
                 *context["program"],

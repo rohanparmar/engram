@@ -10,6 +10,7 @@ from engram.homewalk_client import ImportClientError
 from engram.homewalk_client_cli import _error, _file, _InputError, _Parser, _stdin
 from engram.homewalk_demo import _decode_closed
 from engram.homewalk_source_evidence_client import (
+    SourceEvidenceContract,
     SourceEvidenceReference,
     _unique,
     get_source_evidence_metadata,
@@ -42,6 +43,8 @@ def main(argv=None):
             command.add_argument("--" + flag, required=True)
         if name.endswith("mcap"):
             command.add_argument("--output", required=True)
+        if name.startswith("personal-"):
+            command.add_argument("--evidence-contract", choices=("personal-bounded",))
     try:
         arguments = parser.parse_args(argv)
         contract = (
@@ -80,6 +83,11 @@ def main(argv=None):
             reference,
             scope,
             source_contract=contract,
+            evidence_contract=(
+                SourceEvidenceContract.PERSONAL_BOUNDED
+                if getattr(arguments, "evidence_contract", None) == "personal-bounded"
+                else None
+            ),
         )
     except ImportClientError as error:
         _error(error.code, error.outcome_unknown, error.status, error.failure)

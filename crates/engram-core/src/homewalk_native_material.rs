@@ -6,7 +6,7 @@ pub mod personal;
 use std::fmt;
 
 use serde_json::Value;
-use sha2::{Digest, Sha256};
+use sha2_auth::{Digest, Sha256};
 
 use crate::homewalk_demo::MAX_COMMAND_BYTES;
 use crate::homewalk_ingest::{
@@ -18,24 +18,27 @@ use crate::homewalk_native_access_receipts::{
     decode_consent_receipt, decode_export_receipt, NativeAccessReceiptError,
 };
 use crate::homewalk_native_archive::{
-    decode_native_archive, NativeArchive, NativeArchiveError, NativeArchiveLimits,
+    decode_bounded_native_archive, decode_native_archive, NativeArchive, NativeArchiveError,
+    NativeArchiveLimits,
 };
 use crate::homewalk_native_consent::{
     decode_consent_corpus, evaluate_consistency, ConsentRequest, NativeConsentError,
 };
 use crate::homewalk_native_index::{EntryKind, PackageIndex};
 use crate::homewalk_native_manifest::{
+    decode_bounded_personal_manifest_validation_receipt, decode_bounded_personal_session_manifest,
     decode_manifest_validation_receipt, decode_personal_manifest_receipt_with_inputs,
     decode_personal_session_manifest, decode_session_manifest, ManifestParseLimits,
     ManifestValidationInputs, NativeManifestError, NativeSessionManifest,
 };
 use crate::homewalk_native_seal::{
-    verify_package_receipts, NativeAuthenticationConsistency, NativeSealAuthenticationInput,
-    NativeSealError,
+    verify_bounded_package_receipts, verify_package_receipts, NativeAuthenticationConsistency,
+    NativeSealAuthenticationInput, NativeSealError,
 };
 use crate::homewalk_native_timestamp::timestamp_micros;
 use crate::homewalk_native_tree::{
-    verify_full_hash_tree, NativeTreeError, NativeTreeInputs, NativeTreeLimits,
+    verify_bounded_full_hash_tree, verify_full_hash_tree, NativeTreeError, NativeTreeInputs,
+    NativeTreeLimits,
 };
 use crate::proto::HomewalkSourceVerification;
 
@@ -312,6 +315,7 @@ struct MaterialBytes<'a> {
 enum ManifestProfile<'a> {
     Participant(&'a ManifestValidationInputs),
     Personal(&'a PersonalDevicePolicy, &'a ManifestValidationInputs),
+    PersonalBounded(&'a PersonalDevicePolicy),
 }
 
 fn verify_package_material(
@@ -331,13 +335,17 @@ fn verify_package_material(
             Error::DocumentMismatch,
         )?;
     }
+    let bounded = matches!(profile, ManifestProfile::PersonalBounded(_));
+    let decode_archive = if bounded {
+        decode_bounded_native_archive
+    } else {
+        decode_native_archive
+    };
     let archive =
-        decode_native_archive(inputs.documents[0], limits.archive).map_err(
-            |error| match error {
-                NativeArchiveError::ResourceLimit => Error::ResourceLimit,
-                _ => Error::InvalidDocument,
-            },
-        )?;
+        decode_archive(inputs.documents[0], limits.archive).map_err(|error| match error {
+            NativeArchiveError::ResourceLimit => Error::ResourceLimit,
+            _ => Error::InvalidDocument,
+        })?;
     let manifest = checked_manifest(&inputs, &assertion, &archive, limits, profile)?;
     check_members(&inputs, &assertion, &archive, &manifest)?;
     let members = archive
@@ -345,7 +353,12 @@ fn verify_package_material(
         .iter()
         .map(|member| (member.path(), member.decoded_bytes()))
         .collect();
-    let tree = verify_full_hash_tree(
+    let verify_tree = if bounded {
+        verify_bounded_full_hash_tree
+    } else {
+        verify_full_hash_tree
+    };
+    let tree = verify_tree(
         NativeTreeInputs {
             tree_document: inputs.documents[5],
             verification_document: inputs.documents[6],
@@ -375,7 +388,12 @@ fn verify_package_material(
     ] {
         check(declared.as_slice() == actual, Error::DigestMismatch)?;
     }
-    let receipts = verify_package_receipts(
+    let verify_receipts = if bounded {
+        verify_bounded_package_receipts
+    } else {
+        verify_package_receipts
+    };
+    let receipts = verify_receipts(
         inputs.documents[3],
         inputs.documents[4],
         &archive,
@@ -488,6 +506,9 @@ fn checked_manifest(
         ManifestProfile::Personal(policy, _) => {
             decode_personal_session_manifest(inputs.documents[1], parse, policy)
         }
+        ManifestProfile::PersonalBounded(policy) => {
+            decode_bounded_personal_session_manifest(inputs.documents[1], parse, policy)
+        }
     }
     .map_err(|error| match error {
         NativeManifestError::InputLimit => Error::ResourceLimit,
@@ -511,6 +532,11 @@ fn checked_manifest(
             inputs.documents[7],
             &manifest,
             pins,
+            parse,
+        ),
+        ManifestProfile::PersonalBounded(_) => decode_bounded_personal_manifest_validation_receipt(
+            inputs.documents[7],
+            &manifest,
             parse,
         ),
     }

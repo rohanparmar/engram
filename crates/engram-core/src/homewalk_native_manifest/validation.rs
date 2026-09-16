@@ -218,22 +218,35 @@ fn privacy_rank(value: &Value) -> Result<usize, Error> {
 }
 
 pub(super) fn manifest(value: &Value) -> Result<(), Error> {
-    manifest_with_policy(value, None)
+    manifest_with_policy(value, None, "1.0.0", 4096)
 }
 
 pub(super) fn personal_manifest(
     value: &Value,
     policy: &crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
 ) -> Result<(), Error> {
-    manifest_with_policy(value, Some(policy))
+    manifest_with_policy(value, Some(policy), "1.1.0", 4096)
+}
+
+pub(super) fn bounded_personal_manifest(
+    value: &Value,
+    policy: &crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+) -> Result<(), Error> {
+    if value["extensions"]["x-homewalk-source-profile"]
+        != "homewalk.stopped-capture-sensor-views/v2"
+    {
+        return Err(Error::UnsupportedVersion);
+    }
+    manifest_with_policy(value, Some(policy), "1.2.0", 32768)
 }
 
 fn manifest_with_policy(
     value: &Value,
     policy: Option<&crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy>,
+    version: &str,
+    maximum_artifacts: usize,
 ) -> Result<(), Error> {
     object(value, "schema_version package_format_version manifest_sha256 session_id site_id participant_ids device capabilities clocks streams privacy models interruptions artifacts status created_at_utc closed_at_utc parent_receipt_sha256 applicability degraded_state", "extensions")?;
-    let version = if policy.is_some() { "1.1.0" } else { "1.0.0" };
     if value["schema_version"] != version || value["package_format_version"] != "1.0.0" {
         return Err(Error::UnsupportedVersion);
     }
@@ -275,7 +288,7 @@ fn manifest_with_policy(
     check(required == declared && declared.is_subset(&available))?;
     let models = array(&value["models"], 0, 32)?;
     validate_models(models)?;
-    let artifacts = array(&value["artifacts"], 0, 4096)?;
+    let artifacts = array(&value["artifacts"], 0, maximum_artifacts)?;
     validate_artifacts(artifacts, site)?;
     let status = choice(&value["status"], "OPEN FINALIZED ABORTED PARTIAL")?;
     let interruptions = array(&value["interruptions"], 0, 4096)?;

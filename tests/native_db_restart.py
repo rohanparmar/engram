@@ -45,6 +45,8 @@ class OwnershipTests(unittest.TestCase):
             "native_startup::source_import::image_teaching::personal::personal_original_teaching_survives_database_process_restart",
             "native_startup::source_import::image_teaching::personal::b830c82::personal_b830_original_teaching_survives_database_process_restart",
             "native_startup::source_import::image_teaching::personal::b830c82::personal_b830_history_survives_database_process_restart",
+            "native_startup::source_import::image_teaching::personal::bounded::personal_bounded_teaching_survives_database_process_restart",
+            "native_startup::source_import::image_teaching::personal::bounded::personal_bounded_history_survives_database_process_restart",
             "native_startup::memory::identity_correction::native_identity_sdk_reconciles_after_committed_loss_and_database_restart",
             "native_startup::memory::identity_correction::native_identity_corrected_same_sdk_reconciles_after_committed_loss_and_database_restart",
         ):

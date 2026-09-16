@@ -1,9 +1,10 @@
 //! Internal correlations in declared facts; original-byte verification is separate.
 
-use super::{AppInventoryChannel, AppInventoryDocument, Error, APP_DESCRIPTOR_SHA256};
+use super::{
+    AppInventoryChannel, AppInventoryDocument, Error, InventoryProfile, APP_DESCRIPTOR_SHA256,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
-const MAX_SOURCE_BYTES: u64 = 64 * 1_048_576;
 const EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 // Fixed 8f Swift topic definitions, also checked against the generated catalog.
@@ -96,15 +97,25 @@ pub(super) fn clock_id(text: &str) -> bool {
     })
 }
 
-pub(super) fn validate(document: &AppInventoryDocument) -> Result<(), Error> {
+pub(super) fn validate(
+    document: &AppInventoryDocument,
+    profile: &InventoryProfile,
+) -> Result<(), Error> {
     let site = identifier(&document.session_id, "session")?;
     check(
         identifier(&document.mcap_artifact_id, "artifact")? == site
             && hex(&document.mcap_sha256, 64)
-            && (1..=MAX_SOURCE_BYTES).contains(&document.mcap_size_bytes)
+            && (1..=profile.maximum_source_bytes).contains(&document.mcap_size_bytes)
             && document.mcap_privacy_label == "RESTRICTED",
     )?;
-    originals(document, site)?;
+    originals(document, site, profile)?;
+    if let Some(roots) = &document.source_lineage_sha256 {
+        check(
+            (1..=128).contains(&roots.len())
+                && roots.iter().all(|root| hex(root, 64))
+                && roots.windows(2).all(|pair| pair[0] < pair[1]),
+        )?;
+    }
     let mut streams = BTreeSet::new();
     for (channel, (topic, schema, domain, spatial, sensor)) in document.channels.iter().zip(TOPICS)
     {
@@ -192,7 +203,11 @@ fn diagnostics(channel: &AppInventoryChannel) -> Result<(), Error> {
     )
 }
 
-fn originals(document: &AppInventoryDocument, site: &str) -> Result<(), Error> {
+fn originals(
+    document: &AppInventoryDocument,
+    site: &str,
+    profile: &InventoryProfile,
+) -> Result<(), Error> {
     let mut hashes = BTreeMap::new();
     let mut artifacts = BTreeMap::new();
     let mut total = 0_u64;
@@ -237,7 +252,7 @@ fn originals(document: &AppInventoryDocument, site: &str) -> Result<(), Error> {
         total = total
             .checked_add(original.original_size_bytes)
             .ok_or(Error::ResourceLimit)?;
-        if total > MAX_SOURCE_BYTES || hashes.len() > 128 {
+        if total > profile.maximum_source_bytes || hashes.len() > profile.maximum_original_hashes {
             return Err(Error::ResourceLimit);
         }
     }

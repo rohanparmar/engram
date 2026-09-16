@@ -307,6 +307,21 @@ pub fn decode_personal_session_manifest(
     finish_manifest(wire, document)
 }
 
+/// Explicit bounded personal 1.2 metadata under the original checked policy.
+/// This admits no source and grants no current access or physical qualification.
+/// # Errors
+/// Rejects wrong versions/source profiles, altered personal scope/privacy,
+/// invalid references, hashes or resource limits.
+pub fn decode_bounded_personal_session_manifest(
+    wire: &[u8],
+    limits: ManifestParseLimits,
+    policy: &crate::homewalk_native_access_receipts::personal::PersonalDevicePolicy,
+) -> Result<NativeSessionManifest, Error> {
+    let document = validation::parse(wire, limits)?;
+    validation::bounded_personal_manifest(&document, policy)?;
+    finish_manifest(wire, document)
+}
+
 /// Immutable installed pins, reviewed from the exact native `INPUT_PATHS`.
 /// These identify source inputs; they never assert that producer execution ran.
 pub struct ManifestValidationInputs {
@@ -394,6 +409,16 @@ impl ManifestValidationInputs {
             files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
         }
     }
+
+    pub(crate) fn personal_bounded_ba715806() -> Self {
+        let pins: Value = serde_json::from_str(include_str!(
+            "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-bounded-ba715806.json"
+        ))
+        .expect("compiled bounded personal validator pins");
+        Self {
+            files: serde_json::from_value(pins["files"].clone()).expect("compiled exact input map"),
+        }
+    }
 }
 
 /// Correlated native receipt facts, not native execution or source authorization.
@@ -471,6 +496,7 @@ pub fn decode_manifest_validation_receipt(
 enum ReceiptProfile {
     Participant,
     Personal,
+    PersonalBounded,
 }
 
 impl ReceiptProfile {
@@ -478,6 +504,7 @@ impl ReceiptProfile {
         match self {
             Self::Participant => "1.0.0",
             Self::Personal => "1.1.0",
+            Self::PersonalBounded => "1.2.0",
         }
     }
 
@@ -487,9 +514,14 @@ impl ReceiptProfile {
             Self::Participant => {
                 object(document, fields, "")?;
             }
-            Self::Personal => {
+            Self::Personal | Self::PersonalBounded => {
                 object(document, &format!("{fields} validation_profile"), "")?;
-                if document["validation_profile"] != "PERSONAL_DEVICE_1_1" {
+                let expected = if matches!(self, Self::PersonalBounded) {
+                    "PERSONAL_DEVICE_BOUNDED_1_2"
+                } else {
+                    "PERSONAL_DEVICE_1_1"
+                };
+                if document["validation_profile"] != expected {
                     return Err(Error::UnsupportedVersion);
                 }
             }
@@ -569,7 +601,13 @@ fn decode_receipt(
         ("models", "model_count"),
         ("interruptions", "interruption_count"),
     ] {
-        let expected = u64::try_from(array(&manifest.document[collection], 0, 4096)?.len())
+        let maximum =
+            if collection == "artifacts" && matches!(profile, ReceiptProfile::PersonalBounded) {
+                32768
+            } else {
+                4096
+            };
+        let expected = u64::try_from(array(&manifest.document[collection], 0, maximum)?.len())
             .map_err(|_| Error::InputLimit)?;
         if document[count].as_u64() != Some(expected) {
             return Err(Error::ReceiptMismatch);
@@ -606,6 +644,24 @@ pub fn decode_personal_manifest_validation_receipt(
         manifest,
         &ManifestValidationInputs::personal_29ffae6(),
         limits,
+    )
+}
+
+/// Explicit bounded 1.2 receipt under the immutable ba715806 validator inputs.
+/// A consistent receipt proves neither producer execution nor current access.
+/// # Errors
+/// Rejects unsupported profiles, altered metadata, input pins or receipt hashes.
+pub fn decode_bounded_personal_manifest_validation_receipt(
+    wire: &[u8],
+    manifest: &NativeSessionManifest,
+    limits: ManifestParseLimits,
+) -> Result<NativeManifestValidationReceipt, Error> {
+    decode_receipt(
+        wire,
+        manifest,
+        &ManifestValidationInputs::personal_bounded_ba715806(),
+        limits,
+        ReceiptProfile::PersonalBounded,
     )
 }
 

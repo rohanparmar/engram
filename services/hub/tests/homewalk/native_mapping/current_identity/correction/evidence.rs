@@ -49,7 +49,7 @@ async fn missing_human_evidence() -> (Run, HomewalkImportReceipt, Uuid) {
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/site-ledger/postgres.sh"]
 async fn native_identity_correction_missing_human_evidence_refuses_without_repair() {
-    let (mut run, original, _) = missing_human_evidence().await;
+    let (mut run, original, _) = Box::pin(missing_human_evidence()).await;
     let before = inventory().await;
     assert!(
         report(&mut run, &original).await.is_err(),
@@ -65,7 +65,7 @@ async fn native_identity_correction_missing_human_evidence_refuses_without_repai
 #[tokio::test]
 #[ignore = "dedicated disposable PostgreSQL: tests/site-ledger/postgres.sh"]
 async fn native_identity_correction_retry_missing_human_evidence_refuses_without_repair() {
-    let (mut run, original, correction_id) = missing_human_evidence().await;
+    let (mut run, original, correction_id) = Box::pin(missing_human_evidence()).await;
     let before = inventory().await;
     assert!(
         run.store

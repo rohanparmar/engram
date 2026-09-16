@@ -157,6 +157,8 @@ struct FormatLimits {
 pub struct PackageIndex {
     document: IndexDocument,
     entries: Vec<PackageEntry>,
+    // None retains an ambiguous ID; repeated paths never become first-match proof.
+    artifact_entries: BTreeMap<String, Option<usize>>,
     exact: Vec<u8>,
     exact_digest: [u8; 32],
     index_digest: [u8; 32],
@@ -232,15 +234,10 @@ impl PackageIndex {
         &self,
         id: &str,
     ) -> Result<Option<&PackageEntry>, NativeIndexError> {
-        let mut matches = self
-            .entries
-            .iter()
-            .filter(|entry| entry.artifact_id() == Some(id));
-        let found = matches.next();
-        if matches.next().is_some() {
-            Err(NativeIndexError::AmbiguousArtifact)
-        } else {
-            Ok(found)
+        match self.artifact_entries.get(id) {
+            None => Ok(None),
+            Some(None) => Err(NativeIndexError::AmbiguousArtifact),
+            Some(Some(position)) => Ok(Some(&self.entries[*position])),
         }
     }
 }
@@ -278,7 +275,20 @@ pub fn decode_package_index(
     if computed != index_digest || logical_digest(&document)? != content_digest {
         return Err(NativeIndexError::HashMismatch);
     }
+    // Build only after complete shape, count and hash validation. The native
+    // format permits duplicate IDs, so retain their ambiguity without rescanning
+    // every member for every attachment in a complete source inventory.
+    let mut artifact_entries = BTreeMap::new();
+    for (position, entry) in document.entries.iter().enumerate() {
+        if let Some(id) = &entry.artifact_id {
+            artifact_entries
+                .entry(id.clone())
+                .and_modify(|position| *position = None)
+                .or_insert(Some(position));
+        }
+    }
     Ok(PackageIndex {
+        artifact_entries,
         entries: std::mem::take(&mut document.entries)
             .into_iter()
             .map(PackageEntry)

@@ -57,6 +57,16 @@ pub struct LocalReceivingStartup {
 }
 
 impl LocalReceivingStartup {
+    /// Explicit large-source catalog limits from the validated bounded installation.
+    /// Other installations preserve the caller's existing catalog configuration.
+    /// This is a resource policy, never current evidence access or qualification.
+    #[must_use]
+    pub fn bounded_source_index_limits(&self) -> Option<engram_mcap_adapter::IndexLimits> {
+        self.native
+            .as_ref()
+            .and_then(|(_, owner)| owner.bounded_source_index_limits())
+    }
+
     /// Install an explicitly pinned existing SERVICE signer for reviewed mappings.
     /// Construction never registers actors, keys, models, policy or consent.
     /// Current canonical owner checks remain mandatory on every mutation.
@@ -411,6 +421,14 @@ impl LocalReceivingStartup {
                     )
                     .await
                 }
+                NativeProfile::PersonalBounded22ba9d8 => {
+                    AppSourceAdmissionStore::open_local_personal_bounded_candidate(
+                        app_database,
+                        context.clone(),
+                        policy,
+                    )
+                    .await
+                }
                 _ => return Err(Error),
             }
             .map_err(|_| Error)?;
@@ -484,6 +502,9 @@ impl LocalReceivingStartup {
                 NativeProfile::PersonalB830c82 => {
                     crate::http::homewalk::personal_b830c82_source_router
                 }
+                NativeProfile::PersonalBounded22ba9d8 => {
+                    crate::http::homewalk::personal_bounded_source_router
+                }
                 _ => unreachable!("startup constructs only closed personal source owners"),
             };
             router = router.merge(mount(Arc::new(Mutex::new(personal))));
@@ -497,7 +518,7 @@ async fn personal_native_owner(
     context: &LocalHomewalkContext,
     native_profile: NativeProfile,
 ) -> Result<(WorldMemoryProfile, NativeImportOwner), Error> {
-    let limits = config.limits.checked_personal()?;
+    let limits = config.limits.checked_personal(native_profile)?;
     pins::path(&config.document_root)?;
     let document_manifest = config.document_manifest.read(1_048_576, false).await?;
     let policy = access::Policy::new(context, config.evidence_access)?;
@@ -520,6 +541,9 @@ async fn personal_native_owner(
         NativeProfile::Personal3def75f => NativeVerifierInstallation::from_personal_retained,
         NativeProfile::PersonalB830c82 => {
             NativeVerifierInstallation::from_personal_b830c82_retained
+        }
+        NativeProfile::PersonalBounded22ba9d8 => {
+            NativeVerifierInstallation::from_personal_bounded_retained
         }
         _ => return Err(Error),
     };
@@ -595,7 +619,9 @@ async fn native_owner(
         super::native_profile::NativeProfile::App2271d48 => {
             InstalledConsentAuthority::decode_app_2271d48(&authority_wire)
         }
-        NativeProfile::Personal3def75f | NativeProfile::PersonalB830c82 => return Err(Error),
+        NativeProfile::Personal3def75f
+        | NativeProfile::PersonalB830c82
+        | NativeProfile::PersonalBounded22ba9d8 => return Err(Error),
     }
     .map_err(|_| Error)?;
     // Only project an already canonically checked profile. The independent

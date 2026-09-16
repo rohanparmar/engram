@@ -16,6 +16,10 @@ pub struct AppInventoryDocument {
     pub catalog_sha256: String,
     pub descriptor_set_sha256: String,
     pub evidence_root_semantics: String,
+    #[serde(default, deserialize_with = "present_string")]
+    pub lineage_contract: Option<String>,
+    #[serde(default, deserialize_with = "present_hashes")]
+    pub source_lineage_sha256: Option<Vec<String>>,
     pub original_files: Vec<AppInventoryOriginal>,
     pub channels: Vec<AppInventoryChannel>,
     pub clock_segments: Vec<AppInventoryClock>,
@@ -117,4 +121,7 @@ fn nullable_string<'de, D: Deserializer<'de>>(de: D) -> Result<Option<String>, D
 }
 fn present_string<'de, D: Deserializer<'de>>(de: D) -> Result<Option<String>, D::Error> {
     String::deserialize(de).map(Some)
+}
+fn present_hashes<'de, D: Deserializer<'de>>(de: D) -> Result<Option<Vec<String>>, D::Error> {
+    Vec::<String>::deserialize(de).map(Some)
 }

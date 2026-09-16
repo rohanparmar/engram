@@ -22,7 +22,7 @@ use prost::Message;
 use rustix::fd::OwnedFd;
 use rustix::fs::{open, openat, Mode, OFlags};
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
+use sha2_auth::{Digest, Sha256};
 use tokio_postgres::Transaction;
 use uuid::Uuid;
 
@@ -72,6 +72,8 @@ pub(crate) struct LocalNativeDocumentReader<Policy> {
     root: Arc<OwnedFd>,
     entries: HashMap<EvidenceId, LocalLocator>,
     maximum_document_bytes: u64,
+    maximum_archive_bytes: u64,
+    maximum_member_bytes: u64,
     policy: Policy,
 }
 
@@ -83,14 +85,49 @@ impl<Policy> LocalNativeDocumentReader<Policy> {
         root: &Path,
         policy: Policy,
     ) -> Result<Self, Error> {
+        Self::from_versioned_manifest(wire, context, root, policy, false)
+    }
+
+    /// Selected only by the installed bounded personal owner, never by input alone.
+    pub(crate) fn from_personal_bounded_manifest(
+        wire: &[u8],
+        context: EvidenceAccessContext,
+        root: &Path,
+        policy: Policy,
+    ) -> Result<Self, Error> {
+        Self::from_versioned_manifest(wire, context, root, policy, true)
+    }
+
+    fn from_versioned_manifest(
+        wire: &[u8],
+        context: EvidenceAccessContext,
+        root: &Path,
+        policy: Policy,
+        bounded_personal: bool,
+    ) -> Result<Self, Error> {
         if wire.len() > MAX_MANIFEST_BYTES || !root.is_absolute() {
             return Err(Error::InvalidConfiguration);
         }
         let manifest: Manifest =
             serde_json::from_slice(wire).map_err(|_| Error::InvalidConfiguration)?;
-        if manifest.profile != "engram.local-native-documents/v1"
+        let (profile, maximum, archive, member) = if bounded_personal {
+            (
+                "engram.local-native-documents/v2",
+                1_073_741_824,
+                1_073_741_824,
+                536_870_912,
+            )
+        } else {
+            (
+                "engram.local-native-documents/v1",
+                MAX_DOCUMENT_BYTES,
+                MAX_NATIVE_ARCHIVE_BYTES,
+                MAX_DOCUMENT_BYTES,
+            )
+        };
+        if manifest.profile != profile
             || manifest.maximum_document_bytes == 0
-            || manifest.maximum_document_bytes > MAX_DOCUMENT_BYTES
+            || manifest.maximum_document_bytes > maximum
             || manifest.entries.is_empty()
             || manifest.entries.len() > MAX_ENTRIES
             || uuid(&manifest.tenant_id)?.as_bytes() != context.tenant_id()
@@ -120,6 +157,8 @@ impl<Policy> LocalNativeDocumentReader<Policy> {
             root: Arc::new(root),
             entries,
             maximum_document_bytes: manifest.maximum_document_bytes,
+            maximum_archive_bytes: archive,
+            maximum_member_bytes: member,
             policy,
         })
     }
@@ -217,9 +256,15 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
     ) -> Result<VerifiedNativeAncillaryBytes, Error> {
         let selected =
             WholeObject::decode(Some(source), digest, size, exact_source_event_wire, false)?;
-        self.read_object(transaction, context, selected, exact_source_event_wire)
-            .await
-            .map(VerifiedNativeAncillaryBytes)
+        self.read_object(
+            transaction,
+            context,
+            selected,
+            exact_source_event_wire,
+            MAX_DOCUMENT_BYTES,
+        )
+        .await
+        .map(VerifiedNativeAncillaryBytes)
     }
 
     /// Recheck the exact original source, canonical object and current local
@@ -263,9 +308,12 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
         if role == HomewalkNativeDocumentRole::Unspecified {
             return Err(Error::InvalidReference);
         }
-        if role == HomewalkNativeDocumentRole::Archive
-            && document.byte_count > MAX_NATIVE_ARCHIVE_BYTES
-        {
+        let maximum = if role == HomewalkNativeDocumentRole::Archive {
+            self.maximum_archive_bytes
+        } else {
+            MAX_DOCUMENT_BYTES
+        };
+        if document.byte_count > maximum {
             return Err(Error::ResourceLimit);
         }
         let selected = WholeObject::decode(
@@ -276,7 +324,13 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
             false,
         )?;
         let object = self
-            .read_object(transaction, context, selected, exact_source_event_wire)
+            .read_object(
+                transaction,
+                context,
+                selected,
+                exact_source_event_wire,
+                maximum,
+            )
             .await?;
         Ok(VerifiedNativeDocumentBytes { object, role })
     }
@@ -304,7 +358,13 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
             true,
         )?;
         let object = self
-            .read_object(transaction, context, selected, exact_source_event_wire)
+            .read_object(
+                transaction,
+                context,
+                selected,
+                exact_source_event_wire,
+                self.maximum_member_bytes,
+            )
             .await?;
         Ok(VerifiedNativeMemberBytes {
             object,
@@ -318,12 +378,13 @@ impl<Policy: EvidenceAccessPolicy> LocalNativeDocumentReader<Policy> {
         context: &EvidenceAccessContext,
         selected: WholeObject,
         exact_source_event_wire: &[u8],
+        maximum: u64,
     ) -> Result<VerifiedObjectBytes, Error> {
         if context != &self.context {
             return Err(Error::ScopeMismatch);
         }
         let size = selected.object.byte_size;
-        if size == 0 || size > self.maximum_document_bytes {
+        if size == 0 || size > self.maximum_document_bytes.min(maximum) {
             return Err(Error::ResourceLimit);
         }
         let locator = self

@@ -4,18 +4,22 @@ mod archive;
 mod attachments;
 mod context;
 mod controls;
+mod lineage;
 mod mcap;
 mod personal_context;
 mod terminal;
 
 use engram_core::homewalk_app_inventory::{
-    decode_app_source_inventory, decode_personal_app_source_inventory, AppInventoryError,
+    decode_app_source_inventory, decode_bounded_personal_app_source_inventory,
+    decode_personal_app_source_inventory, AppInventoryError,
 };
 use engram_core::homewalk_native_access_receipts::personal::PersonalDevicePolicy;
-use engram_core::homewalk_native_archive::{decode_native_archive, NativeArchiveError};
+use engram_core::homewalk_native_archive::{
+    decode_bounded_native_archive, decode_native_archive, NativeArchiveError,
+};
 use engram_core::homewalk_native_material::personal::{
-    verify_personal_b830c82_material, verify_personal_material, PersonalMaterialConsistency,
-    PersonalMaterialInputs,
+    verify_personal_b830c82_material, verify_personal_bounded_material, verify_personal_material,
+    PersonalMaterialConsistency, PersonalMaterialInputs,
 };
 use engram_core::homewalk_native_material::{
     verify_app_2271d48_native_material, verify_app_native_material, NativeMaterialConsistency,
@@ -23,7 +27,7 @@ use engram_core::homewalk_native_material::{
 };
 use engram_mcap_adapter::IndexLimits;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
+use sha2_auth::{Digest, Sha256};
 
 /// Correlate the explicit producer3def personal stopped capture's original bytes.
 /// This pure check grants no current controller, source, read or model authority.
@@ -40,6 +44,7 @@ pub fn verify_personal_app_source_material(
         mcap_limits,
         verify_personal_material,
         "3def75fba38da3eb7006c2d34ff1dc32da73018e",
+        false,
     )
 }
 
@@ -58,6 +63,28 @@ pub fn verify_personal_b830c82_app_source_material(
         mcap_limits,
         verify_personal_b830c82_material,
         "b830c82f0c329e7ca0c84efc737ae5a42aad641d",
+        false,
+    )
+}
+
+/// Correlate the explicitly paired 22ba bounded producer and ba715806 validator.
+/// Complete source groups retain one acquisition lineage. This pure verifier
+/// grants no current source, controller, read or physical/model authority.
+/// # Errors
+/// Rejects mixed profiles, incomplete group closure, contradictory original
+/// bytes or metadata, malformed MCAP/stop records and exhausted receiving budgets.
+pub fn verify_personal_bounded_app_source_material(
+    inputs: PersonalMaterialInputs<'_>,
+    limits: NativeMaterialLimits,
+    mcap_limits: &IndexLimits,
+) -> Result<PersonalMaterialConsistency, Error> {
+    verify_personal_app_material(
+        inputs,
+        limits,
+        mcap_limits,
+        verify_personal_bounded_material,
+        "22ba9d8782713267f78d9e222faa77fe8a51889e",
+        true,
     )
 }
 
@@ -70,6 +97,7 @@ fn verify_personal_app_material(
         NativeMaterialLimits,
     ) -> Result<PersonalMaterialConsistency, Error>,
     projector_revision: &'static str,
+    bounded: bool,
 ) -> Result<PersonalMaterialConsistency, Error> {
     let archive_wire = inputs.documents[0];
     let manifest_wire = inputs.documents[1];
@@ -83,6 +111,7 @@ fn verify_personal_app_material(
         AppProfile::Personal {
             policy: material.policy(),
             projector_revision,
+            bounded,
         },
     )?;
     Ok(material)
@@ -167,6 +196,7 @@ enum AppProfile<'a> {
     Personal {
         policy: &'a PersonalDevicePolicy,
         projector_revision: &'static str,
+        bounded: bool,
     },
 }
 
@@ -178,11 +208,16 @@ fn verify_app_parts(
     mcap_limits: &IndexLimits,
     profile: AppProfile<'_>,
 ) -> Result<(), Error> {
-    let archive =
-        decode_native_archive(archive_wire, limits.archive).map_err(|error| match error {
-            NativeArchiveError::ResourceLimit => Error::ResourceLimit,
-            _ => Error::InvalidDocument,
-        })?;
+    let bounded = matches!(profile, AppProfile::Personal { bounded: true, .. });
+    let archive = if bounded {
+        decode_bounded_native_archive(archive_wire, limits.archive)
+    } else {
+        decode_native_archive(archive_wire, limits.archive)
+    }
+    .map_err(|error| match error {
+        NativeArchiveError::ResourceLimit => Error::ResourceLimit,
+        _ => Error::InvalidDocument,
+    })?;
     check(archive.archive_sha256().as_slice() == material.assertion().archive_sha256)?;
     let manifest: Value =
         serde_json::from_slice(manifest_wire).map_err(|_| Error::InvalidDocument)?;
@@ -195,17 +230,21 @@ fn verify_app_parts(
             projector_revision, ..
         } => projector_revision,
     };
-    let view = archive::View::new(&archive, &manifest, projector_revision)?;
+    let view = archive::View::new(&archive, &manifest, projector_revision, bounded)?;
     let inventory = match profile {
         AppProfile::Participant { .. } => {
             decode_app_source_inventory(view.inventory_bytes()?, 1_048_576)
         }
-        AppProfile::Personal { .. } => {
+        AppProfile::Personal { bounded: true, .. } => decode_bounded_personal_app_source_inventory(
+            view.inventory_bytes()?,
+            limits.max_document_bytes,
+        ),
+        AppProfile::Personal { bounded: false, .. } => {
             decode_personal_app_source_inventory(view.inventory_bytes()?, 1_048_576)
         }
     }
     .map_err(inventory_error)?;
-    view.check_inventory(inventory.document())?;
+    let lineage_groups = view.check_inventory(inventory.document())?;
     view.check_index_closure(&material.assertion().content_merkle_root_sha256)?;
     controls::verify_acquisition(&view, inventory.document())?;
     match profile {
@@ -216,7 +255,7 @@ fn verify_app_parts(
             personal_context::verify(&view, inventory.document(), policy)?;
         }
     }
-    mcap::verify(&view, inventory.document(), mcap_limits)
+    mcap::verify(&view, inventory.document(), mcap_limits, lineage_groups)
 }
 
 fn check(valid: bool) -> Result<(), Error> {
@@ -236,7 +275,12 @@ fn array(value: &Value) -> Result<&[Value], Error> {
         .ok_or(Error::InvalidDocument)
 }
 fn sha(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    use std::fmt::Write;
+    let mut result = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        write!(result, "{byte:02x}").expect("String write");
+    }
+    result
 }
 fn canonical(value: &Value) -> Result<Vec<u8>, Error> {
     serde_json::to_vec(value).map_err(|_| Error::InvalidDocument)

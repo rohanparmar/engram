@@ -2,7 +2,7 @@
 
 use super::access::{InstalledAccess, PreparedSourceAccess};
 use super::{
-    catalog_read_bytes, consent_error, database_time, evidence_id, preflight, ArtifactVersion,
+    catalog_read_bytes, consent_error, database_time, evidence_ids, preflight, ArtifactVersion,
     ConsentUseRequest, Error, EvidenceCatalogError, LocalHomewalkContext, NativeImportFailure,
     NativeImportOwner, NativeMaterialConsistency, NativeMaterialInputs, NativeSourceIo,
     RetainedNativeSources, ReviewAccess, SchemaAdmission, SourceAdmissionPolicySnapshot,
@@ -15,6 +15,7 @@ use crate::homewalk::admission::{NativeEvidenceSelection, SourceImportEvidence};
 use crate::homewalk::app_source_material::{
     verify_app_2271d48_source_material, verify_app_source_material,
     verify_personal_app_source_material, verify_personal_b830c82_app_source_material,
+    verify_personal_bounded_app_source_material,
 };
 use crate::homewalk::native_profile::NativeProfile;
 use engram_core::homewalk_native_material::personal::{
@@ -104,6 +105,7 @@ impl SourceImportVerification {
             NativeProfile::App2271d48
                 | NativeProfile::Personal3def75f
                 | NativeProfile::PersonalB830c82
+                | NativeProfile::PersonalBounded22ba9d8
         ) {
             return Err(Error::AccessDenied);
         }
@@ -212,6 +214,7 @@ impl NativeImportOwner {
                     | NativeProfile::App2271d48
                     | NativeProfile::Personal3def75f
                     | NativeProfile::PersonalB830c82
+                    | NativeProfile::PersonalBounded22ba9d8
             ) {
             Some(EVIDENCE_WORK.acquire().await.map_err(|_| Error::Database)?)
         } else {
@@ -230,6 +233,7 @@ impl NativeImportOwner {
             0,
             catalog_bytes,
             self.limits,
+            retained.profile(),
         )?;
         let access = match &mut self.access {
             InstalledAccess::Participant(journal) => {
@@ -251,6 +255,7 @@ impl NativeImportOwner {
             access.corpus_bytes(),
             catalog_bytes,
             self.limits,
+            retained.profile(),
         )?;
         let documents = self
             .read_documents(
@@ -269,18 +274,10 @@ impl NativeImportOwner {
                 selected,
             )
             .await?;
-        let mut evidence_ids = Vec::new();
-        for source in documents
-            .iter()
-            .map(VerifiedNativeDocumentBytes::source)
-            .chain(members.iter().map(VerifiedNativeMemberBytes::source))
-        {
-            evidence_ids.push(evidence_id(&retained, source)?);
-        }
-        evidence_ids.sort();
-        evidence_ids.dedup();
+        let evidence_ids = evidence_ids(&retained, &documents, &members)?;
         let context = attempt.context.clone();
         let limits = self.limits;
+        let source_index_limits = retained.profile().source_index_limits();
         tokio::task::spawn_blocking(move || {
             let _permit = permit;
             let binding = installation
@@ -317,7 +314,10 @@ impl NativeImportOwner {
                         }
                         NativeProfile::Fceb11b
                         | NativeProfile::Personal3def75f
-                        | NativeProfile::PersonalB830c82 => return Err(Error::AccessDenied.into()),
+                        | NativeProfile::PersonalB830c82
+                        | NativeProfile::PersonalBounded22ba9d8 => {
+                            return Err(Error::AccessDenied.into())
+                        }
                     }?;
                     if material.historical_request().tenant_id != binding.native_tenant_id()
                         || material.historical_request().site_id != binding.native_site_id()
@@ -334,6 +334,9 @@ impl NativeImportOwner {
                         NativeProfile::PersonalB830c82 => {
                             verify_personal_b830c82_app_source_material
                         }
+                        NativeProfile::PersonalBounded22ba9d8 => {
+                            verify_personal_bounded_app_source_material
+                        }
                         _ => return Err(Error::AccessDenied.into()),
                     };
                     let material = verify(
@@ -346,7 +349,7 @@ impl NativeImportOwner {
                             authentication: binding.authentication(),
                         },
                         limits,
-                        &SOURCE_INDEX_LIMITS,
+                        &source_index_limits,
                     )?;
                     installation
                         .check_personal_capture(&context, material.policy())
@@ -365,7 +368,7 @@ impl NativeImportOwner {
                                 == Some(u32::from(selection.ordinal))
                     })
                     .ok_or(Error::AccessDenied)?;
-                let projection = prepared.project(bytes.bytes())?;
+                let projection = prepared.project(bytes.bytes(), &source_index_limits)?;
                 Some((prepared, projection))
             } else {
                 None

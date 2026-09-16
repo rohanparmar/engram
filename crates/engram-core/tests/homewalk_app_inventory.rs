@@ -7,6 +7,61 @@ const CATALOG: &str = "0da8d72a5c5f51df9e2c502b0c57bb4fa0b1ff19db11bdfd1be5b16fb
 const DESCRIPTOR: &str = "d790cb97c0decda739fc2ad335b34cb2469bc0a15cec61a08df021df81d2d583";
 const SITE: &str = "11111111111111111111111111111111";
 
+fn bounded_inventory() -> Value {
+    let mut bounded = inventory();
+    let catalog = "d0157a049adf53dd46e0d422531637eb1cc2b3893124fc15d090b45800f3300c";
+    bounded["catalog_sha256"] = catalog.into();
+    for channel in bounded["channels"].as_array_mut().unwrap() {
+        channel["metadata"]["homewalk_catalog_sha256"] = catalog.into();
+    }
+    bounded["schema_version"] = "2.0.0".into();
+    bounded["inventory_contract"] = "homewalk.complete-mcap-source-inventory/v2".into();
+    bounded["profile"] = "homewalk.stopped-capture-sensor-views/v2".into();
+    bounded["lineage_contract"] = "homewalk.source-lineage-group/v1".into();
+    bounded["source_lineage_sha256"] = json!([
+        format!("{:064x}", 1),
+        format!("{:064x}", 2),
+        format!("{:064x}", 3),
+        format!("{:064x}", 4),
+        format!("{:064x}", 5),
+        format!("{:064x}", 6)
+    ]);
+    bounded
+}
+
+#[test]
+fn bounded_personal_inventory_selects_v2_and_keeps_shared_uncertain_acquisition() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, decode_personal_app_source_inventory,
+    };
+    let mut bounded = bounded_inventory();
+    bounded["mcap_size_bytes"] = json!(67_108_865);
+    bounded["original_files"][2]["original_size_bytes"] = json!(67_108_865);
+    let wire = serde_json::to_vec(&bounded).unwrap();
+    let checked = decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap();
+    assert_eq!(checked.document().mcap_size_bytes, 67_108_865);
+    assert_eq!(
+        checked.document().evidence_root_semantics,
+        "ONE_SHARED_ACQUISITION_CONTAINER_NOT_INDEPENDENT_SENSOR_ROOTS"
+    );
+    assert_eq!(
+        checked.document().channels[12].maximum_source_uncertainty_ns_decimal,
+        Some(u64::MAX)
+    );
+    assert_eq!(
+        checked
+            .document()
+            .source_lineage_sha256
+            .as_ref()
+            .unwrap()
+            .len(),
+        6
+    );
+    assert!(decode_personal_app_source_inventory(&wire, wire.len()).is_err());
+    assert!(decode_app_source_inventory(&wire, wire.len()).is_err());
+    assert!(decode_bounded_personal_app_source_inventory(&wire, wire.len() - 1).is_err());
+}
+
 #[test]
 fn personal_inventory_requires_its_explicit_catalog_and_preserves_unknown_clocks() {
     use engram_core::homewalk_app_inventory::decode_personal_app_source_inventory;
@@ -490,4 +545,253 @@ fn original_byte_budgets_charge_aliases_and_distinct_hashes_are_bounded() {
     let mut too_large = raw;
     too_large.resize(1_048_577, b' ');
     assert!(decode_app_source_inventory(&too_large, usize::MAX).is_err());
+}
+
+#[test]
+fn bounded_inventory_retains_long_paths_within_native_document_budget() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, AppInventoryError,
+    };
+    let mut document = bounded_inventory();
+    let prefix = format!("{}/", "p".repeat(200)).repeat(20);
+    let original = document["original_files"][1].clone();
+    for index in 0..9000 {
+        let mut alias = original.clone();
+        alias["relative_path"] = format!("{prefix}source-{index:05}.bin").into();
+        document["original_files"]
+            .as_array_mut()
+            .unwrap()
+            .push(alias);
+    }
+    let wire = serde_json::to_vec(&document).unwrap();
+    assert!(wire.len() > 32 * 1_048_576 && wire.len() < 256 * 1_048_576);
+    let checked = decode_bounded_personal_app_source_inventory(&wire, 256 * 1_048_576).unwrap();
+    assert_eq!(checked.document().original_files.len(), 9006);
+    assert_eq!(
+        checked
+            .document()
+            .original_files
+            .last()
+            .unwrap()
+            .relative_path,
+        format!("{prefix}source-08999.bin")
+    );
+    assert_eq!(
+        decode_bounded_personal_app_source_inventory(&wire, 32 * 1_048_576).unwrap_err(),
+        AppInventoryError::ResourceLimit
+    );
+}
+
+#[test]
+fn bounded_inventory_requires_complete_matching_lineage_profile() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, AppInventoryError,
+    };
+    for key in ["lineage_contract", "source_lineage_sha256"] {
+        for missing in [false, true] {
+            let mut document = bounded_inventory();
+            if missing {
+                document.as_object_mut().unwrap().remove(key);
+            } else {
+                document[key] = Value::Null;
+            }
+            let wire = serde_json::to_vec(&document).unwrap();
+            assert_eq!(
+                decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap_err(),
+                if missing {
+                    AppInventoryError::UnsupportedProfile
+                } else {
+                    AppInventoryError::InvalidJson
+                },
+                "{key}, missing={missing}"
+            );
+        }
+    }
+    for (key, value) in [
+        ("schema_version", "1.0.0"),
+        (
+            "inventory_contract",
+            "homewalk.complete-mcap-source-inventory/v1",
+        ),
+        ("profile", "homewalk.stopped-capture-sensor-views/v1"),
+        ("lineage_contract", "homewalk.source-lineage-group/v2"),
+        ("catalog_sha256", CATALOG),
+    ] {
+        let mut document = bounded_inventory();
+        document[key] = value.into();
+        let wire = serde_json::to_vec(&document).unwrap();
+        assert_eq!(
+            decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap_err(),
+            AppInventoryError::UnsupportedProfile,
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn bounded_inventory_lineage_roots_are_nonempty_sorted_unique_lowercase_and_capped() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, AppInventoryError,
+    };
+    for count in [1, 128] {
+        let mut document = bounded_inventory();
+        document["source_lineage_sha256"] =
+            json!((1..=count).map(|n| format!("{n:064x}")).collect::<Vec<_>>());
+        let wire = serde_json::to_vec(&document).unwrap();
+        let checked = decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap();
+        assert_eq!(
+            checked
+                .document()
+                .source_lineage_sha256
+                .as_ref()
+                .unwrap()
+                .len(),
+            count
+        );
+    }
+    for roots in [
+        Vec::<String>::new(),
+        (1..=129).map(|n| format!("{n:064x}")).collect(),
+        vec!["01".repeat(32), "01".repeat(32)],
+        vec!["02".repeat(32), "01".repeat(32)],
+        vec!["AB".repeat(32)],
+        vec!["g0".repeat(32)],
+        vec!["a".repeat(63)],
+        vec!["a".repeat(65)],
+    ] {
+        let mut document = bounded_inventory();
+        document["source_lineage_sha256"] = json!(roots);
+        let wire = serde_json::to_vec(&document).unwrap();
+        assert_eq!(
+            decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap_err(),
+            AppInventoryError::InvalidInventory
+        );
+    }
+}
+
+#[test]
+fn bounded_inventory_caps_all_paths_even_when_extra_path_aliases_existing_hash() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, AppInventoryError,
+    };
+    let mut document = bounded_inventory();
+    for index in 6..24_000 {
+        document["original_files"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({
+                "relative_path":format!("source-{index:05}"),
+                "original_sha256":format!("{:064x}", index + 1),
+                "stored_sha256":format!("{:064x}", index + 1),
+                "original_size_bytes":1, "artifact_id":id("artifact", index + 1),
+                "encoding":"IDENTITY"
+            }));
+    }
+    let wire = serde_json::to_vec(&document).unwrap();
+    let checked = decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap();
+    assert_eq!(checked.document().original_files.len(), 24_000);
+    assert_eq!(
+        checked
+            .document()
+            .original_files
+            .last()
+            .unwrap()
+            .relative_path,
+        "source-23999"
+    );
+    for distinct in [false, true] {
+        let mut extra = document["original_files"][23_999].clone();
+        extra["relative_path"] = "source-24000".into();
+        if distinct {
+            extra["original_sha256"] = format!("{:064x}", 24_001).into();
+            extra["stored_sha256"] = format!("{:064x}", 24_001).into();
+            extra["artifact_id"] = id("artifact", 24_001).into();
+        }
+        document["original_files"]
+            .as_array_mut()
+            .unwrap()
+            .push(extra);
+        let wire = serde_json::to_vec(&document).unwrap();
+        assert_eq!(
+            decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap_err(),
+            AppInventoryError::InvalidInventory
+        );
+        document["original_files"].as_array_mut().unwrap().pop();
+    }
+}
+
+#[test]
+fn bounded_inventory_charges_exact_total_original_byte_budget() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, AppInventoryError,
+    };
+    let mut document = bounded_inventory();
+    // Five other independent declared originals contribute exactly 500 bytes.
+    document["original_files"][0]["original_size_bytes"] = json!(536_870_412_u64);
+    let wire = serde_json::to_vec(&document).unwrap();
+    decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap();
+    document["original_files"][0]["original_size_bytes"] = json!(536_870_413_u64);
+    let wire = serde_json::to_vec(&document).unwrap();
+    assert_eq!(
+        decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap_err(),
+        AppInventoryError::ResourceLimit
+    );
+}
+
+#[test]
+fn bounded_inventory_charges_original_alias_bytes_at_the_limit() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, AppInventoryError,
+    };
+    let mut document = bounded_inventory();
+    // Two aliased paths plus five 100-byte originals total exactly 512 MiB.
+    document["original_files"][0]["original_size_bytes"] = json!(268_435_206_u64);
+    let mut alias = document["original_files"][0].clone();
+    alias["relative_path"] = "duplicate-original".into();
+    document["original_files"]
+        .as_array_mut()
+        .unwrap()
+        .push(alias);
+    let wire = serde_json::to_vec(&document).unwrap();
+    decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap();
+    let mut extra = document["original_files"][1].clone();
+    extra["relative_path"] = "extra-checkpoints".into();
+    document["original_files"]
+        .as_array_mut()
+        .unwrap()
+        .push(extra);
+    let wire = serde_json::to_vec(&document).unwrap();
+    assert_eq!(
+        decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap_err(),
+        AppInventoryError::ResourceLimit
+    );
+}
+
+#[test]
+fn bounded_inventory_caps_declared_mcap_bytes_without_inventing_payload_proof() {
+    use engram_core::homewalk_app_inventory::{
+        decode_bounded_personal_app_source_inventory, AppInventoryError,
+    };
+    let mut document = bounded_inventory();
+    for index in [0, 1, 3, 4, 5] {
+        let original = &mut document["original_files"][index];
+        original["original_size_bytes"] = 0.into();
+        original["original_sha256"] =
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855".into();
+        original["stored_sha256"] = "77".repeat(32).into();
+        original["artifact_id"] = id("artifact", 1).into();
+        original["encoding"] = "EMPTY_SOURCE_JSON_V1".into();
+    }
+    document["mcap_size_bytes"] = json!(536_870_912_u64);
+    document["original_files"][2]["original_size_bytes"] = json!(536_870_912_u64);
+    let wire = serde_json::to_vec(&document).unwrap();
+    let checked = decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap();
+    assert_eq!(checked.document().mcap_size_bytes, 536_870_912);
+    document["mcap_size_bytes"] = json!(536_870_913_u64);
+    document["original_files"][2]["original_size_bytes"] = json!(536_870_913_u64);
+    let wire = serde_json::to_vec(&document).unwrap();
+    assert_eq!(
+        decode_bounded_personal_app_source_inventory(&wire, wire.len()).unwrap_err(),
+        AppInventoryError::InvalidInventory
+    );
 }

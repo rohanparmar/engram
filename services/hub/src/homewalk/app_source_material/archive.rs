@@ -10,8 +10,17 @@ pub(super) struct View<'a, 'wire> {
     pub manifest: &'a Value,
     pub artifacts: BTreeMap<&'a str, &'a Value>,
     pub projector_revision: &'static str,
+    pub bounded: bool,
+    pub inventory_attachment: Value,
 }
 impl<'a, 'wire> View<'a, 'wire> {
+    pub const fn source_profile(&self) -> &'static str {
+        if self.bounded {
+            "homewalk.stopped-capture-sensor-views/v2"
+        } else {
+            "homewalk.stopped-capture-sensor-views/v1"
+        }
+    }
     pub fn original_bytes(
         &self,
         inventory: &AppInventoryDocument,
@@ -43,6 +52,7 @@ impl<'a, 'wire> View<'a, 'wire> {
         archive: &'a NativeArchive<'wire>,
         manifest: &'a Value,
         projector_revision: &'static str,
+        bounded: bool,
     ) -> Result<Self, Error> {
         let mut artifacts = BTreeMap::new();
         for artifact in array(&manifest["artifacts"])? {
@@ -52,12 +62,18 @@ impl<'a, 'wire> View<'a, 'wire> {
                     .is_none(),
             )?;
         }
-        Ok(Self {
+        let mut view = Self {
             archive,
             manifest,
             artifacts,
             projector_revision,
-        })
+            bounded,
+            inventory_attachment: Value::Null,
+        };
+        // All attachments must name the same projector. Check the immutable
+        // inventory and its sidecar once before comparing that common metadata.
+        view.inventory_attachment = view.attachment(view.role("STREAM_INDEX")?.0)?;
+        Ok(view)
     }
     pub fn artifact(&self, id: &str) -> Result<(&Value, &[u8]), Error> {
         let artifact = *self.artifacts.get(id).ok_or(Error::InvalidDocument)?;
@@ -73,9 +89,7 @@ impl<'a, 'wire> View<'a, 'wire> {
             let entry = self
                 .archive
                 .index()
-                .entries()
-                .iter()
-                .find(|entry| entry.path() == path)
+                .entry_by_path(&path)
                 .ok_or(Error::InvalidDocument)?;
             check(entry.artifact_id().is_none())?;
             self.archive
@@ -101,7 +115,7 @@ impl<'a, 'wire> View<'a, 'wire> {
     pub fn inventory_bytes(&self) -> Result<&[u8], Error> {
         let extensions = &self.manifest["extensions"];
         check(
-            extensions["x-homewalk-source-profile"] == "homewalk.stopped-capture-sensor-views/v1"
+            extensions["x-homewalk-source-profile"] == self.source_profile()
                 && extensions["x-homewalk-system-model-identity"]
                     == "OPAQUE_PLATFORM_CHECKPOINTS_IN_ACQUISITION_SOURCE"
                 && extensions["x-homewalk-world-valid-time"]
@@ -111,7 +125,7 @@ impl<'a, 'wire> View<'a, 'wire> {
         check(row["sha256"] == extensions["x-homewalk-source-inventory-sha256"])?;
         Ok(body)
     }
-    pub fn check_inventory(&self, inventory: &AppInventoryDocument) -> Result<(), Error> {
+    pub fn check_inventory(&self, inventory: &AppInventoryDocument) -> Result<usize, Error> {
         check(self.manifest["session_id"] == inventory.session_id)?;
         let (row, _) = self.role("EVIDENCE_LOG")?;
         check(
@@ -158,17 +172,25 @@ impl<'a, 'wire> View<'a, 'wire> {
                 )?;
             }
         }
-        let hashes = inventory
-            .original_files
-            .iter()
-            .map(|row| row.original_sha256.as_str())
-            .collect::<Vec<_>>();
+        let (roots, lineage_groups) = if self.bounded {
+            self.check_source_lineage(inventory)?
+        } else {
+            (
+                inventory
+                    .original_files
+                    .iter()
+                    .map(|row| row.original_sha256.clone())
+                    .collect(),
+                0,
+            )
+        };
+        let hashes = roots.iter().map(String::as_str).collect::<Vec<_>>();
         self.check_attachment(
             self.role("STREAM_INDEX")?.0,
             "VERIFIED_COMPLETE_SOURCE_INVENTORY",
             &hashes,
             &hashes,
         )?;
-        Ok(())
+        Ok(lineage_groups)
     }
 }

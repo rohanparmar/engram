@@ -1,6 +1,7 @@
 """Fresh authorized source-only reads; metadata is correlation, never cached permission."""
 
 from dataclasses import dataclass
+from enum import Enum
 import hashlib
 import json
 import re
@@ -23,6 +24,30 @@ from engram.v1.common_pb2 import Scope
 CONTRACT = "engram.homewalk-source-evidence/v1"
 VARY = "X-Engram-Memory-Capability, X-Engram-Evidence-Capability"
 MAX_MCAP_BYTES = 67_108_864
+
+
+class SourceEvidenceContract(Enum):
+    """Explicit representation selection, independent of the source-import URI."""
+
+    PARTICIPANT = "engram.homewalk-source-evidence/v1"
+    PERSONAL = "engram.homewalk-source-evidence/v2"
+    PERSONAL_BOUNDED = "engram.homewalk-source-evidence/v3"
+
+
+def _evidence_contract(source_contract, evidence_contract):
+    _source_api_version(source_contract)
+    if evidence_contract is None:
+        return (
+            SourceEvidenceContract.PERSONAL
+            if source_contract is SourceImportContract.PERSONAL
+            else SourceEvidenceContract.PARTICIPANT
+        )
+    if not isinstance(evidence_contract, SourceEvidenceContract) or (
+        (evidence_contract is SourceEvidenceContract.PARTICIPANT)
+        != (source_contract is SourceImportContract.PARTICIPANT)
+    ):
+        raise ImportClientError("INVALID_ARGUMENT")
+    return evidence_contract
 
 
 @dataclass(frozen=True, repr=False)
@@ -155,7 +180,13 @@ def _report(wire, reference, expected_scope, contract):
         _sha(report[name])
     _number(report["receipt_revision"], 2**64 - 1, 1)
     _number(report["projection_bytes"], MAX_MCAP_BYTES, 1)
-    _number(report["file_bytes"], MAX_MCAP_BYTES, 1)
+    _number(
+        report["file_bytes"],
+        536_870_912
+        if contract == SourceEvidenceContract.PERSONAL_BOUNDED.value
+        else MAX_MCAP_BYTES,
+        1,
+    )
     scoped = report["scope"]
     _object(scoped, "tenant_id site_id purpose privacy_class")
     if type(scoped["privacy_class"]) is not int:
@@ -326,8 +357,10 @@ def get_source_evidence_metadata(
     *,
     timeout_seconds=35.0,
     source_contract=SourceImportContract.PARTICIPANT,
+    evidence_contract=None,
 ):
     """One fresh metadata read. The result cannot authorize any later evidence use."""
+    contract = _evidence_contract(source_contract, evidence_contract)
     host, port, path, scope = _arguments(
         api_base,
         memory_capability,
@@ -346,7 +379,7 @@ def get_source_evidence_metadata(
         reference,
         scope,
         timeout_seconds,
-        f"engram.homewalk-source-evidence/{source_contract.api_version}",
+        contract.value,
     )
 
 
@@ -359,6 +392,7 @@ def read_source_evidence(
     *,
     timeout_seconds=35.0,
     source_contract=SourceImportContract.PARTICIPANT,
+    evidence_contract=None,
 ):
     """Fresh metadata plus a separately authorized, hash-correlated MCAP read.
 
@@ -366,6 +400,7 @@ def read_source_evidence(
     original-file fallback is supported. The SDK verifies the transport bytes;
     the receiver owns MCAP selection and the consumer owns media decoding.
     """
+    contract = _evidence_contract(source_contract, evidence_contract).value
     host, port, path, scope = _arguments(
         api_base,
         memory_capability,
@@ -376,7 +411,6 @@ def read_source_evidence(
         source_contract,
     )
     deadline = time.monotonic() + timeout_seconds
-    contract = f"engram.homewalk-source-evidence/{source_contract.api_version}"
     try:
         metadata = _read(
             host,
