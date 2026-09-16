@@ -581,7 +581,7 @@ required when consuming a decision. Historical reads use independent current
 MEMORY_READ and source/evidence authorization; revoking a write grant does not
 erase historical identities or grant memory access.
 
-The [public operations and acceptance case](native-import-client.md#standalone-human-image-identities--receivingv10-draft)
+The [public operations and acceptance case](native-import-client.md#standalone-human-image-identities)
 separate a retained identity from teaching and observation. New creation allocates
 canonical Entity and NAME alias IDs; selecting an existing identity checks its
 current active type, privacy and purpose. Same names do not merge. GET reopens

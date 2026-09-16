@@ -2314,7 +2314,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/local-receiving.md",
-      "sha256": "5d17a7dbab792410f3c5af725b749fb1dd835fd0ba831318f436d2ba3100750e"
+      "sha256": "cc61557d2d83b40829d80bea38824561ac795d68999004aa38ff464a703eb03d"
     },
     {
       "path": "specs/homewalk-demo/v1/manifest-validation-receipt-v1.schema.json",
@@ -2370,7 +2370,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-import-client.md",
-      "sha256": "c7ed3cd5a53f643a9abb3b6718e8913f16aaaeff940f97dad0c9b1f1b286f3af"
+      "sha256": "134e21b8d370ed7a70ebf611894e42a7fb0488263790b464af3c93b6680658e1"
     },
     {
       "path": "specs/homewalk-demo/v1/native-index.md",

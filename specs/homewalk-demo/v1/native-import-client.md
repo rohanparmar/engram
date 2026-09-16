@@ -961,7 +961,7 @@ physical observation. Use the task report's exact tested source/package pins;
 Homewalk-owned joint acceptance and unavailable empirical reports remain open.
 
 
-## Standalone HUMAN image identities — receiving/v10 draft
+## Standalone HUMAN image identities
 
 This additive local interface is implemented on
 `task/E-04-homewalk-image-identity-20260916`. Configured HTTP and installed-wheel
