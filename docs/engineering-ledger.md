@@ -18121,3 +18121,11 @@ Owner integration exposed that receipt UTC cannot truthfully stand for actuation
 ## 2026-09-17 — Native gateway report-production observations
 
 The gateway now captures original host UTC and Hello boot-relative monotonic observations once before durable report/cut publication. Exact retries preserve those values. A real SIGKILL regression exposed newly produced UNKNOWN reports retaining the old command boot; the correction identifies the actual new producer boot without rewriting prior history or inventing clock continuity. Native red/green receipts are retained in the gateway qualification. All 17 focused gateway tests pass in 22.494 seconds, including two-execution ordering and terminal-cut clock preimages; scoped Ruff lint/format checks pass. UTC remains uncalibrated report-production time. Canonical owner admission must reject missing/reversed clock fields or incompatible boots while retaining reservations; owner integration, independent review, root gates and G1 remain separate and incomplete. No controller, physics profile or native recipe changed.
+
+### 2026-09-17 — Merge the reviewed first swarm checkpoint
+
+PR #252 merged at `e4c53310a19cef9275d8dad0fb0807226c265f44`; GitHub and local main agree, and the merge tree exactly equals reviewed `62e38abb`. Exact formatting and lint passed. The full test remained running when the operator explicitly instructed, “Just merge anyway, and we can reconcile if the cases failed.” That instruction changes the timing of this merge only; the background run continues and its terminal result remains to be reconciled. The merge receipt retains the instruction, exact parents/tree, and pending check state. Runtime/Cedar/G1 and full campaign acceptance are not included in this foundation merge.
+
+### 2026-09-17 — Pin the actual Cedar evaluator dependency
+
+The later execution review found a hardcoded policy Allow. Added exact Cedar 4.12.0 without extension/experimental features, preserving all existing package identities and checksums and synchronizing both Cargo locks. Managed explicit setup, locked offline metadata and the existing lockfile check passed; receipts are archived. This checkpoint supplies packages only: the evaluator correction, exact bundle approval, operative activation and combined runtime acceptance remain pending. No model call or LIVE time was consumed.
