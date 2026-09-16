@@ -16479,7 +16479,6 @@ now state the explicit enrollment/coverage/attestation v2 prerequisites under
 from real participant authority. This correction changes documentation only.
 Full test and both final review receipts remain pending. LOOP-A/B remain NOT_RUN.
 
-
 ### 2026-09-13 — E-05 current authority full runtime qualification
 
 Clean runtime `8d9d6deed3ce427019ab13c311a478a58a0844e9` completed root `just test`
@@ -16497,7 +16496,6 @@ and native hash/permission rules remain unchanged. Actual participant authority,
 HUMAN identity/teaching memory, positive qualified observation and Homewalk-owned
 joint LOOP-A/B acceptance remain unfinished or NOT_RUN. Full-test success does
 not extend those evidence boundaries.
-
 
 ### 2026-09-13 — E-05 candidate-free HUMAN image teaching
 
@@ -16920,7 +16918,6 @@ Root lint/test, remaining acceptance, independent review and final handoff are
 still required. No physical qualification, identity reversal, fresh-conversation
 correction result or joint LOOP-A/B acceptance is inferred.
 
-
 ### 2026-09-14 — Correct selective image-history compatibility
 
 The frozen receiver's unrelated name lookup exposed a false refusal in the
@@ -17022,7 +17019,6 @@ full root test under its explicit managed dependency groups. No product or
 dependency changes accompany that invocation repair. Exact terminal receipts,
 source identities and remaining full-gate/review requirements are retained.
 
-
 The image correction/history full root gate at unchanged clean d56999c0
 passes with exit0 in 4900.414 seconds, ending 2026-09-14T17:05:48.961738Z.
 Its complete log SHA256 is
@@ -17100,7 +17096,6 @@ root lint/test and review of the follow-up remain required. Homewalk's acknowled
 producer tuple and the paused phone state remain unchanged; qualified LOOP-B
 and Homewalk-owned joint acceptance are still open.
 
-
 ## 2026-09-15 — Native identity correction full-root evidence
 
 The unchanged clean native source and private SDK pin 38f92e58 completes root
@@ -17149,7 +17144,6 @@ Only six documentation/evidence paths differ from runtime pin 38f92e58; the
 full test is not repeated for this follow-up. Formatting preserves parsed
 evidence-manifest values and the verified archive bytes. Exact check records
 are retained with the local final-delivery evidence.
-
 
 ## 2026-09-15 — Corrected SAME and owned database-volume cleanup
 
@@ -17299,7 +17293,6 @@ a verified 17-member archive preserving the exact bytes, commands and receipts:
 e6cceb610d7ca2cf9b4b8157afd2cefa08af9b653b36137ec9576c72d6d7b3f1.
 No test output was trimmed and no whitespace rule was relaxed.
 
-
 ## 2026-09-15 — E-05 hosted bytecode and aborted-session test assumptions
 
 The d416 signing/CI delivery received zero findings on both final review axes.
@@ -17325,7 +17318,6 @@ failed logs and all applied checks without trimming negative-test output. No new
 worktree, Docker resource or virtual environment was used for this follow-up.
 Canonical task statuses, personal approval scope and joint physical/producer
 acceptance remain unchanged and incomplete.
-
 
 ## 2026-09-15 — E-05 exact b830 personal source and memory receiver
 
@@ -17357,7 +17349,6 @@ package/root gates/reviews and Homewalk-owned HUMAN/joint LOOP-A/B acceptance
 remain pending. Canonical task statuses are unchanged; measured reports remain
 unavailable and no empirical thresholds or qualification are fabricated.
 
-
 ## 2026-09-15 — E-05 b830 material input borrowing
 
 Root lint on clean `832dad12` reached Clippy and refused the new private helper's
@@ -17369,7 +17360,6 @@ Standards/Spec reviews have zero findings; final root gates on the corrected
 source remain pending. The task report retains the earlier invocation's optional
 package-environment failure separately. No Docker resource or worktree was added.
 
-
 ## 2026-09-15 — E-05 b830 all-target lint closure
 
 Root Clippy exposes duplicate projector-selection arms and then an oversized
@@ -17380,7 +17370,6 @@ Formatting, regenerated 690-file manifest and workspace/all-target Clippy pass
 in 893.383 seconds. Earlier failed receipts remain evidence.
 Final root lint/test are still pending. The completed lint runs create no Docker
 resource, and the existing single worktree is retained.
-
 
 ## 2026-09-15 — E-05 full-root hosted time budget
 
@@ -17399,7 +17388,6 @@ Applied workflow checks, 149 CI selftests, formatting, strict docs and secret
 checks pass in 46.286 seconds. The verified 21-member timeout evidence archive
 retains the exact failure annotation and source-unchanged local check receipt.
 Expanded-budget hosted root acceptance remains pending.
-
 
 ## 2026-09-15 — Release completed PostgreSQL test databases
 
@@ -17430,7 +17418,6 @@ account change or denied-job retry was attempted. Successor clean root lint/test
 and committed review remain open. No runtime policy, consent/retention rule,
 test assertion, personal approval scope or task acceptance status changes.
 
-
 ## 2026-09-15 — Clean b830 receiver evidence and owned-resource repair
 
 Clean 0fe920bc passes formatting/package build (4.617 s), full root lint
@@ -17459,7 +17446,6 @@ conflict-marked JSON was refused and ran no gate. Successor clean root lint/test
 and SDK publication remain open. One worktree is used; original captures and
 unattributed Docker volumes are retained. No policy, teaching attribution,
 physical qualification or campaign acceptance status changes.
-
 
 ## 2026-09-15 — Terminal b830 root validation and resource cleanup
 
@@ -17679,7 +17665,6 @@ only four documentation/evidence files. Both original ledger histories and
 the incoming fresh-agent report are verified, and review archive readback
 matches both original reports. No physical or joint acceptance status changes.
 
-
 ### 2026-09-12 — M1-001 bounded hosted closeout attempt
 
 At delivered4c434, root enabled repository Actions and existing protobuf327226483/
@@ -17692,7 +17677,6 @@ partial CI intent; no hosted run/pass, taskDONE or six-context waiver is claimed
 The new M1-001 attempt report preserves original report/spec and pending immutable
 PR/head/checkout identities. Root owns PR creation and subsequent run evidence.
 
-
 ### 2026-09-12 — M1-001 immutable operational snapshot storage
 
 Before push, retained JSON/YAML operational snapshots were moved byte-for-byte
@@ -17700,7 +17684,6 @@ to rawtext names so the existing changed-file formatter cannot reinterpret them.
 The authored portable index preserves each original path/source/hash; all 47
 members remain exact. Original checkpoint bdd575d is preserved. No formatter,
 workflow, policy, product or task-state change accompanies this storage correction.
-
 
 ### 2026-09-12 — M1-001 first hosted failure and exact-source publication
 
@@ -17796,7 +17779,6 @@ Evidence PostgreSQL selectors passed on the recorded source delta. Full successo
 root acceptance and required security admission remain open; no task is promoted.
 See the [expiry correction report](task-reports/M3-004-ticket-expiry-20260912.md).
 
-
 ## 2026-09-12 - M0-002 projection fixture volume cleanup
 
 The normal projection-test EXIT cleanup now requests removal of its own anonymous PostgreSQL volume. One baseline case retained 82,763,776 allocated bytes; fixed positive and intentional exact-selector refusal paths both leave their captured container and volume absent. Original test exits, selectors, migrations and production retention remain unchanged. Canonical manifest regenerated; hosted ENOSPC evidence and local source-bound receipts retained in the [task report](task-reports/M0-002-projection-volume-20260912.md). Full successor and required security acceptance remain open.
@@ -17826,7 +17808,6 @@ failures, source-bound runtime evidence and the prior hosted/control results.
 Full modified-matrix, successor hosted and required security acceptance remain
 open. Details and immutable review records are in the same resource report.
 
-
 ## 2026-09-15 — M0-002 draft review storage repair
 
 Review of draft PR221 recovered the terminal hosted result at c3a9a8e6:
@@ -17841,7 +17822,6 @@ Original remote history remains available and no draft has been merged remotely.
 The required security workflow is restored after its documented August pause;
 hosted capacity, merged-source validation and security acceptance remain open.
 Details: docs/task-reports/M0-002-validation-resources-20260912.md.
-
 
 ## 2026-09-15 - E-05 reviewed draft stack integration candidate
 
@@ -17899,7 +17879,6 @@ commands, pins, hashes, failures and evidence classes. This documentation does
 not change the tested runtime. Empirical physical/model qualification and the
 Homewalk-owned actual joint LOOP-A/LOOP-B acceptance remain open.
 
-
 ## 2026-09-16 - E-04 standalone HUMAN image identity checkpoint
 
 Added an explicitly selected signed HUMAN create/select operation over retained
@@ -17912,7 +17891,6 @@ remain pending. [The task report](task-reports/E-04-homewalk-image-identity-2026
 records limits and evidence classes. This does not qualify a physical observation
 or complete the shared Homewalk journey. Actions stays disabled; test cleanup
 remains limited to owned containers/volumes.
-
 
 ## 2026-09-16 - E-04 standalone identity local validation
 
@@ -18102,3 +18080,7 @@ derived C02 catalog mismatch for shared integration files. No catalog/protection
 receipt or imported source was changed. The [SW-35 report](task-reports/SW-35.md)
 keeps that separate compatibility correction, independent review and root gates
 open.
+
+### 2026-09-17 — Pin the generated shared-file catalog refresh
+
+The full root gate exposed a stale generated checksum catalog after legitimate shared dependency/schema changes. The unchanged canonical generator refreshed exactly thirteen current-file hashes, preserving all 740 paths and non-file metadata. Original catalog and protection-receipt bytes are retained; the scope guard authenticates the exact reviewed transition and every other 644 protected entry, without a blanket exemption. Nine foundation tests and the original C02 catalog test pass, including current/original catalog, receipt and shared-file tamper controls. Independent compatibility/candidate reviews found no source defect. Baseline exact root checks are terminal PASS; prior integration failures and all baseline receipts are archived. Clean integrated fmt/lint/test remain required before the first main merge. No LIVE, G1 or campaign completion is claimed, and the nonblocking mission setup-cleanup review item remains open.

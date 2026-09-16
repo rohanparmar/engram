@@ -59,9 +59,16 @@ class FoundationTests(unittest.TestCase):
                 "tests/swarm/scope_guard.py",
                 "justfile",
                 CAMPAIGN / "protected-paths.json",
+                CAMPAIGN / "evidence/engram-catalog-5d808cbf.json.raw",
+                CAMPAIGN / "evidence/shared-catalog-68c1dd0d.json",
             ):
                 if (ROOT / name).exists():
                     copy_file(repository, name)
+            refresh = json.loads(
+                (ROOT / CAMPAIGN / "evidence/shared-catalog-68c1dd0d.json").read_text()
+            )
+            for change in refresh["changes"]:
+                copy_file(repository, change["path"])
 
             def run_guard():
                 return subprocess.run(
@@ -75,6 +82,23 @@ class FoundationTests(unittest.TestCase):
             clean = run_guard()
             self.assertEqual(clean.returncode, 0, clean.stderr)
             self.assertIn("SWARM_SCOPE_PASS", clean.stdout)
+            for name, reason in (
+                ("specs/homewalk-demo/v1/manifest.json", "PROTECTED_PATH_CHANGED"),
+                (
+                    CAMPAIGN / "evidence/engram-catalog-5d808cbf.json.raw",
+                    "ORIGINAL_CATALOG_CHANGED",
+                ),
+                (CAMPAIGN / "evidence/shared-catalog-68c1dd0d.json", "CATALOG_REFRESH_CHANGED"),
+                ("Cargo.lock", "SHARED_PATH_CHANGED"),
+            ):
+                with self.subTest(tampered=name):
+                    path = repository / name
+                    original = path.read_bytes()
+                    path.write_bytes(original + b"\n")
+                    rejected = run_guard()
+                    self.assertNotEqual(rejected.returncode, 0)
+                    self.assertIn(reason, rejected.stderr)
+                    path.write_bytes(original)
             installed = repository / "ui/swarm/node_modules"
             installed.mkdir(parents=True)
             (installed / "typescript").symlink_to(repository / "installed-typescript")

@@ -13,6 +13,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 PROTECTION = "docs/campaigns/swarm-demo/protected-paths.json"
 PROTECTION_SHA256 = "0b85de7dc9ff49904915954274be1053c9e1e4ea7ad3c1fbf30a6c9777a1f246"
+CATALOG = "specs/homewalk-demo/v1/manifest.json"
+CATALOG_REFRESH = "docs/campaigns/swarm-demo/evidence/shared-catalog-68c1dd0d.json"
+CATALOG_REFRESH_SHA256 = "d44c37f4a3a0747086140f6af0b672c4b4b688d41b1d2fc6d53492b027acaaab"
 RUNTIME_PATHS = (
     "tools/swarm",
     "python/engram_swarm",
@@ -29,6 +32,48 @@ RUNTIME_PATHS = (
 def check_regular(path: Path) -> None:
     if any(part.is_symlink() for part in (path, *path.parents) if part.is_relative_to(ROOT)):
         raise ValueError(f"FORBIDDEN_SYMLINK: {path.relative_to(ROOT)}")
+
+
+def refreshed_catalog_digest(original_digest: str) -> str:
+    """One pinned derived-metadata transition; never exempt the legacy catalog."""
+    receipt_path = ROOT / CATALOG_REFRESH
+    check_regular(receipt_path)
+    raw = receipt_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != CATALOG_REFRESH_SHA256:
+        raise ValueError("CATALOG_REFRESH_CHANGED")
+    receipt = json.loads(raw)
+    original = ROOT / receipt["original_path"]
+    check_regular(original)
+    before = original.read_bytes()
+    if (
+        hashlib.sha256(before).hexdigest() != original_digest
+        or receipt["before_sha256"] != original_digest
+    ):
+        raise ValueError("ORIGINAL_CATALOG_CHANGED")
+    current = ROOT / CATALOG
+    check_regular(current)
+    after = current.read_bytes()
+    if (
+        receipt["catalog_path"] != CATALOG
+        or hashlib.sha256(after).hexdigest() != receipt["after_sha256"]
+    ):
+        raise ValueError("PROTECTED_PATH_CHANGED: " + CATALOG)
+    left, right = json.loads(before), json.loads(after)
+    previous = {entry["path"]: entry["sha256"] for entry in left.pop("files")}
+    following = {entry["path"]: entry["sha256"] for entry in right.pop("files")}
+    changes = [
+        {"path": path, "before_sha256": previous[path], "after_sha256": following[path]}
+        for path in sorted(previous.keys() & following.keys())
+        if previous[path] != following[path]
+    ]
+    if left != right or previous.keys() != following.keys() or changes != receipt["changes"]:
+        raise ValueError("CATALOG_TRANSITION_INVALID")
+    for change in changes:
+        path = ROOT / change["path"]
+        check_regular(path)
+        if hashlib.sha256(path.read_bytes()).hexdigest() != change["after_sha256"]:
+            raise ValueError("SHARED_PATH_CHANGED: " + change["path"])
+    return receipt["after_sha256"]
 
 
 def runtime_files(path: Path):
@@ -58,7 +103,12 @@ def check_scope() -> int:
     for entry in entries:
         path = ROOT / entry["path"]
         check_regular(path)
-        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
+        expected = (
+            refreshed_catalog_digest(entry["sha256"])
+            if entry["path"] == CATALOG
+            else entry["sha256"]
+        )
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise ValueError(f"PROTECTED_PATH_CHANGED: {entry['path']}")
     for name in RUNTIME_PATHS:
         path = ROOT / name
