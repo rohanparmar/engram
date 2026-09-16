@@ -24,6 +24,14 @@ PRETTIER_EXCLUDED_PATHS = frozenset(
         "Engram_Agent_Task_Graph_v1.0.yaml",
         "pnpm-lock.yaml",
         "tests/conformance/cpp/dependencies.lock.json",
+        # Exact authored scene and native qualification bytes are hash-linked
+        # in their package/evidence manifests; regenerate or requalify them.
+        "demo/swarm/assets/authored-worksite-v1/scene-package.json",
+        "demo/swarm/assets/authored-worksite-v1/light-probes.json",
+        "demo/swarm/assets/authored-worksite-v1/navigation.json",
+        "demo/swarm/physics/g1-profile.json",
+        "demo/swarm/physics/qualification-evidence.json",
+        "demo/swarm/robots/g1-visuals.json",
     }
 )
 

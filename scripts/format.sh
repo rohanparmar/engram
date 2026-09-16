@@ -15,7 +15,7 @@ if find python services/hello-telemetry -type f -name '*.py' -print -quit | grep
 fi
 
 if find ui sdk -type f \( -name '*.ts' -o -name '*.tsx' \) -print -quit | grep -q .; then
-  pnpm exec prettier --write ui sdk
+  pnpm exec prettier --write ui sdk '!ui/swarm/dist/**'
 fi
 
 if find adapters -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) -print -quit | grep -q .; then

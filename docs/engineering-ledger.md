@@ -18090,3 +18090,15 @@ The next fixed lint gate at 3b3b6f92 rejected the standalone Hub fuzz lock becau
 ### 2026-09-17 — Swarm docs site source references
 
 Strict documentation build at 7f0bab92 found eleven links into repository source outside the MkDocs document tree. Kept their exact repository paths as explicit source references so the local documentation build does not publish broken relative links. No source, evidence bytes, strict validation setting, or imported handoff changed. The failed build is retained under `.cache/swarm-evidence/root-7f0bab92/`; the corrective strict build follows separately.
+
+### 2026-09-17 — Preserve legacy formatter configuration
+
+Restored `.prettierignore` to its original hash after the combined root gate
+caught appended swarm exclusions. Six exact JSON exemptions now use the existing
+CI formatter selector, and direct UI/SDK traversal preserves generated dist.
+Real Prettier red/green, 13 acceptance selftests, nine foundation tests, Ruff and
+shellcheck pass. The full Python suite retains 249 passes and one remaining
+derived C02 catalog mismatch for shared integration files. No catalog/protection
+receipt or imported source was changed. The [SW-35 report](task-reports/SW-35.md)
+keeps that separate compatibility correction, independent review and root gates
+open.
