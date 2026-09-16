@@ -1,0 +1,14 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/node/24.19.0/bin/node",
+    "node_modules/prettier/bin/prettier.cjs",
+    "--check",
+    "ui/swarm",
+    "tests/swarm/viewer/presentation.test.ts",
+    "tests/swarm/viewer/browser-check.js"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-viewer",
+  "started_utc": "2026-09-16T20:17:37.518557+00:00",
+  "elapsed_seconds": 0.23019541602116078,
+  "exit_code": 0
+}

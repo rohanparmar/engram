@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+    "tests/swarm/viewer/test_authored_worksite.py"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-viewer",
+  "started_utc": "2026-09-16T20:17:35.171032+00:00",
+  "elapsed_seconds": 0.2807604999979958,
+  "exit_code": 0
+}
