@@ -67,6 +67,10 @@ impl fmt::Debug for NativeImportOwner {
 }
 
 impl NativeImportOwner {
+    pub(super) fn native_profile(&self) -> NativeProfile {
+        self.installation.native_profile()
+    }
+
     pub(crate) fn bounded_source_index_limits(&self) -> Option<engram_mcap_adapter::IndexLimits> {
         let profile = self.installation.native_profile();
         (profile == NativeProfile::PersonalBounded22ba9d8).then(|| profile.source_index_limits())

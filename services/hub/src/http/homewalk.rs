@@ -5,8 +5,11 @@ mod app_source;
 mod human_claim;
 mod identity_review;
 mod image_correction;
+mod image_identity;
 mod image_teaching;
 mod source_evidence;
+
+pub use image_identity::{image_identity_router, IMAGE_IDENTITY_ADMISSION_CONTRACT};
 
 pub use image_correction::{image_correction_router, IMAGE_CORRECTION_ADMISSION_CONTRACT};
 
@@ -120,6 +123,7 @@ pub fn router_with_native_import(
             owner,
             image_scope: None,
             image_history: false,
+            image_identity: false,
         }),
     )
 }
@@ -138,6 +142,7 @@ pub fn router_with_native_image_teaching(
             owner,
             image_scope: Some(image_scope),
             image_history: false,
+            image_identity: false,
         }),
     )
 }
@@ -156,6 +161,26 @@ pub fn router_with_native_image_history(
             owner,
             image_scope: Some(image_scope),
             image_history: true,
+            image_identity: false,
+        }),
+    )
+}
+
+/// Explicit receiving/v10 identity-only review over the bounded personal native owner.
+pub fn router_with_native_image_identity(
+    store: Store,
+    profile: WorldMemoryProfile,
+    owner: NativeImportOwner,
+    image_scope: engram_core::entity::PrivacyScope,
+) -> Router {
+    configured_router(
+        store,
+        Some(NativeHttpOwner {
+            profile,
+            owner,
+            image_scope: Some(image_scope),
+            image_history: true,
+            image_identity: true,
         }),
     )
 }
@@ -165,6 +190,7 @@ struct NativeHttpOwner {
     owner: NativeImportOwner,
     image_scope: Option<engram_core::entity::PrivacyScope>,
     image_history: bool,
+    image_identity: bool,
 }
 
 impl NativeHttpOwner {
@@ -184,6 +210,7 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
     let personal = matches!(source_route, ImportRoute::PersonalSource);
     let image_enabled = native.as_ref().is_some_and(|n| n.image_scope.is_some());
     let history_enabled = personal && native.as_ref().is_some_and(|n| n.image_history);
+    let identity_enabled = personal && native.as_ref().is_some_and(|n| n.image_identity);
     let native = native.map(|owner| Arc::new(Mutex::new(owner)));
     let verified_import = match native.as_ref() {
         Some(native) => post(reconcile_native_import).layer(Extension(Arc::clone(native))),
@@ -207,6 +234,14 @@ fn configured_router(store: Store, native: Option<NativeHttpOwner>) -> Router {
             },
         );
     if let Some(native) = native {
+        if identity_enabled {
+            router = router.route(
+                "/v2/homewalk/source-imports/{import_id}/image-identities/{assertion_event_id}",
+                post(image_identity::consume)
+                    .get(image_identity::read)
+                    .layer(Extension(Arc::clone(&native))),
+            );
+        }
         if history_enabled {
             router = router.route("/v1/homewalk/image-teaching-history",
                 get(image_teaching::query_history).layer(Extension(Arc::clone(&native))))

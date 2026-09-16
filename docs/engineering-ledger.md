@@ -17898,3 +17898,17 @@ The [task report](task-reports/E-05-homewalk-bounded-20260916.md) records exact
 commands, pins, hashes, failures and evidence classes. This documentation does
 not change the tested runtime. Empirical physical/model qualification and the
 Homewalk-owned actual joint LOOP-A/LOOP-B acceptance remain open.
+
+
+## 2026-09-16 - E-04 standalone HUMAN image identity checkpoint
+
+Added an explicitly selected signed HUMAN create/select operation over retained
+RGB using canonical Entity and NAME alias owners, independent of teaching.
+The first configured HTTP journey creates a second place, retries, restarts the
+database, reopens the identity and preserves the original usual-place teaching;
+revoked memory reads fail. Migration/snapshot/security checks and focused
+cross-language checks pass. Installed-wheel, refusal and final clean root gates
+remain pending. [The task report](task-reports/E-04-homewalk-image-identity-20260916.md)
+records limits and evidence classes. This does not qualify a physical observation
+or complete the shared Homewalk journey. Actions stays disabled; test cleanup
+remains limited to owned containers/volumes.

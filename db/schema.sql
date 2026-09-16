@@ -737,6 +737,59 @@ CREATE FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count 
 ALTER FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) OWNER TO engram_owner;
 
 --
+-- Name: check_homewalk_image_identity(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.check_homewalk_image_identity() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM engram.homewalk_imports i
+        JOIN engram.homewalk_source_admissions a ON (a.tenant_id,a.site_id,a.event_id)=
+            (i.tenant_id,i.site_id,NEW.assertion_event_id)
+        JOIN engram.homewalk_capability_grants g ON (g.tenant_id,g.site_id,g.grant_id)=
+            (a.tenant_id,a.site_id,a.grant_id)
+        JOIN engram.events e ON (e.tenant_id,e.site_id,e.event_id)=
+            (a.tenant_id,a.site_id,a.event_id)
+        WHERE (i.tenant_id,i.site_id,i.import_id)=(NEW.tenant_id,NEW.site_id,NEW.source_import_id)
+          AND i.contract_version='engram.homewalk-source-import/v2'
+          AND i.purpose=NEW.purpose AND i.profile_sha256=NEW.profile_sha256
+          AND i.producer_namespace=NEW.producer_namespace AND i.request_sha256=NEW.source_import_request_sha256
+          AND a.purpose=NEW.purpose AND a.profile_sha256=NEW.profile_sha256
+          AND a.producer_namespace=NEW.producer_namespace AND a.wire_sha256=NEW.assertion_wire_sha256
+          AND g.source_role='HUMAN' AND g.capability_kind='REVIEW'
+          AND e.event_type='engram.homewalk.human.image.identity.asserted'
+          AND e.schema_version='homewalk-human-image-identity-v1' AND e.source_actor_id=g.actor_id
+    ) OR NOT EXISTS (
+        SELECT 1 FROM engram.homewalk_identity_evidence h
+        WHERE (h.tenant_id,h.site_id,h.purpose,h.source_event_id,h.reference_ordinal,h.evidence_segment_id)=
+            (NEW.tenant_id,NEW.site_id,NEW.purpose,NEW.source_event_id,NEW.reference_ordinal,NEW.evidence_segment_id)
+    ) OR NOT EXISTS (
+        SELECT 1 FROM engram.entities e
+        WHERE (e.tenant_id,e.site_id,e.entity_id)=(NEW.tenant_id,NEW.site_id,NEW.entity_id)
+          AND e.entity_type=NEW.entity_type AND e.status='ACTIVE' AND e.merge_target_entity_id IS NULL
+          AND e.purpose_scope=NEW.purpose_scope AND e.privacy_scope=NEW.entity_privacy_scope
+    ) THEN
+        RAISE EXCEPTION 'image identity prerequisites unavailable' USING ERRCODE='23514';
+    END IF;
+    IF NEW.alias_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM engram.entity_aliases a
+        WHERE (a.tenant_id,a.site_id,a.alias_id,a.entity_id,a.source_event_id)=
+            (NEW.tenant_id,NEW.site_id,NEW.alias_id,NEW.entity_id,NEW.assertion_event_id)
+          AND a.alias_kind='NAME' AND a.version=1 AND a.purpose_scope=NEW.purpose_scope
+    ) THEN
+        RAISE EXCEPTION 'image identity alias unavailable' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.check_homewalk_image_identity() OWNER TO engram_owner;
+
+--
 -- Name: check_homewalk_image_teaching(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -8116,6 +8169,45 @@ ALTER TABLE ONLY engram.homewalk_identity_reviews FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.homewalk_identity_reviews OWNER TO engram_owner;
 
 --
+-- Name: homewalk_image_identities; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.homewalk_image_identities (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    profile_sha256 bytea NOT NULL,
+    producer_namespace text NOT NULL,
+    assertion_event_id uuid NOT NULL,
+    assertion_wire_sha256 bytea NOT NULL,
+    source_import_id uuid NOT NULL,
+    source_import_request_sha256 bytea NOT NULL,
+    source_event_id uuid NOT NULL,
+    reference_ordinal integer NOT NULL,
+    evidence_segment_id uuid NOT NULL,
+    entity_id uuid NOT NULL,
+    alias_id uuid,
+    entity_type text NOT NULL,
+    entity_privacy_scope text[] NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT homewalk_image_identities_assertion_wire_sha256_check CHECK ((octet_length(assertion_wire_sha256) = 32)),
+    CONSTRAINT homewalk_image_identities_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT homewalk_image_identities_entity_privacy_scope_check CHECK (engram.bounded_unique_ascii_tokens(entity_privacy_scope, 256, 256)),
+    CONSTRAINT homewalk_image_identities_entity_type_check CHECK ((entity_type = ANY (ARRAY['OBJECT_INSTANCE'::text, 'PLACE'::text]))),
+    CONSTRAINT homewalk_image_identities_profile_sha256_check CHECK ((octet_length(profile_sha256) = 32)),
+    CONSTRAINT homewalk_image_identities_purpose_check CHECK ((engram.bounded_unique_ascii_tokens(ARRAY[purpose], 1, 256) AND (purpose <> '*'::text))),
+    CONSTRAINT homewalk_image_identities_recorded_at_check CHECK (isfinite(recorded_at)),
+    CONSTRAINT homewalk_image_identities_reference_ordinal_check CHECK (((reference_ordinal >= 0) AND (reference_ordinal <= 255))),
+    CONSTRAINT homewalk_image_identities_source_import_request_sha256_check CHECK ((octet_length(source_import_request_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.homewalk_image_identities FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.homewalk_image_identities OWNER TO engram_owner;
+
+--
 -- Name: homewalk_image_teachings; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -10386,6 +10478,14 @@ ALTER TABLE ONLY engram.homewalk_identity_reviews
 
 
 --
+-- Name: homewalk_image_identities homewalk_image_identities_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_identities
+    ADD CONSTRAINT homewalk_image_identities_pkey PRIMARY KEY (tenant_id, site_id, purpose, assertion_event_id);
+
+
+--
 -- Name: homewalk_image_teachings homewalk_image_teachings_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -11608,6 +11708,13 @@ CREATE INDEX sync_control_requests_pending_dispatch_idx ON engram.sync_control_r
 
 
 --
+-- Name: homewalk_image_identities check_homewalk_image_identity; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER check_homewalk_image_identity BEFORE INSERT ON engram.homewalk_image_identities FOR EACH ROW EXECUTE FUNCTION engram.check_homewalk_image_identity();
+
+
+--
 -- Name: homewalk_image_teachings check_homewalk_image_teaching; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -12448,6 +12555,13 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: homewalk_image_identities reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.homewalk_image_identities FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: homewalk_image_teachings reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -12900,6 +13014,13 @@ CREATE TRIGGER stamp_recorded_at BEFORE INSERT ON engram.homewalk_identity_evide
 --
 
 CREATE TRIGGER stamp_recorded_at BEFORE INSERT ON engram.homewalk_identity_reviews FOR EACH ROW EXECUTE FUNCTION engram.stamp_homewalk_model_recorded_at();
+
+
+--
+-- Name: homewalk_image_identities stamp_recorded_at; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER stamp_recorded_at BEFORE INSERT ON engram.homewalk_image_identities FOR EACH ROW EXECUTE FUNCTION engram.stamp_homewalk_model_recorded_at();
 
 
 --
@@ -14075,6 +14196,54 @@ ALTER TABLE ONLY engram.homewalk_identity_reviews
 
 ALTER TABLE ONLY engram.homewalk_identity_reviews
     ADD CONSTRAINT homewalk_identity_reviews_tenant_id_site_id_review_event_i_fkey FOREIGN KEY (tenant_id, site_id, review_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: homewalk_image_identities homewalk_image_identities_tenant_id_site_id_alias_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_identities
+    ADD CONSTRAINT homewalk_image_identities_tenant_id_site_id_alias_id_fkey FOREIGN KEY (tenant_id, site_id, alias_id) REFERENCES engram.entity_aliases(tenant_id, site_id, alias_id);
+
+
+--
+-- Name: homewalk_image_identities homewalk_image_identities_tenant_id_site_id_assertion_even_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_identities
+    ADD CONSTRAINT homewalk_image_identities_tenant_id_site_id_assertion_even_fkey FOREIGN KEY (tenant_id, site_id, assertion_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: homewalk_image_identities homewalk_image_identities_tenant_id_site_id_entity_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_identities
+    ADD CONSTRAINT homewalk_image_identities_tenant_id_site_id_entity_id_fkey FOREIGN KEY (tenant_id, site_id, entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: homewalk_image_identities homewalk_image_identities_tenant_id_site_id_evidence_segme_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_identities
+    ADD CONSTRAINT homewalk_image_identities_tenant_id_site_id_evidence_segme_fkey FOREIGN KEY (tenant_id, site_id, evidence_segment_id) REFERENCES engram.homewalk_identity_evidence(tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: homewalk_image_identities homewalk_image_identities_tenant_id_site_id_producer_names_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_identities
+    ADD CONSTRAINT homewalk_image_identities_tenant_id_site_id_producer_names_fkey FOREIGN KEY (tenant_id, site_id, producer_namespace, purpose, source_import_id) REFERENCES engram.homewalk_imports(tenant_id, site_id, producer_namespace, purpose, import_id);
+
+
+--
+-- Name: homewalk_image_identities homewalk_image_identities_tenant_id_site_id_purpose_source_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.homewalk_image_identities
+    ADD CONSTRAINT homewalk_image_identities_tenant_id_site_id_purpose_source_fkey FOREIGN KEY (tenant_id, site_id, purpose, source_event_id, reference_ordinal) REFERENCES engram.homewalk_identity_evidence(tenant_id, site_id, purpose, source_event_id, reference_ordinal);
 
 
 --
@@ -15464,6 +15633,13 @@ CREATE POLICY engram_app_operation ON engram.homewalk_identity_reviews TO engram
 
 
 --
+-- Name: homewalk_image_identities engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.homewalk_image_identities TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: homewalk_image_teachings engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -16091,6 +16267,13 @@ CREATE POLICY engram_context_guard ON engram.homewalk_identity_evidence AS RESTR
 --
 
 CREATE POLICY engram_context_guard ON engram.homewalk_identity_reviews AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: homewalk_image_identities engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.homewalk_image_identities AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -16745,6 +16928,13 @@ CREATE POLICY engram_readonly_operation ON engram.homewalk_identity_reviews FOR 
 
 
 --
+-- Name: homewalk_image_identities engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.homewalk_image_identities FOR SELECT TO engram_readonly USING (false);
+
+
+--
 -- Name: homewalk_image_teachings engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -17226,6 +17416,12 @@ CREATE POLICY homewalk_image_history_contract ON engram.homewalk_image_teachings
 
 
 --
+-- Name: homewalk_image_identities; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.homewalk_image_identities ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: homewalk_image_teachings; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -17650,6 +17846,13 @@ GRANT ALL ON FUNCTION engram.bounded_canonical_byte_values(wires bytea[], hashes
 
 REVOKE ALL ON FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) TO engram_app;
+
+
+--
+-- Name: FUNCTION check_homewalk_image_identity(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.check_homewalk_image_identity() FROM PUBLIC;
 
 
 --
@@ -19084,6 +19287,13 @@ GRANT SELECT,INSERT ON TABLE engram.homewalk_identity_evidence TO engram_app;
 --
 
 GRANT SELECT,INSERT ON TABLE engram.homewalk_identity_reviews TO engram_app;
+
+
+--
+-- Name: TABLE homewalk_image_identities; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.homewalk_image_identities TO engram_app;
 
 
 --

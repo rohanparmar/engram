@@ -1,0 +1,272 @@
+{
+  "openapi": "3.1.0",
+  "info":
+    {
+      "title": "Engram standalone HUMAN image identity",
+      "version": "0.0.1-image-identity-unreleased",
+      "description": "Explicit receiving/v10 with the bounded personal 22ba9d8 installation only. One separately signed HUMAN create/select decision over retained original RGB. No spatial Claim, teaching, Belief, merge, invented MODEL hypothesis or qualification. Source import phase is unchanged.",
+    },
+  "x-engram-canonical-proto": "proto/engram/v1/homewalk_image_identity.proto",
+  "x-engram-contract-version": "engram.homewalk-human-image-identity/v1",
+  "x-engram-implementation-status": "IN_IMPLEMENTATION_NOT_RELEASED",
+  "paths":
+    {
+      "/v1/homewalk/human-image-identity-assertions":
+        {
+          "post":
+            {
+              "operationId": "admitHomewalkHumanImageIdentity",
+              "summary": "Admit exact HUMAN identity source without effects",
+              "security": [{ "ReviewCapability": [] }],
+              "parameters":
+                [
+                  {
+                    "name": "X-Engram-Homewalk-Contract",
+                    "in": "header",
+                    "required": true,
+                    "schema":
+                      {
+                        "const": "engram.homewalk-human-image-identity-admission/v1",
+                      },
+                  },
+                ],
+              "description": "Current REVIEW is checked before bounded body intake and before commit. Explicit installed source policy, current source key, actor, scope and signature must match. No query or content encoding. Exact Event retry is ACCEPTED or DUPLICATE; changed Event identity is a conflict. Whole request deadline 30 seconds, body deadline 10 seconds. Admission does not create an Entity.",
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/x-protobuf":
+                        {
+                          "schema":
+                            {
+                              "type": "string",
+                              "format": "binary",
+                              "x-engram-message": "engram.v1.EventEnvelope",
+                              "x-engram-payload": "engram.v1.HomewalkHumanImageIdentity",
+                              "x-engram-maximum-octets": 1048576,
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Exact current authorized result; not a spatial assertion or permission token.",
+                      "headers":
+                        {
+                          "Cache-Control":
+                            { "schema": { "const": "no-store" } },
+                          "X-Content-Type-Options":
+                            { "schema": { "const": "nosniff" } },
+                        },
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "../config/schema/homewalk-image-identity-v1.schema.json#/$defs/source_receipt",
+                                },
+                            },
+                        },
+                    },
+                  "400":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure",
+                    },
+                  "403":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure",
+                    },
+                  "408":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure",
+                    },
+                  "409":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure",
+                    },
+                  "413":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure",
+                    },
+                  "415":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure",
+                    },
+                  "503":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/SourceFailure",
+                    },
+                },
+            },
+        },
+      "/v2/homewalk/source-imports/{import_id}/image-identities/{assertion_event_id}":
+        {
+          "parameters":
+            [
+              {
+                "name": "X-Engram-Homewalk-Contract",
+                "in": "header",
+                "required": true,
+                "schema":
+                  { "const": "engram.homewalk-human-image-identity/v1" },
+              },
+              {
+                "name": "import_id",
+                "in": "path",
+                "required": true,
+                "schema":
+                  {
+                    "$ref": "../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid",
+                  },
+              },
+              {
+                "name": "assertion_event_id",
+                "in": "path",
+                "required": true,
+                "schema":
+                  {
+                    "$ref": "../config/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid",
+                  },
+              },
+            ],
+          "post":
+            {
+              "operationId": "consumeHomewalkHumanImageIdentity",
+              "summary": "Create or select one canonical identity from the exact reviewed RGB",
+              "security": [{ "ImportCapability": [] }],
+              "description": "Current controller IMPORT and the signed author\u2019s original REVIEW grant are required. Exact SOURCE_VERIFIED import/request hash and retained HUMAN source must match. Reopens authorized original RGB, requires exactly one matching message/header/pixel hash and dimensions, then atomically creates or checks one Active OBJECT_INSTANCE/PLACE with the explicit installed privacy scope. CREATE_DISTINCT allocates Entity and sourced NAME alias once. SELECT_EXISTING checks the exact current ID and never creates an alias. Names do not merge or deduplicate. Exact retries return the same effects only after fresh source/evidence/current authority checks. Empty body, no query or content encoding; body deadline 2 seconds, whole request deadline 30 seconds including locks.",
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Exact current authorized result; not a spatial assertion or permission token.",
+                      "headers":
+                        {
+                          "Cache-Control":
+                            { "schema": { "const": "no-store" } },
+                          "X-Content-Type-Options":
+                            { "schema": { "const": "nosniff" } },
+                        },
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "../config/schema/homewalk-image-identity-v1.schema.json#/$defs/write_receipt",
+                                },
+                            },
+                        },
+                    },
+                  "400":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "403":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "408":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "409":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "413":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "503":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                },
+            },
+          "get":
+            {
+              "operationId": "readHomewalkHumanImageIdentity",
+              "summary": "Read existing current authorized identity and original evidence lineage",
+              "security": [{ "MemoryCapability": [] }],
+              "description": "Fresh current MEMORY_READ, source policy, exact original evidence and canonical Entity/alias checks. Does not normalize, create or repair missing effects. Preserves unknown or unbounded acquisition clocks; no UTC inference. Evidence path uses existing source-evidence/v3 and independently requires MEMORY_READ plus EVIDENCE_READ. Empty body, no query or content encoding; whole request deadline 30 seconds including locks.",
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Exact current authorized result; not a spatial assertion or permission token.",
+                      "headers":
+                        {
+                          "Cache-Control":
+                            { "schema": { "const": "no-store" } },
+                          "X-Content-Type-Options":
+                            { "schema": { "const": "nosniff" } },
+                        },
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "../config/schema/homewalk-image-identity-v1.schema.json",
+                                },
+                            },
+                        },
+                    },
+                  "400":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "403":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "408":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "409":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "413":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                  "503":
+                    {
+                      "$ref": "homewalk-image-teaching-v1.openapi.yaml#/components/responses/WriteFailure",
+                    },
+                },
+            },
+        },
+    },
+  "components":
+    {
+      "securitySchemes":
+        {
+          "ImportCapability":
+            {
+              "type": "apiKey",
+              "in": "header",
+              "name": "X-Engram-Import-Capability",
+            },
+          "ReviewCapability":
+            {
+              "type": "apiKey",
+              "in": "header",
+              "name": "X-Engram-Review-Capability",
+            },
+          "MemoryCapability":
+            {
+              "type": "apiKey",
+              "in": "header",
+              "name": "X-Engram-Memory-Capability",
+            },
+        },
+    },
+}

@@ -106,7 +106,7 @@ mod consume;
 mod correction;
 mod effects;
 mod history;
-mod image;
+pub(super) mod image;
 mod read;
 pub use correction::{ImageCorrectionMemory, ImageCorrectionResult, ImageCorrectionSelection};
 pub use image::ImageLineage;

@@ -1,15 +1,9 @@
 //! Once-allocated effect correlation; canonical Entity and alias owners do writes.
+pub(super) use super::super::image_entities::uuid;
+use super::super::image_entities::{self, scope_strings, ImageEntity};
 use super::{Error, ImageSource, ImageTeachingResult, LocalHomewalkContext};
-use crate::entities::{
-    postgres::{add_alias_in_transaction, create_entity_in_transaction},
-    AliasValidity, EntityRegistryContext,
-};
-use chrono::{DateTime, Utc};
-use engram_core::entity::{
-    AliasId, AliasKind, Entity, EntityAlias, EntityId, EntityStatus, EntityType, EventId,
-    PrivacyScope, ScopeValue, SiteId,
-};
-use engram_core::proto::{homewalk_image_entity_intent::Decision, HomewalkImageEntityIntent};
+use engram_core::entity::{EntityType, PrivacyScope};
+use engram_core::proto::HomewalkImageEntityIntent;
 use tokio_postgres::Transaction;
 use uuid::Uuid;
 
@@ -57,13 +51,7 @@ pub(super) async fn existing(
 pub(super) fn allocate(source: &ImageSource) -> Result<ImageTeachingResult, Error> {
     let endpoint =
         |intent: Option<&HomewalkImageEntityIntent>| -> Result<(Uuid, Option<Uuid>), Error> {
-            match intent
-                .and_then(|i| i.decision.as_ref())
-                .ok_or(Error::InvalidEnvelope)?
-            {
-                Decision::CreateDistinct(_) => Ok((Uuid::now_v7(), Some(Uuid::now_v7()))),
-                Decision::SelectExistingEntityId(id) => Ok((uuid(id)?, None)),
-            }
+            image_entities::allocate(intent.ok_or(Error::InvalidEnvelope)?)
         };
     let (object_entity_id, object_alias_id) = endpoint(source.assertion.object.as_ref())?;
     let (place_entity_id, place_alias_id) = endpoint(source.assertion.place.as_ref())?;
@@ -78,10 +66,6 @@ pub(super) fn allocate(source: &ImageSource) -> Result<ImageTeachingResult, Erro
     })
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "both typed endpoints and their sourced aliases share one ordered canonical validation"
-)]
 pub(super) async fn endpoints(
     tx: &Transaction<'_>,
     context: &LocalHomewalkContext,
@@ -90,111 +74,37 @@ pub(super) async fn endpoints(
     privacy: &PrivacyScope,
     create: bool,
 ) -> Result<(), Error> {
-    let registry = EntityRegistryContext::new(
-        context.tenant_id(),
-        context.site_id(),
-        context.operator_actor_id(),
-        context.purpose(),
-    )
-    .map_err(|_| Error::InvalidConfiguration)?;
-    // Lock all preexisting projections in canonical order; no name-based lookup.
-    let mut ids = vec![effects.object_entity_id, effects.place_entity_id];
-    ids.sort_unstable();
-    tx.query("SELECT entity_id FROM engram.entities WHERE entity_id=ANY($1) ORDER BY entity_id FOR SHARE", &[&ids]).await.map_err(database)?;
-    for (intent, id, alias, kind) in [
-        (
-            source.assertion.object.as_ref(),
-            effects.object_entity_id,
-            effects.object_alias_id,
-            EntityType::ObjectInstance,
-        ),
-        (
-            source.assertion.place.as_ref(),
-            effects.place_entity_id,
-            effects.place_alias_id,
-            EntityType::Place,
-        ),
-    ] {
-        let intent = intent.ok_or(Error::InvalidEnvelope)?;
-        let entity = Entity::new(
-            EntityId::from_bytes(*id.as_bytes()).map_err(|_| Error::InvalidEnvelope)?,
-            SiteId::from_bytes(*context.site_id().as_bytes())
-                .map_err(|_| Error::InvalidEnvelope)?,
-            kind,
-            EntityStatus::Active,
-            None,
-            privacy.clone(),
-        )
-        .map_err(|_| Error::InvalidEnvelope)?;
-        match intent.decision.as_ref().ok_or(Error::InvalidEnvelope)? {
-            Decision::CreateDistinct(named) => {
-                let alias_id = alias.ok_or(Error::Conflict)?;
-                let valid = named
-                    .alias_valid_time
+    image_entities::apply(
+        tx,
+        context,
+        &[
+            ImageEntity {
+                intent: source
+                    .assertion
+                    .object
                     .as_ref()
-                    .ok_or(Error::InvalidEnvelope)?;
-                let start = stamp(valid.start.ok_or(Error::InvalidEnvelope)?)?;
-                let end = valid.end.map(stamp).transpose()?;
-                if create {
-                    create_entity_in_transaction(tx, &registry, &entity)
-                        .await
-                        .map_err(|_| Error::Conflict)?;
-                    let scope = PrivacyScope::new(vec![ScopeValue::new(context.purpose())
-                        .map_err(|_| Error::InvalidConfiguration)?])
-                    .map_err(|_| Error::InvalidConfiguration)?;
-                    let alias = EntityAlias::new(
-                        AliasId::from_bytes(*alias_id.as_bytes()).map_err(|_| Error::Database)?,
-                        entity.site_id(),
-                        entity.entity_id(),
-                        AliasKind::Name,
-                        &named.name,
-                        scope,
-                        EventId::from_bytes(*effects.assertion_event_id.as_bytes())
-                            .map_err(|_| Error::InvalidEnvelope)?,
-                        1,
-                    )
-                    .map_err(|_| Error::InvalidEnvelope)?;
-                    add_alias_in_transaction(
-                        tx,
-                        &registry,
-                        &alias,
-                        AliasValidity::new(start, end).map_err(|_| Error::InvalidEnvelope)?,
-                    )
-                    .await
-                    .map_err(|_| Error::Conflict)?;
-                }
-                let row = tx.query_opt("SELECT entity_id,alias_kind,alias_value,lower(valid_time),upper(valid_time),source_event_id,version,purpose_scope FROM engram.entity_aliases WHERE tenant_id=$1 AND site_id=$2 AND alias_id=$3",
-                    &[&context.tenant_id(), &context.site_id(), &alias_id]).await.map_err(database)?.ok_or(Error::Conflict)?;
-                if row.get::<_, Uuid>(0) != id
-                    || row.get::<_, String>(1) != "NAME"
-                    || row.get::<_, String>(2) != named.name
-                    || row.get::<_, DateTime<Utc>>(3) != start
-                    || row.get::<_, Option<DateTime<Utc>>>(4) != end
-                    || row.get::<_, Uuid>(5) != effects.assertion_event_id
-                    || row.get::<_, i32>(6) != 1
-                    || row.get::<_, Vec<String>>(7) != [context.purpose()]
-                {
-                    return Err(Error::Conflict);
-                }
-            }
-            Decision::SelectExistingEntityId(selected) => {
-                if selected != id.as_bytes() || alias.is_some() {
-                    return Err(Error::Conflict);
-                }
-            }
-        }
-        let row = tx.query_opt("SELECT entity_type,status::text,merge_target_entity_id,privacy_scope,purpose_scope FROM engram.entities WHERE tenant_id=$1 AND site_id=$2 AND entity_id=$3",
-            &[&context.tenant_id(), &context.site_id(), &id]).await.map_err(database)?.ok_or(Error::AccessDenied)?;
-        if row.get::<_, String>(0) != kind.as_str()
-            || row.get::<_, String>(1) != "ACTIVE"
-            || row.get::<_, Option<Uuid>>(2).is_some()
-            || row.get::<_, Vec<String>>(3) != scope_strings(privacy)
-            || row.get::<_, Vec<String>>(4) != [context.purpose()]
-        {
-            return Err(Error::AccessDenied);
-        }
-    }
-    Ok(())
+                    .ok_or(Error::InvalidEnvelope)?,
+                id: effects.object_entity_id,
+                alias: effects.object_alias_id,
+                kind: EntityType::ObjectInstance,
+                assertion_event_id: effects.assertion_event_id,
+            },
+            ImageEntity {
+                intent: source
+                    .assertion
+                    .place
+                    .as_ref()
+                    .ok_or(Error::InvalidEnvelope)?,
+                id: effects.place_entity_id,
+                alias: effects.place_alias_id,
+                kind: EntityType::Place,
+                assertion_event_id: effects.assertion_event_id,
+            },
+        ],
+        privacy,
+        create,
+    )
+    .await
 }
 
 pub(super) async fn retain(
@@ -231,19 +141,6 @@ pub(super) async fn retain(
     }
     Ok(())
 }
-fn scope_strings(scope: &PrivacyScope) -> Vec<String> {
-    scope.values().map(|v| v.as_str().to_owned()).collect()
-}
-fn stamp(value: prost_types::Timestamp) -> Result<DateTime<Utc>, Error> {
-    if value.nanos % 1000 != 0 {
-        return Err(Error::InvalidEnvelope);
-    }
-    DateTime::from_timestamp(
-        value.seconds,
-        u32::try_from(value.nanos).map_err(|_| Error::InvalidEnvelope)?,
-    )
-    .ok_or(Error::InvalidEnvelope)
-}
 fn ordinal(source: &ImageSource) -> Result<i32, Error> {
     source
         .assertion
@@ -253,9 +150,6 @@ fn ordinal(source: &ImageSource) -> Result<i32, Error> {
         .and_then(|s| s.evidence_ref_ordinal)
         .and_then(|v| i32::try_from(v).ok())
         .ok_or(Error::InvalidEnvelope)
-}
-pub(super) fn uuid(bytes: &[u8]) -> Result<Uuid, Error> {
-    Uuid::from_slice(bytes).map_err(|_| Error::InvalidEnvelope)
 }
 fn database(error: tokio_postgres::Error) -> Error {
     super::history::database(error)

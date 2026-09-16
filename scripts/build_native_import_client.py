@@ -29,6 +29,8 @@ MODULES = (
     "homewalk_image_teaching_client.py",
     "homewalk_image_correction.py",
     "homewalk_image_correction_client.py",
+    "homewalk_image_identity.py",
+    "homewalk_image_identity_client.py",
     "homewalk_memory_cli.py",
 )
 
