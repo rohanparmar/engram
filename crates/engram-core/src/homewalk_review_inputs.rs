@@ -307,6 +307,7 @@ fn version(actual: &str, expected: &str) -> Result<(), ContractError> {
 
 #[derive(Clone, Copy)]
 enum Node {
+    ImageIdentity,
     ImageCorrection,
     NormalLocationCorrection,
     EntityValue,
@@ -346,6 +347,14 @@ pub(crate) fn preflight_image_teaching(
 ) -> Result<(), PayloadValidationError> {
     wire_check(!wire.is_empty() && wire.len() <= MAX_COMMAND_BYTES)?;
     scan(wire, Node::ImageTeaching, 1, &mut 0, limits)
+}
+
+pub(crate) fn preflight_image_identity(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    wire_check(!wire.is_empty() && wire.len() <= MAX_COMMAND_BYTES)?;
+    scan(wire, Node::ImageIdentity, 1, &mut 0, limits)
 }
 
 pub(crate) fn preflight_image_correction(
@@ -413,13 +422,14 @@ fn scan(
         )?;
         let key = decode_varint(&mut wire).map_err(|_| closed_error())?;
         let (kind, child) = match (node, key >> 3) {
-            (Node::ImageCorrection | Node::ImageTeaching, 2) | (Node::Teaching, 3) => {
-                (2, Some(Node::Scope))
-            }
+            (Node::ImageIdentity | Node::ImageCorrection | Node::ImageTeaching, 2)
+            | (Node::Teaching, 3) => (2, Some(Node::Scope)),
             (Node::ImageCorrection, 7) => (2, Some(Node::NormalLocationCorrection)),
             (Node::NormalLocationCorrection, 3) => (2, Some(Node::EntityValue)),
-            (Node::ImageTeaching, 5) => (2, Some(Node::TeachingImage)),
-            (Node::ImageTeaching, 6 | 7) => (2, Some(Node::ImageEntityIntent)),
+            (Node::ImageIdentity | Node::ImageTeaching, 5) => (2, Some(Node::TeachingImage)),
+            (Node::ImageIdentity, 7) | (Node::ImageTeaching, 6 | 7) => {
+                (2, Some(Node::ImageEntityIntent))
+            }
             (Node::ImageEntityIntent, 1) => (2, Some(Node::NamedImageEntity)),
             (Node::ImageEntityIntent, 3) => (2, Some(Node::ImagePoint)),
             (Node::HumanTeachingAssertion, 2) => (2, Some(Node::Teaching)),
@@ -442,7 +452,8 @@ fn scan(
             | (Node::Measurement, 13 | 14)
             | (Node::Region, 2..=7) => (1, None),
             (Node::Artifact, 2) => (2, Some(Node::ArtifactVersion)),
-            (Node::TeachingImage, 5 | 6)
+            (Node::ImageIdentity, 6)
+            | (Node::TeachingImage, 5 | 6)
             | (Node::Timestamp, 1 | 2)
             | (Node::Scope, 11)
             | (Node::Measurement, 10)
@@ -451,7 +462,8 @@ fn scan(
             | (Node::Effect, 7 | 8 | 12)
             | (Node::Candidate, 3)
             | (Node::Selection, 2) => (0, None),
-            (Node::ImageTeaching, 1 | 3 | 4 | 10)
+            (Node::ImageIdentity, 1 | 3 | 4)
+            | (Node::ImageTeaching, 1 | 3 | 4 | 10)
             | (Node::ImageCorrection, 1 | 3..=6 | 10)
             | (Node::NormalLocationCorrection, 1 | 2)
             | (Node::TeachingImage, 2..=4)

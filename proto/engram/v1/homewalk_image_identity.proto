@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+// Bootstrap draft additive HUMAN image identity; no spatial assertion or release.
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "engram/v1/entity.proto";
+import "engram/v1/homewalk_image_teaching.proto";
+
+// A separately signed HUMAN decision to create or select one canonical identity
+// using exact retained image evidence. It does not teach a usual location,
+// assert an observed location, merge Entities or qualify a model measurement.
+message HomewalkHumanImageIdentity {
+  // Exactly "engram.homewalk-human-image-identity/v1".
+  string contract_version = 1;
+  Scope scope = 2;
+  bytes source_import_id = 3;
+  bytes source_import_request_sha256 = 4;
+  // Same original RGB selector and hash semantics as image teaching.
+  HomewalkTeachingImage image = 5;
+  // Exactly OBJECT_INSTANCE or PLACE; never Person or a caller-created kind.
+  EntityType entity_type = 6;
+  HomewalkImageEntityIntent identity = 7;
+}

@@ -959,3 +959,95 @@ These interfaces retain HUMAN attribution, PROPOSED status, immutable earlier
 claims/evidence and original uncertainty. They do not establish a qualified
 physical observation. Use the task report's exact tested source/package pins;
 Homewalk-owned joint acceptance and unavailable empirical reports remain open.
+
+
+## Standalone HUMAN image identities
+
+This additive local interface is locally validated at
+`b3a7287210229660d2244c0d3e5e15050831cc9c`. Configured HTTP and installed-wheel
+journeys passed creation, retry, database restart, unchanged teaching and revoked
+memory refusal. Clean root format, lint and test gates passed; independent
+Standards and Spec reviews have no active findings. Exact package identities,
+terminal receipts and explicitly unrun opt-ins are in PR250 and the
+[task report](../../../docs/task-reports/E-04-homewalk-image-identity-20260916.md).
+Existing receiving/v9 remains unchanged. The supported producer/validator/installation pair is the
+bounded 22ba9d8 pair above. A current HUMAN may create or explicitly select one
+OBJECT_INSTANCE or PLACE from an exact retained RGB image without asserting
+`normal_location` or `observed_at`. This enables a second place identity without
+altering a usual-location teaching. It does not merge identities, fabricate a
+MODEL hypothesis, or qualify an observation.
+
+The canonical new payload is
+[`HomewalkHumanImageIdentity`](../../../proto/engram/v1/homewalk_image_identity.proto).
+Reuse `HomewalkTeachingImage` and `HomewalkImageEntityIntent` with unchanged
+selector, hashes, dimensions, point and create/select semantics. Sign a new
+canonical Event with event type `engram.homewalk.human.image.identity.asserted`,
+Any type `type.googleapis.com/engram.v1.HomewalkHumanImageIdentity`, and schema
+`homewalk-human-image-identity-v1`. The existing HUMAN actor/key must be explicitly
+permitted this event type by the installed source policy; startup never grants it.
+
+| Implemented operation | Contract and current authorization |
+| --- | --- |
+| POST `/v1/homewalk/human-image-identity-assertions` | `engram.homewalk-human-image-identity-admission/v1`; REVIEW; exact signed Event bytes; admission only |
+| POST `/v2/homewalk/source-imports/{import_id}/image-identities/{assertion_event_id}` | `engram.homewalk-human-image-identity/v1`; controller IMPORT and current author REVIEW; empty body; atomic Entity/optional NAME alias |
+| GET the same identity path | Same identity/v1 contract; MEMORY_READ; reopen original evidence and existing canonical effects without repair |
+| GET returned image evidence path | Existing `engram.homewalk-source-evidence/v3`; independent MEMORY_READ and EVIDENCE_READ |
+
+The separate `IDENTITY_STORED` receipt correlates assertion, import, canonical
+entity and optional alias. It contains no Claim ID. Retry the same Event/import
+after response loss; a name never deduplicates or chooses among lookalikes.
+Reads preserve source acquisition clocks, including unknown/unbounded uncertainty,
+and explicitly report `relationship_asserted=false` and
+`independently_observed=false`. Later teaching/observation operations must select
+the returned canonical IDs and independently satisfy their own contracts.
+
+Build/install the private client with the existing commands in this document;
+the wheel includes `engram.homewalk_image_identity_client` and the generated
+`engram.v1.homewalk_image_identity_pb2` bindings. Once the source import has been
+verified and a HUMAN has explicitly confirmed the image identity, construct the
+canonical payload and sign its Event with the existing SDK signing flow above.
+Retain its exact complete signed bytes and Event ID. With legitimately issued
+private credentials and the expected generated Scope, the public calls are:
+
+```python
+from engram.homewalk_image_identity_client import (
+    admit_image_identity,
+    consume_image_identity,
+    read_image_identity,
+)
+
+admitted = admit_image_identity(api_base, review_capability, signed_event_wire, scope)
+stored = consume_image_identity(api_base, import_capability, import_id, assertion_event_id)
+identity = read_image_identity(api_base, memory_capability, scope, import_id, assertion_event_id)
+entity_id = identity.report["effects"]["entity_id"]
+```
+
+Each result retains immutable `original_json` and returns a fresh `.report`.
+`ImportClientError` preserves the typed remote failure and uncertain POST outcome
+without disclosing remote text. Reconcile an uncertain write by repeating the
+same admitted Event/import pair; no automatic retry creates a replacement ID.
+Consumption/read failures use `HomewalkFailure`: invalid input is 400, denied
+authorization or changed evidence 403, digest conflict 409, resource limit 413,
+and unavailable storage/runtime 503 (retryable). Source-admission failures are
+empty as defined by the [HTTP contract](../../../api/homewalk-image-identity-v1.openapi.yaml).
+
+To open supporting evidence, use the returned image's `source_event_id` and
+`reference_ordinal` with the same import ID and
+`source_import_request_sha256` in `SourceEvidenceReference`. Call the existing
+`read_source_evidence` with independent current memory/evidence capabilities,
+`source_contract=SourceImportContract.PERSONAL` and
+`evidence_contract=SourceEvidenceContract.PERSONAL_BOUNDED`. Its authenticated
+metadata retains each exact source message coordinate; select the returned
+identity image's original hashes/coordinate before decoding pixels. A previous
+identity response is neither permission nor proof that evidence remains available.
+
+Receiving/v10 adds the required `image_identity_contract` field, exactly
+`engram.homewalk-human-image-identity/v1`, to the bounded v9 configuration;
+all original private pins, limits, privacy scope and installation remain required.
+The closed shape is
+[`homewalk-local-receiving-v10.schema.json`](../../../config/schema/homewalk-local-receiving-v10.schema.json).
+The public acceptance case is
+`native_startup::source_import::image_teaching::personal::identity::personal_image_identity_preserves_teaching_after_database_restart`.
+Its synthetic local actors and retained producer originals do not establish an
+attended physical capture, model accuracy, or LOOP-B qualification. The missing
+positive qualification and observation composition remains separate work.

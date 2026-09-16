@@ -40,6 +40,7 @@ async fn post(
                 path,
                 "/v1/homewalk/human-image-teaching-assertions"
                     | "/v1/homewalk/human-image-correction-assertions"
+                    | "/v1/homewalk/human-image-identity-assertions"
             ) {
                 "x-engram-review-capability"
             } else {

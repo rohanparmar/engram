@@ -35,7 +35,7 @@ pub(super) enum Journey {
     FrozenCorrectionFirst,
 }
 
-async fn teach(
+pub(super) async fn teach(
     f: &PersonalFixture,
     process: &Process,
     intent: &HomewalkHumanImageTeaching,

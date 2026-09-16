@@ -209,7 +209,11 @@ def _item(item, api_version):
     if valid["end"] is not None and _stamp(valid["end"]) <= start:
         raise ValueError
     recorded = _stamp(item["recorded_at"])
-    image = item["image"]
+    _image_report(item["image"], item["effects"]["source_import_id"], api_version)
+    return recorded, item["effects"]["assertion_event_id"]
+
+
+def _image_report(image, import_id, api_version):
     _object(
         image,
         "source_event_id reference_ordinal message_wire_sha256 header_wire_sha256 pixel_payload_sha256 width height original_record_ordinal original_message_ordinal original_channel_message_ordinal original_channel_id original_sequence original_log_time_ns original_publish_time_ns clocks evidence_path",
@@ -233,10 +237,9 @@ def _item(item, api_version):
     _clocks(image["clocks"])
     if (
         image["evidence_path"]
-        != f"/{api_version}/homewalk/source-imports/{item['effects']['source_import_id']}/evidence/{image['source_event_id']}/{image['reference_ordinal']}/mcap"
+        != f"/{api_version}/homewalk/source-imports/{import_id}/evidence/{image['source_event_id']}/{image['reference_ordinal']}/mcap"
     ):
         raise ValueError
-    return recorded, item["effects"]["assertion_event_id"]
 
 
 def _report(wire, scope, name, identity, api_version):

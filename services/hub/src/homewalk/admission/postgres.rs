@@ -523,6 +523,9 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             SourceProfile::ImageTeaching => {
                 super::image_teaching::allows_payload(source.role, kind, event)
             }
+            SourceProfile::ImageIdentity => {
+                super::image_identity::allows_payload(source.role, kind, event)
+            }
             SourceProfile::ImageCorrection => {
                 super::image_correction::allows_payload(source.role, kind, event)
             }
@@ -541,6 +544,9 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
         }
         if matches!(profile, SourceProfile::ImageTeaching) {
             super::image_teaching::require_scope(&self.context, event)?;
+        }
+        if matches!(profile, SourceProfile::ImageIdentity) {
+            super::image_identity::require_scope(&self.context, event)?;
         }
         if matches!(profile, SourceProfile::ImageCorrection) {
             super::image_correction::require_scope(&self.context, event)?;
@@ -566,6 +572,7 @@ impl<'registry> HomewalkAdmissionStore<'registry> {
             SourceProfile::HumanTeaching
                 | SourceProfile::ImageTeaching
                 | SourceProfile::ImageCorrection
+                | SourceProfile::ImageIdentity
         ) && matches!(
             result.disposition,
             EventAppendDisposition::Rejected(crate::events::EventAppendReason::IdentityConflict)
@@ -656,6 +663,7 @@ pub(super) enum SourceProfile {
     HumanTeaching,
     ImageTeaching,
     ImageCorrection,
+    ImageIdentity,
     Aa9Verification,
     AppVerification,
 }

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-local-receiving-v10.schema.json",
+  "title": "Explicit bounded personal receiving with HUMAN identity-only image review",
+  "$comment": "Retains receiving/v9 exact installation, source, retention and capability prerequisites. Explicit new identity route and separately installed HUMAN source policy; no automatic source permission or qualification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "human_teaching_assertions",
+    "personal_source_verification",
+    "image_teaching",
+    "native_import",
+    "image_history_contract",
+    "image_identity_contract"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.local-homewalk-receiving/v10"
+    },
+    "human_teaching_assertions": {
+      "$ref": "https://engram.local/schema/homewalk-local-receiving-v9.schema.json#/properties/human_teaching_assertions"
+    },
+    "personal_source_verification": {
+      "$ref": "https://engram.local/schema/homewalk-local-receiving-v9.schema.json#/properties/personal_source_verification"
+    },
+    "image_teaching": {
+      "$ref": "https://engram.local/schema/homewalk-local-receiving-v9.schema.json#/properties/image_teaching"
+    },
+    "native_import": {
+      "$ref": "https://engram.local/schema/homewalk-local-receiving-v9.schema.json#/properties/native_import"
+    },
+    "image_history_contract": {
+      "$ref": "https://engram.local/schema/homewalk-local-receiving-v9.schema.json#/properties/image_history_contract"
+    },
+    "image_identity_contract": {
+      "const": "engram.homewalk-human-image-identity/v1"
+    }
+  }
+}

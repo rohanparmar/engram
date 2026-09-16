@@ -558,3 +558,32 @@ synthetic. The pinned clock uncertainty is unbounded. Physical capture,
 measurement/model qualification and the Homewalk-owned joint runner remain
 separate acceptance requirements. Inspector identity-reader/v1 still has its
 64 MiB source ceiling; this bounded receiver selection does not widen it.
+
+
+## Personal image identity receiving/v10
+
+Receiving/v10 retains the exact bounded 22ba9d8 producer, ba715806 validator,
+installation/v7, private pins and limits from receiving/v9. It additionally
+requires `"image_identity_contract":"engram.homewalk-human-image-identity/v1"`.
+Use the [closed configuration schema](../../../config/schema/homewalk-local-receiving-v10.schema.json).
+No previous version mounts the new routes. The migration set must include
+0046; the normal explicit bootstrap-admin `db-up` applies it forward without
+rewriting existing history. Do not run migrations with an application credential.
+
+The HUMAN source policy must explicitly include
+`engram.homewalk.human.image.identity.asserted` in its sorted allowed-event list.
+Existing immutable installed policies are not silently widened or replaced.
+A receiver whose installed policy lacks that permission cannot admit the new
+source; use the existing legitimate provisioning process for the chosen scope.
+Startup does not issue credentials, create actors, change retention, grant
+consent or promote a model. Controller IMPORT and current HUMAN REVIEW are both
+required when consuming a decision. Historical reads use independent current
+MEMORY_READ and source/evidence authorization; revoking a write grant does not
+erase historical identities or grant memory access.
+
+The [public operations and acceptance case](native-import-client.md#standalone-human-image-identities)
+separate a retained identity from teaching and observation. New creation allocates
+canonical Entity and NAME alias IDs; selecting an existing identity checks its
+current active type, privacy and purpose. Same names do not merge. GET reopens
+existing effects and originals without normalization or repair. The original
+source clock uncertainty remains unchanged.

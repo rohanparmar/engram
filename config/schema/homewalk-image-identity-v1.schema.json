@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.local/schema/homewalk-image-identity-v1.schema.json",
+  "title": "Explicit HUMAN image identity receipts without spatial assertions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "checked_at",
+    "scope",
+    "effects",
+    "entity_type",
+    "decision",
+    "name",
+    "image_point",
+    "reviewer_type",
+    "reviewed_by_actor_id",
+    "recorded_at",
+    "independently_observed",
+    "relationship_asserted",
+    "source_import_request_sha256",
+    "image"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "engram.homewalk-human-image-identity/v1"
+    },
+    "checked_at": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/properties/checked_at"
+    },
+    "scope": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/properties/scope"
+    },
+    "effects": {
+      "$ref": "#/$defs/effects"
+    },
+    "entity_type": {
+      "enum": ["OBJECT_INSTANCE", "PLACE"]
+    },
+    "decision": {
+      "enum": ["CREATE_DISTINCT", "SELECT_EXISTING"]
+    },
+    "name": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "image_point": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      ]
+    },
+    "reviewer_type": {
+      "const": "HUMAN"
+    },
+    "reviewed_by_actor_id": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid"
+    },
+    "recorded_at": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/properties/checked_at"
+    },
+    "independently_observed": {
+      "const": false
+    },
+    "relationship_asserted": {
+      "const": false
+    },
+    "source_import_request_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "image": {
+      "$ref": "https://engram.local/schema/homewalk-image-teaching-v2.schema.json#/$defs/image"
+    }
+  },
+  "$defs": {
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assertion_event_id",
+        "source_import_id",
+        "entity_id",
+        "alias_id"
+      ],
+      "properties": {
+        "assertion_event_id": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid"
+        },
+        "source_import_id": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid"
+        },
+        "entity_id": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid"
+        },
+        "alias_id": {
+          "anyOf": [
+            {
+              "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "write_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "phase", "entity_type", "effects"],
+      "properties": {
+        "contract_version": {
+          "const": "engram.homewalk-human-image-identity/v1"
+        },
+        "phase": {
+          "const": "IDENTITY_STORED"
+        },
+        "entity_type": {
+          "enum": ["OBJECT_INSTANCE", "PLACE"]
+        },
+        "effects": {
+          "$ref": "#/$defs/effects"
+        }
+      }
+    },
+    "source_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "eventId",
+        "disposition",
+        "admissionScope"
+      ],
+      "properties": {
+        "contractVersion": {
+          "const": "engram.homewalk-human-image-identity-admission/v1"
+        },
+        "eventId": {
+          "$ref": "https://engram.local/schema/homewalk-image-teaching-v1.schema.json#/$defs/uuid"
+        },
+        "disposition": {
+          "enum": ["ACCEPTED", "DUPLICATE"]
+        },
+        "admissionScope": {
+          "const": "local-development-only"
+        }
+      }
+    }
+  }
+}

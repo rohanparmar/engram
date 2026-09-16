@@ -15,6 +15,8 @@ mod human_teaching;
 mod human_teaching_resolution;
 pub(crate) use human_teaching_resolution::retained_human_event;
 mod image_correction;
+mod image_entities;
+mod image_identity;
 mod image_teaching;
 pub(crate) mod imports;
 mod native;
@@ -28,8 +30,9 @@ pub use aa9_source::Aa9SourceAdmissionStore;
 pub use app_source::AppSourceAdmissionStore;
 pub use human_teaching::HumanTeachingAdmissionStore;
 pub use image_correction::ImageCorrectionAdmissionStore;
+pub use image_identity::{ImageIdentityAdmissionStore, ImageIdentityMemory, ImageIdentityResult};
 pub use image_teaching::{
-    ImageCorrectionMemory, ImageCorrectionResult, ImageCorrectionSelection,
+    ImageCorrectionMemory, ImageCorrectionResult, ImageCorrectionSelection, ImageLineage,
     ImageTeachingAdmissionStore, ImageTeachingMemory, ImageTeachingQuery, ImageTeachingRead,
     ImageTeachingResult,
 };

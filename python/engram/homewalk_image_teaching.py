@@ -42,7 +42,13 @@ def decode_human_image_teaching(wire):
         and math.isfinite(value.initial_confidence)
         and 0 <= value.initial_confidence <= 1
     )
-    image = value.image
+    _validate_image(value.image)
+    _validate_intent(value.object)
+    _validate_intent(value.place)
+    return value
+
+
+def _validate_image(image):
     _require(image.HasField("source"))
     _selections([image.source])
     _require(
@@ -54,36 +60,36 @@ def decode_human_image_teaching(wire):
         and 1 <= image.height <= 16_384
         and image.width * image.height <= 16_777_216
     )
-    for intent in (value.object, value.place):
-        decision = intent.WhichOneof("decision")
-        if decision == "create_distinct":
-            named = intent.create_distinct
-            _require(
-                _opaque_id(named.name)
-                and named.name.strip() == named.name
-                and named.HasField("alias_valid_time")
+
+
+def _validate_intent(intent):
+    decision = intent.WhichOneof("decision")
+    if decision == "create_distinct":
+        named = intent.create_distinct
+        _require(
+            _opaque_id(named.name)
+            and named.name.strip() == named.name
+            and named.HasField("alias_valid_time")
+        )
+        _interval(named.alias_valid_time)
+        _require(
+            named.alias_valid_time.start.nanos % 1000 == 0
+            and (
+                not named.alias_valid_time.HasField("end")
+                or named.alias_valid_time.end.nanos % 1000 == 0
             )
-            _interval(named.alias_valid_time)
-            _require(
-                named.alias_valid_time.start.nanos % 1000 == 0
-                and (
-                    not named.alias_valid_time.HasField("end")
-                    or named.alias_valid_time.end.nanos % 1000 == 0
-                )
+        )
+    else:
+        _require(
+            decision == "select_existing_entity_id" and _uuid_v7(intent.select_existing_entity_id)
+        )
+    if intent.HasField("image_point"):
+        point = intent.image_point
+        _require(
+            all(
+                point.HasField(name)
+                and math.isfinite(getattr(point, name))
+                and 0 <= getattr(point, name) <= 1
+                for name in ("x", "y")
             )
-        else:
-            _require(
-                decision == "select_existing_entity_id"
-                and _uuid_v7(intent.select_existing_entity_id)
-            )
-        if intent.HasField("image_point"):
-            point = intent.image_point
-            _require(
-                all(
-                    point.HasField(name)
-                    and math.isfinite(getattr(point, name))
-                    and 0 <= getattr(point, name) <= 1
-                    for name in ("x", "y")
-                )
-            )
-    return value
+        )

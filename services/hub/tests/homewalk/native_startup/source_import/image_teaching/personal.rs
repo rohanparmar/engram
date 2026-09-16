@@ -44,6 +44,9 @@ mod correction;
 #[path = "personal/signing.rs"]
 mod signing;
 
+#[path = "personal/identity.rs"]
+mod identity;
+
 const IMPORT: &str = "engram.homewalk-source-import/v2";
 const TEACHING: &str = "engram.homewalk-human-image-teaching/v2";
 
@@ -165,6 +168,18 @@ impl PersonalFixture {
     }
 
     async fn with_profile(fixture_profile: FixtureProfile, correction: bool) -> Self {
+        Self::with_permissions(fixture_profile, correction, false).await
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "explicit profile and HUMAN permissions are provisioned together in one owned fixture"
+    )]
+    async fn with_permissions(
+        fixture_profile: FixtureProfile,
+        correction: bool,
+        identity: bool,
+    ) -> Self {
         let (original, native_limits) = fixture_profile.load_original();
         let baseline = fixture::fixture();
         let all = json!({"source_profile_utf8":baseline["source_profile_utf8"],
@@ -195,6 +210,20 @@ impl PersonalFixture {
                     .into(),
                 );
         }
+        if identity {
+            policy["sources"][2]["allowed_event_types"]
+                .as_array_mut()
+                .unwrap()
+                .push(
+                    engram_core::homewalk_image_identity::image_identity_schema_registrations()[0]
+                        .event_type
+                        .into(),
+                );
+        }
+        policy["sources"][2]["allowed_event_types"]
+            .as_array_mut()
+            .unwrap()
+            .sort_by(|a, b| a.as_str().cmp(&b.as_str()));
         let policy_pin = material::pin(
             root,
             "source-policy.json",
@@ -235,6 +264,11 @@ impl PersonalFixture {
             .into();
             receiving["image_history_contract"] =
                 "engram.homewalk-image-teaching-history/v1".into();
+        }
+        if identity {
+            assert!(fixture_profile == FixtureProfile::Bounded22ba9d8);
+            receiving["contract_version"] = "engram.local-homewalk-receiving/v10".into();
+            receiving["image_identity_contract"] = "engram.homewalk-human-image-identity/v1".into();
         }
         let files = StartupFiles {
             app_database,

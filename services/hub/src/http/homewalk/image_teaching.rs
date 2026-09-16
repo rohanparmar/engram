@@ -254,7 +254,6 @@ fn memory_response(
         let selection = image.source.as_ref().ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
         let source_event = Uuid::from_slice(&selection.event_id).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
         let ordinal = selection.evidence_ref_ordinal.ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
-        let coordinate = &item.original_image.coordinate;
         objects.insert(item.effects.object_entity_id);
         let original = serde_json::json!({"effects":item.effects,
             "source_import_request_sha256":hex(&item.assertion.source_import_request_sha256),
@@ -265,14 +264,7 @@ fn memory_response(
             "initial_confidence_ieee754_hex":format!("{:016x}",claim.initial_confidence().get().to_bits()),
             "world_valid_time":{"start":stamp(claim.valid_time().start()),"end":claim.valid_time().end().map(stamp)},
             "recorded_at":stamp(claim.recorded_at().timestamp()),"independently_observed":false,
-            "image":{"source_event_id":source_event,"reference_ordinal":ordinal,
-                "message_wire_sha256":hex(&image.message_wire_sha256),"header_wire_sha256":hex(&image.header_wire_sha256),
-                "pixel_payload_sha256":hex(&image.pixel_payload_sha256),"width":image.width,"height":image.height,
-                "original_record_ordinal":coordinate.record_ordinal.to_string(), "original_message_ordinal":coordinate.message_ordinal.to_string(),
-                "original_channel_message_ordinal":coordinate.channel_message_ordinal.to_string(),"original_channel_id":coordinate.channel_id,
-                "original_sequence":coordinate.sequence,"original_log_time_ns":coordinate.log_time_ns.to_string(),
-                "original_publish_time_ns":coordinate.publish_time_ns.to_string(),"clocks":item.original_image.clocks,
-                "evidence_path":format!("{}{}/evidence/{source_event}/{ordinal}/mcap",source_route.prefix(),item.effects.source_import_id)}
+            "image": image_response(image, &item.original_image, source_route, item.effects.source_import_id)?
         });
         if !include_history { return Ok::<_,StatusCode>(original); }
         let current_claim_id = item.corrections.last().map_or(item.effects.claim_id, |correction| correction.effects.claim_id);
@@ -303,13 +295,41 @@ fn memory_response(
     }
     Ok(([("content-type", "application/json")], body).into_response())
 }
-fn stamp(value: engram_core::claim::ExactTimestamp) -> serde_json::Value {
+pub(super) fn stamp(value: engram_core::claim::ExactTimestamp) -> serde_json::Value {
     serde_json::json!({"seconds":value.seconds().to_string(),"nanos":value.nanos()})
 }
-fn hex(bytes: &[u8]) -> String {
+pub(super) fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
     bytes.iter().fold(String::new(), |mut s, b| {
         write!(s, "{b:02x}").expect("String writes");
         s
     })
+}
+
+pub(super) fn image_response(
+    image: &engram_core::proto::HomewalkTeachingImage,
+    lineage: &crate::homewalk::admission::ImageLineage,
+    source_route: ImportRoute,
+    import: uuid::Uuid,
+) -> Result<serde_json::Value, StatusCode> {
+    let selection = image
+        .source
+        .as_ref()
+        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+    let source_event = uuid::Uuid::from_slice(&selection.event_id)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let ordinal = selection
+        .evidence_ref_ordinal
+        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+    let coordinate = &lineage.coordinate;
+    Ok(
+        serde_json::json!({"source_event_id":source_event,"reference_ordinal":ordinal,
+                "message_wire_sha256":hex(&image.message_wire_sha256),"header_wire_sha256":hex(&image.header_wire_sha256),
+                "pixel_payload_sha256":hex(&image.pixel_payload_sha256),"width":image.width,"height":image.height,
+                "original_record_ordinal":coordinate.record_ordinal.to_string(), "original_message_ordinal":coordinate.message_ordinal.to_string(),
+                "original_channel_message_ordinal":coordinate.channel_message_ordinal.to_string(),"original_channel_id":coordinate.channel_id,
+                "original_sequence":coordinate.sequence,"original_log_time_ns":coordinate.log_time_ns.to_string(),
+                "original_publish_time_ns":coordinate.publish_time_ns.to_string(),"clocks":lineage.clocks,
+                "evidence_path":format!("{}{}/evidence/{source_event}/{ordinal}/mcap",source_route.prefix(),import)}),
+    )
 }

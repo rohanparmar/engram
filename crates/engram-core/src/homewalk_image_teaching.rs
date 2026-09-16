@@ -8,6 +8,7 @@ use crate::homewalk_operations::{interval, scope};
 use crate::homewalk_review_inputs::preflight_image_teaching;
 use crate::proto::{
     homewalk_image_entity_intent::Decision, HomewalkHumanImageTeaching, HomewalkImageEntityIntent,
+    HomewalkTeachingImage,
 };
 use sha2::{Digest, Sha256};
 
@@ -61,7 +62,13 @@ pub fn decode_human_image_teaching(
                 .is_some_and(|v| v.is_finite() && (0.0..=1.0).contains(&v)),
         ContractError::InvalidArgument,
     )?;
-    let image = required(value.image.as_ref())?;
+    validate_image(required(value.image.as_ref())?)?;
+    validate_intent(required(value.object.as_ref())?)?;
+    validate_intent(required(value.place.as_ref())?)?;
+    Ok(value)
+}
+
+pub(crate) fn validate_image(image: &HomewalkTeachingImage) -> Result<(), ContractError> {
     selections(std::slice::from_ref(required(image.source.as_ref())?))?;
     require(
         [
@@ -75,17 +82,14 @@ pub fn decode_human_image_teaching(
             && (1..=16_384).contains(&image.height)
             && u64::from(image.width) * u64::from(image.height) <= 16_777_216,
         ContractError::InvalidArgument,
-    )?;
-    intent(required(value.object.as_ref())?)?;
-    intent(required(value.place.as_ref())?)?;
-    Ok(value)
+    )
 }
 
 fn required<T>(value: Option<&T>) -> Result<&T, ContractError> {
     value.ok_or(ContractError::InvalidArgument)
 }
 
-fn intent(value: &HomewalkImageEntityIntent) -> Result<(), ContractError> {
+pub(crate) fn validate_intent(value: &HomewalkImageEntityIntent) -> Result<(), ContractError> {
     match required(value.decision.as_ref())? {
         Decision::CreateDistinct(named) => {
             require(

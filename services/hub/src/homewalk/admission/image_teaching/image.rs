@@ -27,7 +27,7 @@ pub(super) async fn verify(
         .ok_or(Error::AccessDenied)
 }
 
-pub(super) async fn verify_many(
+pub(in crate::homewalk::admission) async fn verify_many(
     projection: ExactMcapProjection,
     images: Vec<HomewalkTeachingImage>,
 ) -> Result<Vec<ImageLineage>, Error> {

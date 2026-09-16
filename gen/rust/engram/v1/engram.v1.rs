@@ -5614,6 +5614,29 @@ pub struct HomewalkHumanImageCorrection {
     #[prost(string, tag="10")]
     pub reason: ::prost::alloc::string::String,
 }
+/// A separately signed HUMAN decision to create or select one canonical identity
+/// using exact retained image evidence. It does not teach a usual location,
+/// assert an observed location, merge Entities or qualify a model measurement.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HomewalkHumanImageIdentity {
+    /// Exactly "engram.homewalk-human-image-identity/v1".
+    #[prost(string, tag="1")]
+    pub contract_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub source_import_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_import_request_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Same original RGB selector and hash semantics as image teaching.
+    #[prost(message, optional, tag="5")]
+    pub image: ::core::option::Option<HomewalkTeachingImage>,
+    /// Exactly OBJECT_INSTANCE or PLACE; never Person or a caller-created kind.
+    #[prost(enumeration="EntityType", tag="6")]
+    pub entity_type: i32,
+    #[prost(message, optional, tag="7")]
+    pub identity: ::core::option::Option<HomewalkImageEntityIntent>,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HomewalkIdentityProbability {
     /// Explicit presence, including zero. Range 0..1,000,000.

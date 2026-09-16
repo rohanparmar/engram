@@ -138,6 +138,10 @@ if [[ -n "${ENGRAM_PERSONAL_BOUNDED_EXPORT:-}" || -n "${ENGRAM_PERSONAL_BOUNDED_
     native_startup::source_import::image_teaching::personal::bounded::personal_bounded_receiver_preserves_declared_and_operator_byte_limits
   ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::bounded::personal_bounded_teaching_survives_database_process_restart
   ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::bounded::personal_bounded_history_survives_database_process_restart
+  ./tests/site-ledger/postgres.sh native_startup::source_import::image_teaching::personal::identity::personal_image_identity_preserves_teaching_after_database_restart
+  ./tests/site-ledger/postgres.sh \
+    native_startup::source_import::image_teaching::personal::identity::refusals::personal_image_identity_refuses_substitutions_and_revoked_review_without_effects \
+    native_startup::source_import::image_teaching::personal::identity::refusals::personal_image_identity_is_explicit_and_legacy_receivers_stay_closed
 else
   printf 'Personal bounded configured acceptance NOT_RUN: explicit private artifact paths are absent.\n'
 fi
