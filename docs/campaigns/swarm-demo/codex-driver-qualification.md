@@ -18,7 +18,13 @@ The fixed native macOS arm64 binary is Codex 0.154.0, SHA-256
 `4f85982624b3898c8991cb80c0981b2aa71070e3537046c9a95950318a95afcc`.
 No CLI download, global configuration mutation or credential export is needed.
 The installed launcher is not used to resolve another platform binary at run
-time. A changed/missing native binary refuses before model startup.
+time. Each activation copies a bounded regular native file into its private
+directory, authenticates the copied bytes and executes that same snapshot for
+both catalog inspection and app-server startup. A changed/missing binary refuses
+before model startup; replacing the original path after inspection cannot change
+the executable used by the activation. Snapshot preparation counts against its
+wall deadline. This does not claim protection against an attacker controlling
+the same operating-system account.
 
 The binary's `debug models --bundled` result is authenticated as canonical JSON
 (sorted keys, compact separators, no nonfinite numbers): SHA-256
@@ -35,7 +41,10 @@ The catalog is generated privately from the installed binary, not redistributed.
 ## Enforced limits and authority
 
 An activation is at most 120 seconds (default LIVE 60), further limited by the
-remaining shared budget with two seconds reserved for cleanup. The process is
+remaining shared budget with two seconds reserved for cleanup. Cleanup has a
+separate 1.5-second bound, kills every owned group even if its leader exited,
+drains the pipes and confirms the groups disappeared. Unconfirmed cleanup returns
+`DRIVER_CLEANUP_FAILED` with unknown child liveness, never a false zero. The process is
 terminated on timeout, denial, model rerouting, malformed protocol, output or
 usage stop. There is no fixture, planner or model fallback. The caller receives
 stable failure codes without native provider debug text or account identity.
@@ -50,7 +59,9 @@ app-server seam does not establish and leaves null. No immutable model snapshot
 or measured LIVE availability is claimed.
 
 Tool definitions must use allowed Engram names and closed required object
-schemas. Host JSON Schema validation rejects forged/unknown fields before the
+schemas, including nested objects, array items, alternatives and local references.
+Remote/recursive references and unsupported schema keywords reject before startup.
+Host JSON Schema validation rejects forged/unknown fields before the
 authenticated handler runs. The installed dynamic-tool transport advertises
 `strict: false` to its provider; host validation is therefore the enforcement
 point. This adaptation of the operator-selected Codex path preserves the
@@ -87,8 +98,11 @@ earlier profile was not separately traced.
 
 ## Executed checks
 
-`just swarm-test SW-11` now runs seven durable-budget tests and ten tests of the
-actual pinned app-server with a local forced Responses fixture. It explicitly
+`just swarm-test SW-11` now runs seven durable-budget and fifteen driver tests.
+Provider-boundary cases use the actual pinned app-server with a local forced
+Responses fixture. One cleanup regression substitutes an actual forked OS
+lifecycle peer at the external process-creation seam; it does not claim native
+model behavior. Pre-start rejection cases launch no process. The runner explicitly
 prints `LOCAL_FORCED_TOOL_FIXTURE_NOT_LIVE`. The locked workspace `.venv` is
 required; no implicit install/download occurs. JSON Schema is an explicit
 locked swarm runtime dependency, reusing the existing 4.26.0 pin.
@@ -103,7 +117,11 @@ short refund writes, retained corruption and overrun handling.
 
 Development command receipts, failed attempts and source hashes are retained
 in the [evidence manifest](evidence/SW-11-driver-20260917.manifest.json).
+The [review correction evidence](evidence/SW-11-driver-review-20260917.manifest.json)
+retains both independent reviews and red/green reproductions for nested schema
+closure, replacement of the original binary and an exited leader with a surviving
+child holding pipes open. All 22 tests passed in 60.703 seconds after the fixes.
 Remaining work is actual scoped mission handlers, concurrent fleet orchestration,
-shared-budget launcher lifecycle, independent review, fixed root gates, real
+shared-budget launcher lifecycle, follow-up review, fixed root gates, real
 model preflight, G1 and full campaign acceptance. Local provider fixtures prove
 none of those LIVE or physical outcomes.

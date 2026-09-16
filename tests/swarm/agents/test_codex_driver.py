@@ -8,11 +8,14 @@ import http.server
 import json
 import os
 from pathlib import Path
+import shutil
+import signal
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "python"))
@@ -294,20 +297,64 @@ class CodexDriverTests(unittest.TestCase):
             with self.assertRaisesRegex(DriverError, "MODEL_TIMEOUT") as raised:
                 asyncio.run(
                     CodexDriver.boundary_fixture(
-                        binary=BINARY, fixture_url=url, turn_seconds=1
+                        binary=BINARY, fixture_url=url, turn_seconds=3
                     ).run(
                         goal="Bounded stalled fixture.",
                         role="supervisor",
                         tools=[self.scoped_tool(calls)],
                     )
                 )
-            self.assertLess(time.monotonic() - started, 2)
+            self.assertLess(time.monotonic() - started, 4)
             receipt = raised.exception.receipt
             self.assertEqual(receipt["children_alive"], 0)
             with self.assertRaises(ProcessLookupError):
                 os.kill(receipt["process_id"], 0)
             self.assertEqual(len(server.requests), 1)
             self.assertEqual(calls, [])
+
+    def test_exited_leader_does_not_leave_descendants_or_unbounded_pipe_drains(self):
+        # Actual OS lifecycle peer only: this case is not native/provider evidence.
+        create_process = asyncio.create_subprocess_exec
+        owned = []
+        peer = "import os,time; child=os.fork(); os._exit(0) if child else time.sleep(30)"
+
+        async def leader_exits_first(*argv, **kwargs):
+            if argv[1] == "app-server":
+                process = await create_process(sys.executable, "-c", peer, **kwargs)
+                owned.append(process)
+                return process
+            return await create_process(*argv, **kwargs)
+
+        async def exercise():
+            try:
+                with self.assertRaisesRegex(DriverError, "MODEL_TIMEOUT") as raised:
+                    await asyncio.wait_for(
+                        CodexDriver.boundary_fixture(
+                            binary=BINARY, fixture_url="http://127.0.0.1:9", turn_seconds=4
+                        ).run(
+                            goal="Exited leader lifecycle fixture.",
+                            role="supervisor",
+                            tools=[self.scoped_tool([])],
+                        ),
+                        6,
+                    )
+                self.assertEqual(len(owned), 1)
+                self.assertEqual(owned[0].returncode, 0)
+                self.assertEqual(raised.exception.receipt["children_alive"], 0)
+                with self.assertRaises(ProcessLookupError):
+                    os.killpg(owned[0].pid, 0)
+            finally:
+                for process in owned:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    await asyncio.wait_for(process.communicate(), 2)
+
+        started = time.monotonic()
+        with patch("asyncio.create_subprocess_exec", leader_exits_first):
+            asyncio.run(exercise())
+        self.assertLess(time.monotonic() - started, 6)
 
     def test_oversize_tool_result_is_replaced_before_provider_receives_it(self):
         calls = []
@@ -394,6 +441,46 @@ class CodexDriverTests(unittest.TestCase):
             self.assertFalse(marker.exists())
             self.assertEqual(server.requests, [])
 
+    def test_source_replacement_cannot_change_executed_authenticated_bytes(self):
+        with tempfile.TemporaryDirectory(prefix="engram-binary-fixture-") as temporary:
+            directory = Path(temporary)
+            source, replacement, marker = (
+                directory / name for name in ("codex", "replacement", "started")
+            )
+            shutil.copyfile(BINARY, source)
+            source.chmod(0o700)
+            replacement.write_text(f"#!/bin/sh\n/usr/bin/touch '{marker}'\nexit 74\n")
+            replacement.chmod(0o700)
+            create_process = asyncio.create_subprocess_exec
+            launches = []
+
+            async def replace_after_first_launch(*argv, **kwargs):
+                process = await create_process(*argv, **kwargs)
+                launches.append(argv[0])
+                if len(launches) == 1:
+                    replacement.replace(source)
+                return process
+
+            calls = []
+            with (
+                provider() as (server, url),
+                patch("asyncio.create_subprocess_exec", replace_after_first_launch),
+            ):
+                result = asyncio.run(
+                    CodexDriver.boundary_fixture(binary=source, fixture_url=url).run(
+                        goal="Executable replacement fixture.",
+                        role="supervisor",
+                        tools=[self.scoped_tool(calls)],
+                    )
+                )
+            self.assertEqual(result.final_text, "FIXTURE_RESULT")
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(len(server.requests), 2)
+            self.assertFalse(marker.exists())
+            self.assertEqual(len(launches), 2)
+            self.assertEqual(launches[0], launches[1])
+            self.assertNotEqual(launches[0], str(source))
+
     def test_provider_denial_has_bounded_requests_and_no_debug_text_or_fallback(self):
         for status in [429, 401, 500]:
             with self.subTest(status=status), provider(http_status=status) as (server, url):
@@ -412,6 +499,117 @@ class CodexDriverTests(unittest.TestCase):
                     str(raised.exception) + json.dumps(raised.exception.receipt),
                 )
                 self.assertEqual(raised.exception.receipt["children_alive"], 0)
+
+    def test_nested_open_object_schema_never_starts_provider_or_reaches_handler(self):
+        open_object = {
+            "type": "object",
+            "properties": {"task": {"type": "string"}},
+            "required": ["task"],
+        }
+        variants = [
+            (open_object, {}, {"task": "park", "authority": "ALLOW"}),
+            ({"type": "array", "items": open_object}, {}, [{"task": "park", "qpos": [1]}]),
+            (
+                {"$ref": "#/$defs/request"},
+                {"$defs": {"request": open_object}},
+                {"task": "park", "authority": "ALLOW"},
+            ),
+        ]
+        for nested, definitions, value in variants:
+            with self.subTest(schema=nested):
+                calls = []
+                base = self.scoped_tool(calls)
+                tool = Tool(
+                    "request_skill",
+                    "Propose a bounded skill.",
+                    {
+                        "type": "object",
+                        "properties": {"request": nested},
+                        "required": ["request"],
+                        "additionalProperties": False,
+                        **definitions,
+                    },
+                    base.handler,
+                )
+                with provider("request_skill", {"request": value}) as (server, url):
+                    with self.assertRaisesRegex(DriverError, "INVALID_TOOL_SCHEMA"):
+                        asyncio.run(
+                            CodexDriver.boundary_fixture(binary=BINARY, fixture_url=url).run(
+                                goal="Nested schema rejection.", role="worker-c1", tools=[tool]
+                            )
+                        )
+                self.assertEqual(calls, [])
+                self.assertEqual(server.requests, [])
+
+    def test_closed_nested_local_reference_validates_actual_tool_arguments(self):
+        for extra in ({}, {"authority": "ALLOW"}):
+            calls = []
+            tool = Tool(
+                "request_skill",
+                "Propose a bounded skill.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "requests": {"type": "array", "items": {"$ref": "#/$defs/request"}}
+                    },
+                    "required": ["requests"],
+                    "additionalProperties": False,
+                    "$defs": {
+                        "request": {
+                            "type": "object",
+                            "properties": {"task": {"type": "string"}},
+                            "required": ["task"],
+                            "additionalProperties": False,
+                        }
+                    },
+                },
+                self.scoped_tool(calls).handler,
+            )
+            with (
+                self.subTest(extra=extra),
+                provider("request_skill", {"requests": [{"task": "park", **extra}]}) as (_, url),
+            ):
+                result = asyncio.run(
+                    CodexDriver.boundary_fixture(binary=BINARY, fixture_url=url).run(
+                        goal="Closed nested schema fixture.", role="worker-c1", tools=[tool]
+                    )
+                )
+            self.assertEqual(len(calls), 0 if extra else 1)
+            self.assertEqual(
+                result.receipt["tool_calls"][0]["error"], "INVALID_ARGUMENT" if extra else None
+            )
+
+    def test_schema_references_cannot_resolve_remotely_or_recurse(self):
+        for reference in ("https://example.invalid/schema", "#/$defs/request"):
+            tool = Tool(
+                "request_skill",
+                "Propose a bounded skill.",
+                {
+                    "type": "object",
+                    "properties": {"request": {"$ref": reference}},
+                    "required": ["request"],
+                    "additionalProperties": False,
+                    "$defs": {"request": {"$ref": "#/$defs/request"}},
+                },
+                self.scoped_tool([]).handler,
+            )
+            with (
+                self.subTest(reference=reference),
+                patch(
+                    "asyncio.create_subprocess_exec",
+                    side_effect=AssertionError("Invalid schema started a process"),
+                ),
+            ):
+                with self.assertRaisesRegex(DriverError, "INVALID_TOOL_SCHEMA"):
+                    asyncio.run(
+                        CodexDriver.boundary_fixture(
+                            binary=BINARY, fixture_url="http://127.0.0.1:9"
+                        ).run(
+                            goal="Refuse unbounded schema resolution.",
+                            role="worker-c1",
+                            tools=[tool],
+                        )
+                    )
 
 
 if __name__ == "__main__":
