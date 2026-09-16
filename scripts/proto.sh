@@ -10,7 +10,7 @@ base_ref="${ENGRAM_PROTO_BASE_REF:-origin/main}"
 proto_files=()
 while IFS= read -r proto_file; do
   proto_files+=("$proto_file")
-done < <(find proto/engram/v1 -type f -name '*.proto' -print | LC_ALL=C sort)
+done < <(find proto/engram -type f -name '*.proto' -print | LC_ALL=C sort)
 
 if [[ ${#proto_files[@]} -eq 0 ]]; then
   printf 'No EMP Protobuf sources were found.\n' >&2

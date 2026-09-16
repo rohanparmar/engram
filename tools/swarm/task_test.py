@@ -10,7 +10,10 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SUITES = {"SW-00": "tests/swarm/test_foundation.py"}
+SUITES = {
+    "SW-00": "tests/swarm/test_foundation.py",
+    "SW-01": "tests/swarm/contracts/run.py",
+}
 
 
 def main() -> int:

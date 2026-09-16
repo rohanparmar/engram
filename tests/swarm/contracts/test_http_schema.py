@@ -1,0 +1,44 @@
+"""HTTP document uses closed models generated from the canonical descriptor."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+from jsonschema import Draft202012Validator
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class HttpSchemaTests(unittest.TestCase):
+    def test_generated_document_is_current_and_closed(self):
+        document = yaml.safe_load((ROOT / "api/swarm-demo-v1.openapi.yaml").read_text())
+        subprocess.run(
+            [sys.executable, str(ROOT / "tools/swarm/generate_http.py"), "--check"],
+            check=True,
+            capture_output=True,
+        )
+        self.assertEqual(document["openapi"], "3.1.0")
+        fixture = json.loads((ROOT / "tests/swarm/contracts/goldens/cases.json").read_text())
+        message_names = {
+            "intent": "WorkerIntent",
+            "receipt": "IntentReceipt",
+            "command": "SkillCommand",
+            "observation": "RobotObservation",
+        }
+        for case in fixture["cases"]:
+            name = message_names[case["kind"]]
+            schema = {"$ref": f"#/components/schemas/{name}", "components": document["components"]}
+            validator = Draft202012Validator(schema)
+            with self.subTest(case=case["name"]):
+                validator.validate(case["json"])
+                forged = {**case["json"], "passed": True}
+                self.assertTrue(list(validator.iter_errors(forged)))
+        for name in document["components"]["schemas"]:
+            self.assertFalse(document["components"]["schemas"][name]["additionalProperties"])
+
+
+if __name__ == "__main__":
+    unittest.main()

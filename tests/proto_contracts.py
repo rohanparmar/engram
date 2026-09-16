@@ -385,7 +385,7 @@ def sha256_file(path: Path) -> str:
 
 
 def proto_sources(root: Path) -> list[Path]:
-    return sorted((root / "proto/engram/v1").rglob("*.proto"))
+    return sorted((root / "proto/engram").rglob("*.proto"))
 
 
 def schema_tree_hash(root: Path) -> str:
@@ -460,9 +460,18 @@ def verify_source(root: Path) -> None:
 
     for path in proto_sources(root):
         text = path.read_text()
-        fail_if("package engram.v1;" not in text, f"wrong package in {path}")
+        relative = path.relative_to(root / "proto").as_posix()
+        if relative.startswith("engram/v1/"):
+            package = "engram.v1"
+            marker = "Bootstrap draft"
+        elif relative == "engram/demo/v1/swarm.proto":
+            package = "engram.demo.v1"
+            marker = "Unreleased, opt-in SIMULATED demo contract"
+        else:
+            raise ContractError(f"unapproved protocol namespace: {relative}")
+        fail_if(f"package {package};" not in text, f"wrong package in {path}")
         fail_if(
-            "Bootstrap draft" not in text,
+            marker not in text,
             f"source-gap draft marker missing from {path.relative_to(root)}",
         )
 
@@ -702,7 +711,7 @@ def verify_generated(root: Path) -> None:
                     not imported.is_file(), f"generated Python import is unresolved: {imported}"
                 )
         if path.suffix == ".cc":
-            own_includes = re.findall(r'^#include "(engram/v1/[^\"]+\.h)"', text, re.MULTILINE)
+            own_includes = re.findall(r'^#include "(engram/[^\"]+\.h)"', text, re.MULTILINE)
             fail_if(
                 not own_includes, f"generated C++ source lacks its own header include: {relative}"
             )
@@ -733,6 +742,11 @@ def verify_generated(root: Path) -> None:
         fail_if(
             not (root / "gen/rust/engram/v1" / rust_name).exists(),
             f"missing Rust package output: {rust_name}",
+        )
+    if (root / "proto/engram/demo/v1/swarm.proto").exists():
+        fail_if(
+            not (root / "gen/rust/engram/demo/v1/engram.demo.v1.rs").is_file(),
+            "missing Rust demo package output",
         )
 
     manifest_path = root / "gen/manifest.sha256"
@@ -1054,7 +1068,7 @@ def verify_descriptor_policy(descriptor_json: Path) -> None:
     sync_candidate_fields: dict[str, dict[str, tuple[int, str]]] = {}
     deprecated_sync_fields: set[tuple[str, str]] = set()
     for file_descriptor in descriptor.get("file", []):
-        if not file_descriptor["name"].startswith("engram/v1/"):
+        if not file_descriptor["name"].startswith("engram/"):
             continue
         package = file_descriptor.get("package", "")
         for message_name, message in iter_messages(file_descriptor):

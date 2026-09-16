@@ -1,0 +1,840 @@
+{
+  "openapi": "3.1.0",
+  "info":
+    {
+      "title": "Engram opt-in SIMULATED swarm G1 interface",
+      "version": "0.1.0-draft",
+      "description": "Initial assignment/navigate/park/cancel boundary. This document is a candidate contract, not evidence of an implemented or qualified service.",
+    },
+  "x-generated-from": "proto/engram/demo/v1/swarm.proto",
+  "x-generator": "tools/swarm/generate_http.py",
+  "x-descriptor-sha256": "7f8b07f2717789c87736622bd4a64ed9026fa94cf576f8357c7aa907582b0c0b",
+  "security": [{ "SwarmCapability": [] }],
+  "paths":
+    {
+      "/v0/swarm/missions/{mission_id}/assignments:request":
+        {
+          "post":
+            {
+              "operationId": "swarm_assignment",
+              "description": "Scoped SIMULATED proposal. Authenticated identity, current policy, revisions, idempotency and body/path correlation are rechecked by the owner before dispatch. A receipt never asserts an observed effect.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "header",
+                    "name": "Idempotency-Key",
+                    "required": true,
+                    "schema":
+                      { "type": "string", "minLength": 1, "maxLength": 128 },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "allOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/WorkerIntent",
+                                  },
+                                  { "required": ["assignment"] },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "202":
+                    {
+                      "description": "Durably accepted or exact retained retry; execution may remain pending",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/IntentReceipt",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection; no fabricated successful effect",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/v0/swarm/missions/{mission_id}/skills:request":
+        {
+          "post":
+            {
+              "operationId": "swarm_skill",
+              "description": "Scoped SIMULATED proposal. Authenticated identity, current policy, revisions, idempotency and body/path correlation are rechecked by the owner before dispatch. A receipt never asserts an observed effect.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "header",
+                    "name": "Idempotency-Key",
+                    "required": true,
+                    "schema":
+                      { "type": "string", "minLength": 1, "maxLength": 128 },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "allOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/WorkerIntent",
+                                  },
+                                  { "required": ["skill"] },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "202":
+                    {
+                      "description": "Durably accepted or exact retained retry; execution may remain pending",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/IntentReceipt",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection; no fabricated successful effect",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/v0/swarm/missions/{mission_id}/executions/{execution_id}:cancel":
+        {
+          "post":
+            {
+              "operationId": "swarm_cancel",
+              "description": "Scoped SIMULATED proposal. Authenticated identity, current policy, revisions, idempotency and body/path correlation are rechecked by the owner before dispatch. A receipt never asserts an observed effect.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "header",
+                    "name": "Idempotency-Key",
+                    "required": true,
+                    "schema":
+                      { "type": "string", "minLength": 1, "maxLength": 128 },
+                  },
+                  {
+                    "in": "path",
+                    "name": "execution_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "allOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/WorkerIntent",
+                                  },
+                                  { "required": ["cancel"] },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "202":
+                    {
+                      "description": "Durably accepted or exact retained retry; execution may remain pending",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/IntentReceipt",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection; no fabricated successful effect",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    },
+  "components":
+    {
+      "securitySchemes":
+        {
+          "SwarmCapability":
+            {
+              "type": "http",
+              "scheme": "bearer",
+              "description": "Short-lived, process/role/scope-bound capability issued by trusted local setup. Never accepted from intent fields.",
+            },
+        },
+      "schemas":
+        {
+          "Error":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "code":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "ERROR_CODE_UNSPECIFIED",
+                          "ERROR_CODE_INVALID_ARGUMENT",
+                          "ERROR_CODE_SCOPE_DENIED",
+                          "ERROR_CODE_STALE_REVISION",
+                          "ERROR_CODE_RESOURCE_BUSY",
+                          "ERROR_CODE_CAPABILITY_MISMATCH",
+                          "ERROR_CODE_ENERGY_INFEASIBLE",
+                          "ERROR_CODE_HEALTH_INELIGIBLE",
+                          "ERROR_CODE_EVIDENCE_UNAVAILABLE",
+                          "ERROR_CODE_STALE_OBSERVATION",
+                          "ERROR_CODE_UNKNOWN_EFFECT",
+                          "ERROR_CODE_UNSUPPORTED_PROFILE",
+                          "ERROR_CODE_DEPENDENCY_FAILED",
+                          "ERROR_CODE_RATE_LIMITED",
+                          "ERROR_CODE_MODEL_UNAVAILABLE",
+                          "ERROR_CODE_BUDGET_EXHAUSTED",
+                          "ERROR_CODE_IDEMPOTENCY_CONFLICT",
+                          "ERROR_CODE_ASSET_MISSING",
+                          "ERROR_CODE_PHYSICS_UNAVAILABLE",
+                        ],
+                    },
+                  "retryable": { "type": "boolean" },
+                  "correlationId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "reason": { "type": "string" },
+                },
+              "required": ["code", "correlationId", "reason"],
+            },
+          "Pose":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "xM": { "type": "number" },
+                  "yM": { "type": "number" },
+                  "zM": { "type": "number" },
+                  "qx": { "type": "number" },
+                  "qy": { "type": "number" },
+                  "qz": { "type": "number" },
+                  "qw": { "type": "number" },
+                },
+            },
+          "SimulationTime":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "runId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "epoch":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "tick":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "dtNumerator":
+                    { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+                  "dtDenominator":
+                    { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+                },
+            },
+          "AggregateRevision":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "aggregate": { "type": "string" },
+                  "revision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+              "required": ["aggregate", "revision"],
+            },
+          "Navigate":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "destinationZone": { "type": "string" } },
+              "required": ["destinationZone"],
+            },
+          "Park":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "parkingZone": { "type": "string" } },
+              "required": ["parkingZone"],
+            },
+          "SkillRequest":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "navigate": { "$ref": "#/components/schemas/Navigate" },
+                  "park": { "$ref": "#/components/schemas/Park" },
+                },
+              "oneOf": [{ "required": ["navigate"] }, { "required": ["park"] }],
+            },
+          "AssignmentIntent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                },
+              "required": ["taskName", "robotId"],
+            },
+          "SkillIntent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "request": { "$ref": "#/components/schemas/SkillRequest" },
+                },
+              "required": ["taskName", "robotId", "request"],
+            },
+          "CancelIntent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "reason": { "type": "string" },
+                },
+              "required": ["executionId", "reason"],
+            },
+          "WorkerIntent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "const": "engram.swarm-demo/intent.v1" },
+                  "missionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "idempotencyKey": { "type": "string" },
+                  "expectedRevisions":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/AggregateRevision" },
+                      "minItems": 1,
+                      "maxItems": 32,
+                    },
+                  "assignment":
+                    { "$ref": "#/components/schemas/AssignmentIntent" },
+                  "skill": { "$ref": "#/components/schemas/SkillIntent" },
+                  "cancel": { "$ref": "#/components/schemas/CancelIntent" },
+                },
+              "required":
+                [
+                  "schemaVersion",
+                  "missionId",
+                  "idempotencyKey",
+                  "expectedRevisions",
+                ],
+              "oneOf":
+                [
+                  { "required": ["assignment"] },
+                  { "required": ["skill"] },
+                  { "required": ["cancel"] },
+                ],
+            },
+          "Scope":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "tenantId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "siteId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "missionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "runId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "purpose": { "type": "string" },
+                },
+              "required":
+                ["tenantId", "siteId", "missionId", "runId", "purpose"],
+            },
+          "Lease":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "leaseId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "gatewayBootId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "coordinatorGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "assignmentFence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "policyEpoch":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "expiresMonotonicNs":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "durationNs":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "resources":
+                    { "type": "array", "items": { "type": "string" } },
+                },
+            },
+          "SkillCommand":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "const": "engram.swarm-demo/command.v1" },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "decisionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "runEpoch":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "sceneSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "bindingSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "intentSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "lease": { "$ref": "#/components/schemas/Lease" },
+                  "request": { "$ref": "#/components/schemas/SkillRequest" },
+                  "maxDurationTicks":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "maxSpeedMS": { "type": "number" },
+                  "evidenceClass": { "type": "string" },
+                },
+            },
+          "Odometry":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "pose": { "$ref": "#/components/schemas/Pose" },
+                  "speedMS": { "type": "number" },
+                  "positionUncertaintyM": { "type": "number" },
+                },
+            },
+          "Proximity":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "rangeM": { "type": "number" },
+                  "maxRangeM": { "type": "number" },
+                  "frameName": { "type": "string" },
+                },
+            },
+          "RobotObservation":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion":
+                    { "const": "engram.swarm-demo/observation.v1" },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "observationId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "sensorName": { "type": "string" },
+                  "sampleTime":
+                    { "$ref": "#/components/schemas/SimulationTime" },
+                  "sourceProfileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "available": { "type": "boolean" },
+                  "validForTicks":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "evidenceSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "evidenceClass": { "type": "string" },
+                  "odometry": { "$ref": "#/components/schemas/Odometry" },
+                  "proximity": { "$ref": "#/components/schemas/Proximity" },
+                },
+              "if":
+                {
+                  "properties": { "available": { "const": true } },
+                  "required": ["available"],
+                },
+              "then":
+                {
+                  "oneOf":
+                    [
+                      { "required": ["odometry"] },
+                      { "required": ["proximity"] },
+                    ],
+                },
+              "else":
+                {
+                  "not":
+                    {
+                      "anyOf":
+                        [
+                          { "required": ["odometry"] },
+                          { "required": ["proximity"] },
+                        ],
+                    },
+                },
+            },
+          "AdapterReport":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "type": "string" },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "gatewayBootId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "time": { "$ref": "#/components/schemas/SimulationTime" },
+                  "reportCursor":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "phase":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "ADAPTER_PHASE_UNSPECIFIED",
+                          "ADAPTER_PHASE_ACCEPTED",
+                          "ADAPTER_PHASE_STARTED",
+                          "ADAPTER_PHASE_CHECKPOINTED",
+                          "ADAPTER_PHASE_STOP_REQUESTED",
+                          "ADAPTER_PHASE_STOPPED",
+                          "ADAPTER_PHASE_COMPLETED",
+                          "ADAPTER_PHASE_UNKNOWN",
+                          "ADAPTER_PHASE_FAILED",
+                        ],
+                    },
+                  "observationIds":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "type": "string",
+                          "contentEncoding": "base64",
+                          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        },
+                    },
+                  "effectCheckpointSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "error": { "$ref": "#/components/schemas/Error" },
+                },
+            },
+          "VerificationResult":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "verificationId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "verdict":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "EFFECT_VERDICT_UNSPECIFIED",
+                          "EFFECT_VERDICT_VERIFIED",
+                          "EFFECT_VERDICT_FAILED",
+                          "EFFECT_VERDICT_UNKNOWN",
+                        ],
+                    },
+                  "predicate": { "type": "string" },
+                  "verifierProfileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "observationIds":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "type": "string",
+                          "contentEncoding": "base64",
+                          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        },
+                    },
+                  "evidenceSha256":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "type": "string",
+                          "contentEncoding": "base64",
+                          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        },
+                    },
+                  "taskRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "IntentReceipt":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "idempotencyKey": { "type": "string" },
+                  "intentSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "missionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "revisions":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/AggregateRevision" },
+                    },
+                  "eventCursor":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "decisionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "error": { "$ref": "#/components/schemas/Error" },
+                },
+              "required": ["idempotencyKey", "intentSha256", "missionId"],
+            },
+        },
+    },
+}

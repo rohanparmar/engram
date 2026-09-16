@@ -48,8 +48,9 @@ The JSONL ledger is evidence, not a tool for rewriting historical allocations.
 
 ## Hash construction
 
-The schema hash recursively processes the eleven current
-`proto/engram/v1/**/*.proto` files in sorted relative-path order. For every file
+The schema hash recursively processes canonical `proto/engram/**/*.proto`
+files in sorted relative-path order. The additive, unreleased demo namespace is
+included in the same receipt; it does not release or broaden EMP v1. For every file
 it hashes UTF-8 path bytes, a NUL byte, the exact file bytes, and a trailing NUL
 byte. The descriptor hash is SHA-256 over the exact `.binpb` bytes. Recursive
 discovery ensures a later nested source cannot escape the receipt.

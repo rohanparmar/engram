@@ -1,0 +1,154 @@
+{
+  "schema": "engram.swarm-demo/wire-goldens.v1",
+  "synthetic": true,
+  "cases": [
+    {
+      "name": "navigate-intent",
+      "kind": "intent",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/intent.v1",
+        "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+        "idempotencyKey": "navigate-first-001",
+        "expectedRevisions": [
+          {
+            "aggregate": "task.move-first",
+            "revision": "9007199254740993"
+          },
+          {
+            "aggregate": "robot.01900000-0000-7000-8000-000000000002",
+            "revision": "7"
+          }
+        ],
+        "skill": {
+          "taskName": "move-first",
+          "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+          "request": {
+            "navigate": {
+              "destinationZone": "staging-a"
+            }
+          }
+        }
+      },
+      "sha256": "9b1be3dc1c6a1ff2508fa16a97a1b865ce4657a4834cc12f34ef0f657fee4efb"
+    },
+    {
+      "name": "accepted-receipt",
+      "kind": "receipt",
+      "json": {
+        "idempotencyKey": "navigate-first-001",
+        "intentSha256": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+        "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+        "revisions": [
+          {
+            "aggregate": "task.move-first",
+            "revision": "9007199254740993"
+          },
+          {
+            "aggregate": "robot.01900000-0000-7000-8000-000000000002",
+            "revision": "7"
+          }
+        ],
+        "eventCursor": "9007199254740994",
+        "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+        "decisionId": "AZAAAAAAcACAAAAAAAAAFQ=="
+      },
+      "sha256": "76068d60b76682f30b5a8ea3d04c486d9941290c4be2292e0097e14a123e73bc"
+    },
+    {
+      "name": "denied-receipt",
+      "kind": "receipt",
+      "json": {
+        "idempotencyKey": "navigate-denied-001",
+        "intentSha256": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+        "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+        "error": {
+          "code": "ERROR_CODE_SCOPE_DENIED",
+          "correlationId": "AZAAAAAAcACAAAAAAAAAFg==",
+          "reason": "role_not_permitted"
+        }
+      },
+      "sha256": "10968d7ecfeba332041f25834cd1a6923430b8786ab77d59d8e1d205977b4cf0"
+    },
+    {
+      "name": "bounded-command",
+      "kind": "command",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/command.v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+        "decisionId": "AZAAAAAAcACAAAAAAAAAFQ==",
+        "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+        "runEpoch": "1",
+        "sceneSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "bindingSha256": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=",
+        "intentSha256": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+        "lease": {
+          "leaseId": "AZAAAAAAcACAAAAAAAAAFw==",
+          "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+          "coordinatorGeneration": "1",
+          "assignmentFence": "7",
+          "policyEpoch": "1",
+          "expiresMonotonicNs": "9007199254740995",
+          "durationNs": "30000000000",
+          "resources": ["robot.C1", "zone.staging-a"]
+        },
+        "request": {
+          "navigate": {
+            "destinationZone": "staging-a"
+          }
+        },
+        "maxDurationTicks": "15000",
+        "maxSpeedMS": 0.4,
+        "evidenceClass": "SIMULATED"
+      },
+      "sha256": "dad0fdb6f5f1f69eb6c9f4aae34d8271039f0c27e51bec57adc1764cf1600d4f"
+    },
+    {
+      "name": "odometry-observation",
+      "kind": "observation",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/observation.v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "observationId": "AZAAAAAAcACAAAAAAAAAGQ==",
+        "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+        "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+        "sensorName": "odometry",
+        "sampleTime": {
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "epoch": "1",
+          "tick": "14999",
+          "dtNumerator": 1,
+          "dtDenominator": 500
+        },
+        "sourceProfileSha256": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=",
+        "available": true,
+        "validForTicks": "20",
+        "evidenceSha256": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY=",
+        "evidenceClass": "SIMULATED",
+        "odometry": {
+          "pose": {
+            "xM": 1.25,
+            "yM": -0.125,
+            "zM": 0.15,
+            "qw": 1
+          },
+          "speedMS": 1e-7,
+          "positionUncertaintyM": 0.001
+        }
+      },
+      "sha256": "00f480f7717e1442a75c401254c35e2f9cade47e56bb0828d6e05e0ce003f609"
+    }
+  ]
+}

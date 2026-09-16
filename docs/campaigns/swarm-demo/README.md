@@ -20,6 +20,7 @@ No canonical task or full product acceptance is marked complete by this slice.
 
 ```sh
 just swarm-test SW-00
+just swarm-test SW-01
 python3 tests/swarm/scope_guard.py
 python3 docs/campaigns/swarm-demo/source-v1/tools/validate_plan.py
 ```
@@ -29,7 +30,7 @@ requires installed `jsonschema`. They do not install dependencies or call a
 model. Tests create uniquely named temporary workspaces under
 `.cache/swarm-foundation/`, and remove only those workspaces afterward.
 
-Only SW-00 is currently registered in `tools/swarm/task_test.py`. Every other
+SW-00 and the initial SW-01 contract slice are registered in `tools/swarm/task_test.py`. Every other
 known task returns `NOT_IMPLEMENTED` with exit 3. An unknown target returns
 `UNKNOWN_TARGET` with exit 2. The dispatcher executes the registered suite and
 preserves its terminal exit status. Passing a task's development suite does
@@ -57,3 +58,6 @@ implementation revision. The coordinator owns baseline reconciliation, full
 root gates, fixed-head review and the eventual acceptance manifest.
 
 See the [SW-00 interim task report](../../task-reports/SW-00.md).
+The [SW-01 interim report](../../task-reports/SW-01.md) records initial wire,
+generated HTTP-model, four-language and installed native-tool checks. That suite
+requires explicit pinned setup and local offline caches; it never downloads.

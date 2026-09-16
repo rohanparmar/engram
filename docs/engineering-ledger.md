@@ -17994,3 +17994,21 @@ record actual commands and failures. Root gates, baseline reconciliation,
 independent review and full acceptance remain coordinator-owned and pending.
 No external Homewalk checkout, Cargo target, database, live model, physics
 runtime, source viewer or hosted-CI setting was touched by this slice.
+
+## 2026-09-17 — SW-01 initial typed simulation boundary
+
+The bounded swarm campaign adds an unreleased `engram.demo.v1` namespace and
+generated Rust/Python/C++/TypeScript bindings without modifying existing EMP
+fields. The initial assignment/navigate/park/cancel proposals cannot carry
+authority or observed success. Separate command, public observation and verifier
+messages preserve those owners. Generated HTTP models describe the same initial
+wire boundary; no running mission API is claimed.
+
+Thirteen development tests passed, including real four-language request and
+response roundtrips and rejection of forged/ambiguous fields. SW-00 development
+checks passed. The pre-commit proto gate refused the uncommitted generated
+changes after its source/descriptor checks passed; fixed-commit verification and
+independent review are pending. Explicit approved native setup also passed a
+real MuJoCo contact smoke and CadQuery STEP export/re-import, without implying
+robot or construction acceptance. The [SW-01 report](task-reports/SW-01.md)
+retains the remaining runtime provisioning and evidence requirements.

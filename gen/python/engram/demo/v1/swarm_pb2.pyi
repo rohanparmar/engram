@@ -1,0 +1,491 @@
+from google.protobuf.internal import containers as _containers
+from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
+from google.protobuf import descriptor as _descriptor
+from google.protobuf import message as _message
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
+
+DESCRIPTOR: _descriptor.FileDescriptor
+
+class RunMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    RUN_MODE_UNSPECIFIED: _ClassVar[RunMode]
+    RUN_MODE_DETERMINISTIC: _ClassVar[RunMode]
+    RUN_MODE_LIVE: _ClassVar[RunMode]
+    RUN_MODE_REPLAY: _ClassVar[RunMode]
+
+class SourceKind(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    SOURCE_KIND_UNSPECIFIED: _ClassVar[SourceKind]
+    SOURCE_KIND_AUTHORED: _ClassVar[SourceKind]
+    SOURCE_KIND_GENERATED: _ClassVar[SourceKind]
+    SOURCE_KIND_MIXED_DECLARED: _ClassVar[SourceKind]
+
+class ProcessRole(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    PROCESS_ROLE_UNSPECIFIED: _ClassVar[ProcessRole]
+    PROCESS_ROLE_OPERATOR: _ClassVar[ProcessRole]
+    PROCESS_ROLE_SUPERVISOR: _ClassVar[ProcessRole]
+    PROCESS_ROLE_WORKER: _ClassVar[ProcessRole]
+    PROCESS_ROLE_DRIVER: _ClassVar[ProcessRole]
+    PROCESS_ROLE_VERIFIER: _ClassVar[ProcessRole]
+    PROCESS_ROLE_PRESENTATION: _ClassVar[ProcessRole]
+    PROCESS_ROLE_EVALUATOR: _ClassVar[ProcessRole]
+
+class MissionPhase(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    MISSION_PHASE_UNSPECIFIED: _ClassVar[MissionPhase]
+    MISSION_PHASE_CREATED: _ClassVar[MissionPhase]
+    MISSION_PHASE_PLANNING: _ClassVar[MissionPhase]
+    MISSION_PHASE_READY: _ClassVar[MissionPhase]
+    MISSION_PHASE_RUNNING: _ClassVar[MissionPhase]
+    MISSION_PHASE_VERIFYING: _ClassVar[MissionPhase]
+    MISSION_PHASE_COMPLETE: _ClassVar[MissionPhase]
+    MISSION_PHASE_PAUSED: _ClassVar[MissionPhase]
+    MISSION_PHASE_RECOVERING: _ClassVar[MissionPhase]
+    MISSION_PHASE_BLOCKED: _ClassVar[MissionPhase]
+    MISSION_PHASE_FAILED: _ClassVar[MissionPhase]
+
+class TaskState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    TASK_STATE_UNSPECIFIED: _ClassVar[TaskState]
+    TASK_STATE_BLOCKED: _ClassVar[TaskState]
+    TASK_STATE_READY: _ClassVar[TaskState]
+    TASK_STATE_RESERVED: _ClassVar[TaskState]
+    TASK_STATE_RUNNING: _ClassVar[TaskState]
+    TASK_STATE_VERIFYING: _ClassVar[TaskState]
+    TASK_STATE_VERIFIED: _ClassVar[TaskState]
+    TASK_STATE_NEEDS_REPLAN: _ClassVar[TaskState]
+    TASK_STATE_FAILED: _ClassVar[TaskState]
+    TASK_STATE_OUTCOME_UNKNOWN: _ClassVar[TaskState]
+    TASK_STATE_TRANSFERRING: _ClassVar[TaskState]
+    TASK_STATE_CANCELLED: _ClassVar[TaskState]
+
+class WorkerLifecycle(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    WORKER_LIFECYCLE_UNSPECIFIED: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_ACTIVE: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_DERATED: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_SERVICE_REQUIRED: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_SERVICING: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_REQUALIFYING: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_RETIRED: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_HOLD: _ClassVar[WorkerLifecycle]
+    WORKER_LIFECYCLE_PARKED_REPLACEMENT: _ClassVar[WorkerLifecycle]
+
+class ErrorCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    ERROR_CODE_UNSPECIFIED: _ClassVar[ErrorCode]
+    ERROR_CODE_INVALID_ARGUMENT: _ClassVar[ErrorCode]
+    ERROR_CODE_SCOPE_DENIED: _ClassVar[ErrorCode]
+    ERROR_CODE_STALE_REVISION: _ClassVar[ErrorCode]
+    ERROR_CODE_RESOURCE_BUSY: _ClassVar[ErrorCode]
+    ERROR_CODE_CAPABILITY_MISMATCH: _ClassVar[ErrorCode]
+    ERROR_CODE_ENERGY_INFEASIBLE: _ClassVar[ErrorCode]
+    ERROR_CODE_HEALTH_INELIGIBLE: _ClassVar[ErrorCode]
+    ERROR_CODE_EVIDENCE_UNAVAILABLE: _ClassVar[ErrorCode]
+    ERROR_CODE_STALE_OBSERVATION: _ClassVar[ErrorCode]
+    ERROR_CODE_UNKNOWN_EFFECT: _ClassVar[ErrorCode]
+    ERROR_CODE_UNSUPPORTED_PROFILE: _ClassVar[ErrorCode]
+    ERROR_CODE_DEPENDENCY_FAILED: _ClassVar[ErrorCode]
+    ERROR_CODE_RATE_LIMITED: _ClassVar[ErrorCode]
+    ERROR_CODE_MODEL_UNAVAILABLE: _ClassVar[ErrorCode]
+    ERROR_CODE_BUDGET_EXHAUSTED: _ClassVar[ErrorCode]
+    ERROR_CODE_IDEMPOTENCY_CONFLICT: _ClassVar[ErrorCode]
+    ERROR_CODE_ASSET_MISSING: _ClassVar[ErrorCode]
+    ERROR_CODE_PHYSICS_UNAVAILABLE: _ClassVar[ErrorCode]
+
+class AdapterPhase(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    ADAPTER_PHASE_UNSPECIFIED: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_ACCEPTED: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_STARTED: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_CHECKPOINTED: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_STOP_REQUESTED: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_STOPPED: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_COMPLETED: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_UNKNOWN: _ClassVar[AdapterPhase]
+    ADAPTER_PHASE_FAILED: _ClassVar[AdapterPhase]
+
+class EffectVerdict(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EFFECT_VERDICT_UNSPECIFIED: _ClassVar[EffectVerdict]
+    EFFECT_VERDICT_VERIFIED: _ClassVar[EffectVerdict]
+    EFFECT_VERDICT_FAILED: _ClassVar[EffectVerdict]
+    EFFECT_VERDICT_UNKNOWN: _ClassVar[EffectVerdict]
+RUN_MODE_UNSPECIFIED: RunMode
+RUN_MODE_DETERMINISTIC: RunMode
+RUN_MODE_LIVE: RunMode
+RUN_MODE_REPLAY: RunMode
+SOURCE_KIND_UNSPECIFIED: SourceKind
+SOURCE_KIND_AUTHORED: SourceKind
+SOURCE_KIND_GENERATED: SourceKind
+SOURCE_KIND_MIXED_DECLARED: SourceKind
+PROCESS_ROLE_UNSPECIFIED: ProcessRole
+PROCESS_ROLE_OPERATOR: ProcessRole
+PROCESS_ROLE_SUPERVISOR: ProcessRole
+PROCESS_ROLE_WORKER: ProcessRole
+PROCESS_ROLE_DRIVER: ProcessRole
+PROCESS_ROLE_VERIFIER: ProcessRole
+PROCESS_ROLE_PRESENTATION: ProcessRole
+PROCESS_ROLE_EVALUATOR: ProcessRole
+MISSION_PHASE_UNSPECIFIED: MissionPhase
+MISSION_PHASE_CREATED: MissionPhase
+MISSION_PHASE_PLANNING: MissionPhase
+MISSION_PHASE_READY: MissionPhase
+MISSION_PHASE_RUNNING: MissionPhase
+MISSION_PHASE_VERIFYING: MissionPhase
+MISSION_PHASE_COMPLETE: MissionPhase
+MISSION_PHASE_PAUSED: MissionPhase
+MISSION_PHASE_RECOVERING: MissionPhase
+MISSION_PHASE_BLOCKED: MissionPhase
+MISSION_PHASE_FAILED: MissionPhase
+TASK_STATE_UNSPECIFIED: TaskState
+TASK_STATE_BLOCKED: TaskState
+TASK_STATE_READY: TaskState
+TASK_STATE_RESERVED: TaskState
+TASK_STATE_RUNNING: TaskState
+TASK_STATE_VERIFYING: TaskState
+TASK_STATE_VERIFIED: TaskState
+TASK_STATE_NEEDS_REPLAN: TaskState
+TASK_STATE_FAILED: TaskState
+TASK_STATE_OUTCOME_UNKNOWN: TaskState
+TASK_STATE_TRANSFERRING: TaskState
+TASK_STATE_CANCELLED: TaskState
+WORKER_LIFECYCLE_UNSPECIFIED: WorkerLifecycle
+WORKER_LIFECYCLE_ACTIVE: WorkerLifecycle
+WORKER_LIFECYCLE_DERATED: WorkerLifecycle
+WORKER_LIFECYCLE_SERVICE_REQUIRED: WorkerLifecycle
+WORKER_LIFECYCLE_SERVICING: WorkerLifecycle
+WORKER_LIFECYCLE_REQUALIFYING: WorkerLifecycle
+WORKER_LIFECYCLE_RETIRED: WorkerLifecycle
+WORKER_LIFECYCLE_HOLD: WorkerLifecycle
+WORKER_LIFECYCLE_PARKED_REPLACEMENT: WorkerLifecycle
+ERROR_CODE_UNSPECIFIED: ErrorCode
+ERROR_CODE_INVALID_ARGUMENT: ErrorCode
+ERROR_CODE_SCOPE_DENIED: ErrorCode
+ERROR_CODE_STALE_REVISION: ErrorCode
+ERROR_CODE_RESOURCE_BUSY: ErrorCode
+ERROR_CODE_CAPABILITY_MISMATCH: ErrorCode
+ERROR_CODE_ENERGY_INFEASIBLE: ErrorCode
+ERROR_CODE_HEALTH_INELIGIBLE: ErrorCode
+ERROR_CODE_EVIDENCE_UNAVAILABLE: ErrorCode
+ERROR_CODE_STALE_OBSERVATION: ErrorCode
+ERROR_CODE_UNKNOWN_EFFECT: ErrorCode
+ERROR_CODE_UNSUPPORTED_PROFILE: ErrorCode
+ERROR_CODE_DEPENDENCY_FAILED: ErrorCode
+ERROR_CODE_RATE_LIMITED: ErrorCode
+ERROR_CODE_MODEL_UNAVAILABLE: ErrorCode
+ERROR_CODE_BUDGET_EXHAUSTED: ErrorCode
+ERROR_CODE_IDEMPOTENCY_CONFLICT: ErrorCode
+ERROR_CODE_ASSET_MISSING: ErrorCode
+ERROR_CODE_PHYSICS_UNAVAILABLE: ErrorCode
+ADAPTER_PHASE_UNSPECIFIED: AdapterPhase
+ADAPTER_PHASE_ACCEPTED: AdapterPhase
+ADAPTER_PHASE_STARTED: AdapterPhase
+ADAPTER_PHASE_CHECKPOINTED: AdapterPhase
+ADAPTER_PHASE_STOP_REQUESTED: AdapterPhase
+ADAPTER_PHASE_STOPPED: AdapterPhase
+ADAPTER_PHASE_COMPLETED: AdapterPhase
+ADAPTER_PHASE_UNKNOWN: AdapterPhase
+ADAPTER_PHASE_FAILED: AdapterPhase
+EFFECT_VERDICT_UNSPECIFIED: EffectVerdict
+EFFECT_VERDICT_VERIFIED: EffectVerdict
+EFFECT_VERDICT_FAILED: EffectVerdict
+EFFECT_VERDICT_UNKNOWN: EffectVerdict
+
+class Error(_message.Message):
+    __slots__ = ("code", "retryable", "correlation_id", "reason")
+    CODE_FIELD_NUMBER: _ClassVar[int]
+    RETRYABLE_FIELD_NUMBER: _ClassVar[int]
+    CORRELATION_ID_FIELD_NUMBER: _ClassVar[int]
+    REASON_FIELD_NUMBER: _ClassVar[int]
+    code: ErrorCode
+    retryable: bool
+    correlation_id: bytes
+    reason: str
+    def __init__(self, code: _Optional[_Union[ErrorCode, str]] = ..., retryable: _Optional[bool] = ..., correlation_id: _Optional[bytes] = ..., reason: _Optional[str] = ...) -> None: ...
+
+class Pose(_message.Message):
+    __slots__ = ("x_m", "y_m", "z_m", "qx", "qy", "qz", "qw")
+    X_M_FIELD_NUMBER: _ClassVar[int]
+    Y_M_FIELD_NUMBER: _ClassVar[int]
+    Z_M_FIELD_NUMBER: _ClassVar[int]
+    QX_FIELD_NUMBER: _ClassVar[int]
+    QY_FIELD_NUMBER: _ClassVar[int]
+    QZ_FIELD_NUMBER: _ClassVar[int]
+    QW_FIELD_NUMBER: _ClassVar[int]
+    x_m: float
+    y_m: float
+    z_m: float
+    qx: float
+    qy: float
+    qz: float
+    qw: float
+    def __init__(self, x_m: _Optional[float] = ..., y_m: _Optional[float] = ..., z_m: _Optional[float] = ..., qx: _Optional[float] = ..., qy: _Optional[float] = ..., qz: _Optional[float] = ..., qw: _Optional[float] = ...) -> None: ...
+
+class SimulationTime(_message.Message):
+    __slots__ = ("run_id", "epoch", "tick", "dt_numerator", "dt_denominator")
+    RUN_ID_FIELD_NUMBER: _ClassVar[int]
+    EPOCH_FIELD_NUMBER: _ClassVar[int]
+    TICK_FIELD_NUMBER: _ClassVar[int]
+    DT_NUMERATOR_FIELD_NUMBER: _ClassVar[int]
+    DT_DENOMINATOR_FIELD_NUMBER: _ClassVar[int]
+    run_id: bytes
+    epoch: int
+    tick: int
+    dt_numerator: int
+    dt_denominator: int
+    def __init__(self, run_id: _Optional[bytes] = ..., epoch: _Optional[int] = ..., tick: _Optional[int] = ..., dt_numerator: _Optional[int] = ..., dt_denominator: _Optional[int] = ...) -> None: ...
+
+class AggregateRevision(_message.Message):
+    __slots__ = ("aggregate", "revision")
+    AGGREGATE_FIELD_NUMBER: _ClassVar[int]
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    aggregate: str
+    revision: int
+    def __init__(self, aggregate: _Optional[str] = ..., revision: _Optional[int] = ...) -> None: ...
+
+class Navigate(_message.Message):
+    __slots__ = ("destination_zone",)
+    DESTINATION_ZONE_FIELD_NUMBER: _ClassVar[int]
+    destination_zone: str
+    def __init__(self, destination_zone: _Optional[str] = ...) -> None: ...
+
+class Park(_message.Message):
+    __slots__ = ("parking_zone",)
+    PARKING_ZONE_FIELD_NUMBER: _ClassVar[int]
+    parking_zone: str
+    def __init__(self, parking_zone: _Optional[str] = ...) -> None: ...
+
+class SkillRequest(_message.Message):
+    __slots__ = ("navigate", "park")
+    NAVIGATE_FIELD_NUMBER: _ClassVar[int]
+    PARK_FIELD_NUMBER: _ClassVar[int]
+    navigate: Navigate
+    park: Park
+    def __init__(self, navigate: _Optional[_Union[Navigate, _Mapping]] = ..., park: _Optional[_Union[Park, _Mapping]] = ...) -> None: ...
+
+class AssignmentIntent(_message.Message):
+    __slots__ = ("task_name", "robot_id")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    robot_id: bytes
+    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ...) -> None: ...
+
+class SkillIntent(_message.Message):
+    __slots__ = ("task_name", "robot_id", "request")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    robot_id: bytes
+    request: SkillRequest
+    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ...) -> None: ...
+
+class CancelIntent(_message.Message):
+    __slots__ = ("execution_id", "reason")
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    REASON_FIELD_NUMBER: _ClassVar[int]
+    execution_id: bytes
+    reason: str
+    def __init__(self, execution_id: _Optional[bytes] = ..., reason: _Optional[str] = ...) -> None: ...
+
+class WorkerIntent(_message.Message):
+    __slots__ = ("schema_version", "mission_id", "idempotency_key", "expected_revisions", "assignment", "skill", "cancel")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    IDEMPOTENCY_KEY_FIELD_NUMBER: _ClassVar[int]
+    EXPECTED_REVISIONS_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNMENT_FIELD_NUMBER: _ClassVar[int]
+    SKILL_FIELD_NUMBER: _ClassVar[int]
+    CANCEL_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    mission_id: bytes
+    idempotency_key: str
+    expected_revisions: _containers.RepeatedCompositeFieldContainer[AggregateRevision]
+    assignment: AssignmentIntent
+    skill: SkillIntent
+    cancel: CancelIntent
+    def __init__(self, schema_version: _Optional[str] = ..., mission_id: _Optional[bytes] = ..., idempotency_key: _Optional[str] = ..., expected_revisions: _Optional[_Iterable[_Union[AggregateRevision, _Mapping]]] = ..., assignment: _Optional[_Union[AssignmentIntent, _Mapping]] = ..., skill: _Optional[_Union[SkillIntent, _Mapping]] = ..., cancel: _Optional[_Union[CancelIntent, _Mapping]] = ...) -> None: ...
+
+class Scope(_message.Message):
+    __slots__ = ("tenant_id", "site_id", "mission_id", "run_id", "purpose")
+    TENANT_ID_FIELD_NUMBER: _ClassVar[int]
+    SITE_ID_FIELD_NUMBER: _ClassVar[int]
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    RUN_ID_FIELD_NUMBER: _ClassVar[int]
+    PURPOSE_FIELD_NUMBER: _ClassVar[int]
+    tenant_id: bytes
+    site_id: bytes
+    mission_id: bytes
+    run_id: bytes
+    purpose: str
+    def __init__(self, tenant_id: _Optional[bytes] = ..., site_id: _Optional[bytes] = ..., mission_id: _Optional[bytes] = ..., run_id: _Optional[bytes] = ..., purpose: _Optional[str] = ...) -> None: ...
+
+class Lease(_message.Message):
+    __slots__ = ("lease_id", "gateway_boot_id", "coordinator_generation", "assignment_fence", "policy_epoch", "expires_monotonic_ns", "duration_ns", "resources")
+    LEASE_ID_FIELD_NUMBER: _ClassVar[int]
+    GATEWAY_BOOT_ID_FIELD_NUMBER: _ClassVar[int]
+    COORDINATOR_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNMENT_FENCE_FIELD_NUMBER: _ClassVar[int]
+    POLICY_EPOCH_FIELD_NUMBER: _ClassVar[int]
+    EXPIRES_MONOTONIC_NS_FIELD_NUMBER: _ClassVar[int]
+    DURATION_NS_FIELD_NUMBER: _ClassVar[int]
+    RESOURCES_FIELD_NUMBER: _ClassVar[int]
+    lease_id: bytes
+    gateway_boot_id: bytes
+    coordinator_generation: int
+    assignment_fence: int
+    policy_epoch: int
+    expires_monotonic_ns: int
+    duration_ns: int
+    resources: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, lease_id: _Optional[bytes] = ..., gateway_boot_id: _Optional[bytes] = ..., coordinator_generation: _Optional[int] = ..., assignment_fence: _Optional[int] = ..., policy_epoch: _Optional[int] = ..., expires_monotonic_ns: _Optional[int] = ..., duration_ns: _Optional[int] = ..., resources: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class SkillCommand(_message.Message):
+    __slots__ = ("schema_version", "scope", "execution_id", "decision_id", "robot_id", "run_epoch", "scene_sha256", "binding_sha256", "intent_sha256", "lease", "request", "max_duration_ticks", "max_speed_m_s", "evidence_class")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    DECISION_ID_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    RUN_EPOCH_FIELD_NUMBER: _ClassVar[int]
+    SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    BINDING_SHA256_FIELD_NUMBER: _ClassVar[int]
+    INTENT_SHA256_FIELD_NUMBER: _ClassVar[int]
+    LEASE_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_FIELD_NUMBER: _ClassVar[int]
+    MAX_DURATION_TICKS_FIELD_NUMBER: _ClassVar[int]
+    MAX_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    EVIDENCE_CLASS_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    execution_id: bytes
+    decision_id: bytes
+    robot_id: bytes
+    run_epoch: int
+    scene_sha256: bytes
+    binding_sha256: bytes
+    intent_sha256: bytes
+    lease: Lease
+    request: SkillRequest
+    max_duration_ticks: int
+    max_speed_m_s: float
+    evidence_class: str
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., execution_id: _Optional[bytes] = ..., decision_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., run_epoch: _Optional[int] = ..., scene_sha256: _Optional[bytes] = ..., binding_sha256: _Optional[bytes] = ..., intent_sha256: _Optional[bytes] = ..., lease: _Optional[_Union[Lease, _Mapping]] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., max_duration_ticks: _Optional[int] = ..., max_speed_m_s: _Optional[float] = ..., evidence_class: _Optional[str] = ...) -> None: ...
+
+class Odometry(_message.Message):
+    __slots__ = ("pose", "speed_m_s", "position_uncertainty_m")
+    POSE_FIELD_NUMBER: _ClassVar[int]
+    SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    POSITION_UNCERTAINTY_M_FIELD_NUMBER: _ClassVar[int]
+    pose: Pose
+    speed_m_s: float
+    position_uncertainty_m: float
+    def __init__(self, pose: _Optional[_Union[Pose, _Mapping]] = ..., speed_m_s: _Optional[float] = ..., position_uncertainty_m: _Optional[float] = ...) -> None: ...
+
+class Proximity(_message.Message):
+    __slots__ = ("range_m", "max_range_m", "frame_name")
+    RANGE_M_FIELD_NUMBER: _ClassVar[int]
+    MAX_RANGE_M_FIELD_NUMBER: _ClassVar[int]
+    FRAME_NAME_FIELD_NUMBER: _ClassVar[int]
+    range_m: float
+    max_range_m: float
+    frame_name: str
+    def __init__(self, range_m: _Optional[float] = ..., max_range_m: _Optional[float] = ..., frame_name: _Optional[str] = ...) -> None: ...
+
+class RobotObservation(_message.Message):
+    __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    OBSERVATION_ID_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    SENSOR_NAME_FIELD_NUMBER: _ClassVar[int]
+    SAMPLE_TIME_FIELD_NUMBER: _ClassVar[int]
+    SOURCE_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    AVAILABLE_FIELD_NUMBER: _ClassVar[int]
+    VALID_FOR_TICKS_FIELD_NUMBER: _ClassVar[int]
+    EVIDENCE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    EVIDENCE_CLASS_FIELD_NUMBER: _ClassVar[int]
+    ODOMETRY_FIELD_NUMBER: _ClassVar[int]
+    PROXIMITY_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    observation_id: bytes
+    execution_id: bytes
+    robot_id: bytes
+    sensor_name: str
+    sample_time: SimulationTime
+    source_profile_sha256: bytes
+    available: bool
+    valid_for_ticks: int
+    evidence_sha256: bytes
+    evidence_class: str
+    odometry: Odometry
+    proximity: Proximity
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ...) -> None: ...
+
+class AdapterReport(_message.Message):
+    __slots__ = ("schema_version", "execution_id", "gateway_boot_id", "time", "report_cursor", "phase", "observation_ids", "effect_checkpoint_sha256", "error")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    GATEWAY_BOOT_ID_FIELD_NUMBER: _ClassVar[int]
+    TIME_FIELD_NUMBER: _ClassVar[int]
+    REPORT_CURSOR_FIELD_NUMBER: _ClassVar[int]
+    PHASE_FIELD_NUMBER: _ClassVar[int]
+    OBSERVATION_IDS_FIELD_NUMBER: _ClassVar[int]
+    EFFECT_CHECKPOINT_SHA256_FIELD_NUMBER: _ClassVar[int]
+    ERROR_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    execution_id: bytes
+    gateway_boot_id: bytes
+    time: SimulationTime
+    report_cursor: int
+    phase: AdapterPhase
+    observation_ids: _containers.RepeatedScalarFieldContainer[bytes]
+    effect_checkpoint_sha256: bytes
+    error: Error
+    def __init__(self, schema_version: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., gateway_boot_id: _Optional[bytes] = ..., time: _Optional[_Union[SimulationTime, _Mapping]] = ..., report_cursor: _Optional[int] = ..., phase: _Optional[_Union[AdapterPhase, str]] = ..., observation_ids: _Optional[_Iterable[bytes]] = ..., effect_checkpoint_sha256: _Optional[bytes] = ..., error: _Optional[_Union[Error, _Mapping]] = ...) -> None: ...
+
+class VerificationResult(_message.Message):
+    __slots__ = ("verification_id", "execution_id", "verdict", "predicate", "verifier_profile_sha256", "observation_ids", "evidence_sha256", "task_revision")
+    VERIFICATION_ID_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    VERDICT_FIELD_NUMBER: _ClassVar[int]
+    PREDICATE_FIELD_NUMBER: _ClassVar[int]
+    VERIFIER_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    OBSERVATION_IDS_FIELD_NUMBER: _ClassVar[int]
+    EVIDENCE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    TASK_REVISION_FIELD_NUMBER: _ClassVar[int]
+    verification_id: bytes
+    execution_id: bytes
+    verdict: EffectVerdict
+    predicate: str
+    verifier_profile_sha256: bytes
+    observation_ids: _containers.RepeatedScalarFieldContainer[bytes]
+    evidence_sha256: _containers.RepeatedScalarFieldContainer[bytes]
+    task_revision: int
+    def __init__(self, verification_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., verdict: _Optional[_Union[EffectVerdict, str]] = ..., predicate: _Optional[str] = ..., verifier_profile_sha256: _Optional[bytes] = ..., observation_ids: _Optional[_Iterable[bytes]] = ..., evidence_sha256: _Optional[_Iterable[bytes]] = ..., task_revision: _Optional[int] = ...) -> None: ...
+
+class IntentReceipt(_message.Message):
+    __slots__ = ("idempotency_key", "intent_sha256", "mission_id", "revisions", "event_cursor", "execution_id", "decision_id", "error")
+    IDEMPOTENCY_KEY_FIELD_NUMBER: _ClassVar[int]
+    INTENT_SHA256_FIELD_NUMBER: _ClassVar[int]
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    REVISIONS_FIELD_NUMBER: _ClassVar[int]
+    EVENT_CURSOR_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    DECISION_ID_FIELD_NUMBER: _ClassVar[int]
+    ERROR_FIELD_NUMBER: _ClassVar[int]
+    idempotency_key: str
+    intent_sha256: bytes
+    mission_id: bytes
+    revisions: _containers.RepeatedCompositeFieldContainer[AggregateRevision]
+    event_cursor: int
+    execution_id: bytes
+    decision_id: bytes
+    error: Error
+    def __init__(self, idempotency_key: _Optional[str] = ..., intent_sha256: _Optional[bytes] = ..., mission_id: _Optional[bytes] = ..., revisions: _Optional[_Iterable[_Union[AggregateRevision, _Mapping]]] = ..., event_cursor: _Optional[int] = ..., execution_id: _Optional[bytes] = ..., decision_id: _Optional[bytes] = ..., error: _Optional[_Union[Error, _Mapping]] = ...) -> None: ...

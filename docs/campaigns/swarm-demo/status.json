@@ -3,15 +3,15 @@
   "status": "IMPLEMENTING",
   "base_commit": "5d808cbf78b883e404950777531360502812a8f4",
   "source_import_sha256": "16196ec0acf75e59608be94db407a8646bef53cbe4ca653c7658c6de8c9e3160",
-  "implemented_test_suites": ["SW-00"],
+  "implemented_test_suites": ["SW-00", "SW-01"],
   "tasks": {
     "SW-00": "IN_PROGRESS",
-    "SW-01": "NOT_IMPLEMENTED",
-    "SW-02": "NOT_IMPLEMENTED",
+    "SW-01": "IN_PROGRESS",
+    "SW-02": "IN_PROGRESS",
     "SW-03": "NOT_IMPLEMENTED",
     "SW-04": "NOT_IMPLEMENTED",
-    "SW-05": "NOT_IMPLEMENTED",
-    "SW-06": "NOT_IMPLEMENTED",
+    "SW-05": "IN_PROGRESS",
+    "SW-06": "IN_PROGRESS",
     "SW-07": "NOT_IMPLEMENTED",
     "SW-08": "NOT_IMPLEMENTED",
     "SW-09": "NOT_IMPLEMENTED",
@@ -86,7 +86,8 @@
     "X03": "NOT_RUN"
   },
   "notes": [
-    "SW-00 has nine passing development tests; reconciliation, baseline and fixed-head review/gates are owned by the coordinator.",
-    "No LIVE, physics, assets, source-example smoke or full product acceptance is claimed."
+    "SW-00 and initial SW-01 development suites pass; full fixed-head gates and independent review remain pending.",
+    "Native MuJoCo/CAD setup and external-source viewer smoke have been observed; no LIVE mission or product acceptance is claimed.",
+    "SW-02 and early SW-05/SW-06 work are isolated agent candidates, not integrated delivery."
   ]
 }
