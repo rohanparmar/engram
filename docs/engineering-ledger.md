@@ -18086,3 +18086,7 @@ The clean faeb9534 integration passed the native component suites, mission Postg
 ### 2026-09-17 — Swarm standalone fuzz lock integration
 
 The next fixed lint gate at 3b3b6f92 rejected the standalone Hub fuzz lock because the new local mission dependency was absent. Offline Cargo metadata added only that local package and edge; no registry version or checksum changed. The locked metadata gate now passes. Failed and corrective receipts are in `.cache/swarm-evidence/root-3b3b6f92/` and `.cache/swarm-evidence/fuzz-lock-recovery/`; fixed root gates and campaign acceptance remain pending.
+
+### 2026-09-17 — Swarm docs site source references
+
+Strict documentation build at 7f0bab92 found eleven links into repository source outside the MkDocs document tree. Kept their exact repository paths as explicit source references so the local documentation build does not publish broken relative links. No source, evidence bytes, strict validation setting, or imported handoff changed. The failed build is retained under `.cache/swarm-evidence/root-7f0bab92/`; the corrective strict build follows separately.
