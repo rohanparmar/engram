@@ -4,6 +4,7 @@ package engram.demo.v1;
 
 import "engram/v1/authorization.proto";
 import "engram/v1/skill_ir.proto";
+import "google/protobuf/timestamp.proto";
 
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw
@@ -277,6 +278,14 @@ message AdapterReport {
   repeated bytes observation_ids = 7;
   bytes effect_checkpoint_sha256 = 8;
   Error error = 9;
+  // Host system UTC observed once when the gateway produces this report.
+  // Uncalibrated report-observation time, not exact actuation UTC or a
+  // conversion from simulation ticks. Preserve original values across retries.
+  // New reports require presence and a valid Timestamp; reversal fails closed.
+  google.protobuf.Timestamp produced_at = 10;
+  // Positive time on the authenticated Hello boot-relative monotonic clock.
+  // Strictly increases with new report cursors, independently of simulation time.
+  uint64 produced_monotonic_ns = 11;
 }
 
 enum EffectVerdict {

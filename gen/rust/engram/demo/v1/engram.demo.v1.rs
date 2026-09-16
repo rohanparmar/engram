@@ -276,6 +276,16 @@ pub struct AdapterReport {
     pub effect_checkpoint_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(message, optional, tag="9")]
     pub error: ::core::option::Option<Error>,
+    /// Host system UTC observed once when the gateway produces this report.
+    /// Uncalibrated report-observation time, not exact actuation UTC or a
+    /// conversion from simulation ticks. Preserve original values across retries.
+    /// New reports require presence and a valid Timestamp; reversal fails closed.
+    #[prost(message, optional, tag="10")]
+    pub produced_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// Positive time on the authenticated Hello boot-relative monotonic clock.
+    /// Strictly increases with new report cursors, independently of simulation time.
+    #[prost(uint64, tag="11")]
+    pub produced_monotonic_ns: u64,
 }
 /// Only the authenticated operational verifier can submit this result. The
 /// independent full-state evaluator cannot append a successful mission Outcome.

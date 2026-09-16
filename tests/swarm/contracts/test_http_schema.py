@@ -13,6 +13,32 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class HttpSchemaTests(unittest.TestCase):
+    def test_report_clock_uses_timestamp_json_and_requires_positive_monotonic_time(self):
+        document = yaml.safe_load((ROOT / "api/swarm-demo-v1.openapi.yaml").read_text())
+        fixture = json.loads((ROOT / "tests/swarm/contracts/goldens/cases.json").read_text())
+        current = next(
+            case["json"]["reported"]["report"]
+            for case in fixture["cases"]
+            if case["name"] == "execution-reported"
+        )
+        current = {
+            **current,
+            "producedAt": "2026-09-16T22:20:00.123456789Z",
+            "producedMonotonicNs": "9007199254740993",
+        }
+        validator = Draft202012Validator(
+            {"$ref": "#/components/schemas/AdapterReport", "components": document["components"]}
+        )
+        validator.validate(current)
+        for changed in [
+            {key: value for key, value in current.items() if key != "producedAt"},
+            {key: value for key, value in current.items() if key != "producedMonotonicNs"},
+            {**current, "producedAt": {}},
+            {**current, "producedMonotonicNs": "0"},
+        ]:
+            with self.subTest(changed=changed):
+                self.assertTrue(list(validator.iter_errors(changed)))
+
     def test_current_presentation_requires_config_hash_and_positive_session_sequence(self):
         document = yaml.safe_load((ROOT / "api/swarm-demo-v1.openapi.yaml").read_text())
         fixture = json.loads((ROOT / "tests/swarm/contracts/goldens/cases.json").read_text())
