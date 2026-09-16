@@ -963,11 +963,12 @@ Homewalk-owned joint acceptance and unavailable empirical reports remain open.
 
 ## Standalone HUMAN image identities
 
-This additive local interface is implemented on
-`task/E-04-homewalk-image-identity-20260916`. Configured HTTP and installed-wheel
+This additive local interface is locally validated at
+`b3a7287210229660d2244c0d3e5e15050831cc9c`. Configured HTTP and installed-wheel
 journeys passed creation, retry, database restart, unchanged teaching and revoked
-memory refusal. Root gates and independent reviews remain pending; exact
-source/package pins and terminal results belong to the working PR and
+memory refusal. Clean root format, lint and test gates passed; independent
+Standards and Spec reviews have no active findings. Exact package identities,
+terminal receipts and explicitly unrun opt-ins are in PR250 and the
 [task report](../../../docs/task-reports/E-04-homewalk-image-identity-20260916.md).
 Existing receiving/v9 remains unchanged. The supported producer/validator/installation pair is the
 bounded 22ba9d8 pair above. A current HUMAN may create or explicitly select one

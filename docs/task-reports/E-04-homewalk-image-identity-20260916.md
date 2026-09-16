@@ -1,6 +1,6 @@
 # E-04 standalone HUMAN image identity
 
-Status: implementation and narrow validation in progress; not campaign or physical acceptance.
+Status: bounded implementation locally validated and independently reviewed; not campaign or physical acceptance.
 Base: `0e980467086cf0387c77549b402ba75862753163`.
 
 ## Bounded objective and source
@@ -90,15 +90,88 @@ callers while preserving checks, errors and timeouts. Narrow workspace Clippy
 passes (receipt 57, 12.802 seconds). The unsuccessful lower-loader boxing probe
 is reverted and retained only in diagnostic receipts 55/56.
 
-Independent Standards/Spec reviews through `e525835c` report no active findings;
-the initial schema metadata finding is closed. Root `just lint`, `just test`,
-review of the final repair delta and final clean-source validation are pending. Actions remains disabled by user request.
-All completed test containers and volumes are removed by ownership-scoped
-cleanup; pre-existing volumes and private producer inputs are preserved.
+## Clean runtime validation and consumer pin
+
+The exact clean runtime is `b3a7287210229660d2244c0d3e5e15050831cc9c`, tree
+`98fb9db27c283d6c1373c20b8c890bfecb3f607c`. Both independent Standards and Spec
+reviews report zero active findings, including the final repair delta. The
+initial schema metadata finding is closed. Reports and the separate-axis
+aggregate are in `review-ecf49669/` and `review-b3a72872.md` under the local
+validation directory above. The delivery documentation changes no runtime code.
+
+All three commands ran from that clean source and verified it was unchanged:
+
+```sh
+./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just fmt
+./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just lint
+./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just test
+```
+
+| Gate | Receipt | Seconds | Result |
+| --- | --- | --- | --- |
+| Format | `59-root-fmt-b3a72872.json` | 4.317 | PASS |
+| Lint | `60-root-lint-b3a72872.json` | 72.016 | PASS |
+| Test | `62-root-test-b3a72872.json` | 3927.936 | PASS |
+
+The exact environment is retained beside each receipt in its `-config.json`.
+It supplies the original 3def/29ff, b830 and bounded 22ba9d8 input paths and the
+SHA-256-pinned frozen receiver; none of those configured groups was skipped.
+One owned optimized Cargo target, two build jobs and the locked uv groups were
+used. `gates-b3a72872-summary.json` independently records terminal results and
+log hashes. The root test log SHA-256 is
+`01eff4da99dff84a64a8c2596a8f5a25defc0257451b576c4b1943709b99376b`.
+
+Root test passed 454 selected site-ledger cases, the 35 fresh-database
+projection-guard cases, cross-language golden conformance and 256 fixed-seed
+property cases. All three new identity cases ran: installed public SDK and
+actual database restart (54.62 seconds), substitution/revocation/post-append
+expiry refusal (90.06 seconds), and explicit-v10/legacy-v9 route closure.
+`62-identity-cases-b3a72872.log` retains their exact excerpts. Earlier teaching
+and correction/history restart cases also passed on all selected producer
+profiles. No generic projection guard or qualification UNKNOWN was removed.
+
+The complete skipped-registration audit is `62-coverage-inventory.json`.
+Of 654 ignored Rust registrations in the workspace stage, 504 had executed
+successfully earlier in this same root run. Another 137 are shared-source
+Inspector fixture registrations not separately invoked; their canonical Hub
+registrations passed. Ten omitted legacy original-input tests then passed on
+the same clean, unchanged source in receipts 63/64 (4.214/5.966 seconds):
+
+```sh
+./scripts/mise.sh exec -- cargo test --locked -p engram-core --test homewalk_personal_access --test homewalk_personal_manifest_validation --test homewalk_personal_material -- --ignored
+./scripts/mise.sh exec -- cargo test --locked -p engram-hub --test homewalk_personal_app_source_material -- --ignored
+```
+
+Remaining opt-in cases are explicitly NOT_RUN in this validation:
+
+- `pinned_original_example_allows_same_byte_input_path_collision`: the separate
+  upstream-example input was not selected; no upstream example is vendored.
+- `personal_bounded_original_teaching_reopens_after_receiver_restart`: the
+  separate receiver-only/conversational selector was not selected. The stronger
+  database-restart case passed here; prior conversational evidence at `c2001dec`
+  is recorded separately and is not relabelled as this source's execution.
+- `projected_mcap_is_accepted_by_configured_rerun_cli`: the official Rerun
+  executable opt-in was not configured.
+- `tests/persistent_demo.py::PersistentProfileTests.test_real_services_restart_without_replacing_owned_state`:
+  `ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` was not selected; Docker was available.
+
+Receipt 61 built the private SDK offline from clean `b3a72872`, with verified
+`source_dirty: false`. `package-b3a72872-identities.json` records local paths:
+
+| Artifact | Bytes | SHA-256 |
+| --- | --- | --- |
+| `engram_native_import_client-0.1.0.dev0-py3-none-any.whl` | 195914 | `5dc2f8258729145d47a3568e0ccbdeca5587fc497ca9fd1b8559d242f985c7cf` |
+| `engram_native_import_client-0.1.0.dev0.tar.gz` | 147125 | `1f381504e4f3ded8fcaff5b90cb3d46073ec3a9dff48df7c1eb34ed786263f5d` |
+
+[PR250](https://github.com/rohanparmar/engram/pull/250) publishes the executable
+consumer handoff and exact supported source/package combination. Actions remains
+disabled by user request. `62-docker-after.json` verifies no containers and the
+exact original 90 volumes, with none added or missing. Private producer inputs
+and the frozen receiver are retained; test cleanup is ownership-scoped.
 
 ## Acceptance boundary and handoff
 
-The [shared consumer handoff](https://github.com/rohanparmar/engram/blob/431563f499a53e6c0124161ac92cbbbebe60e738/specs/homewalk-demo/v1/native-import-client.md#standalone-human-image-identities)
+The [shared consumer handoff](https://github.com/rohanparmar/engram/blob/b3a7287210229660d2244c0d3e5e15050831cc9c/specs/homewalk-demo/v1/native-import-client.md#standalone-human-image-identities)
 contains schemas, correlation, public calls and provisioning requirements.
 The exact producer/validator pair remains 22ba9d8/ba715806. Current test HUMAN
 actors and decisions are synthetic over retained producer-authored synthetic

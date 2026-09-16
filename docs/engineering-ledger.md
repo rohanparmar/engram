@@ -17912,3 +17912,23 @@ remain pending. [The task report](task-reports/E-04-homewalk-image-identity-2026
 records limits and evidence classes. This does not qualify a physical observation
 or complete the shared Homewalk journey. Actions stays disabled; test cleanup
 remains limited to owned containers/volumes.
+
+
+## 2026-09-16 - E-04 standalone identity local validation
+
+Clean signed `b3a7287210229660d2244c0d3e5e15050831cc9c` passed root format,
+lint and test gates with unchanged source (4.317, 72.016 and 3927.936 seconds).
+All three new configured identity cases passed, including installed SDK reads
+after actual database restart and atomic refusal when IMPORT or original HUMAN
+REVIEW expires during the final append. The original usual-location teaching
+remains unchanged. The root run also passed 454 site-ledger selections, 35
+fresh-database projection guards, four-language conformance and 256 seeded
+property cases. Ten additional legacy original-input tests passed; the full
+skip inventory and failed-attempt history are retained in the
+[task report](task-reports/E-04-homewalk-image-identity-20260916.md).
+Independent Standards and Spec reviews have zero active findings. PR250 pins the
+clean source and offline private wheel/sdist. No test containers remain and the
+exact 90 pre-existing Docker volumes are preserved. Actions remains disabled.
+Physical/model qualification, qualified observation composition and the actual
+Homewalk-owned joint runner remain open; this record makes no such acceptance
+claim. This delivery entry changes documentation only.
