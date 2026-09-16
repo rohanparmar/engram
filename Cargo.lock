@@ -758,11 +758,13 @@ dependencies = [
  "prost",
  "prost-types",
  "rusqlite",
+ "rustix",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "tokio",
  "tokio-postgres",
+ "tokio-stream",
  "tower",
  "uuid",
 ]
@@ -2373,6 +2375,7 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
