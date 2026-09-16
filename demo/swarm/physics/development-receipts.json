@@ -1,0 +1,508 @@
+{
+  "evidence_class": "DEVELOPMENT_CHECKPOINTS_NOT_FROZEN_ACCEPTANCE",
+  "receipts": [
+    {
+      "checkpoint": "01-red-concurrent",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-contracts/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_world (unittest.loader._FailedTest.test_world) ... ERROR\n\n======================================================================\nERROR: test_world (unittest.loader._FailedTest.test_world)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_world\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/python/3.12.13/lib/python3.12/unittest/loader.py\", line 396, in _find_test_path\n    module = self._get_module_from_name(name)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/python/3.12.13/lib/python3.12/unittest/loader.py\", line 339, in _get_module_from_name\n    __import__(name)\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 5, in <module>\n    from engram_swarm.sim import MotionCommand, World\nModuleNotFoundError: No module named 'engram_swarm'\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n"
+    },
+    {
+      "checkpoint": "02-green-concurrent",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-contracts/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.513s\n\nOK\n"
+    },
+    {
+      "checkpoint": "03-red-cancel",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ERROR\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n======================================================================\nERROR: test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 16, in test_cancel_retains_original_execution_until_measured_stop\n    requested = world.cancel(command.execution_id)\n                ^^^^^^^^^^^^\nAttributeError: 'World' object has no attribute 'cancel'\n\n----------------------------------------------------------------------\nRan 2 tests in 0.678s\n\nFAILED (errors=1)\n"
+    },
+    {
+      "checkpoint": "04-green-cancel",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.709s\n\nOK\n"
+    },
+    {
+      "checkpoint": "05-red-admission",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... \n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='UNKNOWN_ROBOT', mutation={'execution_id': 'unknown', 'robot_name': 'R99'}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='PARKED_REPLACEMENT', mutation={'execution_id': 'replacement', 'robot_name': 'C3'}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='ROBOT_BUSY', mutation={'execution_id': 'busy'}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bad-zone', 'zone_name': 'free-form-pose'}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bad-kind', 'kind': 'teleport'}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bad-number', 'max_speed_m_s': nan}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'fast', 'max_speed_m_s': 100.0}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'zero-duration', 'max_duration_ticks': 0}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bool-duration', 'max_duration_ticks': True}) ... FAIL\n  test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'long', 'max_duration_ticks': 30001}) ... FAIL\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ERROR\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n======================================================================\nERROR: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 37, in test_rejections_preserve_active_execution_and_physical_state\n    method(\"missing\")\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/sim/world.py\", line 154, in cancel\n    return self._commands[execution_id].cancel(self.tick)\n           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^\nKeyError: 'missing'\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='UNKNOWN_ROBOT', mutation={'execution_id': 'unknown', 'robot_name': 'R99'})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='PARKED_REPLACEMENT', mutation={'execution_id': 'replacement', 'robot_name': 'C3'})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='ROBOT_BUSY', mutation={'execution_id': 'busy'})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bad-zone', 'zone_name': 'free-form-pose'})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bad-kind', 'kind': 'teleport'})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bad-number', 'max_speed_m_s': nan})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'fast', 'max_speed_m_s': 100.0})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'zero-duration', 'max_duration_ticks': 0})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'bool-duration', 'max_duration_ticks': True})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) (code='INVALID_COMMAND', mutation={'execution_id': 'long', 'max_duration_ticks': 30001})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 30, in test_rejections_preserve_active_execution_and_physical_state\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n----------------------------------------------------------------------\nRan 3 tests in 0.719s\n\nFAILED (failures=10, errors=1)\n"
+    },
+    {
+      "checkpoint": "06-green-admission",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.717s\n\nOK\n"
+    },
+    {
+      "checkpoint": "07-red-bounded-stop",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... \n  test_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) (reason='DEADLINE_EXCEEDED') ... FAIL\n  test_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) (reason='OBSTACLE_DETECTED') ... FAIL\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n======================================================================\nFAIL: test_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) (reason='DEADLINE_EXCEEDED')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 28, in test_deadline_and_sensed_obstacle_stop_without_reporting_completion\n    self.assertEqual(status.phase, \"FAILED\")\nAssertionError: 'COMPLETED' != 'FAILED'\n- COMPLETED\n+ FAILED\n\n\n======================================================================\nFAIL: test_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) (reason='OBSTACLE_DETECTED')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 28, in test_deadline_and_sensed_obstacle_stop_without_reporting_completion\n    self.assertEqual(status.phase, \"FAILED\")\nAssertionError: 'STARTED' != 'FAILED'\n- STARTED\n+ FAILED\n\n\n----------------------------------------------------------------------\nRan 4 tests in 3.687s\n\nFAILED (failures=2)\n"
+    },
+    {
+      "checkpoint": "08-green-bounded-stop",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 1.362s\n\nOK\n"
+    },
+    {
+      "checkpoint": "09-red-profile",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... FAIL\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n======================================================================\nFAIL: test_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 14, in test_profile_validation_and_digest_cover_active_physics_parameters\n    self.assertNotEqual(profile.sha256, changed.sha256)\nAssertionError: '564d209b7094b31c1050c3f129243eb79e99ec5cb57ab5414cbbec079438d4f1' == '564d209b7094b31c1050c3f129243eb79e99ec5cb57ab5414cbbec079438d4f1'\n\n----------------------------------------------------------------------\nRan 5 tests in 1.368s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "checkpoint": "10-green-profile",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 1.363s\n\nOK\n"
+    },
+    {
+      "checkpoint": "11-red-native-fault",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... FAIL\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n======================================================================\nFAIL: test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 26, in test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n----------------------------------------------------------------------\nRan 6 tests in 1.366s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "checkpoint": "12-green-native-fault",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 1.712s\n\nOK\n"
+    },
+    {
+      "checkpoint": "13-native-contact-park",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 3.043s\n\nOK\n"
+    },
+    {
+      "checkpoint": "14-red-sensor-frame",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... FAIL\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n======================================================================\nFAIL: test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 18, in test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame\n    self.assertEqual(sample.pose, body.pose)\nAssertionError: Pose(x_m=-3.0009167918540003, y_m=-1.9999999964266926, z[123 chars]-08)) != Pose(x_m=-3.000056576842991, y_m=-1.9999999962299495, z_[126 chars]917))\n\n----------------------------------------------------------------------\nRan 9 tests in 3.083s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "checkpoint": "15-green-sensor-frame",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 3.077s\n\nOK\n"
+    },
+    {
+      "checkpoint": "16-red-evaluator",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ERROR\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n======================================================================\nERROR: test_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 16, in test_evaluator_copies_native_dynamics_and_records_physical_limits\n    before = world.evaluator_snapshot()\n             ^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'World' object has no attribute 'evaluator_snapshot'\n\n----------------------------------------------------------------------\nRan 10 tests in 3.142s\n\nFAILED (errors=1)\n"
+    },
+    {
+      "checkpoint": "17-green-evaluator",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 3.515s\n\nOK\n"
+    },
+    {
+      "checkpoint": "18-red-envelope-stop-timeout",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... FAIL\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... FAIL\n\n======================================================================\nFAIL: test_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 23, in test_finite_external_impulse_exceeding_motion_envelope_latches_fault\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n======================================================================\nFAIL: test_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 43, in test_unachieved_stop_has_bounded_grace_and_never_reports_stopped\n    with self.assertRaises(PhysicsError) as caught:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PhysicsError not raised\n\n----------------------------------------------------------------------\nRan 12 tests in 4.014s\n\nFAILED (failures=2)\n"
+    },
+    {
+      "checkpoint": "19-green-envelope-stop-timeout",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 4.892s\n\nOK\n"
+    },
+    {
+      "checkpoint": "20-red-measured-window",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... FAIL\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n======================================================================\nFAIL: test_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 139, in test_park_reaches_heading_and_hold_measures_stop\n    self.assertGreaterEqual(status.updated_tick - status.accepted_tick, world.profile.settle_ticks)\nAssertionError: 90 not greater than or equal to 100\n\n----------------------------------------------------------------------\nRan 12 tests in 4.986s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "checkpoint": "21-green-measured-window",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 5.031s\n\nOK\n"
+    },
+    {
+      "checkpoint": "22-red-native-exception",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_native_exception_marks_execution_unknown_and_prevents_resume (test_world.NativeWorldTests.test_native_exception_marks_execution_unknown_and_prevents_resume) ... ERROR\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n======================================================================\nERROR: test_native_exception_marks_execution_unknown_and_prevents_resume (test_world.NativeWorldTests.test_native_exception_marks_execution_unknown_and_prevents_resume)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 23, in test_native_exception_marks_execution_unknown_and_prevents_resume\n    world.step()\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/sim/world.py\", line 446, in step\n    mujoco.mj_step(self._model, self._data)\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 19, in native_failure\n    raise RuntimeError(\"qualification native callback failure\")\nRuntimeError: qualification native callback failure\n\n----------------------------------------------------------------------\nRan 13 tests in 5.053s\n\nFAILED (errors=1)\n"
+    },
+    {
+      "checkpoint": "23-green-native-exception",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_native_exception_marks_execution_unknown_and_prevents_resume (test_world.NativeWorldTests.test_native_exception_marks_execution_unknown_and_prevents_resume) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 4.882s\n\nOK\n"
+    },
+    {
+      "checkpoint": "24-red-static-composition",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_native_exception_marks_execution_unknown_and_prevents_resume (test_world.NativeWorldTests.test_native_exception_marks_execution_unknown_and_prevents_resume) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_static_recipe_requires_hash_pure_boxes_and_agreeing_physics (test_world.NativeWorldTests.test_static_recipe_requires_hash_pure_boxes_and_agreeing_physics) ... ERROR\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n======================================================================\nERROR: test_static_recipe_requires_hash_pure_boxes_and_agreeing_physics (test_world.NativeWorldTests.test_static_recipe_requires_hash_pure_boxes_and_agreeing_physics)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 17, in test_static_recipe_requires_hash_pure_boxes_and_agreeing_physics\n    world = World(\"static-qualification\", static_scene_mjcf=recipe, static_scene_sha256=digest)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: World.__init__() got an unexpected keyword argument 'static_scene_mjcf'\n\n----------------------------------------------------------------------\nRan 14 tests in 4.963s\n\nFAILED (errors=1)\n"
+    },
+    {
+      "checkpoint": "25-green-static-composition",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_native_exception_marks_execution_unknown_and_prevents_resume (test_world.NativeWorldTests.test_native_exception_marks_execution_unknown_and_prevents_resume) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_static_recipe_requires_hash_pure_boxes_and_agreeing_physics (test_world.NativeWorldTests.test_static_recipe_requires_hash_pure_boxes_and_agreeing_physics) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n----------------------------------------------------------------------\nRan 14 tests in 5.312s\n\nOK\n"
+    },
+    {
+      "checkpoint": "26-composed-qualification",
+      "argv": [
+        ".venv/bin/python",
+        "demo/swarm/physics/qualify.py",
+        "--scene-mjcf",
+        "/Users/rohanparmar/Desktop/engram-swarm-viewer/demo/swarm/assets/authored-worksite-v1/scene.xml",
+        "--scene-sha256",
+        "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+        "--output",
+        "/tmp/engram-swarm-physics-qualified-20260917"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "{\n  \"evidence_class\": \"NATIVE_PHYSICS_BASE_ONLY\",\n  \"status\": \"PASS\",\n  \"full_G1_or_campaign_acceptance\": false,\n  \"model_inference_used\": false,\n  \"python_version\": \"3.12.13\",\n  \"platform\": \"macOS-26.5-arm64-arm-64bit\",\n  \"engine_version\": \"3.13.0\",\n  \"profile_sha256\": \"652557cecd867388de21a7b643735a9b4299c20373e9b873630c3af5690a3973\",\n  \"static_scene_sha256\": \"5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b\",\n  \"model_sha256\": \"5e7fd0423c35a5eb4970b5a16b657b1cf63d93e3a79a38a5ffb154fac402ee98\",\n  \"tick\": 11920,\n  \"sim_time_s\": 23.839999999997666,\n  \"trace_samples\": 1019,\n  \"concurrent_moving_samples\": 346,\n  \"peak_observed_motor_torque_nm\": 7.7507346609367005,\n  \"peak_observed_base_speed_m_s\": 0.6098613369993405,\n  \"commands\": [\n    {\n      \"execution_id\": \"move-C1\",\n      \"robot_name\": \"C1\",\n      \"phase\": \"COMPLETED\",\n      \"reason\": null,\n      \"accepted_tick\": 250,\n      \"updated_tick\": 4470\n    },\n    {\n      \"execution_id\": \"move-C2\",\n      \"robot_name\": \"C2\",\n      \"phase\": \"COMPLETED\",\n      \"reason\": null,\n      \"accepted_tick\": 250,\n      \"updated_tick\": 4470\n    },\n    {\n      \"execution_id\": \"park-C2\",\n      \"robot_name\": \"C2\",\n      \"phase\": \"COMPLETED\",\n      \"reason\": null,\n      \"accepted_tick\": 4480,\n      \"updated_tick\": 8730\n    },\n    {\n      \"execution_id\": \"blocked-C1\",\n      \"robot_name\": \"C1\",\n      \"phase\": \"FAILED\",\n      \"reason\": \"OBSTACLE_DETECTED\",\n      \"accepted_tick\": 8740,\n      \"updated_tick\": 10050\n    },\n    {\n      \"execution_id\": \"cancel-C2\",\n      \"robot_name\": \"C2\",\n      \"phase\": \"STOPPED\",\n      \"reason\": \"CANCELLED\",\n      \"accepted_tick\": 10060,\n      \"updated_tick\": 11910\n    }\n  ],\n  \"results\": {\n    \"concurrent_target_samples\": [\n      {\n        \"robot_name\": \"C1\",\n        \"execution_id\": \"move-C1\",\n        \"run_id\": \"native-composed-qualification\",\n        \"epoch\": 1,\n        \"tick\": 4480,\n        \"pose\": {\n          \"x_m\": 0.94274127786922,\n          \"y_m\": -1.999842031943424,\n          \"z_m\": 0.21999663211238787,\n          \"quaternion_xyzw\": [\n            -4.987668592093491e-09,\n            -5.9410509797999505e-06,\n            -0.0010369941774108042,\n            0.9999994623037447\n          ]\n        },\n        \"speed_m_s\": 0.0011470990850994548,\n        \"yaw_rate_rad_s\": 1.555769293205323e-06,\n        \"proximity\": [\n          {\n            \"frame_name\": \"C1.proximity.front-left\",\n            \"range_m\": 1.4721090418097837,\n            \"max_range_m\": 3.0\n          },\n          {\n            \"frame_name\": \"C1.proximity.front\",\n            \"range_m\": 1.4072617487481112,\n            \"max_range_m\": 3.0\n          },\n          {\n            \"frame_name\": \"C1.proximity.front-right\",\n            \"range_m\": 1.4739991493799125,\n            \"max_range_m\": 3.0\n          }\n        ],\n        \"contact_count\": 5,\n        \"non_support_contact_count\": 0,\n        \"contact_normal_force_n\": 518.6252117834808,\n        \"wheel_positions_rad\": [\n          32.88140350977978,\n          32.874746741010306\n        ],\n        \"wheel_velocities_rad_s\": [\n          -0.0001278994748691713,\n          -0.00012393956026324516\n        ],\n        \"motor_torques_nm\": [\n          0.005115978994766852,\n          0.004957582410529807\n        ],\n        \"source_profile_sha256\": \"652557cecd867388de21a7b643735a9b4299c20373e9b873630c3af5690a3973\",\n        \"sensor_profile_id\": \"engram.swarm.ideal-own-odometry-rays-contact.v1\"\n      },\n      {\n        \"robot_name\": \"C2\",\n        \"execution_id\": \"move-C2\",\n        \"run_id\": \"native-composed-qualification\",\n        \"epoch\": 1,\n        \"tick\": 4480,\n        \"pose\": {\n          \"x_m\": 0.9427773850993907,\n          \"y_m\": -0.00037066692511112775,\n          \"z_m\": 0.2199826413408685,\n          \"quaternion_xyzw\": [\n            -3.0992704524570915e-08,\n            -2.9415963878830418e-05,\n            0.002511134380423149,\n            0.9999968466644402\n          ]\n        },\n        \"speed_m_s\": 0.0009123202701939843,\n        \"yaw_rate_rad_s\": -4.367853029256089e-07,\n        \"proximity\": [\n          {\n            \"frame_name\": \"C2.proximity.front-left\",\n            \"range_m\": 3.0,\n            \"max_range_m\": 3.0\n          },\n          {\n            \"frame_name\": \"C2.proximity.front\",\n            \"range_m\": 3.0,\n            \"max_range_m\": 3.0\n          },\n          {\n            \"frame_name\": \"C2.proximity.front-right\",\n            \"range_m\": 3.0,\n            \"max_range_m\": 3.0\n          }\n        ],\n        \"contact_count\": 6,\n        \"non_support_contact_count\": 0,\n        \"contact_normal_force_n\": 605.1958404752686,\n        \"wheel_positions_rad\": [\n          32.83349843484163,\n          32.923605961686924\n        ],\n        \"wheel_velocities_rad_s\": [\n          0.00030838019571378423,\n          0.0003061265259894168\n        ],\n        \"motor_torques_nm\": [\n          -0.012335207828551369,\n          -0.012245061039576672\n        ],\n        \"source_profile_sha256\": \"652557cecd867388de21a7b643735a9b4299c20373e9b873630c3af5690a3973\",\n        \"sensor_profile_id\": \"engram.swarm.ideal-own-odometry-rays-contact.v1\"\n      }\n    ],\n    \"parked_C2\": {\n      \"robot_name\": \"C2\",\n      \"execution_id\": \"park-C2\",\n      \"run_id\": \"native-composed-qualification\",\n      \"epoch\": 1,\n      \"tick\": 8740,\n      \"pose\": {\n        \"x_m\": 2.9609314118219743,\n        \"y_m\": 1.9585232674183926,\n        \"z_m\": 0.21998473334351157,\n        \"quaternion_xyzw\": [\n          -1.3661597542094659e-05,\n          1.4578377341483369e-05,\n          0.6868126832820513,\n          0.7268344637424264\n        ]\n      },\n      \"speed_m_s\": 0.00020908599778114384,\n      \"yaw_rate_rad_s\": -7.151175978242315e-06,\n      \"proximity\": [\n        {\n          \"frame_name\": \"C2.proximity.front-left\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        },\n        {\n          \"frame_name\": \"C2.proximity.front\",\n          \"range_m\": 1.8043668665319534,\n          \"max_range_m\": 3.0\n        },\n        {\n          \"frame_name\": \"C2.proximity.front-right\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        }\n      ],\n      \"contact_count\": 6,\n      \"non_support_contact_count\": 0,\n      \"contact_normal_force_n\": 607.941243289498,\n      \"wheel_positions_rad\": [\n        52.3597723755878,\n        60.494860361337935\n      ],\n      \"wheel_velocities_rad_s\": [\n        -0.0005057303299203092,\n        -0.0005064464387932825\n      ],\n      \"motor_torques_nm\": [\n        0.020229213196812368,\n        0.020257857551731304\n      ],\n      \"source_profile_sha256\": \"652557cecd867388de21a7b643735a9b4299c20373e9b873630c3af5690a3973\",\n      \"sensor_profile_id\": \"engram.swarm.ideal-own-odometry-rays-contact.v1\"\n    },\n    \"obstacle_stop\": {\n      \"execution_id\": \"blocked-C1\",\n      \"robot_name\": \"C1\",\n      \"phase\": \"FAILED\",\n      \"reason\": \"OBSTACLE_DETECTED\",\n      \"accepted_tick\": 8740,\n      \"updated_tick\": 10050\n    },\n    \"before_cancel\": {\n      \"robot_name\": \"C2\",\n      \"execution_id\": \"cancel-C2\",\n      \"run_id\": \"native-composed-qualification\",\n      \"epoch\": 1,\n      \"tick\": 11560,\n      \"pose\": {\n        \"x_m\": 2.9288888774911714,\n        \"y_m\": 1.9493517888970273,\n        \"z_m\": 0.21992138657582977,\n        \"quaternion_xyzw\": [\n          -0.00014086756484073804,\n          4.341870075291072e-06,\n          0.9823712690131766,\n          -0.1869402844624919\n        ]\n      },\n      \"speed_m_s\": 0.2010481126201433,\n      \"yaw_rate_rad_s\": 0.696776041589517,\n      \"proximity\": [\n        {\n          \"frame_name\": \"C2.proximity.front-left\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        },\n        {\n          \"frame_name\": \"C2.proximity.front\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        },\n        {\n          \"frame_name\": \"C2.proximity.front-right\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        }\n      ],\n      \"contact_count\": 5,\n      \"non_support_contact_count\": 0,\n      \"contact_normal_force_n\": 613.7672176749838,\n      \"wheel_positions_rad\": [\n        47.253968076228276,\n        66.10513741632072\n      ],\n      \"wheel_velocities_rad_s\": [\n        -0.3661502737613479,\n        3.5161774263232615\n      ],\n      \"motor_torques_nm\": [\n        -4.02065571621274,\n        6.019569613736223\n      ],\n      \"source_profile_sha256\": \"652557cecd867388de21a7b643735a9b4299c20373e9b873630c3af5690a3973\",\n      \"sensor_profile_id\": \"engram.swarm.ideal-own-odometry-rays-contact.v1\"\n    },\n    \"cancelled\": {\n      \"execution_id\": \"cancel-C2\",\n      \"robot_name\": \"C2\",\n      \"phase\": \"STOPPED\",\n      \"reason\": \"CANCELLED\",\n      \"accepted_tick\": 10060,\n      \"updated_tick\": 11910\n    },\n    \"after_cancel\": {\n      \"robot_name\": \"C2\",\n      \"execution_id\": \"cancel-C2\",\n      \"run_id\": \"native-composed-qualification\",\n      \"epoch\": 1,\n      \"tick\": 11920,\n      \"pose\": {\n        \"x_m\": 2.904972238164586,\n        \"y_m\": 1.9385704634221215,\n        \"z_m\": 0.21998352239085744,\n        \"quaternion_xyzw\": [\n          -1.543120881456669e-05,\n          -4.213670917142816e-06,\n          0.9639410580774198,\n          -0.2661158324803427\n        ]\n      },\n      \"speed_m_s\": 0.000396436427143985,\n      \"yaw_rate_rad_s\": 7.011607437814939e-06,\n      \"proximity\": [\n        {\n          \"frame_name\": \"C2.proximity.front-left\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        },\n        {\n          \"frame_name\": \"C2.proximity.front\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        },\n        {\n          \"frame_name\": \"C2.proximity.front-right\",\n          \"range_m\": 3.0,\n          \"max_range_m\": 3.0\n        }\n      ],\n      \"contact_count\": 6,\n      \"non_support_contact_count\": 0,\n      \"contact_normal_force_n\": 610.5151105410989,\n      \"wheel_positions_rad\": [\n        47.027915500613766,\n        66.84960574131361\n      ],\n      \"wheel_velocities_rad_s\": [\n        -0.0013389884868896256,\n        -0.0013642242148290003\n      ],\n      \"motor_torques_nm\": [\n        0.05355953947558502,\n        0.05456896859316002\n      ],\n      \"source_profile_sha256\": \"652557cecd867388de21a7b643735a9b4299c20373e9b873630c3af5690a3973\",\n      \"sensor_profile_id\": \"engram.swarm.ideal-own-odometry-rays-contact.v1\"\n    },\n    \"spare_displacement_m\": 7.370357779757747e-06\n  },\n  \"source_sha256\": {\n    \"python/engram_swarm/sim/world.py\": \"ace9ab5a23210ca6b7826c2354504d513b42404dd69bd169aa46abf0ce0af0c0\",\n    \"python/engram_swarm/sim/controllers.py\": \"8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71\",\n    \"python/engram_swarm/sim/profiles.py\": \"f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8\",\n    \"demo/swarm/physics/g1-profile.json\": \"de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee\",\n    \"demo/swarm/physics/qualify.py\": \"ee3ab8fe38c8d9e0c2165e716595414dc0c680a612b17d56c303440277a64029\"\n  },\n  \"artifacts\": {\n    \"private-state-trace.jsonl\": {\n      \"sha256\": \"cd16578ec2d724e7cbf8ecccc48e73e11e7c86f80be3edc109a9d747b5207c8d\",\n      \"bytes\": 30778474\n    },\n    \"robot-visuals.json\": {\n      \"sha256\": \"8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd\",\n      \"bytes\": 21172\n    },\n    \"world.xml\": {\n      \"sha256\": \"5e7fd0423c35a5eb4970b5a16b657b1cf63d93e3a79a38a5ffb154fac402ee98\",\n      \"bytes\": 18000\n    }\n  }\n}\n",
+      "stderr": ""
+    },
+    {
+      "checkpoint": "27-red-fault-retry",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ERROR\ntest_native_exception_marks_execution_unknown_and_prevents_resume (test_world.NativeWorldTests.test_native_exception_marks_execution_unknown_and_prevents_resume) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_static_recipe_requires_hash_pure_boxes_and_agreeing_physics (test_world.NativeWorldTests.test_static_recipe_requires_hash_pure_boxes_and_agreeing_physics) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n======================================================================\nERROR: test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/physics/test_world.py\", line 214, in test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery\n    world.submit(MotionCommand(\"faulted\", \"C1\", \"navigate\", \"work-c1\", 1000, 0.5)),\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/sim/world.py\", line 410, in submit\n    self._require_healthy()\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/sim/world.py\", line 573, in _require_healthy\n    raise PhysicsError(\"PHYSICS_FAULT\", self._fault_reason)\nengram_swarm.sim.profiles.PhysicsError: PHYSICS_FAULT: NONFINITE_NATIVE_STATE\n\n----------------------------------------------------------------------\nRan 14 tests in 5.391s\n\nFAILED (errors=1)\n"
+    },
+    {
+      "checkpoint": "28-green-fault-retry",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/swarm/physics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_cancel_retains_original_execution_until_measured_stop (test_world.NativeWorldTests.test_cancel_retains_original_execution_until_measured_stop) ... ok\ntest_deadline_and_sensed_obstacle_stop_without_reporting_completion (test_world.NativeWorldTests.test_deadline_and_sensed_obstacle_stop_without_reporting_completion) ... ok\ntest_evaluator_copies_native_dynamics_and_records_physical_limits (test_world.NativeWorldTests.test_evaluator_copies_native_dynamics_and_records_physical_limits) ... ok\ntest_finite_external_impulse_exceeding_motion_envelope_latches_fault (test_world.NativeWorldTests.test_finite_external_impulse_exceeding_motion_envelope_latches_fault) ... ok\ntest_low_obstacle_generates_native_contact_and_stops_drive (test_world.NativeWorldTests.test_low_obstacle_generates_native_contact_and_stops_drive) ... ok\ntest_native_bad_control_latches_fault_instead_of_accepting_engine_recovery (test_world.NativeWorldTests.test_native_bad_control_latches_fault_instead_of_accepting_engine_recovery) ... ok\ntest_native_exception_marks_execution_unknown_and_prevents_resume (test_world.NativeWorldTests.test_native_exception_marks_execution_unknown_and_prevents_resume) ... ok\ntest_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame (test_world.NativeWorldTests.test_odometry_uses_base_frame_and_keeps_ground_state_out_of_world_frame) ... ok\ntest_park_reaches_heading_and_hold_measures_stop (test_world.NativeWorldTests.test_park_reaches_heading_and_hold_measures_stop) ... ok\ntest_profile_validation_and_digest_cover_active_physics_parameters (test_world.NativeWorldTests.test_profile_validation_and_digest_cover_active_physics_parameters) ... ok\ntest_rejections_preserve_active_execution_and_physical_state (test_world.NativeWorldTests.test_rejections_preserve_active_execution_and_physical_state) ... ok\ntest_static_recipe_requires_hash_pure_boxes_and_agreeing_physics (test_world.NativeWorldTests.test_static_recipe_requires_hash_pure_boxes_and_agreeing_physics) ... ok\ntest_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements (test_world.NativeWorldTests.test_two_robots_move_concurrently_on_one_clock_and_stop_from_measurements) ... ok\ntest_unachieved_stop_has_bounded_grace_and_never_reports_stopped (test_world.NativeWorldTests.test_unachieved_stop_has_bounded_grace_and_never_reports_stopped) ... ok\n\n----------------------------------------------------------------------\nRan 14 tests in 5.359s\n\nOK\n"
+    }
+  ]
+}
