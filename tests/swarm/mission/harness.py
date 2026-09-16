@@ -56,9 +56,8 @@ def run(name, command, *, input_bytes=None, env=None, check=True):
 def setup():
     owner = str(uuid.uuid4())
     container = "engram-swarm-mission-" + owner
-    image = run(
-        "image", ["docker", "image", "inspect", "engram-db:m0-007-test", "--format", "{{.Id}}"]
-    )
+    image_name = os.environ.get("ENGRAM_DATABASE_TEST_IMAGE", "engram-db:m0-007-test")
+    image = run("image", ["docker", "image", "inspect", image_name, "--format", "{{.Id}}"])
     image_id = image.stdout.decode().strip()
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

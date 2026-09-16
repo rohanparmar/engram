@@ -147,3 +147,10 @@ The coordinator owns integrated `just fmt`, `just lint`, `just test` and
 independent fixed-commit Standards/Spec reviews. Their pending results are not
 implied by these narrow and canonical database tests. All campaign acceptance
 gates and full task DONE claims remain pending.
+
+The harness accepts `ENGRAM_DATABASE_TEST_IMAGE` (default
+`engram-db:m0-007-test`), matching the canonical database suite. Coordinated
+offline runs select a separately built local test image so another suite's
+cleanup of the default tag cannot interrupt setup. The harness records and runs
+the inspected immutable image ID with `--pull=never`. A missing image is a failed
+dependency, not a skipped database result.
