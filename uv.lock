@@ -432,6 +432,7 @@ docs = [
 swarm = [
     { name = "cadquery" },
     { name = "cadquery-ocp" },
+    { name = "jsonschema" },
     { name = "mujoco" },
 ]
 
@@ -469,6 +470,7 @@ docs = [{ name = "mkdocs", specifier = "==1.6.1" }]
 swarm = [
     { name = "cadquery", specifier = "==2.8.0" },
     { name = "cadquery-ocp", specifier = "==7.9.3.1.1" },
+    { name = "jsonschema", specifier = "==4.26.0" },
     { name = "mujoco", specifier = "==3.13.0" },
 ]
 

@@ -18103,3 +18103,9 @@ vectors and candidate protocol checks pass; prior vectors are unchanged.
 Sequence 26 reviews are retained and their presentation HTTP schema gap is
 corrected with negative tests. Real transport, action loop, combined root gates
 and LIVE acceptance remain pending.
+
+## 2026-09-17 — Pinned Codex lifecycle and regular publication
+
+The installed app-server now has a bounded fresh-thread driver and host-validated Engram tools. The exact `just swarm-test SW-11` route passed 17 budget/installed-process fixture tests. A 401 test exposed cached-auth retries; an explicit ephemeral credential store now gives local fixtures a confirmed empty account and one bounded denial request. No real provider inference or LIVE preflight ran. Driver qualification retains the provider strict-output and observed-token-limit limitations, failed attempts and source hashes; G1 and complete campaign acceptance remain pending.
+
+The operator requested regular GitHub pushes and correct integration into main. Twelve signed checkpoint branches were pushed and the origin main tip refreshed at 5d808cbf. Main remains unchanged until reviewed integration and required fixed-source checks pass. Root migration metadata/fuzz-lock/docs corrections and the signed SW-12 presentation server were integrated here; the one ledger conflict preserved both entries.
