@@ -1,0 +1,7 @@
+<mujoco model="gateway-transport-static-test-v1">
+  <option timestep="0.002" gravity="0 0 -9.81" />
+  <worldbody>
+    <geom name="floor" type="box" pos="0 0 -0.15" size="15 11 0.15" rgba="0.35 0.38 0.40 1" />
+    <geom name="authored-barrier" type="box" pos="2.5 -2 0.6" size="0.15 0.7 0.6" rgba="0.75 0.22 0.18 1" />
+  </worldbody>
+</mujoco>
