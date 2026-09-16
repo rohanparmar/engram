@@ -13,6 +13,7 @@ chrono = "=0.4.45"
 ed25519-dalek = "=3.0.0"
 engram-append = { path = "../../crates/engram-append", version = "=0.1.0-dev.0" }
 engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
+engram-decision = { path = "../../crates/engram-decision", version = "=0.1.0-dev.0" }
 engram-evidence = { path = "../../crates/engram-evidence", version = "=0.1.0-dev.0" }
 engram-identity = { path = "../../crates/engram-identity", version = "=0.1.0-dev.0" }
 engram-ledger = { path = "../../crates/engram-ledger", version = "=0.1.0-dev.0" }

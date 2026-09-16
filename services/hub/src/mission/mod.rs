@@ -3,8 +3,18 @@
 //! The caller authenticates the process/session before constructing an actor.
 //! Assignment is task responsibility and reservation, never an actuator grant.
 
+mod execution;
+mod execution_artifacts;
+mod execution_decision;
+mod execution_observations;
+mod execution_postgres;
+mod execution_reports;
+mod execution_verification;
+mod execution_wire;
 mod postgres;
 mod wire;
+pub use execution::GatewaySession;
+pub use execution_wire::execution_schema_registrations;
 pub use wire::mission_schema_registration;
 
 use chrono::Utc;
@@ -227,7 +237,7 @@ impl<'registry> MissionStore<'registry> {
             &self.configuration,
             &self.signing_key,
             self.key_validity,
-            &event,
+            wire::payload(&event),
             None,
         )
         .await?;
@@ -325,7 +335,7 @@ impl<'registry> MissionStore<'registry> {
             &self.configuration,
             &self.signing_key,
             self.key_validity,
-            &event,
+            wire::payload(&event),
             Some(previous),
         )
         .await?;
@@ -407,7 +417,7 @@ impl<'registry> MissionStore<'registry> {
             &self.configuration,
             &self.signing_key,
             self.key_validity,
-            &event,
+            wire::payload(&event),
             Some(previous),
         )
         .await?;
@@ -574,6 +584,13 @@ fn receipt(
     }
 }
 
+struct EventPayload {
+    event_type: &'static str,
+    type_url: &'static str,
+    schema_version: &'static str,
+    bytes: Vec<u8>,
+}
+
 #[allow(
     clippy::too_many_arguments,
     reason = "transaction, admission and signer remain independently owned trusted inputs"
@@ -586,7 +603,7 @@ async fn append(
     configuration: &OwnerConfiguration,
     key: &SigningKey,
     validity: KeyValidity,
-    history: &demo::MissionHistoryEvent,
+    payload: EventPayload,
     previous: Option<Uuid>,
 ) -> Result<Uuid, MissionError> {
     let now = Utc::now();
@@ -610,11 +627,11 @@ async fn append(
             node_id: configuration.source_actor_id.as_bytes().to_vec(),
             source_clock_uncertainty_ms: 0,
         }),
-        event_type: wire::EVENT_TYPE.into(),
-        schema_version: wire::VERSION.into(),
+        event_type: payload.event_type.into(),
+        schema_version: payload.schema_version.into(),
         payload: Some(Any {
-            type_url: wire::TYPE_URL.into(),
-            value: history.encode_to_vec(),
+            type_url: payload.type_url.into(),
+            value: payload.bytes,
         }),
         causal_parent_ids: previous
             .map(|id| vec![id.as_bytes().to_vec()])

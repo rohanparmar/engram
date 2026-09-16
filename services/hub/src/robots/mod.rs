@@ -592,7 +592,7 @@ async fn load_version_digest(
         .transpose()
 }
 
-async fn load_active_for_update(
+pub(crate) async fn load_active_for_update(
     transaction: &Transaction<'_>,
     scope: &TrustedEventScope,
 ) -> Result<Option<ActiveRobotManifest>, RobotRegistryError> {

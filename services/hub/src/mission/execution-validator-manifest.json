@@ -1,0 +1,14 @@
+{
+  "profile": "engram.swarm-mission-execution/initial-v1",
+  "status": "draft-local-simulated-only",
+  "schema_version": "swarm-mission-execution-v1",
+  "canonical_wire": "known-fields-only-prost-exact-reencoding",
+  "maximum_bytes": 1048576,
+  "maximum_workers": 128,
+  "maximum_task_bindings": 128,
+  "maximum_lease_ns": 10000000000,
+  "physics_dt": "1/500",
+  "report_clock": "original-uncalibrated-host-utc-and-gateway-boot-monotonic",
+  "authority": "explicit-operator-profile-and-current-authenticated-session",
+  "risk": "uncalibrated-conservative-simulation-profile"
+}
