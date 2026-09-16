@@ -44,6 +44,7 @@ try:
             "--nocapture",
             "--skip",
             "execution_process",
+            *sys.argv[1:],
         ],
         env=environment,
     )

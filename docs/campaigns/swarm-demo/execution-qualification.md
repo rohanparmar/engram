@@ -166,3 +166,25 @@ outputs, hashes and red/green exits are retained in
 This correction does not close the independent P1 Cedar-policy finding: a
 separate evaluated, current-policy correction and human approval assessment
 remain required. No operative policy activation or broader acceptance is claimed.
+
+### Exact Procedure lineage follow-up
+
+Read-only review of `5fe609fc` identified two remaining equality gaps. The
+owner regressions reproduced both: a candidate's otherwise unsupported
+`content_hash` was ignored, and an empty-lineage candidate reused a canonical
+version with a `procedure_source_outcomes` link. The latter test creates its
+link to an actual admitted successful native Outcome, preserving both foreign
+keys. Admission now rejects nonempty candidate content hashes and requires
+canonical source-outcome links to be empty before reuse. Both refusals preserve
+the profile/history transaction and the original Procedure source.
+
+All 12 PostgreSQL/native owner tests pass on the correction. Hub all-target
+Clippy, scoped Rust formatting and diff checks pass. The first Clippy attempt
+reported the expanded integration test's line count; the scoped allowance
+documents why its single canonical fixture remains together. Red/green command
+receipts and source hashes are in
+[lineage evidence](../../../tests/swarm/execution_owner/evidence/procedure-lineage-review.json.gz).
+The red run also retains the independent missing-Cedar-policy failure; the
+intermediate green command explicitly skipped that in-progress test. The final
+correction checkpoint runs all twelve committed tests with no skip beyond the
+owned child-process entrypoint. P1 remains open in this checkpoint.

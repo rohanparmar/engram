@@ -195,6 +195,7 @@ pub(super) fn validate_profile(
             || !procedure.embodiment_requirements.is_empty()
             || !procedure.demonstration_refs.is_empty()
             || !procedure.source_outcome_ids.is_empty()
+            || !procedure.content_hash.is_empty()
             || procedure.success_statistics.is_some()
             || !procedure.supersedes_procedure_version_id.is_empty()
             || !procedure.desired_effects.is_empty()
