@@ -355,6 +355,12 @@ INSERT INTO expected_scoped_tables (table_name, receiver_only) VALUES
     ('homewalk_consent_deletion_outbox', true),
     ('homewalk_consent_read_requests', true);
 INSERT INTO expected_scoped_tables (table_name) VALUES
+    ('swarm_missions'),
+    ('swarm_tasks'),
+    ('swarm_robots'),
+    ('swarm_resources'),
+    ('swarm_mission_history'),
+    ('swarm_operations'),
     ('homewalk_capability_grants'),
     ('homewalk_capability_revocations'),
     ('homewalk_source_admissions'),
@@ -458,6 +464,19 @@ DELETE FROM expected_app_table_privileges
 WHERE table_name = 'sync_control_outcomes'
   AND privilege_type = 'SELECT';
 INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
+    ('swarm_missions', 'INSERT'),
+    ('swarm_missions', 'UPDATE'),
+    ('swarm_tasks', 'INSERT'),
+    ('swarm_tasks', 'UPDATE'),
+    ('swarm_tasks', 'DELETE'),
+    ('swarm_robots', 'INSERT'),
+    ('swarm_robots', 'UPDATE'),
+    ('swarm_robots', 'DELETE'),
+    ('swarm_resources', 'INSERT'),
+    ('swarm_resources', 'UPDATE'),
+    ('swarm_resources', 'DELETE'),
+    ('swarm_mission_history', 'INSERT'),
+    ('swarm_operations', 'INSERT'),
     ('homewalk_capability_grants', 'INSERT'),
     ('homewalk_capability_revocations', 'INSERT'),
     ('homewalk_source_admissions', 'INSERT'),
@@ -580,6 +599,12 @@ INSERT INTO expected_readonly_table_privileges
 SELECT table_name, 'SELECT'
 FROM expected_scoped_tables
 WHERE NOT receiver_only AND table_name NOT IN (
+    'swarm_missions',
+    'swarm_tasks',
+    'swarm_robots',
+    'swarm_resources',
+    'swarm_mission_history',
+    'swarm_operations',
     'homewalk_capability_grants',
     'homewalk_capability_revocations',
     'homewalk_source_admissions',
@@ -1083,6 +1108,9 @@ SELECT pg_temp.assert_true(
         WHERE namespace.nspname = 'engram'
           AND relation.relkind IN ('r', 'p')
           AND relation.relname NOT IN (
+              'swarm_tasks',
+              'swarm_robots',
+              'swarm_resources',
               'beliefs_current',
               'belief_current_claims',
               'belief_current_claim_edges',

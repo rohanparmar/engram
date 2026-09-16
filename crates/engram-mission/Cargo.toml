@@ -1,0 +1,13 @@
+[package]
+name = "engram-mission"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+uuid = { version = "=1.26.0", features = ["v7"] }
+
+[lints]
+workspace = true

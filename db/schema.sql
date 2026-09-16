@@ -3864,6 +3864,29 @@ $$;
 ALTER FUNCTION engram.prevent_claim_edge_cycle() OWNER TO engram_owner;
 
 --
+-- Name: protect_swarm_mission_definition(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.protect_swarm_mission_definition() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF (NEW.tenant_id,NEW.site_id,NEW.purpose,NEW.mission_id,NEW.run_id,
+        NEW.definition_wire,NEW.operator_actor_id,NEW.created_event_id,NEW.evidence_class)
+       IS DISTINCT FROM
+       (OLD.tenant_id,OLD.site_id,OLD.purpose,OLD.mission_id,OLD.run_id,
+        OLD.definition_wire,OLD.operator_actor_id,OLD.created_event_id,OLD.evidence_class) THEN
+        RAISE EXCEPTION 'immutable simulated mission definition' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.protect_swarm_mission_definition() OWNER TO engram_owner;
+
+--
 -- Name: protobuf_timestamp_projection(bigint, integer); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -9479,6 +9502,164 @@ ALTER TABLE ONLY engram.sites FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.sites OWNER TO engram_owner;
 
 --
+-- Name: swarm_mission_history; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.swarm_mission_history (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    mission_id uuid NOT NULL,
+    mission_sequence numeric(20,0) NOT NULL,
+    event_id uuid NOT NULL,
+    CONSTRAINT swarm_mission_history_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT swarm_mission_history_mission_sequence_check CHECK (((mission_sequence >= (1)::numeric) AND (mission_sequence <= '18446744073709551615'::numeric)))
+);
+
+ALTER TABLE ONLY engram.swarm_mission_history FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.swarm_mission_history OWNER TO engram_owner;
+
+--
+-- Name: swarm_missions; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.swarm_missions (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    mission_id uuid NOT NULL,
+    run_id uuid NOT NULL,
+    definition_wire bytea NOT NULL,
+    operator_actor_id uuid NOT NULL,
+    supervisor_actor_id uuid NOT NULL,
+    coordinator_generation numeric(20,0) NOT NULL,
+    mission_sequence numeric(20,0) NOT NULL,
+    created_event_id uuid NOT NULL,
+    last_event_id uuid NOT NULL,
+    evidence_class text NOT NULL,
+    CONSTRAINT swarm_missions_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT swarm_missions_coordinator_generation_check CHECK (((coordinator_generation >= (1)::numeric) AND (coordinator_generation <= '18446744073709551615'::numeric))),
+    CONSTRAINT swarm_missions_definition_wire_check CHECK (((octet_length(definition_wire) >= 1) AND (octet_length(definition_wire) <= 1048576))),
+    CONSTRAINT swarm_missions_evidence_class_check CHECK ((evidence_class = 'SIMULATED'::text)),
+    CONSTRAINT swarm_missions_mission_id_check CHECK ((NOT (uuid_extract_version(mission_id) IS DISTINCT FROM 7))),
+    CONSTRAINT swarm_missions_mission_sequence_check CHECK (((mission_sequence >= (1)::numeric) AND (mission_sequence <= '18446744073709551615'::numeric))),
+    CONSTRAINT swarm_missions_run_id_check CHECK ((NOT (uuid_extract_version(run_id) IS DISTINCT FROM 7)))
+);
+
+ALTER TABLE ONLY engram.swarm_missions FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.swarm_missions OWNER TO engram_owner;
+
+--
+-- Name: swarm_operations; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.swarm_operations (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    mission_id uuid NOT NULL,
+    actor_id uuid NOT NULL,
+    coordinator_generation numeric(20,0) NOT NULL,
+    idempotency_key text NOT NULL,
+    request_sha256 bytea NOT NULL,
+    receipt_wire bytea NOT NULL,
+    event_id uuid NOT NULL,
+    CONSTRAINT swarm_operations_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT swarm_operations_coordinator_generation_check CHECK (((coordinator_generation >= (1)::numeric) AND (coordinator_generation <= '18446744073709551615'::numeric))),
+    CONSTRAINT swarm_operations_idempotency_key_check CHECK (((length(idempotency_key) >= 1) AND (length(idempotency_key) <= 128))),
+    CONSTRAINT swarm_operations_receipt_wire_check CHECK (((octet_length(receipt_wire) >= 1) AND (octet_length(receipt_wire) <= 1048576))),
+    CONSTRAINT swarm_operations_request_sha256_check CHECK ((octet_length(request_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.swarm_operations FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.swarm_operations OWNER TO engram_owner;
+
+--
+-- Name: swarm_resources; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.swarm_resources (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    mission_id uuid NOT NULL,
+    resource_name text NOT NULL,
+    fence numeric(20,0) NOT NULL,
+    task_name text,
+    last_event_id uuid NOT NULL,
+    CONSTRAINT swarm_resources_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT swarm_resources_check1 CHECK ((((task_name IS NULL) AND (fence = (0)::numeric)) OR ((task_name IS NOT NULL) AND (fence > (0)::numeric)))),
+    CONSTRAINT swarm_resources_fence_check CHECK (((fence >= (0)::numeric) AND (fence <= '18446744073709551615'::numeric))),
+    CONSTRAINT swarm_resources_resource_name_check CHECK (((length(resource_name) >= 1) AND (length(resource_name) <= 133)))
+);
+
+ALTER TABLE ONLY engram.swarm_resources FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.swarm_resources OWNER TO engram_owner;
+
+--
+-- Name: swarm_robots; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.swarm_robots (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    mission_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    revision numeric(20,0) NOT NULL,
+    last_event_id uuid NOT NULL,
+    CONSTRAINT swarm_robots_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT swarm_robots_revision_check CHECK (((revision >= (1)::numeric) AND (revision <= '18446744073709551615'::numeric)))
+);
+
+ALTER TABLE ONLY engram.swarm_robots FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.swarm_robots OWNER TO engram_owner;
+
+--
+-- Name: swarm_tasks; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.swarm_tasks (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    mission_id uuid NOT NULL,
+    task_name text NOT NULL,
+    revision numeric(20,0) NOT NULL,
+    assignment_fence numeric(20,0) NOT NULL,
+    robot_id uuid,
+    state text NOT NULL,
+    last_event_id uuid NOT NULL,
+    CONSTRAINT swarm_tasks_assignment_fence_check CHECK (((assignment_fence >= (0)::numeric) AND (assignment_fence <= '18446744073709551615'::numeric))),
+    CONSTRAINT swarm_tasks_check CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT swarm_tasks_check1 CHECK ((((state = 'READY'::text) AND (robot_id IS NULL) AND (assignment_fence = (0)::numeric)) OR ((state = 'RESERVED'::text) AND (robot_id IS NOT NULL) AND (assignment_fence > (0)::numeric)))),
+    CONSTRAINT swarm_tasks_revision_check CHECK (((revision >= (1)::numeric) AND (revision <= '18446744073709551615'::numeric))),
+    CONSTRAINT swarm_tasks_state_check CHECK ((state = ANY (ARRAY['READY'::text, 'RESERVED'::text]))),
+    CONSTRAINT swarm_tasks_task_name_check CHECK (((length(task_name) >= 1) AND (length(task_name) <= 128)))
+);
+
+ALTER TABLE ONLY engram.swarm_tasks FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.swarm_tasks OWNER TO engram_owner;
+
+--
 -- Name: sync_control_audit_events; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -11142,6 +11323,78 @@ ALTER TABLE ONLY engram.sites
 
 
 --
+-- Name: swarm_mission_history swarm_mission_history_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_mission_history
+    ADD CONSTRAINT swarm_mission_history_pkey PRIMARY KEY (tenant_id, site_id, purpose, mission_id, mission_sequence);
+
+
+--
+-- Name: swarm_mission_history swarm_mission_history_tenant_id_site_id_event_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_mission_history
+    ADD CONSTRAINT swarm_mission_history_tenant_id_site_id_event_id_key UNIQUE (tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_missions swarm_missions_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_missions
+    ADD CONSTRAINT swarm_missions_pkey PRIMARY KEY (tenant_id, site_id, purpose, mission_id);
+
+
+--
+-- Name: swarm_missions swarm_missions_tenant_id_site_id_purpose_run_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_missions
+    ADD CONSTRAINT swarm_missions_tenant_id_site_id_purpose_run_id_key UNIQUE (tenant_id, site_id, purpose, run_id);
+
+
+--
+-- Name: swarm_operations swarm_operations_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_operations
+    ADD CONSTRAINT swarm_operations_pkey PRIMARY KEY (tenant_id, site_id, purpose, mission_id, actor_id, idempotency_key);
+
+
+--
+-- Name: swarm_resources swarm_resources_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_resources
+    ADD CONSTRAINT swarm_resources_pkey PRIMARY KEY (tenant_id, site_id, purpose, mission_id, resource_name);
+
+
+--
+-- Name: swarm_robots swarm_robots_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_robots
+    ADD CONSTRAINT swarm_robots_pkey PRIMARY KEY (tenant_id, site_id, purpose, mission_id, robot_id);
+
+
+--
+-- Name: swarm_tasks swarm_tasks_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_tasks
+    ADD CONSTRAINT swarm_tasks_pkey PRIMARY KEY (tenant_id, site_id, purpose, mission_id, task_name);
+
+
+--
+-- Name: swarm_tasks swarm_tasks_tenant_id_site_id_purpose_mission_id_robot_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_tasks
+    ADD CONSTRAINT swarm_tasks_tenant_id_site_id_purpose_mission_id_robot_id_key UNIQUE (tenant_id, site_id, purpose, mission_id, robot_id);
+
+
+--
 -- Name: sync_control_audit_events sync_control_audit_events_control_request_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -12142,6 +12395,13 @@ CREATE TRIGGER prepare_claim_record_time BEFORE INSERT ON engram.claims FOR EACH
 
 
 --
+-- Name: swarm_missions protect_definition; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER protect_definition BEFORE UPDATE ON engram.swarm_missions FOR EACH ROW EXECUTE FUNCTION engram.protect_swarm_mission_definition();
+
+
+--
 -- Name: actors reject_actor_identity_rewrite; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -12223,6 +12483,13 @@ CREATE TRIGGER reject_hub_sync_head_identity_rewrite BEFORE UPDATE ON engram.hub
 --
 
 CREATE TRIGGER reject_hub_sync_runtime_observation_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_sync_runtime_observations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: swarm_missions reject_immutable_delete; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_delete BEFORE DELETE OR TRUNCATE ON engram.swarm_missions FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -12790,6 +13057,20 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.site_event_local_policy FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: swarm_mission_history reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.swarm_mission_history FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: swarm_operations reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.swarm_operations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -14911,6 +15192,158 @@ ALTER TABLE ONLY engram.sites
 
 
 --
+-- Name: swarm_mission_history swarm_mission_history_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_mission_history
+    ADD CONSTRAINT swarm_mission_history_tenant_id_site_id_event_id_fkey FOREIGN KEY (tenant_id, site_id, event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_mission_history swarm_mission_history_tenant_id_site_id_purpose_mission_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_mission_history
+    ADD CONSTRAINT swarm_mission_history_tenant_id_site_id_purpose_mission_id_fkey FOREIGN KEY (tenant_id, site_id, purpose, mission_id) REFERENCES engram.swarm_missions(tenant_id, site_id, purpose, mission_id);
+
+
+--
+-- Name: swarm_missions swarm_missions_tenant_id_site_id_created_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_missions
+    ADD CONSTRAINT swarm_missions_tenant_id_site_id_created_event_id_fkey FOREIGN KEY (tenant_id, site_id, created_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_missions swarm_missions_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_missions
+    ADD CONSTRAINT swarm_missions_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: swarm_missions swarm_missions_tenant_id_site_id_last_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_missions
+    ADD CONSTRAINT swarm_missions_tenant_id_site_id_last_event_id_fkey FOREIGN KEY (tenant_id, site_id, last_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_missions swarm_missions_tenant_id_site_id_operator_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_missions
+    ADD CONSTRAINT swarm_missions_tenant_id_site_id_operator_actor_id_fkey FOREIGN KEY (tenant_id, site_id, operator_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: swarm_missions swarm_missions_tenant_id_site_id_supervisor_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_missions
+    ADD CONSTRAINT swarm_missions_tenant_id_site_id_supervisor_actor_id_fkey FOREIGN KEY (tenant_id, site_id, supervisor_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: swarm_operations swarm_operations_tenant_id_site_id_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_operations
+    ADD CONSTRAINT swarm_operations_tenant_id_site_id_actor_id_fkey FOREIGN KEY (tenant_id, site_id, actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: swarm_operations swarm_operations_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_operations
+    ADD CONSTRAINT swarm_operations_tenant_id_site_id_event_id_fkey FOREIGN KEY (tenant_id, site_id, event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_operations swarm_operations_tenant_id_site_id_purpose_mission_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_operations
+    ADD CONSTRAINT swarm_operations_tenant_id_site_id_purpose_mission_id_fkey FOREIGN KEY (tenant_id, site_id, purpose, mission_id) REFERENCES engram.swarm_missions(tenant_id, site_id, purpose, mission_id);
+
+
+--
+-- Name: swarm_resources swarm_resources_tenant_id_site_id_last_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_resources
+    ADD CONSTRAINT swarm_resources_tenant_id_site_id_last_event_id_fkey FOREIGN KEY (tenant_id, site_id, last_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_resources swarm_resources_tenant_id_site_id_purpose_mission_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_resources
+    ADD CONSTRAINT swarm_resources_tenant_id_site_id_purpose_mission_id_fkey FOREIGN KEY (tenant_id, site_id, purpose, mission_id) REFERENCES engram.swarm_missions(tenant_id, site_id, purpose, mission_id);
+
+
+--
+-- Name: swarm_resources swarm_resources_tenant_id_site_id_purpose_mission_id_task__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_resources
+    ADD CONSTRAINT swarm_resources_tenant_id_site_id_purpose_mission_id_task__fkey FOREIGN KEY (tenant_id, site_id, purpose, mission_id, task_name) REFERENCES engram.swarm_tasks(tenant_id, site_id, purpose, mission_id, task_name);
+
+
+--
+-- Name: swarm_robots swarm_robots_tenant_id_site_id_last_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_robots
+    ADD CONSTRAINT swarm_robots_tenant_id_site_id_last_event_id_fkey FOREIGN KEY (tenant_id, site_id, last_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_robots swarm_robots_tenant_id_site_id_purpose_mission_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_robots
+    ADD CONSTRAINT swarm_robots_tenant_id_site_id_purpose_mission_id_fkey FOREIGN KEY (tenant_id, site_id, purpose, mission_id) REFERENCES engram.swarm_missions(tenant_id, site_id, purpose, mission_id);
+
+
+--
+-- Name: swarm_robots swarm_robots_tenant_id_site_id_robot_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_robots
+    ADD CONSTRAINT swarm_robots_tenant_id_site_id_robot_id_fkey FOREIGN KEY (tenant_id, site_id, robot_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: swarm_tasks swarm_tasks_tenant_id_site_id_last_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_tasks
+    ADD CONSTRAINT swarm_tasks_tenant_id_site_id_last_event_id_fkey FOREIGN KEY (tenant_id, site_id, last_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: swarm_tasks swarm_tasks_tenant_id_site_id_purpose_mission_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_tasks
+    ADD CONSTRAINT swarm_tasks_tenant_id_site_id_purpose_mission_id_fkey FOREIGN KEY (tenant_id, site_id, purpose, mission_id) REFERENCES engram.swarm_missions(tenant_id, site_id, purpose, mission_id);
+
+
+--
+-- Name: swarm_tasks swarm_tasks_tenant_id_site_id_robot_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.swarm_tasks
+    ADD CONSTRAINT swarm_tasks_tenant_id_site_id_robot_id_fkey FOREIGN KEY (tenant_id, site_id, robot_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
 -- Name: sync_control_audit_events sync_control_audit_events_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -15913,6 +16346,48 @@ CREATE POLICY engram_app_operation ON engram.sites TO engram_app USING (true) WI
 
 
 --
+-- Name: swarm_mission_history engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.swarm_mission_history TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: swarm_missions engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.swarm_missions TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: swarm_operations engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.swarm_operations TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: swarm_resources engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.swarm_resources TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: swarm_robots engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.swarm_robots TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: swarm_tasks engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.swarm_tasks TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: sync_control_audit_events engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -16547,6 +17022,48 @@ CREATE POLICY engram_context_guard ON engram.site_event_local_policy AS RESTRICT
 --
 
 CREATE POLICY engram_context_guard ON engram.sites AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: swarm_mission_history engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.swarm_mission_history AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: swarm_missions engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.swarm_missions AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: swarm_operations engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.swarm_operations AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: swarm_resources engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.swarm_resources AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: swarm_robots engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.swarm_robots AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: swarm_tasks engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.swarm_tasks AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -17208,6 +17725,48 @@ CREATE POLICY engram_readonly_operation ON engram.sites FOR SELECT TO engram_rea
 
 
 --
+-- Name: swarm_mission_history engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.swarm_mission_history FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: swarm_missions engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.swarm_missions FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: swarm_operations engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.swarm_operations FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: swarm_resources engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.swarm_resources FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: swarm_robots engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.swarm_robots FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: swarm_tasks engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.swarm_tasks FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: sync_control_audit_events engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -17712,6 +18271,42 @@ ALTER TABLE engram.site_event_local_policy ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.sites ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: swarm_mission_history; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.swarm_mission_history ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: swarm_missions; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.swarm_missions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: swarm_operations; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.swarm_operations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: swarm_resources; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.swarm_resources ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: swarm_robots; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.swarm_robots ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: swarm_tasks; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.swarm_tasks ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: actors sync_control_admit_owner_actor_read; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -18176,6 +18771,13 @@ REVOKE ALL ON FUNCTION engram.prepare_claim_record_time() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION engram.prevent_claim_edge_cycle() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION protect_swarm_mission_definition(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.protect_swarm_mission_definition() FROM PUBLIC;
 
 
 --
@@ -19762,6 +20364,48 @@ GRANT SELECT ON TABLE engram.site_event_local_policy TO engram_consent_receiver;
 
 GRANT SELECT ON TABLE engram.sites TO engram_app;
 GRANT SELECT ON TABLE engram.sites TO engram_readonly;
+
+
+--
+-- Name: TABLE swarm_mission_history; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.swarm_mission_history TO engram_app;
+
+
+--
+-- Name: TABLE swarm_missions; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE engram.swarm_missions TO engram_app;
+
+
+--
+-- Name: TABLE swarm_operations; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.swarm_operations TO engram_app;
+
+
+--
+-- Name: TABLE swarm_resources; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE engram.swarm_resources TO engram_app;
+
+
+--
+-- Name: TABLE swarm_robots; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE engram.swarm_robots TO engram_app;
+
+
+--
+-- Name: TABLE swarm_tasks; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE engram.swarm_tasks TO engram_app;
 
 
 --
