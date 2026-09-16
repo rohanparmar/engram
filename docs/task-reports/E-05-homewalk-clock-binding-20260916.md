@@ -29,7 +29,7 @@ wire, preserves exact bytes, verifies matching tuples/receipts and performs
 checked integer interpolation with conservative uncertainty propagation. The
 closed capture correspondence preserves both the iPhone `clock:` namespace and
 native canonical clock identity; a declared match does not establish accuracy.
-The [clock contract](../../specs/homewalk-demo/v1/native-clock-binding.md) records
+The clock contract at `specs/homewalk-demo/v1/native-clock-binding.md` records
 the exact interface, schemas, ceilings, errors and additional conservative gates.
 
 The actual retained measurement owner previously compared selected MCAP log
@@ -94,6 +94,42 @@ development runs do not attest a clean source commit.
 Clean-source root gates and independent Standards/Spec reviews are pending in
 this checkpoint. No earlier branch's root results are used to claim this change
 passed.
+
+The first clean checkpoint `6049243b855b2d1e1e5ef6352ec47d31f833a59e` passed
+`25-root-fmt-6049243b` with unchanged source (4.339 seconds).
+`26-root-lint-6049243b` failed the strict MkDocs cross-tree link in this report;
+the link was changed to an exact repository path. That lint run is not a pass.
+
+### Standards review at 6049243b
+
+One P2 finding: the invalid-time early return could retain `OBSERVATION_FRESH`
+without a source-to-UTC correlation. One nonblocking duplication heuristic:
+capture digest validation repeated the existing lowercase-hex checker. The fix
+maps the numerical freshness result to UNKNOWN before either return and reuses
+the existing hex validator. DCO, privacy, provenance and generated-code bounds
+had no other reported hard violations. Root delivery evidence remains separate.
+
+### Spec review at 6049243b
+
+Two P2 findings: the same invalid-time freshness branch and missing native
+wall-label/leap/domain semantic checks. Both are corrected. The reviewer also
+recommended a conservative Engram-only consistency check: a total anchor bound
+must cover the scaled source error when mapping expands time. This restriction
+is implemented and named separately from native requirements and empirical proof.
+No scope creep was found; the whole-goal observation-owner delta stays open.
+
+Initial totals: Standards 1 P2 plus 1 heuristic; Spec 2 P2. These are separate
+axes, not three distinct implementation bugs. Final-delta review is pending.
+
+`27-expired-clock-epoch-red` reproduced the early-return defect through actual
+admission and PostgreSQL. `28-native-clock-review-red` produced sixteen passes
+and the two intended wall-label/expanded-anchor failures. With the fixes,
+`29-native-clock-review-green` passed eighteen clock, nine header and sixteen
+inventory cases (43 total, 5.232 seconds). Exact original header behavior is
+unchanged; only the new native decoder enforces native wall-label semantics.
+`30-expired-clock-epoch-green` passed all four actual database/Inspector cases
+including the expired-measurement regression (29.313 seconds).
+`31-format-development` passed in 4.575 seconds.
 
 Root gate commands use the existing pinned environment:
 

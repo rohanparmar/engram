@@ -721,3 +721,76 @@ fn capture_correspondence_rejects_duplicate_fields_and_oversized_input() {
         );
     }
 }
+
+fn wall_mapping(label: Option<&str>, leap: bool) -> Vec<u8> {
+    let mut fields = mapping_fields();
+    fields[2] = integer(3, 3);
+    fields.push(text(7, CLOCK));
+    for (index, ticks, session) in [(5, 2_000, 500_000_000), (6, 3_000, 1_500_000_000)] {
+        let mut source = source_fields(ticks, Some(100));
+        source[1] = integer(2, 3);
+        if let Some(label) = label {
+            source.push(text(10, label));
+        }
+        source.push(integer(11, u64::from(leap)));
+        fields[index] = bytes(
+            6,
+            &[
+                bytes(1, &source.concat()),
+                integer(2, session * 2),
+                integer(3, 3_000),
+            ]
+            .concat(),
+        );
+    }
+    fields.concat()
+}
+
+#[test]
+fn native_wall_labels_and_leap_flags_must_match_the_clock_domain() {
+    let wire = mapping();
+    let mapping = decode_native_clock_mapping(&wire, wire.len()).unwrap();
+    for field in [text(10, "2016-12-31T23:59:59Z"), integer(11, 1)] {
+        let original = [source(2_250, Some(0)), field].concat();
+        assert_eq!(
+            mapping.map_source(&original, 10_000).err(),
+            Some(NativeClockError::InvalidWire)
+        );
+    }
+    for (label, leap) in [
+        (None, false),
+        (None, true),
+        (Some("2016-12-31T23:59:59Z"), true),
+        (Some("2016-12-31T23:59:60+00:00"), true),
+    ] {
+        let wire = wall_mapping(label, leap);
+        assert_eq!(
+            decode_native_clock_mapping(&wire, wire.len()).err(),
+            Some(NativeClockError::InvalidWire)
+        );
+    }
+    for (label, leap) in [
+        ("2016-12-31T23:59:59Z", false),
+        ("2016-12-31T23:59:60.123Z", true),
+    ] {
+        let wire = wall_mapping(Some(label), leap);
+        assert!(decode_native_clock_mapping(&wire, wire.len()).is_ok());
+    }
+}
+
+#[test]
+fn expanded_anchor_source_error_must_fit_the_declared_total_session_bound() {
+    let mut fields = mapping_fields();
+    fields[5] = bytes(6, &anchor(2_000, 500_000_000, 199));
+    fields[6] = bytes(6, &anchor(3_000, 2_500_000_000, 200));
+    let wire = fields.concat();
+    // A twofold mapping turns the declared 100 ns source error into at least
+    // 200 session ns. The first total anchor bound cannot discard that error.
+    assert_eq!(
+        decode_native_clock_mapping(&wire, wire.len()).err(),
+        Some(NativeClockError::InvalidAnchors)
+    );
+    fields[5] = bytes(6, &anchor(2_000, 500_000_000, 200));
+    let wire = fields.concat();
+    assert!(decode_native_clock_mapping(&wire, wire.len()).is_ok());
+}

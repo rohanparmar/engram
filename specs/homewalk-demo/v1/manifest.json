@@ -358,7 +358,7 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_app_inventory/validation.rs",
-      "sha256": "11fa95a75b834c9660382134ec800fcef8e23fd15e45eabce61d2e015e078f36"
+      "sha256": "d32adc173209cc7547f84b5d695c177a34388898907ffc33787103fb34a8a33c"
     },
     {
       "path": "crates/engram-core/src/homewalk_app_inventory/wire.rs",
@@ -410,11 +410,11 @@
     },
     {
       "path": "crates/engram-core/src/homewalk_native_clock.rs",
-      "sha256": "31375ea4d49ce9fc3df4525f6d3691d2b7503d39dd8851ec5fe10b7f58ef27da"
+      "sha256": "2a65edc36d0e6f561b45025e22abf5fa5eefef16eed4e7e5901880a195e20cae"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_clock/capture.rs",
-      "sha256": "0fd8c90e8ec687615ea49ddf3759cf7fa05c22338926f9e72c590f3b4f783ee3"
+      "sha256": "ea62dd712162ab778908f7dc70150247bfe0bdff6a4f7435a9a0515a89e9288d"
     },
     {
       "path": "crates/engram-core/src/homewalk_native_consent.rs",
@@ -558,7 +558,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_clock.rs",
-      "sha256": "f4d5f6ccdd2f1fb2c660d9c3d39844ef9b5ff5ef52c3902b27e357ac4d0a83a7"
+      "sha256": "68008dae927bd3b44e9d7cbafccc688700ac199fa3f59f636fd6132530301765"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_composition.rs",
@@ -2350,7 +2350,7 @@
     },
     {
       "path": "specs/homewalk-demo/v1/native-clock-binding.md",
-      "sha256": "358b2f90ba16641a643acacaacfcd1ce9ab68936bb330a085351dfc94def142d"
+      "sha256": "facef36f444e2258db6ec4e9eaa7c23b2392a8b91c09a11f1ebc0d9eb99369cb"
     },
     {
       "path": "specs/homewalk-demo/v1/native-consent-corpus.md",

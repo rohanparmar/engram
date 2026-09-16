@@ -7,7 +7,10 @@ use super::{
     decode_native_clock_mapping, finite, normalize_ticks, Error, NativeClockMapping,
     NativeMappedTime, Source, MAXIMUM_BYTES,
 };
-use crate::homewalk_app_inventory::{validation::clock_id, AppTopicHeader};
+use crate::homewalk_app_inventory::{
+    validation::{clock_id, hex as is_hex},
+    AppTopicHeader,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -64,7 +67,7 @@ impl<'a> NativeCaptureClock<'a> {
         let capture_segment = decimal(&correspondence.capture_segment_id)?;
         if capture_segment == 0
             || !clock_id(&correspondence.capture_clock_id)
-            || !digest(&correspondence.capture_mapping_receipt_sha256)
+            || !is_hex(&correspondence.capture_mapping_receipt_sha256, 64)
         {
             return Err(Error::InvalidWire);
         }
@@ -165,12 +168,6 @@ fn decimal(value: &str) -> Result<u64, Error> {
         return Err(Error::InvalidWire);
     }
     value.parse().map_err(|_| Error::InvalidWire)
-}
-fn digest(value: &str) -> bool {
-    value.len() == 64
-        && value
-            .bytes()
-            .all(|value| value.is_ascii_digit() || (b'a'..=b'f').contains(&value))
 }
 fn hex(bytes: &[u8; 32]) -> String {
     use std::fmt::Write;

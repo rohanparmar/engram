@@ -48,10 +48,14 @@ clock, segment, timescale and wrap modulus. Source coordinates and session
 coordinates strictly increase. Wrapped ticks use checked integer arithmetic;
 no wrap modulus means a zero wrap count. Wall-source maps require the native
 correlated monotonic clock field; that field does not establish a UTC epoch.
+Wall-source timestamps require a valid RFC3339 label; a true leap flag requires
+a leap-second label with the native `Z` suffix. Other domains forbid a wall
+label or true leap flag. These checks apply to both anchors and mapped samples.
 
 Every anchor's source uncertainty and total anchor uncertainty must be explicitly
 present, finite, and consistent with the total covering at least the declared
-source uncertainty. This structural lower-bound check does not prove that the
+source uncertainty, including its upward scaling when the map expands time.
+This additional Engram structural lower-bound check does not prove that the
 total covers every real source of error. Missing uncertainty and the uint64
 maximum sentinel remain unknown/unbounded, distinct from an explicit zero.
 

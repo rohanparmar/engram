@@ -60,25 +60,27 @@ pub(super) fn evaluate(
             .ok_or(Error::InvalidEnvelope)?,
     )?;
     let time = validate_time(valid, at);
-    let clock = validate_observation(
+    let numeric_clock = validate_observation(
         measured,
         at,
         measurement.clock_uncertainty_ns,
         Some(profile.clock.maximum_uncertainty_ns),
         Some(profile.frame.maximum_age_ns),
     );
-    let mut reasons = vec![time];
-    if time != Reason::TimeWithinInterval || clock != Reason::ObservationFresh {
-        reasons.push(clock);
-        reasons.push(Reason::GeometryInputUnavailable);
-        return Ok(reasons);
-    }
     // Numerical limits and an admitted SERVICE's UTC assertion cannot bind the
     // selected acquisition clock to that epoch. MCAP log time may be session or
     // another source domain. Equality of raw numbers proves no correspondence.
     // Keep this missing input explicit until an actual source-to-UTC owner is
     // composed here; source-to-session arithmetic alone cannot satisfy it.
-    reasons.push(Reason::ClockInputUnavailable);
+    let clock = match numeric_clock {
+        Reason::ObservationFresh => Reason::ClockInputUnavailable,
+        other => other,
+    };
+    let mut reasons = vec![time, clock];
+    if time != Reason::TimeWithinInterval || numeric_clock != Reason::ObservationFresh {
+        reasons.push(Reason::GeometryInputUnavailable);
+        return Ok(reasons);
+    }
     // This remains a separate check of declared geometry, not an observation.
     reasons.push(geometry(candidate, measurement, profile, valid)?);
     Ok(reasons)

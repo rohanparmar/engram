@@ -70,7 +70,7 @@ fn check(valid: bool) -> Result<(), Error> {
         Err(Error::InvalidInventory)
     }
 }
-pub(super) fn hex(text: &str, length: usize) -> bool {
+pub(crate) fn hex(text: &str, length: usize) -> bool {
     text.len() == length
         && text
             .bytes()

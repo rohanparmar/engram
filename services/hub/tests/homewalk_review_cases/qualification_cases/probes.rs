@@ -216,6 +216,13 @@ pub(super) async fn check_measurements(
     let mut value = original.clone();
     value.measured_at.as_mut().unwrap().nanos = 100;
     cases.push((value, Reason::ClockInputUnavailable));
+    let mut expired = original.clone();
+    expired.measured_at.as_mut().unwrap().nanos = 100;
+    expired.measurement_valid_time.as_mut().unwrap().end = Some(prost_types::Timestamp {
+        seconds: 1_700_000_000,
+        nanos: 101,
+    });
+    cases.push((expired, Reason::ClockInputUnavailable));
     let mut value = original.clone();
     value.measured_at.as_mut().unwrap().nanos = 102;
     cases.push((value, Reason::ObservationInFuture));
@@ -262,6 +269,9 @@ pub(super) async fn check_measurements(
             report.candidates()[0].reasons().contains(&expected),
             "missing {expected:?}"
         );
+        assert!(!report.candidates()[0]
+            .reasons()
+            .contains(&Reason::ObservationFresh));
         let mut ambiguous = request.clone();
         ambiguous
             .import_request

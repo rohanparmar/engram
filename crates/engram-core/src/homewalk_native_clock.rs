@@ -185,6 +185,22 @@ pub fn decode_native_clock_mapping(
     {
         return Err(Error::InvalidAnchors);
     }
+    let source_span = anchors[1].source.normalized_ticks - anchors[0].source.normalized_ticks;
+    let session_span = i128::from(anchors[1].session_ns) - i128::from(anchors[0].session_ns);
+    for anchor in &anchors {
+        // Engram's declared total anchor bound must also cover expansion of
+        // the explicitly retained source error into session coordinates.
+        if anchor.uncertainty
+            < mapped_uncertainty(
+                finite(anchor.source.uncertainty)?,
+                anchor.source.ticks_per_second,
+                source_span,
+                session_span,
+            )?
+        {
+            return Err(Error::InvalidAnchors);
+        }
+    }
     Ok(NativeClockMapping {
         wire,
         sha256: Sha256::digest(wire).into(),
@@ -301,19 +317,15 @@ impl NativeClockMapping<'_> {
             .map_err(|_| Error::ArithmeticOverflow)?;
         // Preserve the native bound, and do not understate uncertainty if a map
         // expands time. Integer ceiling avoids float precision or rounding down.
-        let scaled_numerator = ticks_uncertainty
-            .checked_mul(session_span)
-            .ok_or(Error::ArithmeticOverflow)?;
-        let scaled_denominator = source_span
-            .checked_mul(1_000_000_000)
-            .ok_or(Error::ArithmeticOverflow)?;
-        let scaled = scaled_numerator / scaled_denominator
-            + i128::from(scaled_numerator % scaled_denominator != 0);
-        let uncertainty_ns = uncertainty
-            .max(u64::try_from(scaled).map_err(|_| Error::ArithmeticOverflow)?)
-            .checked_add(first.uncertainty.max(second.uncertainty))
-            .and_then(|value| value.checked_add(1))
-            .ok_or(Error::ArithmeticOverflow)?;
+        let uncertainty_ns = mapped_uncertainty(
+            uncertainty,
+            source.ticks_per_second,
+            source_span,
+            session_span,
+        )?
+        .checked_add(first.uncertainty.max(second.uncertainty))
+        .and_then(|value| value.checked_add(1))
+        .ok_or(Error::ArithmeticOverflow)?;
         finite(Some(uncertainty_ns))?;
         if uncertainty_ns > maximum_uncertainty_ns {
             return Err(Error::UncertaintyExceeded);
@@ -326,6 +338,23 @@ impl NativeClockMapping<'_> {
             correspondence_sha256: None,
         })
     }
+}
+
+fn mapped_uncertainty(
+    uncertainty: u64,
+    ticks_per_second: u64,
+    source_span: i128,
+    session_span: i128,
+) -> Result<u64, Error> {
+    let numerator = i128::from(uncertainty)
+        .checked_mul(i128::from(ticks_per_second))
+        .and_then(|value| value.checked_mul(session_span))
+        .ok_or(Error::ArithmeticOverflow)?;
+    let denominator = source_span
+        .checked_mul(1_000_000_000)
+        .ok_or(Error::ArithmeticOverflow)?;
+    let scaled = numerator / denominator + i128::from(numerator % denominator != 0);
+    Ok(uncertainty.max(u64::try_from(scaled).map_err(|_| Error::ArithmeticOverflow)?))
 }
 
 fn budget(wire: &[u8], maximum: usize) -> Result<(), Error> {
@@ -372,14 +401,23 @@ fn source(wire: &[u8]) -> Result<Source<'_>, Error> {
     let ticks_per_second = fields.integer(6)?;
     let modulus = fields.optional_integer(7);
     let wraps = fields.optional_integer(8).unwrap_or(0);
+    let leap = fields.optional_integer(11).unwrap_or(0);
+    let label = fields.optional_text(10)?;
     if !(1..=8).contains(&domain)
         || ticks_per_second == 0
-        || fields.optional_integer(11).unwrap_or(0) > 1
+        || leap > 1
+        || (domain == 3) != label.is_some()
+        || (domain != 3 && leap != 0)
     {
         return Err(Error::InvalidWire);
     }
-    if let Some(label) = fields.optional_text(10)? {
-        chrono::DateTime::parse_from_rfc3339(label).map_err(|_| Error::InvalidWire)?;
+    if let Some(label) = label {
+        let parsed = chrono::DateTime::parse_from_rfc3339(label).map_err(|_| Error::InvalidWire)?;
+        // A parsed RFC3339 leap second has subsecond nanoseconds >= 1e9.
+        // The native leap-label profile additionally requires the UTC Z suffix.
+        if leap == 1 && (!label.ends_with('Z') || parsed.timestamp_subsec_nanos() < 1_000_000_000) {
+            return Err(Error::InvalidWire);
+        }
     }
     let normalized_ticks = normalize_ticks(ticks, modulus, wraps)?;
     Ok(Source {
