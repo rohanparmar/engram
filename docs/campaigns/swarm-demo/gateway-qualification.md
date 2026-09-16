@@ -234,3 +234,43 @@ and the installed 3.13.0 native API define the export.
 EXTRA's rollback-journal directory synchronization;
 [fullfsync](https://www.sqlite.org/pragma.html#pragma_fullfsync) describes the
 macOS-specific flush request. No physical power-loss test was performed.
+
+## Report-production clocks — draft28 follow-up
+
+This bounded follow-up starts at `5260a3c9`, the local cherry-pick of coordinator
+draft28 `927a4e8f`. Descriptor `0028-swarm-report-clock.binpb` has SHA-256
+`e9159b04002dab4567d19ce5bddee7659d2c08e9ce20a49d197acd9226a4f88e`.
+Only the gateway producer, focused tests, this qualification and the ledger
+change; the coordinator generated the additive wire fields separately.
+
+`NativeOwner.publish` observes `time.time_ns()` and the authenticated Hello
+boot-relative monotonic clock once, before constructing the durable report and
+terminal cut. `produced_at` is uncalibrated host UTC at report production;
+it is neither exact actuation UTC nor a conversion from simulation ticks.
+No calibration bound or synthetic/clamped timestamp is introduced. The cut
+preimage and retained report carry these same observations. Reconcile and exact
+Execute retries return original bytes, including original STARTED observations.
+Older reports are never backfilled with invented production times.
+
+Every newly produced report identifies its actual producer boot. Following an
+actual host death, the added UNKNOWN report has the new boot and its monotonic
+epoch; prior reports remain byte-identical under their old boot. Monotonic
+values are comparable only within one boot. The initial canonical owner profile
+must reject a boot mismatch, missing clock fields or reversed clock observations
+while retaining existing facts and reservations. No old effect is replayed,
+no new world is initialized, and no whole-stack recovery is claimed.
+
+Receipts 28–29 retain the native missing-clock RED and GREEN; 30–31 retain the
+actual SIGKILL/restart boot-lineage RED and GREEN. Receipt 32 passes all 17 gateway
+tests in 22.494 seconds, including positive strictly ordered monotonic observations
+across two overlapping execution IDs, same-host UTC before/after bounds,
+exact history retries and matching clock fields in the terminal cut preimage.
+Those local before/after checks are test observations, not clock calibration.
+Receipts 33–34 pass scoped Ruff lint and formatting. No source changes occurred
+during those full focused checks.
+
+Local Standards/Spec review of the follow-up against `5260a3c9` found no further
+defect in the assigned producer seam. This implementing-agent review does not
+replace the parent's independent review. Canonical admission/reversal and Outcome
+lineage tests belong to the owner lane. Root fmt/lint/test, G1 and LIVE acceptance
+remain coordinator-owned and unclaimed here; no controller/profile/recipe changed.

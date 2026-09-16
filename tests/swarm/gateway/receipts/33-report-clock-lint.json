@@ -1,0 +1,24 @@
+{
+  "command": [
+    ".venv/bin/ruff",
+    "check",
+    "python/engram_swarm/sim/gateway_state.py",
+    "tests/swarm/gateway/test_transport.py"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "python:gen/python"
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 0.037064,
+  "stdout": "All checks passed!\n",
+  "stderr": "",
+  "source_sha256": {
+    "python/engram_swarm/sim/gateway_state.py": "fbd48c0fedeac78076c8b50bddb2f26feaf947fec168ac8dafa000ec8db3eb2d",
+    "python/engram_swarm/sim/transport.py": "5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367",
+    "tests/swarm/gateway/test_transport.py": "b7b39fffd38b3e1f4f86a68d3cff8fa9edb639536583fb5273216cc65df8c793",
+    "proto/engram/demo/v1/swarm.proto": "b8470d14c19da7b79ed316556db5a3d4ad23dd226121d2014368566117d2a1db",
+    "proto/compatibility/draft-baselines/0028-swarm-report-clock.binpb": "e9159b04002dab4567d19ce5bddee7659d2c08e9ce20a49d197acd9226a4f88e"
+  }
+}
