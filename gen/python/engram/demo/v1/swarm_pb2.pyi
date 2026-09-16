@@ -489,3 +489,139 @@ class IntentReceipt(_message.Message):
     decision_id: bytes
     error: Error
     def __init__(self, idempotency_key: _Optional[str] = ..., intent_sha256: _Optional[bytes] = ..., mission_id: _Optional[bytes] = ..., revisions: _Optional[_Iterable[_Union[AggregateRevision, _Mapping]]] = ..., event_cursor: _Optional[int] = ..., execution_id: _Optional[bytes] = ..., decision_id: _Optional[bytes] = ..., error: _Optional[_Union[Error, _Mapping]] = ...) -> None: ...
+
+class MissionHistoryEvent(_message.Message):
+    __slots__ = ("schema_version", "scope", "actor_id", "coordinator_generation", "idempotency_key", "request_sha256", "created", "assigned", "supervisor_replaced", "mission_sequence")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
+    COORDINATOR_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    IDEMPOTENCY_KEY_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_SHA256_FIELD_NUMBER: _ClassVar[int]
+    CREATED_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNED_FIELD_NUMBER: _ClassVar[int]
+    SUPERVISOR_REPLACED_FIELD_NUMBER: _ClassVar[int]
+    MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    actor_id: bytes
+    coordinator_generation: int
+    idempotency_key: str
+    request_sha256: bytes
+    created: MissionCreated
+    assigned: TaskAssigned
+    supervisor_replaced: SupervisorReplaced
+    mission_sequence: int
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., actor_id: _Optional[bytes] = ..., coordinator_generation: _Optional[int] = ..., idempotency_key: _Optional[str] = ..., request_sha256: _Optional[bytes] = ..., created: _Optional[_Union[MissionCreated, _Mapping]] = ..., assigned: _Optional[_Union[TaskAssigned, _Mapping]] = ..., supervisor_replaced: _Optional[_Union[SupervisorReplaced, _Mapping]] = ..., mission_sequence: _Optional[int] = ...) -> None: ...
+
+class MissionCreated(_message.Message):
+    __slots__ = ("goal_sha256", "design_sha256", "scene_sha256", "profile_sha256", "operator_actor_id", "supervisor_actor_id", "tasks", "robot_ids", "evidence_class")
+    GOAL_SHA256_FIELD_NUMBER: _ClassVar[int]
+    DESIGN_SHA256_FIELD_NUMBER: _ClassVar[int]
+    SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    OPERATOR_ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
+    SUPERVISOR_ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
+    TASKS_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_IDS_FIELD_NUMBER: _ClassVar[int]
+    EVIDENCE_CLASS_FIELD_NUMBER: _ClassVar[int]
+    goal_sha256: bytes
+    design_sha256: bytes
+    scene_sha256: bytes
+    profile_sha256: bytes
+    operator_actor_id: bytes
+    supervisor_actor_id: bytes
+    tasks: _containers.RepeatedCompositeFieldContainer[MissionTaskDefinition]
+    robot_ids: _containers.RepeatedScalarFieldContainer[bytes]
+    evidence_class: str
+    def __init__(self, goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., scene_sha256: _Optional[bytes] = ..., profile_sha256: _Optional[bytes] = ..., operator_actor_id: _Optional[bytes] = ..., supervisor_actor_id: _Optional[bytes] = ..., tasks: _Optional[_Iterable[_Union[MissionTaskDefinition, _Mapping]]] = ..., robot_ids: _Optional[_Iterable[bytes]] = ..., evidence_class: _Optional[str] = ...) -> None: ...
+
+class MissionTaskDefinition(_message.Message):
+    __slots__ = ("task_name", "resources")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    RESOURCES_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    resources: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, task_name: _Optional[str] = ..., resources: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class TaskAssigned(_message.Message):
+    __slots__ = ("task_name", "robot_id", "previous_task_revision", "previous_robot_revision", "assignment_fence", "resources")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    PREVIOUS_TASK_REVISION_FIELD_NUMBER: _ClassVar[int]
+    PREVIOUS_ROBOT_REVISION_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNMENT_FENCE_FIELD_NUMBER: _ClassVar[int]
+    RESOURCES_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    robot_id: bytes
+    previous_task_revision: int
+    previous_robot_revision: int
+    assignment_fence: int
+    resources: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., previous_task_revision: _Optional[int] = ..., previous_robot_revision: _Optional[int] = ..., assignment_fence: _Optional[int] = ..., resources: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class SupervisorReplaced(_message.Message):
+    __slots__ = ("supervisor_actor_id", "previous_generation")
+    SUPERVISOR_ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
+    PREVIOUS_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    supervisor_actor_id: bytes
+    previous_generation: int
+    def __init__(self, supervisor_actor_id: _Optional[bytes] = ..., previous_generation: _Optional[int] = ...) -> None: ...
+
+class PresentationBody(_message.Message):
+    __slots__ = ("body_name", "pose")
+    BODY_NAME_FIELD_NUMBER: _ClassVar[int]
+    POSE_FIELD_NUMBER: _ClassVar[int]
+    body_name: str
+    pose: Pose
+    def __init__(self, body_name: _Optional[str] = ..., pose: _Optional[_Union[Pose, _Mapping]] = ...) -> None: ...
+
+class PresentationEvent(_message.Message):
+    __slots__ = ("cursor", "kind", "summary", "subject_name")
+    CURSOR_FIELD_NUMBER: _ClassVar[int]
+    KIND_FIELD_NUMBER: _ClassVar[int]
+    SUMMARY_FIELD_NUMBER: _ClassVar[int]
+    SUBJECT_NAME_FIELD_NUMBER: _ClassVar[int]
+    cursor: int
+    kind: str
+    summary: str
+    subject_name: str
+    def __init__(self, cursor: _Optional[int] = ..., kind: _Optional[str] = ..., summary: _Optional[str] = ..., subject_name: _Optional[str] = ...) -> None: ...
+
+class PresentationSnapshot(_message.Message):
+    __slots__ = ("schema_version", "scope", "time", "mode", "scene_sha256", "cursor", "bodies", "mission_phase", "simulated_body_count", "active_robot_count", "parked_robot_count", "logical_agent_count", "active_model_calls", "source_kind", "energy_multiplier", "wear_multiplier", "events")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    TIME_FIELD_NUMBER: _ClassVar[int]
+    MODE_FIELD_NUMBER: _ClassVar[int]
+    SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    CURSOR_FIELD_NUMBER: _ClassVar[int]
+    BODIES_FIELD_NUMBER: _ClassVar[int]
+    MISSION_PHASE_FIELD_NUMBER: _ClassVar[int]
+    SIMULATED_BODY_COUNT_FIELD_NUMBER: _ClassVar[int]
+    ACTIVE_ROBOT_COUNT_FIELD_NUMBER: _ClassVar[int]
+    PARKED_ROBOT_COUNT_FIELD_NUMBER: _ClassVar[int]
+    LOGICAL_AGENT_COUNT_FIELD_NUMBER: _ClassVar[int]
+    ACTIVE_MODEL_CALLS_FIELD_NUMBER: _ClassVar[int]
+    SOURCE_KIND_FIELD_NUMBER: _ClassVar[int]
+    ENERGY_MULTIPLIER_FIELD_NUMBER: _ClassVar[int]
+    WEAR_MULTIPLIER_FIELD_NUMBER: _ClassVar[int]
+    EVENTS_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    time: SimulationTime
+    mode: RunMode
+    scene_sha256: bytes
+    cursor: int
+    bodies: _containers.RepeatedCompositeFieldContainer[PresentationBody]
+    mission_phase: MissionPhase
+    simulated_body_count: int
+    active_robot_count: int
+    parked_robot_count: int
+    logical_agent_count: int
+    active_model_calls: int
+    source_kind: SourceKind
+    energy_multiplier: float
+    wear_multiplier: float
+    events: _containers.RepeatedCompositeFieldContainer[PresentationEvent]
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., time: _Optional[_Union[SimulationTime, _Mapping]] = ..., mode: _Optional[_Union[RunMode, str]] = ..., scene_sha256: _Optional[bytes] = ..., cursor: _Optional[int] = ..., bodies: _Optional[_Iterable[_Union[PresentationBody, _Mapping]]] = ..., mission_phase: _Optional[_Union[MissionPhase, str]] = ..., simulated_body_count: _Optional[int] = ..., active_robot_count: _Optional[int] = ..., parked_robot_count: _Optional[int] = ..., logical_agent_count: _Optional[int] = ..., active_model_calls: _Optional[int] = ..., source_kind: _Optional[_Union[SourceKind, str]] = ..., energy_multiplier: _Optional[float] = ..., wear_multiplier: _Optional[float] = ..., events: _Optional[_Iterable[_Union[PresentationEvent, _Mapping]]] = ...) -> None: ...

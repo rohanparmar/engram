@@ -26,11 +26,35 @@ REQUIRED = {
     "Scope": ["tenantId", "siteId", "missionId", "runId", "purpose"],
     "IntentReceipt": ["idempotencyKey", "intentSha256", "missionId"],
     "Error": ["code", "correlationId", "reason"],
+    "MissionHistoryEvent": [
+        "schemaVersion",
+        "scope",
+        "actorId",
+        "coordinatorGeneration",
+        "idempotencyKey",
+        "requestSha256",
+        "missionSequence",
+    ],
+    "PresentationSnapshot": [
+        "schemaVersion",
+        "scope",
+        "time",
+        "mode",
+        "sceneSha256",
+        "missionPhase",
+        "sourceKind",
+        "energyMultiplier",
+        "wearMultiplier",
+    ],
+    "PresentationBody": ["bodyName", "pose"],
+    "PresentationEvent": ["kind", "summary"],
 }
 VERSIONS = {
     "WorkerIntent": "engram.swarm-demo/intent.v1",
     "SkillCommand": "engram.swarm-demo/command.v1",
     "RobotObservation": "engram.swarm-demo/observation.v1",
+    "MissionHistoryEvent": "swarm-mission-history-v1",
+    "PresentationSnapshot": "engram.swarm-demo/presentation.v1",
 }
 
 
