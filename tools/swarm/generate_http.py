@@ -25,6 +25,8 @@ SERVER_ONLY_MESSAGES = {
     "SimulationExecutionProfile",
     "SimulationResourceFence",
     "SimulationDecisionSnapshot",
+    "SimulationCedarPolicy",
+    "SimulationCedarEvaluation",
     "SimulationExecutionRequested",
     "SimulationExecutionReported",
     "SimulationExecutionVerified",

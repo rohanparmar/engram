@@ -503,7 +503,7 @@ pub struct MissionExecutionEvent {
     pub request_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag="7")]
     pub mission_sequence: u64,
-    #[prost(oneof="mission_execution_event::Operation", tags="8, 9, 10, 11")]
+    #[prost(oneof="mission_execution_event::Operation", tags="8, 9, 10, 11, 12")]
     pub operation: ::core::option::Option<mission_execution_event::Operation>,
 }
 /// Nested message and enum types in `MissionExecutionEvent`.
@@ -518,6 +518,8 @@ pub mod mission_execution_event {
         Reported(super::SimulationExecutionReported),
         #[prost(message, tag="11")]
         Verified(super::SimulationExecutionVerified),
+        #[prost(message, tag="12")]
+        PolicyConfigured(super::SimulationCedarPolicy),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -646,7 +648,7 @@ pub struct SimulationDecisionSnapshot {
     pub gateway_monotonic_ns: u64,
     #[prost(uint64, tag="13")]
     pub expires_monotonic_ns: u64,
-    /// Explicit local deterministic profile; not calibrated MemTrust/Cedar output.
+    /// Selected memory-independent Decision reducer; not a Cedar policy receipt.
     #[prost(string, tag="14")]
     pub policy_logic_version: ::prost::alloc::string::String,
     #[prost(bytes="vec", tag="15")]
@@ -654,6 +656,63 @@ pub struct SimulationDecisionSnapshot {
     /// Gateway-observed current cut; verification must observe a later effect.
     #[prost(uint64, tag="16")]
     pub run_tick: u64,
+    #[prost(message, optional, tag="17")]
+    pub policy_evaluation: ::core::option::Option<SimulationCedarEvaluation>,
+}
+/// Operator-admitted immutable simulation policy. Never supplied by a model.
+/// No implicit default or operative activation from the presence of this message.
+/// Bundle identity is SHA256 of the complete deterministic known message bytes.
+/// The owner checks exact profile binding, supported versions and next epoch.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationCedarPolicy {
+    /// engram.swarm-demo/cedar-policy.v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    /// positive, advances exactly once per admitted update
+    #[prost(uint64, tag="2")]
+    pub policy_epoch: u64,
+    /// exactly 32 bytes
+    #[prost(bytes="vec", tag="3")]
+    pub execution_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// original UTF-8 JSON bytes, at most 16 KiB
+    #[prost(bytes="vec", tag="4")]
+    pub cedar_schema_json: ::prost::alloc::vec::Vec<u8>,
+    /// original UTF-8 text, at most 64 KiB
+    #[prost(string, tag="5")]
+    pub cedar_policy_text: ::prost::alloc::string::String,
+    /// cedar-policy/4.12.0
+    #[prost(string, tag="6")]
+    pub engine_version: ::prost::alloc::string::String,
+    /// engram-simulation-cedar-context-v1
+    #[prost(string, tag="7")]
+    pub context_mapping_version: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub policy_name: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub policy_version: ::prost::alloc::string::String,
+}
+/// Actual deterministic evaluation retained with the canonical Decision.
+/// Parse, validation or evaluation errors cannot produce an operative ALLOW.
+/// The owner rechecks current policy and authority before releasing a command.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationCedarEvaluation {
+    #[prost(uint64, tag="1")]
+    pub policy_epoch: u64,
+    /// exactly 32 bytes, authenticates the policy fact
+    #[prost(bytes="vec", tag="2")]
+    pub policy_bundle_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Canonical server-built UTF-8 principal/action/resource/context JSON <=32 KiB.
+    /// No model fields, entity hierarchy, private simulator arrays or credentials.
+    #[prost(bytes="vec", tag="3")]
+    pub request_json: ::prost::alloc::vec::Vec<u8>,
+    /// SHA256 of the exact retained request_json bytes
+    #[prost(bytes="vec", tag="4")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="super::super::v1::EvaluationResult", tag="5")]
+    pub result: i32,
+    /// Sorted unique IDs; <=64 entries and <=128 UTF-8 bytes per entry.
+    #[prost(string, repeated, tag="6")]
+    pub reason_policy_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationExecutionRequested {

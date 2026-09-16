@@ -96,7 +96,10 @@
           "policyEpoch": "1",
           "expiresMonotonicNs": "9007199254740995",
           "durationNs": "30000000000",
-          "resources": ["robot.C1", "zone.staging-a"]
+          "resources": [
+            "robot.C1",
+            "zone.staging-a"
+          ]
         },
         "request": {
           "navigate": {
@@ -144,11 +147,148 @@
             "zM": 0.15,
             "qw": 1
           },
-          "speedMS": 1e-7,
+          "speedMS": 1e-07,
           "positionUncertaintyM": 0.001
         }
       },
       "sha256": "00f480f7717e1442a75c401254c35e2f9cade47e56bb0828d6e05e0ce003f609"
+    },
+    {
+      "name": "cedar-policy-configured",
+      "kind": "execution",
+      "json": {
+        "schemaVersion": "swarm-mission-execution-v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "actorId": "AZAAAAAAcACAAAAAAAAACg==",
+        "coordinatorGeneration": "1",
+        "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "missionSequence": "9007199254740993",
+        "idempotencyKey": "cedar-policy-configured",
+        "policyConfigured": {
+          "schemaVersion": "engram.swarm-demo/cedar-policy.v1",
+          "policyEpoch": "9007199254740993",
+          "executionProfileSha256": "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCws=",
+          "cedarSchemaJson": "eyJzeW50aGV0aWNfd2lyZV9vbmx5Ijp0cnVlfQ==",
+          "cedarPolicyText": "forbid(principal, action, resource);\n",
+          "engineVersion": "cedar-policy/4.12.0",
+          "contextMappingVersion": "engram-simulation-cedar-context-v1",
+          "policyName": "synthetic-wire-only",
+          "policyVersion": "1"
+        }
+      },
+      "sha256": "be7c6dc97be2629985b7ce359b50db07b5ce70d01a576cfc576c1570c89df257"
+    },
+    {
+      "name": "execution-policy-evaluated",
+      "kind": "execution",
+      "json": {
+        "schemaVersion": "swarm-mission-execution-v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "actorId": "AZAAAAAAcACAAAAAAAAACg==",
+        "coordinatorGeneration": "1",
+        "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "missionSequence": "9007199254740993",
+        "idempotencyKey": "execution-policy-evaluated",
+        "requested": {
+          "intent": {
+            "schemaVersion": "engram.swarm-demo/intent.v1",
+            "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+            "idempotencyKey": "navigate-first-001",
+            "expectedRevisions": [
+              {
+                "aggregate": "task.move-first",
+                "revision": "9007199254740993"
+              },
+              {
+                "aggregate": "robot.01900000-0000-7000-8000-000000000002",
+                "revision": "7"
+              }
+            ],
+            "skill": {
+              "taskName": "move-first",
+              "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+              "request": {
+                "navigate": {
+                  "destinationZone": "staging-a"
+                }
+              }
+            }
+          },
+          "proposal": {
+            "actionProposalId": "AZAAAAAAcACAAAAAAAAAMg==",
+            "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+            "taskId": "AZAAAAAAcACAAAAAAAAAMw==",
+            "skill": {
+              "skillInvocationId": "AZAAAAAAcACAAAAAAAAANA==",
+              "procedureId": "AZAAAAAAcACAAAAAAAAALQ==",
+              "procedureVersion": "simulation-v1",
+              "skillName": "navigate"
+            }
+          },
+          "decision": {
+            "decisionId": "AZAAAAAAcACAAAAAAAAAFQ==",
+            "actionProposalId": "AZAAAAAAcACAAAAAAAAAMg==",
+            "policyResult": "EVALUATION_RESULT_DENY",
+            "authorityResult": "EVALUATION_RESULT_DENY",
+            "memtrustResult": "EVALUATION_RESULT_ABSTAIN",
+            "finalDecision": "DECISION_DENY",
+            "reasonCodes": [
+              "SYNTHETIC_WIRE_DENIAL"
+            ],
+            "riskGroup": "RISK_GROUP_LOW",
+            "riskBudget": 1,
+            "riskUpperBound": 1,
+            "authorityEpoch": "9007199254740993"
+          },
+          "input": {
+            "executionProfileSha256": "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCws=",
+            "authenticatedActorId": "AZAAAAAAcACAAAAAAAAAKw==",
+            "taskName": "move-first",
+            "taskRevision": "9007199254740993",
+            "robotRevision": "7",
+            "assignmentFence": "7",
+            "resourceFences": [
+              {
+                "resourceName": "robot.C1",
+                "fence": "7"
+              }
+            ],
+            "manifestActivationGeneration": "9007199254740993",
+            "manifestSha256": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=",
+            "authorityGrantId": "AZAAAAAAcACAAAAAAAAAKg==",
+            "authorityEpoch": "9007199254740993",
+            "gatewayMonotonicNs": "9007199254740993",
+            "expiresMonotonicNs": "9007229254740993",
+            "policyLogicVersion": "synthetic-wire-only-v1",
+            "currentStateSha256": "DAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw=",
+            "runTick": "9007199254740993",
+            "policyEvaluation": {
+              "policyEpoch": "9007199254740993",
+              "policyBundleSha256": "DRskBPIV8hansaob1RqXbaAvtImxOe9Er0fKjsvA3mc=",
+              "requestJson": "eyJjb250ZXh0Ijp7InN5bnRoZXRpY193aXJlX29ubHkiOnRydWV9fQ==",
+              "requestSha256": "2O7ZDWe08zP3fFdR2Q+qcdUSpKLgFv7uH+laVKMy8ds=",
+              "result": "EVALUATION_RESULT_DENY",
+              "reasonPolicyIds": [
+                "policy0"
+              ]
+            }
+          },
+          "decisionInputBlake3": "DQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0="
+        }
+      },
+      "sha256": "dc8caa409dbef6c4c55c1c54ed3c03a793de5a4c09990f8fd679ae49ff515134"
     },
     {
       "name": "execution-report-clock",
@@ -216,10 +356,14 @@
           "tasks": [
             {
               "taskName": "move-first",
-              "resources": ["zone.staging-a"]
+              "resources": [
+                "zone.staging-a"
+              ]
             }
           ],
-          "robotIds": ["AZAAAAAAcACAAAAAAAAAAg=="],
+          "robotIds": [
+            "AZAAAAAAcACAAAAAAAAAAg=="
+          ],
           "evidenceClass": "SIMULATED"
         }
       },
@@ -248,7 +392,11 @@
           "previousTaskRevision": "9007199254740992",
           "previousRobotRevision": "7",
           "assignmentFence": "9007199254740994",
-          "resources": ["robot.C1", "task.move-first", "zone.staging-a"]
+          "resources": [
+            "robot.C1",
+            "task.move-first",
+            "zone.staging-a"
+          ]
         }
       },
       "sha256": "89c22c2d2bf86099cc883d3fdcf9de30dc5d2b7b08e0806e576fc0d946ed633b"
@@ -416,7 +564,7 @@
             "zM": 0.15,
             "qw": 1
           },
-          "speedMS": 1e-7,
+          "speedMS": 1e-07,
           "positionUncertaintyM": 0.001,
           "yawRateRadS": 0.003
         }
@@ -561,7 +709,9 @@
             "authorityResult": "EVALUATION_RESULT_DENY",
             "memtrustResult": "EVALUATION_RESULT_ABSTAIN",
             "finalDecision": "DECISION_DENY",
-            "reasonCodes": ["SYNTHETIC_WIRE_DENIAL"],
+            "reasonCodes": [
+              "SYNTHETIC_WIRE_DENIAL"
+            ],
             "riskGroup": "RISK_GROUP_LOW",
             "riskBudget": 1,
             "riskUpperBound": 1,
@@ -656,8 +806,12 @@
             "verdict": "EFFECT_VERDICT_UNKNOWN",
             "predicate": "bounded-arrival-v1",
             "verifierProfileSha256": "CgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo=",
-            "observationIds": ["AZAAAAAAcACAAAAAAAAAGQ=="],
-            "evidenceSha256": ["BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY="],
+            "observationIds": [
+              "AZAAAAAAcACAAAAAAAAAGQ=="
+            ],
+            "evidenceSha256": [
+              "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY="
+            ],
             "taskRevision": "9007199254740993"
           },
           "outcome": {
@@ -665,10 +819,14 @@
             "actionProposalId": "AZAAAAAAcACAAAAAAAAAMg==",
             "authorizationDecisionId": "AZAAAAAAcACAAAAAAAAAFQ==",
             "status": "ACTION_OUTCOME_STATUS_OUTCOME_UNKNOWN",
-            "failureCodes": ["SYNTHETIC_WIRE_UNKNOWN"]
+            "failureCodes": [
+              "SYNTHETIC_WIRE_UNKNOWN"
+            ]
           },
           "outcomeEventId": "AZAAAAAAcACAAAAAAAAAOA==",
-          "observationEventIds": ["AZAAAAAAcACAAAAAAAAAOQ=="]
+          "observationEventIds": [
+            "AZAAAAAAcACAAAAAAAAAOQ=="
+          ]
         }
       },
       "sha256": "85d889001051644b4821cc78d09887dda7ed3c5f8bf274e6da4990faf0e8496f"
@@ -746,7 +904,10 @@
               "policyEpoch": "1",
               "expiresMonotonicNs": "9007199254740995",
               "durationNs": "30000000000",
-              "resources": ["robot.C1", "zone.staging-a"]
+              "resources": [
+                "robot.C1",
+                "zone.staging-a"
+              ]
             },
             "request": {
               "navigate": {
@@ -796,7 +957,10 @@
             "policyEpoch": "1",
             "expiresMonotonicNs": "9007199254740995",
             "durationNs": "30000000000",
-            "resources": ["robot.C1", "zone.staging-a"]
+            "resources": [
+              "robot.C1",
+              "zone.staging-a"
+            ]
           },
           "request": {
             "navigate": {
@@ -822,7 +986,9 @@
         "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
         "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
         "revoke": {
-          "leaseIds": ["AZAAAAAAcACAAAAAAAAAFw=="],
+          "leaseIds": [
+            "AZAAAAAAcACAAAAAAAAAFw=="
+          ],
           "reason": "authority_revoked"
         },
         "authenticationTag": "JaSF1LjkH757gnUE+Au9USu5Mr48NLjAWf250fXGF0U="
@@ -875,7 +1041,7 @@
                     "zM": 0.15,
                     "qw": 1
                   },
-                  "speedMS": 1e-7,
+                  "speedMS": 1e-07,
                   "positionUncertaintyM": 0.001
                 }
               }

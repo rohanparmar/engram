@@ -431,6 +431,7 @@ message MissionExecutionEvent {
     SimulationExecutionRequested requested = 9;
     SimulationExecutionReported reported = 10;
     SimulationExecutionVerified verified = 11;
+    SimulationCedarPolicy policy_configured = 12;
   }
 }
 message SimulationWorkerBinding {
@@ -498,11 +499,41 @@ message SimulationDecisionSnapshot {
   uint64 authority_epoch = 11;
   uint64 gateway_monotonic_ns = 12;
   uint64 expires_monotonic_ns = 13;
-  // Explicit local deterministic profile; not calibrated MemTrust/Cedar output.
+  // Selected memory-independent Decision reducer; not a Cedar policy receipt.
   string policy_logic_version = 14;
   bytes current_state_sha256 = 15;
   // Gateway-observed current cut; verification must observe a later effect.
   uint64 run_tick = 16;
+  SimulationCedarEvaluation policy_evaluation = 17;
+}
+// Operator-admitted immutable simulation policy. Never supplied by a model.
+// No implicit default or operative activation from the presence of this message.
+// Bundle identity is SHA256 of the complete deterministic known message bytes.
+// The owner checks exact profile binding, supported versions and next epoch.
+message SimulationCedarPolicy {
+  string schema_version = 1; // engram.swarm-demo/cedar-policy.v1
+  uint64 policy_epoch = 2; // positive, advances exactly once per admitted update
+  bytes execution_profile_sha256 = 3; // exactly 32 bytes
+  bytes cedar_schema_json = 4; // original UTF-8 JSON bytes, at most 16 KiB
+  string cedar_policy_text = 5; // original UTF-8 text, at most 64 KiB
+  string engine_version = 6; // cedar-policy/4.12.0
+  string context_mapping_version = 7; // engram-simulation-cedar-context-v1
+  string policy_name = 8;
+  string policy_version = 9;
+}
+// Actual deterministic evaluation retained with the canonical Decision.
+// Parse, validation or evaluation errors cannot produce an operative ALLOW.
+// The owner rechecks current policy and authority before releasing a command.
+message SimulationCedarEvaluation {
+  uint64 policy_epoch = 1;
+  bytes policy_bundle_sha256 = 2; // exactly 32 bytes, authenticates the policy fact
+  // Canonical server-built UTF-8 principal/action/resource/context JSON <=32 KiB.
+  // No model fields, entity hierarchy, private simulator arrays or credentials.
+  bytes request_json = 3;
+  bytes request_sha256 = 4; // SHA256 of the exact retained request_json bytes
+  engram.v1.EvaluationResult result = 5;
+  // Sorted unique IDs; <=64 entries and <=128 UTF-8 bytes per entry.
+  repeated string reason_policy_ids = 6;
 }
 message SimulationExecutionRequested {
   WorkerIntent intent = 1;
