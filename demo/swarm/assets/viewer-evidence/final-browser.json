@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/node/24.19.0/bin/node",
+    "/usr/local/lib/node_modules/npm/bin/npx-cli.js",
+    "--yes",
+    "--package=@playwright/cli@0.1.20",
+    "playwright-cli",
+    "-s=swarm-authored-gpu",
+    "run-code",
+    "async (page) => {\n  await page.waitForFunction(\n    () => document.querySelector(\"#world\").dataset.assetState === \"verified\",\n    null,\n    { timeout: 15000 },\n  );\n  const before = await page.evaluate(() => ({\n    world: { ...document.querySelector(\"#world\").dataset },\n    poses: document.querySelector(\"#pose-list\").textContent,\n    mode: document.querySelector(\"#mode\").textContent,\n    events: document.querySelector(\"#events\").textContent,\n    resources: performance.getEntriesByType(\"resource\").map((r) => r.name),\n  }));\n  if (\n    before.world.gaussians !== \"98684\" ||\n    before.world.bodyVisuals !== \"exact-mjcf\" ||\n    before.world.poseTick !== \"250\" ||\n    before.world.poseEpoch !== \"1\"\n  )\n    throw new Error(\"recorded world did not load completely\");\n  if (\n    (await page.locator(\"#pose-list li\").count()) !== 21 ||\n    !before.poses.includes(\"-3.00, -2.00, 0.22 m\")\n  )\n    throw new Error(\"native body binding missing\");\n  if (\n    before.mode !== \"DETERMINISTIC\" ||\n    !before.events.includes(\"RECORDED_NATIVE_PHYSICS_FIXTURE\")\n  )\n    throw new Error(\"fixture provenance missing\");\n  if (\n    before.resources.some(\n      (url) =>\n        !url.startsWith(\"http://127.0.0.1:5187/\") &&\n        !url.startsWith(\"blob:http://127.0.0.1:5187/\"),\n    )\n  )\n    throw new Error(\"non-local runtime resource\");\n  await page.getByText(\"View settings\", { exact: true }).click();\n  await page.locator(\"#probes\").uncheck();\n  await page.locator(\"#shadows\").uncheck();\n  await page.locator(\"#probes\").check();\n  await page.locator(\"#shadows\").check();\n  await page.getByText(\"View settings\", { exact: true }).click();\n  const graphics = await page.evaluate(() => {\n    const gl = document.querySelector(\"canvas\").getContext(\"webgl2\");\n    const ext = gl.getExtension(\"WEBGL_debug_renderer_info\");\n    return {\n      renderer: gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),\n      version: gl.getParameter(gl.VERSION),\n      error: gl.getError(),\n      userAgent: navigator.userAgent,\n    };\n  });\n  if (graphics.error !== 0 || !graphics.renderer.includes(\"Apple M5 Max\"))\n    throw new Error(\"target real GPU check failed\");\n  return {\n    status: \"PASS_RECORDED_BROWSER_ONLY\",\n    before,\n    graphics,\n    probesAndShadows: \"toggled without GL error\",\n  };\n}"
+  ],
+  "cwd": "/Users/rohanparmar/.cache/engram-swarm-viewer-authored-v1",
+  "started_utc": "2026-09-16T20:17:54.056775+00:00",
+  "elapsed_seconds": 1.1779948329785839,
+  "exit_code": 0
+}

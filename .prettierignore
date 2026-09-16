@@ -23,3 +23,10 @@ specs/homewalk-demo/v1/fixtures/app-source-2271d48/tree-verification.json
 specs/homewalk-demo/v1/fixtures/app-source-2271d48/manifest-validation.json
 specs/homewalk-demo/v1/fixtures/app-source-2271d48/*-export-receipt.json
 specs/homewalk-demo/v1/fixtures/app-source-2271d48/historical-corpus.json
+
+# Swarm build output and exact generated scene bytes; regenerate with the asset
+# authoring tool. The scene importer verifies every listed asset digest.
+ui/swarm/dist/**
+demo/swarm/assets/authored-worksite-v1/scene-package.json
+demo/swarm/assets/authored-worksite-v1/light-probes.json
+demo/swarm/assets/authored-worksite-v1/navigation.json

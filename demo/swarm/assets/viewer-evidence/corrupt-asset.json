@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/node/24.19.0/bin/node",
+    "/usr/local/lib/node_modules/npm/bin/npx-cli.js",
+    "--yes",
+    "--package=@playwright/cli@0.1.20",
+    "playwright-cli",
+    "-s=swarm-authored-gpu",
+    "run-code",
+    "async (page) => { await page.route(\"**/world.rad\", route => route.fulfill({status:200,contentType:\"application/octet-stream\",body:\"corrupt\"})); await page.reload(); await page.waitForFunction(() => document.querySelector(\"#connection\").textContent === \"Presentation blocked\", null, {timeout:10000}); const reason=await page.locator(\"#stale\").innerText(); if(!reason.includes(\"asset hash mismatch: world.rad\")) throw new Error(reason); await page.screenshot({path:\"output/playwright/authored-corrupt-asset.png\"}); await page.unroute(\"**/world.rad\"); return {corruptionRejected:true,reason}; }"
+  ],
+  "cwd": "/Users/rohanparmar/.cache/engram-swarm-viewer-authored-v1",
+  "started_utc": "2026-09-16T20:16:13.809185+00:00",
+  "elapsed_seconds": 1.2184137080330402,
+  "exit_code": 0
+}

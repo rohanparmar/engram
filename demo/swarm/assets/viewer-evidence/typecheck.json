@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64/data/installs/node/24.19.0/bin/node",
+    "ui/swarm/node_modules/typescript/bin/tsc",
+    "--project",
+    "ui/swarm/tsconfig.json",
+    "--noEmit"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-viewer",
+  "started_utc": "2026-09-16T20:17:37.086876+00:00",
+  "elapsed_seconds": 0.4119838329497725,
+  "exit_code": 0
+}
