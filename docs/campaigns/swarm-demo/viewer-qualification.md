@@ -64,9 +64,9 @@ rights remain UNKNOWN and its private source assets are not redistributed.
 
 ## Observed evidence, 2026-09-17
 
-The [retained evidence](../../../demo/swarm/assets/viewer-evidence/manifest.json)
+The retained evidence (`demo/swarm/assets/viewer-evidence/manifest.json`)
 contains commands, logs, source hashes and original screenshots. The reference
-port notices and retained MIT texts are in [NOTICE](../../../ui/swarm/NOTICE.md).
+port notices and retained MIT texts are in NOTICE (`ui/swarm/NOTICE.md`).
 
 Actual Chrome 152.0.7977.84, WebGL2, `ANGLE Metal Renderer: Apple M5 Max`, on the
 same macOS 26.5 host loaded all 98,684 splats and all 21 native body poses.

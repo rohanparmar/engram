@@ -14,8 +14,8 @@ The pinned README/package declare MIT and Isaac Mason authorship, while its
 [complete recursive tree](https://api.github.com/repos/isaac-mason/scifi-fetch-quest/git/trees/187b94b209011b53b9a7fe8ea231b0a95f4a7956?recursive=1)
 does not supply a standalone LICENSE, NOTICE, or individual asset-rights file.
 Code attribution, candidate port mapping, and source hashes are retained in
-[the notice](../../../third_party/notices/scifi-fetch-quest/NOTICE.md) and
-[source map](../../../third_party/notices/scifi-fetch-quest/sources.json).
+the notice (`third_party/notices/scifi-fetch-quest/NOTICE.md`) and
+source map (`third_party/notices/scifi-fetch-quest/sources.json`).
 
 The world splat, render collider, probes/nav data and character/ship/audio
 assets remain **UNKNOWN** for redistribution. A public source repository and
@@ -63,7 +63,7 @@ The downloaded RAD is 249552256 bytes with SHA-256
 `403d0b99d122b4ce985017edfb1e96d874c78dfeb9059bf8920c87c4879e3b08`,
 matching the pinned LFS pointer. Other asset hashes, hardware details, exact
 commands, log hashes, screenshots and their private paths are in
-[reference-smoke.json](../../../demo/swarm/assets/reference-smoke.json).
+reference-smoke.json (`demo/swarm/assets/reference-smoke.json`).
 Screenshots remain private because asset rights are unresolved. Source diff
 verification exited 0, excluding only expected RAD pointer materialization;
 the materialized file was independently checked against that pointer.
@@ -89,7 +89,7 @@ containment, then atomically publishes a content-addressed cache. Success
 returns `IMPORTED`; failure returns `BLOCKED` with an error code, reason and
 `retryable: false`. No import path performs networking or executes content.
 
-The [runtime schema](../../../config/swarm/scene.schema.json) retains the source
+The runtime schema (`config/swarm/scene.schema.json`) retains the source
 plan's `schema_version: engram.swarm-demo/scene.v1`, field names, units `m`,
 Z-up axes, xyzw quaternions and `PREPARED_SIMULATION_ASSET` evidence class.
 The source handoff schema is unchanged. The explicit runtime extension

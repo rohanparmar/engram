@@ -85,7 +85,7 @@ fault tests use explicitly labeled test profiles/callback fault injection.
 
 `WorldFrame.presentation` contains the 21 named body poses for the trusted
 renderer. `World.visual_geometry()` supplies compiled local primitive transforms.
-[The robot export](../../../demo/swarm/robots/g1-visuals.json) binds those names,
+The robot export (`demo/swarm/robots/g1-visuals.json`) binds those names,
 dimensions and colors to the native model. WorldFrame also collects per-robot
 samples for trusted transport; a worker must receive only its own admitted
 sample. `World.evaluator_snapshot()` is separately labeled `PRIVATE_EVALUATOR`
@@ -97,7 +97,7 @@ counts/force are actual native measurements with a declared zero-noise sensor
 profile. The contact field is aggregate normal force including support contacts;
 it is not an impact-only measurement. Counterpart geometry identities are
 private evaluator data. No arbitrary object lookup or global robot query is
-provided to the worker interface. See [model provenance](../../../demo/swarm/robots/README.md)
+provided to the worker interface. See model provenance (`demo/swarm/robots/README.md`)
 for every mechanical and sensing abstraction.
 
 ## Reproduction and retained evidence
@@ -132,9 +132,9 @@ viewer slice and must be integrated before running the repository-relative
 composed command. Initial qualification read the same recipe from its isolated
 viewer worktree, with the exact path and exit/stdout/stderr in the receipt.
 
-The checked-in [qualification evidence](../../../demo/swarm/physics/qualification-evidence.json)
+The checked-in qualification evidence (`demo/swarm/physics/qualification-evidence.json`)
 records the executed final checks and composed-run summary. The separate
-[development receipts](../../../demo/swarm/physics/development-receipts.json)
+development receipts (`demo/swarm/physics/development-receipts.json`)
 retain the observed red/green progression; they are not one frozen-head acceptance
 claim. Large private trace artifacts remain at the recorded local paths and
 hashes. They contain synthetic simulation data only.
