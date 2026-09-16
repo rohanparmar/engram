@@ -1,0 +1,18 @@
+test_all_required_mates_and_negative_alignment_are_geometry_checks (test_design.NativeDesignTests.test_all_required_mates_and_negative_alignment_are_geometry_checks) ... ok
+test_bounded_native_render_and_untrusted_names (test_design.NativeDesignTests.test_bounded_native_render_and_untrusted_names) ... ok
+test_exact_source_inventory_and_native_mass_properties (test_design.NativeDesignTests.test_exact_source_inventory_and_native_mass_properties) ... ok
+test_native_clearance_distinguishes_intended_contact_and_intersection (test_design.NativeDesignTests.test_native_clearance_distinguishes_intended_contact_and_intersection) ... ERROR
+test_step_reimport_and_glb_vertices_match_exact_bom (test_design.NativeDesignTests.test_step_reimport_and_glb_vertices_match_exact_bom) ... ok
+
+======================================================================
+ERROR: test_native_clearance_distinguishes_intended_contact_and_intersection (test_design.NativeDesignTests.test_native_clearance_distinguishes_intended_contact_and_intersection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/cad/test_design.py", line 114, in test_native_clearance_distinguishes_intended_contact_and_intersection
+    from engram_swarm.cad import PlacedPart
+ImportError: cannot import name 'PlacedPart' from 'engram_swarm.cad' (/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/cad/__init__.py)
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.564s
+
+FAILED (errors=1)

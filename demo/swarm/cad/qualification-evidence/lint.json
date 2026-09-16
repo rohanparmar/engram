@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/ruff",
+    "check",
+    "python/engram_swarm/cad",
+    "tests/swarm/cad",
+    "demo/swarm/cad/qualify.py"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "exit_code": 0,
+  "wall_seconds": 0.010053709032945335,
+  "stdout": "lint.stdout",
+  "stderr": "lint.stderr",
+  "stdout_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

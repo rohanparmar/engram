@@ -1,0 +1,3057 @@
+{
+  "parts": [
+    {
+      "assembly_name": "solar-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "center_of_mass_m": [
+        7.890688595902637e-19,
+        3.3998705597875944e-19,
+        0.006259080077883083
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-01.base.mast-mount",
+          "part_name": "solar-01.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.04
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.8,
+        0.6,
+        0.04
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.04
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.15735837874849387,
+          2.9773256756016052e-18,
+          -1.6367505101141387e-19
+        ],
+        [
+          2.9773256756016052e-18,
+          0.2777687256978218,
+          4.171575688029291e-20
+        ],
+        [
+          -1.6367505101141387e-19,
+          4.171575688029291e-20,
+          0.43392968884928157
+        ]
+      ],
+      "mass_kg": 6.5726869389865605,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-01.base",
+      "rgba": [
+        0.36,
+        0.42,
+        0.46,
+        1
+      ],
+      "template_name": "solar-base",
+      "volume_m3": 0.0024343284959209483
+    },
+    {
+      "assembly_name": "solar-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -1.969639706686802e-18,
+        0.4999999999999996
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-01.mast.base-mount",
+          "part_name": "solar-01.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-01.mast.rail-mount",
+          "part_name": "solar-01.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.12,
+        0.12,
+        1.0
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.5
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.354300578755201,
+          -8.599422135493185e-20,
+          0.0
+        ],
+        [
+          -8.599422135493185e-20,
+          0.3543005787552011,
+          7.012853529886365e-19
+        ],
+        [
+          0.0,
+          7.012853529886365e-19,
+          0.006352024147199999
+        ]
+      ],
+      "mass_kg": 3.0769632,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-01.mast",
+      "rgba": [
+        0.69,
+        0.73,
+        0.76,
+        1
+      ],
+      "template_name": "solar-mast",
+      "volume_m3": 0.001139616
+    },
+    {
+      "assembly_name": "solar-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -4.2492266576002755e-18,
+        0.03
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-01.rail.mast-mount",
+          "part_name": "solar-01.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-01.rail.panel-mount",
+          "part_name": "solar-01.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.06
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        1.1,
+        0.08,
+        0.06
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.03
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0036254995631999987,
+          -2.3073730431166746e-19,
+          0.0
+        ],
+        [
+          -2.3073730431166746e-19,
+          0.26166225661919973,
+          -1.0484584846767022e-21
+        ],
+        [
+          0.0,
+          -1.0484584846767022e-21,
+          0.26247060119520005
+        ]
+      ],
+      "mass_kg": 2.4526152,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-01.rail",
+      "rgba": [
+        0.73,
+        0.76,
+        0.79,
+        1
+      ],
+      "template_name": "solar-rail",
+      "volume_m3": 0.000908376
+    },
+    {
+      "assembly_name": "solar-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.1
+        ]
+      },
+      "center_of_mass_m": [
+        1.4203533572637777e-17,
+        0.0,
+        0.013053582956746284
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-01.panel.rail-mount",
+          "part_name": "solar-01.panel",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 645.577792123951,
+      "dimensions_m": [
+        1.2,
+        0.8,
+        0.035
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            -0.45,
+            0,
+            0.025
+          ]
+        },
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0.45,
+            0,
+            0.025
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.8838899751507426,
+          -2.970718845077188e-18,
+          -2.152020566423784e-18
+        ],
+        [
+          -2.970718845077188e-18,
+          1.9657337453250485,
+          0.0
+        ],
+        [
+          -2.152020566423784e-18,
+          0.0,
+          2.847701140520766
+        ]
+      ],
+      "mass_kg": 16.0,
+      "material_model": "uniform-equivalent composite, synthetic 16kg",
+      "minimum_manipulators": 2,
+      "part_name": "solar-01.panel",
+      "rgba": [
+        0.025,
+        0.15,
+        0.3,
+        1
+      ],
+      "template_name": "solar-panel",
+      "volume_m3": 0.024783999999999997
+    },
+    {
+      "assembly_name": "solar-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "center_of_mass_m": [
+        7.890688595902637e-19,
+        3.3998705597875944e-19,
+        0.006259080077883083
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-02.base.mast-mount",
+          "part_name": "solar-02.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.04
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.8,
+        0.6,
+        0.04
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.04
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.15735837874849387,
+          2.9773256756016052e-18,
+          -1.6367505101141387e-19
+        ],
+        [
+          2.9773256756016052e-18,
+          0.2777687256978218,
+          4.171575688029291e-20
+        ],
+        [
+          -1.6367505101141387e-19,
+          4.171575688029291e-20,
+          0.43392968884928157
+        ]
+      ],
+      "mass_kg": 6.5726869389865605,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-02.base",
+      "rgba": [
+        0.36,
+        0.42,
+        0.46,
+        1
+      ],
+      "template_name": "solar-base",
+      "volume_m3": 0.0024343284959209483
+    },
+    {
+      "assembly_name": "solar-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -1.969639706686802e-18,
+        0.4999999999999996
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-02.mast.base-mount",
+          "part_name": "solar-02.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-02.mast.rail-mount",
+          "part_name": "solar-02.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.12,
+        0.12,
+        1.0
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.5
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.354300578755201,
+          -8.599422135493185e-20,
+          0.0
+        ],
+        [
+          -8.599422135493185e-20,
+          0.3543005787552011,
+          7.012853529886365e-19
+        ],
+        [
+          0.0,
+          7.012853529886365e-19,
+          0.006352024147199999
+        ]
+      ],
+      "mass_kg": 3.0769632,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-02.mast",
+      "rgba": [
+        0.69,
+        0.73,
+        0.76,
+        1
+      ],
+      "template_name": "solar-mast",
+      "volume_m3": 0.001139616
+    },
+    {
+      "assembly_name": "solar-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -4.2492266576002755e-18,
+        0.03
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-02.rail.mast-mount",
+          "part_name": "solar-02.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-02.rail.panel-mount",
+          "part_name": "solar-02.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.06
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        1.1,
+        0.08,
+        0.06
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.03
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0036254995631999987,
+          -2.3073730431166746e-19,
+          0.0
+        ],
+        [
+          -2.3073730431166746e-19,
+          0.26166225661919973,
+          -1.0484584846767022e-21
+        ],
+        [
+          0.0,
+          -1.0484584846767022e-21,
+          0.26247060119520005
+        ]
+      ],
+      "mass_kg": 2.4526152,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-02.rail",
+      "rgba": [
+        0.73,
+        0.76,
+        0.79,
+        1
+      ],
+      "template_name": "solar-rail",
+      "volume_m3": 0.000908376
+    },
+    {
+      "assembly_name": "solar-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.1
+        ]
+      },
+      "center_of_mass_m": [
+        1.4203533572637777e-17,
+        0.0,
+        0.013053582956746284
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-02.panel.rail-mount",
+          "part_name": "solar-02.panel",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 645.577792123951,
+      "dimensions_m": [
+        1.2,
+        0.8,
+        0.035
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            -0.45,
+            0,
+            0.025
+          ]
+        },
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0.45,
+            0,
+            0.025
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.8838899751507426,
+          -2.970718845077188e-18,
+          -2.152020566423784e-18
+        ],
+        [
+          -2.970718845077188e-18,
+          1.9657337453250485,
+          0.0
+        ],
+        [
+          -2.152020566423784e-18,
+          0.0,
+          2.847701140520766
+        ]
+      ],
+      "mass_kg": 16.0,
+      "material_model": "uniform-equivalent composite, synthetic 16kg",
+      "minimum_manipulators": 2,
+      "part_name": "solar-02.panel",
+      "rgba": [
+        0.025,
+        0.15,
+        0.3,
+        1
+      ],
+      "template_name": "solar-panel",
+      "volume_m3": 0.024783999999999997
+    },
+    {
+      "assembly_name": "solar-03",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "center_of_mass_m": [
+        7.890688595902637e-19,
+        3.3998705597875944e-19,
+        0.006259080077883083
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-03.base.mast-mount",
+          "part_name": "solar-03.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.04
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.8,
+        0.6,
+        0.04
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.04
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.15735837874849387,
+          2.9773256756016052e-18,
+          -1.6367505101141387e-19
+        ],
+        [
+          2.9773256756016052e-18,
+          0.2777687256978218,
+          4.171575688029291e-20
+        ],
+        [
+          -1.6367505101141387e-19,
+          4.171575688029291e-20,
+          0.43392968884928157
+        ]
+      ],
+      "mass_kg": 6.5726869389865605,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-03.base",
+      "rgba": [
+        0.36,
+        0.42,
+        0.46,
+        1
+      ],
+      "template_name": "solar-base",
+      "volume_m3": 0.0024343284959209483
+    },
+    {
+      "assembly_name": "solar-03",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -1.969639706686802e-18,
+        0.4999999999999996
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-03.mast.base-mount",
+          "part_name": "solar-03.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-03.mast.rail-mount",
+          "part_name": "solar-03.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.12,
+        0.12,
+        1.0
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.5
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.354300578755201,
+          -8.599422135493185e-20,
+          0.0
+        ],
+        [
+          -8.599422135493185e-20,
+          0.3543005787552011,
+          7.012853529886365e-19
+        ],
+        [
+          0.0,
+          7.012853529886365e-19,
+          0.006352024147199999
+        ]
+      ],
+      "mass_kg": 3.0769632,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-03.mast",
+      "rgba": [
+        0.69,
+        0.73,
+        0.76,
+        1
+      ],
+      "template_name": "solar-mast",
+      "volume_m3": 0.001139616
+    },
+    {
+      "assembly_name": "solar-03",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -4.2492266576002755e-18,
+        0.03
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-03.rail.mast-mount",
+          "part_name": "solar-03.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-03.rail.panel-mount",
+          "part_name": "solar-03.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.06
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        1.1,
+        0.08,
+        0.06
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.03
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0036254995631999987,
+          -2.3073730431166746e-19,
+          0.0
+        ],
+        [
+          -2.3073730431166746e-19,
+          0.26166225661919973,
+          -1.0484584846767022e-21
+        ],
+        [
+          0.0,
+          -1.0484584846767022e-21,
+          0.26247060119520005
+        ]
+      ],
+      "mass_kg": 2.4526152,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-03.rail",
+      "rgba": [
+        0.73,
+        0.76,
+        0.79,
+        1
+      ],
+      "template_name": "solar-rail",
+      "volume_m3": 0.000908376
+    },
+    {
+      "assembly_name": "solar-03",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.1
+        ]
+      },
+      "center_of_mass_m": [
+        1.4203533572637777e-17,
+        0.0,
+        0.013053582956746284
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-03.panel.rail-mount",
+          "part_name": "solar-03.panel",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 645.577792123951,
+      "dimensions_m": [
+        1.2,
+        0.8,
+        0.035
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            -0.45,
+            0,
+            0.025
+          ]
+        },
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0.45,
+            0,
+            0.025
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.8838899751507426,
+          -2.970718845077188e-18,
+          -2.152020566423784e-18
+        ],
+        [
+          -2.970718845077188e-18,
+          1.9657337453250485,
+          0.0
+        ],
+        [
+          -2.152020566423784e-18,
+          0.0,
+          2.847701140520766
+        ]
+      ],
+      "mass_kg": 16.0,
+      "material_model": "uniform-equivalent composite, synthetic 16kg",
+      "minimum_manipulators": 2,
+      "part_name": "solar-03.panel",
+      "rgba": [
+        0.025,
+        0.15,
+        0.3,
+        1
+      ],
+      "template_name": "solar-panel",
+      "volume_m3": 0.024783999999999997
+    },
+    {
+      "assembly_name": "solar-04",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "center_of_mass_m": [
+        7.890688595902637e-19,
+        3.3998705597875944e-19,
+        0.006259080077883083
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-04.base.mast-mount",
+          "part_name": "solar-04.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.04
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.8,
+        0.6,
+        0.04
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.04
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.15735837874849387,
+          2.9773256756016052e-18,
+          -1.6367505101141387e-19
+        ],
+        [
+          2.9773256756016052e-18,
+          0.2777687256978218,
+          4.171575688029291e-20
+        ],
+        [
+          -1.6367505101141387e-19,
+          4.171575688029291e-20,
+          0.43392968884928157
+        ]
+      ],
+      "mass_kg": 6.5726869389865605,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-04.base",
+      "rgba": [
+        0.36,
+        0.42,
+        0.46,
+        1
+      ],
+      "template_name": "solar-base",
+      "volume_m3": 0.0024343284959209483
+    },
+    {
+      "assembly_name": "solar-04",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -1.969639706686802e-18,
+        0.4999999999999996
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-04.mast.base-mount",
+          "part_name": "solar-04.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-04.mast.rail-mount",
+          "part_name": "solar-04.mast",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.12,
+        0.12,
+        1.0
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.5
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.354300578755201,
+          -8.599422135493185e-20,
+          0.0
+        ],
+        [
+          -8.599422135493185e-20,
+          0.3543005787552011,
+          7.012853529886365e-19
+        ],
+        [
+          0.0,
+          7.012853529886365e-19,
+          0.006352024147199999
+        ]
+      ],
+      "mass_kg": 3.0769632,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-04.mast",
+      "rgba": [
+        0.69,
+        0.73,
+        0.76,
+        1
+      ],
+      "template_name": "solar-mast",
+      "volume_m3": 0.001139616
+    },
+    {
+      "assembly_name": "solar-04",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.04
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -4.2492266576002755e-18,
+        0.03
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-04.rail.mast-mount",
+          "part_name": "solar-04.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "solar-04.rail.panel-mount",
+          "part_name": "solar-04.rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.06
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        1.1,
+        0.08,
+        0.06
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.04,
+            0.03
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0036254995631999987,
+          -2.3073730431166746e-19,
+          0.0
+        ],
+        [
+          -2.3073730431166746e-19,
+          0.26166225661919973,
+          -1.0484584846767022e-21
+        ],
+        [
+          0.0,
+          -1.0484584846767022e-21,
+          0.26247060119520005
+        ]
+      ],
+      "mass_kg": 2.4526152,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "solar-04.rail",
+      "rgba": [
+        0.73,
+        0.76,
+        0.79,
+        1
+      ],
+      "template_name": "solar-rail",
+      "volume_m3": 0.000908376
+    },
+    {
+      "assembly_name": "solar-04",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.1
+        ]
+      },
+      "center_of_mass_m": [
+        1.4203533572637777e-17,
+        0.0,
+        0.013053582956746284
+      ],
+      "connectors": [
+        {
+          "connector_name": "solar-04.panel.rail-mount",
+          "part_name": "solar-04.panel",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 645.577792123951,
+      "dimensions_m": [
+        1.2,
+        0.8,
+        0.035
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            -0.45,
+            0,
+            0.025
+          ]
+        },
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0.45,
+            0,
+            0.025
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.8838899751507426,
+          -2.970718845077188e-18,
+          -2.152020566423784e-18
+        ],
+        [
+          -2.970718845077188e-18,
+          1.9657337453250485,
+          0.0
+        ],
+        [
+          -2.152020566423784e-18,
+          0.0,
+          2.847701140520766
+        ]
+      ],
+      "mass_kg": 16.0,
+      "material_model": "uniform-equivalent composite, synthetic 16kg",
+      "minimum_manipulators": 2,
+      "part_name": "solar-04.panel",
+      "rgba": [
+        0.025,
+        0.15,
+        0.3,
+        1
+      ],
+      "template_name": "solar-panel",
+      "volume_m3": 0.024783999999999997
+    },
+    {
+      "assembly_name": "rack-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "center_of_mass_m": [
+        -5.684341886080802e-19,
+        -1.9956912313188823e-17,
+        0.004
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-01.base.left-mount",
+          "part_name": "rack-01.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.435,
+              0.0,
+              0.008
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.base.right-mount",
+          "part_name": "rack-01.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.435,
+              0.0,
+              0.008
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.9,
+        0.7,
+        0.008
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            -0.3,
+            0.008
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.39819225599999997,
+          -4.194556695442941e-19,
+          6.7803616745980965e-22
+        ],
+        [
+          -4.194556695442941e-19,
+          0.6098722560000001,
+          -4.8279762268066405e-19
+        ],
+        [
+          6.7803616745980965e-22,
+          -4.8279762268066405e-19,
+          1.0080000000000005
+        ]
+      ],
+      "mass_kg": 6.048000000000002,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-01.base",
+      "rgba": [
+        0.31,
+        0.36,
+        0.39,
+        1
+      ],
+      "template_name": "rack-base",
+      "volume_m3": 0.0022400000000000007
+    },
+    {
+      "assembly_name": "rack-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.435,
+          0.0,
+          0.008
+        ]
+      },
+      "center_of_mass_m": [
+        -8.435892886009769e-19,
+        2.4033507336704914e-17,
+        0.6
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-01.side-left.base-mount",
+          "part_name": "rack-01.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.side-left.top-mount",
+          "part_name": "rack-01.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.2
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.side-left.lower-mount",
+          "part_name": "rack-01.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.015,
+              0.335,
+              0.36
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.side-left.upper-mount",
+          "part_name": "rack-01.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.015,
+              0.335,
+              0.76
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.03,
+        0.7,
+        1.2
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.35,
+            0.6
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          2.5256318400000004,
+          5.635958622919996e-19,
+          6.236135959625245e-19
+        ],
+        [
+          5.635958622919996e-19,
+          1.7652006000000002,
+          -5.773771038548387e-17
+        ],
+        [
+          6.236135959625245e-19,
+          -5.773771038548387e-17,
+          0.7617726
+        ]
+      ],
+      "mass_kg": 8.942400000000001,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-01.side-left",
+      "rgba": [
+        0.54,
+        0.59,
+        0.62,
+        1
+      ],
+      "template_name": "rack-side",
+      "volume_m3": 0.0033120000000000003
+    },
+    {
+      "assembly_name": "rack-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.435,
+          0.0,
+          0.008
+        ]
+      },
+      "center_of_mass_m": [
+        -8.435892886009769e-19,
+        2.4033507336704914e-17,
+        0.6
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-01.side-right.base-mount",
+          "part_name": "rack-01.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.side-right.top-mount",
+          "part_name": "rack-01.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.2
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.side-right.lower-mount",
+          "part_name": "rack-01.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.015,
+              0.335,
+              0.36
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.side-right.upper-mount",
+          "part_name": "rack-01.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.015,
+              0.335,
+              0.76
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.03,
+        0.7,
+        1.2
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.35,
+            0.6
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          2.5256318400000004,
+          5.635958622919996e-19,
+          6.236135959625245e-19
+        ],
+        [
+          5.635958622919996e-19,
+          1.7652006000000002,
+          -5.773771038548387e-17
+        ],
+        [
+          6.236135959625245e-19,
+          -5.773771038548387e-17,
+          0.7617726
+        ]
+      ],
+      "mass_kg": 8.942400000000001,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-01.side-right",
+      "rgba": [
+        0.54,
+        0.59,
+        0.62,
+        1
+      ],
+      "template_name": "rack-side",
+      "volume_m3": 0.0033120000000000003
+    },
+    {
+      "assembly_name": "rack-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.208
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -1.7957845007008624e-18,
+        0.019999999999999997
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-01.top-rail.left-mount",
+          "part_name": "rack-01.top-rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.435,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.top-rail.right-mount",
+          "part_name": "rack-01.top-rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.435,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.9,
+        0.06,
+        0.04
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.03,
+            0.02
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0010233639792000004,
+          -1.5337780878276082e-19,
+          0.0
+        ],
+        [
+          -1.5337780878276082e-19,
+          0.09884370993120001,
+          -5.706519817656842e-20
+        ],
+        [
+          0.0,
+          -5.706519817656842e-20,
+          0.09916572186719995
+        ]
+      ],
+      "mass_kg": 1.4002632000000002,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-01.top-rail",
+      "rgba": [
+        0.65,
+        0.69,
+        0.72,
+        1
+      ],
+      "template_name": "rack-top-rail",
+      "volume_m3": 0.0005186160000000001
+    },
+    {
+      "assembly_name": "rack-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.358
+        ]
+      },
+      "center_of_mass_m": [
+        -3.957384177934978e-17,
+        2.339183640466866e-17,
+        0.002769578540211993
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-01.tray-lower.left-mount",
+          "part_name": "rack-01.tray-lower",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.42,
+              0.335,
+              0.01
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.tray-lower.right-mount",
+          "part_name": "rack-01.tray-lower",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.42,
+              0.335,
+              0.01
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.84,
+        0.7,
+        0.02
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.004
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.30407756430761784,
+          -2.1205699310815354e-18,
+          -1.361238138156577e-18
+        ],
+        [
+          -2.1205699310815354e-18,
+          0.4323285008836173,
+          4.45715311680578e-19
+        ],
+        [
+          -1.361238138156577e-18,
+          4.45715311680578e-19,
+          0.7362687979007999
+        ]
+      ],
+      "mass_kg": 6.879859200000004,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-01.tray-lower",
+      "rgba": [
+        0.25,
+        0.31,
+        0.34,
+        1
+      ],
+      "template_name": "rack-tray",
+      "volume_m3": 0.0025480960000000014
+    },
+    {
+      "assembly_name": "rack-01",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.758
+        ]
+      },
+      "center_of_mass_m": [
+        -3.957384177934978e-17,
+        2.339183640466866e-17,
+        0.002769578540211993
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-01.tray-upper.left-mount",
+          "part_name": "rack-01.tray-upper",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.42,
+              0.335,
+              0.01
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-01.tray-upper.right-mount",
+          "part_name": "rack-01.tray-upper",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.42,
+              0.335,
+              0.01
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.84,
+        0.7,
+        0.02
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.004
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.30407756430761784,
+          -2.1205699310815354e-18,
+          -1.361238138156577e-18
+        ],
+        [
+          -2.1205699310815354e-18,
+          0.4323285008836173,
+          4.45715311680578e-19
+        ],
+        [
+          -1.361238138156577e-18,
+          4.45715311680578e-19,
+          0.7362687979007999
+        ]
+      ],
+      "mass_kg": 6.879859200000004,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-01.tray-upper",
+      "rgba": [
+        0.25,
+        0.31,
+        0.34,
+        1
+      ],
+      "template_name": "rack-tray",
+      "volume_m3": 0.0025480960000000014
+    },
+    {
+      "assembly_name": "rack-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "center_of_mass_m": [
+        -5.684341886080802e-19,
+        -1.9956912313188823e-17,
+        0.004
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-02.base.left-mount",
+          "part_name": "rack-02.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.435,
+              0.0,
+              0.008
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.base.right-mount",
+          "part_name": "rack-02.base",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.435,
+              0.0,
+              0.008
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.9,
+        0.7,
+        0.008
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            -0.3,
+            0.008
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.39819225599999997,
+          -4.194556695442941e-19,
+          6.7803616745980965e-22
+        ],
+        [
+          -4.194556695442941e-19,
+          0.6098722560000001,
+          -4.8279762268066405e-19
+        ],
+        [
+          6.7803616745980965e-22,
+          -4.8279762268066405e-19,
+          1.0080000000000005
+        ]
+      ],
+      "mass_kg": 6.048000000000002,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-02.base",
+      "rgba": [
+        0.31,
+        0.36,
+        0.39,
+        1
+      ],
+      "template_name": "rack-base",
+      "volume_m3": 0.0022400000000000007
+    },
+    {
+      "assembly_name": "rack-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.435,
+          0.0,
+          0.008
+        ]
+      },
+      "center_of_mass_m": [
+        -8.435892886009769e-19,
+        2.4033507336704914e-17,
+        0.6
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-02.side-left.base-mount",
+          "part_name": "rack-02.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.side-left.top-mount",
+          "part_name": "rack-02.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.2
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.side-left.lower-mount",
+          "part_name": "rack-02.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.015,
+              0.335,
+              0.36
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.side-left.upper-mount",
+          "part_name": "rack-02.side-left",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.015,
+              0.335,
+              0.76
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.03,
+        0.7,
+        1.2
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.35,
+            0.6
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          2.5256318400000004,
+          5.635958622919996e-19,
+          6.236135959625245e-19
+        ],
+        [
+          5.635958622919996e-19,
+          1.7652006000000002,
+          -5.773771038548387e-17
+        ],
+        [
+          6.236135959625245e-19,
+          -5.773771038548387e-17,
+          0.7617726
+        ]
+      ],
+      "mass_kg": 8.942400000000001,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-02.side-left",
+      "rgba": [
+        0.54,
+        0.59,
+        0.62,
+        1
+      ],
+      "template_name": "rack-side",
+      "volume_m3": 0.0033120000000000003
+    },
+    {
+      "assembly_name": "rack-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.435,
+          0.0,
+          0.008
+        ]
+      },
+      "center_of_mass_m": [
+        -8.435892886009769e-19,
+        2.4033507336704914e-17,
+        0.6
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-02.side-right.base-mount",
+          "part_name": "rack-02.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.side-right.top-mount",
+          "part_name": "rack-02.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.0,
+              0.0,
+              1.2
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.side-right.lower-mount",
+          "part_name": "rack-02.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.015,
+              0.335,
+              0.36
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.side-right.upper-mount",
+          "part_name": "rack-02.side-right",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.015,
+              0.335,
+              0.76
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.03,
+        0.7,
+        1.2
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.35,
+            0.6
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          2.5256318400000004,
+          5.635958622919996e-19,
+          6.236135959625245e-19
+        ],
+        [
+          5.635958622919996e-19,
+          1.7652006000000002,
+          -5.773771038548387e-17
+        ],
+        [
+          6.236135959625245e-19,
+          -5.773771038548387e-17,
+          0.7617726
+        ]
+      ],
+      "mass_kg": 8.942400000000001,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-02.side-right",
+      "rgba": [
+        0.54,
+        0.59,
+        0.62,
+        1
+      ],
+      "template_name": "rack-side",
+      "volume_m3": 0.0033120000000000003
+    },
+    {
+      "assembly_name": "rack-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.208
+        ]
+      },
+      "center_of_mass_m": [
+        0.0,
+        -1.7957845007008624e-18,
+        0.019999999999999997
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-02.top-rail.left-mount",
+          "part_name": "rack-02.top-rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.435,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.top-rail.right-mount",
+          "part_name": "rack-02.top-rail",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.435,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.9,
+        0.06,
+        0.04
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.7071067811865476,
+            0.0,
+            0.0,
+            0.7071067811865476
+          ],
+          "xyz_m": [
+            0,
+            -0.03,
+            0.02
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.0010233639792000004,
+          -1.5337780878276082e-19,
+          0.0
+        ],
+        [
+          -1.5337780878276082e-19,
+          0.09884370993120001,
+          -5.706519817656842e-20
+        ],
+        [
+          0.0,
+          -5.706519817656842e-20,
+          0.09916572186719995
+        ]
+      ],
+      "mass_kg": 1.4002632000000002,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-02.top-rail",
+      "rgba": [
+        0.65,
+        0.69,
+        0.72,
+        1
+      ],
+      "template_name": "rack-top-rail",
+      "volume_m3": 0.0005186160000000001
+    },
+    {
+      "assembly_name": "rack-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.358
+        ]
+      },
+      "center_of_mass_m": [
+        -3.957384177934978e-17,
+        2.339183640466866e-17,
+        0.002769578540211993
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-02.tray-lower.left-mount",
+          "part_name": "rack-02.tray-lower",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.42,
+              0.335,
+              0.01
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.tray-lower.right-mount",
+          "part_name": "rack-02.tray-lower",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.42,
+              0.335,
+              0.01
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.84,
+        0.7,
+        0.02
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.004
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.30407756430761784,
+          -2.1205699310815354e-18,
+          -1.361238138156577e-18
+        ],
+        [
+          -2.1205699310815354e-18,
+          0.4323285008836173,
+          4.45715311680578e-19
+        ],
+        [
+          -1.361238138156577e-18,
+          4.45715311680578e-19,
+          0.7362687979007999
+        ]
+      ],
+      "mass_kg": 6.879859200000004,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-02.tray-lower",
+      "rgba": [
+        0.25,
+        0.31,
+        0.34,
+        1
+      ],
+      "template_name": "rack-tray",
+      "volume_m3": 0.0025480960000000014
+    },
+    {
+      "assembly_name": "rack-02",
+      "assembly_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.758
+        ]
+      },
+      "center_of_mass_m": [
+        -3.957384177934978e-17,
+        2.339183640466866e-17,
+        0.002769578540211993
+      ],
+      "connectors": [
+        {
+          "connector_name": "rack-02.tray-upper.left-mount",
+          "part_name": "rack-02.tray-upper",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              -0.42,
+              0.335,
+              0.01
+            ]
+          }
+        },
+        {
+          "connector_name": "rack-02.tray-upper.right-mount",
+          "part_name": "rack-02.tray-upper",
+          "pose": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "xyz_m": [
+              0.42,
+              0.335,
+              0.01
+            ]
+          }
+        }
+      ],
+      "density_kg_m3": 2700.0,
+      "dimensions_m": [
+        0.84,
+        0.7,
+        0.02
+      ],
+      "grasp_frames": [
+        {
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "xyz_m": [
+            0,
+            0,
+            0.004
+          ]
+        }
+      ],
+      "inertia_kg_m2": [
+        [
+          0.30407756430761784,
+          -2.1205699310815354e-18,
+          -1.361238138156577e-18
+        ],
+        [
+          -2.1205699310815354e-18,
+          0.4323285008836173,
+          4.45715311680578e-19
+        ],
+        [
+          -1.361238138156577e-18,
+          4.45715311680578e-19,
+          0.7362687979007999
+        ]
+      ],
+      "mass_kg": 6.879859200000004,
+      "material_model": "uniform aluminium, synthetic 2700kg/m3",
+      "minimum_manipulators": 1,
+      "part_name": "rack-02.tray-upper",
+      "rgba": [
+        0.25,
+        0.31,
+        0.34,
+        1
+      ],
+      "template_name": "rack-tray",
+      "volume_m3": 0.0025480960000000014
+    }
+  ],
+  "reference": {
+    "cad_element_name": "design",
+    "design_sha256": "f1a8edda6aca373e8a0587aab85b6e36572a456f91a5d7bf872b5504b9d3d764",
+    "goal_sha256": "af5f4b8acfd057ae400a10f231681ad2ec8ba89dac8a7854d49096b83bcabb55"
+  }
+}

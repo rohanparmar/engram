@@ -1,0 +1,1187 @@
+{
+  "connectors": [
+    {
+      "connector_name": "solar-01.base.mast-mount",
+      "part_name": "solar-01.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-01.mast.base-mount",
+      "part_name": "solar-01.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-01.mast.rail-mount",
+      "part_name": "solar-01.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-01.rail.mast-mount",
+      "part_name": "solar-01.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-01.rail.panel-mount",
+      "part_name": "solar-01.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.06
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-01.panel.rail-mount",
+      "part_name": "solar-01.panel",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-02.base.mast-mount",
+      "part_name": "solar-02.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-02.mast.base-mount",
+      "part_name": "solar-02.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-02.mast.rail-mount",
+      "part_name": "solar-02.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-02.rail.mast-mount",
+      "part_name": "solar-02.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-02.rail.panel-mount",
+      "part_name": "solar-02.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.06
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-02.panel.rail-mount",
+      "part_name": "solar-02.panel",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-03.base.mast-mount",
+      "part_name": "solar-03.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-03.mast.base-mount",
+      "part_name": "solar-03.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-03.mast.rail-mount",
+      "part_name": "solar-03.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-03.rail.mast-mount",
+      "part_name": "solar-03.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-03.rail.panel-mount",
+      "part_name": "solar-03.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.06
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-03.panel.rail-mount",
+      "part_name": "solar-03.panel",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-04.base.mast-mount",
+      "part_name": "solar-04.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.04
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-04.mast.base-mount",
+      "part_name": "solar-04.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-04.mast.rail-mount",
+      "part_name": "solar-04.mast",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-04.rail.mast-mount",
+      "part_name": "solar-04.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-04.rail.panel-mount",
+      "part_name": "solar-04.rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.06
+        ]
+      }
+    },
+    {
+      "connector_name": "solar-04.panel.rail-mount",
+      "part_name": "solar-04.panel",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.base.left-mount",
+      "part_name": "rack-01.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.435,
+          0.0,
+          0.008
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.base.right-mount",
+      "part_name": "rack-01.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.435,
+          0.0,
+          0.008
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-left.base-mount",
+      "part_name": "rack-01.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-left.top-mount",
+      "part_name": "rack-01.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.2
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-left.lower-mount",
+      "part_name": "rack-01.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.015,
+          0.335,
+          0.36
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-left.upper-mount",
+      "part_name": "rack-01.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.015,
+          0.335,
+          0.76
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-right.base-mount",
+      "part_name": "rack-01.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-right.top-mount",
+      "part_name": "rack-01.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.2
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-right.lower-mount",
+      "part_name": "rack-01.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.015,
+          0.335,
+          0.36
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.side-right.upper-mount",
+      "part_name": "rack-01.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.015,
+          0.335,
+          0.76
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.top-rail.left-mount",
+      "part_name": "rack-01.top-rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.435,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.top-rail.right-mount",
+      "part_name": "rack-01.top-rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.435,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.tray-lower.left-mount",
+      "part_name": "rack-01.tray-lower",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.42,
+          0.335,
+          0.01
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.tray-lower.right-mount",
+      "part_name": "rack-01.tray-lower",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.42,
+          0.335,
+          0.01
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.tray-upper.left-mount",
+      "part_name": "rack-01.tray-upper",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.42,
+          0.335,
+          0.01
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-01.tray-upper.right-mount",
+      "part_name": "rack-01.tray-upper",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.42,
+          0.335,
+          0.01
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.base.left-mount",
+      "part_name": "rack-02.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.435,
+          0.0,
+          0.008
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.base.right-mount",
+      "part_name": "rack-02.base",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.435,
+          0.0,
+          0.008
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-left.base-mount",
+      "part_name": "rack-02.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-left.top-mount",
+      "part_name": "rack-02.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.2
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-left.lower-mount",
+      "part_name": "rack-02.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.015,
+          0.335,
+          0.36
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-left.upper-mount",
+      "part_name": "rack-02.side-left",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.015,
+          0.335,
+          0.76
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-right.base-mount",
+      "part_name": "rack-02.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-right.top-mount",
+      "part_name": "rack-02.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          0.0,
+          1.2
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-right.lower-mount",
+      "part_name": "rack-02.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.015,
+          0.335,
+          0.36
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.side-right.upper-mount",
+      "part_name": "rack-02.side-right",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.015,
+          0.335,
+          0.76
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.top-rail.left-mount",
+      "part_name": "rack-02.top-rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.435,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.top-rail.right-mount",
+      "part_name": "rack-02.top-rail",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.435,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.tray-lower.left-mount",
+      "part_name": "rack-02.tray-lower",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.42,
+          0.335,
+          0.01
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.tray-lower.right-mount",
+      "part_name": "rack-02.tray-lower",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.42,
+          0.335,
+          0.01
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.tray-upper.left-mount",
+      "part_name": "rack-02.tray-upper",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          -0.42,
+          0.335,
+          0.01
+        ]
+      }
+    },
+    {
+      "connector_name": "rack-02.tray-upper.right-mount",
+      "part_name": "rack-02.tray-upper",
+      "pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.42,
+          0.335,
+          0.01
+        ]
+      }
+    }
+  ],
+  "mates": [
+    {
+      "assembly_name": "solar-01",
+      "installed_connector_name": "solar-01.mast.base-mount",
+      "installed_part_name": "solar-01.mast",
+      "mate_name": "solar-01.base-to-mast",
+      "support_connector_name": "solar-01.base.mast-mount",
+      "support_part_name": "solar-01.base"
+    },
+    {
+      "assembly_name": "solar-01",
+      "installed_connector_name": "solar-01.rail.mast-mount",
+      "installed_part_name": "solar-01.rail",
+      "mate_name": "solar-01.mast-to-rail",
+      "support_connector_name": "solar-01.mast.rail-mount",
+      "support_part_name": "solar-01.mast"
+    },
+    {
+      "assembly_name": "solar-01",
+      "installed_connector_name": "solar-01.panel.rail-mount",
+      "installed_part_name": "solar-01.panel",
+      "mate_name": "solar-01.rail-to-panel",
+      "support_connector_name": "solar-01.rail.panel-mount",
+      "support_part_name": "solar-01.rail"
+    },
+    {
+      "assembly_name": "solar-02",
+      "installed_connector_name": "solar-02.mast.base-mount",
+      "installed_part_name": "solar-02.mast",
+      "mate_name": "solar-02.base-to-mast",
+      "support_connector_name": "solar-02.base.mast-mount",
+      "support_part_name": "solar-02.base"
+    },
+    {
+      "assembly_name": "solar-02",
+      "installed_connector_name": "solar-02.rail.mast-mount",
+      "installed_part_name": "solar-02.rail",
+      "mate_name": "solar-02.mast-to-rail",
+      "support_connector_name": "solar-02.mast.rail-mount",
+      "support_part_name": "solar-02.mast"
+    },
+    {
+      "assembly_name": "solar-02",
+      "installed_connector_name": "solar-02.panel.rail-mount",
+      "installed_part_name": "solar-02.panel",
+      "mate_name": "solar-02.rail-to-panel",
+      "support_connector_name": "solar-02.rail.panel-mount",
+      "support_part_name": "solar-02.rail"
+    },
+    {
+      "assembly_name": "solar-03",
+      "installed_connector_name": "solar-03.mast.base-mount",
+      "installed_part_name": "solar-03.mast",
+      "mate_name": "solar-03.base-to-mast",
+      "support_connector_name": "solar-03.base.mast-mount",
+      "support_part_name": "solar-03.base"
+    },
+    {
+      "assembly_name": "solar-03",
+      "installed_connector_name": "solar-03.rail.mast-mount",
+      "installed_part_name": "solar-03.rail",
+      "mate_name": "solar-03.mast-to-rail",
+      "support_connector_name": "solar-03.mast.rail-mount",
+      "support_part_name": "solar-03.mast"
+    },
+    {
+      "assembly_name": "solar-03",
+      "installed_connector_name": "solar-03.panel.rail-mount",
+      "installed_part_name": "solar-03.panel",
+      "mate_name": "solar-03.rail-to-panel",
+      "support_connector_name": "solar-03.rail.panel-mount",
+      "support_part_name": "solar-03.rail"
+    },
+    {
+      "assembly_name": "solar-04",
+      "installed_connector_name": "solar-04.mast.base-mount",
+      "installed_part_name": "solar-04.mast",
+      "mate_name": "solar-04.base-to-mast",
+      "support_connector_name": "solar-04.base.mast-mount",
+      "support_part_name": "solar-04.base"
+    },
+    {
+      "assembly_name": "solar-04",
+      "installed_connector_name": "solar-04.rail.mast-mount",
+      "installed_part_name": "solar-04.rail",
+      "mate_name": "solar-04.mast-to-rail",
+      "support_connector_name": "solar-04.mast.rail-mount",
+      "support_part_name": "solar-04.mast"
+    },
+    {
+      "assembly_name": "solar-04",
+      "installed_connector_name": "solar-04.panel.rail-mount",
+      "installed_part_name": "solar-04.panel",
+      "mate_name": "solar-04.rail-to-panel",
+      "support_connector_name": "solar-04.rail.panel-mount",
+      "support_part_name": "solar-04.rail"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.side-left.base-mount",
+      "installed_part_name": "rack-01.side-left",
+      "mate_name": "rack-01.base-to-left",
+      "support_connector_name": "rack-01.base.left-mount",
+      "support_part_name": "rack-01.base"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.side-right.base-mount",
+      "installed_part_name": "rack-01.side-right",
+      "mate_name": "rack-01.base-to-right",
+      "support_connector_name": "rack-01.base.right-mount",
+      "support_part_name": "rack-01.base"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.top-rail.left-mount",
+      "installed_part_name": "rack-01.top-rail",
+      "mate_name": "rack-01.left-to-top",
+      "support_connector_name": "rack-01.side-left.top-mount",
+      "support_part_name": "rack-01.side-left"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.top-rail.right-mount",
+      "installed_part_name": "rack-01.top-rail",
+      "mate_name": "rack-01.right-to-top",
+      "support_connector_name": "rack-01.side-right.top-mount",
+      "support_part_name": "rack-01.side-right"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.tray-lower.left-mount",
+      "installed_part_name": "rack-01.tray-lower",
+      "mate_name": "rack-01.left-to-lower",
+      "support_connector_name": "rack-01.side-left.lower-mount",
+      "support_part_name": "rack-01.side-left"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.tray-lower.right-mount",
+      "installed_part_name": "rack-01.tray-lower",
+      "mate_name": "rack-01.right-to-lower",
+      "support_connector_name": "rack-01.side-right.lower-mount",
+      "support_part_name": "rack-01.side-right"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.tray-upper.left-mount",
+      "installed_part_name": "rack-01.tray-upper",
+      "mate_name": "rack-01.left-to-upper",
+      "support_connector_name": "rack-01.side-left.upper-mount",
+      "support_part_name": "rack-01.side-left"
+    },
+    {
+      "assembly_name": "rack-01",
+      "installed_connector_name": "rack-01.tray-upper.right-mount",
+      "installed_part_name": "rack-01.tray-upper",
+      "mate_name": "rack-01.right-to-upper",
+      "support_connector_name": "rack-01.side-right.upper-mount",
+      "support_part_name": "rack-01.side-right"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.side-left.base-mount",
+      "installed_part_name": "rack-02.side-left",
+      "mate_name": "rack-02.base-to-left",
+      "support_connector_name": "rack-02.base.left-mount",
+      "support_part_name": "rack-02.base"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.side-right.base-mount",
+      "installed_part_name": "rack-02.side-right",
+      "mate_name": "rack-02.base-to-right",
+      "support_connector_name": "rack-02.base.right-mount",
+      "support_part_name": "rack-02.base"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.top-rail.left-mount",
+      "installed_part_name": "rack-02.top-rail",
+      "mate_name": "rack-02.left-to-top",
+      "support_connector_name": "rack-02.side-left.top-mount",
+      "support_part_name": "rack-02.side-left"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.top-rail.right-mount",
+      "installed_part_name": "rack-02.top-rail",
+      "mate_name": "rack-02.right-to-top",
+      "support_connector_name": "rack-02.side-right.top-mount",
+      "support_part_name": "rack-02.side-right"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.tray-lower.left-mount",
+      "installed_part_name": "rack-02.tray-lower",
+      "mate_name": "rack-02.left-to-lower",
+      "support_connector_name": "rack-02.side-left.lower-mount",
+      "support_part_name": "rack-02.side-left"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.tray-lower.right-mount",
+      "installed_part_name": "rack-02.tray-lower",
+      "mate_name": "rack-02.right-to-lower",
+      "support_connector_name": "rack-02.side-right.lower-mount",
+      "support_part_name": "rack-02.side-right"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.tray-upper.left-mount",
+      "installed_part_name": "rack-02.tray-upper",
+      "mate_name": "rack-02.left-to-upper",
+      "support_connector_name": "rack-02.side-left.upper-mount",
+      "support_part_name": "rack-02.side-left"
+    },
+    {
+      "assembly_name": "rack-02",
+      "installed_connector_name": "rack-02.tray-upper.right-mount",
+      "installed_part_name": "rack-02.tray-upper",
+      "mate_name": "rack-02.right-to-upper",
+      "support_connector_name": "rack-02.side-right.upper-mount",
+      "support_part_name": "rack-02.side-right"
+    }
+  ],
+  "reference": {
+    "cad_element_name": "design",
+    "design_sha256": "f1a8edda6aca373e8a0587aab85b6e36572a456f91a5d7bf872b5504b9d3d764",
+    "goal_sha256": "af5f4b8acfd057ae400a10f231681ad2ec8ba89dac8a7854d49096b83bcabb55"
+  }
+}
