@@ -221,6 +221,7 @@ def decode_observation_wire(payload: bytes) -> wire.RobotObservation:
             pose.qw,
             odometry.speed_m_s,
             odometry.position_uncertainty_m,
+            odometry.yaw_rate_rad_s,
         )
         _require(all(math.isfinite(value) for value in values))
         _require(abs(sum(value * value for value in values[3:7]) - 1) <= 1e-6)

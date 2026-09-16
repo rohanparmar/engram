@@ -18036,3 +18036,13 @@ cross all four generated runtimes, including uint64 values above JavaScript's
 exact range. The thirteen-test contract suite and candidate protocol gate pass;
 failed development attempts are retained. Runtime owners, independent review
 and root implementation gates remain pending in the [SW-01 report](task-reports/SW-01.md).
+
+## 2026-09-17 — Swarm execution profile contract checkpoint
+
+Additive draft26 links simulation execution facts to canonical action types and
+adds measured yaw rate plus independent presentation configuration/sequence.
+Models still cannot supply authority, observations or success. Sixteen contract
+tests and fifteen four-language goldens pass; old nine vector bytes/meanings
+remain unchanged. Candidate protocol checks pass after retaining the failed
+setup/regeneration attempts. Evidence is in the SW-01 sequence26 archive;
+owner/runtime integration, fixed review and full acceptance remain pending.

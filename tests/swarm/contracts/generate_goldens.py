@@ -113,12 +113,245 @@ def vectors():
             "positionUncertaintyM": 0.001,
         },
     }
-    return [
+    initial = [
         ("navigate-intent", "intent", wire.WorkerIntent, intent),
         ("accepted-receipt", "receipt", wire.IntentReceipt, receipt),
         ("denied-receipt", "receipt", wire.IntentReceipt, denied),
         ("bounded-command", "command", wire.SkillCommand, command),
         ("odometry-observation", "observation", wire.RobotObservation, observation),
+    ]
+    history = {
+        "schemaVersion": "swarm-mission-history-v1",
+        "scope": scope,
+        "actorId": identifier(10),
+        "coordinatorGeneration": "1",
+        "requestSha256": blob(3),
+    }
+    created = {
+        **history,
+        "idempotencyKey": "create-mission-001",
+        "missionSequence": "1",
+        "created": {
+            "goalSha256": blob(3),
+            "designSha256": blob(3),
+            "sceneSha256": blob(3),
+            "profileSha256": blob(3),
+            "operatorActorId": identifier(10),
+            "supervisorActorId": identifier(11),
+            "tasks": [{"taskName": "move-first", "resources": ["zone.staging-a"]}],
+            "robotIds": [identifier(2)],
+            "evidenceClass": "SIMULATED",
+        },
+    }
+    assigned = {
+        **history,
+        "idempotencyKey": "assign-move-001",
+        "missionSequence": "9007199254740993",
+        "assigned": {
+            "taskName": "move-first",
+            "robotId": identifier(2),
+            "previousTaskRevision": "9007199254740992",
+            "previousRobotRevision": "7",
+            "assignmentFence": "9007199254740994",
+            "resources": ["robot.C1", "task.move-first", "zone.staging-a"],
+        },
+    }
+    replaced = {
+        **history,
+        "coordinatorGeneration": "2",
+        "missionSequence": "3",
+        "idempotencyKey": "replace-supervisor-001",
+        "supervisorReplaced": {"supervisorActorId": identifier(12), "previousGeneration": "1"},
+    }
+    presentation = {
+        "schemaVersion": "engram.swarm-demo/presentation.v1",
+        "scope": scope,
+        "time": observation["sampleTime"],
+        "mode": "RUN_MODE_DETERMINISTIC",
+        "sceneSha256": blob(3),
+        "cursor": "9007199254740993",
+        "bodies": [{"bodyName": "C1/base", "pose": {"xM": 1.25, "zM": 0.2, "qw": 1}}],
+        "missionPhase": "MISSION_PHASE_RUNNING",
+        "simulatedBodyCount": 7,
+        "activeRobotCount": 6,
+        "parkedRobotCount": 1,
+        "logicalAgentCount": 7,
+        "sourceKind": "SOURCE_KIND_AUTHORED",
+        "energyMultiplier": 1,
+        "wearMultiplier": 1,
+        "events": [
+            {
+                "cursor": "9007199254740993",
+                "kind": "task.assigned",
+                "summary": "Assignment accepted; execution pending.",
+                "subjectName": "C1",
+            }
+        ],
+    }
+    profile = {
+        "schemaVersion": "engram.swarm-demo/execution-profile.v1",
+        "sceneSha256": blob(3),
+        "physicsProfileSha256": blob(5),
+        "driverActorId": identifier(40),
+        "verifierActorId": identifier(41),
+        "gatewayBootId": identifier(24),
+        "runEpoch": "1",
+        "authorityGrantId": identifier(42),
+        "authorityEpoch": "9007199254740993",
+        "maxLeaseDurationNs": "30000000000",
+        "workers": [
+            {"actorId": identifier(43), "robotId": identifier(2), "sensorActorId": identifier(44)}
+        ],
+        "skills": [
+            {
+                "taskName": "move-first",
+                "robotId": identifier(2),
+                "request": skill,
+                "procedure": {
+                    "procedureId": identifier(45),
+                    "version": "simulation-v1",
+                    "goal": "Measured arrival in the accepted named zone.",
+                    "contentHash": blob(8),
+                },
+                "procedureSha256": blob(8),
+                "bindingSha256": blob(4),
+                "manifestVersion": "simulation-v1",
+                "manifestActivationGeneration": "9007199254740993",
+                "manifestSha256": blob(9),
+                "maxDurationTicks": "15000",
+                "maxSpeedMS": 0.4,
+                "targetPose": {"xM": 1.25, "zM": 0.15, "qw": 1},
+            }
+        ],
+        "verification": {
+            "verifierProfileSha256": blob(10),
+            "positionToleranceM": 0.06,
+            "headingToleranceRad": 0.06,
+            "stoppedSpeedMS": 0.025,
+            "stoppedYawRateRadS": 0.06,
+            "stoppedDurationTicks": "100",
+            "maxObservationAgeTicks": "20",
+            "maxPositionUncertaintyM": 0.01,
+        },
+    }
+    execution = {
+        **history,
+        "schemaVersion": "swarm-mission-execution-v1",
+        "missionSequence": "9007199254740993",
+    }
+    requested = {
+        "intent": intent,
+        "proposal": {
+            "actionProposalId": identifier(50),
+            "robotId": identifier(2),
+            "taskId": identifier(51),
+            "skill": {
+                "skillInvocationId": identifier(52),
+                "procedureId": identifier(45),
+                "procedureVersion": "simulation-v1",
+                "skillName": "navigate",
+            },
+        },
+        "decision": {
+            "decisionId": identifier(21),
+            "actionProposalId": identifier(50),
+            "policyResult": "EVALUATION_RESULT_DENY",
+            "authorityResult": "EVALUATION_RESULT_DENY",
+            "memtrustResult": "EVALUATION_RESULT_ABSTAIN",
+            "finalDecision": "DECISION_DENY",
+            "reasonCodes": ["SYNTHETIC_WIRE_DENIAL"],
+            "riskGroup": "RISK_GROUP_LOW",
+            "riskBudget": 1,
+            "riskUpperBound": 1,
+            "authorityEpoch": "9007199254740993",
+        },
+        "input": {
+            "executionProfileSha256": blob(11),
+            "authenticatedActorId": identifier(43),
+            "taskName": "move-first",
+            "taskRevision": "9007199254740993",
+            "robotRevision": "7",
+            "assignmentFence": "7",
+            "resourceFences": [{"resourceName": "robot.C1", "fence": "7"}],
+            "manifestActivationGeneration": "9007199254740993",
+            "manifestSha256": blob(9),
+            "authorityGrantId": identifier(42),
+            "authorityEpoch": "9007199254740993",
+            "gatewayMonotonicNs": "9007199254740993",
+            "expiresMonotonicNs": "9007229254740993",
+            "policyLogicVersion": "synthetic-wire-only-v1",
+            "currentStateSha256": blob(12),
+            "runTick": "9007199254740993",
+        },
+        "decisionInputBlake3": blob(13),
+    }
+    reported = {
+        "report": {
+            "schemaVersion": "engram.swarm-demo/adapter-report.v1",
+            "executionId": identifier(20),
+            "gatewayBootId": identifier(24),
+            "time": observation["sampleTime"],
+            "reportCursor": "9007199254740993",
+            "phase": "ADAPTER_PHASE_UNKNOWN",
+        },
+        "reportEventId": identifier(53),
+    }
+    verified = {
+        "verification": {
+            "verificationId": identifier(54),
+            "executionId": identifier(20),
+            "verdict": "EFFECT_VERDICT_UNKNOWN",
+            "predicate": "bounded-arrival-v1",
+            "verifierProfileSha256": blob(10),
+            "observationIds": [identifier(25)],
+            "evidenceSha256": [blob(6)],
+            "taskRevision": "9007199254740993",
+        },
+        "outcome": {
+            "actionOutcomeId": identifier(55),
+            "actionProposalId": identifier(50),
+            "authorizationDecisionId": identifier(21),
+            "status": "ACTION_OUTCOME_STATUS_OUTCOME_UNKNOWN",
+            "failureCodes": ["SYNTHETIC_WIRE_UNKNOWN"],
+        },
+        "outcomeEventId": identifier(56),
+        "observationEventIds": [identifier(57)],
+    }
+    return initial + [
+        ("mission-created", "history", wire.MissionHistoryEvent, created),
+        ("task-assigned", "history", wire.MissionHistoryEvent, assigned),
+        ("supervisor-replaced", "history", wire.MissionHistoryEvent, replaced),
+        ("presentation-snapshot", "presentation", wire.PresentationSnapshot, presentation),
+        (
+            "presentation-config",
+            "presentation",
+            wire.PresentationSnapshot,
+            {
+                **presentation,
+                "configurationSha256": blob(14),
+                "presentationSequence": "9007199254740993",
+            },
+        ),
+        (
+            "odometry-yaw-rate",
+            "observation",
+            wire.RobotObservation,
+            {**observation, "odometry": {**observation["odometry"], "yawRateRadS": 0.003}},
+        ),
+        *[
+            (
+                "execution-" + name,
+                "execution",
+                wire.MissionExecutionEvent,
+                {**execution, "idempotencyKey": "execution-" + name, name: value},
+            )
+            for name, value in [
+                ("configured", profile),
+                ("requested", requested),
+                ("reported", reported),
+                ("verified", verified),
+            ]
+        ],
     ]
 
 

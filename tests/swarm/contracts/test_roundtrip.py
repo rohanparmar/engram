@@ -23,6 +23,7 @@ MESSAGES = {
     "observation": wire.RobotObservation,
     "history": wire.MissionHistoryEvent,
     "presentation": wire.PresentationSnapshot,
+    "execution": wire.MissionExecutionEvent,
 }
 
 

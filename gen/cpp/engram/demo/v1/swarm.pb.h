@@ -31,6 +31,8 @@
 #include "google/protobuf/extension_set.h"  // IWYU pragma: export
 #include "google/protobuf/generated_enum_reflection.h"
 #include "google/protobuf/unknown_field_set.h"
+#include "engram/v1/authorization.pb.h"
+#include "engram/v1/skill_ir.pb.h"
 // @@protoc_insertion_point(includes)
 
 // Must be included last.
@@ -139,6 +141,14 @@ extern const ::google::protobuf::internal::ClassDataFull MissionCreated_class_da
 #else
 extern const MissionCreatedGlobalsTypeInternal MissionCreated_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
+class MissionExecutionEvent;
+struct MissionExecutionEventGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern MissionExecutionEventGlobalsTypeInternal MissionExecutionEvent_globals_;
+extern const ::google::protobuf::internal::ClassDataFull MissionExecutionEvent_class_data_;
+#else
+extern const MissionExecutionEventGlobalsTypeInternal MissionExecutionEvent_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
 class MissionHistoryEvent;
 struct MissionHistoryEventGlobalsTypeInternal;
 #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -235,6 +245,62 @@ extern const ::google::protobuf::internal::ClassDataFull Scope_class_data_;
 #else
 extern const ScopeGlobalsTypeInternal Scope_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationDecisionSnapshot;
+struct SimulationDecisionSnapshotGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationDecisionSnapshotGlobalsTypeInternal SimulationDecisionSnapshot_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationDecisionSnapshot_class_data_;
+#else
+extern const SimulationDecisionSnapshotGlobalsTypeInternal SimulationDecisionSnapshot_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationExecutionProfile;
+struct SimulationExecutionProfileGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationExecutionProfileGlobalsTypeInternal SimulationExecutionProfile_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationExecutionProfile_class_data_;
+#else
+extern const SimulationExecutionProfileGlobalsTypeInternal SimulationExecutionProfile_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationExecutionReported;
+struct SimulationExecutionReportedGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationExecutionReportedGlobalsTypeInternal SimulationExecutionReported_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationExecutionReported_class_data_;
+#else
+extern const SimulationExecutionReportedGlobalsTypeInternal SimulationExecutionReported_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationExecutionRequested;
+struct SimulationExecutionRequestedGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationExecutionRequestedGlobalsTypeInternal SimulationExecutionRequested_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationExecutionRequested_class_data_;
+#else
+extern const SimulationExecutionRequestedGlobalsTypeInternal SimulationExecutionRequested_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationExecutionVerified;
+struct SimulationExecutionVerifiedGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationExecutionVerifiedGlobalsTypeInternal SimulationExecutionVerified_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationExecutionVerified_class_data_;
+#else
+extern const SimulationExecutionVerifiedGlobalsTypeInternal SimulationExecutionVerified_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationResourceFence;
+struct SimulationResourceFenceGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationResourceFenceGlobalsTypeInternal SimulationResourceFence_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationResourceFence_class_data_;
+#else
+extern const SimulationResourceFenceGlobalsTypeInternal SimulationResourceFence_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationSkillBinding;
+struct SimulationSkillBindingGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationSkillBindingGlobalsTypeInternal SimulationSkillBinding_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationSkillBinding_class_data_;
+#else
+extern const SimulationSkillBindingGlobalsTypeInternal SimulationSkillBinding_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
 class SimulationTime;
 struct SimulationTimeGlobalsTypeInternal;
 #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -242,6 +308,22 @@ extern SimulationTimeGlobalsTypeInternal SimulationTime_globals_;
 extern const ::google::protobuf::internal::ClassDataFull SimulationTime_class_data_;
 #else
 extern const SimulationTimeGlobalsTypeInternal SimulationTime_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationVerificationProfile;
+struct SimulationVerificationProfileGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationVerificationProfileGlobalsTypeInternal SimulationVerificationProfile_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationVerificationProfile_class_data_;
+#else
+extern const SimulationVerificationProfileGlobalsTypeInternal SimulationVerificationProfile_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SimulationWorkerBinding;
+struct SimulationWorkerBindingGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SimulationWorkerBindingGlobalsTypeInternal SimulationWorkerBinding_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SimulationWorkerBinding_class_data_;
+#else
+extern const SimulationWorkerBindingGlobalsTypeInternal SimulationWorkerBinding_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 class SkillCommand;
 struct SkillCommandGlobalsTypeInternal;
@@ -1612,6 +1694,536 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SupervisorReplaced final : public :
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationWorkerBinding final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationWorkerBinding) */ {
+ public:
+  inline SimulationWorkerBinding() : SimulationWorkerBinding(nullptr) {}
+  ~SimulationWorkerBinding() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationWorkerBinding* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationWorkerBinding));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationWorkerBinding(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationWorkerBinding(const SimulationWorkerBinding& from) : SimulationWorkerBinding(nullptr, from) {}
+  inline SimulationWorkerBinding(SimulationWorkerBinding&& from) noexcept : SimulationWorkerBinding(nullptr, ::std::move(from)) {}
+  inline SimulationWorkerBinding& operator=(const SimulationWorkerBinding& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationWorkerBinding& operator=(SimulationWorkerBinding&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationWorkerBinding& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationWorkerBinding>(&SimulationWorkerBinding_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 29;
+  friend void swap(SimulationWorkerBinding& a, SimulationWorkerBinding& b) { a.Swap(&b); }
+  inline void Swap(SimulationWorkerBinding* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationWorkerBinding* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationWorkerBinding* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationWorkerBinding>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationWorkerBinding& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationWorkerBinding& from) { SimulationWorkerBinding::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationWorkerBinding* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationWorkerBinding"; }
+
+  explicit SimulationWorkerBinding(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationWorkerBinding(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationWorkerBinding& from);
+  SimulationWorkerBinding(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationWorkerBinding&& from) noexcept
+      : SimulationWorkerBinding(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kActorIdFieldNumber = 1,
+    kRobotIdFieldNumber = 2,
+    kSensorActorIdFieldNumber = 3,
+  };
+  // bytes actor_id = 1 [json_name = "actorId"];
+  void clear_actor_id() ;
+  [[nodiscard]] const ::std::string& actor_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_actor_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_actor_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_actor_id();
+  void set_allocated_actor_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_actor_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_actor_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_actor_id();
+
+  public:
+  // bytes robot_id = 2 [json_name = "robotId"];
+  void clear_robot_id() ;
+  [[nodiscard]] const ::std::string& robot_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_robot_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_robot_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_robot_id();
+  void set_allocated_robot_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_robot_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_robot_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_robot_id();
+
+  public:
+  // bytes sensor_actor_id = 3 [json_name = "sensorActorId"];
+  void clear_sensor_actor_id() ;
+  [[nodiscard]] const ::std::string& sensor_actor_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_sensor_actor_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_sensor_actor_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_sensor_actor_id();
+  void set_allocated_sensor_actor_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_sensor_actor_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_sensor_actor_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_sensor_actor_id();
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationWorkerBinding)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<2, 3,
+                          0, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationWorkerBinding& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr actor_id_;
+    ::google::protobuf::internal::ArenaStringPtr robot_id_;
+    ::google::protobuf::internal::ArenaStringPtr sensor_actor_id_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationVerificationProfile final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationVerificationProfile) */ {
+ public:
+  inline SimulationVerificationProfile() : SimulationVerificationProfile(nullptr) {}
+  ~SimulationVerificationProfile() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationVerificationProfile* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationVerificationProfile));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationVerificationProfile(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationVerificationProfile(const SimulationVerificationProfile& from) : SimulationVerificationProfile(nullptr, from) {}
+  inline SimulationVerificationProfile(SimulationVerificationProfile&& from) noexcept : SimulationVerificationProfile(nullptr, ::std::move(from)) {}
+  inline SimulationVerificationProfile& operator=(const SimulationVerificationProfile& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationVerificationProfile& operator=(SimulationVerificationProfile&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationVerificationProfile& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationVerificationProfile>(&SimulationVerificationProfile_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 31;
+  friend void swap(SimulationVerificationProfile& a, SimulationVerificationProfile& b) { a.Swap(&b); }
+  inline void Swap(SimulationVerificationProfile* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationVerificationProfile* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationVerificationProfile* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationVerificationProfile>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationVerificationProfile& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationVerificationProfile& from) { SimulationVerificationProfile::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationVerificationProfile* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationVerificationProfile"; }
+
+  explicit SimulationVerificationProfile(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationVerificationProfile(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationVerificationProfile& from);
+  SimulationVerificationProfile(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationVerificationProfile&& from) noexcept
+      : SimulationVerificationProfile(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kVerifierProfileSha256FieldNumber = 1,
+    kPositionToleranceMFieldNumber = 2,
+    kHeadingToleranceRadFieldNumber = 3,
+    kStoppedSpeedMSFieldNumber = 4,
+    kStoppedYawRateRadSFieldNumber = 5,
+    kStoppedDurationTicksFieldNumber = 6,
+    kMaxObservationAgeTicksFieldNumber = 7,
+    kMaxPositionUncertaintyMFieldNumber = 8,
+  };
+  // bytes verifier_profile_sha256 = 1 [json_name = "verifierProfileSha256"];
+  void clear_verifier_profile_sha256() ;
+  [[nodiscard]] const ::std::string& verifier_profile_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_verifier_profile_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_verifier_profile_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_verifier_profile_sha256();
+  void set_allocated_verifier_profile_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_verifier_profile_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_verifier_profile_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_verifier_profile_sha256();
+
+  public:
+  // double position_tolerance_m = 2 [json_name = "positionToleranceM"];
+  void clear_position_tolerance_m() ;
+  [[nodiscard]] double position_tolerance_m() const;
+  void set_position_tolerance_m(double value);
+
+  private:
+  double _internal_position_tolerance_m() const;
+  void _internal_set_position_tolerance_m(double value);
+
+  public:
+  // double heading_tolerance_rad = 3 [json_name = "headingToleranceRad"];
+  void clear_heading_tolerance_rad() ;
+  [[nodiscard]] double heading_tolerance_rad() const;
+  void set_heading_tolerance_rad(double value);
+
+  private:
+  double _internal_heading_tolerance_rad() const;
+  void _internal_set_heading_tolerance_rad(double value);
+
+  public:
+  // double stopped_speed_m_s = 4 [json_name = "stoppedSpeedMS"];
+  void clear_stopped_speed_m_s() ;
+  [[nodiscard]] double stopped_speed_m_s() const;
+  void set_stopped_speed_m_s(double value);
+
+  private:
+  double _internal_stopped_speed_m_s() const;
+  void _internal_set_stopped_speed_m_s(double value);
+
+  public:
+  // double stopped_yaw_rate_rad_s = 5 [json_name = "stoppedYawRateRadS"];
+  void clear_stopped_yaw_rate_rad_s() ;
+  [[nodiscard]] double stopped_yaw_rate_rad_s() const;
+  void set_stopped_yaw_rate_rad_s(double value);
+
+  private:
+  double _internal_stopped_yaw_rate_rad_s() const;
+  void _internal_set_stopped_yaw_rate_rad_s(double value);
+
+  public:
+  // uint64 stopped_duration_ticks = 6 [json_name = "stoppedDurationTicks"];
+  void clear_stopped_duration_ticks() ;
+  [[nodiscard]] ::uint64_t stopped_duration_ticks() const;
+  void set_stopped_duration_ticks(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_stopped_duration_ticks() const;
+  void _internal_set_stopped_duration_ticks(::uint64_t value);
+
+  public:
+  // uint64 max_observation_age_ticks = 7 [json_name = "maxObservationAgeTicks"];
+  void clear_max_observation_age_ticks() ;
+  [[nodiscard]] ::uint64_t max_observation_age_ticks() const;
+  void set_max_observation_age_ticks(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_max_observation_age_ticks() const;
+  void _internal_set_max_observation_age_ticks(::uint64_t value);
+
+  public:
+  // double max_position_uncertainty_m = 8 [json_name = "maxPositionUncertaintyM"];
+  void clear_max_position_uncertainty_m() ;
+  [[nodiscard]] double max_position_uncertainty_m() const;
+  void set_max_position_uncertainty_m(double value);
+
+  private:
+  double _internal_max_position_uncertainty_m() const;
+  void _internal_set_max_position_uncertainty_m(double value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationVerificationProfile)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<3, 8,
+                          0, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationVerificationProfile& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr verifier_profile_sha256_;
+    double position_tolerance_m_;
+    double heading_tolerance_rad_;
+    double stopped_speed_m_s_;
+    double stopped_yaw_rate_rad_s_;
+    ::uint64_t stopped_duration_ticks_;
+    ::uint64_t max_observation_age_ticks_;
+    double max_position_uncertainty_m_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationTime final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationTime) */ {
  public:
@@ -1859,6 +2471,224 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationTime final : public ::goo
     ::uint64_t tick_;
     ::uint32_t dt_numerator_;
     ::uint32_t dt_denominator_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationResourceFence final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationResourceFence) */ {
+ public:
+  inline SimulationResourceFence() : SimulationResourceFence(nullptr) {}
+  ~SimulationResourceFence() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationResourceFence* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationResourceFence));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationResourceFence(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationResourceFence(const SimulationResourceFence& from) : SimulationResourceFence(nullptr, from) {}
+  inline SimulationResourceFence(SimulationResourceFence&& from) noexcept : SimulationResourceFence(nullptr, ::std::move(from)) {}
+  inline SimulationResourceFence& operator=(const SimulationResourceFence& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationResourceFence& operator=(SimulationResourceFence&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationResourceFence& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationResourceFence>(&SimulationResourceFence_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 33;
+  friend void swap(SimulationResourceFence& a, SimulationResourceFence& b) { a.Swap(&b); }
+  inline void Swap(SimulationResourceFence* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationResourceFence* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationResourceFence* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationResourceFence>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationResourceFence& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationResourceFence& from) { SimulationResourceFence::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationResourceFence* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationResourceFence"; }
+
+  explicit SimulationResourceFence(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationResourceFence(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationResourceFence& from);
+  SimulationResourceFence(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationResourceFence&& from) noexcept
+      : SimulationResourceFence(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kResourceNameFieldNumber = 1,
+    kFenceFieldNumber = 2,
+  };
+  // string resource_name = 1 [json_name = "resourceName"];
+  void clear_resource_name() ;
+  [[nodiscard]] const ::std::string& resource_name() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_resource_name(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_resource_name();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_resource_name();
+  void set_allocated_resource_name(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_resource_name() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_resource_name(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_resource_name();
+
+  public:
+  // uint64 fence = 2 [json_name = "fence"];
+  void clear_fence() ;
+  [[nodiscard]] ::uint64_t fence() const;
+  void set_fence(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_fence() const;
+  void _internal_set_fence(::uint64_t value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationResourceFence)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<1, 2,
+                          0, 60,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationResourceFence& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr resource_name_;
+    ::uint64_t fence_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -5013,6 +5843,433 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillRequest final : public ::googl
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationDecisionSnapshot final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationDecisionSnapshot) */ {
+ public:
+  inline SimulationDecisionSnapshot() : SimulationDecisionSnapshot(nullptr) {}
+  ~SimulationDecisionSnapshot() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationDecisionSnapshot* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationDecisionSnapshot));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationDecisionSnapshot(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationDecisionSnapshot(const SimulationDecisionSnapshot& from) : SimulationDecisionSnapshot(nullptr, from) {}
+  inline SimulationDecisionSnapshot(SimulationDecisionSnapshot&& from) noexcept : SimulationDecisionSnapshot(nullptr, ::std::move(from)) {}
+  inline SimulationDecisionSnapshot& operator=(const SimulationDecisionSnapshot& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationDecisionSnapshot& operator=(SimulationDecisionSnapshot&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationDecisionSnapshot& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationDecisionSnapshot>(&SimulationDecisionSnapshot_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 34;
+  friend void swap(SimulationDecisionSnapshot& a, SimulationDecisionSnapshot& b) { a.Swap(&b); }
+  inline void Swap(SimulationDecisionSnapshot* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationDecisionSnapshot* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationDecisionSnapshot* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationDecisionSnapshot>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationDecisionSnapshot& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationDecisionSnapshot& from) { SimulationDecisionSnapshot::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationDecisionSnapshot* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationDecisionSnapshot"; }
+
+  explicit SimulationDecisionSnapshot(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationDecisionSnapshot(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationDecisionSnapshot& from);
+  SimulationDecisionSnapshot(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationDecisionSnapshot&& from) noexcept
+      : SimulationDecisionSnapshot(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kResourceFencesFieldNumber = 7,
+    kExecutionProfileSha256FieldNumber = 1,
+    kAuthenticatedActorIdFieldNumber = 2,
+    kTaskNameFieldNumber = 3,
+    kManifestSha256FieldNumber = 9,
+    kAuthorityGrantIdFieldNumber = 10,
+    kPolicyLogicVersionFieldNumber = 14,
+    kCurrentStateSha256FieldNumber = 15,
+    kTaskRevisionFieldNumber = 4,
+    kRobotRevisionFieldNumber = 5,
+    kAssignmentFenceFieldNumber = 6,
+    kManifestActivationGenerationFieldNumber = 8,
+    kAuthorityEpochFieldNumber = 11,
+    kGatewayMonotonicNsFieldNumber = 12,
+    kExpiresMonotonicNsFieldNumber = 13,
+    kRunTickFieldNumber = 16,
+  };
+  // repeated .engram.demo.v1.SimulationResourceFence resource_fences = 7 [json_name = "resourceFences"];
+  [[nodiscard]] int resource_fences_size()
+      const;
+  private:
+  int _internal_resource_fences_size() const;
+
+  public:
+  void clear_resource_fences() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationResourceFence& resource_fences(int index) const;
+  [[nodiscard]] ::engram::demo::v1::SimulationResourceFence* PROTOBUF_NONNULL mutable_resource_fences(int index);
+  ::engram::demo::v1::SimulationResourceFence* PROTOBUF_NONNULL add_resource_fences();
+  [[nodiscard]] const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>&
+  resource_fences() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>* PROTOBUF_NONNULL
+  mutable_resource_fences();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>& _internal_resource_fences() const;
+  ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>* PROTOBUF_NONNULL _internal_mutable_resource_fences();
+
+  public:
+  // bytes execution_profile_sha256 = 1 [json_name = "executionProfileSha256"];
+  void clear_execution_profile_sha256() ;
+  [[nodiscard]] const ::std::string& execution_profile_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_execution_profile_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_execution_profile_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_execution_profile_sha256();
+  void set_allocated_execution_profile_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_execution_profile_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_execution_profile_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_execution_profile_sha256();
+
+  public:
+  // bytes authenticated_actor_id = 2 [json_name = "authenticatedActorId"];
+  void clear_authenticated_actor_id() ;
+  [[nodiscard]] const ::std::string& authenticated_actor_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_authenticated_actor_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_authenticated_actor_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_authenticated_actor_id();
+  void set_allocated_authenticated_actor_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_authenticated_actor_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_authenticated_actor_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_authenticated_actor_id();
+
+  public:
+  // string task_name = 3 [json_name = "taskName"];
+  void clear_task_name() ;
+  [[nodiscard]] const ::std::string& task_name() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_task_name(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_task_name();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_task_name();
+  void set_allocated_task_name(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_task_name() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_task_name(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_task_name();
+
+  public:
+  // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
+  void clear_manifest_sha256() ;
+  [[nodiscard]] const ::std::string& manifest_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_manifest_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_manifest_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_manifest_sha256();
+  void set_allocated_manifest_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_manifest_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_manifest_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_manifest_sha256();
+
+  public:
+  // bytes authority_grant_id = 10 [json_name = "authorityGrantId"];
+  void clear_authority_grant_id() ;
+  [[nodiscard]] const ::std::string& authority_grant_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_authority_grant_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_authority_grant_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_authority_grant_id();
+  void set_allocated_authority_grant_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_authority_grant_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_authority_grant_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_authority_grant_id();
+
+  public:
+  // string policy_logic_version = 14 [json_name = "policyLogicVersion"];
+  void clear_policy_logic_version() ;
+  [[nodiscard]] const ::std::string& policy_logic_version() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_policy_logic_version(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_policy_logic_version();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_policy_logic_version();
+  void set_allocated_policy_logic_version(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_policy_logic_version() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_policy_logic_version(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_policy_logic_version();
+
+  public:
+  // bytes current_state_sha256 = 15 [json_name = "currentStateSha256"];
+  void clear_current_state_sha256() ;
+  [[nodiscard]] const ::std::string& current_state_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_current_state_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_current_state_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_current_state_sha256();
+  void set_allocated_current_state_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_current_state_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_current_state_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_current_state_sha256();
+
+  public:
+  // uint64 task_revision = 4 [json_name = "taskRevision"];
+  void clear_task_revision() ;
+  [[nodiscard]] ::uint64_t task_revision() const;
+  void set_task_revision(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_task_revision() const;
+  void _internal_set_task_revision(::uint64_t value);
+
+  public:
+  // uint64 robot_revision = 5 [json_name = "robotRevision"];
+  void clear_robot_revision() ;
+  [[nodiscard]] ::uint64_t robot_revision() const;
+  void set_robot_revision(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_robot_revision() const;
+  void _internal_set_robot_revision(::uint64_t value);
+
+  public:
+  // uint64 assignment_fence = 6 [json_name = "assignmentFence"];
+  void clear_assignment_fence() ;
+  [[nodiscard]] ::uint64_t assignment_fence() const;
+  void set_assignment_fence(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_assignment_fence() const;
+  void _internal_set_assignment_fence(::uint64_t value);
+
+  public:
+  // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
+  void clear_manifest_activation_generation() ;
+  [[nodiscard]] ::uint64_t manifest_activation_generation() const;
+  void set_manifest_activation_generation(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_manifest_activation_generation() const;
+  void _internal_set_manifest_activation_generation(::uint64_t value);
+
+  public:
+  // uint64 authority_epoch = 11 [json_name = "authorityEpoch"];
+  void clear_authority_epoch() ;
+  [[nodiscard]] ::uint64_t authority_epoch() const;
+  void set_authority_epoch(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_authority_epoch() const;
+  void _internal_set_authority_epoch(::uint64_t value);
+
+  public:
+  // uint64 gateway_monotonic_ns = 12 [json_name = "gatewayMonotonicNs"];
+  void clear_gateway_monotonic_ns() ;
+  [[nodiscard]] ::uint64_t gateway_monotonic_ns() const;
+  void set_gateway_monotonic_ns(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_gateway_monotonic_ns() const;
+  void _internal_set_gateway_monotonic_ns(::uint64_t value);
+
+  public:
+  // uint64 expires_monotonic_ns = 13 [json_name = "expiresMonotonicNs"];
+  void clear_expires_monotonic_ns() ;
+  [[nodiscard]] ::uint64_t expires_monotonic_ns() const;
+  void set_expires_monotonic_ns(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_expires_monotonic_ns() const;
+  void _internal_set_expires_monotonic_ns(::uint64_t value);
+
+  public:
+  // uint64 run_tick = 16 [json_name = "runTick"];
+  void clear_run_tick() ;
+  [[nodiscard]] ::uint64_t run_tick() const;
+  void set_run_tick(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_run_tick() const;
+  void _internal_set_run_tick(::uint64_t value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationDecisionSnapshot)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<4, 16,
+                          1, 95,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationDecisionSnapshot& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::RepeatedPtrField< ::engram::demo::v1::SimulationResourceFence > resource_fences_;
+    ::google::protobuf::internal::ArenaStringPtr execution_profile_sha256_;
+    ::google::protobuf::internal::ArenaStringPtr authenticated_actor_id_;
+    ::google::protobuf::internal::ArenaStringPtr task_name_;
+    ::google::protobuf::internal::ArenaStringPtr manifest_sha256_;
+    ::google::protobuf::internal::ArenaStringPtr authority_grant_id_;
+    ::google::protobuf::internal::ArenaStringPtr policy_logic_version_;
+    ::google::protobuf::internal::ArenaStringPtr current_state_sha256_;
+    ::uint64_t task_revision_;
+    ::uint64_t robot_revision_;
+    ::uint64_t assignment_fence_;
+    ::uint64_t manifest_activation_generation_;
+    ::uint64_t authority_epoch_;
+    ::uint64_t gateway_monotonic_ns_;
+    ::uint64_t expires_monotonic_ns_;
+    ::uint64_t run_tick_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PresentationBody final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:engram.demo.v1.PresentationBody) */ {
  public:
@@ -5388,6 +6645,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Odometry final : public ::google::p
     kPoseFieldNumber = 1,
     kSpeedMSFieldNumber = 2,
     kPositionUncertaintyMFieldNumber = 3,
+    kYawRateRadSFieldNumber = 4,
   };
   // .engram.demo.v1.Pose pose = 1 [json_name = "pose"];
   [[nodiscard]] bool has_pose()
@@ -5425,11 +6683,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Odometry final : public ::google::p
   void _internal_set_position_uncertainty_m(double value);
 
   public:
+  // double yaw_rate_rad_s = 4 [json_name = "yawRateRadS"];
+  void clear_yaw_rate_rad_s() ;
+  [[nodiscard]] double yaw_rate_rad_s() const;
+  void set_yaw_rate_rad_s(double value);
+
+  private:
+  double _internal_yaw_rate_rad_s() const;
+  void _internal_set_yaw_rate_rad_s(double value);
+
+  public:
   // @@protoc_insertion_point(class_scope:engram.demo.v1.Odometry)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<2, 3,
+      ::google::protobuf::internal::TcParseTable<2, 4,
                           1, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -5461,6 +6729,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Odometry final : public ::google::p
     ::engram::demo::v1::Pose* PROTOBUF_NULLABLE pose_;
     double speed_m_s_;
     double position_uncertainty_m_;
+    double yaw_rate_rad_s_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -7157,6 +8426,230 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillCommand final : public ::googl
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationExecutionReported final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationExecutionReported) */ {
+ public:
+  inline SimulationExecutionReported() : SimulationExecutionReported(nullptr) {}
+  ~SimulationExecutionReported() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationExecutionReported* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationExecutionReported));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationExecutionReported(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationExecutionReported(const SimulationExecutionReported& from) : SimulationExecutionReported(nullptr, from) {}
+  inline SimulationExecutionReported(SimulationExecutionReported&& from) noexcept : SimulationExecutionReported(nullptr, ::std::move(from)) {}
+  inline SimulationExecutionReported& operator=(const SimulationExecutionReported& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationExecutionReported& operator=(SimulationExecutionReported&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationExecutionReported& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationExecutionReported>(&SimulationExecutionReported_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 36;
+  friend void swap(SimulationExecutionReported& a, SimulationExecutionReported& b) { a.Swap(&b); }
+  inline void Swap(SimulationExecutionReported* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationExecutionReported* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationExecutionReported* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationExecutionReported>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationExecutionReported& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationExecutionReported& from) { SimulationExecutionReported::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationExecutionReported* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationExecutionReported"; }
+
+  explicit SimulationExecutionReported(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationExecutionReported(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationExecutionReported& from);
+  SimulationExecutionReported(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationExecutionReported&& from) noexcept
+      : SimulationExecutionReported(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kReportEventIdFieldNumber = 2,
+    kReportFieldNumber = 1,
+  };
+  // bytes report_event_id = 2 [json_name = "reportEventId"];
+  void clear_report_event_id() ;
+  [[nodiscard]] const ::std::string& report_event_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_report_event_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_report_event_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_report_event_id();
+  void set_allocated_report_event_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_report_event_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_report_event_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_report_event_id();
+
+  public:
+  // .engram.demo.v1.AdapterReport report = 1 [json_name = "report"];
+  [[nodiscard]] bool has_report()
+      const;
+  void clear_report() ;
+  [[nodiscard]] const ::engram::demo::v1::AdapterReport& report() const;
+  [[nodiscard]] ::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE release_report();
+  ::engram::demo::v1::AdapterReport* PROTOBUF_NONNULL mutable_report();
+  void set_allocated_report(::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_report(::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE unsafe_arena_release_report();
+
+  private:
+  const ::engram::demo::v1::AdapterReport& _internal_report() const;
+  ::engram::demo::v1::AdapterReport* PROTOBUF_NONNULL _internal_mutable_report();
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationExecutionReported)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<1, 2,
+                          1, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationExecutionReported& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr report_event_id_;
+    ::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE report_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED RobotObservation final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:engram.demo.v1.RobotObservation) */ {
  public:
@@ -7754,6 +9247,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PresentationSnapshot final : public
     kEventsFieldNumber = 17,
     kSchemaVersionFieldNumber = 1,
     kSceneSha256FieldNumber = 5,
+    kConfigurationSha256FieldNumber = 18,
     kScopeFieldNumber = 2,
     kTimeFieldNumber = 3,
     kCursorFieldNumber = 6,
@@ -7767,6 +9261,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PresentationSnapshot final : public
     kSourceKindFieldNumber = 14,
     kEnergyMultiplierFieldNumber = 15,
     kWearMultiplierFieldNumber = 16,
+    kPresentationSequenceFieldNumber = 19,
   };
   // repeated .engram.demo.v1.PresentationBody bodies = 7 [json_name = "bodies"];
   [[nodiscard]] int bodies_size()
@@ -7838,6 +9333,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PresentationSnapshot final : public
   const ::std::string& _internal_scene_sha256() const;
   PROTOBUF_ALWAYS_INLINE void _internal_set_scene_sha256(const ::std::string& value);
   ::std::string* PROTOBUF_NONNULL _internal_mutable_scene_sha256();
+
+  public:
+  // bytes configuration_sha256 = 18 [json_name = "configurationSha256"];
+  void clear_configuration_sha256() ;
+  [[nodiscard]] const ::std::string& configuration_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_configuration_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_configuration_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_configuration_sha256();
+  void set_allocated_configuration_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_configuration_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_configuration_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_configuration_sha256();
 
   public:
   // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
@@ -7982,11 +9492,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PresentationSnapshot final : public
   void _internal_set_wear_multiplier(double value);
 
   public:
+  // uint64 presentation_sequence = 19 [json_name = "presentationSequence"];
+  void clear_presentation_sequence() ;
+  [[nodiscard]] ::uint64_t presentation_sequence() const;
+  void set_presentation_sequence(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_presentation_sequence() const;
+  void _internal_set_presentation_sequence(::uint64_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:engram.demo.v1.PresentationSnapshot)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<5, 17,
+      ::google::protobuf::internal::TcParseTable<5, 19,
                           4, 74,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -8019,6 +9539,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PresentationSnapshot final : public
     ::google::protobuf::RepeatedPtrField< ::engram::demo::v1::PresentationEvent > events_;
     ::google::protobuf::internal::ArenaStringPtr schema_version_;
     ::google::protobuf::internal::ArenaStringPtr scene_sha256_;
+    ::google::protobuf::internal::ArenaStringPtr configuration_sha256_;
     ::engram::demo::v1::Scope* PROTOBUF_NULLABLE scope_;
     ::engram::demo::v1::SimulationTime* PROTOBUF_NULLABLE time_;
     ::uint64_t cursor_;
@@ -8032,6 +9553,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PresentationSnapshot final : public
     int source_kind_;
     double energy_multiplier_;
     double wear_multiplier_;
+    ::uint64_t presentation_sequence_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -8760,6 +10282,1769 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED WorkerIntent final : public ::googl
       ::google::protobuf::Message* PROTOBUF_NULLABLE assignment_;
       ::google::protobuf::Message* PROTOBUF_NULLABLE skill_;
       ::google::protobuf::Message* PROTOBUF_NULLABLE cancel_;
+    } operation_;
+    ::uint32_t _oneof_case_[1];
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationExecutionVerified final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationExecutionVerified) */ {
+ public:
+  inline SimulationExecutionVerified() : SimulationExecutionVerified(nullptr) {}
+  ~SimulationExecutionVerified() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationExecutionVerified* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationExecutionVerified));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationExecutionVerified(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationExecutionVerified(const SimulationExecutionVerified& from) : SimulationExecutionVerified(nullptr, from) {}
+  inline SimulationExecutionVerified(SimulationExecutionVerified&& from) noexcept : SimulationExecutionVerified(nullptr, ::std::move(from)) {}
+  inline SimulationExecutionVerified& operator=(const SimulationExecutionVerified& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationExecutionVerified& operator=(SimulationExecutionVerified&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationExecutionVerified& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationExecutionVerified>(&SimulationExecutionVerified_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 37;
+  friend void swap(SimulationExecutionVerified& a, SimulationExecutionVerified& b) { a.Swap(&b); }
+  inline void Swap(SimulationExecutionVerified* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationExecutionVerified* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationExecutionVerified* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationExecutionVerified>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationExecutionVerified& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationExecutionVerified& from) { SimulationExecutionVerified::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationExecutionVerified* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationExecutionVerified"; }
+
+  explicit SimulationExecutionVerified(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationExecutionVerified(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationExecutionVerified& from);
+  SimulationExecutionVerified(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationExecutionVerified&& from) noexcept
+      : SimulationExecutionVerified(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kObservationEventIdsFieldNumber = 4,
+    kOutcomeEventIdFieldNumber = 3,
+    kVerificationFieldNumber = 1,
+    kOutcomeFieldNumber = 2,
+  };
+  // repeated bytes observation_event_ids = 4 [json_name = "observationEventIds"];
+  [[nodiscard]] int observation_event_ids_size()
+      const;
+  private:
+  int _internal_observation_event_ids_size() const;
+
+  public:
+  void clear_observation_event_ids() ;
+  [[nodiscard]] const ::std::string& observation_event_ids(int index) const;
+  ::std::string* PROTOBUF_NONNULL mutable_observation_event_ids(int index);
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_observation_event_ids(int index, Arg_&& value, Args_... args);
+  ::std::string* PROTOBUF_NONNULL add_observation_event_ids();
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void add_observation_event_ids(Arg_&& value, Args_... args);
+  [[nodiscard]] const
+      ::google::protobuf::RepeatedPtrField<::std::string>&
+      observation_event_ids() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::std::string>*
+      PROTOBUF_NONNULL
+      mutable_observation_event_ids();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::std::string>& _internal_observation_event_ids() const;
+  ::google::protobuf::RepeatedPtrField<::std::string>* PROTOBUF_NONNULL _internal_mutable_observation_event_ids();
+
+  public:
+  // bytes outcome_event_id = 3 [json_name = "outcomeEventId"];
+  void clear_outcome_event_id() ;
+  [[nodiscard]] const ::std::string& outcome_event_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_outcome_event_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_outcome_event_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_outcome_event_id();
+  void set_allocated_outcome_event_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_outcome_event_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_outcome_event_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_outcome_event_id();
+
+  public:
+  // .engram.demo.v1.VerificationResult verification = 1 [json_name = "verification"];
+  [[nodiscard]] bool has_verification()
+      const;
+  void clear_verification() ;
+  [[nodiscard]] const ::engram::demo::v1::VerificationResult& verification() const;
+  [[nodiscard]] ::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE release_verification();
+  ::engram::demo::v1::VerificationResult* PROTOBUF_NONNULL mutable_verification();
+  void set_allocated_verification(::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_verification(::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE unsafe_arena_release_verification();
+
+  private:
+  const ::engram::demo::v1::VerificationResult& _internal_verification() const;
+  ::engram::demo::v1::VerificationResult* PROTOBUF_NONNULL _internal_mutable_verification();
+
+  public:
+  // .engram.v1.ActionOutcome outcome = 2 [json_name = "outcome"];
+  [[nodiscard]] bool has_outcome()
+      const;
+  void clear_outcome() ;
+  [[nodiscard]] const ::engram::v1::ActionOutcome& outcome() const;
+  [[nodiscard]] ::engram::v1::ActionOutcome* PROTOBUF_NULLABLE release_outcome();
+  ::engram::v1::ActionOutcome* PROTOBUF_NONNULL mutable_outcome();
+  void set_allocated_outcome(::engram::v1::ActionOutcome* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_outcome(::engram::v1::ActionOutcome* PROTOBUF_NULLABLE value);
+  ::engram::v1::ActionOutcome* PROTOBUF_NULLABLE unsafe_arena_release_outcome();
+
+  private:
+  const ::engram::v1::ActionOutcome& _internal_outcome() const;
+  ::engram::v1::ActionOutcome* PROTOBUF_NONNULL _internal_mutable_outcome();
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationExecutionVerified)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<2, 4,
+                          2, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationExecutionVerified& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::RepeatedPtrField<::std::string> observation_event_ids_;
+    ::google::protobuf::internal::ArenaStringPtr outcome_event_id_;
+    ::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE verification_;
+    ::engram::v1::ActionOutcome* PROTOBUF_NULLABLE outcome_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationExecutionRequested final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationExecutionRequested) */ {
+ public:
+  inline SimulationExecutionRequested() : SimulationExecutionRequested(nullptr) {}
+  ~SimulationExecutionRequested() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationExecutionRequested* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationExecutionRequested));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationExecutionRequested(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationExecutionRequested(const SimulationExecutionRequested& from) : SimulationExecutionRequested(nullptr, from) {}
+  inline SimulationExecutionRequested(SimulationExecutionRequested&& from) noexcept : SimulationExecutionRequested(nullptr, ::std::move(from)) {}
+  inline SimulationExecutionRequested& operator=(const SimulationExecutionRequested& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationExecutionRequested& operator=(SimulationExecutionRequested&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationExecutionRequested& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationExecutionRequested>(&SimulationExecutionRequested_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 35;
+  friend void swap(SimulationExecutionRequested& a, SimulationExecutionRequested& b) { a.Swap(&b); }
+  inline void Swap(SimulationExecutionRequested* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationExecutionRequested* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationExecutionRequested* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationExecutionRequested>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationExecutionRequested& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationExecutionRequested& from) { SimulationExecutionRequested::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationExecutionRequested* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationExecutionRequested"; }
+
+  explicit SimulationExecutionRequested(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationExecutionRequested(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationExecutionRequested& from);
+  SimulationExecutionRequested(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationExecutionRequested&& from) noexcept
+      : SimulationExecutionRequested(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kDecisionInputBlake3FieldNumber = 6,
+    kIntentFieldNumber = 1,
+    kProposalFieldNumber = 2,
+    kDecisionFieldNumber = 3,
+    kInputFieldNumber = 4,
+    kCommandFieldNumber = 5,
+  };
+  // bytes decision_input_blake3 = 6 [json_name = "decisionInputBlake3"];
+  void clear_decision_input_blake3() ;
+  [[nodiscard]] const ::std::string& decision_input_blake3() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_decision_input_blake3(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_decision_input_blake3();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_decision_input_blake3();
+  void set_allocated_decision_input_blake3(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_decision_input_blake3() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_decision_input_blake3(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_decision_input_blake3();
+
+  public:
+  // .engram.demo.v1.WorkerIntent intent = 1 [json_name = "intent"];
+  [[nodiscard]] bool has_intent()
+      const;
+  void clear_intent() ;
+  [[nodiscard]] const ::engram::demo::v1::WorkerIntent& intent() const;
+  [[nodiscard]] ::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE release_intent();
+  ::engram::demo::v1::WorkerIntent* PROTOBUF_NONNULL mutable_intent();
+  void set_allocated_intent(::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_intent(::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE unsafe_arena_release_intent();
+
+  private:
+  const ::engram::demo::v1::WorkerIntent& _internal_intent() const;
+  ::engram::demo::v1::WorkerIntent* PROTOBUF_NONNULL _internal_mutable_intent();
+
+  public:
+  // .engram.v1.ActionProposal proposal = 2 [json_name = "proposal"];
+  [[nodiscard]] bool has_proposal()
+      const;
+  void clear_proposal() ;
+  [[nodiscard]] const ::engram::v1::ActionProposal& proposal() const;
+  [[nodiscard]] ::engram::v1::ActionProposal* PROTOBUF_NULLABLE release_proposal();
+  ::engram::v1::ActionProposal* PROTOBUF_NONNULL mutable_proposal();
+  void set_allocated_proposal(::engram::v1::ActionProposal* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_proposal(::engram::v1::ActionProposal* PROTOBUF_NULLABLE value);
+  ::engram::v1::ActionProposal* PROTOBUF_NULLABLE unsafe_arena_release_proposal();
+
+  private:
+  const ::engram::v1::ActionProposal& _internal_proposal() const;
+  ::engram::v1::ActionProposal* PROTOBUF_NONNULL _internal_mutable_proposal();
+
+  public:
+  // .engram.v1.AuthorizationDecision decision = 3 [json_name = "decision"];
+  [[nodiscard]] bool has_decision()
+      const;
+  void clear_decision() ;
+  [[nodiscard]] const ::engram::v1::AuthorizationDecision& decision() const;
+  [[nodiscard]] ::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE release_decision();
+  ::engram::v1::AuthorizationDecision* PROTOBUF_NONNULL mutable_decision();
+  void set_allocated_decision(::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_decision(::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE value);
+  ::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE unsafe_arena_release_decision();
+
+  private:
+  const ::engram::v1::AuthorizationDecision& _internal_decision() const;
+  ::engram::v1::AuthorizationDecision* PROTOBUF_NONNULL _internal_mutable_decision();
+
+  public:
+  // .engram.demo.v1.SimulationDecisionSnapshot input = 4 [json_name = "input"];
+  [[nodiscard]] bool has_input()
+      const;
+  void clear_input() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationDecisionSnapshot& input() const;
+  [[nodiscard]] ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE release_input();
+  ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NONNULL mutable_input();
+  void set_allocated_input(::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_input(::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE unsafe_arena_release_input();
+
+  private:
+  const ::engram::demo::v1::SimulationDecisionSnapshot& _internal_input() const;
+  ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NONNULL _internal_mutable_input();
+
+  public:
+  // .engram.demo.v1.SkillCommand command = 5 [json_name = "command"];
+  [[nodiscard]] bool has_command()
+      const;
+  void clear_command() ;
+  [[nodiscard]] const ::engram::demo::v1::SkillCommand& command() const;
+  [[nodiscard]] ::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE release_command();
+  ::engram::demo::v1::SkillCommand* PROTOBUF_NONNULL mutable_command();
+  void set_allocated_command(::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_command(::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE unsafe_arena_release_command();
+
+  private:
+  const ::engram::demo::v1::SkillCommand& _internal_command() const;
+  ::engram::demo::v1::SkillCommand* PROTOBUF_NONNULL _internal_mutable_command();
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationExecutionRequested)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<3, 6,
+                          5, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationExecutionRequested& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr decision_input_blake3_;
+    ::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE intent_;
+    ::engram::v1::ActionProposal* PROTOBUF_NULLABLE proposal_;
+    ::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE decision_;
+    ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE input_;
+    ::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE command_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationSkillBinding final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationSkillBinding) */ {
+ public:
+  inline SimulationSkillBinding() : SimulationSkillBinding(nullptr) {}
+  ~SimulationSkillBinding() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationSkillBinding* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationSkillBinding));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationSkillBinding(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationSkillBinding(const SimulationSkillBinding& from) : SimulationSkillBinding(nullptr, from) {}
+  inline SimulationSkillBinding(SimulationSkillBinding&& from) noexcept : SimulationSkillBinding(nullptr, ::std::move(from)) {}
+  inline SimulationSkillBinding& operator=(const SimulationSkillBinding& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationSkillBinding& operator=(SimulationSkillBinding&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationSkillBinding& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationSkillBinding>(&SimulationSkillBinding_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 30;
+  friend void swap(SimulationSkillBinding& a, SimulationSkillBinding& b) { a.Swap(&b); }
+  inline void Swap(SimulationSkillBinding* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationSkillBinding* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationSkillBinding* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationSkillBinding>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationSkillBinding& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationSkillBinding& from) { SimulationSkillBinding::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationSkillBinding* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationSkillBinding"; }
+
+  explicit SimulationSkillBinding(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationSkillBinding(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationSkillBinding& from);
+  SimulationSkillBinding(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationSkillBinding&& from) noexcept
+      : SimulationSkillBinding(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kTaskNameFieldNumber = 1,
+    kRobotIdFieldNumber = 2,
+    kProcedureSha256FieldNumber = 5,
+    kBindingSha256FieldNumber = 6,
+    kManifestVersionFieldNumber = 7,
+    kManifestSha256FieldNumber = 9,
+    kRequestFieldNumber = 3,
+    kProcedureFieldNumber = 4,
+    kTargetPoseFieldNumber = 12,
+    kManifestActivationGenerationFieldNumber = 8,
+    kMaxDurationTicksFieldNumber = 10,
+    kMaxSpeedMSFieldNumber = 11,
+  };
+  // string task_name = 1 [json_name = "taskName"];
+  void clear_task_name() ;
+  [[nodiscard]] const ::std::string& task_name() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_task_name(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_task_name();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_task_name();
+  void set_allocated_task_name(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_task_name() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_task_name(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_task_name();
+
+  public:
+  // bytes robot_id = 2 [json_name = "robotId"];
+  void clear_robot_id() ;
+  [[nodiscard]] const ::std::string& robot_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_robot_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_robot_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_robot_id();
+  void set_allocated_robot_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_robot_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_robot_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_robot_id();
+
+  public:
+  // bytes procedure_sha256 = 5 [json_name = "procedureSha256"];
+  void clear_procedure_sha256() ;
+  [[nodiscard]] const ::std::string& procedure_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_procedure_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_procedure_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_procedure_sha256();
+  void set_allocated_procedure_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_procedure_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_procedure_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_procedure_sha256();
+
+  public:
+  // bytes binding_sha256 = 6 [json_name = "bindingSha256"];
+  void clear_binding_sha256() ;
+  [[nodiscard]] const ::std::string& binding_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_binding_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_binding_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_binding_sha256();
+  void set_allocated_binding_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_binding_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_binding_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_binding_sha256();
+
+  public:
+  // string manifest_version = 7 [json_name = "manifestVersion"];
+  void clear_manifest_version() ;
+  [[nodiscard]] const ::std::string& manifest_version() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_manifest_version(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_manifest_version();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_manifest_version();
+  void set_allocated_manifest_version(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_manifest_version() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_manifest_version(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_manifest_version();
+
+  public:
+  // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
+  void clear_manifest_sha256() ;
+  [[nodiscard]] const ::std::string& manifest_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_manifest_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_manifest_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_manifest_sha256();
+  void set_allocated_manifest_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_manifest_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_manifest_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_manifest_sha256();
+
+  public:
+  // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
+  [[nodiscard]] bool has_request()
+      const;
+  void clear_request() ;
+  [[nodiscard]] const ::engram::demo::v1::SkillRequest& request() const;
+  [[nodiscard]] ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE release_request();
+  ::engram::demo::v1::SkillRequest* PROTOBUF_NONNULL mutable_request();
+  void set_allocated_request(::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_request(::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE unsafe_arena_release_request();
+
+  private:
+  const ::engram::demo::v1::SkillRequest& _internal_request() const;
+  ::engram::demo::v1::SkillRequest* PROTOBUF_NONNULL _internal_mutable_request();
+
+  public:
+  // .engram.v1.ProcedureVersion procedure = 4 [json_name = "procedure"];
+  [[nodiscard]] bool has_procedure()
+      const;
+  void clear_procedure() ;
+  [[nodiscard]] const ::engram::v1::ProcedureVersion& procedure() const;
+  [[nodiscard]] ::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE release_procedure();
+  ::engram::v1::ProcedureVersion* PROTOBUF_NONNULL mutable_procedure();
+  void set_allocated_procedure(::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_procedure(::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE value);
+  ::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE unsafe_arena_release_procedure();
+
+  private:
+  const ::engram::v1::ProcedureVersion& _internal_procedure() const;
+  ::engram::v1::ProcedureVersion* PROTOBUF_NONNULL _internal_mutable_procedure();
+
+  public:
+  // .engram.demo.v1.Pose target_pose = 12 [json_name = "targetPose"];
+  [[nodiscard]] bool has_target_pose()
+      const;
+  void clear_target_pose() ;
+  [[nodiscard]] const ::engram::demo::v1::Pose& target_pose() const;
+  [[nodiscard]] ::engram::demo::v1::Pose* PROTOBUF_NULLABLE release_target_pose();
+  ::engram::demo::v1::Pose* PROTOBUF_NONNULL mutable_target_pose();
+  void set_allocated_target_pose(::engram::demo::v1::Pose* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_target_pose(::engram::demo::v1::Pose* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::Pose* PROTOBUF_NULLABLE unsafe_arena_release_target_pose();
+
+  private:
+  const ::engram::demo::v1::Pose& _internal_target_pose() const;
+  ::engram::demo::v1::Pose* PROTOBUF_NONNULL _internal_mutable_target_pose();
+
+  public:
+  // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
+  void clear_manifest_activation_generation() ;
+  [[nodiscard]] ::uint64_t manifest_activation_generation() const;
+  void set_manifest_activation_generation(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_manifest_activation_generation() const;
+  void _internal_set_manifest_activation_generation(::uint64_t value);
+
+  public:
+  // uint64 max_duration_ticks = 10 [json_name = "maxDurationTicks"];
+  void clear_max_duration_ticks() ;
+  [[nodiscard]] ::uint64_t max_duration_ticks() const;
+  void set_max_duration_ticks(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_max_duration_ticks() const;
+  void _internal_set_max_duration_ticks(::uint64_t value);
+
+  public:
+  // double max_speed_m_s = 11 [json_name = "maxSpeedMS"];
+  void clear_max_speed_m_s() ;
+  [[nodiscard]] double max_speed_m_s() const;
+  void set_max_speed_m_s(double value);
+
+  private:
+  double _internal_max_speed_m_s() const;
+  void _internal_set_max_speed_m_s(double value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationSkillBinding)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<4, 12,
+                          3, 79,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationSkillBinding& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr task_name_;
+    ::google::protobuf::internal::ArenaStringPtr robot_id_;
+    ::google::protobuf::internal::ArenaStringPtr procedure_sha256_;
+    ::google::protobuf::internal::ArenaStringPtr binding_sha256_;
+    ::google::protobuf::internal::ArenaStringPtr manifest_version_;
+    ::google::protobuf::internal::ArenaStringPtr manifest_sha256_;
+    ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE request_;
+    ::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE procedure_;
+    ::engram::demo::v1::Pose* PROTOBUF_NULLABLE target_pose_;
+    ::uint64_t manifest_activation_generation_;
+    ::uint64_t max_duration_ticks_;
+    double max_speed_m_s_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationExecutionProfile final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.SimulationExecutionProfile) */ {
+ public:
+  inline SimulationExecutionProfile() : SimulationExecutionProfile(nullptr) {}
+  ~SimulationExecutionProfile() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SimulationExecutionProfile* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SimulationExecutionProfile));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SimulationExecutionProfile(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SimulationExecutionProfile(const SimulationExecutionProfile& from) : SimulationExecutionProfile(nullptr, from) {}
+  inline SimulationExecutionProfile(SimulationExecutionProfile&& from) noexcept : SimulationExecutionProfile(nullptr, ::std::move(from)) {}
+  inline SimulationExecutionProfile& operator=(const SimulationExecutionProfile& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SimulationExecutionProfile& operator=(SimulationExecutionProfile&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SimulationExecutionProfile& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SimulationExecutionProfile>(&SimulationExecutionProfile_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 32;
+  friend void swap(SimulationExecutionProfile& a, SimulationExecutionProfile& b) { a.Swap(&b); }
+  inline void Swap(SimulationExecutionProfile* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SimulationExecutionProfile* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SimulationExecutionProfile* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SimulationExecutionProfile>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SimulationExecutionProfile& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SimulationExecutionProfile& from) { SimulationExecutionProfile::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SimulationExecutionProfile* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.SimulationExecutionProfile"; }
+
+  explicit SimulationExecutionProfile(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SimulationExecutionProfile(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SimulationExecutionProfile& from);
+  SimulationExecutionProfile(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SimulationExecutionProfile&& from) noexcept
+      : SimulationExecutionProfile(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kWorkersFieldNumber = 11,
+    kSkillsFieldNumber = 12,
+    kSchemaVersionFieldNumber = 1,
+    kSceneSha256FieldNumber = 2,
+    kPhysicsProfileSha256FieldNumber = 3,
+    kDriverActorIdFieldNumber = 4,
+    kVerifierActorIdFieldNumber = 5,
+    kGatewayBootIdFieldNumber = 6,
+    kAuthorityGrantIdFieldNumber = 8,
+    kVerificationFieldNumber = 13,
+    kRunEpochFieldNumber = 7,
+    kAuthorityEpochFieldNumber = 9,
+    kMaxLeaseDurationNsFieldNumber = 10,
+  };
+  // repeated .engram.demo.v1.SimulationWorkerBinding workers = 11 [json_name = "workers"];
+  [[nodiscard]] int workers_size()
+      const;
+  private:
+  int _internal_workers_size() const;
+
+  public:
+  void clear_workers() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationWorkerBinding& workers(int index) const;
+  [[nodiscard]] ::engram::demo::v1::SimulationWorkerBinding* PROTOBUF_NONNULL mutable_workers(int index);
+  ::engram::demo::v1::SimulationWorkerBinding* PROTOBUF_NONNULL add_workers();
+  [[nodiscard]] const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>&
+  workers() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>* PROTOBUF_NONNULL
+  mutable_workers();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>& _internal_workers() const;
+  ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>* PROTOBUF_NONNULL _internal_mutable_workers();
+
+  public:
+  // repeated .engram.demo.v1.SimulationSkillBinding skills = 12 [json_name = "skills"];
+  [[nodiscard]] int skills_size()
+      const;
+  private:
+  int _internal_skills_size() const;
+
+  public:
+  void clear_skills() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationSkillBinding& skills(int index) const;
+  [[nodiscard]] ::engram::demo::v1::SimulationSkillBinding* PROTOBUF_NONNULL mutable_skills(int index);
+  ::engram::demo::v1::SimulationSkillBinding* PROTOBUF_NONNULL add_skills();
+  [[nodiscard]] const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>&
+  skills() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>* PROTOBUF_NONNULL
+  mutable_skills();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>& _internal_skills() const;
+  ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>* PROTOBUF_NONNULL _internal_mutable_skills();
+
+  public:
+  // string schema_version = 1 [json_name = "schemaVersion"];
+  void clear_schema_version() ;
+  [[nodiscard]] const ::std::string& schema_version() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_schema_version(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_schema_version();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_schema_version();
+  void set_allocated_schema_version(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_schema_version() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_schema_version(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_schema_version();
+
+  public:
+  // bytes scene_sha256 = 2 [json_name = "sceneSha256"];
+  void clear_scene_sha256() ;
+  [[nodiscard]] const ::std::string& scene_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_scene_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_scene_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_scene_sha256();
+  void set_allocated_scene_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_scene_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_scene_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_scene_sha256();
+
+  public:
+  // bytes physics_profile_sha256 = 3 [json_name = "physicsProfileSha256"];
+  void clear_physics_profile_sha256() ;
+  [[nodiscard]] const ::std::string& physics_profile_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_physics_profile_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_physics_profile_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_physics_profile_sha256();
+  void set_allocated_physics_profile_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_physics_profile_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_physics_profile_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_physics_profile_sha256();
+
+  public:
+  // bytes driver_actor_id = 4 [json_name = "driverActorId"];
+  void clear_driver_actor_id() ;
+  [[nodiscard]] const ::std::string& driver_actor_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_driver_actor_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_driver_actor_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_driver_actor_id();
+  void set_allocated_driver_actor_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_driver_actor_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_driver_actor_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_driver_actor_id();
+
+  public:
+  // bytes verifier_actor_id = 5 [json_name = "verifierActorId"];
+  void clear_verifier_actor_id() ;
+  [[nodiscard]] const ::std::string& verifier_actor_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_verifier_actor_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_verifier_actor_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_verifier_actor_id();
+  void set_allocated_verifier_actor_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_verifier_actor_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_verifier_actor_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_verifier_actor_id();
+
+  public:
+  // bytes gateway_boot_id = 6 [json_name = "gatewayBootId"];
+  void clear_gateway_boot_id() ;
+  [[nodiscard]] const ::std::string& gateway_boot_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_gateway_boot_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_gateway_boot_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_gateway_boot_id();
+  void set_allocated_gateway_boot_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_gateway_boot_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_gateway_boot_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_gateway_boot_id();
+
+  public:
+  // bytes authority_grant_id = 8 [json_name = "authorityGrantId"];
+  void clear_authority_grant_id() ;
+  [[nodiscard]] const ::std::string& authority_grant_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_authority_grant_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_authority_grant_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_authority_grant_id();
+  void set_allocated_authority_grant_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_authority_grant_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_authority_grant_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_authority_grant_id();
+
+  public:
+  // .engram.demo.v1.SimulationVerificationProfile verification = 13 [json_name = "verification"];
+  [[nodiscard]] bool has_verification()
+      const;
+  void clear_verification() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationVerificationProfile& verification() const;
+  [[nodiscard]] ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE release_verification();
+  ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NONNULL mutable_verification();
+  void set_allocated_verification(::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_verification(::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE unsafe_arena_release_verification();
+
+  private:
+  const ::engram::demo::v1::SimulationVerificationProfile& _internal_verification() const;
+  ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NONNULL _internal_mutable_verification();
+
+  public:
+  // uint64 run_epoch = 7 [json_name = "runEpoch"];
+  void clear_run_epoch() ;
+  [[nodiscard]] ::uint64_t run_epoch() const;
+  void set_run_epoch(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_run_epoch() const;
+  void _internal_set_run_epoch(::uint64_t value);
+
+  public:
+  // uint64 authority_epoch = 9 [json_name = "authorityEpoch"];
+  void clear_authority_epoch() ;
+  [[nodiscard]] ::uint64_t authority_epoch() const;
+  void set_authority_epoch(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_authority_epoch() const;
+  void _internal_set_authority_epoch(::uint64_t value);
+
+  public:
+  // uint64 max_lease_duration_ns = 10 [json_name = "maxLeaseDurationNs"];
+  void clear_max_lease_duration_ns() ;
+  [[nodiscard]] ::uint64_t max_lease_duration_ns() const;
+  void set_max_lease_duration_ns(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_max_lease_duration_ns() const;
+  void _internal_set_max_lease_duration_ns(::uint64_t value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.SimulationExecutionProfile)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<4, 13,
+                          3, 72,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SimulationExecutionProfile& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::RepeatedPtrField< ::engram::demo::v1::SimulationWorkerBinding > workers_;
+    ::google::protobuf::RepeatedPtrField< ::engram::demo::v1::SimulationSkillBinding > skills_;
+    ::google::protobuf::internal::ArenaStringPtr schema_version_;
+    ::google::protobuf::internal::ArenaStringPtr scene_sha256_;
+    ::google::protobuf::internal::ArenaStringPtr physics_profile_sha256_;
+    ::google::protobuf::internal::ArenaStringPtr driver_actor_id_;
+    ::google::protobuf::internal::ArenaStringPtr verifier_actor_id_;
+    ::google::protobuf::internal::ArenaStringPtr gateway_boot_id_;
+    ::google::protobuf::internal::ArenaStringPtr authority_grant_id_;
+    ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE verification_;
+    ::uint64_t run_epoch_;
+    ::uint64_t authority_epoch_;
+    ::uint64_t max_lease_duration_ns_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionExecutionEvent final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.demo.v1.MissionExecutionEvent) */ {
+ public:
+  inline MissionExecutionEvent() : MissionExecutionEvent(nullptr) {}
+  ~MissionExecutionEvent() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(MissionExecutionEvent* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(MissionExecutionEvent));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr MissionExecutionEvent(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline MissionExecutionEvent(const MissionExecutionEvent& from) : MissionExecutionEvent(nullptr, from) {}
+  inline MissionExecutionEvent(MissionExecutionEvent&& from) noexcept : MissionExecutionEvent(nullptr, ::std::move(from)) {}
+  inline MissionExecutionEvent& operator=(const MissionExecutionEvent& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline MissionExecutionEvent& operator=(MissionExecutionEvent&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const MissionExecutionEvent& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<MissionExecutionEvent>(&MissionExecutionEvent_globals_);
+  }
+  enum OperationCase {
+    kConfigured = 8,
+    kRequested = 9,
+    kReported = 10,
+    kVerified = 11,
+    OPERATION_NOT_SET = 0,
+  };
+  static constexpr int kIndexInFileMessages = 28;
+  friend void swap(MissionExecutionEvent& a, MissionExecutionEvent& b) { a.Swap(&b); }
+  inline void Swap(MissionExecutionEvent* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(MissionExecutionEvent* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] MissionExecutionEvent* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<MissionExecutionEvent>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const MissionExecutionEvent& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const MissionExecutionEvent& from) { MissionExecutionEvent::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(MissionExecutionEvent* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.demo.v1.MissionExecutionEvent"; }
+
+  explicit MissionExecutionEvent(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  MissionExecutionEvent(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const MissionExecutionEvent& from);
+  MissionExecutionEvent(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, MissionExecutionEvent&& from) noexcept
+      : MissionExecutionEvent(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kSchemaVersionFieldNumber = 1,
+    kActorIdFieldNumber = 3,
+    kIdempotencyKeyFieldNumber = 5,
+    kRequestSha256FieldNumber = 6,
+    kScopeFieldNumber = 2,
+    kCoordinatorGenerationFieldNumber = 4,
+    kMissionSequenceFieldNumber = 7,
+    kConfiguredFieldNumber = 8,
+    kRequestedFieldNumber = 9,
+    kReportedFieldNumber = 10,
+    kVerifiedFieldNumber = 11,
+  };
+  // string schema_version = 1 [json_name = "schemaVersion"];
+  void clear_schema_version() ;
+  [[nodiscard]] const ::std::string& schema_version() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_schema_version(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_schema_version();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_schema_version();
+  void set_allocated_schema_version(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_schema_version() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_schema_version(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_schema_version();
+
+  public:
+  // bytes actor_id = 3 [json_name = "actorId"];
+  void clear_actor_id() ;
+  [[nodiscard]] const ::std::string& actor_id() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_actor_id(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_actor_id();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_actor_id();
+  void set_allocated_actor_id(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_actor_id() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_actor_id(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_actor_id();
+
+  public:
+  // string idempotency_key = 5 [json_name = "idempotencyKey"];
+  void clear_idempotency_key() ;
+  [[nodiscard]] const ::std::string& idempotency_key() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_idempotency_key(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_idempotency_key();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_idempotency_key();
+  void set_allocated_idempotency_key(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_idempotency_key() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_idempotency_key(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_idempotency_key();
+
+  public:
+  // bytes request_sha256 = 6 [json_name = "requestSha256"];
+  void clear_request_sha256() ;
+  [[nodiscard]] const ::std::string& request_sha256() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_request_sha256(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_request_sha256();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_request_sha256();
+  void set_allocated_request_sha256(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_request_sha256() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_request_sha256(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_request_sha256();
+
+  public:
+  // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
+  [[nodiscard]] bool has_scope()
+      const;
+  void clear_scope() ;
+  [[nodiscard]] const ::engram::demo::v1::Scope& scope() const;
+  [[nodiscard]] ::engram::demo::v1::Scope* PROTOBUF_NULLABLE release_scope();
+  ::engram::demo::v1::Scope* PROTOBUF_NONNULL mutable_scope();
+  void set_allocated_scope(::engram::demo::v1::Scope* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_scope(::engram::demo::v1::Scope* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::Scope* PROTOBUF_NULLABLE unsafe_arena_release_scope();
+
+  private:
+  const ::engram::demo::v1::Scope& _internal_scope() const;
+  ::engram::demo::v1::Scope* PROTOBUF_NONNULL _internal_mutable_scope();
+
+  public:
+  // uint64 coordinator_generation = 4 [json_name = "coordinatorGeneration"];
+  void clear_coordinator_generation() ;
+  [[nodiscard]] ::uint64_t coordinator_generation() const;
+  void set_coordinator_generation(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_coordinator_generation() const;
+  void _internal_set_coordinator_generation(::uint64_t value);
+
+  public:
+  // uint64 mission_sequence = 7 [json_name = "missionSequence"];
+  void clear_mission_sequence() ;
+  [[nodiscard]] ::uint64_t mission_sequence() const;
+  void set_mission_sequence(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_mission_sequence() const;
+  void _internal_set_mission_sequence(::uint64_t value);
+
+  public:
+  // .engram.demo.v1.SimulationExecutionProfile configured = 8 [json_name = "configured"];
+  [[nodiscard]] bool has_configured()
+      const;
+  private:
+  bool _internal_has_configured() const;
+
+  public:
+  void clear_configured() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationExecutionProfile& configured() const;
+  [[nodiscard]] ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NULLABLE release_configured();
+  ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NONNULL mutable_configured();
+  void set_allocated_configured(::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_configured(::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NULLABLE unsafe_arena_release_configured();
+
+  private:
+  const ::engram::demo::v1::SimulationExecutionProfile& _internal_configured() const;
+  ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NONNULL _internal_mutable_configured();
+
+  public:
+  // .engram.demo.v1.SimulationExecutionRequested requested = 9 [json_name = "requested"];
+  [[nodiscard]] bool has_requested()
+      const;
+  private:
+  bool _internal_has_requested() const;
+
+  public:
+  void clear_requested() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationExecutionRequested& requested() const;
+  [[nodiscard]] ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NULLABLE release_requested();
+  ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NONNULL mutable_requested();
+  void set_allocated_requested(::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_requested(::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NULLABLE unsafe_arena_release_requested();
+
+  private:
+  const ::engram::demo::v1::SimulationExecutionRequested& _internal_requested() const;
+  ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NONNULL _internal_mutable_requested();
+
+  public:
+  // .engram.demo.v1.SimulationExecutionReported reported = 10 [json_name = "reported"];
+  [[nodiscard]] bool has_reported()
+      const;
+  private:
+  bool _internal_has_reported() const;
+
+  public:
+  void clear_reported() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationExecutionReported& reported() const;
+  [[nodiscard]] ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NULLABLE release_reported();
+  ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NONNULL mutable_reported();
+  void set_allocated_reported(::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_reported(::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NULLABLE unsafe_arena_release_reported();
+
+  private:
+  const ::engram::demo::v1::SimulationExecutionReported& _internal_reported() const;
+  ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NONNULL _internal_mutable_reported();
+
+  public:
+  // .engram.demo.v1.SimulationExecutionVerified verified = 11 [json_name = "verified"];
+  [[nodiscard]] bool has_verified()
+      const;
+  private:
+  bool _internal_has_verified() const;
+
+  public:
+  void clear_verified() ;
+  [[nodiscard]] const ::engram::demo::v1::SimulationExecutionVerified& verified() const;
+  [[nodiscard]] ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NULLABLE release_verified();
+  ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NONNULL mutable_verified();
+  void set_allocated_verified(::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_verified(::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NULLABLE value);
+  ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NULLABLE unsafe_arena_release_verified();
+
+  private:
+  const ::engram::demo::v1::SimulationExecutionVerified& _internal_verified() const;
+  ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NONNULL _internal_mutable_verified();
+
+  public:
+  void clear_operation();
+  OperationCase operation_case() const;
+  // @@protoc_insertion_point(class_scope:engram.demo.v1.MissionExecutionEvent)
+ private:
+  class _Internal;
+  void set_has_configured();
+  void set_has_requested();
+  void set_has_reported();
+  void set_has_verified();
+  [[nodiscard]] inline bool has_operation() const;
+  inline void clear_has_operation();
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<3, 11,
+                          5, 82,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const MissionExecutionEvent& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr schema_version_;
+    ::google::protobuf::internal::ArenaStringPtr actor_id_;
+    ::google::protobuf::internal::ArenaStringPtr idempotency_key_;
+    ::google::protobuf::internal::ArenaStringPtr request_sha256_;
+    ::engram::demo::v1::Scope* PROTOBUF_NULLABLE scope_;
+    ::uint64_t coordinator_generation_;
+    ::uint64_t mission_sequence_;
+    union OperationUnion {
+      constexpr OperationUnion() : _constinit_{} {}
+      ::google::protobuf::internal::ConstantInitialized _constinit_;
+      ::google::protobuf::Message* PROTOBUF_NULLABLE configured_;
+      ::google::protobuf::Message* PROTOBUF_NULLABLE requested_;
+      ::google::protobuf::Message* PROTOBUF_NULLABLE reported_;
+      ::google::protobuf::Message* PROTOBUF_NULLABLE verified_;
     } operation_;
     ::uint32_t _oneof_case_[1];
     PROTOBUF_TSAN_DECLARE_MEMBER
@@ -12379,6 +15664,30 @@ inline double Odometry::_internal_position_uncertainty_m() const {
 inline void Odometry::_internal_set_position_uncertainty_m(double value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.position_uncertainty_m_ = value;
+}
+
+// double yaw_rate_rad_s = 4 [json_name = "yawRateRadS"];
+inline void Odometry::clear_yaw_rate_rad_s() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.yaw_rate_rad_s_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline double Odometry::yaw_rate_rad_s() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.Odometry.yaw_rate_rad_s)
+  return _internal_yaw_rate_rad_s();
+}
+inline void Odometry::set_yaw_rate_rad_s(double value) {
+  _internal_set_yaw_rate_rad_s(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.Odometry.yaw_rate_rad_s)
+}
+inline double Odometry::_internal_yaw_rate_rad_s() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.yaw_rate_rad_s_;
+}
+inline void Odometry::_internal_set_yaw_rate_rad_s(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.yaw_rate_rad_s_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -17163,14 +20472,14 @@ inline void PresentationSnapshot::set_allocated_schema_version(::std::string* PR
 
 // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
 inline bool PresentationSnapshot::has_scope() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000010U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000020U);
   PROTOBUF_ASSUME(!value || _impl_.scope_ != nullptr);
   return value;
 }
 inline void PresentationSnapshot::clear_scope() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.scope_ != nullptr) _impl_.scope_->Clear();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
 }
 inline const ::engram::demo::v1::Scope& PresentationSnapshot::_internal_scope() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
@@ -17189,16 +20498,16 @@ inline void PresentationSnapshot::unsafe_arena_set_allocated_scope(
   }
   _impl_.scope_ = reinterpret_cast<::engram::demo::v1::Scope*>(value);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.PresentationSnapshot.scope)
 }
 inline ::engram::demo::v1::Scope* PROTOBUF_NULLABLE PresentationSnapshot::release_scope() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   ::engram::demo::v1::Scope* released = _impl_.scope_;
   _impl_.scope_ = nullptr;
   if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
@@ -17218,7 +20527,7 @@ inline ::engram::demo::v1::Scope* PROTOBUF_NULLABLE PresentationSnapshot::unsafe
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.demo.v1.PresentationSnapshot.scope)
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   ::engram::demo::v1::Scope* temp = _impl_.scope_;
   _impl_.scope_ = nullptr;
   return temp;
@@ -17233,7 +20542,7 @@ inline ::engram::demo::v1::Scope* PROTOBUF_NONNULL PresentationSnapshot::_intern
 }
 inline ::engram::demo::v1::Scope* PROTOBUF_NONNULL PresentationSnapshot::mutable_scope()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   ::engram::demo::v1::Scope* _msg = _internal_mutable_scope();
   // @@protoc_insertion_point(field_mutable:engram.demo.v1.PresentationSnapshot.scope)
   return _msg;
@@ -17250,9 +20559,9 @@ inline void PresentationSnapshot::set_allocated_scope(::engram::demo::v1::Scope*
     if (message_arena != submessage_arena) {
       value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
     }
-    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
   }
 
   _impl_.scope_ = reinterpret_cast<::engram::demo::v1::Scope*>(value);
@@ -17261,14 +20570,14 @@ inline void PresentationSnapshot::set_allocated_scope(::engram::demo::v1::Scope*
 
 // .engram.demo.v1.SimulationTime time = 3 [json_name = "time"];
 inline bool PresentationSnapshot::has_time() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000020U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000040U);
   PROTOBUF_ASSUME(!value || _impl_.time_ != nullptr);
   return value;
 }
 inline void PresentationSnapshot::clear_time() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.time_ != nullptr) _impl_.time_->Clear();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
 }
 inline const ::engram::demo::v1::SimulationTime& PresentationSnapshot::_internal_time() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
@@ -17287,16 +20596,16 @@ inline void PresentationSnapshot::unsafe_arena_set_allocated_time(
   }
   _impl_.time_ = reinterpret_cast<::engram::demo::v1::SimulationTime*>(value);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.PresentationSnapshot.time)
 }
 inline ::engram::demo::v1::SimulationTime* PROTOBUF_NULLABLE PresentationSnapshot::release_time() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   ::engram::demo::v1::SimulationTime* released = _impl_.time_;
   _impl_.time_ = nullptr;
   if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
@@ -17316,7 +20625,7 @@ inline ::engram::demo::v1::SimulationTime* PROTOBUF_NULLABLE PresentationSnapsho
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.demo.v1.PresentationSnapshot.time)
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   ::engram::demo::v1::SimulationTime* temp = _impl_.time_;
   _impl_.time_ = nullptr;
   return temp;
@@ -17331,7 +20640,7 @@ inline ::engram::demo::v1::SimulationTime* PROTOBUF_NONNULL PresentationSnapshot
 }
 inline ::engram::demo::v1::SimulationTime* PROTOBUF_NONNULL PresentationSnapshot::mutable_time()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
   ::engram::demo::v1::SimulationTime* _msg = _internal_mutable_time();
   // @@protoc_insertion_point(field_mutable:engram.demo.v1.PresentationSnapshot.time)
   return _msg;
@@ -17348,9 +20657,9 @@ inline void PresentationSnapshot::set_allocated_time(::engram::demo::v1::Simulat
     if (message_arena != submessage_arena) {
       value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
     }
-    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
   }
 
   _impl_.time_ = reinterpret_cast<::engram::demo::v1::SimulationTime*>(value);
@@ -17361,7 +20670,7 @@ inline void PresentationSnapshot::set_allocated_time(::engram::demo::v1::Simulat
 inline void PresentationSnapshot::clear_mode() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.mode_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
 }
 inline ::engram::demo::v1::RunMode PresentationSnapshot::mode() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.mode)
@@ -17369,7 +20678,7 @@ inline ::engram::demo::v1::RunMode PresentationSnapshot::mode() const {
 }
 inline void PresentationSnapshot::set_mode(::engram::demo::v1::RunMode value) {
   _internal_set_mode(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.mode)
 }
 inline ::engram::demo::v1::RunMode PresentationSnapshot::_internal_mode() const {
@@ -17449,7 +20758,7 @@ inline void PresentationSnapshot::set_allocated_scene_sha256(::std::string* PROT
 inline void PresentationSnapshot::clear_cursor() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.cursor_ = ::uint64_t{0u};
-  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
 }
 inline ::uint64_t PresentationSnapshot::cursor() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.cursor)
@@ -17457,7 +20766,7 @@ inline ::uint64_t PresentationSnapshot::cursor() const {
 }
 inline void PresentationSnapshot::set_cursor(::uint64_t value) {
   _internal_set_cursor(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.cursor)
 }
 inline ::uint64_t PresentationSnapshot::_internal_cursor() const {
@@ -17528,7 +20837,7 @@ PresentationSnapshot::_internal_mutable_bodies() {
 inline void PresentationSnapshot::clear_mission_phase() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.mission_phase_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
 }
 inline ::engram::demo::v1::MissionPhase PresentationSnapshot::mission_phase() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.mission_phase)
@@ -17536,7 +20845,7 @@ inline ::engram::demo::v1::MissionPhase PresentationSnapshot::mission_phase() co
 }
 inline void PresentationSnapshot::set_mission_phase(::engram::demo::v1::MissionPhase value) {
   _internal_set_mission_phase(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.mission_phase)
 }
 inline ::engram::demo::v1::MissionPhase PresentationSnapshot::_internal_mission_phase() const {
@@ -17552,7 +20861,7 @@ inline void PresentationSnapshot::_internal_set_mission_phase(::engram::demo::v1
 inline void PresentationSnapshot::clear_simulated_body_count() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.simulated_body_count_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
 }
 inline ::uint32_t PresentationSnapshot::simulated_body_count() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.simulated_body_count)
@@ -17560,7 +20869,7 @@ inline ::uint32_t PresentationSnapshot::simulated_body_count() const {
 }
 inline void PresentationSnapshot::set_simulated_body_count(::uint32_t value) {
   _internal_set_simulated_body_count(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.simulated_body_count)
 }
 inline ::uint32_t PresentationSnapshot::_internal_simulated_body_count() const {
@@ -17576,7 +20885,7 @@ inline void PresentationSnapshot::_internal_set_simulated_body_count(::uint32_t 
 inline void PresentationSnapshot::clear_active_robot_count() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.active_robot_count_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
 }
 inline ::uint32_t PresentationSnapshot::active_robot_count() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.active_robot_count)
@@ -17584,7 +20893,7 @@ inline ::uint32_t PresentationSnapshot::active_robot_count() const {
 }
 inline void PresentationSnapshot::set_active_robot_count(::uint32_t value) {
   _internal_set_active_robot_count(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.active_robot_count)
 }
 inline ::uint32_t PresentationSnapshot::_internal_active_robot_count() const {
@@ -17600,7 +20909,7 @@ inline void PresentationSnapshot::_internal_set_active_robot_count(::uint32_t va
 inline void PresentationSnapshot::clear_parked_robot_count() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.parked_robot_count_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00001000U);
 }
 inline ::uint32_t PresentationSnapshot::parked_robot_count() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.parked_robot_count)
@@ -17608,7 +20917,7 @@ inline ::uint32_t PresentationSnapshot::parked_robot_count() const {
 }
 inline void PresentationSnapshot::set_parked_robot_count(::uint32_t value) {
   _internal_set_parked_robot_count(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
+  SetHasBit(_impl_._has_bits_[0], 0x00001000U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.parked_robot_count)
 }
 inline ::uint32_t PresentationSnapshot::_internal_parked_robot_count() const {
@@ -17624,7 +20933,7 @@ inline void PresentationSnapshot::_internal_set_parked_robot_count(::uint32_t va
 inline void PresentationSnapshot::clear_logical_agent_count() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.logical_agent_count_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00001000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00002000U);
 }
 inline ::uint32_t PresentationSnapshot::logical_agent_count() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.logical_agent_count)
@@ -17632,7 +20941,7 @@ inline ::uint32_t PresentationSnapshot::logical_agent_count() const {
 }
 inline void PresentationSnapshot::set_logical_agent_count(::uint32_t value) {
   _internal_set_logical_agent_count(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00001000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00002000U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.logical_agent_count)
 }
 inline ::uint32_t PresentationSnapshot::_internal_logical_agent_count() const {
@@ -17648,7 +20957,7 @@ inline void PresentationSnapshot::_internal_set_logical_agent_count(::uint32_t v
 inline void PresentationSnapshot::clear_active_model_calls() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.active_model_calls_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00002000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00004000U);
 }
 inline ::uint32_t PresentationSnapshot::active_model_calls() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.active_model_calls)
@@ -17656,7 +20965,7 @@ inline ::uint32_t PresentationSnapshot::active_model_calls() const {
 }
 inline void PresentationSnapshot::set_active_model_calls(::uint32_t value) {
   _internal_set_active_model_calls(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00002000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00004000U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.active_model_calls)
 }
 inline ::uint32_t PresentationSnapshot::_internal_active_model_calls() const {
@@ -17672,7 +20981,7 @@ inline void PresentationSnapshot::_internal_set_active_model_calls(::uint32_t va
 inline void PresentationSnapshot::clear_source_kind() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.source_kind_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00004000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00008000U);
 }
 inline ::engram::demo::v1::SourceKind PresentationSnapshot::source_kind() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.source_kind)
@@ -17680,7 +20989,7 @@ inline ::engram::demo::v1::SourceKind PresentationSnapshot::source_kind() const 
 }
 inline void PresentationSnapshot::set_source_kind(::engram::demo::v1::SourceKind value) {
   _internal_set_source_kind(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00004000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00008000U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.source_kind)
 }
 inline ::engram::demo::v1::SourceKind PresentationSnapshot::_internal_source_kind() const {
@@ -17696,7 +21005,7 @@ inline void PresentationSnapshot::_internal_set_source_kind(::engram::demo::v1::
 inline void PresentationSnapshot::clear_energy_multiplier() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.energy_multiplier_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00008000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00010000U);
 }
 inline double PresentationSnapshot::energy_multiplier() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.energy_multiplier)
@@ -17704,7 +21013,7 @@ inline double PresentationSnapshot::energy_multiplier() const {
 }
 inline void PresentationSnapshot::set_energy_multiplier(double value) {
   _internal_set_energy_multiplier(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00008000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00010000U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.energy_multiplier)
 }
 inline double PresentationSnapshot::_internal_energy_multiplier() const {
@@ -17720,7 +21029,7 @@ inline void PresentationSnapshot::_internal_set_energy_multiplier(double value) 
 inline void PresentationSnapshot::clear_wear_multiplier() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.wear_multiplier_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00010000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00020000U);
 }
 inline double PresentationSnapshot::wear_multiplier() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.wear_multiplier)
@@ -17728,7 +21037,7 @@ inline double PresentationSnapshot::wear_multiplier() const {
 }
 inline void PresentationSnapshot::set_wear_multiplier(double value) {
   _internal_set_wear_multiplier(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00010000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00020000U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.wear_multiplier)
 }
 inline double PresentationSnapshot::_internal_wear_multiplier() const {
@@ -17793,6 +21102,4586 @@ inline ::google::protobuf::RepeatedPtrField<::engram::demo::v1::PresentationEven
 PresentationSnapshot::_internal_mutable_events() {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return &_impl_.events_;
+}
+
+// bytes configuration_sha256 = 18 [json_name = "configurationSha256"];
+inline void PresentationSnapshot::clear_configuration_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.configuration_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::std::string& PresentationSnapshot::configuration_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.configuration_sha256)
+  return _internal_configuration_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void PresentationSnapshot::set_configuration_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  _impl_.configuration_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.configuration_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL PresentationSnapshot::mutable_configuration_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::std::string* _s = _internal_mutable_configuration_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.PresentationSnapshot.configuration_sha256)
+  return _s;
+}
+inline const ::std::string& PresentationSnapshot::_internal_configuration_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.configuration_sha256_.Get();
+}
+inline void PresentationSnapshot::_internal_set_configuration_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.configuration_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL PresentationSnapshot::_internal_mutable_configuration_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.configuration_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE PresentationSnapshot::release_configuration_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.PresentationSnapshot.configuration_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000010U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  auto* released = _impl_.configuration_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.configuration_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void PresentationSnapshot::set_allocated_configuration_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  _impl_.configuration_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.configuration_sha256_.IsDefault()) {
+    _impl_.configuration_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.PresentationSnapshot.configuration_sha256)
+}
+
+// uint64 presentation_sequence = 19 [json_name = "presentationSequence"];
+inline void PresentationSnapshot::clear_presentation_sequence() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.presentation_sequence_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00040000U);
+}
+inline ::uint64_t PresentationSnapshot::presentation_sequence() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.PresentationSnapshot.presentation_sequence)
+  return _internal_presentation_sequence();
+}
+inline void PresentationSnapshot::set_presentation_sequence(::uint64_t value) {
+  _internal_set_presentation_sequence(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00040000U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.PresentationSnapshot.presentation_sequence)
+}
+inline ::uint64_t PresentationSnapshot::_internal_presentation_sequence() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.presentation_sequence_;
+}
+inline void PresentationSnapshot::_internal_set_presentation_sequence(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.presentation_sequence_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// MissionExecutionEvent
+
+// string schema_version = 1 [json_name = "schemaVersion"];
+inline void MissionExecutionEvent::clear_schema_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.schema_version_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& MissionExecutionEvent::schema_version() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.schema_version)
+  return _internal_schema_version();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void MissionExecutionEvent::set_schema_version(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.schema_version_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionExecutionEvent.schema_version)
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::mutable_schema_version()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_schema_version();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.schema_version)
+  return _s;
+}
+inline const ::std::string& MissionExecutionEvent::_internal_schema_version() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.schema_version_.Get();
+}
+inline void MissionExecutionEvent::_internal_set_schema_version(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.schema_version_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_schema_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.schema_version_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE MissionExecutionEvent::release_schema_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.schema_version)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.schema_version_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.schema_version_.Set("", GetArena());
+  }
+  return released;
+}
+inline void MissionExecutionEvent::set_allocated_schema_version(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.schema_version_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.schema_version_.IsDefault()) {
+    _impl_.schema_version_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionExecutionEvent.schema_version)
+}
+
+// .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
+inline bool MissionExecutionEvent::has_scope() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000010U);
+  PROTOBUF_ASSUME(!value || _impl_.scope_ != nullptr);
+  return value;
+}
+inline void MissionExecutionEvent::clear_scope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.scope_ != nullptr) _impl_.scope_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::engram::demo::v1::Scope& MissionExecutionEvent::_internal_scope() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::Scope* p = _impl_.scope_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::Scope>(&::engram::demo::v1::Scope_globals_);
+}
+inline const ::engram::demo::v1::Scope& MissionExecutionEvent::scope() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.scope)
+  return _internal_scope();
+}
+inline void MissionExecutionEvent::unsafe_arena_set_allocated_scope(
+    ::engram::demo::v1::Scope* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.scope_);
+  }
+  _impl_.scope_ = reinterpret_cast<::engram::demo::v1::Scope*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.MissionExecutionEvent.scope)
+}
+inline ::engram::demo::v1::Scope* PROTOBUF_NULLABLE MissionExecutionEvent::release_scope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::demo::v1::Scope* released = _impl_.scope_;
+  _impl_.scope_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::Scope* PROTOBUF_NULLABLE MissionExecutionEvent::unsafe_arena_release_scope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.scope)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::demo::v1::Scope* temp = _impl_.scope_;
+  _impl_.scope_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::Scope* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_scope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.scope_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::Scope>(GetArena());
+    _impl_.scope_ = reinterpret_cast<::engram::demo::v1::Scope*>(p);
+  }
+  return _impl_.scope_;
+}
+inline ::engram::demo::v1::Scope* PROTOBUF_NONNULL MissionExecutionEvent::mutable_scope()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::demo::v1::Scope* _msg = _internal_mutable_scope();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.scope)
+  return _msg;
+}
+inline void MissionExecutionEvent::set_allocated_scope(::engram::demo::v1::Scope* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.scope_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+
+  _impl_.scope_ = reinterpret_cast<::engram::demo::v1::Scope*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionExecutionEvent.scope)
+}
+
+// bytes actor_id = 3 [json_name = "actorId"];
+inline void MissionExecutionEvent::clear_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.actor_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::std::string& MissionExecutionEvent::actor_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.actor_id)
+  return _internal_actor_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void MissionExecutionEvent::set_actor_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  _impl_.actor_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionExecutionEvent.actor_id)
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::mutable_actor_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::std::string* _s = _internal_mutable_actor_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.actor_id)
+  return _s;
+}
+inline const ::std::string& MissionExecutionEvent::_internal_actor_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.actor_id_.Get();
+}
+inline void MissionExecutionEvent::_internal_set_actor_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.actor_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.actor_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE MissionExecutionEvent::release_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.actor_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  auto* released = _impl_.actor_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.actor_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void MissionExecutionEvent::set_allocated_actor_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  _impl_.actor_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.actor_id_.IsDefault()) {
+    _impl_.actor_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionExecutionEvent.actor_id)
+}
+
+// uint64 coordinator_generation = 4 [json_name = "coordinatorGeneration"];
+inline void MissionExecutionEvent::clear_coordinator_generation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.coordinator_generation_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline ::uint64_t MissionExecutionEvent::coordinator_generation() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.coordinator_generation)
+  return _internal_coordinator_generation();
+}
+inline void MissionExecutionEvent::set_coordinator_generation(::uint64_t value) {
+  _internal_set_coordinator_generation(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionExecutionEvent.coordinator_generation)
+}
+inline ::uint64_t MissionExecutionEvent::_internal_coordinator_generation() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.coordinator_generation_;
+}
+inline void MissionExecutionEvent::_internal_set_coordinator_generation(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.coordinator_generation_ = value;
+}
+
+// string idempotency_key = 5 [json_name = "idempotencyKey"];
+inline void MissionExecutionEvent::clear_idempotency_key() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.idempotency_key_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline const ::std::string& MissionExecutionEvent::idempotency_key() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.idempotency_key)
+  return _internal_idempotency_key();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void MissionExecutionEvent::set_idempotency_key(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  _impl_.idempotency_key_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionExecutionEvent.idempotency_key)
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::mutable_idempotency_key()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::std::string* _s = _internal_mutable_idempotency_key();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.idempotency_key)
+  return _s;
+}
+inline const ::std::string& MissionExecutionEvent::_internal_idempotency_key() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.idempotency_key_.Get();
+}
+inline void MissionExecutionEvent::_internal_set_idempotency_key(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.idempotency_key_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_idempotency_key() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.idempotency_key_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE MissionExecutionEvent::release_idempotency_key() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.idempotency_key)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000004U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  auto* released = _impl_.idempotency_key_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.idempotency_key_.Set("", GetArena());
+  }
+  return released;
+}
+inline void MissionExecutionEvent::set_allocated_idempotency_key(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  _impl_.idempotency_key_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.idempotency_key_.IsDefault()) {
+    _impl_.idempotency_key_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionExecutionEvent.idempotency_key)
+}
+
+// bytes request_sha256 = 6 [json_name = "requestSha256"];
+inline void MissionExecutionEvent::clear_request_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.request_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline const ::std::string& MissionExecutionEvent::request_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.request_sha256)
+  return _internal_request_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void MissionExecutionEvent::set_request_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  _impl_.request_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionExecutionEvent.request_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::mutable_request_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::std::string* _s = _internal_mutable_request_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.request_sha256)
+  return _s;
+}
+inline const ::std::string& MissionExecutionEvent::_internal_request_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.request_sha256_.Get();
+}
+inline void MissionExecutionEvent::_internal_set_request_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.request_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_request_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.request_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE MissionExecutionEvent::release_request_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.request_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000008U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  auto* released = _impl_.request_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.request_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void MissionExecutionEvent::set_allocated_request_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  _impl_.request_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.request_sha256_.IsDefault()) {
+    _impl_.request_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionExecutionEvent.request_sha256)
+}
+
+// uint64 mission_sequence = 7 [json_name = "missionSequence"];
+inline void MissionExecutionEvent::clear_mission_sequence() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.mission_sequence_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline ::uint64_t MissionExecutionEvent::mission_sequence() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.mission_sequence)
+  return _internal_mission_sequence();
+}
+inline void MissionExecutionEvent::set_mission_sequence(::uint64_t value) {
+  _internal_set_mission_sequence(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionExecutionEvent.mission_sequence)
+}
+inline ::uint64_t MissionExecutionEvent::_internal_mission_sequence() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.mission_sequence_;
+}
+inline void MissionExecutionEvent::_internal_set_mission_sequence(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.mission_sequence_ = value;
+}
+
+// .engram.demo.v1.SimulationExecutionProfile configured = 8 [json_name = "configured"];
+inline bool MissionExecutionEvent::has_configured() const {
+  return operation_case() == kConfigured;
+}
+inline bool MissionExecutionEvent::_internal_has_configured() const {
+  return operation_case() == kConfigured;
+}
+inline void MissionExecutionEvent::set_has_configured() {
+  _impl_._oneof_case_[0] = kConfigured;
+}
+inline void MissionExecutionEvent::clear_configured() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (operation_case() == kConfigured) {
+    if (GetArena() == nullptr) {
+      delete _impl_.operation_.configured_;
+    } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+      ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.configured_);
+    }
+    clear_has_operation();
+  }
+}
+inline ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NULLABLE MissionExecutionEvent::release_configured() {
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.configured)
+  if (operation_case() == kConfigured) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionProfile*>(_impl_.operation_.configured_);
+    if (GetArena() != nullptr) {
+      temp = ::google::protobuf::internal::DuplicateIfNonNull(temp);
+    }
+    _impl_.operation_.configured_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline const ::engram::demo::v1::SimulationExecutionProfile& MissionExecutionEvent::_internal_configured() const {
+  return operation_case() == kConfigured ? static_cast<const ::engram::demo::v1::SimulationExecutionProfile&>(*reinterpret_cast<::engram::demo::v1::SimulationExecutionProfile*>(_impl_.operation_.configured_))
+                     : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SimulationExecutionProfile>(&::engram::demo::v1::SimulationExecutionProfile_globals_);
+}
+inline const ::engram::demo::v1::SimulationExecutionProfile& MissionExecutionEvent::configured() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.configured)
+  return _internal_configured();
+}
+inline ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NULLABLE MissionExecutionEvent::unsafe_arena_release_configured() {
+  // @@protoc_insertion_point(field_unsafe_arena_release:engram.demo.v1.MissionExecutionEvent.configured)
+  if (operation_case() == kConfigured) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionProfile*>(_impl_.operation_.configured_);
+    _impl_.operation_.configured_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline void MissionExecutionEvent::unsafe_arena_set_allocated_configured(
+    ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NULLABLE value) {
+  // We rely on the oneof clear method to free the earlier contents
+  // of this oneof. We can directly use the pointer we're given to
+  // set the new value.
+  clear_operation();
+  if (value) {
+    set_has_configured();
+    _impl_.operation_.configured_ = reinterpret_cast<::google::protobuf::Message*>(value);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.MissionExecutionEvent.configured)
+}
+inline ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_configured() {
+  if (operation_case() != kConfigured) {
+    clear_operation();
+    set_has_configured();
+    _impl_.operation_.configured_ = reinterpret_cast<::google::protobuf::Message*>(
+        ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SimulationExecutionProfile>(GetArena()));
+  }
+  return reinterpret_cast<::engram::demo::v1::SimulationExecutionProfile*>(_impl_.operation_.configured_);
+}
+inline ::engram::demo::v1::SimulationExecutionProfile* PROTOBUF_NONNULL MissionExecutionEvent::mutable_configured()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::engram::demo::v1::SimulationExecutionProfile* _msg = _internal_mutable_configured();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.configured)
+  return _msg;
+}
+
+// .engram.demo.v1.SimulationExecutionRequested requested = 9 [json_name = "requested"];
+inline bool MissionExecutionEvent::has_requested() const {
+  return operation_case() == kRequested;
+}
+inline bool MissionExecutionEvent::_internal_has_requested() const {
+  return operation_case() == kRequested;
+}
+inline void MissionExecutionEvent::set_has_requested() {
+  _impl_._oneof_case_[0] = kRequested;
+}
+inline void MissionExecutionEvent::clear_requested() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (operation_case() == kRequested) {
+    if (GetArena() == nullptr) {
+      delete _impl_.operation_.requested_;
+    } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+      ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.requested_);
+    }
+    clear_has_operation();
+  }
+}
+inline ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NULLABLE MissionExecutionEvent::release_requested() {
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.requested)
+  if (operation_case() == kRequested) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionRequested*>(_impl_.operation_.requested_);
+    if (GetArena() != nullptr) {
+      temp = ::google::protobuf::internal::DuplicateIfNonNull(temp);
+    }
+    _impl_.operation_.requested_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline const ::engram::demo::v1::SimulationExecutionRequested& MissionExecutionEvent::_internal_requested() const {
+  return operation_case() == kRequested ? static_cast<const ::engram::demo::v1::SimulationExecutionRequested&>(*reinterpret_cast<::engram::demo::v1::SimulationExecutionRequested*>(_impl_.operation_.requested_))
+                     : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SimulationExecutionRequested>(&::engram::demo::v1::SimulationExecutionRequested_globals_);
+}
+inline const ::engram::demo::v1::SimulationExecutionRequested& MissionExecutionEvent::requested() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.requested)
+  return _internal_requested();
+}
+inline ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NULLABLE MissionExecutionEvent::unsafe_arena_release_requested() {
+  // @@protoc_insertion_point(field_unsafe_arena_release:engram.demo.v1.MissionExecutionEvent.requested)
+  if (operation_case() == kRequested) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionRequested*>(_impl_.operation_.requested_);
+    _impl_.operation_.requested_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline void MissionExecutionEvent::unsafe_arena_set_allocated_requested(
+    ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NULLABLE value) {
+  // We rely on the oneof clear method to free the earlier contents
+  // of this oneof. We can directly use the pointer we're given to
+  // set the new value.
+  clear_operation();
+  if (value) {
+    set_has_requested();
+    _impl_.operation_.requested_ = reinterpret_cast<::google::protobuf::Message*>(value);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.MissionExecutionEvent.requested)
+}
+inline ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_requested() {
+  if (operation_case() != kRequested) {
+    clear_operation();
+    set_has_requested();
+    _impl_.operation_.requested_ = reinterpret_cast<::google::protobuf::Message*>(
+        ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SimulationExecutionRequested>(GetArena()));
+  }
+  return reinterpret_cast<::engram::demo::v1::SimulationExecutionRequested*>(_impl_.operation_.requested_);
+}
+inline ::engram::demo::v1::SimulationExecutionRequested* PROTOBUF_NONNULL MissionExecutionEvent::mutable_requested()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::engram::demo::v1::SimulationExecutionRequested* _msg = _internal_mutable_requested();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.requested)
+  return _msg;
+}
+
+// .engram.demo.v1.SimulationExecutionReported reported = 10 [json_name = "reported"];
+inline bool MissionExecutionEvent::has_reported() const {
+  return operation_case() == kReported;
+}
+inline bool MissionExecutionEvent::_internal_has_reported() const {
+  return operation_case() == kReported;
+}
+inline void MissionExecutionEvent::set_has_reported() {
+  _impl_._oneof_case_[0] = kReported;
+}
+inline void MissionExecutionEvent::clear_reported() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (operation_case() == kReported) {
+    if (GetArena() == nullptr) {
+      delete _impl_.operation_.reported_;
+    } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+      ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.reported_);
+    }
+    clear_has_operation();
+  }
+}
+inline ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NULLABLE MissionExecutionEvent::release_reported() {
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.reported)
+  if (operation_case() == kReported) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionReported*>(_impl_.operation_.reported_);
+    if (GetArena() != nullptr) {
+      temp = ::google::protobuf::internal::DuplicateIfNonNull(temp);
+    }
+    _impl_.operation_.reported_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline const ::engram::demo::v1::SimulationExecutionReported& MissionExecutionEvent::_internal_reported() const {
+  return operation_case() == kReported ? static_cast<const ::engram::demo::v1::SimulationExecutionReported&>(*reinterpret_cast<::engram::demo::v1::SimulationExecutionReported*>(_impl_.operation_.reported_))
+                     : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SimulationExecutionReported>(&::engram::demo::v1::SimulationExecutionReported_globals_);
+}
+inline const ::engram::demo::v1::SimulationExecutionReported& MissionExecutionEvent::reported() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.reported)
+  return _internal_reported();
+}
+inline ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NULLABLE MissionExecutionEvent::unsafe_arena_release_reported() {
+  // @@protoc_insertion_point(field_unsafe_arena_release:engram.demo.v1.MissionExecutionEvent.reported)
+  if (operation_case() == kReported) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionReported*>(_impl_.operation_.reported_);
+    _impl_.operation_.reported_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline void MissionExecutionEvent::unsafe_arena_set_allocated_reported(
+    ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NULLABLE value) {
+  // We rely on the oneof clear method to free the earlier contents
+  // of this oneof. We can directly use the pointer we're given to
+  // set the new value.
+  clear_operation();
+  if (value) {
+    set_has_reported();
+    _impl_.operation_.reported_ = reinterpret_cast<::google::protobuf::Message*>(value);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.MissionExecutionEvent.reported)
+}
+inline ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_reported() {
+  if (operation_case() != kReported) {
+    clear_operation();
+    set_has_reported();
+    _impl_.operation_.reported_ = reinterpret_cast<::google::protobuf::Message*>(
+        ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SimulationExecutionReported>(GetArena()));
+  }
+  return reinterpret_cast<::engram::demo::v1::SimulationExecutionReported*>(_impl_.operation_.reported_);
+}
+inline ::engram::demo::v1::SimulationExecutionReported* PROTOBUF_NONNULL MissionExecutionEvent::mutable_reported()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::engram::demo::v1::SimulationExecutionReported* _msg = _internal_mutable_reported();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.reported)
+  return _msg;
+}
+
+// .engram.demo.v1.SimulationExecutionVerified verified = 11 [json_name = "verified"];
+inline bool MissionExecutionEvent::has_verified() const {
+  return operation_case() == kVerified;
+}
+inline bool MissionExecutionEvent::_internal_has_verified() const {
+  return operation_case() == kVerified;
+}
+inline void MissionExecutionEvent::set_has_verified() {
+  _impl_._oneof_case_[0] = kVerified;
+}
+inline void MissionExecutionEvent::clear_verified() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (operation_case() == kVerified) {
+    if (GetArena() == nullptr) {
+      delete _impl_.operation_.verified_;
+    } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+      ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.verified_);
+    }
+    clear_has_operation();
+  }
+}
+inline ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NULLABLE MissionExecutionEvent::release_verified() {
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionExecutionEvent.verified)
+  if (operation_case() == kVerified) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionVerified*>(_impl_.operation_.verified_);
+    if (GetArena() != nullptr) {
+      temp = ::google::protobuf::internal::DuplicateIfNonNull(temp);
+    }
+    _impl_.operation_.verified_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline const ::engram::demo::v1::SimulationExecutionVerified& MissionExecutionEvent::_internal_verified() const {
+  return operation_case() == kVerified ? static_cast<const ::engram::demo::v1::SimulationExecutionVerified&>(*reinterpret_cast<::engram::demo::v1::SimulationExecutionVerified*>(_impl_.operation_.verified_))
+                     : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SimulationExecutionVerified>(&::engram::demo::v1::SimulationExecutionVerified_globals_);
+}
+inline const ::engram::demo::v1::SimulationExecutionVerified& MissionExecutionEvent::verified() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionExecutionEvent.verified)
+  return _internal_verified();
+}
+inline ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NULLABLE MissionExecutionEvent::unsafe_arena_release_verified() {
+  // @@protoc_insertion_point(field_unsafe_arena_release:engram.demo.v1.MissionExecutionEvent.verified)
+  if (operation_case() == kVerified) {
+    clear_has_operation();
+    auto* temp = reinterpret_cast<::engram::demo::v1::SimulationExecutionVerified*>(_impl_.operation_.verified_);
+    _impl_.operation_.verified_ = nullptr;
+    return temp;
+  } else {
+    return nullptr;
+  }
+}
+inline void MissionExecutionEvent::unsafe_arena_set_allocated_verified(
+    ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NULLABLE value) {
+  // We rely on the oneof clear method to free the earlier contents
+  // of this oneof. We can directly use the pointer we're given to
+  // set the new value.
+  clear_operation();
+  if (value) {
+    set_has_verified();
+    _impl_.operation_.verified_ = reinterpret_cast<::google::protobuf::Message*>(value);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.MissionExecutionEvent.verified)
+}
+inline ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NONNULL MissionExecutionEvent::_internal_mutable_verified() {
+  if (operation_case() != kVerified) {
+    clear_operation();
+    set_has_verified();
+    _impl_.operation_.verified_ = reinterpret_cast<::google::protobuf::Message*>(
+        ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SimulationExecutionVerified>(GetArena()));
+  }
+  return reinterpret_cast<::engram::demo::v1::SimulationExecutionVerified*>(_impl_.operation_.verified_);
+}
+inline ::engram::demo::v1::SimulationExecutionVerified* PROTOBUF_NONNULL MissionExecutionEvent::mutable_verified()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::engram::demo::v1::SimulationExecutionVerified* _msg = _internal_mutable_verified();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionExecutionEvent.verified)
+  return _msg;
+}
+
+inline bool MissionExecutionEvent::has_operation() const {
+  return operation_case() != OPERATION_NOT_SET;
+}
+inline void MissionExecutionEvent::clear_has_operation() {
+  _impl_._oneof_case_[0] = OPERATION_NOT_SET;
+}
+inline MissionExecutionEvent::OperationCase MissionExecutionEvent::operation_case() const {
+  return MissionExecutionEvent::OperationCase(_impl_._oneof_case_[0]);
+}
+// -------------------------------------------------------------------
+
+// SimulationWorkerBinding
+
+// bytes actor_id = 1 [json_name = "actorId"];
+inline void SimulationWorkerBinding::clear_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.actor_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& SimulationWorkerBinding::actor_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationWorkerBinding.actor_id)
+  return _internal_actor_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationWorkerBinding::set_actor_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.actor_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationWorkerBinding.actor_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationWorkerBinding::mutable_actor_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_actor_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationWorkerBinding.actor_id)
+  return _s;
+}
+inline const ::std::string& SimulationWorkerBinding::_internal_actor_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.actor_id_.Get();
+}
+inline void SimulationWorkerBinding::_internal_set_actor_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.actor_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationWorkerBinding::_internal_mutable_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.actor_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationWorkerBinding::release_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationWorkerBinding.actor_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.actor_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.actor_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationWorkerBinding::set_allocated_actor_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.actor_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.actor_id_.IsDefault()) {
+    _impl_.actor_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationWorkerBinding.actor_id)
+}
+
+// bytes robot_id = 2 [json_name = "robotId"];
+inline void SimulationWorkerBinding::clear_robot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.robot_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::std::string& SimulationWorkerBinding::robot_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationWorkerBinding.robot_id)
+  return _internal_robot_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationWorkerBinding::set_robot_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  _impl_.robot_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationWorkerBinding.robot_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationWorkerBinding::mutable_robot_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::std::string* _s = _internal_mutable_robot_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationWorkerBinding.robot_id)
+  return _s;
+}
+inline const ::std::string& SimulationWorkerBinding::_internal_robot_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.robot_id_.Get();
+}
+inline void SimulationWorkerBinding::_internal_set_robot_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.robot_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationWorkerBinding::_internal_mutable_robot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.robot_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationWorkerBinding::release_robot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationWorkerBinding.robot_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  auto* released = _impl_.robot_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.robot_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationWorkerBinding::set_allocated_robot_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  _impl_.robot_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.robot_id_.IsDefault()) {
+    _impl_.robot_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationWorkerBinding.robot_id)
+}
+
+// bytes sensor_actor_id = 3 [json_name = "sensorActorId"];
+inline void SimulationWorkerBinding::clear_sensor_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.sensor_actor_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline const ::std::string& SimulationWorkerBinding::sensor_actor_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationWorkerBinding.sensor_actor_id)
+  return _internal_sensor_actor_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationWorkerBinding::set_sensor_actor_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  _impl_.sensor_actor_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationWorkerBinding.sensor_actor_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationWorkerBinding::mutable_sensor_actor_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::std::string* _s = _internal_mutable_sensor_actor_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationWorkerBinding.sensor_actor_id)
+  return _s;
+}
+inline const ::std::string& SimulationWorkerBinding::_internal_sensor_actor_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.sensor_actor_id_.Get();
+}
+inline void SimulationWorkerBinding::_internal_set_sensor_actor_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.sensor_actor_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationWorkerBinding::_internal_mutable_sensor_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.sensor_actor_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationWorkerBinding::release_sensor_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationWorkerBinding.sensor_actor_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000004U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  auto* released = _impl_.sensor_actor_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.sensor_actor_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationWorkerBinding::set_allocated_sensor_actor_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  _impl_.sensor_actor_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.sensor_actor_id_.IsDefault()) {
+    _impl_.sensor_actor_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationWorkerBinding.sensor_actor_id)
+}
+
+// -------------------------------------------------------------------
+
+// SimulationSkillBinding
+
+// string task_name = 1 [json_name = "taskName"];
+inline void SimulationSkillBinding::clear_task_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.task_name_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& SimulationSkillBinding::task_name() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.task_name)
+  return _internal_task_name();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationSkillBinding::set_task_name(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.task_name_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.task_name)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::mutable_task_name()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_task_name();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.task_name)
+  return _s;
+}
+inline const ::std::string& SimulationSkillBinding::_internal_task_name() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.task_name_.Get();
+}
+inline void SimulationSkillBinding::_internal_set_task_name(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.task_name_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_task_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.task_name_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationSkillBinding::release_task_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.task_name)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.task_name_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.task_name_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationSkillBinding::set_allocated_task_name(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.task_name_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.task_name_.IsDefault()) {
+    _impl_.task_name_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.task_name)
+}
+
+// bytes robot_id = 2 [json_name = "robotId"];
+inline void SimulationSkillBinding::clear_robot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.robot_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::std::string& SimulationSkillBinding::robot_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.robot_id)
+  return _internal_robot_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationSkillBinding::set_robot_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  _impl_.robot_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.robot_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::mutable_robot_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::std::string* _s = _internal_mutable_robot_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.robot_id)
+  return _s;
+}
+inline const ::std::string& SimulationSkillBinding::_internal_robot_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.robot_id_.Get();
+}
+inline void SimulationSkillBinding::_internal_set_robot_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.robot_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_robot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.robot_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationSkillBinding::release_robot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.robot_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  auto* released = _impl_.robot_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.robot_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationSkillBinding::set_allocated_robot_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  _impl_.robot_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.robot_id_.IsDefault()) {
+    _impl_.robot_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.robot_id)
+}
+
+// .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
+inline bool SimulationSkillBinding::has_request() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000040U);
+  PROTOBUF_ASSUME(!value || _impl_.request_ != nullptr);
+  return value;
+}
+inline void SimulationSkillBinding::clear_request() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.request_ != nullptr) _impl_.request_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline const ::engram::demo::v1::SkillRequest& SimulationSkillBinding::_internal_request() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::SkillRequest* p = _impl_.request_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SkillRequest>(&::engram::demo::v1::SkillRequest_globals_);
+}
+inline const ::engram::demo::v1::SkillRequest& SimulationSkillBinding::request() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.request)
+  return _internal_request();
+}
+inline void SimulationSkillBinding::unsafe_arena_set_allocated_request(
+    ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.request_);
+  }
+  _impl_.request_ = reinterpret_cast<::engram::demo::v1::SkillRequest*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationSkillBinding.request)
+}
+inline ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE SimulationSkillBinding::release_request() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ::engram::demo::v1::SkillRequest* released = _impl_.request_;
+  _impl_.request_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE SimulationSkillBinding::unsafe_arena_release_request() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.request)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ::engram::demo::v1::SkillRequest* temp = _impl_.request_;
+  _impl_.request_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::SkillRequest* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_request() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.request_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SkillRequest>(GetArena());
+    _impl_.request_ = reinterpret_cast<::engram::demo::v1::SkillRequest*>(p);
+  }
+  return _impl_.request_;
+}
+inline ::engram::demo::v1::SkillRequest* PROTOBUF_NONNULL SimulationSkillBinding::mutable_request()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ::engram::demo::v1::SkillRequest* _msg = _internal_mutable_request();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.request)
+  return _msg;
+}
+inline void SimulationSkillBinding::set_allocated_request(::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.request_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  }
+
+  _impl_.request_ = reinterpret_cast<::engram::demo::v1::SkillRequest*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.request)
+}
+
+// .engram.v1.ProcedureVersion procedure = 4 [json_name = "procedure"];
+inline bool SimulationSkillBinding::has_procedure() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000080U);
+  PROTOBUF_ASSUME(!value || _impl_.procedure_ != nullptr);
+  return value;
+}
+inline const ::engram::v1::ProcedureVersion& SimulationSkillBinding::_internal_procedure() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::ProcedureVersion* p = _impl_.procedure_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::ProcedureVersion>(&::engram::v1::ProcedureVersion_globals_);
+}
+inline const ::engram::v1::ProcedureVersion& SimulationSkillBinding::procedure() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.procedure)
+  return _internal_procedure();
+}
+inline void SimulationSkillBinding::unsafe_arena_set_allocated_procedure(
+    ::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.procedure_);
+  }
+  _impl_.procedure_ = reinterpret_cast<::engram::v1::ProcedureVersion*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationSkillBinding.procedure)
+}
+inline ::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE SimulationSkillBinding::release_procedure() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::engram::v1::ProcedureVersion* released = _impl_.procedure_;
+  _impl_.procedure_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE SimulationSkillBinding::unsafe_arena_release_procedure() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.procedure)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::engram::v1::ProcedureVersion* temp = _impl_.procedure_;
+  _impl_.procedure_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::ProcedureVersion* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_procedure() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.procedure_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::ProcedureVersion>(GetArena());
+    _impl_.procedure_ = reinterpret_cast<::engram::v1::ProcedureVersion*>(p);
+  }
+  return _impl_.procedure_;
+}
+inline ::engram::v1::ProcedureVersion* PROTOBUF_NONNULL SimulationSkillBinding::mutable_procedure()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::engram::v1::ProcedureVersion* _msg = _internal_mutable_procedure();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.procedure)
+  return _msg;
+}
+inline void SimulationSkillBinding::set_allocated_procedure(::engram::v1::ProcedureVersion* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.procedure_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  }
+
+  _impl_.procedure_ = reinterpret_cast<::engram::v1::ProcedureVersion*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.procedure)
+}
+
+// bytes procedure_sha256 = 5 [json_name = "procedureSha256"];
+inline void SimulationSkillBinding::clear_procedure_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.procedure_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline const ::std::string& SimulationSkillBinding::procedure_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.procedure_sha256)
+  return _internal_procedure_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationSkillBinding::set_procedure_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  _impl_.procedure_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.procedure_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::mutable_procedure_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::std::string* _s = _internal_mutable_procedure_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.procedure_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationSkillBinding::_internal_procedure_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.procedure_sha256_.Get();
+}
+inline void SimulationSkillBinding::_internal_set_procedure_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.procedure_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_procedure_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.procedure_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationSkillBinding::release_procedure_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.procedure_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000004U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  auto* released = _impl_.procedure_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.procedure_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationSkillBinding::set_allocated_procedure_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  _impl_.procedure_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.procedure_sha256_.IsDefault()) {
+    _impl_.procedure_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.procedure_sha256)
+}
+
+// bytes binding_sha256 = 6 [json_name = "bindingSha256"];
+inline void SimulationSkillBinding::clear_binding_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.binding_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline const ::std::string& SimulationSkillBinding::binding_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.binding_sha256)
+  return _internal_binding_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationSkillBinding::set_binding_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  _impl_.binding_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.binding_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::mutable_binding_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::std::string* _s = _internal_mutable_binding_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.binding_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationSkillBinding::_internal_binding_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.binding_sha256_.Get();
+}
+inline void SimulationSkillBinding::_internal_set_binding_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.binding_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_binding_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.binding_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationSkillBinding::release_binding_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.binding_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000008U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  auto* released = _impl_.binding_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.binding_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationSkillBinding::set_allocated_binding_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  _impl_.binding_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.binding_sha256_.IsDefault()) {
+    _impl_.binding_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.binding_sha256)
+}
+
+// string manifest_version = 7 [json_name = "manifestVersion"];
+inline void SimulationSkillBinding::clear_manifest_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_version_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::std::string& SimulationSkillBinding::manifest_version() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.manifest_version)
+  return _internal_manifest_version();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationSkillBinding::set_manifest_version(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  _impl_.manifest_version_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.manifest_version)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::mutable_manifest_version()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::std::string* _s = _internal_mutable_manifest_version();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.manifest_version)
+  return _s;
+}
+inline const ::std::string& SimulationSkillBinding::_internal_manifest_version() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.manifest_version_.Get();
+}
+inline void SimulationSkillBinding::_internal_set_manifest_version(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_version_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_manifest_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.manifest_version_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationSkillBinding::release_manifest_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.manifest_version)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000010U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  auto* released = _impl_.manifest_version_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.manifest_version_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationSkillBinding::set_allocated_manifest_version(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  _impl_.manifest_version_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.manifest_version_.IsDefault()) {
+    _impl_.manifest_version_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.manifest_version)
+}
+
+// uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
+inline void SimulationSkillBinding::clear_manifest_activation_generation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_activation_generation_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+}
+inline ::uint64_t SimulationSkillBinding::manifest_activation_generation() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.manifest_activation_generation)
+  return _internal_manifest_activation_generation();
+}
+inline void SimulationSkillBinding::set_manifest_activation_generation(::uint64_t value) {
+  _internal_set_manifest_activation_generation(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.manifest_activation_generation)
+}
+inline ::uint64_t SimulationSkillBinding::_internal_manifest_activation_generation() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.manifest_activation_generation_;
+}
+inline void SimulationSkillBinding::_internal_set_manifest_activation_generation(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_activation_generation_ = value;
+}
+
+// bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
+inline void SimulationSkillBinding::clear_manifest_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline const ::std::string& SimulationSkillBinding::manifest_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.manifest_sha256)
+  return _internal_manifest_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationSkillBinding::set_manifest_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  _impl_.manifest_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.manifest_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::mutable_manifest_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ::std::string* _s = _internal_mutable_manifest_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.manifest_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationSkillBinding::_internal_manifest_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.manifest_sha256_.Get();
+}
+inline void SimulationSkillBinding::_internal_set_manifest_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_manifest_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.manifest_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationSkillBinding::release_manifest_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.manifest_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000020U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  auto* released = _impl_.manifest_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.manifest_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationSkillBinding::set_allocated_manifest_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  }
+  _impl_.manifest_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.manifest_sha256_.IsDefault()) {
+    _impl_.manifest_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.manifest_sha256)
+}
+
+// uint64 max_duration_ticks = 10 [json_name = "maxDurationTicks"];
+inline void SimulationSkillBinding::clear_max_duration_ticks() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_duration_ticks_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
+}
+inline ::uint64_t SimulationSkillBinding::max_duration_ticks() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.max_duration_ticks)
+  return _internal_max_duration_ticks();
+}
+inline void SimulationSkillBinding::set_max_duration_ticks(::uint64_t value) {
+  _internal_set_max_duration_ticks(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.max_duration_ticks)
+}
+inline ::uint64_t SimulationSkillBinding::_internal_max_duration_ticks() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.max_duration_ticks_;
+}
+inline void SimulationSkillBinding::_internal_set_max_duration_ticks(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_duration_ticks_ = value;
+}
+
+// double max_speed_m_s = 11 [json_name = "maxSpeedMS"];
+inline void SimulationSkillBinding::clear_max_speed_m_s() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_speed_m_s_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
+}
+inline double SimulationSkillBinding::max_speed_m_s() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.max_speed_m_s)
+  return _internal_max_speed_m_s();
+}
+inline void SimulationSkillBinding::set_max_speed_m_s(double value) {
+  _internal_set_max_speed_m_s(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationSkillBinding.max_speed_m_s)
+}
+inline double SimulationSkillBinding::_internal_max_speed_m_s() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.max_speed_m_s_;
+}
+inline void SimulationSkillBinding::_internal_set_max_speed_m_s(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_speed_m_s_ = value;
+}
+
+// .engram.demo.v1.Pose target_pose = 12 [json_name = "targetPose"];
+inline bool SimulationSkillBinding::has_target_pose() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000100U);
+  PROTOBUF_ASSUME(!value || _impl_.target_pose_ != nullptr);
+  return value;
+}
+inline void SimulationSkillBinding::clear_target_pose() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.target_pose_ != nullptr) _impl_.target_pose_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+}
+inline const ::engram::demo::v1::Pose& SimulationSkillBinding::_internal_target_pose() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::Pose* p = _impl_.target_pose_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::Pose>(&::engram::demo::v1::Pose_globals_);
+}
+inline const ::engram::demo::v1::Pose& SimulationSkillBinding::target_pose() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationSkillBinding.target_pose)
+  return _internal_target_pose();
+}
+inline void SimulationSkillBinding::unsafe_arena_set_allocated_target_pose(
+    ::engram::demo::v1::Pose* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.target_pose_);
+  }
+  _impl_.target_pose_ = reinterpret_cast<::engram::demo::v1::Pose*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationSkillBinding.target_pose)
+}
+inline ::engram::demo::v1::Pose* PROTOBUF_NULLABLE SimulationSkillBinding::release_target_pose() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ::engram::demo::v1::Pose* released = _impl_.target_pose_;
+  _impl_.target_pose_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::Pose* PROTOBUF_NULLABLE SimulationSkillBinding::unsafe_arena_release_target_pose() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationSkillBinding.target_pose)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ::engram::demo::v1::Pose* temp = _impl_.target_pose_;
+  _impl_.target_pose_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::Pose* PROTOBUF_NONNULL SimulationSkillBinding::_internal_mutable_target_pose() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.target_pose_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::Pose>(GetArena());
+    _impl_.target_pose_ = reinterpret_cast<::engram::demo::v1::Pose*>(p);
+  }
+  return _impl_.target_pose_;
+}
+inline ::engram::demo::v1::Pose* PROTOBUF_NONNULL SimulationSkillBinding::mutable_target_pose()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ::engram::demo::v1::Pose* _msg = _internal_mutable_target_pose();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationSkillBinding.target_pose)
+  return _msg;
+}
+inline void SimulationSkillBinding::set_allocated_target_pose(::engram::demo::v1::Pose* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.target_pose_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  }
+
+  _impl_.target_pose_ = reinterpret_cast<::engram::demo::v1::Pose*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationSkillBinding.target_pose)
+}
+
+// -------------------------------------------------------------------
+
+// SimulationVerificationProfile
+
+// bytes verifier_profile_sha256 = 1 [json_name = "verifierProfileSha256"];
+inline void SimulationVerificationProfile::clear_verifier_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.verifier_profile_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& SimulationVerificationProfile::verifier_profile_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.verifier_profile_sha256)
+  return _internal_verifier_profile_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationVerificationProfile::set_verifier_profile_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.verifier_profile_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.verifier_profile_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationVerificationProfile::mutable_verifier_profile_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_verifier_profile_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationVerificationProfile.verifier_profile_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationVerificationProfile::_internal_verifier_profile_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.verifier_profile_sha256_.Get();
+}
+inline void SimulationVerificationProfile::_internal_set_verifier_profile_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.verifier_profile_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationVerificationProfile::_internal_mutable_verifier_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.verifier_profile_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationVerificationProfile::release_verifier_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationVerificationProfile.verifier_profile_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.verifier_profile_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.verifier_profile_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationVerificationProfile::set_allocated_verifier_profile_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.verifier_profile_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.verifier_profile_sha256_.IsDefault()) {
+    _impl_.verifier_profile_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationVerificationProfile.verifier_profile_sha256)
+}
+
+// double position_tolerance_m = 2 [json_name = "positionToleranceM"];
+inline void SimulationVerificationProfile::clear_position_tolerance_m() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.position_tolerance_m_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline double SimulationVerificationProfile::position_tolerance_m() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.position_tolerance_m)
+  return _internal_position_tolerance_m();
+}
+inline void SimulationVerificationProfile::set_position_tolerance_m(double value) {
+  _internal_set_position_tolerance_m(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.position_tolerance_m)
+}
+inline double SimulationVerificationProfile::_internal_position_tolerance_m() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.position_tolerance_m_;
+}
+inline void SimulationVerificationProfile::_internal_set_position_tolerance_m(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.position_tolerance_m_ = value;
+}
+
+// double heading_tolerance_rad = 3 [json_name = "headingToleranceRad"];
+inline void SimulationVerificationProfile::clear_heading_tolerance_rad() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.heading_tolerance_rad_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline double SimulationVerificationProfile::heading_tolerance_rad() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.heading_tolerance_rad)
+  return _internal_heading_tolerance_rad();
+}
+inline void SimulationVerificationProfile::set_heading_tolerance_rad(double value) {
+  _internal_set_heading_tolerance_rad(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.heading_tolerance_rad)
+}
+inline double SimulationVerificationProfile::_internal_heading_tolerance_rad() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.heading_tolerance_rad_;
+}
+inline void SimulationVerificationProfile::_internal_set_heading_tolerance_rad(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.heading_tolerance_rad_ = value;
+}
+
+// double stopped_speed_m_s = 4 [json_name = "stoppedSpeedMS"];
+inline void SimulationVerificationProfile::clear_stopped_speed_m_s() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stopped_speed_m_s_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline double SimulationVerificationProfile::stopped_speed_m_s() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.stopped_speed_m_s)
+  return _internal_stopped_speed_m_s();
+}
+inline void SimulationVerificationProfile::set_stopped_speed_m_s(double value) {
+  _internal_set_stopped_speed_m_s(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.stopped_speed_m_s)
+}
+inline double SimulationVerificationProfile::_internal_stopped_speed_m_s() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.stopped_speed_m_s_;
+}
+inline void SimulationVerificationProfile::_internal_set_stopped_speed_m_s(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stopped_speed_m_s_ = value;
+}
+
+// double stopped_yaw_rate_rad_s = 5 [json_name = "stoppedYawRateRadS"];
+inline void SimulationVerificationProfile::clear_stopped_yaw_rate_rad_s() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stopped_yaw_rate_rad_s_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline double SimulationVerificationProfile::stopped_yaw_rate_rad_s() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.stopped_yaw_rate_rad_s)
+  return _internal_stopped_yaw_rate_rad_s();
+}
+inline void SimulationVerificationProfile::set_stopped_yaw_rate_rad_s(double value) {
+  _internal_set_stopped_yaw_rate_rad_s(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.stopped_yaw_rate_rad_s)
+}
+inline double SimulationVerificationProfile::_internal_stopped_yaw_rate_rad_s() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.stopped_yaw_rate_rad_s_;
+}
+inline void SimulationVerificationProfile::_internal_set_stopped_yaw_rate_rad_s(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stopped_yaw_rate_rad_s_ = value;
+}
+
+// uint64 stopped_duration_ticks = 6 [json_name = "stoppedDurationTicks"];
+inline void SimulationVerificationProfile::clear_stopped_duration_ticks() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stopped_duration_ticks_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline ::uint64_t SimulationVerificationProfile::stopped_duration_ticks() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.stopped_duration_ticks)
+  return _internal_stopped_duration_ticks();
+}
+inline void SimulationVerificationProfile::set_stopped_duration_ticks(::uint64_t value) {
+  _internal_set_stopped_duration_ticks(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.stopped_duration_ticks)
+}
+inline ::uint64_t SimulationVerificationProfile::_internal_stopped_duration_ticks() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.stopped_duration_ticks_;
+}
+inline void SimulationVerificationProfile::_internal_set_stopped_duration_ticks(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stopped_duration_ticks_ = value;
+}
+
+// uint64 max_observation_age_ticks = 7 [json_name = "maxObservationAgeTicks"];
+inline void SimulationVerificationProfile::clear_max_observation_age_ticks() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_observation_age_ticks_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline ::uint64_t SimulationVerificationProfile::max_observation_age_ticks() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.max_observation_age_ticks)
+  return _internal_max_observation_age_ticks();
+}
+inline void SimulationVerificationProfile::set_max_observation_age_ticks(::uint64_t value) {
+  _internal_set_max_observation_age_ticks(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.max_observation_age_ticks)
+}
+inline ::uint64_t SimulationVerificationProfile::_internal_max_observation_age_ticks() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.max_observation_age_ticks_;
+}
+inline void SimulationVerificationProfile::_internal_set_max_observation_age_ticks(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_observation_age_ticks_ = value;
+}
+
+// double max_position_uncertainty_m = 8 [json_name = "maxPositionUncertaintyM"];
+inline void SimulationVerificationProfile::clear_max_position_uncertainty_m() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_position_uncertainty_m_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+}
+inline double SimulationVerificationProfile::max_position_uncertainty_m() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationVerificationProfile.max_position_uncertainty_m)
+  return _internal_max_position_uncertainty_m();
+}
+inline void SimulationVerificationProfile::set_max_position_uncertainty_m(double value) {
+  _internal_set_max_position_uncertainty_m(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationVerificationProfile.max_position_uncertainty_m)
+}
+inline double SimulationVerificationProfile::_internal_max_position_uncertainty_m() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.max_position_uncertainty_m_;
+}
+inline void SimulationVerificationProfile::_internal_set_max_position_uncertainty_m(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_position_uncertainty_m_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// SimulationExecutionProfile
+
+// string schema_version = 1 [json_name = "schemaVersion"];
+inline void SimulationExecutionProfile::clear_schema_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.schema_version_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline const ::std::string& SimulationExecutionProfile::schema_version() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.schema_version)
+  return _internal_schema_version();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionProfile::set_schema_version(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  _impl_.schema_version_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.schema_version)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_schema_version()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::std::string* _s = _internal_mutable_schema_version();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.schema_version)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionProfile::_internal_schema_version() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.schema_version_.Get();
+}
+inline void SimulationExecutionProfile::_internal_set_schema_version(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.schema_version_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_schema_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.schema_version_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionProfile::release_schema_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.schema_version)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000004U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  auto* released = _impl_.schema_version_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.schema_version_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionProfile::set_allocated_schema_version(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  _impl_.schema_version_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.schema_version_.IsDefault()) {
+    _impl_.schema_version_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.schema_version)
+}
+
+// bytes scene_sha256 = 2 [json_name = "sceneSha256"];
+inline void SimulationExecutionProfile::clear_scene_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.scene_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline const ::std::string& SimulationExecutionProfile::scene_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.scene_sha256)
+  return _internal_scene_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionProfile::set_scene_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  _impl_.scene_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.scene_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_scene_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::std::string* _s = _internal_mutable_scene_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.scene_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionProfile::_internal_scene_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.scene_sha256_.Get();
+}
+inline void SimulationExecutionProfile::_internal_set_scene_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.scene_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_scene_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.scene_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionProfile::release_scene_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.scene_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000008U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  auto* released = _impl_.scene_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.scene_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionProfile::set_allocated_scene_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  _impl_.scene_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.scene_sha256_.IsDefault()) {
+    _impl_.scene_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.scene_sha256)
+}
+
+// bytes physics_profile_sha256 = 3 [json_name = "physicsProfileSha256"];
+inline void SimulationExecutionProfile::clear_physics_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.physics_profile_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::std::string& SimulationExecutionProfile::physics_profile_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.physics_profile_sha256)
+  return _internal_physics_profile_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionProfile::set_physics_profile_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  _impl_.physics_profile_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.physics_profile_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_physics_profile_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::std::string* _s = _internal_mutable_physics_profile_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.physics_profile_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionProfile::_internal_physics_profile_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.physics_profile_sha256_.Get();
+}
+inline void SimulationExecutionProfile::_internal_set_physics_profile_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.physics_profile_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_physics_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.physics_profile_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionProfile::release_physics_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.physics_profile_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000010U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  auto* released = _impl_.physics_profile_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.physics_profile_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionProfile::set_allocated_physics_profile_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  _impl_.physics_profile_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.physics_profile_sha256_.IsDefault()) {
+    _impl_.physics_profile_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.physics_profile_sha256)
+}
+
+// bytes driver_actor_id = 4 [json_name = "driverActorId"];
+inline void SimulationExecutionProfile::clear_driver_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.driver_actor_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline const ::std::string& SimulationExecutionProfile::driver_actor_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.driver_actor_id)
+  return _internal_driver_actor_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionProfile::set_driver_actor_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  _impl_.driver_actor_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.driver_actor_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_driver_actor_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ::std::string* _s = _internal_mutable_driver_actor_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.driver_actor_id)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionProfile::_internal_driver_actor_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.driver_actor_id_.Get();
+}
+inline void SimulationExecutionProfile::_internal_set_driver_actor_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.driver_actor_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_driver_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.driver_actor_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionProfile::release_driver_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.driver_actor_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000020U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  auto* released = _impl_.driver_actor_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.driver_actor_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionProfile::set_allocated_driver_actor_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  }
+  _impl_.driver_actor_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.driver_actor_id_.IsDefault()) {
+    _impl_.driver_actor_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.driver_actor_id)
+}
+
+// bytes verifier_actor_id = 5 [json_name = "verifierActorId"];
+inline void SimulationExecutionProfile::clear_verifier_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.verifier_actor_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline const ::std::string& SimulationExecutionProfile::verifier_actor_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.verifier_actor_id)
+  return _internal_verifier_actor_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionProfile::set_verifier_actor_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  _impl_.verifier_actor_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.verifier_actor_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_verifier_actor_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ::std::string* _s = _internal_mutable_verifier_actor_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.verifier_actor_id)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionProfile::_internal_verifier_actor_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.verifier_actor_id_.Get();
+}
+inline void SimulationExecutionProfile::_internal_set_verifier_actor_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.verifier_actor_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_verifier_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.verifier_actor_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionProfile::release_verifier_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.verifier_actor_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000040U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  auto* released = _impl_.verifier_actor_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.verifier_actor_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionProfile::set_allocated_verifier_actor_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  }
+  _impl_.verifier_actor_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.verifier_actor_id_.IsDefault()) {
+    _impl_.verifier_actor_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.verifier_actor_id)
+}
+
+// bytes gateway_boot_id = 6 [json_name = "gatewayBootId"];
+inline void SimulationExecutionProfile::clear_gateway_boot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.gateway_boot_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+}
+inline const ::std::string& SimulationExecutionProfile::gateway_boot_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.gateway_boot_id)
+  return _internal_gateway_boot_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionProfile::set_gateway_boot_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  _impl_.gateway_boot_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.gateway_boot_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_gateway_boot_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::std::string* _s = _internal_mutable_gateway_boot_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.gateway_boot_id)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionProfile::_internal_gateway_boot_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.gateway_boot_id_.Get();
+}
+inline void SimulationExecutionProfile::_internal_set_gateway_boot_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.gateway_boot_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_gateway_boot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.gateway_boot_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionProfile::release_gateway_boot_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.gateway_boot_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000080U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  auto* released = _impl_.gateway_boot_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.gateway_boot_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionProfile::set_allocated_gateway_boot_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  }
+  _impl_.gateway_boot_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.gateway_boot_id_.IsDefault()) {
+    _impl_.gateway_boot_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.gateway_boot_id)
+}
+
+// uint64 run_epoch = 7 [json_name = "runEpoch"];
+inline void SimulationExecutionProfile::clear_run_epoch() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.run_epoch_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
+}
+inline ::uint64_t SimulationExecutionProfile::run_epoch() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.run_epoch)
+  return _internal_run_epoch();
+}
+inline void SimulationExecutionProfile::set_run_epoch(::uint64_t value) {
+  _internal_set_run_epoch(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.run_epoch)
+}
+inline ::uint64_t SimulationExecutionProfile::_internal_run_epoch() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.run_epoch_;
+}
+inline void SimulationExecutionProfile::_internal_set_run_epoch(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.run_epoch_ = value;
+}
+
+// bytes authority_grant_id = 8 [json_name = "authorityGrantId"];
+inline void SimulationExecutionProfile::clear_authority_grant_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_grant_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+}
+inline const ::std::string& SimulationExecutionProfile::authority_grant_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.authority_grant_id)
+  return _internal_authority_grant_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionProfile::set_authority_grant_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  _impl_.authority_grant_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.authority_grant_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_authority_grant_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ::std::string* _s = _internal_mutable_authority_grant_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.authority_grant_id)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionProfile::_internal_authority_grant_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.authority_grant_id_.Get();
+}
+inline void SimulationExecutionProfile::_internal_set_authority_grant_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_grant_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_authority_grant_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.authority_grant_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionProfile::release_authority_grant_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.authority_grant_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000100U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  auto* released = _impl_.authority_grant_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.authority_grant_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionProfile::set_allocated_authority_grant_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  }
+  _impl_.authority_grant_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.authority_grant_id_.IsDefault()) {
+    _impl_.authority_grant_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.authority_grant_id)
+}
+
+// uint64 authority_epoch = 9 [json_name = "authorityEpoch"];
+inline void SimulationExecutionProfile::clear_authority_epoch() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_epoch_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
+}
+inline ::uint64_t SimulationExecutionProfile::authority_epoch() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.authority_epoch)
+  return _internal_authority_epoch();
+}
+inline void SimulationExecutionProfile::set_authority_epoch(::uint64_t value) {
+  _internal_set_authority_epoch(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.authority_epoch)
+}
+inline ::uint64_t SimulationExecutionProfile::_internal_authority_epoch() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.authority_epoch_;
+}
+inline void SimulationExecutionProfile::_internal_set_authority_epoch(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_epoch_ = value;
+}
+
+// uint64 max_lease_duration_ns = 10 [json_name = "maxLeaseDurationNs"];
+inline void SimulationExecutionProfile::clear_max_lease_duration_ns() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_lease_duration_ns_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00001000U);
+}
+inline ::uint64_t SimulationExecutionProfile::max_lease_duration_ns() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.max_lease_duration_ns)
+  return _internal_max_lease_duration_ns();
+}
+inline void SimulationExecutionProfile::set_max_lease_duration_ns(::uint64_t value) {
+  _internal_set_max_lease_duration_ns(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00001000U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionProfile.max_lease_duration_ns)
+}
+inline ::uint64_t SimulationExecutionProfile::_internal_max_lease_duration_ns() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.max_lease_duration_ns_;
+}
+inline void SimulationExecutionProfile::_internal_set_max_lease_duration_ns(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_lease_duration_ns_ = value;
+}
+
+// repeated .engram.demo.v1.SimulationWorkerBinding workers = 11 [json_name = "workers"];
+inline int SimulationExecutionProfile::_internal_workers_size() const {
+  return _internal_workers().size();
+}
+inline int SimulationExecutionProfile::workers_size() const {
+  return _internal_workers_size();
+}
+inline void SimulationExecutionProfile::clear_workers() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.workers_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::engram::demo::v1::SimulationWorkerBinding& SimulationExecutionProfile::workers(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.workers)
+  return _internal_workers().Get(index);
+}
+inline ::engram::demo::v1::SimulationWorkerBinding* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_workers(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.workers)
+  return _internal_mutable_workers()->Mutable(index);
+}
+inline ::engram::demo::v1::SimulationWorkerBinding* PROTOBUF_NONNULL SimulationExecutionProfile::add_workers()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::engram::demo::v1::SimulationWorkerBinding* _add =
+      _internal_mutable_workers()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add:engram.demo.v1.SimulationExecutionProfile.workers)
+  return _add;
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>& SimulationExecutionProfile::workers() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:engram.demo.v1.SimulationExecutionProfile.workers)
+  return _internal_workers();
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>* PROTOBUF_NONNULL
+SimulationExecutionProfile::mutable_workers() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_mutable_list:engram.demo.v1.SimulationExecutionProfile.workers)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_workers();
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>&
+SimulationExecutionProfile::_internal_workers() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.workers_;
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationWorkerBinding>* PROTOBUF_NONNULL
+SimulationExecutionProfile::_internal_mutable_workers() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.workers_;
+}
+
+// repeated .engram.demo.v1.SimulationSkillBinding skills = 12 [json_name = "skills"];
+inline int SimulationExecutionProfile::_internal_skills_size() const {
+  return _internal_skills().size();
+}
+inline int SimulationExecutionProfile::skills_size() const {
+  return _internal_skills_size();
+}
+inline void SimulationExecutionProfile::clear_skills() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.skills_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::engram::demo::v1::SimulationSkillBinding& SimulationExecutionProfile::skills(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.skills)
+  return _internal_skills().Get(index);
+}
+inline ::engram::demo::v1::SimulationSkillBinding* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_skills(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.skills)
+  return _internal_mutable_skills()->Mutable(index);
+}
+inline ::engram::demo::v1::SimulationSkillBinding* PROTOBUF_NONNULL SimulationExecutionProfile::add_skills()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::engram::demo::v1::SimulationSkillBinding* _add =
+      _internal_mutable_skills()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_add:engram.demo.v1.SimulationExecutionProfile.skills)
+  return _add;
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>& SimulationExecutionProfile::skills() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:engram.demo.v1.SimulationExecutionProfile.skills)
+  return _internal_skills();
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>* PROTOBUF_NONNULL
+SimulationExecutionProfile::mutable_skills() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_mutable_list:engram.demo.v1.SimulationExecutionProfile.skills)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_skills();
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>&
+SimulationExecutionProfile::_internal_skills() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.skills_;
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationSkillBinding>* PROTOBUF_NONNULL
+SimulationExecutionProfile::_internal_mutable_skills() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.skills_;
+}
+
+// .engram.demo.v1.SimulationVerificationProfile verification = 13 [json_name = "verification"];
+inline bool SimulationExecutionProfile::has_verification() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000200U);
+  PROTOBUF_ASSUME(!value || _impl_.verification_ != nullptr);
+  return value;
+}
+inline void SimulationExecutionProfile::clear_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.verification_ != nullptr) _impl_.verification_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+}
+inline const ::engram::demo::v1::SimulationVerificationProfile& SimulationExecutionProfile::_internal_verification() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::SimulationVerificationProfile* p = _impl_.verification_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SimulationVerificationProfile>(&::engram::demo::v1::SimulationVerificationProfile_globals_);
+}
+inline const ::engram::demo::v1::SimulationVerificationProfile& SimulationExecutionProfile::verification() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionProfile.verification)
+  return _internal_verification();
+}
+inline void SimulationExecutionProfile::unsafe_arena_set_allocated_verification(
+    ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.verification_);
+  }
+  _impl_.verification_ = reinterpret_cast<::engram::demo::v1::SimulationVerificationProfile*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionProfile.verification)
+}
+inline ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE SimulationExecutionProfile::release_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+  ::engram::demo::v1::SimulationVerificationProfile* released = _impl_.verification_;
+  _impl_.verification_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE SimulationExecutionProfile::unsafe_arena_release_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionProfile.verification)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+  ::engram::demo::v1::SimulationVerificationProfile* temp = _impl_.verification_;
+  _impl_.verification_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NONNULL SimulationExecutionProfile::_internal_mutable_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.verification_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SimulationVerificationProfile>(GetArena());
+    _impl_.verification_ = reinterpret_cast<::engram::demo::v1::SimulationVerificationProfile*>(p);
+  }
+  return _impl_.verification_;
+}
+inline ::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NONNULL SimulationExecutionProfile::mutable_verification()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  ::engram::demo::v1::SimulationVerificationProfile* _msg = _internal_mutable_verification();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionProfile.verification)
+  return _msg;
+}
+inline void SimulationExecutionProfile::set_allocated_verification(::engram::demo::v1::SimulationVerificationProfile* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.verification_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+  }
+
+  _impl_.verification_ = reinterpret_cast<::engram::demo::v1::SimulationVerificationProfile*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionProfile.verification)
+}
+
+// -------------------------------------------------------------------
+
+// SimulationResourceFence
+
+// string resource_name = 1 [json_name = "resourceName"];
+inline void SimulationResourceFence::clear_resource_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.resource_name_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& SimulationResourceFence::resource_name() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationResourceFence.resource_name)
+  return _internal_resource_name();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationResourceFence::set_resource_name(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.resource_name_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationResourceFence.resource_name)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationResourceFence::mutable_resource_name()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_resource_name();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationResourceFence.resource_name)
+  return _s;
+}
+inline const ::std::string& SimulationResourceFence::_internal_resource_name() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.resource_name_.Get();
+}
+inline void SimulationResourceFence::_internal_set_resource_name(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.resource_name_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationResourceFence::_internal_mutable_resource_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.resource_name_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationResourceFence::release_resource_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationResourceFence.resource_name)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.resource_name_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.resource_name_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationResourceFence::set_allocated_resource_name(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.resource_name_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.resource_name_.IsDefault()) {
+    _impl_.resource_name_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationResourceFence.resource_name)
+}
+
+// uint64 fence = 2 [json_name = "fence"];
+inline void SimulationResourceFence::clear_fence() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.fence_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::uint64_t SimulationResourceFence::fence() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationResourceFence.fence)
+  return _internal_fence();
+}
+inline void SimulationResourceFence::set_fence(::uint64_t value) {
+  _internal_set_fence(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationResourceFence.fence)
+}
+inline ::uint64_t SimulationResourceFence::_internal_fence() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.fence_;
+}
+inline void SimulationResourceFence::_internal_set_fence(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.fence_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// SimulationDecisionSnapshot
+
+// bytes execution_profile_sha256 = 1 [json_name = "executionProfileSha256"];
+inline void SimulationDecisionSnapshot::clear_execution_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.execution_profile_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::std::string& SimulationDecisionSnapshot::execution_profile_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.execution_profile_sha256)
+  return _internal_execution_profile_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationDecisionSnapshot::set_execution_profile_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  _impl_.execution_profile_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.execution_profile_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_execution_profile_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::std::string* _s = _internal_mutable_execution_profile_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.execution_profile_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationDecisionSnapshot::_internal_execution_profile_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.execution_profile_sha256_.Get();
+}
+inline void SimulationDecisionSnapshot::_internal_set_execution_profile_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.execution_profile_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::_internal_mutable_execution_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.execution_profile_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationDecisionSnapshot::release_execution_profile_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationDecisionSnapshot.execution_profile_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  auto* released = _impl_.execution_profile_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.execution_profile_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationDecisionSnapshot::set_allocated_execution_profile_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  _impl_.execution_profile_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.execution_profile_sha256_.IsDefault()) {
+    _impl_.execution_profile_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationDecisionSnapshot.execution_profile_sha256)
+}
+
+// bytes authenticated_actor_id = 2 [json_name = "authenticatedActorId"];
+inline void SimulationDecisionSnapshot::clear_authenticated_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authenticated_actor_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline const ::std::string& SimulationDecisionSnapshot::authenticated_actor_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.authenticated_actor_id)
+  return _internal_authenticated_actor_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationDecisionSnapshot::set_authenticated_actor_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  _impl_.authenticated_actor_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.authenticated_actor_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_authenticated_actor_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::std::string* _s = _internal_mutable_authenticated_actor_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.authenticated_actor_id)
+  return _s;
+}
+inline const ::std::string& SimulationDecisionSnapshot::_internal_authenticated_actor_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.authenticated_actor_id_.Get();
+}
+inline void SimulationDecisionSnapshot::_internal_set_authenticated_actor_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authenticated_actor_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::_internal_mutable_authenticated_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.authenticated_actor_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationDecisionSnapshot::release_authenticated_actor_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationDecisionSnapshot.authenticated_actor_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000004U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  auto* released = _impl_.authenticated_actor_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.authenticated_actor_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationDecisionSnapshot::set_allocated_authenticated_actor_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  _impl_.authenticated_actor_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.authenticated_actor_id_.IsDefault()) {
+    _impl_.authenticated_actor_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationDecisionSnapshot.authenticated_actor_id)
+}
+
+// string task_name = 3 [json_name = "taskName"];
+inline void SimulationDecisionSnapshot::clear_task_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.task_name_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline const ::std::string& SimulationDecisionSnapshot::task_name() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.task_name)
+  return _internal_task_name();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationDecisionSnapshot::set_task_name(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  _impl_.task_name_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.task_name)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_task_name()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::std::string* _s = _internal_mutable_task_name();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.task_name)
+  return _s;
+}
+inline const ::std::string& SimulationDecisionSnapshot::_internal_task_name() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.task_name_.Get();
+}
+inline void SimulationDecisionSnapshot::_internal_set_task_name(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.task_name_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::_internal_mutable_task_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.task_name_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationDecisionSnapshot::release_task_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationDecisionSnapshot.task_name)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000008U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  auto* released = _impl_.task_name_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.task_name_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationDecisionSnapshot::set_allocated_task_name(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  _impl_.task_name_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.task_name_.IsDefault()) {
+    _impl_.task_name_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationDecisionSnapshot.task_name)
+}
+
+// uint64 task_revision = 4 [json_name = "taskRevision"];
+inline void SimulationDecisionSnapshot::clear_task_revision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.task_revision_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::task_revision() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.task_revision)
+  return _internal_task_revision();
+}
+inline void SimulationDecisionSnapshot::set_task_revision(::uint64_t value) {
+  _internal_set_task_revision(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.task_revision)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_task_revision() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.task_revision_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_task_revision(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.task_revision_ = value;
+}
+
+// uint64 robot_revision = 5 [json_name = "robotRevision"];
+inline void SimulationDecisionSnapshot::clear_robot_revision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.robot_revision_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::robot_revision() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.robot_revision)
+  return _internal_robot_revision();
+}
+inline void SimulationDecisionSnapshot::set_robot_revision(::uint64_t value) {
+  _internal_set_robot_revision(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.robot_revision)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_robot_revision() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.robot_revision_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_robot_revision(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.robot_revision_ = value;
+}
+
+// uint64 assignment_fence = 6 [json_name = "assignmentFence"];
+inline void SimulationDecisionSnapshot::clear_assignment_fence() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.assignment_fence_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::assignment_fence() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.assignment_fence)
+  return _internal_assignment_fence();
+}
+inline void SimulationDecisionSnapshot::set_assignment_fence(::uint64_t value) {
+  _internal_set_assignment_fence(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.assignment_fence)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_assignment_fence() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.assignment_fence_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_assignment_fence(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.assignment_fence_ = value;
+}
+
+// repeated .engram.demo.v1.SimulationResourceFence resource_fences = 7 [json_name = "resourceFences"];
+inline int SimulationDecisionSnapshot::_internal_resource_fences_size() const {
+  return _internal_resource_fences().size();
+}
+inline int SimulationDecisionSnapshot::resource_fences_size() const {
+  return _internal_resource_fences_size();
+}
+inline void SimulationDecisionSnapshot::clear_resource_fences() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.resource_fences_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::engram::demo::v1::SimulationResourceFence& SimulationDecisionSnapshot::resource_fences(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.resource_fences)
+  return _internal_resource_fences().Get(index);
+}
+inline ::engram::demo::v1::SimulationResourceFence* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_resource_fences(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.resource_fences)
+  return _internal_mutable_resource_fences()->Mutable(index);
+}
+inline ::engram::demo::v1::SimulationResourceFence* PROTOBUF_NONNULL SimulationDecisionSnapshot::add_resource_fences()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::engram::demo::v1::SimulationResourceFence* _add =
+      _internal_mutable_resource_fences()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add:engram.demo.v1.SimulationDecisionSnapshot.resource_fences)
+  return _add;
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>& SimulationDecisionSnapshot::resource_fences() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:engram.demo.v1.SimulationDecisionSnapshot.resource_fences)
+  return _internal_resource_fences();
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>* PROTOBUF_NONNULL
+SimulationDecisionSnapshot::mutable_resource_fences() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_mutable_list:engram.demo.v1.SimulationDecisionSnapshot.resource_fences)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_resource_fences();
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>&
+SimulationDecisionSnapshot::_internal_resource_fences() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.resource_fences_;
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::demo::v1::SimulationResourceFence>* PROTOBUF_NONNULL
+SimulationDecisionSnapshot::_internal_mutable_resource_fences() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.resource_fences_;
+}
+
+// uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
+inline void SimulationDecisionSnapshot::clear_manifest_activation_generation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_activation_generation_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::manifest_activation_generation() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.manifest_activation_generation)
+  return _internal_manifest_activation_generation();
+}
+inline void SimulationDecisionSnapshot::set_manifest_activation_generation(::uint64_t value) {
+  _internal_set_manifest_activation_generation(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.manifest_activation_generation)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_manifest_activation_generation() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.manifest_activation_generation_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_manifest_activation_generation(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_activation_generation_ = value;
+}
+
+// bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
+inline void SimulationDecisionSnapshot::clear_manifest_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::std::string& SimulationDecisionSnapshot::manifest_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.manifest_sha256)
+  return _internal_manifest_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationDecisionSnapshot::set_manifest_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  _impl_.manifest_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.manifest_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_manifest_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::std::string* _s = _internal_mutable_manifest_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.manifest_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationDecisionSnapshot::_internal_manifest_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.manifest_sha256_.Get();
+}
+inline void SimulationDecisionSnapshot::_internal_set_manifest_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.manifest_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::_internal_mutable_manifest_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.manifest_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationDecisionSnapshot::release_manifest_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationDecisionSnapshot.manifest_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000010U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  auto* released = _impl_.manifest_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.manifest_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationDecisionSnapshot::set_allocated_manifest_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  _impl_.manifest_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.manifest_sha256_.IsDefault()) {
+    _impl_.manifest_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationDecisionSnapshot.manifest_sha256)
+}
+
+// bytes authority_grant_id = 10 [json_name = "authorityGrantId"];
+inline void SimulationDecisionSnapshot::clear_authority_grant_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_grant_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline const ::std::string& SimulationDecisionSnapshot::authority_grant_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.authority_grant_id)
+  return _internal_authority_grant_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationDecisionSnapshot::set_authority_grant_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  _impl_.authority_grant_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.authority_grant_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_authority_grant_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ::std::string* _s = _internal_mutable_authority_grant_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.authority_grant_id)
+  return _s;
+}
+inline const ::std::string& SimulationDecisionSnapshot::_internal_authority_grant_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.authority_grant_id_.Get();
+}
+inline void SimulationDecisionSnapshot::_internal_set_authority_grant_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_grant_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::_internal_mutable_authority_grant_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.authority_grant_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationDecisionSnapshot::release_authority_grant_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationDecisionSnapshot.authority_grant_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000020U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  auto* released = _impl_.authority_grant_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.authority_grant_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationDecisionSnapshot::set_allocated_authority_grant_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  }
+  _impl_.authority_grant_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.authority_grant_id_.IsDefault()) {
+    _impl_.authority_grant_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationDecisionSnapshot.authority_grant_id)
+}
+
+// uint64 authority_epoch = 11 [json_name = "authorityEpoch"];
+inline void SimulationDecisionSnapshot::clear_authority_epoch() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_epoch_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00001000U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::authority_epoch() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.authority_epoch)
+  return _internal_authority_epoch();
+}
+inline void SimulationDecisionSnapshot::set_authority_epoch(::uint64_t value) {
+  _internal_set_authority_epoch(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00001000U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.authority_epoch)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_authority_epoch() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.authority_epoch_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_authority_epoch(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.authority_epoch_ = value;
+}
+
+// uint64 gateway_monotonic_ns = 12 [json_name = "gatewayMonotonicNs"];
+inline void SimulationDecisionSnapshot::clear_gateway_monotonic_ns() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.gateway_monotonic_ns_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00002000U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::gateway_monotonic_ns() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.gateway_monotonic_ns)
+  return _internal_gateway_monotonic_ns();
+}
+inline void SimulationDecisionSnapshot::set_gateway_monotonic_ns(::uint64_t value) {
+  _internal_set_gateway_monotonic_ns(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00002000U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.gateway_monotonic_ns)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_gateway_monotonic_ns() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.gateway_monotonic_ns_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_gateway_monotonic_ns(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.gateway_monotonic_ns_ = value;
+}
+
+// uint64 expires_monotonic_ns = 13 [json_name = "expiresMonotonicNs"];
+inline void SimulationDecisionSnapshot::clear_expires_monotonic_ns() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.expires_monotonic_ns_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00004000U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::expires_monotonic_ns() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.expires_monotonic_ns)
+  return _internal_expires_monotonic_ns();
+}
+inline void SimulationDecisionSnapshot::set_expires_monotonic_ns(::uint64_t value) {
+  _internal_set_expires_monotonic_ns(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00004000U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.expires_monotonic_ns)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_expires_monotonic_ns() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.expires_monotonic_ns_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_expires_monotonic_ns(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.expires_monotonic_ns_ = value;
+}
+
+// string policy_logic_version = 14 [json_name = "policyLogicVersion"];
+inline void SimulationDecisionSnapshot::clear_policy_logic_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.policy_logic_version_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline const ::std::string& SimulationDecisionSnapshot::policy_logic_version() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.policy_logic_version)
+  return _internal_policy_logic_version();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationDecisionSnapshot::set_policy_logic_version(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  _impl_.policy_logic_version_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.policy_logic_version)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_policy_logic_version()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ::std::string* _s = _internal_mutable_policy_logic_version();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.policy_logic_version)
+  return _s;
+}
+inline const ::std::string& SimulationDecisionSnapshot::_internal_policy_logic_version() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.policy_logic_version_.Get();
+}
+inline void SimulationDecisionSnapshot::_internal_set_policy_logic_version(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.policy_logic_version_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::_internal_mutable_policy_logic_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.policy_logic_version_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationDecisionSnapshot::release_policy_logic_version() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationDecisionSnapshot.policy_logic_version)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000040U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  auto* released = _impl_.policy_logic_version_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.policy_logic_version_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationDecisionSnapshot::set_allocated_policy_logic_version(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  }
+  _impl_.policy_logic_version_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.policy_logic_version_.IsDefault()) {
+    _impl_.policy_logic_version_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationDecisionSnapshot.policy_logic_version)
+}
+
+// bytes current_state_sha256 = 15 [json_name = "currentStateSha256"];
+inline void SimulationDecisionSnapshot::clear_current_state_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.current_state_sha256_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+}
+inline const ::std::string& SimulationDecisionSnapshot::current_state_sha256() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.current_state_sha256)
+  return _internal_current_state_sha256();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationDecisionSnapshot::set_current_state_sha256(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  _impl_.current_state_sha256_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.current_state_sha256)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::mutable_current_state_sha256()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::std::string* _s = _internal_mutable_current_state_sha256();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationDecisionSnapshot.current_state_sha256)
+  return _s;
+}
+inline const ::std::string& SimulationDecisionSnapshot::_internal_current_state_sha256() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.current_state_sha256_.Get();
+}
+inline void SimulationDecisionSnapshot::_internal_set_current_state_sha256(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.current_state_sha256_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationDecisionSnapshot::_internal_mutable_current_state_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.current_state_sha256_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationDecisionSnapshot::release_current_state_sha256() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationDecisionSnapshot.current_state_sha256)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000080U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  auto* released = _impl_.current_state_sha256_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.current_state_sha256_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationDecisionSnapshot::set_allocated_current_state_sha256(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  }
+  _impl_.current_state_sha256_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.current_state_sha256_.IsDefault()) {
+    _impl_.current_state_sha256_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationDecisionSnapshot.current_state_sha256)
+}
+
+// uint64 run_tick = 16 [json_name = "runTick"];
+inline void SimulationDecisionSnapshot::clear_run_tick() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.run_tick_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00008000U);
+}
+inline ::uint64_t SimulationDecisionSnapshot::run_tick() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationDecisionSnapshot.run_tick)
+  return _internal_run_tick();
+}
+inline void SimulationDecisionSnapshot::set_run_tick(::uint64_t value) {
+  _internal_set_run_tick(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00008000U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationDecisionSnapshot.run_tick)
+}
+inline ::uint64_t SimulationDecisionSnapshot::_internal_run_tick() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.run_tick_;
+}
+inline void SimulationDecisionSnapshot::_internal_set_run_tick(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.run_tick_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// SimulationExecutionRequested
+
+// .engram.demo.v1.WorkerIntent intent = 1 [json_name = "intent"];
+inline bool SimulationExecutionRequested::has_intent() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000002U);
+  PROTOBUF_ASSUME(!value || _impl_.intent_ != nullptr);
+  return value;
+}
+inline void SimulationExecutionRequested::clear_intent() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.intent_ != nullptr) _impl_.intent_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::engram::demo::v1::WorkerIntent& SimulationExecutionRequested::_internal_intent() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::WorkerIntent* p = _impl_.intent_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::WorkerIntent>(&::engram::demo::v1::WorkerIntent_globals_);
+}
+inline const ::engram::demo::v1::WorkerIntent& SimulationExecutionRequested::intent() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionRequested.intent)
+  return _internal_intent();
+}
+inline void SimulationExecutionRequested::unsafe_arena_set_allocated_intent(
+    ::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.intent_);
+  }
+  _impl_.intent_ = reinterpret_cast<::engram::demo::v1::WorkerIntent*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionRequested.intent)
+}
+inline ::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE SimulationExecutionRequested::release_intent() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::demo::v1::WorkerIntent* released = _impl_.intent_;
+  _impl_.intent_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE SimulationExecutionRequested::unsafe_arena_release_intent() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionRequested.intent)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::demo::v1::WorkerIntent* temp = _impl_.intent_;
+  _impl_.intent_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::WorkerIntent* PROTOBUF_NONNULL SimulationExecutionRequested::_internal_mutable_intent() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.intent_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::WorkerIntent>(GetArena());
+    _impl_.intent_ = reinterpret_cast<::engram::demo::v1::WorkerIntent*>(p);
+  }
+  return _impl_.intent_;
+}
+inline ::engram::demo::v1::WorkerIntent* PROTOBUF_NONNULL SimulationExecutionRequested::mutable_intent()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::demo::v1::WorkerIntent* _msg = _internal_mutable_intent();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionRequested.intent)
+  return _msg;
+}
+inline void SimulationExecutionRequested::set_allocated_intent(::engram::demo::v1::WorkerIntent* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.intent_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+
+  _impl_.intent_ = reinterpret_cast<::engram::demo::v1::WorkerIntent*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionRequested.intent)
+}
+
+// .engram.v1.ActionProposal proposal = 2 [json_name = "proposal"];
+inline bool SimulationExecutionRequested::has_proposal() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000004U);
+  PROTOBUF_ASSUME(!value || _impl_.proposal_ != nullptr);
+  return value;
+}
+inline const ::engram::v1::ActionProposal& SimulationExecutionRequested::_internal_proposal() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::ActionProposal* p = _impl_.proposal_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::ActionProposal>(&::engram::v1::ActionProposal_globals_);
+}
+inline const ::engram::v1::ActionProposal& SimulationExecutionRequested::proposal() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionRequested.proposal)
+  return _internal_proposal();
+}
+inline void SimulationExecutionRequested::unsafe_arena_set_allocated_proposal(
+    ::engram::v1::ActionProposal* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.proposal_);
+  }
+  _impl_.proposal_ = reinterpret_cast<::engram::v1::ActionProposal*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionRequested.proposal)
+}
+inline ::engram::v1::ActionProposal* PROTOBUF_NULLABLE SimulationExecutionRequested::release_proposal() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::v1::ActionProposal* released = _impl_.proposal_;
+  _impl_.proposal_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::ActionProposal* PROTOBUF_NULLABLE SimulationExecutionRequested::unsafe_arena_release_proposal() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionRequested.proposal)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::v1::ActionProposal* temp = _impl_.proposal_;
+  _impl_.proposal_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::ActionProposal* PROTOBUF_NONNULL SimulationExecutionRequested::_internal_mutable_proposal() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.proposal_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::ActionProposal>(GetArena());
+    _impl_.proposal_ = reinterpret_cast<::engram::v1::ActionProposal*>(p);
+  }
+  return _impl_.proposal_;
+}
+inline ::engram::v1::ActionProposal* PROTOBUF_NONNULL SimulationExecutionRequested::mutable_proposal()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::v1::ActionProposal* _msg = _internal_mutable_proposal();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionRequested.proposal)
+  return _msg;
+}
+inline void SimulationExecutionRequested::set_allocated_proposal(::engram::v1::ActionProposal* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.proposal_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+
+  _impl_.proposal_ = reinterpret_cast<::engram::v1::ActionProposal*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionRequested.proposal)
+}
+
+// .engram.v1.AuthorizationDecision decision = 3 [json_name = "decision"];
+inline bool SimulationExecutionRequested::has_decision() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
+  PROTOBUF_ASSUME(!value || _impl_.decision_ != nullptr);
+  return value;
+}
+inline const ::engram::v1::AuthorizationDecision& SimulationExecutionRequested::_internal_decision() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::AuthorizationDecision* p = _impl_.decision_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::AuthorizationDecision>(&::engram::v1::AuthorizationDecision_globals_);
+}
+inline const ::engram::v1::AuthorizationDecision& SimulationExecutionRequested::decision() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionRequested.decision)
+  return _internal_decision();
+}
+inline void SimulationExecutionRequested::unsafe_arena_set_allocated_decision(
+    ::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.decision_);
+  }
+  _impl_.decision_ = reinterpret_cast<::engram::v1::AuthorizationDecision*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionRequested.decision)
+}
+inline ::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE SimulationExecutionRequested::release_decision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::AuthorizationDecision* released = _impl_.decision_;
+  _impl_.decision_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE SimulationExecutionRequested::unsafe_arena_release_decision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionRequested.decision)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::AuthorizationDecision* temp = _impl_.decision_;
+  _impl_.decision_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::AuthorizationDecision* PROTOBUF_NONNULL SimulationExecutionRequested::_internal_mutable_decision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.decision_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::AuthorizationDecision>(GetArena());
+    _impl_.decision_ = reinterpret_cast<::engram::v1::AuthorizationDecision*>(p);
+  }
+  return _impl_.decision_;
+}
+inline ::engram::v1::AuthorizationDecision* PROTOBUF_NONNULL SimulationExecutionRequested::mutable_decision()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::AuthorizationDecision* _msg = _internal_mutable_decision();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionRequested.decision)
+  return _msg;
+}
+inline void SimulationExecutionRequested::set_allocated_decision(::engram::v1::AuthorizationDecision* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.decision_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+
+  _impl_.decision_ = reinterpret_cast<::engram::v1::AuthorizationDecision*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionRequested.decision)
+}
+
+// .engram.demo.v1.SimulationDecisionSnapshot input = 4 [json_name = "input"];
+inline bool SimulationExecutionRequested::has_input() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000010U);
+  PROTOBUF_ASSUME(!value || _impl_.input_ != nullptr);
+  return value;
+}
+inline void SimulationExecutionRequested::clear_input() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.input_ != nullptr) _impl_.input_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::engram::demo::v1::SimulationDecisionSnapshot& SimulationExecutionRequested::_internal_input() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::SimulationDecisionSnapshot* p = _impl_.input_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SimulationDecisionSnapshot>(&::engram::demo::v1::SimulationDecisionSnapshot_globals_);
+}
+inline const ::engram::demo::v1::SimulationDecisionSnapshot& SimulationExecutionRequested::input() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionRequested.input)
+  return _internal_input();
+}
+inline void SimulationExecutionRequested::unsafe_arena_set_allocated_input(
+    ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.input_);
+  }
+  _impl_.input_ = reinterpret_cast<::engram::demo::v1::SimulationDecisionSnapshot*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionRequested.input)
+}
+inline ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE SimulationExecutionRequested::release_input() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::demo::v1::SimulationDecisionSnapshot* released = _impl_.input_;
+  _impl_.input_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE SimulationExecutionRequested::unsafe_arena_release_input() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionRequested.input)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::demo::v1::SimulationDecisionSnapshot* temp = _impl_.input_;
+  _impl_.input_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NONNULL SimulationExecutionRequested::_internal_mutable_input() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.input_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SimulationDecisionSnapshot>(GetArena());
+    _impl_.input_ = reinterpret_cast<::engram::demo::v1::SimulationDecisionSnapshot*>(p);
+  }
+  return _impl_.input_;
+}
+inline ::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NONNULL SimulationExecutionRequested::mutable_input()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::demo::v1::SimulationDecisionSnapshot* _msg = _internal_mutable_input();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionRequested.input)
+  return _msg;
+}
+inline void SimulationExecutionRequested::set_allocated_input(::engram::demo::v1::SimulationDecisionSnapshot* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.input_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+
+  _impl_.input_ = reinterpret_cast<::engram::demo::v1::SimulationDecisionSnapshot*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionRequested.input)
+}
+
+// .engram.demo.v1.SkillCommand command = 5 [json_name = "command"];
+inline bool SimulationExecutionRequested::has_command() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000020U);
+  PROTOBUF_ASSUME(!value || _impl_.command_ != nullptr);
+  return value;
+}
+inline void SimulationExecutionRequested::clear_command() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.command_ != nullptr) _impl_.command_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline const ::engram::demo::v1::SkillCommand& SimulationExecutionRequested::_internal_command() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::SkillCommand* p = _impl_.command_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::SkillCommand>(&::engram::demo::v1::SkillCommand_globals_);
+}
+inline const ::engram::demo::v1::SkillCommand& SimulationExecutionRequested::command() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionRequested.command)
+  return _internal_command();
+}
+inline void SimulationExecutionRequested::unsafe_arena_set_allocated_command(
+    ::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.command_);
+  }
+  _impl_.command_ = reinterpret_cast<::engram::demo::v1::SkillCommand*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionRequested.command)
+}
+inline ::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE SimulationExecutionRequested::release_command() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ::engram::demo::v1::SkillCommand* released = _impl_.command_;
+  _impl_.command_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE SimulationExecutionRequested::unsafe_arena_release_command() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionRequested.command)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ::engram::demo::v1::SkillCommand* temp = _impl_.command_;
+  _impl_.command_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::SkillCommand* PROTOBUF_NONNULL SimulationExecutionRequested::_internal_mutable_command() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.command_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::SkillCommand>(GetArena());
+    _impl_.command_ = reinterpret_cast<::engram::demo::v1::SkillCommand*>(p);
+  }
+  return _impl_.command_;
+}
+inline ::engram::demo::v1::SkillCommand* PROTOBUF_NONNULL SimulationExecutionRequested::mutable_command()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ::engram::demo::v1::SkillCommand* _msg = _internal_mutable_command();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionRequested.command)
+  return _msg;
+}
+inline void SimulationExecutionRequested::set_allocated_command(::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.command_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  }
+
+  _impl_.command_ = reinterpret_cast<::engram::demo::v1::SkillCommand*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionRequested.command)
+}
+
+// bytes decision_input_blake3 = 6 [json_name = "decisionInputBlake3"];
+inline void SimulationExecutionRequested::clear_decision_input_blake3() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.decision_input_blake3_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& SimulationExecutionRequested::decision_input_blake3() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionRequested.decision_input_blake3)
+  return _internal_decision_input_blake3();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionRequested::set_decision_input_blake3(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.decision_input_blake3_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionRequested.decision_input_blake3)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionRequested::mutable_decision_input_blake3()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_decision_input_blake3();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionRequested.decision_input_blake3)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionRequested::_internal_decision_input_blake3() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.decision_input_blake3_.Get();
+}
+inline void SimulationExecutionRequested::_internal_set_decision_input_blake3(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.decision_input_blake3_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionRequested::_internal_mutable_decision_input_blake3() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.decision_input_blake3_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionRequested::release_decision_input_blake3() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionRequested.decision_input_blake3)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.decision_input_blake3_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.decision_input_blake3_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionRequested::set_allocated_decision_input_blake3(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.decision_input_blake3_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.decision_input_blake3_.IsDefault()) {
+    _impl_.decision_input_blake3_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionRequested.decision_input_blake3)
+}
+
+// -------------------------------------------------------------------
+
+// SimulationExecutionReported
+
+// .engram.demo.v1.AdapterReport report = 1 [json_name = "report"];
+inline bool SimulationExecutionReported::has_report() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000002U);
+  PROTOBUF_ASSUME(!value || _impl_.report_ != nullptr);
+  return value;
+}
+inline void SimulationExecutionReported::clear_report() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.report_ != nullptr) _impl_.report_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::engram::demo::v1::AdapterReport& SimulationExecutionReported::_internal_report() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::AdapterReport* p = _impl_.report_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::AdapterReport>(&::engram::demo::v1::AdapterReport_globals_);
+}
+inline const ::engram::demo::v1::AdapterReport& SimulationExecutionReported::report() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionReported.report)
+  return _internal_report();
+}
+inline void SimulationExecutionReported::unsafe_arena_set_allocated_report(
+    ::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.report_);
+  }
+  _impl_.report_ = reinterpret_cast<::engram::demo::v1::AdapterReport*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionReported.report)
+}
+inline ::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE SimulationExecutionReported::release_report() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::demo::v1::AdapterReport* released = _impl_.report_;
+  _impl_.report_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE SimulationExecutionReported::unsafe_arena_release_report() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionReported.report)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::demo::v1::AdapterReport* temp = _impl_.report_;
+  _impl_.report_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::AdapterReport* PROTOBUF_NONNULL SimulationExecutionReported::_internal_mutable_report() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.report_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::AdapterReport>(GetArena());
+    _impl_.report_ = reinterpret_cast<::engram::demo::v1::AdapterReport*>(p);
+  }
+  return _impl_.report_;
+}
+inline ::engram::demo::v1::AdapterReport* PROTOBUF_NONNULL SimulationExecutionReported::mutable_report()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::demo::v1::AdapterReport* _msg = _internal_mutable_report();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionReported.report)
+  return _msg;
+}
+inline void SimulationExecutionReported::set_allocated_report(::engram::demo::v1::AdapterReport* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.report_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+
+  _impl_.report_ = reinterpret_cast<::engram::demo::v1::AdapterReport*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionReported.report)
+}
+
+// bytes report_event_id = 2 [json_name = "reportEventId"];
+inline void SimulationExecutionReported::clear_report_event_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.report_event_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& SimulationExecutionReported::report_event_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionReported.report_event_id)
+  return _internal_report_event_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionReported::set_report_event_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.report_event_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionReported.report_event_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionReported::mutable_report_event_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_report_event_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionReported.report_event_id)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionReported::_internal_report_event_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.report_event_id_.Get();
+}
+inline void SimulationExecutionReported::_internal_set_report_event_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.report_event_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionReported::_internal_mutable_report_event_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.report_event_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionReported::release_report_event_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionReported.report_event_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.report_event_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.report_event_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionReported::set_allocated_report_event_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.report_event_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.report_event_id_.IsDefault()) {
+    _impl_.report_event_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionReported.report_event_id)
+}
+
+// -------------------------------------------------------------------
+
+// SimulationExecutionVerified
+
+// .engram.demo.v1.VerificationResult verification = 1 [json_name = "verification"];
+inline bool SimulationExecutionVerified::has_verification() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000004U);
+  PROTOBUF_ASSUME(!value || _impl_.verification_ != nullptr);
+  return value;
+}
+inline void SimulationExecutionVerified::clear_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.verification_ != nullptr) _impl_.verification_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline const ::engram::demo::v1::VerificationResult& SimulationExecutionVerified::_internal_verification() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::demo::v1::VerificationResult* p = _impl_.verification_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::demo::v1::VerificationResult>(&::engram::demo::v1::VerificationResult_globals_);
+}
+inline const ::engram::demo::v1::VerificationResult& SimulationExecutionVerified::verification() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionVerified.verification)
+  return _internal_verification();
+}
+inline void SimulationExecutionVerified::unsafe_arena_set_allocated_verification(
+    ::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.verification_);
+  }
+  _impl_.verification_ = reinterpret_cast<::engram::demo::v1::VerificationResult*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionVerified.verification)
+}
+inline ::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE SimulationExecutionVerified::release_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::demo::v1::VerificationResult* released = _impl_.verification_;
+  _impl_.verification_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE SimulationExecutionVerified::unsafe_arena_release_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionVerified.verification)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::demo::v1::VerificationResult* temp = _impl_.verification_;
+  _impl_.verification_ = nullptr;
+  return temp;
+}
+inline ::engram::demo::v1::VerificationResult* PROTOBUF_NONNULL SimulationExecutionVerified::_internal_mutable_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.verification_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::demo::v1::VerificationResult>(GetArena());
+    _impl_.verification_ = reinterpret_cast<::engram::demo::v1::VerificationResult*>(p);
+  }
+  return _impl_.verification_;
+}
+inline ::engram::demo::v1::VerificationResult* PROTOBUF_NONNULL SimulationExecutionVerified::mutable_verification()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::demo::v1::VerificationResult* _msg = _internal_mutable_verification();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionVerified.verification)
+  return _msg;
+}
+inline void SimulationExecutionVerified::set_allocated_verification(::engram::demo::v1::VerificationResult* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.verification_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+
+  _impl_.verification_ = reinterpret_cast<::engram::demo::v1::VerificationResult*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionVerified.verification)
+}
+
+// .engram.v1.ActionOutcome outcome = 2 [json_name = "outcome"];
+inline bool SimulationExecutionVerified::has_outcome() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
+  PROTOBUF_ASSUME(!value || _impl_.outcome_ != nullptr);
+  return value;
+}
+inline const ::engram::v1::ActionOutcome& SimulationExecutionVerified::_internal_outcome() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::ActionOutcome* p = _impl_.outcome_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::ActionOutcome>(&::engram::v1::ActionOutcome_globals_);
+}
+inline const ::engram::v1::ActionOutcome& SimulationExecutionVerified::outcome() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionVerified.outcome)
+  return _internal_outcome();
+}
+inline void SimulationExecutionVerified::unsafe_arena_set_allocated_outcome(
+    ::engram::v1::ActionOutcome* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.outcome_);
+  }
+  _impl_.outcome_ = reinterpret_cast<::engram::v1::ActionOutcome*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.SimulationExecutionVerified.outcome)
+}
+inline ::engram::v1::ActionOutcome* PROTOBUF_NULLABLE SimulationExecutionVerified::release_outcome() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::ActionOutcome* released = _impl_.outcome_;
+  _impl_.outcome_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::ActionOutcome* PROTOBUF_NULLABLE SimulationExecutionVerified::unsafe_arena_release_outcome() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionVerified.outcome)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::ActionOutcome* temp = _impl_.outcome_;
+  _impl_.outcome_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::ActionOutcome* PROTOBUF_NONNULL SimulationExecutionVerified::_internal_mutable_outcome() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.outcome_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::ActionOutcome>(GetArena());
+    _impl_.outcome_ = reinterpret_cast<::engram::v1::ActionOutcome*>(p);
+  }
+  return _impl_.outcome_;
+}
+inline ::engram::v1::ActionOutcome* PROTOBUF_NONNULL SimulationExecutionVerified::mutable_outcome()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::ActionOutcome* _msg = _internal_mutable_outcome();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionVerified.outcome)
+  return _msg;
+}
+inline void SimulationExecutionVerified::set_allocated_outcome(::engram::v1::ActionOutcome* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.outcome_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+
+  _impl_.outcome_ = reinterpret_cast<::engram::v1::ActionOutcome*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionVerified.outcome)
+}
+
+// bytes outcome_event_id = 3 [json_name = "outcomeEventId"];
+inline void SimulationExecutionVerified::clear_outcome_event_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.outcome_event_id_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::std::string& SimulationExecutionVerified::outcome_event_id() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionVerified.outcome_event_id)
+  return _internal_outcome_event_id();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SimulationExecutionVerified::set_outcome_event_id(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  _impl_.outcome_event_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionVerified.outcome_event_id)
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionVerified::mutable_outcome_event_id()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::std::string* _s = _internal_mutable_outcome_event_id();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionVerified.outcome_event_id)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionVerified::_internal_outcome_event_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.outcome_event_id_.Get();
+}
+inline void SimulationExecutionVerified::_internal_set_outcome_event_id(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.outcome_event_id_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionVerified::_internal_mutable_outcome_event_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.outcome_event_id_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SimulationExecutionVerified::release_outcome_event_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.SimulationExecutionVerified.outcome_event_id)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  auto* released = _impl_.outcome_event_id_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.outcome_event_id_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SimulationExecutionVerified::set_allocated_outcome_event_id(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  _impl_.outcome_event_id_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.outcome_event_id_.IsDefault()) {
+    _impl_.outcome_event_id_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationExecutionVerified.outcome_event_id)
+}
+
+// repeated bytes observation_event_ids = 4 [json_name = "observationEventIds"];
+inline int SimulationExecutionVerified::_internal_observation_event_ids_size() const {
+  return _internal_observation_event_ids().size();
+}
+inline int SimulationExecutionVerified::observation_event_ids_size() const {
+  return _internal_observation_event_ids_size();
+}
+inline void SimulationExecutionVerified::clear_observation_event_ids() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.observation_event_ids_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionVerified::add_observation_event_ids()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::std::string* _s =
+      _internal_mutable_observation_event_ids()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add_mutable:engram.demo.v1.SimulationExecutionVerified.observation_event_ids)
+  return _s;
+}
+inline const ::std::string& SimulationExecutionVerified::observation_event_ids(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationExecutionVerified.observation_event_ids)
+  return _internal_observation_event_ids().Get(index);
+}
+inline ::std::string* PROTOBUF_NONNULL SimulationExecutionVerified::mutable_observation_event_ids(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.SimulationExecutionVerified.observation_event_ids)
+  return _internal_mutable_observation_event_ids()->Mutable(index);
+}
+template <typename Arg_, typename... Args_>
+inline void SimulationExecutionVerified::set_observation_event_ids(int index, Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::AssignToString(
+      *_internal_mutable_observation_event_ids()->Mutable(index),
+      ::std::forward<Arg_>(value), args... , ::google::protobuf::internal::BytesTag{});
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationExecutionVerified.observation_event_ids)
+}
+template <typename Arg_, typename... Args_>
+inline void SimulationExecutionVerified::add_observation_event_ids(Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::google::protobuf::internal::AddToRepeatedPtrField(
+      ::google::protobuf::MessageLite::internal_visibility(), GetArena(),
+      *_internal_mutable_observation_event_ids(), ::std::forward<Arg_>(value),
+      args... , ::google::protobuf::internal::BytesTag{});
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add:engram.demo.v1.SimulationExecutionVerified.observation_event_ids)
+}
+inline const ::google::protobuf::RepeatedPtrField<::std::string>& SimulationExecutionVerified::observation_event_ids()
+    const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:engram.demo.v1.SimulationExecutionVerified.observation_event_ids)
+  return _internal_observation_event_ids();
+}
+inline ::google::protobuf::RepeatedPtrField<::std::string>* PROTOBUF_NONNULL
+SimulationExecutionVerified::mutable_observation_event_ids() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_mutable_list:engram.demo.v1.SimulationExecutionVerified.observation_event_ids)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_observation_event_ids();
+}
+inline const ::google::protobuf::RepeatedPtrField<::std::string>&
+SimulationExecutionVerified::_internal_observation_event_ids() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.observation_event_ids_;
+}
+inline ::google::protobuf::RepeatedPtrField<::std::string>* PROTOBUF_NONNULL
+SimulationExecutionVerified::_internal_mutable_observation_event_ids() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.observation_event_ids_;
 }
 
 #ifdef __GNUC__
