@@ -30,3 +30,9 @@ ui/swarm/dist/**
 demo/swarm/assets/authored-worksite-v1/scene-package.json
 demo/swarm/assets/authored-worksite-v1/light-probes.json
 demo/swarm/assets/authored-worksite-v1/navigation.json
+
+# Frozen native physics profile and measured output bytes are hash-linked in
+# qualification-evidence.json. Requalify before replacing these artifacts.
+demo/swarm/physics/g1-profile.json
+demo/swarm/physics/qualification-evidence.json
+demo/swarm/robots/g1-visuals.json
