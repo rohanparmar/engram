@@ -43,6 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "history" => roundtrip::<wire::MissionHistoryEvent>(&input)?,
         "presentation" => roundtrip::<wire::PresentationSnapshot>(&input)?,
         "execution" => roundtrip::<wire::MissionExecutionEvent>(&input)?,
+        "gateway" => roundtrip::<wire::GatewayFrame>(&input)?,
         _ => return Err("unsupported message kind".into()),
     };
     io::stdout().write_all(&output)?;

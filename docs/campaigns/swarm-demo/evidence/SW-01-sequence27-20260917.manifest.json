@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "classification": "LOCAL_CONTRACT_TESTS_NOT_LIVE",
+  "archive": "SW-01-sequence27-20260917.tar.gz",
+  "archive_sha256": "ea64e4342ffbc7ef1956440c64dd9e6d61169621238c715b1d5c28a5ceb4824f",
+  "source_parent": "8a73a1dfafee8023ed0a2f9ea61726c828c5bc10",
+  "files": [
+    {
+      "path": "01-red.json",
+      "bytes": 2711,
+      "sha256": "5ccde3eee5dc21f7e34b83620be22f7a622f6cbd0dd2f4d65ee18ad98ecf7baf"
+    },
+    {
+      "path": "01-red.stderr",
+      "bytes": 757,
+      "sha256": "b500920bbc49856d39a6c2681e08248436f78eee302d54333e1486c87977ccdb"
+    },
+    {
+      "path": "01-red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "02-generate.json",
+      "bytes": 3395,
+      "sha256": "0751e3c8be43d1d766b8670d326a311ed7527be3be56c4803b1ef4e38ebe59b8"
+    },
+    {
+      "path": "02-generate.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "02-generate.stdout",
+      "bytes": 139,
+      "sha256": "e15cebf766200efb1b34186cbaed9aa0b1c79705e894d39732394086f396a3f1"
+    },
+    {
+      "path": "03-presentation-schema-red.json",
+      "bytes": 4147,
+      "sha256": "4acde578f1a59285bfb873a8348ed758e22c73a3cc24bba382d6f26c941ea511"
+    },
+    {
+      "path": "03-presentation-schema-red.stderr",
+      "bytes": 6748,
+      "sha256": "8bd0c1ad8572a6ef568094da08dde58ac3b78136777e29779cf914a937973d95"
+    },
+    {
+      "path": "03-presentation-schema-red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "04-goldens.json",
+      "bytes": 4634,
+      "sha256": "822881af8f0b25bb2b48928b49c57e292a70613f4e516633529c29665f6ff462"
+    },
+    {
+      "path": "04-goldens.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "04-goldens.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "05-http.json",
+      "bytes": 5017,
+      "sha256": "bf61d035cade607e6baabf0e43801fdb77bc1a6155c0658e61661d8fa7df0a4f"
+    },
+    {
+      "path": "05-http.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "05-http.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "06-format.json",
+      "bytes": 5041,
+      "sha256": "90d6cd8f40336cf9e0f14f469d3a2e6f83960c63250ded97f50c2f54cd5f8821"
+    },
+    {
+      "path": "06-format.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "06-format.stdout",
+      "bytes": 4163,
+      "sha256": "b64f93f0e3195e7d7083a2ea37cf83775d528bf96c17f8ec5f855b682c9fd173"
+    },
+    {
+      "path": "07-contracts.json",
+      "bytes": 4990,
+      "sha256": "38f6fe521deb153139ee8a0bffc62482aac0b4675b216aec2bd71abeff566053"
+    },
+    {
+      "path": "07-contracts.stderr",
+      "bytes": 3851,
+      "sha256": "98653a278c7be78762eb0a19f3950a24342317a2d1c978ab5e7e16ef3ab7eb7d"
+    },
+    {
+      "path": "07-contracts.stdout",
+      "bytes": 5055,
+      "sha256": "8c5b5308eef7df8199da175fa0db04a8da25e596bb9e3d3a0aa04dfd1949ef6c"
+    },
+    {
+      "path": "08-proto-check.json",
+      "bytes": 5073,
+      "sha256": "beab367177ebf1b3c366c08c8d62944209051c7bf2ebc39b716d8d890b802528"
+    },
+    {
+      "path": "08-proto-check.stderr",
+      "bytes": 109,
+      "sha256": "c154dcca72f9f1a0adb787b17a635f008a9eeceb79ff7be642069323c37e7b47"
+    },
+    {
+      "path": "08-proto-check.stdout",
+      "bytes": 1799,
+      "sha256": "43e2c64340b2b00d92659aef35d2edf3c766d8a64765c5b289e8707792226a99"
+    },
+    {
+      "path": "golden-check.json",
+      "bytes": 136,
+      "sha256": "e08ff2a5a84acabeb9e3f2f331ca73ba7095785e39ab24ec4e6afc67fe6f46f4"
+    }
+  ]
+}

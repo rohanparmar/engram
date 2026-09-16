@@ -13,6 +13,29 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class HttpSchemaTests(unittest.TestCase):
+    def test_current_presentation_requires_config_hash_and_positive_session_sequence(self):
+        document = yaml.safe_load((ROOT / "api/swarm-demo-v1.openapi.yaml").read_text())
+        fixture = json.loads((ROOT / "tests/swarm/contracts/goldens/cases.json").read_text())
+        current = next(
+            case["json"] for case in fixture["cases"] if case["name"] == "presentation-config"
+        )
+        validator = Draft202012Validator(
+            {
+                "$ref": "#/components/schemas/PresentationSnapshot",
+                "components": document["components"],
+            }
+        )
+        validator.validate(current)
+        mutations = [
+            {key: value for key, value in current.items() if key != "configurationSha256"},
+            {key: value for key, value in current.items() if key != "presentationSequence"},
+            {**current, "configurationSha256": "YQ=="},
+            {**current, "presentationSequence": "0"},
+        ]
+        for changed in mutations:
+            with self.subTest(changed=changed):
+                self.assertTrue(list(validator.iter_errors(changed)))
+
     def test_generated_document_is_current_and_closed(self):
         document = yaml.safe_load((ROOT / "api/swarm-demo-v1.openapi.yaml").read_text())
         subprocess.run(
@@ -31,6 +54,11 @@ class HttpSchemaTests(unittest.TestCase):
             "presentation": "PresentationSnapshot",
         }
         for case in fixture["cases"]:
+            if case["kind"] == "gateway":
+                self.assertFalse(
+                    any(name.startswith("Gateway") for name in document["components"]["schemas"])
+                )
+                continue  # Private authenticated transport is not an HTTP/model input.
             if case["kind"] == "execution":
                 self.assertNotIn("MissionExecutionEvent", document["components"]["schemas"])
                 continue  # Native server history is not a model-facing HTTP body.
@@ -38,6 +66,11 @@ class HttpSchemaTests(unittest.TestCase):
             schema = {"$ref": f"#/components/schemas/{name}", "components": document["components"]}
             validator = Draft202012Validator(schema)
             with self.subTest(case=case["name"]):
+                if case["name"] == "presentation-snapshot":
+                    # Historical sequence25 wire remains decodable, but is not
+                    # a current authenticated presentation-session response.
+                    self.assertTrue(list(validator.iter_errors(case["json"])))
+                    continue
                 validator.validate(case["json"])
                 forged = {**case["json"], "passed": True}
                 self.assertTrue(list(validator.iter_errors(forged)))

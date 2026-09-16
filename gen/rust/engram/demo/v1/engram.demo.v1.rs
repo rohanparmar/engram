@@ -681,6 +681,210 @@ pub struct SimulationExecutionVerified {
     #[prost(bytes="vec", repeated, tag="4")]
     pub observation_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
 }
+/// Private authenticated local transport. Never exposed as model/HTTP tool input.
+/// HMAC-SHA256 over domain "engram.swarm-demo/gateway.v1\0" followed by
+/// canonical deterministic frame bytes with authentication_tag empty.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayFrame {
+    /// engram.swarm-demo/gateway.v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub credential_name: ::prost::alloc::string::String,
+    #[prost(uint64, tag="3")]
+    pub sequence: u64,
+    #[prost(bytes="vec", tag="4")]
+    pub request_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub gateway_boot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub session_nonce: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="7")]
+    pub authentication_tag: ::prost::alloc::vec::Vec<u8>,
+    #[prost(oneof="gateway_frame::Payload", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20")]
+    pub payload: ::core::option::Option<gateway_frame::Payload>,
+}
+/// Nested message and enum types in `GatewayFrame`.
+pub mod gateway_frame {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Payload {
+        #[prost(message, tag="10")]
+        Hello(super::GatewayHello),
+        #[prost(message, tag="11")]
+        Initialize(super::GatewayInitialize),
+        #[prost(message, tag="12")]
+        Grant(super::GatewayGrant),
+        #[prost(message, tag="13")]
+        Execute(super::SkillCommand),
+        #[prost(message, tag="14")]
+        Observe(super::GatewayObserve),
+        #[prost(message, tag="15")]
+        Cancel(super::GatewayCancel),
+        #[prost(message, tag="16")]
+        Reconcile(super::GatewayReconcile),
+        #[prost(message, tag="17")]
+        Presentation(super::GatewayPresentation),
+        #[prost(message, tag="18")]
+        Shutdown(super::GatewayShutdown),
+        #[prost(message, tag="19")]
+        Reply(super::GatewayReply),
+        #[prost(message, tag="20")]
+        Revoke(super::GatewayRevoke),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayHello {
+    #[prost(bytes="vec", tag="1")]
+    pub client_nonce: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayRobotBinding {
+    #[prost(bytes="vec", tag="1")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub robot_name: ::prost::alloc::string::String,
+    #[prost(uint64, tag="3")]
+    pub assignment_fence: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewaySkillBinding {
+    #[prost(message, optional, tag="1")]
+    pub binding: ::core::option::Option<SimulationSkillBinding>,
+    /// Exact sorted names from the accepted task's assignment, including its
+    /// task/robot/zone resources. No prefix or wildcard authorization.
+    #[prost(string, repeated, tag="2")]
+    pub resources: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayInitialize {
+    #[prost(message, optional, tag="1")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="2")]
+    pub run_epoch: u64,
+    #[prost(bytes="vec", tag="3")]
+    pub scene_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub source_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub model_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub static_scene_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="7")]
+    pub static_scene_mjcf: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="8")]
+    pub coordinator_generation: u64,
+    #[prost(uint64, tag="9")]
+    pub policy_epoch: u64,
+    #[prost(message, repeated, tag="10")]
+    pub robots: ::prost::alloc::vec::Vec<GatewayRobotBinding>,
+    #[prost(message, repeated, tag="11")]
+    pub skills: ::prost::alloc::vec::Vec<GatewaySkillBinding>,
+    #[prost(uint64, tag="12")]
+    pub max_lease_duration_ns: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayGrant {
+    /// Exact already committed canonical command; deadline is positive and based
+    /// on authenticated Hello's boot-relative clock. Gateway never rewrites it.
+    #[prost(message, optional, tag="1")]
+    pub command: ::core::option::Option<SkillCommand>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayObserve {
+    #[prost(bytes="vec", repeated, tag="1")]
+    pub robot_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayCancel {
+    #[prost(bytes="vec", tag="1")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayReconcile {
+    #[prost(bytes="vec", repeated, tag="1")]
+    pub execution_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayRevoke {
+    #[prost(bytes="vec", repeated, tag="1")]
+    pub lease_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// trusted bounded reason key, no secret/debug text
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayPresentation {
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayShutdown {
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayReply {
+    #[prost(uint64, tag="1")]
+    pub gateway_monotonic_ns: u64,
+    #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9")]
+    pub result: ::core::option::Option<gateway_reply::Result>,
+}
+/// Nested message and enum types in `GatewayReply`.
+pub mod gateway_reply {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Result {
+        #[prost(message, tag="2")]
+        Hello(super::GatewayHelloReply),
+        #[prost(message, tag="3")]
+        Ready(super::GatewayReady),
+        #[prost(message, tag="4")]
+        Grant(super::SkillCommand),
+        #[prost(message, tag="5")]
+        Reports(super::GatewayReports),
+        #[prost(message, tag="6")]
+        Observations(super::GatewayObservations),
+        #[prost(message, tag="7")]
+        Presentation(super::GatewayPresentationFrame),
+        #[prost(message, tag="8")]
+        Error(super::Error),
+        #[prost(message, tag="9")]
+        Ack(super::GatewayAck),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayHelloReply {
+    #[prost(bytes="vec", tag="1")]
+    pub client_nonce: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub adapter_id: ::prost::alloc::string::String,
+    #[prost(bool, tag="3")]
+    pub initialized: bool,
+    #[prost(bytes="vec", tag="4")]
+    pub configuration_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayReady {
+    #[prost(bytes="vec", tag="1")]
+    pub configuration_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayReports {
+    #[prost(message, repeated, tag="1")]
+    pub reports: ::prost::alloc::vec::Vec<AdapterReport>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayObservations {
+    #[prost(message, repeated, tag="1")]
+    pub observations: ::prost::alloc::vec::Vec<RobotObservation>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayPresentationFrame {
+    #[prost(message, optional, tag="1")]
+    pub time: ::core::option::Option<SimulationTime>,
+    #[prost(bytes="vec", tag="2")]
+    pub scene_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="3")]
+    pub bodies: ::prost::alloc::vec::Vec<PresentationBody>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayAck {
+}
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw
 // UUIDv7 bytes unless explicitly described as a local name.

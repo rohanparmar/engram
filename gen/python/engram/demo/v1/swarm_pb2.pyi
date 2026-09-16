@@ -827,3 +827,201 @@ class SimulationExecutionVerified(_message.Message):
     outcome_event_id: bytes
     observation_event_ids: _containers.RepeatedScalarFieldContainer[bytes]
     def __init__(self, verification: _Optional[_Union[VerificationResult, _Mapping]] = ..., outcome: _Optional[_Union[_authorization_pb2.ActionOutcome, _Mapping]] = ..., outcome_event_id: _Optional[bytes] = ..., observation_event_ids: _Optional[_Iterable[bytes]] = ...) -> None: ...
+
+class GatewayFrame(_message.Message):
+    __slots__ = ("schema_version", "credential_name", "sequence", "request_id", "gateway_boot_id", "session_nonce", "authentication_tag", "hello", "initialize", "grant", "execute", "observe", "cancel", "reconcile", "presentation", "shutdown", "reply", "revoke")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    CREDENTIAL_NAME_FIELD_NUMBER: _ClassVar[int]
+    SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_ID_FIELD_NUMBER: _ClassVar[int]
+    GATEWAY_BOOT_ID_FIELD_NUMBER: _ClassVar[int]
+    SESSION_NONCE_FIELD_NUMBER: _ClassVar[int]
+    AUTHENTICATION_TAG_FIELD_NUMBER: _ClassVar[int]
+    HELLO_FIELD_NUMBER: _ClassVar[int]
+    INITIALIZE_FIELD_NUMBER: _ClassVar[int]
+    GRANT_FIELD_NUMBER: _ClassVar[int]
+    EXECUTE_FIELD_NUMBER: _ClassVar[int]
+    OBSERVE_FIELD_NUMBER: _ClassVar[int]
+    CANCEL_FIELD_NUMBER: _ClassVar[int]
+    RECONCILE_FIELD_NUMBER: _ClassVar[int]
+    PRESENTATION_FIELD_NUMBER: _ClassVar[int]
+    SHUTDOWN_FIELD_NUMBER: _ClassVar[int]
+    REPLY_FIELD_NUMBER: _ClassVar[int]
+    REVOKE_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    credential_name: str
+    sequence: int
+    request_id: bytes
+    gateway_boot_id: bytes
+    session_nonce: bytes
+    authentication_tag: bytes
+    hello: GatewayHello
+    initialize: GatewayInitialize
+    grant: GatewayGrant
+    execute: SkillCommand
+    observe: GatewayObserve
+    cancel: GatewayCancel
+    reconcile: GatewayReconcile
+    presentation: GatewayPresentation
+    shutdown: GatewayShutdown
+    reply: GatewayReply
+    revoke: GatewayRevoke
+    def __init__(self, schema_version: _Optional[str] = ..., credential_name: _Optional[str] = ..., sequence: _Optional[int] = ..., request_id: _Optional[bytes] = ..., gateway_boot_id: _Optional[bytes] = ..., session_nonce: _Optional[bytes] = ..., authentication_tag: _Optional[bytes] = ..., hello: _Optional[_Union[GatewayHello, _Mapping]] = ..., initialize: _Optional[_Union[GatewayInitialize, _Mapping]] = ..., grant: _Optional[_Union[GatewayGrant, _Mapping]] = ..., execute: _Optional[_Union[SkillCommand, _Mapping]] = ..., observe: _Optional[_Union[GatewayObserve, _Mapping]] = ..., cancel: _Optional[_Union[GatewayCancel, _Mapping]] = ..., reconcile: _Optional[_Union[GatewayReconcile, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentation, _Mapping]] = ..., shutdown: _Optional[_Union[GatewayShutdown, _Mapping]] = ..., reply: _Optional[_Union[GatewayReply, _Mapping]] = ..., revoke: _Optional[_Union[GatewayRevoke, _Mapping]] = ...) -> None: ...
+
+class GatewayHello(_message.Message):
+    __slots__ = ("client_nonce",)
+    CLIENT_NONCE_FIELD_NUMBER: _ClassVar[int]
+    client_nonce: bytes
+    def __init__(self, client_nonce: _Optional[bytes] = ...) -> None: ...
+
+class GatewayRobotBinding(_message.Message):
+    __slots__ = ("robot_id", "robot_name", "assignment_fence")
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_NAME_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNMENT_FENCE_FIELD_NUMBER: _ClassVar[int]
+    robot_id: bytes
+    robot_name: str
+    assignment_fence: int
+    def __init__(self, robot_id: _Optional[bytes] = ..., robot_name: _Optional[str] = ..., assignment_fence: _Optional[int] = ...) -> None: ...
+
+class GatewaySkillBinding(_message.Message):
+    __slots__ = ("binding", "resources")
+    BINDING_FIELD_NUMBER: _ClassVar[int]
+    RESOURCES_FIELD_NUMBER: _ClassVar[int]
+    binding: SimulationSkillBinding
+    resources: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, binding: _Optional[_Union[SimulationSkillBinding, _Mapping]] = ..., resources: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class GatewayInitialize(_message.Message):
+    __slots__ = ("scope", "run_epoch", "scene_sha256", "source_profile_sha256", "model_sha256", "static_scene_sha256", "static_scene_mjcf", "coordinator_generation", "policy_epoch", "robots", "skills", "max_lease_duration_ns")
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    RUN_EPOCH_FIELD_NUMBER: _ClassVar[int]
+    SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    SOURCE_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    MODEL_SHA256_FIELD_NUMBER: _ClassVar[int]
+    STATIC_SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    STATIC_SCENE_MJCF_FIELD_NUMBER: _ClassVar[int]
+    COORDINATOR_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    POLICY_EPOCH_FIELD_NUMBER: _ClassVar[int]
+    ROBOTS_FIELD_NUMBER: _ClassVar[int]
+    SKILLS_FIELD_NUMBER: _ClassVar[int]
+    MAX_LEASE_DURATION_NS_FIELD_NUMBER: _ClassVar[int]
+    scope: Scope
+    run_epoch: int
+    scene_sha256: bytes
+    source_profile_sha256: bytes
+    model_sha256: bytes
+    static_scene_sha256: bytes
+    static_scene_mjcf: bytes
+    coordinator_generation: int
+    policy_epoch: int
+    robots: _containers.RepeatedCompositeFieldContainer[GatewayRobotBinding]
+    skills: _containers.RepeatedCompositeFieldContainer[GatewaySkillBinding]
+    max_lease_duration_ns: int
+    def __init__(self, scope: _Optional[_Union[Scope, _Mapping]] = ..., run_epoch: _Optional[int] = ..., scene_sha256: _Optional[bytes] = ..., source_profile_sha256: _Optional[bytes] = ..., model_sha256: _Optional[bytes] = ..., static_scene_sha256: _Optional[bytes] = ..., static_scene_mjcf: _Optional[bytes] = ..., coordinator_generation: _Optional[int] = ..., policy_epoch: _Optional[int] = ..., robots: _Optional[_Iterable[_Union[GatewayRobotBinding, _Mapping]]] = ..., skills: _Optional[_Iterable[_Union[GatewaySkillBinding, _Mapping]]] = ..., max_lease_duration_ns: _Optional[int] = ...) -> None: ...
+
+class GatewayGrant(_message.Message):
+    __slots__ = ("command",)
+    COMMAND_FIELD_NUMBER: _ClassVar[int]
+    command: SkillCommand
+    def __init__(self, command: _Optional[_Union[SkillCommand, _Mapping]] = ...) -> None: ...
+
+class GatewayObserve(_message.Message):
+    __slots__ = ("robot_ids",)
+    ROBOT_IDS_FIELD_NUMBER: _ClassVar[int]
+    robot_ids: _containers.RepeatedScalarFieldContainer[bytes]
+    def __init__(self, robot_ids: _Optional[_Iterable[bytes]] = ...) -> None: ...
+
+class GatewayCancel(_message.Message):
+    __slots__ = ("execution_id",)
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    execution_id: bytes
+    def __init__(self, execution_id: _Optional[bytes] = ...) -> None: ...
+
+class GatewayReconcile(_message.Message):
+    __slots__ = ("execution_ids",)
+    EXECUTION_IDS_FIELD_NUMBER: _ClassVar[int]
+    execution_ids: _containers.RepeatedScalarFieldContainer[bytes]
+    def __init__(self, execution_ids: _Optional[_Iterable[bytes]] = ...) -> None: ...
+
+class GatewayRevoke(_message.Message):
+    __slots__ = ("lease_ids", "reason")
+    LEASE_IDS_FIELD_NUMBER: _ClassVar[int]
+    REASON_FIELD_NUMBER: _ClassVar[int]
+    lease_ids: _containers.RepeatedScalarFieldContainer[bytes]
+    reason: str
+    def __init__(self, lease_ids: _Optional[_Iterable[bytes]] = ..., reason: _Optional[str] = ...) -> None: ...
+
+class GatewayPresentation(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
+class GatewayShutdown(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
+class GatewayReply(_message.Message):
+    __slots__ = ("gateway_monotonic_ns", "hello", "ready", "grant", "reports", "observations", "presentation", "error", "ack")
+    GATEWAY_MONOTONIC_NS_FIELD_NUMBER: _ClassVar[int]
+    HELLO_FIELD_NUMBER: _ClassVar[int]
+    READY_FIELD_NUMBER: _ClassVar[int]
+    GRANT_FIELD_NUMBER: _ClassVar[int]
+    REPORTS_FIELD_NUMBER: _ClassVar[int]
+    OBSERVATIONS_FIELD_NUMBER: _ClassVar[int]
+    PRESENTATION_FIELD_NUMBER: _ClassVar[int]
+    ERROR_FIELD_NUMBER: _ClassVar[int]
+    ACK_FIELD_NUMBER: _ClassVar[int]
+    gateway_monotonic_ns: int
+    hello: GatewayHelloReply
+    ready: GatewayReady
+    grant: SkillCommand
+    reports: GatewayReports
+    observations: GatewayObservations
+    presentation: GatewayPresentationFrame
+    error: Error
+    ack: GatewayAck
+    def __init__(self, gateway_monotonic_ns: _Optional[int] = ..., hello: _Optional[_Union[GatewayHelloReply, _Mapping]] = ..., ready: _Optional[_Union[GatewayReady, _Mapping]] = ..., grant: _Optional[_Union[SkillCommand, _Mapping]] = ..., reports: _Optional[_Union[GatewayReports, _Mapping]] = ..., observations: _Optional[_Union[GatewayObservations, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentationFrame, _Mapping]] = ..., error: _Optional[_Union[Error, _Mapping]] = ..., ack: _Optional[_Union[GatewayAck, _Mapping]] = ...) -> None: ...
+
+class GatewayHelloReply(_message.Message):
+    __slots__ = ("client_nonce", "adapter_id", "initialized", "configuration_sha256")
+    CLIENT_NONCE_FIELD_NUMBER: _ClassVar[int]
+    ADAPTER_ID_FIELD_NUMBER: _ClassVar[int]
+    INITIALIZED_FIELD_NUMBER: _ClassVar[int]
+    CONFIGURATION_SHA256_FIELD_NUMBER: _ClassVar[int]
+    client_nonce: bytes
+    adapter_id: str
+    initialized: bool
+    configuration_sha256: bytes
+    def __init__(self, client_nonce: _Optional[bytes] = ..., adapter_id: _Optional[str] = ..., initialized: _Optional[bool] = ..., configuration_sha256: _Optional[bytes] = ...) -> None: ...
+
+class GatewayReady(_message.Message):
+    __slots__ = ("configuration_sha256",)
+    CONFIGURATION_SHA256_FIELD_NUMBER: _ClassVar[int]
+    configuration_sha256: bytes
+    def __init__(self, configuration_sha256: _Optional[bytes] = ...) -> None: ...
+
+class GatewayReports(_message.Message):
+    __slots__ = ("reports",)
+    REPORTS_FIELD_NUMBER: _ClassVar[int]
+    reports: _containers.RepeatedCompositeFieldContainer[AdapterReport]
+    def __init__(self, reports: _Optional[_Iterable[_Union[AdapterReport, _Mapping]]] = ...) -> None: ...
+
+class GatewayObservations(_message.Message):
+    __slots__ = ("observations",)
+    OBSERVATIONS_FIELD_NUMBER: _ClassVar[int]
+    observations: _containers.RepeatedCompositeFieldContainer[RobotObservation]
+    def __init__(self, observations: _Optional[_Iterable[_Union[RobotObservation, _Mapping]]] = ...) -> None: ...
+
+class GatewayPresentationFrame(_message.Message):
+    __slots__ = ("time", "scene_sha256", "bodies")
+    TIME_FIELD_NUMBER: _ClassVar[int]
+    SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    BODIES_FIELD_NUMBER: _ClassVar[int]
+    time: SimulationTime
+    scene_sha256: bytes
+    bodies: _containers.RepeatedCompositeFieldContainer[PresentationBody]
+    def __init__(self, time: _Optional[_Union[SimulationTime, _Mapping]] = ..., scene_sha256: _Optional[bytes] = ..., bodies: _Optional[_Iterable[_Union[PresentationBody, _Mapping]]] = ...) -> None: ...
+
+class GatewayAck(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
