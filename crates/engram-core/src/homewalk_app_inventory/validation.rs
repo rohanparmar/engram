@@ -70,13 +70,13 @@ fn check(valid: bool) -> Result<(), Error> {
         Err(Error::InvalidInventory)
     }
 }
-pub(super) fn hex(text: &str, length: usize) -> bool {
+pub(crate) fn hex(text: &str, length: usize) -> bool {
     text.len() == length
         && text
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
-pub(super) fn identifier<'a>(text: &'a str, kind: &str) -> Result<&'a str, Error> {
+pub(crate) fn identifier<'a>(text: &'a str, kind: &str) -> Result<&'a str, Error> {
     let parts: Vec<_> = text.split(':').collect();
     check(parts.len() == 5 && parts[0] == "hw" && parts[1] == "v2" && parts[2] == kind)?;
     check(
@@ -86,7 +86,7 @@ pub(super) fn identifier<'a>(text: &'a str, kind: &str) -> Result<&'a str, Error
     )?;
     Ok(parts[3])
 }
-pub(super) fn clock_id(text: &str) -> bool {
+pub(crate) fn clock_id(text: &str) -> bool {
     text.strip_prefix("clock:").is_some_and(|id| {
         !id.is_empty()
             && id.len() <= 64

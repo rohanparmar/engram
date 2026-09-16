@@ -44,9 +44,9 @@ pub(super) fn evaluate(
     {
         return Ok(vec![Reason::MeasurementProfileMismatch]);
     }
-    let Some(normalized) = &evidence.normalized else {
+    if evidence.normalized.is_none() {
         return Ok(vec![evidence.reason, Reason::SourceDerivationUnavailable]);
-    };
+    }
     let measured = timestamp(
         measurement
             .measured_at
@@ -60,38 +60,28 @@ pub(super) fn evaluate(
             .ok_or(Error::InvalidEnvelope)?,
     )?;
     let time = validate_time(valid, at);
-    let clock = validate_observation(
+    let numeric_clock = validate_observation(
         measured,
         at,
         measurement.clock_uncertainty_ns,
         Some(profile.clock.maximum_uncertainty_ns),
         Some(profile.frame.maximum_age_ns),
     );
+    // Numerical limits and an admitted SERVICE's UTC assertion cannot bind the
+    // selected acquisition clock to that epoch. MCAP log time may be session or
+    // another source domain. Equality of raw numbers proves no correspondence.
+    // Keep this missing input explicit until an actual source-to-UTC owner is
+    // composed here; source-to-session arithmetic alone cannot satisfy it.
+    let clock = match numeric_clock {
+        Reason::ObservationFresh => Reason::ClockInputUnavailable,
+        other => other,
+    };
     let mut reasons = vec![time, clock];
-    if time != Reason::TimeWithinInterval || clock != Reason::ObservationFresh {
+    if time != Reason::TimeWithinInterval || numeric_clock != Reason::ObservationFresh {
         reasons.push(Reason::GeometryInputUnavailable);
         return Ok(reasons);
     }
-    let measured_ns = i128::from(measured.seconds()) * 1_000_000_000 + i128::from(measured.nanos());
-    let uncertainty = i128::from(
-        measurement
-            .clock_uncertainty_ns
-            .ok_or(Error::InvalidEnvelope)?,
-    );
-    for selection in &measurement.source_evidence {
-        let entry = normalized.get(selection).ok_or(Error::InvalidEnvelope)?;
-        // Require an actual selected source message at this measured time, not
-        // an arbitrary timestamp signed by an otherwise authorized SERVICE.
-        if !entry
-            .resolved()
-            .messages()
-            .iter()
-            .any(|message| (i128::from(message.log_time_ns()) - measured_ns).abs() <= uncertainty)
-        {
-            reasons.push(Reason::MeasurementTimeMismatch);
-            return Ok(reasons);
-        }
-    }
+    // This remains a separate check of declared geometry, not an observation.
     reasons.push(geometry(candidate, measurement, profile, valid)?);
     Ok(reasons)
 }

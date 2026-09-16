@@ -179,6 +179,50 @@ pub(super) async fn check_teaching(
         .contains(&Reason::TeachingLineageUnavailable));
 }
 
+fn inconsistent_measurements(
+    original: &HomewalkObservationMeasurement,
+) -> Vec<(HomewalkObservationMeasurement, Reason)> {
+    let mut cases = Vec::new();
+    let mut value = original.clone();
+    value.clock_uncertainty_ns = None;
+    cases.push((value, Reason::ClockInputUnavailable));
+    let mut value = original.clone();
+    value.clock_uncertainty_ns = Some(101);
+    cases.push((value, Reason::ClockUncertain));
+    let mut value = original.clone();
+    value.measured_at.as_mut().unwrap().nanos = 100;
+    cases.push((value, Reason::ClockInputUnavailable));
+    let mut expired = original.clone();
+    expired.measured_at.as_mut().unwrap().nanos = 100;
+    expired.measurement_valid_time.as_mut().unwrap().end = Some(prost_types::Timestamp {
+        seconds: 1_700_000_000,
+        nanos: 101,
+    });
+    cases.push((expired, Reason::ClockInputUnavailable));
+    let mut value = original.clone();
+    value.measured_at.as_mut().unwrap().nanos = 102;
+    cases.push((value, Reason::ObservationInFuture));
+    let mut value = original.clone();
+    value.subject_error_bound_m = Some(0.2);
+    cases.push((value, Reason::MetricPrecisionInsufficient));
+    let mut value = original.clone();
+    value
+        .quality_profile
+        .as_mut()
+        .unwrap()
+        .artifact
+        .as_mut()
+        .unwrap()
+        .content_hash[0] ^= 1;
+    cases.push((value, Reason::MeasurementProfileMismatch));
+    let mut value = original.clone();
+    value.source_frame = "odom".into();
+    value.subject_bounds.as_mut().unwrap().coordinate_frame = "odom".into();
+    value.reference_bounds.as_mut().unwrap().coordinate_frame = "odom".into();
+    cases.push((value, Reason::MeasurementProfileMismatch));
+    cases
+}
+
 pub(super) async fn check_measurements(
     store: &mut HomewalkAdmissionStore<'_>,
     actors: &[Uuid; 5],
@@ -206,38 +250,7 @@ pub(super) async fn check_measurements(
     assert!(denied.candidates()[0]
         .reasons()
         .contains(&Reason::MeasurementProfileMismatch));
-    let mut cases = Vec::new();
-    let mut value = original.clone();
-    value.clock_uncertainty_ns = None;
-    cases.push((value, Reason::ClockInputUnavailable));
-    let mut value = original.clone();
-    value.clock_uncertainty_ns = Some(101);
-    cases.push((value, Reason::ClockUncertain));
-    let mut value = original.clone();
-    value.measured_at.as_mut().unwrap().nanos = 100;
-    cases.push((value, Reason::MeasurementTimeMismatch));
-    let mut value = original.clone();
-    value.measured_at.as_mut().unwrap().nanos = 102;
-    cases.push((value, Reason::ObservationInFuture));
-    let mut value = original.clone();
-    value.subject_error_bound_m = Some(0.2);
-    cases.push((value, Reason::MetricPrecisionInsufficient));
-    let mut value = original.clone();
-    value
-        .quality_profile
-        .as_mut()
-        .unwrap()
-        .artifact
-        .as_mut()
-        .unwrap()
-        .content_hash[0] ^= 1;
-    cases.push((value, Reason::MeasurementProfileMismatch));
-    let mut value = original.clone();
-    value.source_frame = "odom".into();
-    value.subject_bounds.as_mut().unwrap().coordinate_frame = "odom".into();
-    value.reference_bounds.as_mut().unwrap().coordinate_frame = "odom".into();
-    cases.push((value, Reason::MeasurementProfileMismatch));
-    for (value, expected) in cases {
+    for (value, expected) in inconsistent_measurements(original) {
         engram_core::homewalk_review_inputs::decode_observation_measurement(&value.encode_to_vec())
             .unwrap();
         let new = append(
@@ -262,6 +275,9 @@ pub(super) async fn check_measurements(
             report.candidates()[0].reasons().contains(&expected),
             "missing {expected:?}"
         );
+        assert!(!report.candidates()[0]
+            .reasons()
+            .contains(&Reason::ObservationFresh));
         let mut ambiguous = request.clone();
         ambiguous
             .import_request

@@ -1,9 +1,9 @@
 //! Closed declared app inventory; original-member and MCAP checks remain separate.
 
 mod checkpoints;
-mod header;
+pub(crate) mod header;
 mod rgb;
-mod validation;
+pub(crate) mod validation;
 mod wire;
 
 pub use checkpoints::{

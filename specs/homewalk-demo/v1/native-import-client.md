@@ -1051,3 +1051,19 @@ The public acceptance case is
 Its synthetic local actors and retained producer originals do not establish an
 attended physical capture, model accuracy, or LOOP-B qualification. The missing
 positive qualification and observation composition remains separate work.
+
+### Acquisition clock binding checkpoint
+
+The [native clock binding draft](native-clock-binding.md) adds a strict Rust
+source-to-session checker for native clock wire 2.0.0 at Homewalk `91e0b91`, with
+an explicit correspondence to the retained iPhone header wire 1.0.0. It preserves
+the original capture/native clock names, segments, separate receipt identities
+and missing/unbounded uncertainty. It does not change the supported producer
+installation, public HTTP/SDK operations or import phase. No clock artifact is
+installed by a request and no measured qualification report is supplied.
+
+The existing SERVICE measurement explanation now keeps `CLOCK_INPUT_UNAVAILABLE`
+when source-to-UTC correlation is absent, including when a declared timestamp
+happens to equal MCAP log time. Independent numerical geometry checks do not
+clear that UNKNOWN or populate an observation. Positive observation storage/read
+composition and the Homewalk-owned LOOP-B acceptance run are still required.
