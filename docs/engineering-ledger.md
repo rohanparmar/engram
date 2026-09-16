@@ -18036,3 +18036,15 @@ cross all four generated runtimes, including uint64 values above JavaScript's
 exact range. The thirteen-test contract suite and candidate protocol gate pass;
 failed development attempts are retained. Runtime owners, independent review
 and root implementation gates remain pending in the [SW-01 report](task-reports/SW-01.md).
+
+## 2026-09-17 — SW-11 operator time budget and local Codex probe
+
+The operator's 30-minute total LIVE allowance is recorded as 1,800 seconds.
+Crash-conservative reservation accounting passed six tests, including actual
+process loss and concurrent startup. This is time accounting; production driver
+termination and mission integration remain outstanding. A separate seventeen-case
+forced-provider fixture exercised the installed Codex0.154.0 process: the scoped
+dynamic tool worked; native execution/read routes were rejected; the remaining
+skills helper had an empty catalog. This used a local fake provider and no LIVE
+model calls. [SW-11](task-reports/SW-11.md) retains the tested metadata overrides,
+remaining boundary work, exact hashes and the distinction from live acceptance.

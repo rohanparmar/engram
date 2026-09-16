@@ -1,0 +1,8 @@
+{
+  "schema_version": "engram.swarm-demo/operator-limits.v1",
+  "driver": "codex-app-server",
+  "model": "gpt-6-astra",
+  "total_live_seconds": 1800,
+  "future_api_spend_cap_usd": "100.00",
+  "future_api_key_source": null
+}
